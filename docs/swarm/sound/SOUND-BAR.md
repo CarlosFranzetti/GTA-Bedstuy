@@ -8,6 +8,8 @@ different"; "GTA style hosts and talk radio and interviews and talk shows"; "var
 
 > 22 Nov (AUDIOFIX): engines (the player's and the AI cars') now go through an engine bus at 0.55 of the old level (-5.2 dB) with its own "Engine Sound" setting (0 = Off, no voice created). The engine rows in the table below are the 21 Nov measurements, about 5 dB lower now; not re-measured.
 
+> 27 to 29 Nov (pointer only; nothing here was re-measured): the talk voices move off the browser's speech voice onto recorded clips, three hosts first (Buck Mercer, Mr. Abernathy, Candace Prowse), and DJ, host and guest voices on the `studio` preset go through a "radio" chain (high-pass 90 Hz, low shelf, presence, de-esser, 3:1 compressor, short room), about 3 dB quieter than the old chain; `RADIO_TRIM` in `src/audio/voice/fx.ts` sets the level. Built, not deployed, not heard: `docs/swarm/tasks/VOICEBAKE.md`. Sound options for the owner: `docs/swarm/voice-samples/`. The environment beds are longer crossfaded loops and the loading screen is silent: `docs/swarm/sound/SOUNDCHECK.md` sections 5 and 6.
+
 ## 1. The dial (15 stations)
 - Range before quantity. The dial must cover at least eight distinct moods/genres; no more than five stations may be
   club/electronic (house, techno, DJ-set culture). Required lanes of taste: club/techno, house/disco/boogie, hip-hop,

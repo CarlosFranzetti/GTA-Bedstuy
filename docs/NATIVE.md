@@ -1,8 +1,19 @@
 # Native desktop apps (macOS Apple Silicon, Windows x64)
 
-Status: current (checked 21 Nov 2026)
+Status: current (checked 21 Nov 2026; release and audio notes added 29 Nov 2026)
 
 GTA Bed-Stuy is a non-commercial fan tribute. The desktop apps are a thin Electron shell (`native/`) around the same hosted web build the browser version uses, so the browser and the app draw the same game with the same Chromium WebGL2 engine. The web build and the 12 MB single-file artifact are untouched.
+
+## Where the apps are today (29 Nov 2026)
+
+- **No public release exists.** To publish one, the owner runs the workflow by hand: GitHub, **Actions**, **native**, **Run workflow**, and
+  type a release tag of your choice in the tag box (check the draft release first: its tag may already be taken). The installers are then attached to a public GitHub Release. The studio's machine cannot
+  push a tag (HTTP 403), which is why the run is by hand.
+- A **draft** release named "GTABS v0.2.0" exists on the repository. The studio did not make it and it is not published.
+- An app contains the game as it was when it was built. The audio fixes of 22 and 27 Nov (the engine pitch glide, longer environment loops, the silent
+  loading screen) and the car-entry work are in the web game; they reach an app only in a build made after them. A build downloaded earlier does not have
+  them. Nobody has heard the fixes on a real Mac or PC, so whether the stutter is gone in the apps is still unconfirmed.
+- Recorded talk-host voices (`public/voice/banks/talk-*.mp3`) are in the source tree but not in any build yet.
 
 ## Get it running in under two minutes (owner)
 
