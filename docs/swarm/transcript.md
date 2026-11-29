@@ -3944,3 +3944,6 @@ Started: reading the plan, counting lines for Buck, Abernathy, Candace.
 
 ### 2026-11-29T19:42:41Z · Marguerite Voss (HOSTSAMPLES)
 Started. Inventory written to docs/swarm/tasks/HOSTSAMPLES.md: 27 voices to sample (top by lines plus all six live-station hosts), rest follow a group. Rendering Kokoro A and B next, Chatterbox C for four in the background.
+
+### 2026-11-29T19:54:23Z · Mara Quill (VOICEBAKE)
+Candace (33 clips) and Abernathy (13) recorded; Buck (159 clips, 322 s) is rendering in Chatterbox, about 70-90 s of compute per second of speech on this shared box. Player, pack loader and radio chain are in and tested.

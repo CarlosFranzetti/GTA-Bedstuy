@@ -1,6 +1,8 @@
 import { isBakedHost, packVoiceFor } from '@/audio/voice/bakedHosts';
 import { planHostClips } from '@/audio/voice/hostPlan';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+// the recorded hosts are a hosted-build feature (the single-file build drops that code): switch it on before the modules load
+vi.hoisted(() => { (import.meta.env as Record<string, string>).VITE_HOSTED = '1'; });
 import { BREAK_GAP, jitterPause, planLine, planSentence, planSpeech, rngFor, shapeClip, splitPhrases, turnGap, pedRhythmId } from '@/audio/voice/prosody';
 import { RHYTHMS, rhythmFor } from '@/audio/voice/rhythm';
 import { CAST, CAST_MAP } from '@/audio/voice/cast';

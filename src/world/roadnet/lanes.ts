@@ -18,7 +18,7 @@ import { angleDiff, headingFromVec } from '@/core/Math2';
 import type { Vec2 } from '@/core/Math2';
 import type { GraphEdge, LaneGraph, LaneNode } from '@/world/types';
 import { STOP_LINE } from './contract';
-import { laneOffsetFor } from '../streetFit';
+import { LANE_OFFSET_MAX, laneOffsetFor } from '../streetFit';
 import { pointInPolygon } from './geom';
 import { clusterId, clusterIndexOfNode, isRibbonless, junctionClusters, outerLegs } from './clusters';
 import type { Derived } from './derive';
@@ -35,7 +35,7 @@ export interface LaneOptions {
   turnStep?: number;
 }
 
-/** laneOffset 0 = per edge from its width (`laneOffsetFor`, CARSIZE); a positive value is used as given (tests) */
+/** laneOffset 0 = from the street's width (`laneOffsetFor`, CARSIZE) on local streets, which carry the parked cars, and the old 2.0 m on avenues; a positive value is used as given (tests) */
 export const DEFAULT_LANES: Required<LaneOptions> = { laneOffset: 0, laneWidth: 3.0, maxSpacing: 15, turnStep: 3 };
 
 /** lane nodes are spaced a little under maxSpacing so the offset lane on the outside of a bend still stays within it */
@@ -210,7 +210,7 @@ export function buildLaneGraphDetailed(net: RoadNet, d: Derived, opts: LaneOptio
       if (endKind === 'junction' && t1 - t0 < 4) params.splice(0, params.length, t1);
 
       for (let lane = 0; lane < count; lane++) {
-        const off = ed.oneway === 0 ? (o.laneOffset > 0 ? o.laneOffset : laneOffsetFor(ed.width)) : (lane - (count - 1) / 2) * o.laneWidth;
+        const off = ed.oneway === 0 ? (o.laneOffset > 0 ? o.laneOffset : ed.cls === 'street' ? laneOffsetFor(ed.width) : LANE_OFFSET_MAX) : (lane - (count - 1) / 2) * o.laneWidth;
         const id = `${e}:${dir}:${lane}`;
         const nodeIds: string[] = [];
         params.forEach((tau, i) => {

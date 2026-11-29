@@ -11,7 +11,7 @@ import { ClipCache } from './ClipCache';
 import { FxBank, playLaugh, playSfx, type FxHost } from './fx';
 import { fadeOutAndStop, gate, type Gated } from './fade';
 import { clipKey, lineSeconds } from './script';
-import { isBakedHost, packVoiceFor } from './bakedHosts';
+import { HOSTED, isBakedHost, packVoiceFor } from './bakedHosts';
 import { planLine, shapeClip, turnGap } from './prosody';
 import { rhythmFor } from './rhythm';
 import { playbackRateFor, tuneFor } from './tune';
@@ -121,7 +121,7 @@ export class SpeechPlayer {
   /** Background pre-render of a segment's sentences (neural only; harmless otherwise). */
   prefetch(lines: readonly ResolvedLine[], max = 12): void {
     const pack = this.env.pack?.();
-    if (pack?.ensureTalk && lines.some((l) => isBakedHost(l.who))) void pack.ensureTalk().then(() => { if (pack.state === 'ready') pack.warm(expand(lines).filter((i): i is Extract<Item, { k: 'say' }> => i.k === 'say').map(packKeyOf)); }, () => undefined);
+    if (HOSTED && pack?.ensureTalk && lines.some((l) => isBakedHost(l.who))) void pack.ensureTalk().then(() => { if (pack.state === 'ready') pack.warm(expand(lines).filter((i): i is Extract<Item, { k: 'say' }> => i.k === 'say').map(packKeyOf)); }, () => undefined);
     if (pack && pack.state === 'ready') pack.warm(expand(lines).filter((i): i is Extract<Item, { k: 'say' }> => i.k === 'say').map(packKeyOf));
     const e = this.env.engine();
     if (!e || !e.usable) return;
@@ -139,7 +139,7 @@ export class SpeechPlayer {
     this.active = true;
     // The recorded hosts' clips live in manifest-talk.json, fetched the first time a line of theirs is about to play (never before).
     const pack = this.env.pack?.();
-    if (pack?.ensureTalk && !pack.talkReady && lines.some((l) => isBakedHost(l.who))) {
+    if (HOSTED && pack?.ensureTalk && !pack.talkReady && lines.some((l) => isBakedHost(l.who))) {
       let timer: ReturnType<typeof setTimeout> | null = null;
       const go = () => { if (timer) clearTimeout(timer); timer = null; if (my === this.token) this.begin(lines, cb, my); };
       const wait = new Promise<void>((res) => { timer = setTimeout(res, 6000); });
@@ -159,8 +159,8 @@ export class SpeechPlayer {
     let run = items;
     let sysLines: ReadonlySet<number> | null = null;
     if (mode === 'neural' && !this.env.engine()?.usable && !this.covered(items)) {
-      const miss = this.uncoveredLines(items);
-      const hostLine = lines.some((l, i) => isBakedHost(l.who) && !miss.has(i));
+      const miss = HOSTED ? this.uncoveredLines(items) : null;
+      const hostLine = !!miss && lines.some((l, i) => isBakedHost(l.who) && !miss.has(i));
       if (hostLine && this.env.speech) sysLines = miss;
       else { mode = this.env.speech ? 'system' : 'silent'; run = expand(lines, CAST_MAP, true); }
     }
@@ -267,7 +267,7 @@ export class SpeechPlayer {
       if (it.k === 'pause') { cursor += it.s; continue; }
       if (it.k === 'laugh') { const d = playLaugh(host, Math.max(cursor, host.ctx.currentTime)); cursor += d * 0.5; continue; }
       if (it.k === 'sfx') { const d = playSfx(host, it.name, Math.max(cursor, host.ctx.currentTime)); cursor += d * 0.6; continue; }
-      if (sysLines?.has(it.line)) {
+      if (HOSTED && sysLines?.has(it.line)) {
         // a line the pack lacks, spoken by the system voice between recorded lines: wait for the audio already scheduled, speak, carry on
         let end = idx;
         const parts = [it.text];

@@ -59,3 +59,49 @@ Taxi and police car: their `crown` / `charger` dims go through the same factors.
 | foodtruck | 6 x 2.2 x 2.9 | 6.68 x 2.48 x 2.96 | heavy (switch) |
 | sweeper | 6.8 x 2.5 x 3 | 7.58 x 2.81 x 3.06 | heavy (switch) |
 | bucket | 7.4 x 2.5 x 3.4 | 8.24 x 2.81 x 3.47 | heavy (switch) |
+
+(`heavy (switch)` = trucks and the bus: they follow `HEAVY_AT_PACK_SCALE` in `src/entities/carSize.ts`; true = the owner's pick as listed. Vans, the
+minivan, limo and every passenger car take the pack factors. The taxi and police car (`crown`, `charger` styles) take them from their style dims: cab and
+livery 6.0 x 2.24 x 1.47, cop 5.61 x 2.15 x 1.51.)
+
+Wheels: unchanged radius for cars. Passenger bodies place the wheel from the body width, so the track grew with it. The truck, bus and box-van builders
+had FIXED track and cab widths (cab 2.06 m, track 0.86 / 0.94 / 0.98 / bus 1.0): they now scale by `widthFactor(type)` so the wheels stay under the body
+(`carbodies.test.ts` caught it: box-truck wheels were 0.51 m inboard of the box).
+
+## Street fit (`src/world/streetFit.ts`; used by `Grid.ts`, `roadnet/lanes.ts`, `props/signals.ts`, `TrafficSystem.ts`)
+
+Rules, for a 2.061 m sedan: parked cars sit 0.05 m inside the kerb, flush, per car width (no more "2.0 + 2.6 from the centre line");
+a lane car keeps 0.5 m from the centre line and 0.25 m from a parked car when the street allows; on a street too narrow for all three the shortfall is
+shared equally. A 9.1 m street has a 4.55 m half width, and two 2.061 m cars plus 0.5 + 0.25 + 0.05 need 4.87 m: the target is geometrically out of reach
+on 9.1 m for any car as wide as the pack sedan. The best the half street can give is 0.19 m centre gap and 0.19 m parked clearance.
+
+| street (kerb to kerb) | lane offset before / after | parked centre (sedan) before / after | lane sedan to centre line | lane sedan to parked sedan | parked car vs kerb |
+|---|---|---|---|---|---|
+| real 9.1 m two-way | 2.0 / 1.22 | 3.85 / 3.47 | 1.08 / 0.19 | 0.02 / 0.19 | 0.21 over / 0.05 inside |
+| grid 10 m | 2.0 / 1.61 | 4.0 / 3.92 | 1.08 / 0.58 | 0.17 / 0.25 | 0.08 inside / 0.05 inside |
+| real 10.4 m | 2.0 / 1.81 | | | | |
+| 12.2 m and wider | 2.0 / 2.0 | | | | |
+
+("Before" numbers are for the old 1.83 m sedan on the old rules, the real map's 0.6 m kerb slack included: the CARSCALE sheet used 3.55 for the real
+street; the code gave 3.85.) On the real map only local streets (`cls 'street'`) take the narrower offset; avenues keep 2.0 (a per-edge offset on every
+class broke `roadnet-signals` "keeps every car on the road": 0.20 % of samples off the pavement against a 0.05 % limit; the rule above passes).
+Parked spacing: `PARK_SPACING` 13 -> 14.5, `PARK_MIN_GAP` 6.5 -> 7.2 (x1.114, the same share of kerb length filled).
+Camera: `SEDAN` reference left at 4.6 m on purpose, so a sedan's chase lens is 0.77 m further back (was 0.22 m); `CLOSE_CLEAR` keeps the close chase outside
+the box; the exit gap rose 0.15 -> 0.27 so the lens line does not graze the longer car (camfix exit tests).
+
+## Trucks and the bus at the owner's width (`HEAVY_AT_PACK_SCALE`)
+
+Streets that carry both parked cars and two-way traffic are the only places it matters (one-way streets put the car in the middle with 0.8 m or more to
+spare). Real map: buses and the refuse truck are not spawned (`MAX_REAL_VEHICLE_LENGTH` 8 m: they run as box trucks), and the box truck is now 7.8 m, just under it.
+Clearance to a parked sedan beside the lane (metres, negative = overlap), new lane offset:
+
+| | 9.1 m | 10 m (grid) | 12.2 m |
+|---|---|---|---|
+| box truck, pack width 2.75 | -0.15 (and it crosses the centre line by 0.15) | -0.09 | +0.26 |
+| box truck, today's width 2.44 | 0.00 | +0.06 | +0.41 |
+| bus, pack width 2.92 | -0.24 | -0.18 | +0.17 |
+| bus, today's width 2.59 | -0.08 | -0.01 | +0.34 |
+
+So at the owner's width a box truck or bus scrapes a parked car on every 9.1 m and 10 m two-way street, and a bus does not fit between the parked rows
+of a 9.1 m two-way street without touching the centre line. At today's width they only just touch. (Today, on the old rules, the same trucks overlapped parked cars by 0.5 to 0.7 m, so the old game
+already scraped; the new rules help either way.) Sim results with each setting are in the sections below.

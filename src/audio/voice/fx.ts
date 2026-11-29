@@ -134,7 +134,8 @@ export function buildFx(ctx: AudioContext, preset: FxPreset, dest: AudioNode, ir
   const gain = (v: number) => { const g = ctx.createGain(); g.gain.value = v; return g; };
   switch (preset) {
     case 'studio': {
-      if (polish) return radioChain(ctx, dest);
+      // hosted and native builds only: the single-file build is 46 kB from its size limit and keeps the old chain (the chain's code is then dropped)
+      if (import.meta.env?.VITE_HOSTED === '1' && polish) return radioChain(ctx, dest);
       const makeup = gain(1.3);
       const input = chain(ctx, [biquad(ctx, 'highpass', 75), biquad(ctx, 'peaking', 3200, 0.9, 3), biquad(ctx, 'highshelf', 9000, 0.7, 2), compressor(ctx, -24, 3.5), makeup], dest);
       // Slight room: a short convolver, mixed low.

@@ -24,12 +24,15 @@ export interface BakedHost {
   readonly bank: string;
 }
 
-export const BAKED_HOSTS: Readonly<Record<string, BakedHost>> = {
+/** Recorded clips ship with the hosted and native builds only; in the single-file build (no pack) this is false and the data below is dropped. */
+export const HOSTED = import.meta.env?.VITE_HOSTED === '1';
+
+export const BAKED_HOSTS: Readonly<Record<string, BakedHost>> = !HOSTED ? {} : {
   buck: { id: 'buck', pack: 'cb:buck', engine: 'chatterbox', exaggeration: 0.45, cfgWeight: 0.4, bank: 'talk-buck' },
   abernathy: { id: 'abernathy', pack: 'blend:abernathy', engine: 'kokoro', blend: [['bm_fable', 0.6], ['bm_lewis', 0.4]], renderSpeed: 0.88, lang: 'en-gb', bank: 'talk-abernathy' },
   candace: { id: 'candace', pack: 'af_alloy', engine: 'kokoro', kokoroVoice: 'af_alloy', renderSpeed: 1.08, lang: 'en-us', bank: 'talk-candace' },
 };
 
-export const isBakedHost = (id: string): boolean => Object.prototype.hasOwnProperty.call(BAKED_HOSTS, id);
+export const isBakedHost = (id: string): boolean => HOSTED && Object.prototype.hasOwnProperty.call(BAKED_HOSTS, id);
 /** The voice name in the pack's clip key for a cast member (its own Kokoro preset unless it is one of the three). */
-export const packVoiceFor = (id: string, voice: string): string => BAKED_HOSTS[id]?.pack ?? voice;
+export const packVoiceFor = (id: string, voice: string): string => (HOSTED && BAKED_HOSTS[id]?.pack) || voice;

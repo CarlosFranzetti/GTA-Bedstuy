@@ -9,7 +9,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const [outDir, ...clips] = process.argv.slice(2);
 mkdirSync(outDir, { recursive: true });
-const js = execFileSync('npx', ['--no-install', 'esbuild', 'scripts/voice/voicefx-entry.ts', '--bundle', '--format=iife', '--target=es2022', `--alias:@=${resolve('src')}`, '--log-level=error'], { maxBuffer: 1 << 28 }).toString();
+const js = execFileSync('npx', ['--no-install', 'esbuild', 'scripts/voice/voicefx-entry.ts', '--bundle', '--format=iife', '--target=es2022', `--alias:@=${resolve('src')}`, '--define:import.meta.env.VITE_HOSTED="1"', '--log-level=error'], { maxBuffer: 1 << 28 }).toString();
 const browser = await chromium.launch();
 const page = await browser.newPage();
 page.on('pageerror', (e) => console.log('PAGEERR', e.message.slice(0, 300)));

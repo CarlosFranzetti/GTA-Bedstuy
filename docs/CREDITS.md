@@ -285,6 +285,10 @@ Candidates not used, with the reason, are in `docs/reference/VOICES.md` (Piper: 
 
 All DJs, hosts, callers, shows and commercials (`src/audio/voice/**`) are original fiction written for this fan tribute. No real person, station or brand is named or imitated; a lint test (`tests/unit/audio/voice-content.test.ts`) enforces a deny-list of real brands, outlets and public figures.
 
+### Recorded talk hosts (VOICEBAKE, 29 Nov 2026)
+
+Three talk hosts' lines are recorded offline on the maintainer's machine and shipped as MP3 clips (`public/voice/banks/talk-*.mp3`, `public/voice/manifest-talk.json`); no text left the machine. Buck Mercer: Chatterbox (Resemble AI), its built-in default voice, no reference recording. Mr. Abernathy: Kokoro-82M, two preset style vectors mixed (0.6 `bm_fable`, 0.4 `bm_lewis`). Candace Prowse: Kokoro-82M `af_alloy`. Licences as in the table above for Kokoro. Chatterbox: the `chatterbox-tts` 0.1.7 package carries an MIT licence text (Copyright 2025 Resemble AI) that grants use, copy, modify, merge, publish, distribute and sell "the Software and associated documentation files"; it has no sentence about generated audio. The weights' MIT licence is what the Hugging Face model metadata of `ResembleAI/chatterbox` states (the downloaded snapshot holds no licence file). Chatterbox marks every file it generates with Resemble's imperceptible Perth watermark, which the package says survives MP3 compression; the clips therefore carry it. Details: `docs/swarm/tasks/VOICEBAKE.md`.
+
 ## Radio stations (RADIO15, as rebalanced on 11 Nov; table corrected 21 Nov from `src/audio/stations.ts`)
 Nothing is bundled. SoundCloud sets play only through SoundCloud's official widget (`https://w.soundcloud.com/player/api.js`); internet radio plays as each station's own public stream. Real set and artist names come from SoundCloud or the station and are shown as published. The dial has 15 stations; the "My Library" station appears only when the player adds their own files.
 

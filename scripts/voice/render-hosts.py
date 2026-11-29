@@ -10,6 +10,10 @@ jobs = [j for j in json.load(open(os.path.join(work, 'jobs.json'))) if j['who'] 
 os.makedirs(os.path.join(work, 'raw'), exist_ok=True)
 rp = lambda k: os.path.join(work, 'raw', re.sub(r'[^a-zA-Z0-9_.-]', '_', k) + '.wav')
 todo = [j for j in jobs if not os.path.exists(rp(j['key']))]
+# Chatterbox is slow on a CPU (tens of seconds of compute per second of speech): do the commercial breaks first (short, heard often, whole lines
+# finish soon), then the shows in order. ORDER=plan keeps the plan's order.
+if os.environ.get('ORDER', 'ads-first') == 'ads-first':
+    todo.sort(key=lambda j: 0 if j['show'].startswith('wbsy-break') else 1)
 print(f'{len(jobs)} jobs, {len(todo)} to render', flush=True)
 import soundfile as sf
 if 'buck' in hosts:

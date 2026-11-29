@@ -1,5 +1,7 @@
 /** VOICEBAKE: the three recorded hosts play from the pack on every device, and the radio polish chain is what the owner heard. */
 import { describe, expect, it, vi } from 'vitest';
+// the recorded hosts are a hosted-build feature (the single-file build drops that code): switch it on before the modules load
+vi.hoisted(() => { (import.meta.env as Record<string, string>).VITE_HOSTED = '1'; });
 import { SpeechPlayer, type ResolvedLine, expand } from '@/audio/voice/SpeechPlayer';
 import { ClipCache } from '@/audio/voice/ClipCache';
 import { BAKED_HOSTS, isBakedHost, packVoiceFor } from '@/audio/voice/bakedHosts';
