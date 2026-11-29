@@ -524,6 +524,12 @@ export class TrafficAgent {
     let creeping = false;
     if (this.ignoreRayTimer > 0) {
       this.ignoreRayTimer -= dt;
+      // CARSIZE2: the rays are off so a car that has just backed off a pole is not held by it, but a car, a cop or a person right ahead still stops us
+      // (a patrol car that backed out of a red-light queue drove at 7 m/s into the stopped car 1 m in front)
+      this.rayDir.x = Math.sin(v.body.heading);
+      this.rayDir.z = -Math.cos(v.body.heading);
+      const near = this.world.raycast(pos, this.rayDir, 2.5 + Math.max(0, speed) * 0.9 + this.extraHalfL(), v.body.id);
+      if (near && near.body.kind !== 'static') { blocked = true; blocker = near.body; }
     } else {
       const f = Math.max(0, speed);
       const reach = 6 + f + this.extraHalfL();
