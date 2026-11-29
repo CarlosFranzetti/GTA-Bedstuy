@@ -417,6 +417,24 @@ The full list with dates is in `docs/swarm/PRD.md` (Stage 13 onwards).
   and high tiers, a real phone, anything heard; the 2,000-trial stuck soak was not re-run under the in-between steering.
   Known and shown to the owner: no door opens (the character slides from door to seat); with the Modern camera the car's
   flank fills part of the frame on leaving. Notes: `docs/swarm/tasks/CARFIT.md`.
+- CAR SIZE, in progress, NOT deployed (29 Nov): CARSIZE applied the pack size (`src/entities/carSize.ts`, street fit in
+  `src/world/streetFit.ts`, notes `docs/swarm/tasks/CARSIZE.md`). It does not fit the 9.1 m real streets (0.19 m to the
+  centre line and to parked cars) and the grid traffic sims went red (gridlock, kerb mounting, collisions). Shown to the
+  owner, who answered: size the cars to the REAL street widths, "find the best median sizes but retain the new car
+  dimensions overall; keep the real street sizes and adjust the overall car dimensions to compensate; if need be shrink
+  car dimensions as a whole by up to 5%, and if it's deemed necessary shrink the character models as a whole up to 5% as
+  well." Lead's reading: keep the pack proportions and the lowered SUV and pickup, never touch street widths, shrink every
+  car uniformly by the smallest amount up to 5 percent that makes lanes and traffic work, trucks and bus at today's size
+  unless he says otherwise, people shrunk only if pictures show the cars now look small beside them (ask him with
+  pictures). MASTER IS NOT DEPLOYABLE until CARSIZE2 is green.
+- VOICES, built, NOT deployed (29 Nov; VOICEBAKE, `docs/swarm/tasks/VOICEBAKE.md`): Buck (Chatterbox built-in voice),
+  Abernathy (blend) and Candace (current) recorded, 205 sentences, 2.1 MB in `public/voice/banks/talk-*` with
+  `manifest-talk.json`, loaded on first use; they no longer fall back to the browser voice, line by line. Radio polish
+  `radioChain()` in `src/audio/voice/fx.ts` on 23 cast voices (hosted and native only; `?voicefx=off`); it makes voices
+  about 3 dB quieter than the old chain (`RADIO_TRIM`). Not reachable: anything the browser's own voice speaks. Buck's
+  clips carry Resemble's inaudible watermark (in CREDITS). Listening folder `docs/swarm/voice-samples/2026-11-29-three-hosts/`.
+  Samples for 27 other hosts: `docs/swarm/voice-samples/2026-11-29-other-hosts/`, page
+  https://claude.ai/artifact/7pyrQgCzMYrttHcZsjK4uC: waiting for his picks.
 - First wave of the new mission (27 Nov; transcript `docs/swarm/transcripts/2026-11-27-car-audio-voices.md`):
   CARENTRY (camera cuts on the press, 0.5 s get-in, nearest door then across: `docs/swarm/tasks/CARENTRY.md`), STUCK
   (rescue and wedge relief in `World2D`, braking yaw cap, sprint wall slide: `STUCK.md`), VOICES (samples in
