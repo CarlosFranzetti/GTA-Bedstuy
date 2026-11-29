@@ -3959,3 +3959,6 @@ Done: all 205 clips recorded (Buck 159, Abernathy 13, Candace 33; 2.10 MB), pack
 
 ### 2026-11-29T21:03:43Z · Odile (CARSIZE2)
 Chose factor 0.95 with KERB_EDGE 0.03: only value that gives 0.35 m to centre line and 0.25 m to parked sedan on 9.1 m. Heavy types back at today's size. Running tests now.
+
+### 2026-11-29T21:13:23Z · Vera Lindqvist (VOICETUNE)
+Started. Measured today's three voices; B3 (Chatterbox, lower exaggeration and cfg) running in background; scanning Kokoro presets by pitch and brightness. Abernathy options added to the lane.

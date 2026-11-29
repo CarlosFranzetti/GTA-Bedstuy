@@ -42,8 +42,8 @@ function makeCar(type, color) {
   const holder = new THREE.Group(); holder.add(m.group);
   return { group: holder, type, spec: sp, built: { L: s.z, W: s.x, H: s.y }, wheelR: m.wheelRadius };
 }
-function makePerson(seed = 5) {
-  const h = buildHumanModel(materials, new Rng(seed), { heightScale: 1, hat: 'hair', outfit: 'tee', shirt: 3, skin: 2, pants: 2, accessory: 'none' });
+function makePerson(seed = 5, heightScale = 1) {
+  const h = buildHumanModel(materials, new Rng(seed), { heightScale, hat: 'hair', outfit: 'tee', shirt: 3, skin: 2, pants: 2, accessory: 'none' });
   const holder = new THREE.Group(); holder.add(h.group); holder.updateMatrixWorld(true);
   return holder;
 }
@@ -162,7 +162,7 @@ function street() {
   streets.forEach((ROAD, ci) => {
     const x0 = LM + ci * (TW + GAP);
     const { sc, off } = streetScene(ROAD, 'sedan', 'suv');
-    const pc = parkedCentreFor(ROAD, 2.06);
+    const pc = parkedCentreFor(ROAD, VEHICLE_SPECS.sedan.width);
     text(ctx, `${ROAD} m street: lane ${f2(off)} m from the centre line, parked car centre ${f2(pc)} m`, x0, 48, { size: 15, bold: true, color: '#ffd24a' });
     // top view
     { const hw = ROAD / 2 + 1.5, hh = hw * TH / TW; const cam = ortho([0, 0, -8], hw, hh, [0, 40, -8], [0, 0, -1]);
@@ -189,8 +189,44 @@ function street() {
   });
   return { info, data: sheet.toDataURL('image/png') };
 }
+
+// ---------------------------------------------------------------- PEOPLE (CARSIZE2): adult at the driver's door at 100 and 95 percent, side view and Classic chase view
+function people() {
+  const KEYS = ['sedan', 'suv', 'hatch'], TW = 620, TH = 330, GAP = 8, LM = 8, TOP = 44, S = 100 / 1; // S unused
+  const W = LM + 3 * (TW + GAP), H = TOP + 2 * (TH + GAP) + 40;
+  const sheet = document.createElement('canvas'); sheet.width = W * DPR; sheet.height = H * DPR;
+  const ctx = sheet.getContext('2d'); ctx.scale(DPR, DPR); ctx.fillStyle = '#20252b'; ctx.fillRect(0, 0, W, H);
+  text(ctx, 'CARSIZE2 people: the final cars with an adult at the driver door at 100 percent (left, nearer the nose) and at 95 percent (right). Yellow line = door frame 2.03 m, grey step = kerb 0.15 m.', 12, 24, { size: 14, bold: true });
+  const info = [];
+  KEYS.forEach((t, i) => {
+    const car = makeCar(t); const L = car.spec.length, Wd = car.spec.width, Hh = car.spec.height;
+    const sc = newScene(); sc.add(car.group);
+    const doorZ = -L * 0.12, px = -(Wd / 2 + 0.55);
+    const p100 = makePerson(5, 1.0); p100.position.set(px, 0, doorZ - 0.45); p100.rotation.y = Math.PI / 2; sc.add(p100);
+    const p95 = makePerson(5, 0.95); p95.position.set(px, 0, doorZ + 0.75); p95.rotation.y = Math.PI / 2; sc.add(p95);
+    const h100 = size3(p100).s.y, h95 = size3(p95).s.y;
+    // kerb strip along the far side
+    const kerb = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.15, L + 6), new THREE.MeshStandardMaterial({ color: 0xb9b6ae, roughness: 1 })); kerb.position.set(Wd / 2 + 0.7, 0.075, 0); sc.add(kerb);
+    const x = LM + i * (TW + GAP);
+    // side view (orthographic, from the driver side; nose to the left)
+    { const hw = L / 2 + 1.2, hh = hw * TH / TW; const cam = ortho([0, -0.2 + hh, 0], hw, hh, [-30, -0.2 + hh, 0]);
+      shoot(ctx, cam, sc, x, TOP, TW, TH);
+      ctx.save(); ctx.translate(x, TOP); ctx.beginPath(); ctx.rect(0, 0, TW, TH); ctx.clip(); const P = proj(cam, TW, TH);
+      line(ctx, P(0, 2.03, -hw), P(0, 2.03, hw), '#ffd24a', 1.5, [6, 4]);
+      for (let m = 1; m <= 2; m++) line(ctx, P(0, m, -hw), P(0, m, hw), 'rgba(255,255,255,0.18)', 1, [3, 4]);
+      const a = P(0, h100, doorZ - 0.45), b = P(0, h95, doorZ + 0.75);
+      text(ctx, `${f2(h100)} m`, a[0] - 18, a[1] - 6, { size: 11, color: '#fff', bg: 'rgba(0,0,0,0.5)' }); text(ctx, `${f2(h95)} m`, b[0] - 18, b[1] - 6, { size: 11, color: '#cfe', bg: 'rgba(0,0,0,0.5)' });
+      ctx.restore();
+      frame(ctx, x, TOP, TW, TH, `${t} ${f2(L)} x ${f2(Wd)} x ${f2(Hh)}: side view, roof ${f2(Hh)} m, 100% = ${f2(h100)} m, 95% = ${f2(h95)} m`); }
+    // Classic chase view: 2.7 m up, 6.2 m behind the centre, looking ahead
+    { const cam = new THREE.PerspectiveCamera(60, TW / TH, 0.1, 300); cam.position.set(0, 2.7, 6.2 + L * 0.1); cam.lookAt(0, 1.3, -4);
+      shoot(ctx, cam, sc, x, TOP + TH + GAP, TW, TH); frame(ctx, x, TOP + TH + GAP, TW, TH, `${t}: Classic chase view (2.7 m up, behind the car), persons at the driver door`); }
+    info.push({ type: t, car: [L, Wd, Hh].map(f2), person100: f2(h100), person95: f2(h95), roofOverPerson100: f2(Hh / h100) });
+  });
+  return { info, data: sheet.toDataURL('image/png') };
+}
 function frame(ctx, x, y, w, h, title) { ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1); text(ctx, title, x + 6, y + 15, { size: 12, bg: 'rgba(0,0,0,0.55)' }); }
 
-const result = sheetId === 'three' ? three() : sheetId === 'street' ? street() : family();
+const result = sheetId === 'three' ? three() : sheetId === 'street' ? street() : sheetId === 'people' ? people() : family();
 window.__ready = result;
 </script></body></html>
