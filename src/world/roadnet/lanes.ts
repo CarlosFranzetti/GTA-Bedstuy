@@ -36,7 +36,7 @@ export interface LaneOptions {
 }
 
 /** laneOffset 0 = from the street's width (`laneOffsetFor`, CARSIZE) on local streets, which carry the parked cars, and the old 2.0 m on avenues; a positive value is used as given (tests) */
-export const DEFAULT_LANES: Required<LaneOptions> = { laneOffset: 2.0, laneWidth: 3.0, maxSpacing: 15, turnStep: 3 };
+export const DEFAULT_LANES: Required<LaneOptions> = { laneOffset: 0, laneWidth: 3.0, maxSpacing: 15, turnStep: 3 };
 
 /** lane nodes are spaced a little under maxSpacing so the offset lane on the outside of a bend still stays within it */
 const SPACING_MARGIN = 0.93;
