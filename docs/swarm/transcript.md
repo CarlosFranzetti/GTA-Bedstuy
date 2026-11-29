@@ -3935,3 +3935,9 @@ Starting: picture sheets of sedan/family/street at today vs pack scale. Taking o
 
 ### 2026-11-27T22:45:17Z · Imogen Reyes (CARSCALE)
 Done: three sheets in docs/swarm/teams/sheets/carscale-*.png, notes in docs/swarm/tasks/CARSCALE.md, tool scripts/dev/carscale-sheet.*. No src edits.
+
+### 2026-11-29T19:38:18Z · Dara Okafor (CARSIZE)
+Starting: sizes in Vehicle.ts, carBodies STYLES dims, spacing constants. Writing CARSIZE.md first.
+
+### 2026-11-29T19:40:36Z · Mara Quill (VOICEBAKE)
+Started: reading the plan, counting lines for Buck, Abernathy, Candace.

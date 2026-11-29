@@ -12,6 +12,7 @@ import { PedSocial } from '@/game/PedSocial';
 import { Pedestrian, type PedCrossing, type PedEnvironment, type StoopSpot } from '@/entities/Pedestrian';
 import { TrafficAgent } from '@/entities/TrafficAgent';
 import { VEHICLE_SPECS } from '@/entities/Vehicle';
+import { parkedCentreFor } from '@/world/streetFit';
 import { pickPaint } from '@/entities/models/carLook';
 import { TrafficLights, type SignalLights } from './TrafficLights';
 import { VehicleHours } from './trafficHours';
@@ -193,9 +194,9 @@ const LANE_FILL_MAX = 0.6;
 const QUEUE_GAP = 2.5;
 const SPAWN_BEHIND = 32;
 /** distance between parking slots along a face (m, centre to centre before jitter) */
-const PARK_SPACING = 13;
+const PARK_SPACING = 14.5;
 /** Parked cars on a street face are never closer than this bumper to bumper (a stopped car must be able to pivot out). */
-export const PARK_MIN_GAP = 6.5;
+export const PARK_MIN_GAP = 7.2;
 /** corners (and the hydrants next to them) stay clear: the first slot is this far from the intersection edge */
 const PARK_END_MARGIN = 12;
 /** no parked bumper closer than this to an intersection edge */
@@ -203,8 +204,6 @@ const CORNER_CLEAR = 8;
 /** Where the player starts on foot; the parked car nearest to it is the "spawn car" and gets this much clear space. */
 export const PLAYER_SPAWN: Vec2 = { x: 9, z: 20 };
 export const SPAWN_CAR_CLEAR = 7;
-const PARK_EXTRA_OFFSET = 2.6;
-const LANE_OFFSET = 2.0;
 const FLEE_RADIUS = 15;
 const HORN_FLEE_RADIUS = 12;
 /** speed limits: 30 mph on avenues, 25 mph on streets (m/s) */
@@ -555,7 +554,6 @@ export class TrafficSystem {
       if (length < PARK_END_MARGIN * 2 + 1) continue;
       const dir = { x: dx / length, z: dz / length };
       const right = perpRight(dir);
-      const curbOffset = Math.min(LANE_OFFSET + PARK_EXTRA_OFFSET, seg.width / 2 - 1);
       const heading = headingFromVec(dir);
       for (const side of [1, -1]) {
         // side 1: right-hand curb of the a->b direction; side -1: right-hand curb of b->a
@@ -566,6 +564,7 @@ export class TrafficSystem {
           const along = s + this.rng.range(-0.6, 0.6);
           const type = this.pickType();
           const half = VEHICLE_SPECS[type].length / 2;
+          const curbOffset = parkedCentreFor(seg.width, VEHICLE_SPECS[type].width);
           if (along - half < CORNER_CLEAR || along + half > length - CORNER_CLEAR || along - prevEnd - half < PARK_MIN_GAP) continue;
           prevEnd = along + half;
           slots.push({

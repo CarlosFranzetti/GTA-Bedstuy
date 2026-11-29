@@ -135,7 +135,7 @@ export interface RealTraffic {
 
 const PARK_MIN_LENGTH = 25;
 /** TrafficSystem parks a car (width / 2 - 1) m from the centreline; reporting the street this much wider puts parked wheels at the kerb, so a one-lane street keeps its lane clear (m) */
-const PARK_KERB_SLACK = 0.6;
+const PARK_KERB_SLACK = 0;
 const STRAIGHT_TOL = 1;
 
 function nearestOf<T extends GraphNode>(list: readonly T[], p: Vec2): T {

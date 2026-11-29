@@ -7,6 +7,7 @@
 import type { Vec2 } from '@/core/Math2';
 import { dist, headingFromVec } from '@/core/Math2';
 import data from '@/world/data/bedstuy.json';
+import { laneOffsetFor } from '@/world/streetFit';
 import type {
   BedstuyData, Block, BlockFace, Crosswalk, Graph, GraphEdge, GraphNode, GridBounds, GridModel,
   Intersection, LaneGraph, LaneNode, RoadSegment, Side, StreetDef,
@@ -15,7 +16,6 @@ import type {
 // ---------------------------------------------------------------- tunables
 
 /** lateral offset of each lane from the centreline on two-way streets (right-hand traffic) */
-const LANE_OFFSET = 2.0;
 /** max spacing between lane nodes on a segment */
 const MAX_LANE_SPACING = 15;
 /** distance from the intersection edge back to the stop-line node of an entering lane */
@@ -269,7 +269,7 @@ export function buildGrid(input: BedstuyData): GridModel {
     const revDir = isNs ? DIRS.N : DIRS.W;
     const hasFwd = street.oneWay === 0 || street.oneWay === 1;
     const hasRev = street.oneWay === 0 || street.oneWay === -1;
-    const offset = street.oneWay === 0 ? LANE_OFFSET : 0;
+    const offset = street.oneWay === 0 ? laneOffsetFor(street.roadWidth) : 0;
     const length = dist(seg.a, seg.b);
 
     const makeChain = (dir: Vec2, start: Vec2, tag: 'f' | 'r', startInter: string, endInter: string,

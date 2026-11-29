@@ -1,4 +1,5 @@
 import { CAMERA_NEAR, CAMERA_FAR } from '@/render/DepthRange';
+import { PACK_FACTORS } from '@/entities/carSize';
 import * as THREE from 'three';
 import { angleDiff, clamp, wrapAngle, type Vec2 } from './Math2';
 import { LOOK_BACK_KEY, type Input } from './Input';
@@ -99,7 +100,8 @@ export const CAM_FOOT = { distance: 3.2, height: 1.55, look: 1.4, fov: 64, shoul
 // LOOK lane's measured values (21 Nov): lower and closer, a narrower lens; the pull-back and the pivot lag below carry the sense of speed.
 // car rig: the lower 4.1 m / 1.45 m rig tried on 21 Nov sat at roof height and the roof hid the road; back to the shipped rig
 export const CAM_VEHICLE = { distance: 4.6, height: 1.7, look: 1.3, fov: 70, fovTop: 82 };
-const SEDAN = { length: 4.6, height: 1.45, width: 1.9 };
+// CARSIZE: the reference sedan the pull-back is measured from grew with the cars (same extra pull-back for a sedan as before)
+const SEDAN = { length: 4.6 * PACK_FACTORS.L, height: 1.45 * PACK_FACTORS.H, width: 1.9 * PACK_FACTORS.W };
 /** Extra pull-back (m) at top speed, so the road ahead opens up. */
 const SPEED_DISTANCE = 0.9;
 const SPEED_FULL = 30;

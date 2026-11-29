@@ -18,12 +18,12 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Vec2 } from '@/core/Math2';
 import type { GridModel, IMaterialLibrary, Intersection, StaticCollider, StreetDef } from '@/world/types';
 import type { Phase, TrafficLights, WalkState } from '@/game/TrafficLights';
+import { laneOffsetFor } from '@/world/streetFit';
 import { alignYaw, box, cyl, frameMatrix, xform } from './common';
 
 export const SIGNAL_POLE_HEIGHT = 6.4;
 const POLE_RADIUS = 0.08;
 const CORNER_INSET = 0.45;
-const LANE_OFFSET = 2.0;
 const HEAD_Y = 5.15;
 const HEAD_W = 0.36;
 const HEAD_H = 1.05;
@@ -128,7 +128,7 @@ export function buildSignals(grid: GridModel, materials: IMaterialLibrary, cells
       const nsHere = (c.sx === -1 && c.sz === 1) || (c.sx === 1 && c.sz === -1);
       const ewHere = (c.sx === 1 && c.sz === 1) || (c.sx === -1 && c.sz === -1);
       if (nsHere && carries(ns, nsSign)) {
-        const off = ns.oneWay === 0 ? LANE_OFFSET : 0;
+        const off = ns.oneWay === 0 ? laneOffsetFor(ns.roadWidth) : 0;
         const laneX = it.center.x + c.sx * off;
         // faces the driver: northward for southbound travel (n = -d), southward for northbound
         const n: Vec2 = { x: 0, z: -nsSign };
@@ -137,7 +137,7 @@ export function buildSignals(grid: GridModel, materials: IMaterialLibrary, cells
       if (ewHere) {
         const ewSign: 1 | -1 = c.sx === 1 && c.sz === 1 ? 1 : -1;
         if (carries(ew, ewSign)) {
-          const off = ew.oneWay === 0 ? LANE_OFFSET : 0;
+          const off = ew.oneWay === 0 ? laneOffsetFor(ew.roadWidth) : 0;
           const laneZ = it.center.z + c.sz * off;
           const n: Vec2 = { x: -ewSign, z: 0 };
           addVehHead(solid, lampMats, rig, false, { x: c.pole.x, z: laneZ }, c.pole, n);

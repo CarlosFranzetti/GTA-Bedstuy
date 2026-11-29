@@ -17,6 +17,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { VehicleSpec, VehicleType } from '@/world/types';
 import type { CabinSpec } from './carCabin';
+import { packSize } from '@/entities/carSize';
 
 export type V2 = [number, number];
 const { lerp, clamp } = THREE.MathUtils;
@@ -1798,7 +1799,7 @@ const BASE_STYLES: Record<Exclude<StyleKey, DerivedKey>, Style> = {
 };
 
 /** CARS2 variants of a base body: the donk (the 1970s sedan raised on 26 inch rims), the police SUV and the ice-cream truck (a shorter step van). */
-export const STYLES: Record<StyleKey, Style> = {
+const STYLES_TODAY: Record<StyleKey, Style> = {
   ...BASE_STYLES,
   donk: { ...BASE_STYLES.classic, sill: 0.3, wheelR: 0.43, wheelW: 0.27, bumperY: 0.42, dims: { L: 5.7, W: 2.0, H: 1.52 }, grille: 'bigbar' },
   copsuv: { ...BASE_STYLES.suv, dims: { L: 5.05, W: 2.0, H: 1.78 }, grille: 'bigbar', chromeBumper: false },
@@ -1835,6 +1836,20 @@ export const STYLES: Record<StyleKey, Style> = {
   // CARS4 "Regent Executive": the livery cab, the Regent body stretched 0.2 m, round twin lamps, chrome bar bumpers, no roof light.
   livery: { ...BASE_STYLES.crown, dims: { L: 5.6, W: 1.99, H: 1.47 }, headLamp: 'round2', tailLamp: 'box2', grille: 'slats', chromeBumper: true },
 };
+
+/** Style key to the vehicle type whose size it carries (for the pack-size rules in carSize.ts). */
+const SIZE_KEY: Partial<Record<StyleKey, string>> = { crown: 'cab', charger: 'cop', cargo: 'cargovan', dollar: 'dollarvan' };
+/** STYLES with every explicit `dims` put through packSize (CARSIZE). Styles without dims take the (already scaled) spec. */
+export const STYLES: Record<StyleKey, Style> = (() => {
+  const out = {} as Record<StyleKey, Style>;
+  for (const k of Object.keys(STYLES_TODAY) as StyleKey[]) {
+    const st = STYLES_TODAY[k];
+    out[k] = st.dims ? { ...st, dims: packSize(SIZE_KEY[k] ?? k, st.dims) } : st;
+  }
+  return out;
+})();
+/** The pre-CARSIZE style table (tests and sheets). */
+export const STYLES_OLD_SIZES = STYLES_TODAY;
 
 /** The CARS14 types: sports cars, the electric wedge pickup and the electric sedan (each has its own style of the same name). */
 export const CARS14_TYPES = ['coupe911', 'exotic', 'jdmcoupe', 'hothatch', 'muscle', 'wedgetruck', 'evsedan'] as const;

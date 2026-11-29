@@ -1,4 +1,5 @@
 import { hyp } from '@/core/Math2';
+import { packSize } from '@/entities/carSize';
 import { lensGlareFactor } from '@/core/CameraClearance';
 import * as THREE from 'three';
 import { buildCarModel, type CarModel } from '@/entities/models/carModel';
@@ -16,7 +17,8 @@ import type {
   Body2D, Contact, IMaterialLibrary, IVehicle, VehicleInput, VehicleSpec, VehicleType,
 } from '@/world/types';
 
-export const VEHICLE_SPECS: Record<VehicleType, VehicleSpec> = {
+/** Sizes as they were before CARSIZE (29 Nov): the base the pack-size factors in carSize.ts are applied to. */
+const TODAY_SPECS: Record<VehicleType, VehicleSpec> = {
   // accel is the launch acceleration; the thrust curve a = accel * (throttle - (v/maxSpeed)^2) makes
   // 0 -> 0.93*maxSpeed take ~6 s for the sedan (= 0-100 km/h) and ~12 s for the box truck.
   sedan: { type: 'sedan', name: 'Sedan', length: 4.82, width: 1.83, height: 1.44, maxSpeed: 30, accel: 8, brakeDecel: 14, maxSteer: 0.6, color: '#8a8f98', mass: 1550, grip: 1.0, steerRate: 1.0, enginePitch: 1.0 },
@@ -72,6 +74,18 @@ export const VEHICLE_SPECS: Record<VehicleType, VehicleSpec> = {
   sweeper: { type: 'sweeper', name: 'Street sweeper', length: 6.8, width: 2.5, height: 3, maxSpeed: 12, accel: 1.6, brakeDecel: 9, maxSteer: 0.5, color: '#e0b01e', mass: 11000, grip: 0.9, steerRate: 0.65, enginePitch: 0.6, camDist: 3.6, camHeight: 0.9 },
   bucket: { type: 'bucket', name: 'Bucket truck', length: 7.4, width: 2.5, height: 3.4, maxSpeed: 19, accel: 2.6, brakeDecel: 10, maxSteer: 0.5, color: '#e8e8e4', mass: 8500, grip: 0.9, steerRate: 0.7, enginePitch: 0.62, camDist: 3.6, camHeight: 0.9 },
 };
+
+export const VEHICLE_SPECS: Record<VehicleType, VehicleSpec> = (() => {
+  const out = {} as Record<VehicleType, VehicleSpec>;
+  for (const k of Object.keys(TODAY_SPECS) as VehicleType[]) {
+    const sp = TODAY_SPECS[k];
+    const d = packSize(k, { L: sp.length, W: sp.width, H: sp.height });
+    out[k] = { ...sp, length: d.L, width: d.W, height: d.H };
+  }
+  return out;
+})();
+/** The pre-CARSIZE sizes (for sheets and tests that compare old and new). */
+export const OLD_VEHICLE_SPECS: Readonly<Record<VehicleType, VehicleSpec>> = TODAY_SPECS;
 
 // ---- longitudinal
 const REVERSE_MAX = 8;
