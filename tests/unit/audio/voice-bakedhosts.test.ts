@@ -1,4 +1,6 @@
 /** VOICEBAKE: the three recorded hosts play from the pack on every device, and the radio polish chain is what the owner heard. */
+import { readFileSync, statSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 // the recorded hosts are a hosted-build feature (the single-file build drops that code): switch it on before the modules load
 vi.hoisted(() => { (import.meta.env as Record<string, string>).VITE_HOSTED = '1'; });
@@ -171,6 +173,29 @@ describe('recorded hosts: playback without a live engine (phone, slow machine)',
     stop();
     expect(speech!.spoken.join(' ')).toContain('street nobody has baked');
     expect(speech!.spoken.length).toBeLessThanOrEqual(2);
+  });
+});
+
+describe('the shipped pack (public/voice/manifest-talk.json)', () => {
+  const man = JSON.parse(readFileSync(resolve('public/voice/manifest-talk.json'), 'utf8')) as { entries: Record<string, { file: string; off: number; len: number; dur: number; lufs: number; peak: number; who: string }> };
+  const plan = planHostClips(SHOWS);
+  it('only holds clips of the plan, inside their bank files, at the pack level', () => {
+    const sizes = new Map<string, number>();
+    for (const [k, e] of Object.entries(man.entries)) {
+      // clips of TALK3's extra shows are planned by the bake script from extra-shows.json, so only the key shape is checked here
+      expect(k.startsWith('k1:') && /^k1:(cb:buck|blend:abernathy|af_alloy):/.test(k), k).toBe(true);
+      if (!sizes.has(e.file)) sizes.set(e.file, statSync(resolve('public/voice', e.file)).size);
+      expect(e.off + e.len).toBeLessThanOrEqual(sizes.get(e.file)!);
+      expect(e.lufs).toBeGreaterThan(-17); expect(e.lufs).toBeLessThan(-15.4);
+      expect(e.peak).toBeLessThanOrEqual(-1.5);
+    }
+  });
+  it('Candace and Abernathy are complete: every one of their planned sentences has a clip, so they never use the browser voice', () => {
+    for (const who of ['candace', 'abernathy']) {
+      const mine = plan.clips.filter((c) => c.who === who);
+      expect(mine.length).toBeGreaterThan(10);
+      expect(mine.filter((c) => !man.entries[c.key]).map((c) => c.text), who).toEqual([]);
+    }
   });
 });
 
