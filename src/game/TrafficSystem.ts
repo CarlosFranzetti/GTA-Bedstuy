@@ -194,9 +194,9 @@ const LANE_FILL_MAX = 0.6;
 const QUEUE_GAP = 2.5;
 const SPAWN_BEHIND = 32;
 /** distance between parking slots along a face (m, centre to centre before jitter) */
-const PARK_SPACING = 14.5;
+const PARK_SPACING = 13.8;
 /** Parked cars on a street face are never closer than this bumper to bumper (a stopped car must be able to pivot out). */
-export const PARK_MIN_GAP = 7.2;
+export const PARK_MIN_GAP = 6.9;
 /** corners (and the hydrants next to them) stay clear: the first slot is this far from the intersection edge */
 const PARK_END_MARGIN = 12;
 /** no parked bumper closer than this to an intersection edge */

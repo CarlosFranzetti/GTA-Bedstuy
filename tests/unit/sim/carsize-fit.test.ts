@@ -1,8 +1,8 @@
 // CARSIZE: pack-size cars on the narrowest streets. Pure numbers (src/world/streetFit.ts + the real specs); no simulation.
 import { describe, expect, it } from 'vitest';
 import { VEHICLE_SPECS, OLD_VEHICLE_SPECS } from '@/entities/Vehicle';
-import { laneOffsetFor, parkedCentreFor, CENTRE_MIN, LANE_CLEAR, KERB_EDGE } from '@/world/streetFit';
-import { PACK_FACTORS } from '@/entities/carSize';
+import { laneOffsetFor, parkedCentreFor, CENTRE_MIN, CENTRE_FLOOR, LANE_CLEAR, KERB_EDGE } from '@/world/streetFit';
+import { FINAL_FACTORS, STREET_FIT_SCALE, HEAVY_AT_PACK_SCALE } from '@/entities/carSize';
 
 const sedanW = VEHICLE_SPECS.sedan.width;
 const fit = (road: number, laneW = sedanW, parkW = sedanW) => {
@@ -11,11 +11,19 @@ const fit = (road: number, laneW = sedanW, parkW = sedanW) => {
   return { off, centreGap: off - laneW / 2, clear: (pc - parkW / 2) - (off + laneW / 2), kerbOver: pc + parkW / 2 - road / 2 };
 };
 
-describe('pack size', () => {
-  it('sedan is the pack sedan (the owner\'s numbers)', () => {
+describe('pack size, shrunk to the street (CARSIZE2)', () => {
+  it('the shrink is at most 5 percent and the sedan is 5.10 x 1.96 x 1.40', () => {
+    expect(STREET_FIT_SCALE).toBeGreaterThanOrEqual(0.95);
     const s = VEHICLE_SPECS.sedan;
-    expect(s.length).toBeCloseTo(5.37, 2); expect(s.width).toBeCloseTo(2.06, 2); expect(s.height).toBeCloseTo(1.47, 2);
-    expect(s.length / OLD_VEHICLE_SPECS.sedan.length).toBeCloseTo(PACK_FACTORS.L, 3);
+    expect(s.length).toBeCloseTo(5.1, 2); expect(s.width).toBeCloseTo(1.958, 2); expect(s.height).toBeCloseTo(1.397, 2);
+    expect(s.length / OLD_VEHICLE_SPECS.sedan.length).toBeCloseTo(FINAL_FACTORS.L, 3);
+  });
+  it('trucks and the bus are at today\'s size', () => {
+    expect(HEAVY_AT_PACK_SCALE).toBe(false);
+    for (const t of ['boxtruck', 'bus', 'garbage', 'schoolbus', 'flatbed'] as const) {
+      expect(VEHICLE_SPECS[t].width, t).toBe(OLD_VEHICLE_SPECS[t].width);
+      expect(VEHICLE_SPECS[t].length, t).toBe(OLD_VEHICLE_SPECS[t].length);
+    }
   });
   it('SUVs and pickups are about 10 to 12 percent taller than the sedan', () => {
     for (const t of ['suv', 'bigsuv', 'copsuv', 'crossover', 'pickup', 'minitruck', 'wedgetruck'] as const) {
@@ -26,12 +34,11 @@ describe('pack size', () => {
 });
 
 describe('street fit', () => {
-  it('9.1 m street: parked cars inside the kerb, a lane sedan clears a parked sedan; the shortfall is shared (4.87 m needed of 4.55 m)', () => {
+  it('9.1 m street: 0.35 m to the centre line and 0.25 m to a parked sedan, parked cars inside the kerb', () => {
     const f = fit(9.1);
     expect(f.kerbOver).toBeLessThanOrEqual(-KERB_EDGE + 1e-9);
-    expect(f.clear).toBeGreaterThan(0.15);       // today: -0.28 (overlap)
-    expect(f.centreGap).toBeGreaterThan(0.15);
-    expect(Math.abs(f.clear - f.centreGap)).toBeLessThan(0.01); // shared equally
+    expect(f.clear).toBeGreaterThanOrEqual(0.25 - 0.005);
+    expect(f.centreGap).toBeGreaterThanOrEqual(CENTRE_FLOOR - 0.005);
   });
   it('10 m grid street meets all three targets', () => {
     const f = fit(10);

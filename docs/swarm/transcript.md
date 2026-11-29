@@ -3956,3 +3956,6 @@ Done. 27 voices sampled: A and B for all, Chatterbox C for Trent, Velvet Lou, Am
 
 ### 2026-11-29T20:57:16Z · Mara Quill (VOICEBAKE)
 Done: all 205 clips recorded (Buck 159, Abernathy 13, Candace 33; 2.10 MB), pack loader, hybrid playback and radio chain in, 696 audio tests green, notes in docs/swarm/tasks/VOICEBAKE.md, listening page in docs/swarm/voice-samples/2026-11-29-three-hosts/.
+
+### 2026-11-29T21:03:43Z · Odile (CARSIZE2)
+Chose factor 0.95 with KERB_EDGE 0.03: only value that gives 0.35 m to centre line and 0.25 m to parked sedan on 9.1 m. Heavy types back at today's size. Running tests now.
