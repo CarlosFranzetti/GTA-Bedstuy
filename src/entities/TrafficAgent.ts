@@ -80,7 +80,7 @@ const BACK_MAX_TIME = 1.8;
 /** steering lock (|input|) used when backing out of a repeated wedge */
 const BACK_LOCK_MIN = 0.6;
 const BACK_LOCK_MAX = 1;
-const OVERTAKE_SHIFT = 3.1;
+const OVERTAKE_SHIFT = 3.5;
 const OVERTAKE_PARKED_AFTER = 0.8;
 const OVERTAKE_STALLED_AFTER = 3;
 /** a stopped player's car (or the player on foot) blocking the lane: go round after this long (must stay under 3 s) */
@@ -102,7 +102,7 @@ const PASS_BLOCKER_MAX_SPEED = 0.3;
 const PASS_REAR_CLEAR = 10;
 /** oncoming traffic is fast and a pass is slow: look this far down the passing lane, on three lines across the car */
 const PASS_ATTEMPT_PERIOD = 0.25;
-const PASS_LANE_LINES = [2.4, 3.1, 3.9] as const;
+const PASS_LANE_LINES = [2.7, 3.5, 4.4] as const;
 /** turning: speed through the box, and how sharp a turn counts */
 const TURN_SPEED = 6;
 const TURN_SPEED_FAST = 13;
