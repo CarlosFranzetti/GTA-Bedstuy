@@ -46,11 +46,95 @@ function chain(ctx: AudioContext, nodes: AudioNode[], out: AudioNode): AudioNode
   return nodes[0];
 }
 
+/** `?voicefx=off` in the address: the old studio chain (with its 9 kHz shelf) instead of the radio polish, for comparison. */
+export function radioPolishOn(): boolean {
+  try { return !(typeof location !== 'undefined' && /[?&]voicefx=off\b/.test(location.search)); } catch { return true; }
+}
+
+/**
+ * Chrome, Safari and Firefox put an automatic makeup gain after every DynamicsCompressorNode (the static curve's loss at 0 dB,
+ * to the power 0.6). The de-esser subtracts the compressed sibilance from the dry band, so that gain is taken out again.
+ * Valid for knee 0; checked in Chromium's OfflineAudioContext (docs/swarm/tasks/VOICEBAKE.md).
+ */
+export function compressorMakeup(thresholdDb: number, ratio: number): number {
+  const lossDb = thresholdDb + (0 - thresholdDb) / ratio; // output level of a 0 dB input
+  return 10 ** (-lossDb * 0.6 / 20);
+}
+
+/** Pre-delay of the browser's compressor (6 ms), which the de-esser's dry and subtraction paths copy so the band lines up. */
+const COMP_LATENCY = 0.006;
+
+/**
+ * The "radio voice" chain (samples of 27 Nov, picked by the owner on 29 Nov), in Web Audio:
+ *   high-pass 90 Hz, +2 dB low shelf 170 Hz, +2.5 dB presence 3.2 kHz (Q 1), de-esser, compressor -24 dB 3:1 8 ms / 120 ms,
+ *   0.28 s synthetic room at 10 percent wet. Level: `trim` brings the chain's loudness back to the dry clip's (measured offline).
+ * De-esser: out = dry + compress(sib) - sib, with sib = the band above 5.5 kHz (threshold -32 dB, 6:1, 2 ms / 40 ms).
+ */
+export function radioChain(ctx: BaseAudioContext, dest: AudioNode): AudioNode {
+  const gain = (v: number) => { const g = ctx.createGain(); g.gain.value = v; return g; };
+  const bq = (type: BiquadFilterType, f: number, q: number, g = 0) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; b.gain.value = g; return b; };
+  const comp = (thr: number, ratio: number, attack: number, release: number, knee: number) => {
+    const c = ctx.createDynamicsCompressor(); c.threshold.value = thr; c.knee.value = knee; c.ratio.value = ratio; c.attack.value = attack; c.release.value = release; return c;
+  };
+  const hp = bq('highpass', 90, 0.7);
+  const low = bq('lowshelf', 170, 0.7, 2);
+  const pres = bq('peaking', 3200, 1, 2.5);
+  hp.connect(low); low.connect(pres);
+  // de-esser
+  const sum = gain(1);
+  const dryDelay = ctx.createDelay(0.05); dryDelay.delayTime.value = COMP_LATENCY;
+  const sib = bq('highpass', 5500, 0.7);
+  const sibDelay = ctx.createDelay(0.05); sibDelay.delayTime.value = COMP_LATENCY;
+  const sibCut = gain(-1);
+  const sibComp = comp(-32, 6, 0.002, 0.04, 0);
+  const sibFix = gain(1 / compressorMakeup(-32, 6));
+  pres.connect(dryDelay); dryDelay.connect(sum);
+  pres.connect(sib); sib.connect(sibDelay); sibDelay.connect(sibCut); sibCut.connect(sum);
+  sib.connect(sibComp); sibComp.connect(sibFix); sibFix.connect(sum);
+  // gentle compression, level trim back to the dry clip's loudness
+  const main = comp(-24, 3, 0.008, 0.12, 6);
+  const trim = gain(RADIO_TRIM);
+  sum.connect(main); main.connect(trim);
+  // short room, 10 percent wet against 90 percent dry
+  const dry = gain(0.9);
+  const verb = ctx.createConvolver();
+  verb.normalize = false;
+  verb.buffer = radioRoom(ctx);
+  const wet = gain(0.1);
+  trim.connect(dry); dry.connect(dest);
+  trim.connect(verb); verb.connect(wet); wet.connect(dest);
+  return hp;
+}
+
+/** Level that brings the radio chain's output back to the loudness of the dry clip (measured in Chromium, see VOICEBAKE.md). */
+export const RADIO_TRIM = 1;
+
+/** 0.28 s of decaying noise (time constant 70 ms), low-passed at 4.5 kHz, 4 ms fade-in, unit energy: built in code, no bytes. */
+export function radioRoom(ctx: BaseAudioContext): AudioBuffer {
+  const sr = ctx.sampleRate;
+  const n = Math.max(2, Math.floor(0.28 * sr));
+  const buf = ctx.createBuffer(1, n, sr);
+  const d = buf.getChannelData(0);
+  let seed = 5;
+  const rnd = () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; let u = 0; for (let k = 0; k < 4; k++) { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; u += seed / 0xffffffff; } return (u - 2) * 1.732; };
+  for (let i = 0; i < n; i++) d[i] = rnd() * Math.exp(-(i / sr) / 0.07);
+  const fade = Math.floor(0.004 * sr);
+  for (let i = 0; i < fade; i++) d[i] *= i / fade;
+  const a = Math.exp(-2 * Math.PI * 4500 / sr); // one-pole low-pass
+  let y = 0;
+  for (let i = 0; i < n; i++) { y = (1 - a) * d[i] + a * y; d[i] = y; }
+  let e = 0; for (let i = 0; i < n; i++) e += d[i] * d[i];
+  const k = 1 / Math.sqrt(e || 1);
+  for (let i = 0; i < n; i++) d[i] *= k;
+  return buf;
+}
+
 /** Builds the input node of one preset's chain, ending in `dest`. */
 export function buildFx(ctx: AudioContext, preset: FxPreset, dest: AudioNode, ir?: AudioBuffer): AudioNode {
   const gain = (v: number) => { const g = ctx.createGain(); g.gain.value = v; return g; };
   switch (preset) {
     case 'studio': {
+      if (radioPolishOn()) return radioChain(ctx, dest);
       const makeup = gain(1.3);
       const input = chain(ctx, [biquad(ctx, 'highpass', 75), biquad(ctx, 'peaking', 3200, 0.9, 3), biquad(ctx, 'highshelf', 9000, 0.7, 2), compressor(ctx, -24, 3.5), makeup], dest);
       // Slight room: a short convolver, mixed low.

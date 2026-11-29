@@ -139,7 +139,7 @@ export class SpeechPlayer {
     this.active = true;
     // The recorded hosts' clips live in manifest-talk.json, fetched the first time a line of theirs is about to play (never before).
     const pack = this.env.pack?.();
-    if (pack?.ensureTalk && lines.some((l) => isBakedHost(l.who))) {
+    if (pack?.ensureTalk && !pack.talkReady && lines.some((l) => isBakedHost(l.who))) {
       let timer: ReturnType<typeof setTimeout> | null = null;
       const go = () => { if (timer) clearTimeout(timer); timer = null; if (my === this.token) this.begin(lines, cb, my); };
       const wait = new Promise<void>((res) => { timer = setTimeout(res, 6000); });

@@ -7,8 +7,8 @@ import type { IMaterialLibrary, VehicleInput, VehicleType } from '@/world/types'
 const mat = () => new THREE.MeshBasicMaterial();
 const stubMaterials: IMaterialLibrary = { get: () => mat(), awning: () => mat(), sign: () => mat(), carPaint: () => mat(), setNight: () => {} };
 const input = (o: Partial<VehicleInput> = {}): VehicleInput => ({ throttle: 0, steer: 0, brake: false, handbrake: false, horn: false, ...o });
-const make = (type: VehicleType) => {
-  const v = new Vehicle('v1', VEHICLE_SPECS[type], { x: 0, z: 0 }, 0, stubMaterials, new EventBus());
+const make = (type: VehicleType, over: Partial<typeof VEHICLE_SPECS[VehicleType]> = {}) => {
+  const v = new Vehicle('v1', { ...VEHICLE_SPECS[type], ...over }, { x: 0, z: 0 }, 0, stubMaterials, new EventBus());
   v.driver = 'player';
   return v;
 };
@@ -23,8 +23,8 @@ const launch = (type: VehicleType): number => {
   return Infinity;
 };
 /** steady-state turn radius (m) at 15 m/s: coast at 15 m/s, full lock, measure yaw rate */
-const turnRadius = (type: VehicleType, throttle = 0): number => {
-  const v = make(type);
+const turnRadius = (type: VehicleType, throttle = 0, over: Partial<typeof VEHICLE_SPECS[VehicleType]> = {}): number => {
+  const v = make(type, over);
   v.body.vel = { x: 0, z: -15 };
   v.setInput(input({ throttle, steer: 1 }));
   let yaw = 0, prev = v.body.heading;
@@ -55,7 +55,9 @@ describe('CARS14 handling classes', () => {
     expect(r.muscle).toBeGreaterThan(r.hothatch);
   });
   it('under throttle a rear-driven car rotates more than a front-driven one (same steer, same speed)', () => {
-    const rwd = turnRadius('jdmcoupe', 1), fwd = turnRadius('hothatch', 1);
+    // CARSIZE: the same car (the tuner coupe) driven through the rear and through the front wheels, so the car sizes cannot decide it
+    // (it used to compare the tuner coupe with the hot hatch, whose wheelbase differs, and the pack-size factors flipped that margin)
+    const rwd = turnRadius('jdmcoupe', 1), fwd = turnRadius('jdmcoupe', 1, { drivetrain: 'fwd', torqueBias: 0 });
     expect(rwd).toBeLessThan(fwd);
   });
   it('electric cars flag electric and keep torque flat: evsedan reaches 85% of top speed sooner after 50% than a combustion car would at the same A', () => {

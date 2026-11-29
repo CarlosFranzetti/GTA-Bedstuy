@@ -7,9 +7,9 @@
  *
  * Rules, for the reference (sedan) car width: a lane car keeps CENTRE_MIN from the centre line and LANE_CLEAR from a car parked
  * beside it, and a parked car sits KERB_EDGE inside the kerb. On a street too narrow for all three (the 9.1 m real-map street needs
- * 4.87 m of the 4.55 m half street for two 2.06 m cars) the shortfall is shared equally by the centre gap and the parked clearance.
+ * 4.87 m of the 4.55 m half street for two 2.06 m cars) the shortfall is shared: the centre gap and the parked clearance come out equal (0.19 m each on the 9.1 m street).
  */
-export const REF_CAR_W = 2.06;
+export const REF_CAR_W = 2.061;
 export const CENTRE_MIN = 0.5;
 export const LANE_CLEAR = 0.25;
 export const KERB_EDGE = 0.05;
@@ -24,7 +24,7 @@ export function laneOffsetFor(width: number): number {
   const hi = half - KERB_EDGE - REF_CAR_W - LANE_CLEAR - REF_CAR_W / 2;
   const lo = CENTRE_MIN + REF_CAR_W / 2;
   if (hi >= lo) return Math.min(LANE_OFFSET_MAX, Math.max(lo, Math.min(hi, LANE_OFFSET_MAX)));
-  return (hi + lo) / 2;
+  return (half - KERB_EDGE - REF_CAR_W) / 2; // equal margins: the parked car's inner edge, halved
 }
 
 /** Distance of a parked car's centre from the centre line (m), for a car of the given width. */

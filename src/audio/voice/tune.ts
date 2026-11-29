@@ -7,6 +7,7 @@
  * Pedestrians have their own offsets (peds/assign.ts).
  */
 import { hash32 } from './script';
+import { isBakedHost } from './bakedHosts';
 
 export interface Tune { cents: number }
 
@@ -29,9 +30,12 @@ const SHARED: Readonly<Record<string, Tune>> = {
 };
 
 const cache = new Map<string, Tune>();
+const ZERO: Tune = { cents: 0 };
 
 /** Tuning of a speaker id: the hand-set offsets above, or a stable small offset derived from the id (about +/- 35 cents). */
 export function tuneFor(id: string): Tune {
+  // the recorded hosts are played exactly as recorded and as the owner heard them (no pitch offset)
+  if (isBakedHost(id)) return ZERO;
   const hit = SHARED[id] ?? cache.get(id);
   if (hit) return hit;
   const h = parseInt(hash32(`tune|${id}`), 16);

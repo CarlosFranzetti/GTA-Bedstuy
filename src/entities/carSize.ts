@@ -25,6 +25,11 @@ export const SUVLIKE_HEIGHT: Readonly<Record<string, number>> = {
 
 export interface Dims { L: number; W: number; H: number }
 
+/** The width factor applied to a type (1 for heavy types when HEAVY_AT_PACK_SCALE is off): fixed-width parts of the truck and bus builders (cab, track) follow it. */
+export function widthFactor(key: string): number {
+  return HEAVY_KEYS.has(key) && !HEAVY_AT_PACK_SCALE ? 1 : PACK_FACTORS.W;
+}
+
 const r3 = (v: number): number => Math.round(v * 1000) / 1000;
 
 /** Today's size of a vehicle (type or STYLES key) as the new size. */

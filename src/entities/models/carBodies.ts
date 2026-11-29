@@ -17,7 +17,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { VehicleSpec, VehicleType } from '@/world/types';
 import type { CabinSpec } from './carCabin';
-import { packSize } from '@/entities/carSize';
+import { packSize, widthFactor } from '@/entities/carSize';
 
 export type V2 = [number, number];
 const { lerp, clamp } = THREE.MathUtils;
@@ -2839,7 +2839,8 @@ export function buildTruckParts(spec: VehicleSpec, kind: TruckKind = 'box'): Car
   const arch = archOf(R, sill);
   const dU = G || N ? (L - 7) / 2 : 0;
   const CAB = TRUCK_CAB_SECS.map(([u, yT, yB, wr]) => [u + dU, G ? yT * 1.08 : yT, yB, wr] as [number, number, number, number]);
-  const Wc2 = G ? 1.12 : 1.03;     // cab half-width (2.06 m cab; the refuse cab is 2.24)
+  const wf = widthFactor(spec.type); // CARSIZE: the cab and the track widen with the body
+  const Wc2 = (G ? 1.12 : 1.03) * wf; // cab half-width (2.06 m cab before CARSIZE; the refuse cab is 2.24)
   const Wg2 = W / 2 - 0.025;       // box half-width
   const uF = L / 2 - 0.1;          // cab nominal front
   const uB = CAB[0][0]; // cab back
@@ -2940,7 +2941,7 @@ export function buildTruckParts(spec: VehicleSpec, kind: TruckKind = 'box'): Car
   }
 
   // ---- wheel liners and interior
-  const wx = G ? 0.98 : BIG ? 0.94 : 0.86;
+  const wx = (G ? 0.98 : BIG ? 0.94 : 0.86) * wf;
   trim.addBoth(wheelLiner(arch, wx - 0.52 * ww - 0.03, Wc2 - 0.01, -axleF));
   // CARCABIN: dash, wheel and seats come from carCabin.ts (`parts.cabin`)
   const cabin: CabinSpec = {
@@ -3145,7 +3146,7 @@ export function buildBusParts(spec: VehicleSpec, school = false): CarParts {
     }
   }
   // wheel liners
-  const wx = 1.0;
+  const wx = 1.0 * widthFactor(spec.type);
   for (const ax of [axF, axR]) trim.addBoth(wheelLiner(arch, wx - 0.52 * ww - 0.03, wM0 - 0.01, -ax));
 
   // ---- roof gear: air-conditioning pod, two hatches, a destination sign over the screen
