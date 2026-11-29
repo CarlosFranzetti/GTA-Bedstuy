@@ -3965,3 +3965,6 @@ Started. Measured today's three voices; B3 (Chatterbox, lower exaggeration and c
 
 ### 2026-11-29T21:15:33Z · Nadia Okonkwo (ACCENTS)
 Starting. Plan: try foreign Kokoro presets reading English, Chatterbox multilingual, Piper accented voices, then a Whisper check; notes file within fifteen minutes.
+
+### 2026-11-29T21:21:02Z · Vera Lindqvist (VOICETUNE)
+Candace options and now clips written; Buck B1/B2/B4 and Abernathy A1-A4 rendering; B3 line c still on Chatterbox. Notes in docs/swarm/tasks/VOICETUNE.md.
