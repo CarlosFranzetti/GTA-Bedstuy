@@ -6,5 +6,29 @@
   "exaggeration": 0.6,
   "cfg_weight": 0.5,
   "seed": 21
+ },
+ "lou": {
+  "compute_s": 552.0,
+  "speech_s": 7.64,
+  "ratio": 72.3,
+  "exaggeration": 0.35,
+  "cfg_weight": 0.3,
+  "seed": 24
+ },
+ "ambrose": {
+  "compute_s": 291.4,
+  "speech_s": 7.56,
+  "ratio": 38.5,
+  "exaggeration": 0.25,
+  "cfg_weight": 0.3,
+  "seed": 23
+ },
+ "birdie": {
+  "compute_s": 282.0,
+  "speech_s": 7.32,
+  "ratio": 38.5,
+  "exaggeration": 0.45,
+  "cfg_weight": 0.4,
+  "seed": 22
  }
 }

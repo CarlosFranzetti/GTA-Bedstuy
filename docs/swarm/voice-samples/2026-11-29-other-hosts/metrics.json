@@ -823,5 +823,50 @@
   "wps": 3.52,
   "kb": 42.1,
   "compute_s_per_s": 123.7
+ },
+ "lou-C": {
+  "dur": 7.46,
+  "lufs": -16.7,
+  "peak": -2.7,
+  "rolloff85": 633,
+  "rolloff95": 1992,
+  "hifrac": 0.54,
+  "f0med": 134,
+  "f0sd_st": 5.33,
+  "pauses": 2,
+  "pause_mean": 0.22,
+  "wps": 3.56,
+  "kb": 44.2,
+  "compute_s_per_s": 72.3
+ },
+ "ambrose-C": {
+  "dur": 7.44,
+  "lufs": -16.7,
+  "peak": -2.5,
+  "rolloff85": 1055,
+  "rolloff95": 3539,
+  "hifrac": 1.54,
+  "f0med": 108,
+  "f0sd_st": 4.45,
+  "pauses": 0,
+  "pause_mean": 0,
+  "wps": 4.03,
+  "kb": 44.1,
+  "compute_s_per_s": 38.5
+ },
+ "birdie-C": {
+  "dur": 6.92,
+  "lufs": -16.8,
+  "peak": -3.0,
+  "rolloff85": 938,
+  "rolloff95": 2531,
+  "hifrac": 0.38,
+  "f0med": 130,
+  "f0sd_st": 4.07,
+  "pauses": 1,
+  "pause_mean": 0.34,
+  "wps": 3.8,
+  "kb": 41.2,
+  "compute_s_per_s": 38.5
  }
 }

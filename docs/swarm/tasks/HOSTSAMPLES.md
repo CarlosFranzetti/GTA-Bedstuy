@@ -1,6 +1,7 @@
 # HOSTSAMPLES lane: voice samples for every other host (29 Nov 2026)
 
-Status: IN PROGRESS.
+Status: DONE on 29 Nov: 27 voices sampled (A and B for all, C for four). Files and measures in the output folder README.
+
 
 Samples only. Nothing under `src/` or `public/` is changed. Output folder: `docs/swarm/voice-samples/2026-11-29-other-hosts/`.
 
@@ -9,7 +10,7 @@ Left out on purpose (the owner chose, another lane records them): Buck Mercer (C
 ## How the voices were counted
 
 - Voice = one character. A character who speaks in several shows (Lorraine, Boards, Trent, Dana) is one voice; lines are summed over `voice/shows/*.ts`, `shows/extra-shows.json`, `talk/script*.json` (including the Group Chat bits), `announcer/scripts.ts`, `sc/djLines.ts`, `voice/shows/djs.ts` and `announcer/stationHosts.ts`. Counts are line counts of the written scripts, not minutes.
-- About 80 distinct speaking voices exist on the dial (35 in the cast outside the three chosen, about 25 Group Chat callers and ad voices, the Group Chat's own cast of 4, 6 live-station hosts). The brief says sample the 24 with the most lines. Top 22 by lines are below; the other 5 live-station hosts (20 to 21 lines each) tie at the cut-off and are added because the live-station hosts are the voices that today have no recording at all, so 27 are sampled. Everyone else follows a group, below.
+- About 75 distinct speaking voices exist on the dial (35 in the cast outside the three chosen, about 25 Group Chat callers and ad voices, the Group Chat's own cast of 4, 6 live-station hosts). The brief says sample the 24 with the most lines. Top 22 by lines are below; the other 5 live-station hosts (20 to 21 lines each) tie at the cut-off and are added because the live-station hosts are the voices that today have no recording at all, so 27 are sampled. Everyone else follows a group, below.
 - "Today" means what the code does now: Kokoro (live in the browser only on a fast device, baked clips for the DJ copy) or the browser's own speech voice with a pitch and rate per role (`TalkPlayer.PROFILE`, `cast.ts` fallback, `stationHosts.ts`, `personas.ts`). Voices with no recording get their Option A from the nearest fitting Kokoro preset (chosen from the character description, stated per voice).
 
 ## WBSY Talk and its ads (talk-show cast)

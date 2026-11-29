@@ -22,7 +22,7 @@ Each clip is one line from the host's real script with stage directions removed.
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | A current | 27 | -16.53 | -3.06 | 8.06 | 152.63 | 3.43 | 1.44 | 3.35 | 4271.63 | 3.36 | 1.72 to 4.66 |
 | B blend | 27 | -16.53 | -2.9 | 8.03 | 151.37 | 3.17 | 1.63 | 3.36 | 4535.52 | 3.31 | 1.75 to 4.75 |
-| C chatterbox | 1 | -16.6 | -3.1 | 7.1 | 136 | 5.35 | 0 | 3.52 | 1992 | 0.4 | 123.7 to 123.7 |
+| C chatterbox | 4 | -16.7 | -2.83 | 7.23 | 127 | 4.8 | 0.75 | 3.73 | 2513.5 | 0.72 | 38.5 to 123.7 |
 
 Loudness is matched on purpose (about -16.5 LUFS, peak -2 to -3.6 dBFS across all clips), so no option wins by being louder. Kokoro compute is from a box shared with other jobs (load average 13 on 4 cores) so those numbers are 2 to 5 times worse than the 27 Nov lane measured. Chatterbox compute was 124 s per second of speech for the first clip here, over the 71 s the first lane saw, for the same reason; `cb-log.json` figures are in the table below.
 
@@ -45,22 +45,22 @@ Pitch sd is the spread of the pitch track: more reads livelier, but a number is 
 | `pat` Pat, the producer | 195 Hz, 3.49, 8.09 s | 173 Hz, 3.04, 7.78 s |  |
 | `gcvoice` Group Chat station voice (jingle, time check, parody notice) | 155 Hz, 2.78, 6.53 s | 161 Hz, 3.13, 6.42 s |  |
 | `mo` Mo Clement | 116 Hz, 3.41, 7.78 s | 119 Hz, 2.95, 8.54 s |  |
-| `birdie` Birdie Lowe | 154 Hz, 4.1, 8.28 s | 167 Hz, 3.19, 8.03 s |  |
-| `ambrose` Ambrose Fitch | 110 Hz, 3.62, 9.09 s | 125 Hz, 2.93, 8.99 s |  |
+| `birdie` Birdie Lowe | 154 Hz, 4.1, 8.28 s | 167 Hz, 3.19, 8.03 s | 130 Hz, 4.07, 6.92 s |
+| `ambrose` Ambrose Fitch | 110 Hz, 3.62, 9.09 s | 125 Hz, 2.93, 8.99 s | 108 Hz, 4.45, 7.44 s |
 | `jess` Jess Varga | 155 Hz, 3.28, 6.56 s | 159 Hz, 2.51, 7.68 s |  |
 | `rick` Rick Marquee | 134 Hz, 3.8, 6.08 s | 124 Hz, 4.14, 6.47 s |  |
 | `harriet` Harriet Moss | 199 Hz, 2.5, 7.67 s | 193 Hz, 2.38, 7.7 s |  |
 | `deja` Deja Fontaine | 148 Hz, 2.64, 8.98 s | 168 Hz, 3.4, 6.66 s |  |
 | `odell` Odell Reverb | 137 Hz, 3.45, 9.76 s | 110 Hz, 2.84, 9.44 s |  |
 | `tayo` Big Tayo | 114 Hz, 4.49, 8.37 s | 123 Hz, 4.18, 7.96 s |  |
-| `lou` Velvet Lou | 112 Hz, 3.55, 9.76 s | 108 Hz, 3.26, 9.04 s |  |
+| `lou` Velvet Lou | 112 Hz, 3.55, 9.76 s | 108 Hz, 3.26, 9.04 s | 134 Hz, 5.33, 7.46 s |
 | `wren` Wren Calloway | 178 Hz, 3.0, 9.16 s | 176 Hz, 2.65, 9.23 s |  |
 | `pearl` Auntie Pearl | 158 Hz, 3.74, 9.17 s | 162 Hz, 3.32, 8.69 s |  |
 | `tommy` Tommy Tapedeck | 134 Hz, 4.67, 8.08 s | 130 Hz, 4.39, 7.81 s |  |
 | `lucho` Lucho Ventura | 157 Hz, 3.57, 7.96 s | 134 Hz, 3.57, 8.92 s |  |
 | `cass` Cass Meridian | 179 Hz, 1.98, 6.92 s | 192 Hz, 2.41, 7.13 s |  |
 
-Chatterbox runs (CPU, 3 threads, box loaded): trent: 895.8 s for 7.24 s of speech (123.7 s per s; exaggeration 0.6, cfg 0.5, seed 21).
+Chatterbox runs (CPU, 3 threads, box loaded): trent: 895.8 s for 7.24 s of speech (123.7 s per s; exaggeration 0.6, cfg 0.5, seed 21); lou: 552.0 s for 7.64 s of speech (72.3 s per s; exaggeration 0.35, cfg 0.3, seed 24); ambrose: 291.4 s for 7.56 s of speech (38.5 s per s; exaggeration 0.25, cfg 0.3, seed 23); birdie: 282.0 s for 7.32 s of speech (38.5 s per s; exaggeration 0.45, cfg 0.4, seed 22).
 
 ## Where I think neither option fits (from the signal and the model's limits, not from listening)
 
@@ -72,6 +72,7 @@ Kokoro has no preset for an old voice, a whisper or a very low rumble, and Chatt
 - **Pat, the producer** (an AI insisting it is human, gender unstated): A and B are both female-sounding presets. If the owner wants the joke to land, the flat, overly even read is the point, not a new voice; both options give that read.
 - **Cass Meridian** (a curious music nerd): A has the flattest pitch track of the set (sd 1.98 semitones; B 2.41), so "curious" may read as bland.
 - **Mo Clement** (voice like a low bass line): A and B medians are 116 and 119 Hz, mid-low, not deep. Only Trent A (94 Hz) and the Chatterbox clips (see per-voice table) go lower.
+- **Option C overall**: all four Chatterbox clips share one default voice (pitch medians 136, 134, 108 and 130 Hz), so they differ in delivery (wider pitch movement, sd 4.5 to 5.4 semitones against 3.4 for Kokoro A) and not in who is speaking. I could not check that no word was dropped or added (no speech recogniser was run).
 
 ## Rules kept
 

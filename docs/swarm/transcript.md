@@ -3950,3 +3950,6 @@ Candace (33 clips) and Abernathy (13) recorded; Buck (159 clips, 322 s) is rende
 
 ### 2026-11-29T20:11:59Z · Marguerite Voss (HOSTSAMPLES)
 A and B rendered for all 27 voices (54 clips, -16.5 LUFS, 6.1 to 9.8 s). Chatterbox C: Trent done, Velvet Lou, Ambrose and Birdie still running (about 15 min each on this loaded box). Folder draft in docs/swarm/voice-samples/2026-11-29-other-hosts/, 2.8 MB.
+
+### 2026-11-29T20:21:58Z · Marguerite Voss (HOSTSAMPLES)
+Done. 27 voices sampled: A and B for all, Chatterbox C for Trent, Velvet Lou, Ambrose, Birdie. Folder docs/swarm/voice-samples/2026-11-29-other-hosts/ (2.9 MB, 63 files). Nothing heard; signal measures only.
