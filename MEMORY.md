@@ -398,7 +398,7 @@ The full list with dates is in `docs/swarm/PRD.md` (Stage 13 onwards).
      re-record those hosts (`docs/swarm/tasks/VOICEBAKE.md` section 8) and ask about voice loudness (`RADIO_TRIM`) and
      deploying. The other 27 hosts wait for his picks (https://claude.ai/artifact/7pyrQgCzMYrttHcZsjK4uC) and for the
      accents proposal (`docs/swarm/tasks/ACCENTS.md`, `docs/swarm/voice-samples/2026-11-29-accents/`).
-     ACCENTS paused, partial: casting draft and 16 samples (page https://claude.ai/artifact pending in the lead's last
+     ACCENTS paused, partial: casting draft and 16 samples (page https://claude.ai/artifact/Rn1HWd4ew9fXS8sTZLZVEr; see the lead's
      message); Russian, Arabic and Puerto Rican have no true accent route yet (written into the line only); the
      multilingual Chatterbox was too slow to render on the loaded box (about 15 minutes a line); the best-matching
      non-native English voices (L2-ARCTIC) are CC BY-NC, which fails rule 3: ask the owner before any use.
