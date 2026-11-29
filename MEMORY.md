@@ -402,6 +402,10 @@ The full list with dates is in `docs/swarm/PRD.md` (Stage 13 onwards).
      message); Russian, Arabic and Puerto Rican have no true accent route yet (written into the line only); the
      multilingual Chatterbox was too slow to render on the loaded box (about 15 minutes a line); the best-matching
      non-native English voices (L2-ARCTIC) are CC BY-NC, which fails rule 3: ask the owner before any use.
+     HIS NOTES on the accents page (29 Nov, during the pause): "Russian Boards (Boris), producer: more Eastern
+     European"; "the Puerto Rican and Brazilian more pronounced, all the Latin American more pronounced". So the
+     foreign-preset route is too mild for him: the next try is the multilingual Chatterbox (built-in voice, language set)
+     on a quiet box, and stronger writing; then new samples for Boris, Marisol, Lou, Lucho and Rico.
   3. Not started from his 27 Nov mission: the car models round beyond size, the screen artifacts and light and shadow
      faults (he has not yet said which quality setting shows them), a door that opens on entry.
   4. Only he can do: the desktop release (Actions, "native", Run workflow, tag `v0.2.0`).
