@@ -428,7 +428,11 @@ The full list with dates is in `docs/swarm/PRD.md` (Stage 13 onwards).
   behind the car's direction; loading silent. VOICES HE PICKED (27 Nov, from the clips page
   https://claude.ai/artifact/GuQHQhZroZqrxW6d4Ayhx8): Buck Mercer = Chatterbox; Mr. Abernathy = Blend (mixed Kokoro
   presets); Candace Prowse = Current. CAR SCALE: he leans to the pack's scale ("a bit bigger and wider, like the old
-  games") and wants side-by-side pictures of pack scale and real scale before he decides. OPEN WITH HIM: which voice; pack scale or real-world scale for cars; which
+  games"). DECIDED on 29 Nov after the sheets (`docs/swarm/teams/sheets/carscale-*.png`, notes `docs/swarm/tasks/CARSCALE.md`):
+  PACK SIZE WITH THE SUV AND PICKUP LOWERED (length x1.114, width x1.126, height x1.021 from today's specs; SUV and pickup
+  about 10 percent taller than the sedan). VOICES, also 29 Nov: record ONLY Buck, Abernathy and Candace's shows first in
+  the voices he picked, then he listens; for every other host he wants to hear samples before choosing; the free radio
+  polish goes on EVERY host. OPEN WITH HIM: which
   graphics setting shows the screen artifacts.
 - Radio page on phones (RADIOUX, `docs/swarm/tasks/RADIOUX.md`; owner: "has to work on phone", "use UX skills"): first
   screen holds console, status row, caption and the SoundCloud player; a pinned mini player; sections collapsed; page
