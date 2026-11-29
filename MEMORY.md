@@ -417,6 +417,15 @@ The full list with dates is in `docs/swarm/PRD.md` (Stage 13 onwards).
   and high tiers, a real phone, anything heard; the 2,000-trial stuck soak was not re-run under the in-between steering.
   Known and shown to the owner: no door opens (the character slides from door to seat); with the Modern camera the car's
   flank fills part of the frame on leaving. Notes: `docs/swarm/tasks/CARFIT.md`.
+- VOICE DIRECTION from the owner, 29 Nov, after hearing the three recorded hosts: Candace more feminine (brighter,
+  lighter, higher); Buck more traditionally masculine (deeper, chestier, gruffer); Abernathy "deeper, slightly less
+  English". And for the other hosts: "I want the added hosts to have more individuality, maybe some accents like French,
+  an African American male with deep voice, Asian accent, Russian accent, Middle Eastern accent and also Spaniards and
+  then Latin Puerto Rican and other South Americans, finally a Canadian with 'ey' and 'whereaboots'." Lead's reading:
+  each such host is an invented character with a home and a manner written into the cast, the accent is part of who they
+  are and never the joke (rule 4: habits are teased, people are not demeaned); no voice imitates a real person. Lanes
+  VOICETUNE (options for the three) and ACCENTS (what can be made offline, a casting proposal, samples): samples only
+  until he picks.
 - CAR SIZE, in progress, NOT deployed (29 Nov): CARSIZE applied the pack size (`src/entities/carSize.ts`, street fit in
   `src/world/streetFit.ts`, notes `docs/swarm/tasks/CARSIZE.md`). It does not fit the 9.1 m real streets (0.19 m to the
   centre line and to parked cars) and the grid traffic sims went red (gridlock, kerb mounting, collisions). Shown to the
