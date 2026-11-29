@@ -3953,3 +3953,6 @@ A and B rendered for all 27 voices (54 clips, -16.5 LUFS, 6.1 to 9.8 s). Chatter
 
 ### 2026-11-29T20:21:58Z · Marguerite Voss (HOSTSAMPLES)
 Done. 27 voices sampled: A and B for all, Chatterbox C for Trent, Velvet Lou, Ambrose, Birdie. Folder docs/swarm/voice-samples/2026-11-29-other-hosts/ (2.9 MB, 63 files). Nothing heard; signal measures only.
+
+### 2026-11-29T20:57:16Z · Mara Quill (VOICEBAKE)
+Done: all 205 clips recorded (Buck 159, Abernathy 13, Candace 33; 2.10 MB), pack loader, hybrid playback and radio chain in, 696 audio tests green, notes in docs/swarm/tasks/VOICEBAKE.md, listening page in docs/swarm/voice-samples/2026-11-29-three-hosts/.
