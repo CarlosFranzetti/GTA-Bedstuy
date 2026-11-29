@@ -1,6 +1,6 @@
 # ACCENTS lane (Nadia Okonkwo, 29 Nov 2026)
 
-Status: IN PROGRESS. Samples and a proposal only. Nothing under `src/` or `public/` is changed. Output folder:
+Status: PAUSED by the owner, PARTIAL (29 Nov). Samples and a proposal only. Nothing under `src/` or `public/` is changed. Output folder:
 `docs/swarm/voice-samples/2026-11-29-accents/` (filled at the end). Scratch: `.../scratchpad/accents`.
 
 The owner's ask (29 Nov): the added hosts get more individuality: French, a deep-voiced African American man, an Asian
@@ -32,3 +32,13 @@ punctuation. An English-only model, so it is a fair "does a New York listener ge
 French: Cass Meridian. African American deep: Mo Clement. East Asian: Kenji from Nostrand (Japanese). Russian: Boards
 (Boris). Middle Eastern: Hakim, Troop Deli (Yemeni). Spaniard: Rico Valdez. Puerto Rican: Marisol Quinones. Colombian:
 Lucho Ventura. Brazilian: Velvet Lou (Luiz). Canadian: Tommy Tapedeck.
+
+## Done / not done / next step (paused)
+
+Done: Whisper base.en checker; Kokoro foreign-preset probe (16 presets); Piper jmk (Canadian), reza_ibrahim (Persian),
+l2arctic measured in scratch only (CC BY-NC, not in the repo); 16 radio-polished clips for 10 characters, proposal.json,
+index.html, README in `docs/swarm/voice-samples/2026-11-29-accents/` (812 kB).
+Not done: Chatterbox multilingual renders (loaded and ran; 3 to 6 s per token on the busy box, stopped before the first
+line finished); vctk/aru accents; a Puerto Rican route; any listening.
+Next step: when the box is quiet, run `scratchpad/accents/cbm_batch.py` (ru, ar, fr, es, ja, pt lines; about 15 min each),
+add them to the folder via `finish.py`; ask the owner whether CC BY-NC L2-ARCTIC voices are acceptable.

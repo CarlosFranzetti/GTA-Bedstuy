@@ -379,6 +379,32 @@ The full list with dates is in `docs/swarm/PRD.md` (Stage 13 onwards).
   `docs/swarm/tasks/SURFACES2.md`); low home 269 -> 223 draws. New wall classes join as sheet layers, not as materials.
 - Free image generators reachable from here refuse without a token; a keyless one stamps a watermark. Not used.
 
+## PAUSED on 29 Nov 2026 by the owner ("push all and deploy and pause for now", "update [the .mds]")
+
+- LIVE is still the fourth deploy of 27 Nov (`8c32323`). Every later commit is work in progress and was NOT deployed:
+  the lead told the owner why (the bigger cars are half fitted and one traffic test is red; the three recorded hosts are
+  in voices he then asked to change). He has not answered on that. Do not deploy master until both are resolved and he
+  says yes.
+- Documents were brought up to date by DOCS (README, `docs/swarm/PRD.md` Stage 21, CREDITS, NATIVE, MODS, ORG, RULES,
+  transcript `docs/swarm/transcripts/2026-11-29-cars-voices-accents.md`, index `docs/swarm/tasks/INDEX.md`).
+- TO RESUME, in this order, each with his yes first:
+  1. CARS (`docs/swarm/tasks/CARSIZE2.md`): pack proportions shrunk 5 percent (`STREET_FIT_SCALE = 0.95` in
+     `src/entities/carSize.ts`; sedan 5.10 x 1.96 x 1.40 m), heavy vehicles at their old sizes, grid traffic sims green
+     again. Still to do: realtraffic-5min seed 4242 knocks one pedestrian down (read `R.knockedDown`), re-run entities,
+     physics, game, world, core, render, boot checks, the three sheets (`scripts/dev/carsize-sheet.*`, `?sheet=people`),
+     then show him the street and the people picture (100 against 95 percent) and ask about deploying.
+  2. VOICES: he must pick from the retakes page https://claude.ai/artifact/1sbQfUbh3J2ELP4hGfr2dM (Candace C1 to C4,
+     Buck B1 to B4, Abernathy A1 to A4; notes `docs/swarm/tasks/VOICETUNE.md`; Buck B3 lacks its long line), then
+     re-record those hosts (`docs/swarm/tasks/VOICEBAKE.md` section 8) and ask about voice loudness (`RADIO_TRIM`) and
+     deploying. The other 27 hosts wait for his picks (https://claude.ai/artifact/7pyrQgCzMYrttHcZsjK4uC) and for the
+     accents proposal (`docs/swarm/tasks/ACCENTS.md`, `docs/swarm/voice-samples/2026-11-29-accents/`).
+  3. Not started from his 27 Nov mission: the car models round beyond size, the screen artifacts and light and shadow
+     faults (he has not yet said which quality setting shows them), a door that opens on entry.
+  4. Only he can do: the desktop release (Actions, "native", Run workflow, tag `v0.2.0`).
+- CREDITS gap to close before any sample folder is made public: the sample-only voice engines are not credited (DOCS'
+  report). The scratch folder holds about 8 GB of voice models and the lanes' render scripts: they are NOT in the
+  repository and are lost if the container is replaced; the notes say how to rebuild.
+
 ## State on 27 Nov 2026
 
 - LIVE: the owner's two commits from another session (`525e2d4`, `4fbfa3d`, fixes to `native/scripts/webcheck.mjs`) had plain

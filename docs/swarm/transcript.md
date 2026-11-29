@@ -3968,3 +3968,6 @@ Starting. Plan: try foreign Kokoro presets reading English, Chatterbox multiling
 
 ### 2026-11-29T21:21:02Z · Vera Lindqvist (VOICETUNE)
 Candace options and now clips written; Buck B1/B2/B4 and Abernathy A1-A4 rendering; B3 line c still on Chatterbox. Notes in docs/swarm/tasks/VOICETUNE.md.
+
+### 2026-11-29T21:31:41Z · Nadia Okonkwo (ACCENTS)
+Paused as asked. 16 clips, proposal, README and notes written; Chatterbox multilingual not rendered.
