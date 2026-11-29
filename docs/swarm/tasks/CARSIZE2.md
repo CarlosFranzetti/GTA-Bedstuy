@@ -59,6 +59,29 @@ sedan clears by 0.01 m; a lane bigsuv has 0.23 m to the centre line and 0.13 m t
 
 (Truck and bus wheels and cab widths follow `widthFactor`, which is 1 for them again.)
 
-## Results (filled in as they come)
+## Results: PAUSED, PARTIAL (owner paused the swarm, 29 Nov)
 
-(see below)
+Also changed: `TrafficAgent.ts` while `ignoreRayTimer` runs (after a wedge back-off) a car, cop or person within 2.5 m + speed ahead still blocks (a patrol
+car backed out of a red-light queue and drove at 7 m/s into the stopped car 1 m ahead: that was the 6 hard AI collisions on grid seed 21).
+Tests: `carsize-fit` rewritten; `stuck-regress` re-scanned at the final sizes (trials 1 to 3000: with the backstops no trial is hard or overlapped over 0.55 s; trial
+1654 is fine now) and its index lists updated; `realtraffic-turns` expects ['bus','garbage','limo','schoolbus'].
+
+GREEN: `npx tsc --noEmit` clean. tests/unit/sim whole folder: all green except one test (below), including traffic-5min both grid seeds
+(no gridlock, none on sidewalks, collisions under 3), stuck-regress (after the index update, not re-run), enter-exit, realtraffic-5min's building test.
+Hosted build ok. Single-file build 11,956,380 bytes of 12,000,000 (43,620 left).
+
+RED: `realtraffic-5min.test.ts` seed 4242 "nobody is knocked down by traffic": one pedestrian knocked down; the detail line (street, nearest car) was not read
+(it is in `R.knockedDown`, see `realtraffic-run.ts` line 119).
+
+NOT RUN: tests/unit/entities (camfix incl. vault-walk-into-hood 30 fps, carentry, vault-pinned, carbodies, models, carcabin, car-lod-tris), physics, game, world,
+core, render; boot checks; camera-shoot frames; triangles and draw calls; the three sheets. `scripts/dev/carsize-sheet.html` now has `?sheet=people`
+(adult at 100 and 95 percent at the driver door, side and Classic chase, 2.03 m line, kerb), and the street sheet uses the real sedan width; no sheet was rendered,
+so nothing is saved under docs/swarm/teams/sheets/ (the old carsize-*.png there show the pack sizes, not the final ones).
+
+What a 5 percent people shrink would touch (names only): `Player.ts` (`heightScale: 1`, SIT_PELVIS, EXIT_GAP), `models/pedMesh.ts`, `pedBody*.ts`, `pedProportions.ts`,
+`pedAges.ts`, `humanModel.ts`, `anim/*` (root height, footlock, posture), `core/Camera.ts` and `CameraViews.ts` (foot rig heights 1.55 and 1.4), `vault.ts`,
+`models/carCabin.ts` (seat and door), `game/combat/view.ts` and `anim/combatPoses.ts` (weapons in hand); tests pinning statures: somato-cast, ages-anatomy, pedround3,
+pedround4, fit-garments, fit-legs, body-*-probe, body-review-measure. No opinion from pictures yet (none rendered).
+
+ONE NEXT STEP: read the knocked-down line for seed 4242 and fix its cause (likely a parked-car or lane position near a crossing), then run the entities folder,
+then the boot checks and the three sheets.
