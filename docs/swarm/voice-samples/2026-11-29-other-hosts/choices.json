@@ -1,0 +1,1168 @@
+{
+ "date": "2026-11-29",
+ "polish": "radio chain (see README); -16 LUFS; 24 kHz mono MP3 48 kbit/s",
+ "voices": [
+  {
+   "id": "lorraine",
+   "name": "Lorraine Static",
+   "group": "WBSY Talk and its ads (talk-show cast)",
+   "character": "Late-night host of The Late Shift. Learned everything at the barbershop and on the church steps. Warm, sharp, tired. Woman, middle-aged.",
+   "today": "Kokoro af_bella x0.98 when the live engine runs; otherwise the browser speech voice (role host, pitch 0.95, rate 0.98); WBSY Talk's own script (script.json) is browser speech voice only (host, pitch 0.82, rate 0.98)",
+   "lines_in_scripts": 94,
+   "text": "Good evening, Brooklyn. This is Lorraine Static, and you are officially inside the only radio show where the weather report is also a rumor.",
+   "text_source": "talk/script.json, first host segment",
+   "text_joins_two_real_lines": false,
+   "options": {
+    "A": {
+     "label": "current",
+     "engine": "Kokoro-82M int8",
+     "preset": "af_bella",
+     "speed": 0.98,
+     "note": "preset and speed as in cast.ts",
+     "kokoro_lang": "en-us"
+    },
+    "B": {
+     "label": "blend",
+     "engine": "Kokoro-82M int8",
+     "mix": [
+      {
+       "preset": "af_bella",
+       "weight": 0.5
+      },
+      {
+       "preset": "af_river",
+       "weight": 0.3
+      },
+      {
+       "preset": "af_sarah",
+       "weight": 0.2
+      }
+     ],
+     "speed": 0.94,
+     "method": "voice style vectors multiplied by weight and summed",
+     "kokoro_lang": "en-us"
+    }
+   }
+  },
+  {
+   "id": "trent",
+   "name": "Trent Voiceover",
+   "group": "WBSY Talk and its ads (talk-show cast)",
+   "character": "Commercial and station announcer. Every product is life-changing and the disclaimer is a blur. Big, bright, fast. Man.",
+   "today": "Kokoro bm_lewis x1.08 when the live engine runs; otherwise the browser speech voice (role announcer, pitch 1.05, rate 1.2); WBSY jingle and announcer segments in script.json: browser speech voice only (announcer, pitch 1.05, rate 1.2)",
+   "lines_in_scripts": 77,
+   "text": "WBSY Talk now brings you the monthly community board meeting, live from the library basement, where the folding chairs have more power than you do.",
+   "text_source": "shows/board.ts",
+   "text_joins_two_real_lines": false,
+   "options": {
+    "A": {
+     "label": "current",
+     "engine": "Kokoro-82M int8",
+     "preset": "bm_lewis",
+     "speed": 1.08,
+     "note": "preset and speed as in cast.ts",
+     "kokoro_lang": "en-gb"
+    },
+    "B": {
+     "label": "blend",
+     "engine": "Kokoro-82M int8",
+     "mix": [
+      {
+       "preset": "am_michael",
+       "weight": 0.5
+      },
+      {
+       "preset": "am_adam",
+       "weight": 0.3
+      },
+      {
+       "preset": "bm_george",
+       "weight": 0.2
+      }
+     ],
+     "speed": 1.1,
+     "method": "voice style vectors multiplied by weight and summed",
+     "kokoro_lang": "en-us"
+    },
+    "C": {
+     "label": "chatterbox",
+     "engine": "Chatterbox, built-in default voice, no reference recording",
+     "exaggeration": 0.6,
+     "cfg_weight": 0.5,
+     "seed": 21
+    }
+   }
+  },
+  {
+   "id": "dana",
+   "name": "Dana Okafor",
+   "group": "WBSY Talk and its ads (talk-show cast)",
+   "character": "WBSY news anchor. Reads the blotter in a voice that has seen it all and filed it. Woman, dry, even.",
+   "today": "Kokoro af_sarah x1.04 when the live engine runs; otherwise the browser speech voice (role announcer, pitch 1.0, rate 1.12); the News Desk in script.json: browser speech voice only (announcer)",
+   "lines_in_scripts": 54,
+   "text": "City Hall says it is committed to affordability. Asked what the number was, City Hall said, quote, a number. Asked which number, City Hall hung up.",
+   "text_source": "shows/news.ts",
+   "text_joins_two_real_lines": false,
+   "options": {
+    "A": {
+     "label": "current",
+     "engine": "Kokoro-82M int8",
+     "preset": "af_sarah",
+     "speed": 1.04,
+     "note": "preset and speed as in cast.ts",
+     "kokoro_lang": "en-us"
+    },
+    "B": {
+     "label": "blend",
+     "engine": "Kokoro-82M int8",
+     "mix": [
+      {
+       "preset": "af_sarah",
+       "weight": 0.5
+      },
+      {
+       "preset": "af_nova",
+       "weight": 0.3
+      },
+      {
+       "preset": "bf_emma",
+       "weight": 0.2
+      }
+     ],
+     "speed": 1.02,
+     "method": "voice style vectors multiplied by weight and summed",
+     "kokoro_lang": "en-us"
+    }
+   }
+  },
+  {
+   "id": "boards",
+   "name": "Boards",
+   "group": "WBSY Talk and its ads (talk-show cast)",
+   "character": "The producer and sidekick. Knows where the mute button is. Reads the fine print nobody asked for. Man, quick, dry.",
+   "today": "Kokoro am_liam x1.08 when the live engine runs; otherwise the browser speech voice (role sidekick, pitch 1.18, rate 1.04); in script.json: browser speech voice only (sidekick, pitch 1.18, rate 1.04)",
+   "lines_in_scripts": 42,
+   "text": "The phones are open. The caller list has three conspiracy theories, two lonely hearts, and a man who wants to confess to a parking ticket.",
+   "text_source": "shows/callin.ts",
+   "text_joins_two_real_lines": false,
+   "options": {
+    "A": {
+     "label": "current",
+     "engine": "Kokoro-82M int8",
+     "preset": "am_liam",
+     "speed": 1.08,
+     "note": "preset and speed as in cast.ts",
+     "kokoro_lang": "en-us"
+    },
+    "B": {
+     "label": "blend",
+     "engine": "Kokoro-82M int8",
+     "mix": [
+      {
+       "preset": "am_liam",
+       "weight": 0.5
+      },
+      {
+       "preset": "am_echo",
+       "weight": 0.3
+      },
+      {
+       "preset": "am_eric",
+       "weight": 0.2
+      }
+     ],
+     "speed": 1.06,
+     "method": "voice style vectors multiplied by weight and summed",
+     "kokoro_lang": "en-us"
+    }
+   }
+  },
+  {
+   "id": "noelle",
+   "name": "Noelle Voiceover",
+   "group": "WBSY Talk and its ads (talk-show cast)",
+   "character": "Second commercial voice: silky, reassuring, slightly sinister. Woman.",
+   "today": "Kokoro af_heart x1.04 when the live engine runs; otherwise the browser speech voice (role announcer, pitch 1.2, rate 1.14)",
+   "lines_in_scripts": 39,
+   "text": "Your landlord turned your apartment into four of our desks. So come rent one back! Six hundred a month. Bring your own chair.",
+   "text_source": "shows/ads.ts",
+   "text_joins_two_real_lines": false,
+   "options": {
+    "A": {
+     "label": "current",
+     "engine": "Kokoro-82M int8",
+     "preset": "af_heart",
+     "speed": 1.04,
+     "note": "preset and speed as in cast.ts",
+     "kokoro_lang": "en-us"
+    },
+    "B": {
+     "label": "blend",
+     "engine": "Kokoro-82M int8",
+     "mix": [
+      {
+       "preset": "af_heart",
+       "weight": 0.5
+      },
+      {
+       "preset": "af_jessica",
+       "weight": 0.3
+      },
+      {
+       "preset": "bf_lily",
+       "weight": 0.2
+      }
+     ],
+     "speed": 0.98,
+     "method": "voice style vectors multiplied by weight and summed",
+     "kokoro_lang": "en-us"
+    }
+   }
+  },
+  {
+   "id": "juniper",
+   "name": "Juniper Vale",
+   "group": "WBSY Talk and its ads (talk-show cast)",
+   "character": "Wellness podcaster, six months in the neighbourhood. Speaks in gentle imperatives. Woman, 30s, soft.",
+   "today": "Kokoro af_heart x1.0 when the live engine runs; otherwise the browser speech voice (role sidekick, pitch 1.25, rate 0.94)",
+   "lines_in_scripts": 30,
+   "text": "Step two. Support local business. I bought a bodega sandwich once, and posted about it. I got two hundred likes. The man at the counter got one thank you.",
+   "text_source": "shows/wellness.ts",
+   "text_joins_two_real_lines": false,
+   "options": {
+    "A": {
+     "label": "current",
+     "engine": "Kokoro-82M int8",
+     "preset": "af_heart",
+     "speed": 1.0,
+     "note": "preset and speed as in cast.ts",
+     "kokoro_lang": "en-us"
+    },
+    "B": {
+     "label": "blend",
+     "engine": "Kokoro-82M int8",
+     "mix": [
+      {
+       "preset": "af_heart",
+       "weight": 0.45
+      },
+      {
+       "preset": "af_aoede",
+       "weight": 0.35
+      },
+      {
+       "preset": "af_sky",
+       "weight": 0.2
+      }
+     ],
+     "speed": 0.94,
+     "method": "voice style vectors multiplied by weight and summed",
+     "kokoro_lang": "en-us"
+    }
+   }
+  },
+  {
+   "id": "declan",
+   "name": "Declan Frye",
+   "group": "WBSY Talk and its ads (talk-show cast)",
+   "character": "Startup co-host. Turns every feeling into a pivot. Man, 30s, upbeat, earnest.",
+   "today": "Kokoro am_echo x1.0 when the live engine runs; otherwise the browser speech voice (role host, pitch 0.95, rate 1.0)",
+   "lines_in_scripts": 29,
+   "text": "Step one. Greet people with eye contact, but not too much eye contact. We call it the soft gaze. It signals presence without obligation.",
+   "text_source": "shows/wellness.ts",
+   "text_joins_two_real_lines": false,
+   "options": {
+    "A": {
+     "label": "current",
+     "engine": "Kokoro-82M int8",
+     "preset": "am_echo",
+     "speed": 1.0,
+     "note": "preset and speed as in cast.ts",
+     "kokoro_lang": "en-us"
+    },
+    "B": {
+     "label": "blend",
+     "engine": "Kokoro-82M int8",
+     "mix": [
+      {
+       "preset": "am_echo",
+       "weight": 0.5
+      },
+      {
+       "preset": "am_eric",
+       "weight": 0.3
+      },
+      {
+       "preset": "am_puck",
+       "weight": 0.2
+      }
+     ],
+     "speed": 1.04,
+     "method": "voice style vectors multiplied by weight and summed",
+     "kokoro_lang": "en-us"
+    }
+   }
+  },
+  {
+   "id": "garrett",
+   "name": "Garrett Lyle-Voss",
+   "group": "WBSY Talk and its ads (talk-show cast)",
+   "character": "Developer guest in a fleece vest. Calls evictions \"transitions\" and gentrification \"curation\". Man, smooth, 40s.",
+   "today": "Kokoro am_eric x1.0 when the live engine runs; otherwise the browser speech voice (role host, pitch 0.9, rate 1.0)",
+   "lines_in_scripts": 24,
+   "text": "We activate it. We host a block party, we hire a local DJ, we put a mural on the side, and then the mural does the talking.",
+   "text_source": "shows/realestate.ts",
+   "text_joins_two_real_lines": false,
+   "options": {
+    "A": {
+     "label": "current",
+     "engine": "Kokoro-82M int8",
+     "preset": "am_eric",
+     "speed": 1.0,
+     "note": "preset and speed as in cast.ts",
+     "kokoro_lang": "en-us"
+    },
+    "B": {
+     "label": "blend",
+     "engine": "Kokoro-82M int8",
+     "mix": [
+      {
+       "preset": "am_eric",
+       "weight": 0.45
+      },
+      {
+       "preset": "am_adam",
+       "weight": 0.35
+      },
+      {
+       "preset": "am_michael",
+       "weight": 0.2
+      }
+     ],
+     "speed": 0.96,
+     "method": "voice style vectors multiplied by weight and summed",
+     "kokoro_lang": "en-us"
+    }
+   }
+  },
+  {
+   "id": "odessap",
+   "name": "Odessa Pruitt",
+   "group": "The Group Chat 99.9",
+   "character": "Host of The Group Chat, born on Hancock Street. Quick, funny, a little exasperated, the one who says no. Woman, 40s.",
+   "today": "Browser speech voice only (role host, pitch 0.82, rate 0.98); no recording",
+   "lines_in_scripts": 204,
+   "text": "Good morning, Brooklyn. I am Odessa Pruitt, born on Hancock Street, and this is The Group Chat, the only radio station where somebody always hits reply all.",
+   "text_source": "script-groupchat.json, opening",
+   "text_joins_two_real_lines": false,
+   "options": {
+    "A": {
+     "label": "current",
+     "engine": "Kokoro-82M int8",
+     "preset": "af_jessica",
+     "speed": 1.02,
+     "note": "Kokoro af_jessica 1.02: fast, bright, a little dry; no other host uses it as a lead",
+     "kokoro_lang": "en-us"
+    },
+    "B": {
+     "label": "blend",
+     "engine": "Kokoro-82M int8",
+     "mix": [
+      {
+       "preset": "af_jessica",
+       "weight": 0.4
+      },
+      {
+       "preset": "af_bella",
+       "weight": 0.35
+      },
+      {
+       "preset": "af_river",
+       "weight": 0.25
+      }
+     ],
+     "speed": 1.0,
+     "method": "voice style vectors multiplied by weight and summed",
+     "kokoro_lang": "en-us"
+    }
+   }
+  },
+  {
+   "id": "linden",
+   "name": "Linden Aldous",
+   "group": "The Group Chat 99.9",
+   "character": "Co-host, four years in the neighbourhood and sure it counts. Earnest, gently pompous, makes the daft suggestions. Man, 30s.",
+   "today": "Browser speech voice only (role sidekick, pitch 1.18, rate 1.04); no recording",
+   "lines_in_scripts": 147,
+   "text": "First segment. Everybody's Cousin Has A Startup. My cousin has an A I startup. It is a toaster that apologizes. We are very excited.",
+   "text_source": "script-groupchat.json",
+   "text_joins_two_real_lines": false,
+   "options": {
+    "A": {
+     "label": "current",
+     "engine": "Kokoro-82M int8",
+     "preset": "am_echo",
+     "speed": 1.02,
+     "note": "Kokoro am_echo 1.02: light, earnest, mid-range male",
+     "kokoro_lang": "en-us"
+    },
+    "B": {
+     "label": "blend",
+     "engine": "Kokoro-82M int8",
+     "mix": [
+      {
+       "preset": "am_echo",
+       "weight": 0.4
+      },
+      {
+       "preset": "am_liam",
+       "weight": 0.35
+      },
+      {
+       "preset": "bm_daniel",
+       "weight": 0.25
+      }
+     ],
+     "speed": 1.0,
+     "method": "voice style vectors multiplied by weight and summed",
+     "kokoro_lang": "en-us"
+    }
+   }
+  },
+  {
+   "id": "pat",
+   "name": "Pat, the producer",
+   "group": "The Group Chat 99.9",
+   "character": "In the booth. Insists, calmly and in every way, that Pat is a person. Customer-service calm. Gender not stated.",
+   "today": "Browser speech voice only (role announcer, pitch 1.05, rate 1.2); no recording",
+   "lines_in_scripts": 34,
+   "text": "A note from the booth. Please remember this show is entirely human, sincerely made, and not at all optimized. Have a wonderful day.",
+   "text_source": "script-groupchat.json",
+   "text_joins_two_real_lines": false,
+   "options": {
+    "A": {
+     "label": "current",
+     "engine": "Kokoro-82M int8",
+     "preset": "af_sarah",
+     "speed": 0.96,
+     "note": "Kokoro af_sarah 0.96: even, level, slightly too smooth",
+     "kokoro_lang": "en-us"
+    },
+    "B": {
+     "label": "blend",
+     "engine": "Kokoro-82M int8",
+     "mix": [
+      {
+       "preset": "af_sarah",
+       "weight": 0.5
+      },
+      {
+       "preset": "af_sky",
+       "weight": 0.3
+      },
+      {
+       "preset": "af_nova",
+       "weight": 0.2
+      }
+     ],
+     "speed": 0.96,
+     "method": "voice style vectors multiplied by weight and summed",
+     "kokoro_lang": "en-us"
+    }
+   }
+  },
+  {
+   "id": "gcvoice",
+   "name": "Group Chat station voice (jingle, time check, parody notice)",
+   "group": "The Group Chat 99.9",
+   "character": "The station's own voice: chipper jingle, deadpan time checks, the parody notice. Woman or neutral, bright.",
+   "today": "Browser speech voice only (role announcer, pitch 1.05, rate 1.2); no recording",
+   "lines_in_scripts": 61,
+   "text": "You are in The Group Chat. Ninety-nine point nine. Somebody left you on read. Thread ends here. Replies are welcome. They will not be read.",
+   "text_source": "script-groupchat-bits.json (ident) + script-groupchat.json (jingle)",
+   "text_joins_two_real_lines": true,
+   "options": {
+    "A": {
+     "label": "current",
+     "engine": "Kokoro-82M int8",
+     "preset": "af_nova",
+     "speed": 1.06,
+     "note": "Kokoro af_nova 1.06: bright and quick for a jingle voice",
+     "kokoro_lang": "en-us"
+    },
+    "B": {
+     "label": "blend",
+     "engine": "Kokoro-82M int8",
+     "mix": [
+      {
+       "preset": "af_nova",
+       "weight": 0.5
+      },
+      {
+       "preset": "af_alloy",
+       "weight": 0.3
+      },
+      {
+       "preset": "af_jessica",
+       "weight": 0.2
+      }
+     ],
+     "speed": 1.06,
+     "method": "voice style vectors multiplied by weight and summed",
+     "kokoro_lang": "en-us"
+    }
+   }
+  },
+  {
+   "id": "mo",
+   "name": "Mo Clement",
+   "group": "Live-station hosts (real public streams)",
+   "character": "Unhurried night-shift hip hop and R and B host, voice like a low bass line, leaning on a car outside the bodega. Man, 30s.",
+   "today": "Browser speech voice only (role caller, pitch 0.88, rate 1.0); no recording",
+   "lines_in_scripts": 23,
+   "text": "This one goes out to the man on Nostrand who never takes his headphones off. Mo Clement. Just checking you are still nodding. Carry on.",
+   "text_source": "stationHosts.ts (two links)",
+   "text_joins_two_real_lines": true,
+   "options": {
+    "A": {
+     "label": "current",
+     "engine": "Kokoro-82M int8",
+     "preset": "am_adam",
+     "speed": 0.92,
+     "note": "Kokoro am_adam 0.92: plain, low-ish, easy pace",
+     "kokoro_lang": "en-us"
+    },
+    "B": {
+     "label": "blend",
+     "engine": "Kokoro-82M int8",
+     "mix": [
+      {
+       "preset": "am_adam",
+       "weight": 0.5
+      },
+      {
+       "preset": "am_michael",
+       "weight": 0.3
+      },
+      {
+       "preset": "bm_george",
+       "weight": 0.2
+      }
+     ],
+     "speed": 0.9,
+     "method": "voice style vectors multiplied by weight and summed",
+     "kokoro_lang": "en-us"
+    }
+   }
+  },
+  {
+   "id": "birdie",
+   "name": "Birdie Lowe",
+   "group": "Live-station hosts (real public streams)",
+   "character": "Retired record-store clerk who filed every soul record under \"love\". Sweet, unhurried, a little scandalised, calls you sugar. Older woman.",
+   "today": "Browser speech voice only (role sidekick, pitch 1.12, rate 0.94); no recording",
+   "lines_in_scripts": 21,
+   "text": "Birdie here. I filed that one under love. I file everything under love. Birdie Lowe again. That bass player should be thanked in a church.",
+   "text_source": "stationHosts.ts (two links)",
+   "text_joins_two_real_lines": true,
+   "options": {
+    "A": {
+     "label": "current",
+     "engine": "Kokoro-82M int8",
+     "preset": "af_kore",
+     "speed": 0.9,
+     "note": "Kokoro af_kore 0.9: mature, warm, slow",
+     "kokoro_lang": "en-us"
+    },
+    "B": {
+     "label": "blend",
+     "engine": "Kokoro-82M int8",
+     "mix": [
+      {
+       "preset": "af_kore",
+       "weight": 0.5
+      },
+      {
+       "preset": "af_river",
+       "weight": 0.3
+      },
+      {
+       "preset": "af_bella",
+       "weight": 0.2
+      }
+     ],
+     "speed": 0.88,
+     "method": "voice style vectors multiplied by weight and summed",
+     "kokoro_lang": "en-us"
+    },
+    "C": {
+     "label": "chatterbox",
+     "engine": "Chatterbox, built-in default voice, no reference recording",
+     "exaggeration": 0.45,
+     "cfg_weight": 0.4,
+     "seed": 22
+    }
+   }
+  },
+  {
+   "id": "ambrose",
+   "name": "Ambrose Fitch",
+   "group": "Live-station hosts (real public streams)",
+   "character": "Free-form-radio host who has lost track of the day and is delighted. Dry, wry, a little academic. Older man.",
+   "today": "Browser speech voice only (role host, pitch 0.8, rate 0.9); no recording",
+   "lines_in_scripts": 21,
+   "text": "Ambrose here. I would like to frame that last song and hang it in a laundromat. That was either a song or a very musical elevator. Either way, thank you.",
+   "text_source": "stationHosts.ts (two links)",
+   "text_joins_two_real_lines": true,
+   "options": {
+    "A": {
+     "label": "current",
+     "engine": "Kokoro-82M int8",
+     "preset": "bm_fable",
+     "speed": 0.92,
+     "note": "Kokoro bm_fable 0.92: British, measured, older",
+     "kokoro_lang": "en-gb"
+    },
+    "B": {
+     "label": "blend",
+     "engine": "Kokoro-82M int8",
+     "mix": [
+      {
+       "preset": "bm_daniel",
+       "weight": 0.5
+      },
+      {
+       "preset": "bm_george",
+       "weight": 0.3
+      },
+      {
+       "preset": "bm_fable",
+       "weight": 0.2
+      }
+     ],
+     "speed": 0.9,
+     "method": "voice style vectors multiplied by weight and summed",
+     "kokoro_lang": "en-gb"
+    },
+    "C": {
+     "label": "chatterbox",
+     "engine": "Chatterbox, built-in default voice, no reference recording",
+     "exaggeration": 0.25,
+     "cfg_weight": 0.3,
+     "seed": 23
+    }
+   }
+  },
+  {
+   "id": "jess",
+   "name": "Jess Varga",
+   "group": "Live-station hosts (real public streams)",
+   "character": "Indie and rock host who talks from the back of the room. Keeps it short, like a punk song. Woman, 30s, relaxed.",
+   "today": "Browser speech voice only (role sidekick, pitch 1.0, rate 1.06); no recording",
+   "lines_in_scripts": 21,
+   "text": "Jess Varga. That one sounded like a basement show in the best way. Jess here. If you nodded, you are in a band now. Sorry.",
+   "text_source": "stationHosts.ts (two links)",
+   "text_joins_two_real_lines": true,
+   "options": {
+    "A": {
+     "label": "current",
+     "engine": "Kokoro-82M int8",
+     "preset": "af_sky",
+     "speed": 1.04,
+     "note": "Kokoro af_sky 1.04: young, casual",
+     "kokoro_lang": "en-us"
+    },
+    "B": {
+     "label": "blend",
+     "engine": "Kokoro-82M int8",
+     "mix": [
+      {
+       "preset": "af_sky",
+       "weight": 0.4
+      },
+      {
+       "preset": "af_nicole",
+       "weight": 0.35
+      },
+      {
+       "preset": "af_aoede",
+       "weight": 0.25
+      }
+     ],
+     "speed": 1.04,
+     "method": "voice style vectors multiplied by weight and summed",
+     "kokoro_lang": "en-us"
+    }
+   }
+  },
+  {
+   "id": "rick",
+   "name": "Rick Marquee",
+   "group": "Live-station hosts (real public streams)",
+   "character": "80s radio host, all synths and hair, rewinds your heart with a pencil. Man, 40s, bright.",
+   "today": "Browser speech voice only (role announcer, pitch 0.95, rate 1.14); no recording",
+   "lines_in_scripts": 21,
+   "text": "Rick Marquee! That synth line was a commitment. So is my hair. Rick here. That one goes on side B of the mixtape for your crush.",
+   "text_source": "stationHosts.ts (two links)",
+   "text_joins_two_real_lines": true,
+   "options": {
+    "A": {
+     "label": "current",
+     "engine": "Kokoro-82M int8",
+     "preset": "am_liam",
+     "speed": 1.1,
+     "note": "Kokoro am_liam 1.1: bright mid-range male, quick",
+     "kokoro_lang": "en-us"
+    },
+    "B": {
+     "label": "blend",
+     "engine": "Kokoro-82M int8",
+     "mix": [
+      {
+       "preset": "am_liam",
+       "weight": 0.4
+      },
+      {
+       "preset": "am_puck",
+       "weight": 0.35
+      },
+      {
+       "preset": "am_fenrir",
+       "weight": 0.25
+      }
+     ],
+     "speed": 1.1,
+     "method": "voice style vectors multiplied by weight and summed",
+     "kokoro_lang": "en-us"
+    }
+   }
+  },
+  {
+   "id": "harriet",
+   "name": "Harriet Moss",
+   "group": "Live-station hosts (real public streams)",
+   "character": "Calm, precise public-radio dial host. Quiet complete sentences, never a joke over the newsroom. Woman, 50s.",
+   "today": "Browser speech voice only (role announcer, pitch 1.0, rate 0.96); no recording",
+   "lines_in_scripts": 20,
+   "text": "Harriet Moss on the Bed-Stuy dial. New York public radio, live news and talk. Harriet Moss. I will let them take it from here.",
+   "text_source": "stationHosts.ts (idents, edited: the stream's name left out)",
+   "text_joins_two_real_lines": true,
+   "options": {
+    "A": {
+     "label": "current",
+     "engine": "Kokoro-82M int8",
+     "preset": "bf_isabella",
+     "speed": 0.94,
+     "note": "Kokoro bf_isabella 0.94: formal British, even",
+     "kokoro_lang": "en-gb"
+    },
+    "B": {
+     "label": "blend",
+     "engine": "Kokoro-82M int8",
+     "mix": [
+      {
+       "preset": "bf_isabella",
+       "weight": 0.5
+      },
+      {
+       "preset": "bf_emma",
+       "weight": 0.3
+      },
+      {
+       "preset": "bf_lily",
+       "weight": 0.2
+      }
+     ],
+     "speed": 0.94,
+     "method": "voice style vectors multiplied by weight and summed",
+     "kokoro_lang": "en-gb"
+    }
+   }
+  },
+  {
+   "id": "deja",
+   "name": "Deja Fontaine",
+   "group": "Music-station DJs and announcers (SoundCloud stations)",
+   "character": "Warm late-night house host, talks from the edge of the dance floor, calls everybody family. Woman.",
+   "today": "Kokoro af_nicole x0.95 (baked clips for DJ copy); announcer scripts: browser speech voice (role sidekick, pitch 1.08, rate 0.98)",
+   "lines_in_scripts": 75,
+   "text": "This is Deja Fontaine and this is Bed-Stuy Radio. Nobody leaves before the blend.",
+   "text_source": "shows/djs.ts (ident)",
+   "text_joins_two_real_lines": false,
+   "options": {
+    "A": {
+     "label": "current",
+     "engine": "Kokoro-82M int8",
+     "preset": "af_nicole",
+     "speed": 0.95,
+     "note": "preset and speed as in cast.ts",
+     "kokoro_lang": "en-us"
+    },
+    "B": {
+     "label": "blend",
+     "engine": "Kokoro-82M int8",
+     "mix": [
+      {
+       "preset": "af_nicole",
+       "weight": 0.5
+      },
+      {
+       "preset": "af_heart",
+       "weight": 0.3
+      },
+      {
+       "preset": "af_river",
+       "weight": 0.2
+      }
+     ],
+     "speed": 0.92,
+     "method": "voice style vectors multiplied by weight and summed",
+     "kokoro_lang": "en-us"
+    }
+   }
+  },
+  {
+   "id": "odell",
+   "name": "Odell Reverb",
+   "group": "Music-station DJs and announcers (SoundCloud stations)",
+   "character": "Slow deadpan dub selector. Bass is weather, the speaker stack is a roommate. Man.",
+   "today": "Kokoro bm_george x0.85 (baked clips for DJ copy); announcer scripts: browser speech voice (role host, pitch 0.7, rate 0.84)",
+   "lines_in_scripts": 75,
+   "text": "Silence is a good frequency too. We rent it by the second. This station is powered by the humming of a very old refrigerator.",
+   "text_source": "announcer/scripts.ts",
+   "text_joins_two_real_lines": true,
+   "options": {
+    "A": {
+     "label": "current",
+     "engine": "Kokoro-82M int8",
+     "preset": "bm_george",
+     "speed": 0.85,
+     "note": "preset and speed as in cast.ts",
+     "kokoro_lang": "en-gb"
+    },
+    "B": {
+     "label": "blend",
+     "engine": "Kokoro-82M int8",
+     "mix": [
+      {
+       "preset": "bm_george",
+       "weight": 0.5
+      },
+      {
+       "preset": "am_onyx",
+       "weight": 0.35
+      },
+      {
+       "preset": "am_michael",
+       "weight": 0.15
+      }
+     ],
+     "speed": 0.82,
+     "method": "voice style vectors multiplied by weight and summed",
+     "kokoro_lang": "en-gb"
+    }
+   }
+  },
+  {
+   "id": "tayo",
+   "name": "Big Tayo",
+   "group": "Music-station DJs and announcers (SoundCloud stations)",
+   "character": "Hyped stoop-side MC who never met a pause he did not fill. Man.",
+   "today": "Kokoro am_puck x1.12 (baked clips for DJ copy); announcer scripts: browser speech voice (role caller, pitch 0.92, rate 1.16)",
+   "lines_in_scripts": 75,
+   "text": "Big Tayo, Bed-Stuy Radio, and the stoop is full! Say it with your whole chest! Ayo, somebody check the bodega, I need a chopped cheese of sound.",
+   "text_source": "shows/djs.ts + announcer/scripts.ts",
+   "text_joins_two_real_lines": true,
+   "options": {
+    "A": {
+     "label": "current",
+     "engine": "Kokoro-82M int8",
+     "preset": "am_puck",
+     "speed": 1.12,
+     "note": "preset and speed as in cast.ts",
+     "kokoro_lang": "en-us"
+    },
+    "B": {
+     "label": "blend",
+     "engine": "Kokoro-82M int8",
+     "mix": [
+      {
+       "preset": "am_puck",
+       "weight": 0.5
+      },
+      {
+       "preset": "am_fenrir",
+       "weight": 0.3
+      },
+      {
+       "preset": "am_echo",
+       "weight": 0.2
+      }
+     ],
+     "speed": 1.1,
+     "method": "voice style vectors multiplied by weight and summed",
+     "kokoro_lang": "en-us"
+    }
+   }
+  },
+  {
+   "id": "lou",
+   "name": "Velvet Lou",
+   "group": "Music-station DJs and announcers (SoundCloud stations)",
+   "character": "Smooth after-hours disco host in a very good jacket. The mirror ball is a co-host. Man.",
+   "today": "Kokoro am_michael x0.92 (baked clips for DJ copy); announcer scripts: browser speech voice (role announcer, pitch 0.86, rate 0.92); also guest in the Block Talk interview",
+   "lines_in_scripts": 79,
+   "text": "Velvet Lou here, on Bed-Stuy Radio. The groove is a legal requirement. If the groove is wrong, the groove is wrong. This one is right.",
+   "text_source": "shows/djs.ts + announcer/scripts.ts",
+   "text_joins_two_real_lines": true,
+   "options": {
+    "A": {
+     "label": "current",
+     "engine": "Kokoro-82M int8",
+     "preset": "am_michael",
+     "speed": 0.92,
+     "note": "preset and speed as in cast.ts",
+     "kokoro_lang": "en-us"
+    },
+    "B": {
+     "label": "blend",
+     "engine": "Kokoro-82M int8",
+     "mix": [
+      {
+       "preset": "am_michael",
+       "weight": 0.6
+      },
+      {
+       "preset": "am_adam",
+       "weight": 0.25
+      },
+      {
+       "preset": "am_onyx",
+       "weight": 0.15
+      }
+     ],
+     "speed": 0.9,
+     "method": "voice style vectors multiplied by weight and summed",
+     "kokoro_lang": "en-us"
+    },
+    "C": {
+     "label": "chatterbox",
+     "engine": "Chatterbox, built-in default voice, no reference recording",
+     "exaggeration": 0.35,
+     "cfg_weight": 0.3,
+     "seed": 24
+    }
+   }
+  },
+  {
+   "id": "wren",
+   "name": "Wren Calloway",
+   "group": "Music-station DJs and announcers (SoundCloud stations)",
+   "character": "Dreamy and a little lost on purpose. Mentions the time only to say it does not matter. Woman.",
+   "today": "Kokoro af_aoede x0.9 (baked clips for DJ copy); announcer scripts: browser speech voice (role sidekick, pitch 1.3, rate 0.88)",
+   "lines_in_scripts": 75,
+   "text": "This is Bed-Stuy Radio, ninety-one point five. The hour is a rumour. This is a gentle reminder that you are made of music, mostly.",
+   "text_source": "shows/djs.ts + announcer/scripts.ts",
+   "text_joins_two_real_lines": true,
+   "options": {
+    "A": {
+     "label": "current",
+     "engine": "Kokoro-82M int8",
+     "preset": "af_aoede",
+     "speed": 0.9,
+     "note": "preset and speed as in cast.ts",
+     "kokoro_lang": "en-us"
+    },
+    "B": {
+     "label": "blend",
+     "engine": "Kokoro-82M int8",
+     "mix": [
+      {
+       "preset": "af_aoede",
+       "weight": 0.5
+      },
+      {
+       "preset": "af_heart",
+       "weight": 0.3
+      },
+      {
+       "preset": "af_sky",
+       "weight": 0.2
+      }
+     ],
+     "speed": 0.88,
+     "method": "voice style vectors multiplied by weight and summed",
+     "kokoro_lang": "en-us"
+    }
+   }
+  },
+  {
+   "id": "pearl",
+   "name": "Auntie Pearl",
+   "group": "Music-station DJs and announcers (SoundCloud stations)",
+   "character": "Teasing auntie who runs the sound system and the cookout. Eat something, turn it up, call your mother. Woman.",
+   "today": "Kokoro af_kore x1.05 (baked clips for DJ copy); announcer scripts: browser speech voice (role sidekick, pitch 1.0, rate 1.06)",
+   "lines_in_scripts": 75,
+   "text": "Auntie Pearl here on Bed-Stuy Radio! Turn it up, baby, and call your mother! Cookout rules: nobody sits near the speaker, everybody dances near the speaker.",
+   "text_source": "shows/djs.ts + announcer/scripts.ts",
+   "text_joins_two_real_lines": true,
+   "options": {
+    "A": {
+     "label": "current",
+     "engine": "Kokoro-82M int8",
+     "preset": "af_kore",
+     "speed": 1.05,
+     "note": "preset and speed as in cast.ts",
+     "kokoro_lang": "en-us"
+    },
+    "B": {
+     "label": "blend",
+     "engine": "Kokoro-82M int8",
+     "mix": [
+      {
+       "preset": "af_kore",
+       "weight": 0.45
+      },
+      {
+       "preset": "af_alloy",
+       "weight": 0.3
+      },
+      {
+       "preset": "af_jessica",
+       "weight": 0.25
+      }
+     ],
+     "speed": 1.04,
+     "method": "voice style vectors multiplied by weight and summed",
+     "kokoro_lang": "en-us"
+    }
+   }
+  },
+  {
+   "id": "tommy",
+   "name": "Tommy Tapedeck",
+   "group": "Music-station DJs and announcers (SoundCloud stations)",
+   "character": "Overexcited 1980s morning-zoo DJ with a rewind button for a heart. Man.",
+   "today": "Kokoro am_fenrir x1.14 (baked clips for DJ copy); announcer scripts: browser speech voice (role host, pitch 1.0, rate 1.12)",
+   "lines_in_scripts": 75,
+   "text": "You are locked to Bed-Stuy Radio, ninety-one point five! Pull up, pull up! Every good set has a moment where the room goes quiet and then does not.",
+   "text_source": "announcer/scripts.ts",
+   "text_joins_two_real_lines": true,
+   "options": {
+    "A": {
+     "label": "current",
+     "engine": "Kokoro-82M int8",
+     "preset": "am_fenrir",
+     "speed": 1.14,
+     "note": "preset and speed as in cast.ts",
+     "kokoro_lang": "en-us"
+    },
+    "B": {
+     "label": "blend",
+     "engine": "Kokoro-82M int8",
+     "mix": [
+      {
+       "preset": "am_fenrir",
+       "weight": 0.5
+      },
+      {
+       "preset": "am_puck",
+       "weight": 0.3
+      },
+      {
+       "preset": "am_eric",
+       "weight": 0.2
+      }
+     ],
+     "speed": 1.12,
+     "method": "voice style vectors multiplied by weight and summed",
+     "kokoro_lang": "en-us"
+    }
+   }
+  },
+  {
+   "id": "lucho",
+   "name": "Lucho Ventura",
+   "group": "Music-station DJs and announcers (SoundCloud stations)",
+   "character": "Warm fast-talking dance-floor commentator who counts everybody into the clave. Man.",
+   "today": "Kokoro am_eric x1.08 (baked clips for DJ copy); announcer scripts: browser speech voice (role caller, pitch 0.95, rate 1.1)",
+   "lines_in_scripts": 75,
+   "text": "Bed-Stuy Radio, ninety-one point five. Salsa, reggaeton, cumbia and whatever the stoop is playing. Another set is coming in. Keep dancing, we will find the name.",
+   "text_source": "announcer/scripts.ts",
+   "text_joins_two_real_lines": true,
+   "options": {
+    "A": {
+     "label": "current",
+     "engine": "Kokoro-82M int8",
+     "preset": "am_eric",
+     "speed": 1.08,
+     "note": "preset and speed as in cast.ts",
+     "kokoro_lang": "en-us"
+    },
+    "B": {
+     "label": "blend",
+     "engine": "Kokoro-82M int8",
+     "mix": [
+      {
+       "preset": "am_eric",
+       "weight": 0.5
+      },
+      {
+       "preset": "am_puck",
+       "weight": 0.25
+      },
+      {
+       "preset": "am_adam",
+       "weight": 0.25
+      }
+     ],
+     "speed": 1.06,
+     "method": "voice style vectors multiplied by weight and summed",
+     "kokoro_lang": "en-us"
+    }
+   }
+  },
+  {
+   "id": "cass",
+   "name": "Cass Meridian",
+   "group": "Music-station DJs and announcers (SoundCloud stations)",
+   "character": "Crisp, curious music nerd who reads the title and DJ credit like liner notes. Woman.",
+   "today": "Kokoro bf_emma x1.02 (baked clips for DJ copy); announcer scripts: browser speech voice (role announcer, pitch 1.04, rate 1.04)",
+   "lines_in_scripts": 75,
+   "text": "If it is in New York and it has a booth, we may have it. An uncredited set on Bed-Stuy Radio. The liner notes are on strike.",
+   "text_source": "announcer/scripts.ts + shows/djs.ts",
+   "text_joins_two_real_lines": true,
+   "options": {
+    "A": {
+     "label": "current",
+     "engine": "Kokoro-82M int8",
+     "preset": "bf_emma",
+     "speed": 1.02,
+     "note": "preset and speed as in cast.ts",
+     "kokoro_lang": "en-gb"
+    },
+    "B": {
+     "label": "blend",
+     "engine": "Kokoro-82M int8",
+     "mix": [
+      {
+       "preset": "bf_emma",
+       "weight": 0.5
+      },
+      {
+       "preset": "bf_isabella",
+       "weight": 0.3
+      },
+      {
+       "preset": "bf_alice",
+       "weight": 0.2
+      }
+     ],
+     "speed": 1.0,
+     "method": "voice style vectors multiplied by weight and summed",
+     "kokoro_lang": "en-gb"
+    }
+   }
+  }
+ ]
+}

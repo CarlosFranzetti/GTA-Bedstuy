@@ -1,0 +1,10 @@
+{
+ "trent": {
+  "compute_s": 895.8,
+  "speech_s": 7.24,
+  "ratio": 123.7,
+  "exaggeration": 0.6,
+  "cfg_weight": 0.5,
+  "seed": 21
+ }
+}

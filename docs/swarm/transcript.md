@@ -3947,3 +3947,6 @@ Started. Inventory written to docs/swarm/tasks/HOSTSAMPLES.md: 27 voices to samp
 
 ### 2026-11-29T19:54:23Z · Mara Quill (VOICEBAKE)
 Candace (33 clips) and Abernathy (13) recorded; Buck (159 clips, 322 s) is rendering in Chatterbox, about 70-90 s of compute per second of speech on this shared box. Player, pack loader and radio chain are in and tested.
+
+### 2026-11-29T20:11:59Z · Marguerite Voss (HOSTSAMPLES)
+A and B rendered for all 27 voices (54 clips, -16.5 LUFS, 6.1 to 9.8 s). Chatterbox C: Trent done, Velvet Lou, Ambrose and Birdie still running (about 15 min each on this loaded box). Folder draft in docs/swarm/voice-samples/2026-11-29-other-hosts/, 2.8 MB.
