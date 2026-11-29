@@ -335,7 +335,8 @@
       "rolloff95Hz": 3082,
       "wordsPerSecond": 2.56,
       "totalSeconds": 8.6,
-      "lufs": -16.6
+      "lufs": -16.6,
+      "note": "Lines a and b only (line c was not finished). Today's voice on a and b only: median pitch 123 Hz."
      },
      "britishShareOfVoiceMix": null,
      "files": [

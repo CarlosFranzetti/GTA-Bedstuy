@@ -3,7 +3,8 @@
 Samples only. Nothing under `src/` or `public/` changed. Nobody here can hear: every figure is a signal measure; the owner's ears decide.
 Clips: `docs/swarm/voice-samples/2026-11-29-buck-candace/` (`<host>-<line>-<option>.mp3`, `now` = today's recording through the same polish, `options.json`, `index.html`).
 
-Filled in by the tables in that folder's `options.json` and README (measures per option). Method notes below.
+STATUS: PAUSED on the owner's order, partial. EXISTS: 'now' plus options C1 to C4 (Candace), B1, B2, B4 (Buck), B3 lines a and b only, A1 to A4 (Abernathy), each on the 27 Nov lines a, b, c. DOES NOT EXIST: B3 line c (Chatterbox needed about 35 more minutes; stopped). Measures per option are in `options.json` and the folder README. Pitch tracker note: A3's measured drop (109 to 105 Hz) is smaller than the 1.5 semitones asked (about 8 Hz), so the tracker is rough; trust it only for large differences.
+To continue B3 line c: `THREADS=4 <S>/voices/v2/bin/python <S>/vt/b3.py` (renders a, b, c with exaggeration .25, cfg .25, temperature .7, seed 11; a and b are done as `<S>/vt/buck-a-b3raw.wav`), then `<S>/voices/v1/bin/python <S>/vt/gen.py B3` and rebuild index/options with `build.py` (scratch scripts, not committed).
 
 ## Method
 - "Now": the 27 Nov raw clips (same settings as the baked pack: Buck Chatterbox 0.45 / 0.4 seed 11; Candace af_alloy 1.08; Abernathy bm_fable .6 + bm_lewis .4 at 0.88), no pitch offset, through the same polish as every option.
