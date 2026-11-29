@@ -1,0 +1,196 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>carsize sheet</title>
+<style>html,body{margin:0;background:#789;overflow:hidden}canvas{display:block}</style></head>
+<body><script type="module">
+// CARSIZE sheets, drawn with the game's REAL new specs (src/entities/Vehicle.ts, models/carBodies.ts) and the real street-fit numbers (src/world/streetFit.ts).
+// ?sheet=family (every type, side view, one scale, dashed outline = the old size) | three (key types, front three-quarter) | street (lanes and parked cars on 9.1 m and 10 m streets) | m (numbers only)
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { Rng } from '@/core/Rng';
+import { MaterialLibrary } from '@/textures/MaterialLibrary';
+import { buildCarModel } from '@/entities/models/carModel';
+import { buildHumanModel } from '@/entities/models/humanModel';
+import { VEHICLE_SPECS, OLD_VEHICLE_SPECS } from '@/entities/Vehicle';
+import { lookFor } from '@/entities/models/carLook';
+import { laneOffsetFor, parkedCentreFor } from '@/world/streetFit';
+
+const sheetId = new URLSearchParams(location.search).get('sheet') ?? 'family';
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping;
+const pm = new THREE.PMREMGenerator(renderer);
+const envTex = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+const materials = new MaterialLibrary(new Rng(7)); materials.carPaintDetail(); materials.setEnvironment(envTex);
+const DPR = 2;
+const f2 = (x) => x.toFixed(2);
+const size3 = (o) => { const b = new THREE.Box3().setFromObject(o); return { b, s: b.getSize(new THREE.Vector3()) }; };
+
+function newScene(groundColor = 0x4f5257) {
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0x9fb3c6);
+  scene.environment = envTex; scene.environmentIntensity = 0.5;
+  const sun = new THREE.DirectionalLight(0xfff2dc, 2.4); sun.position.set(-6, 10, 5); scene.add(sun);
+  scene.add(new THREE.HemisphereLight(0xbfd8ff, 0x6a5a48, 0.8));
+  const g = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardMaterial({ color: groundColor, roughness: 1 }));
+  g.rotation.x = -Math.PI / 2; scene.add(g);
+  return scene;
+}
+function makeCar(type, color) {
+  const sp = VEHICLE_SPECS[type];
+  const lk = lookFor(type, color ?? sp.color, 1);
+  const m = buildCarModel(type, sp, materials, 1, undefined, false, lk, 1);
+  m.group.updateMatrixWorld(true);
+  const { s } = size3(m.group);
+  const holder = new THREE.Group(); holder.add(m.group);
+  return { group: holder, type, spec: sp, built: { L: s.z, W: s.x, H: s.y }, wheelR: m.wheelRadius };
+}
+function makePerson(seed = 5) {
+  const h = buildHumanModel(materials, new Rng(seed), { heightScale: 1, hat: 'hair', outfit: 'tee', shirt: 3, skin: 2, pants: 2, accessory: 'none' });
+  const holder = new THREE.Group(); holder.add(h.group); holder.updateMatrixWorld(true);
+  return holder;
+}
+function shoot(ctx, cam, scene, x, y, w, h) {
+  renderer.setSize(w * DPR, h * DPR, false);
+  cam.aspect = w / h; if (cam.isPerspectiveCamera) cam.updateProjectionMatrix();
+  for (let k = 0; k < 2; k++) renderer.render(scene, cam);
+  ctx.drawImage(renderer.domElement, x, y, w, h);
+}
+const proj = (cam, w, h) => (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(cam); return [(v.x * 0.5 + 0.5) * w, (-v.y * 0.5 + 0.5) * h]; };
+function ortho(cx, hw, hh, pos, up) {
+  const c = new THREE.OrthographicCamera(-hw, hw, hh, -hh, 0.1, 200);
+  c.position.set(...pos); if (up) c.up.set(...up); c.lookAt(cx[0], cx[1], cx[2]); c.updateMatrixWorld(true); c.updateProjectionMatrix(); return c;
+}
+function text(ctx, str, x, y, { size = 13, color = '#fff', bold = false, align = 'left', bg = null } = {}) {
+  ctx.font = `${bold ? '700 ' : ''}${size}px "Helvetica Neue", Arial, sans-serif`; ctx.textAlign = align; ctx.textBaseline = 'alphabetic';
+  if (bg) { const wd = ctx.measureText(str).width; const lx = align === 'center' ? x - wd / 2 : align === 'right' ? x - wd : x; ctx.fillStyle = bg; ctx.fillRect(lx - 3, y - size, wd + 6, size + 5); }
+  ctx.fillStyle = color; ctx.fillText(str, x, y);
+}
+function line(ctx, a, b, color, width = 1, dash = null) { ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = width; if (dash) ctx.setLineDash(dash); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); ctx.restore(); }
+
+// ---------------------------------------------------------------- FAMILY: every type, side view, 26 px per metre, dashed outline = the OLD size
+function family() {
+  const S = 26, TILEH = 4.4 * S, PAD = 50;
+  const types = Object.keys(VEHICLE_SPECS);
+  const W = 1900;
+  // pack tiles into rows
+  const rows = [[]]; let rw = 0;
+  for (const t of types) { const w = VEHICLE_SPECS[t].length * S + PAD; if (rw + w > W - 20 && rows[rows.length - 1].length) { rows.push([]); rw = 0; } rows[rows.length - 1].push(t); rw += w; }
+  const ROWH = TILEH + 44, H = 54 + rows.length * ROWH + 30;
+  const sheet = document.createElement('canvas'); sheet.width = W * DPR; sheet.height = H * DPR;
+  const ctx = sheet.getContext('2d'); ctx.scale(DPR, DPR); ctx.fillStyle = '#20252b'; ctx.fillRect(0, 0, W, H);
+  text(ctx, 'CARSIZE family: every vehicle type, side view, one scale (26 px per metre), nose to the left. Dashed outline = the old (pre-pack) size, white line = 1 m grid.', 12, 26, { size: 15, bold: true });
+  const info = []; let yy = 40;
+  for (const row of rows) {
+    let xx = 10;
+    for (const t of row) {
+      const car = makeCar(t); const L = car.spec.length; const tw = L * S + PAD;
+      const sc = newScene(); sc.add(car.group);
+      const hw = tw / S / 2, hh = TILEH / S / 2;
+      const cam = ortho([0, -0.1 + hh, 0], hw, hh, [-30, -0.1 + hh, 0]);
+      shoot(ctx, cam, sc, xx, yy, tw, TILEH);
+      ctx.save(); ctx.translate(xx, yy); ctx.beginPath(); ctx.rect(0, 0, tw, TILEH); ctx.clip(); const P = proj(cam, tw, TILEH);
+      for (let m = 1; m <= 4; m++) line(ctx, P(0, m, -hw), P(0, m, hw), 'rgba(255,255,255,0.22)', 1, [3, 4]);
+      line(ctx, P(0, 0, -hw), P(0, 0, hw), '#111', 2.5);
+      const o = OLD_VEHICLE_SPECS[t]; const a = P(0, 0, -o.length / 2), b = P(0, o.height, o.length / 2);
+      ctx.strokeStyle = '#ffd24a'; ctx.setLineDash([5, 4]); ctx.lineWidth = 1.2; ctx.strokeRect(a[0], b[1], b[0] - a[0], a[1] - b[1]);
+      ctx.restore();
+      text(ctx, t, xx + 4, yy + TILEH + 14, { size: 13, bold: true });
+      text(ctx, `${f2(car.spec.length)} x ${f2(car.spec.width)} x ${f2(car.spec.height)} (built ${f2(car.built.L)} x ${f2(car.built.W)} x ${f2(car.built.H)})`, xx + 4, yy + TILEH + 29, { size: 11, color: '#dfe6ec' });
+      info.push({ type: t, spec: [car.spec.length, car.spec.width, car.spec.height], built: [car.built.L, car.built.W, car.built.H].map(f2), wheelR: f2(car.wheelR) });
+      xx += tw;
+    }
+    yy += ROWH;
+  }
+  return { info, data: sheet.toDataURL('image/png') };
+}
+
+// ---------------------------------------------------------------- THREE: key types, front three-quarter, with an adult
+const KEY = ['sedan', 'suv', 'pickup', 'hatch', 'cab', 'cop', 'boxtruck', 'bus', 'bigsuv', 'minivan', 'cargovan', 'classic'];
+function three() {
+  const TW = 440, TH = 270, GAP = 6, COLS = 4, rowsN = Math.ceil(KEY.length / COLS);
+  const W = COLS * (TW + GAP) + GAP, H = 34 + rowsN * (TH + GAP);
+  const sheet = document.createElement('canvas'); sheet.width = W * DPR; sheet.height = H * DPR;
+  const ctx = sheet.getContext('2d'); ctx.scale(DPR, DPR); ctx.fillStyle = '#20252b'; ctx.fillRect(0, 0, W, H);
+  text(ctx, 'CARSIZE three-quarter views at the new sizes, an adult 1.74 m (the simple human builder) at the driver door', 12, 22, { size: 15, bold: true });
+  KEY.forEach((t, i) => {
+    const car = makeCar(t); const sc = newScene(); sc.add(car.group);
+    const p = makePerson(); p.position.set(-(car.spec.width / 2 + 0.5), 0, -car.spec.length * 0.12); p.rotation.y = Math.PI / 2; sc.add(p);
+    const d = Math.max(7.5, car.spec.length * 1.25);
+    const cam = new THREE.PerspectiveCamera(32, TW / TH, 0.1, 300); cam.position.set(-d * 0.62, Math.max(1.8, car.spec.height * 0.9), -d * 0.8); cam.lookAt(0, car.spec.height * 0.4, 0);
+    const x = GAP + (i % COLS) * (TW + GAP), y = 34 + Math.floor(i / COLS) * (TH + GAP);
+    shoot(ctx, cam, sc, x, y, TW, TH);
+    text(ctx, `${t}  ${f2(car.spec.length)} x ${f2(car.spec.width)} x ${f2(car.spec.height)}`, x + 6, y + 15, { size: 12, bg: 'rgba(0,0,0,0.55)' });
+  });
+  return { info: [], data: sheet.toDataURL('image/png') };
+}
+
+// ---------------------------------------------------------------- STREET: top-down fit for the 9.1 m and 10 m streets, and two street views
+const SIDEWALK = 4.0;
+function brownstoneBlock(scene, side, ROAD, zFrom, zTo) {
+  const mats = [0x7a4f3c, 0x8a5a43, 0x6b4636, 0x7d5b45, 0x5f4a40];
+  const stone = new THREE.MeshStandardMaterial({ color: 0xa79b8c, roughness: 0.9 });
+  const door = new THREE.MeshStandardMaterial({ color: 0x1d1a18, roughness: 0.8 });
+  const x0 = side * (ROAD / 2 + SIDEWALK), depth = 14; let i = 0;
+  for (let z = zFrom; z < zTo; z += 6.2, i++) {
+    const hgt = 11.5 + (i % 3) * 0.6;
+    const b = new THREE.Mesh(new THREE.BoxGeometry(depth, hgt, 6.0), new THREE.MeshStandardMaterial({ color: mats[i % mats.length], roughness: 0.95 }));
+    b.position.set(x0 + side * depth / 2, hgt / 2, z); scene.add(b);
+    const stp = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.0, 1.4), stone); stp.position.set(x0 - side * 0.8, 0.5, z); scene.add(stp);
+    const dr = new THREE.Mesh(new THREE.BoxGeometry(0.12, 2.03, 1.1), door); dr.position.set(x0 - side * 0.06, 1.4 + 1.0, z); scene.add(dr);
+  }
+}
+function streetScene(ROAD, laneCar, laneCar2) {
+  const sc = newScene(0x45484d);
+  const kerbMat = new THREE.MeshStandardMaterial({ color: 0xb9b6ae, roughness: 1 });
+  for (const s of [-1, 1]) { const sw = new THREE.Mesh(new THREE.BoxGeometry(SIDEWALK, 0.15, 160), kerbMat); sw.position.set(s * (ROAD / 2 + SIDEWALK / 2), 0.075, -30); sc.add(sw); }
+  const cl = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.02, 160), new THREE.MeshBasicMaterial({ color: 0xe0b01e })); cl.position.set(0, 0.012, -30); sc.add(cl);
+  brownstoneBlock(sc, 1, ROAD, -90, 40); brownstoneBlock(sc, -1, ROAD, -90, 40);
+  const off = laneOffsetFor(ROAD);
+  const parkR = [['sedan', 9], ['suv', -4], ['hatch', -17], ['pickup', -30]], parkL = [['hatch', 6], ['sedan', -7], ['pickup', -20], ['suv', -33]];
+  for (const [t, z] of parkR) { const c = makeCar(t); c.group.position.set(parkedCentreFor(ROAD, c.spec.width), 0, z); sc.add(c.group); }
+  for (const [t, z] of parkL) { const c = makeCar(t); c.group.position.set(-parkedCentreFor(ROAD, c.spec.width), 0, z); c.group.rotation.y = Math.PI; sc.add(c.group); }
+  const lc = makeCar(laneCar); lc.group.position.set(off, 0, -10.5); sc.add(lc.group);
+  const oc = makeCar(laneCar2); oc.group.position.set(-off, 0, -9); oc.group.rotation.y = Math.PI; sc.add(oc.group); // oncoming
+  return { sc, off };
+}
+function street() {
+  const TW = 560, TH = 315, GAP = 8, LM = 8, TOP = 60, FOOT = 110;
+  const streets = [9.1, 10];
+  const W = LM + 2 * (TW + GAP), H = TOP + 3 * (TH + GAP) + FOOT;
+  const sheet = document.createElement('canvas'); sheet.width = W * DPR; sheet.height = H * DPR;
+  const ctx = sheet.getContext('2d'); ctx.scale(DPR, DPR); ctx.fillStyle = '#20252b'; ctx.fillRect(0, 0, W, H);
+  text(ctx, 'CARSIZE street fit: pack-size cars on the narrowest real-map street (9.1 m) and the grid street (10 m), new lane offsets and parking', 12, 24, { size: 15, bold: true });
+  const info = [];
+  streets.forEach((ROAD, ci) => {
+    const x0 = LM + ci * (TW + GAP);
+    const { sc, off } = streetScene(ROAD, 'sedan', 'suv');
+    const pc = parkedCentreFor(ROAD, 2.06);
+    text(ctx, `${ROAD} m street: lane ${f2(off)} m from the centre line, parked car centre ${f2(pc)} m`, x0, 48, { size: 15, bold: true, color: '#ffd24a' });
+    // top view
+    { const hw = ROAD / 2 + 1.5, hh = hw * TH / TW; const cam = ortho([0, 0, -8], hw, hh, [0, 40, -8], [0, 0, -1]);
+      shoot(ctx, cam, sc, x0, TOP, TW, TH);
+      ctx.save(); ctx.translate(x0, TOP); ctx.beginPath(); ctx.rect(0, 0, TW, TH); ctx.clip(); const P = proj(cam, TW, TH);
+      const z0 = -8 - hh, z1 = -8 + hh;
+      line(ctx, P(-ROAD / 2, 0, z0), P(-ROAD / 2, 0, z1), '#f4f4f4', 2); line(ctx, P(ROAD / 2, 0, z0), P(ROAD / 2, 0, z1), '#f4f4f4', 2);
+      line(ctx, P(off, 0, z0), P(off, 0, z1), 'rgba(143,211,255,0.8)', 1, [3, 5]); line(ctx, P(-off, 0, z0), P(-off, 0, z1), 'rgba(143,211,255,0.8)', 1, [3, 5]);
+      ctx.restore();
+      frame(ctx, x0, TOP, TW, TH, 'top view (kerbs white, lane centres dotted blue)'); }
+    // numbers: sedan lane car vs parked sedan, and the widest passenger car cases
+    const sw = VEHICLE_SPECS.sedan.width, vw = VEHICLE_SPECS.minivan.width;
+    const centreGap = off - sw / 2, clear = (parkedCentreFor(ROAD, sw) - sw / 2) - (off + sw / 2), kerbOver = parkedCentreFor(ROAD, sw) + sw / 2 - ROAD / 2;
+    const clearVan = (parkedCentreFor(ROAD, vw) - vw / 2) - (off + sw / 2);
+    info.push({ road: ROAD, laneOffset: off, parkedCentre: pc, centreGap, clear, kerbOver, clearVanParked: clearVan });
+    // street view on foot and car
+    { const cam = new THREE.PerspectiveCamera(64, TW / TH, 0.1, 300); cam.position.set(off, 2.7, -10.5 + 6.2); cam.lookAt(off, 1.2, -10.5 - 4);
+      shoot(ctx, cam, sc, x0, TOP + TH + GAP, TW, TH); frame(ctx, x0, TOP + TH + GAP, TW, TH, 'chase camera behind the lane sedan (2.7 m up, 6.2 m back)'); }
+    { const cam = new THREE.PerspectiveCamera(50, TW / TH, 0.1, 300); cam.position.set(0.2, 28, 10); cam.lookAt(0, 0, -16);
+      shoot(ctx, cam, sc, x0, TOP + 2 * (TH + GAP), TW, TH); frame(ctx, x0, TOP + 2 * (TH + GAP), TW, TH, 'high view down the street: parked rows, a sedan and an oncoming SUV'); }
+    const yy = H - FOOT + 18 + 0;
+    text(ctx, `sedan in lane vs sedan parked: ${f2(centreGap)} m to centre line, ${f2(clear)} m clear of the parked car, parked car ${kerbOver > 0 ? 'hangs ' + f2(kerbOver) + ' m over' : 'sits ' + f2(-kerbOver) + ' m inside'} the kerb`, x0, yy, { size: 11, color: '#c8d0d8' });
+    text(ctx, `lane sedan vs a parked minivan (2.25 m): ${f2(clearVan)} m clear.  Width between two parked sedans: ${f2(ROAD - 2 * sw - 0.1)} m`, x0, yy + 18, { size: 11, color: '#c8d0d8' });
+  });
+  return { info, data: sheet.toDataURL('image/png') };
+}
+function frame(ctx, x, y, w, h, title) { ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1); text(ctx, title, x + 6, y + 15, { size: 12, bg: 'rgba(0,0,0,0.55)' }); }
+
+const result = sheetId === 'three' ? three() : sheetId === 'street' ? street() : family();
+window.__ready = result;
+</script></body></html>

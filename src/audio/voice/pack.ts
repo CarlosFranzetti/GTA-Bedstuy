@@ -29,6 +29,14 @@ export interface PackLookup {
   duration(key: string): number;
   /** Starts fetching the banks that hold these keys (fire and forget). */
   warm(keys: Iterable<string>): void;
+  /**
+   * VOICEBAKE: loads the talk-host manifest (`manifest-talk.json`, the recorded Buck, Abernathy and Candace) the first time a
+   * talk line needs it, never before. Resolves when it is merged or has failed (a failure is not an error: those lines
+   * then fall back line by line). Absent on fakes that hold everything already.
+   */
+  ensureTalk?(): Promise<void>;
+  /** True once the talk manifest is merged (see ensureTalk). */
+  readonly talkReady?: boolean;
 }
 
 export interface VoicePackSource extends PackLookup {
@@ -72,8 +80,32 @@ export class BakedPackSource implements VoicePackSource {
   private hits = 0;
   private misses = 0;
   private warned = false;
+  private talk: Promise<void> | null = null;
+  /** True once manifest-talk.json has been merged into the manifest. */
+  talkReady = false;
 
   constructor(protected readonly env: PackEnv) {}
+
+  /** Fetches manifest-talk.json once, after the main manifest, and merges its entries (same shape, banks are fetched lazily as before). */
+  ensureTalk(): Promise<void> {
+    if (!this.talk) {
+      this.talk = this.load().then(async (ok) => {
+        if (!ok || !this.manifest) return;
+        const f = this.env.fetchImpl ?? ((u: string) => fetch(u));
+        try {
+          const r = await f(`${this.env.base}manifest-talk.json`);
+          if (!r.ok) throw new Error(`talk manifest ${r.status}`);
+          const m = await r.json();
+          if (!validManifest(m)) throw new Error('talk manifest is malformed');
+          Object.assign(this.manifest.entries, m.entries);
+          this.talkReady = true;
+        } catch (e) {
+          (this.env.warn ?? (() => undefined))(`talk voice clips unavailable (${e instanceof Error ? e.message : String(e)}); those lines use live and system voices`);
+        }
+      });
+    }
+    return this.talk;
+  }
 
   get state(): PackState { return this._state; }
   get label(): string { return packLabel(this.manifest?.engine); }

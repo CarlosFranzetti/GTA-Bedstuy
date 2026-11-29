@@ -3941,3 +3941,6 @@ Starting: sizes in Vehicle.ts, carBodies STYLES dims, spacing constants. Writing
 
 ### 2026-11-29T19:40:36Z · Mara Quill (VOICEBAKE)
 Started: reading the plan, counting lines for Buck, Abernathy, Candace.
+
+### 2026-11-29T19:42:41Z · Marguerite Voss (HOSTSAMPLES)
+Started. Inventory written to docs/swarm/tasks/HOSTSAMPLES.md: 27 voices to sample (top by lines plus all six live-station hosts), rest follow a group. Rendering Kokoro A and B next, Chatterbox C for four in the background.
