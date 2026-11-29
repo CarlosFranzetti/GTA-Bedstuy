@@ -8,7 +8,8 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-const [work, out, per = '10'] = process.argv.slice(2);
+const [work, out, per = '10', extraArg = ''] = process.argv.slice(2);
+// extraArg: `who=file.mp3|text;who=file.mp3|text` extra clips (the 27 Nov samples, recorded with the same settings) to top up a host that has fewer than `per` baked clips
 const root = resolve(new URL('../..', import.meta.url).pathname);
 const man = JSON.parse(readFileSync(join(root, 'public/voice/manifest-talk.json'), 'utf8'));
 const names = { buck: 'Buck Mercer', abernathy: 'Mr. Abernathy', candace: 'Candace Prowse' };
@@ -28,6 +29,14 @@ picked.forEach(({ who, e }, i) => {
   writeFileSync(join(src, `${name}.mp3`), bytes);
   files.push({ name, who, text: e.text, dur: e.dur });
 });
+for (const spec of extraArg.split(';').filter(Boolean)) {
+  const [head, text] = spec.split('|'); const [who, file] = head.split('=');
+  const n = files.filter((f) => f.who === who).length;
+  const name = `${who}-${String(n + 1).padStart(2, '0')}-sample`;
+  writeFileSync(join(src, `${name}.mp3`), readFileSync(file));
+  const dur = +execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file]).toString();
+  files.push({ name, who, text: `${text} (27 Nov sample, same settings, not yet in the game)`, dur });
+}
 const env = { ...process.env, SWARM_LIGHT: '1' };
 const r = spawnSync(join(root, 'scripts/swarm-render.sh'), ['node', join(root, 'scripts/voice/voicefx-render.mjs'), join(work, 'listen-fx'), ...files.map((f) => join(src, `${f.name}.mp3`))], { stdio: 'inherit', env, cwd: root });
 if (r.status !== 0) process.exit(r.status ?? 1);

@@ -34,6 +34,7 @@ describe('real map turn connectors', () => {
 
   it('no vehicle longer than MAX_REAL_VEHICLE_LENGTH is a normal car', () => {
     const longer = Object.values(VEHICLE_SPECS).filter((s) => s.length > MAX_REAL_VEHICLE_LENGTH).map((s) => s.type).sort();
-    expect(longer).toEqual(['bus', 'garbage', 'schoolbus']); // CARS4 school bus: the real map runs it as a box truck like the others
+    // CARSIZE: pack size added the limo (8.69 m, parked only) and the bucket truck (8.24 m, not in traffic) to this list; the box truck is 7.8 m, under the limit
+    expect(longer).toEqual(['bucket', 'bus', 'garbage', 'limo', 'schoolbus']); // CARS4 school bus: the real map runs it as a box truck like the others
   });
 });
