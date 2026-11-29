@@ -105,3 +105,10 @@ Clearance to a parked sedan beside the lane (metres, negative = overlap), new la
 So at the owner's width a box truck or bus scrapes a parked car on every 9.1 m and 10 m two-way street, and a bus does not fit between the parked rows
 of a 9.1 m two-way street without touching the centre line. At today's width they only just touch. (Today, on the old rules, the same trucks overlapped parked cars by 0.5 to 0.7 m, so the old game
 already scraped; the new rules help either way.) Sim results with each setting are in the sections below.
+
+## Status at hand-back (lane stopped at its token budget)
+
+Green after fixes: entities (except 1 camfix), physics, core, render, world and game as last run, stuck-regress, carentry. Red or unchecked: see the lane report
+(traffic-5min grid seeds 7 and 21, realtraffic-5min seed 4242 pickup through a building, camfix vault-walk-into-hood at 30 fps, stuck trial 1654).
+Not done: hosted build, boot checks, triangles and draw calls, single-file byte count, medium and high tiers. Sheets: `docs/swarm/teams/sheets/carsize-family.png`, `carsize-street.png`, `carsize-three.png`.
+Other source edits: `TrafficAgent.ts` TURN_RADIUS_SLACK 1.2 -> 1.1, OVERTAKE_SHIFT 3.1 -> 3.5, PASS_LANE_LINES x1.126; `Player.ts` EXIT_GAP 0.15 -> 0.27; `Camera.ts` CLOSE_CLEAR.
