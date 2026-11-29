@@ -18,10 +18,10 @@ describe('car wedged in a notch (a pole against an areaway fence, a stoop agains
   // CARFIT (27 Nov): the soak is a scripted driver, so the feel set (key steer rate 4.5, in between) changes which trials end stuck. The first five are the
   // trials hard-stuck without the backstops under the shipped feel (147, 778, 793, 1458, 1491; found by scanning trials 1 to 1599), then 205 and 631
   // (overlapped 1 s or more without them), then STUCK's original seven (stuck under the quick feel, kept as plain cases).
-  // CARSIZE (29 Nov): the pack-size cars changed which trials are stuck (147, 778, 793, 1458, 1491 are no longer hard-stuck without the backstops, trial 26 no longer
-  // overlaps and trial 1689 no longer exists). Found by scanning trials 1 to 2800 at the new sizes: 137, 184, 247, 286, 335 are hard-stuck without the backstops, 122 and 439 overlap for
-  // seconds without them; all seven end free with them. The old indices stay as plain cases. Trial 1654 ends overlapped 1.12 s even WITH the backstops at the new sizes (not in this list: reported).
-  for (const idx of [137, 184, 247, 286, 335, 147, 778, 793, 1458, 1491, 205, 631, 955, 1955, 2143, 2150, 2217, 2504, 2734]) {
+  // CARSIZE2 (29 Nov): the car sizes changed which trials are stuck (147, 778, 793, 1458, 1491 are not hard-stuck without the backstops at the final sizes; trial 26 overlaps
+  // again, trial 1689 does not). Found by scanning trials 1 to 3000 at the final sizes: 815, 854, 1013, 1439, 1475 are hard-stuck without the backstops, 26 and 222 overlap
+  // for seconds without them; every one ends free with them (no trial of the scan is hard, or overlapped for more than 0.55 s, with them). The old indices stay as plain cases.
+  for (const idx of [815, 854, 1013, 1439, 1475, 1563, 26, 222, 147, 778, 793, 1458, 1491, 205, 631, 955, 1955, 2143, 2150, 2217, 2504, 2734]) {
     it(`soak car trial ${idx}: some input moves it a metre, and it is not left overlapped`, () => {
       const r = replayTrial(w, 'car', 1, idx, quiet)!;
       expect(r.hard).toBe(false);
@@ -31,14 +31,14 @@ describe('car wedged in a notch (a pole against an areaway fence, a stoop agains
   it('the same trial is hard-stuck without the backstops (the test discriminates)', () => {
     World2D.rescueEnabled = false;
     try {
-      for (const idx of [137, 184, 247, 286, 335]) expect(replayTrial(w, 'car', 1, idx, quiet)!.hard, `trial ${idx}`).toBe(true);
-      expect(replayTrial(w, 'car', 1, 122, quiet)!.ovRun).toBeGreaterThan(1);
+      for (const idx of [815, 854, 1013, 1439, 1475]) expect(replayTrial(w, 'car', 1, idx, quiet)!.hard, `trial ${idx}`).toBe(true);
+      expect(replayTrial(w, 'car', 1, 26, quiet)!.ovRun).toBeGreaterThan(1);
     } finally { World2D.rescueEnabled = true; }
   }, 60000);
 });
 
 describe('car held on a body overlapped for seconds is moved clear', () => {
-  for (const idx of [122, 439, 2769]) { // CARSIZE: was 26, 1689, 2769 (see above)
+  for (const idx of [26, 222, 2769]) { // CARSIZE2: was 26, 1689, 2769 (1689 does not overlap at the final sizes)
     it(`soak car trial ${idx}: overlap ends inside RESCUE_AFTER + a little`, () => {
       const r = replayTrial(w, 'car', 1, idx, quiet)!;
       expect(r.ovRun).toBeLessThan(RESCUE_AFTER + 0.25);

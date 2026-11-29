@@ -1,0 +1,482 @@
+{
+ "note": "Signal measures only; nobody here can hear. Median pitch is from an autocorrelation tracker: compare rows, do not trust absolute Hz. centroid = brightness. Lines are the three used on 27 Nov (a, b short; c long).",
+ "presetScan": {
+  "af_alloy": {
+   "f0": 141,
+   "cent": 557,
+   "r95": 1781
+  },
+  "af_aoede": {
+   "f0": 179,
+   "cent": 436,
+   "r95": 938
+  },
+  "af_bella": {
+   "f0": 203,
+   "cent": 695,
+   "r95": 1734
+  },
+  "af_heart": {
+   "f0": 194,
+   "cent": 835,
+   "r95": 3469
+  },
+  "af_jessica": {
+   "f0": 205,
+   "cent": 807,
+   "r95": 2766
+  },
+  "af_kore": {
+   "f0": 158,
+   "cent": 507,
+   "r95": 1172
+  },
+  "af_nicole": {
+   "f0": 151,
+   "cent": 632,
+   "r95": 4055
+  },
+  "af_nova": {
+   "f0": 157,
+   "cent": 691,
+   "r95": 1711
+  },
+  "af_river": {
+   "f0": 168,
+   "cent": 906,
+   "r95": 3703
+  },
+  "af_sarah": {
+   "f0": 191,
+   "cent": 807,
+   "r95": 3258
+  },
+  "af_sky": {
+   "f0": 149,
+   "cent": 573,
+   "r95": 1500
+  },
+  "am_adam": {
+   "f0": 118,
+   "cent": 682,
+   "r95": 2156
+  },
+  "am_echo": {
+   "f0": 109,
+   "cent": 681,
+   "r95": 4758
+  },
+  "am_eric": {
+   "f0": 155,
+   "cent": 441,
+   "r95": 1734
+  },
+  "am_fenrir": {
+   "f0": 141,
+   "cent": 696,
+   "r95": 1969
+  },
+  "am_liam": {
+   "f0": 130,
+   "cent": 749,
+   "r95": 2672
+  },
+  "am_michael": {
+   "f0": 117,
+   "cent": 801,
+   "r95": 4406
+  },
+  "am_onyx": {
+   "f0": 84,
+   "cent": 402,
+   "r95": 1008
+  },
+  "am_puck": {
+   "f0": 110,
+   "cent": 665,
+   "r95": 2086
+  },
+  "am_santa": {
+   "f0": 156,
+   "cent": 722,
+   "r95": 2531
+  },
+  "bf_alice": {
+   "f0": 207,
+   "cent": 791,
+   "r95": 2602
+  },
+  "bf_emma": {
+   "f0": 179,
+   "cent": 1042,
+   "r95": 4594
+  },
+  "bf_isabella": {
+   "f0": 198,
+   "cent": 986,
+   "r95": 7570
+  },
+  "bf_lily": {
+   "f0": 190,
+   "cent": 622,
+   "r95": 1500
+  },
+  "bm_daniel": {
+   "f0": 123,
+   "cent": 484,
+   "r95": 1430
+  },
+  "bm_fable": {
+   "f0": 115,
+   "cent": 2115,
+   "r95": 8766
+  },
+  "bm_george": {
+   "f0": 139,
+   "cent": 414,
+   "r95": 1359
+  },
+  "bm_lewis": {
+   "f0": 92,
+   "cent": 584,
+   "r95": 2062
+  }
+ },
+ "hosts": [
+  {
+   "host": "candace",
+   "title": "Candace Prowse (house-flipping show)",
+   "wanted": "Wanted: clearly more feminine, brighter, lighter, higher; still quick and confident, not childish.",
+   "options": [
+    {
+     "id": "now",
+     "label": "Now",
+     "description": "Today's recording: Kokoro af_alloy, speed 1.08.",
+     "settings": "as recorded 27 Nov (VOICEBAKE.md section 2)",
+     "measures": {
+      "medianPitchHz": 140,
+      "pitchSpreadSemitones": 2.7,
+      "centroidHz": 720,
+      "rolloff95Hz": 4914,
+      "wordsPerSecond": 3.69,
+      "totalSeconds": 26.5,
+      "lufs": -16.4
+     },
+     "britishShareOfVoiceMix": null,
+     "files": [
+      "candace-a-now.mp3",
+      "candace-b-now.mp3",
+      "candace-c-now.mp3"
+     ]
+    },
+    {
+     "id": "C1",
+     "label": "C1 Brighter single preset",
+     "description": "One lighter, brighter American woman (Kokoro af_heart), same quick pace.",
+     "settings": "Kokoro int8, style mix af_heart 1, speed 1.08, speech sounds en-us; polish: radio chain (VOICEBAKE.md section 4); -16 LUFS, peak <= -3 dBFS, mono 24 kHz MP3 48 kbit/s",
+     "measures": {
+      "medianPitchHz": 192,
+      "pitchSpreadSemitones": 3.3,
+      "centroidHz": 895,
+      "rolloff95Hz": 5008,
+      "wordsPerSecond": 3.44,
+      "totalSeconds": 30.1,
+      "lufs": -16.6
+     },
+     "britishShareOfVoiceMix": null,
+     "files": [
+      "candace-a-C1.mp3",
+      "candace-b-C1.mp3",
+      "candace-c-C1.mp3"
+     ]
+    },
+    {
+     "id": "C2",
+     "label": "C2 Bright blend",
+     "description": "Three bright American presets mixed (af_heart, af_sarah, af_jessica), quick, a little higher than today.",
+     "settings": "Kokoro int8, style mix af_heart 0.4, af_sarah 0.3, af_jessica 0.3, speed 1.08, speech sounds en-us; polish: radio chain (VOICEBAKE.md section 4); -16 LUFS, peak <= -3 dBFS, mono 24 kHz MP3 48 kbit/s",
+     "measures": {
+      "medianPitchHz": 195,
+      "pitchSpreadSemitones": 3.6,
+      "centroidHz": 986,
+      "rolloff95Hz": 5539,
+      "wordsPerSecond": 3.59,
+      "totalSeconds": 28.4,
+      "lufs": -16.6
+     },
+     "britishShareOfVoiceMix": null,
+     "files": [
+      "candace-a-C2.mp3",
+      "candace-b-C2.mp3",
+      "candace-c-C2.mp3"
+     ]
+    },
+    {
+     "id": "C3",
+     "label": "C3 Today, nudged up",
+     "description": "Today's voice (af_alloy, speed 1.08), pitch raised 1.5 semitones with the vocal-tract tone kept natural. Mildest change.",
+     "settings": "Kokoro int8, style mix af_alloy 1, speed 1.08, speech sounds en-us; then pitch +1.5 semitones with formants preserved (ffmpeg rubberband pitch=1.09051:formant=preserved:pitchq=quality) before the polish; polish: radio chain (VOICEBAKE.md section 4); -16 LUFS, peak <= -3 dBFS, mono 24 kHz MP3 48 kbit/s",
+     "measures": {
+      "medianPitchHz": 152,
+      "pitchSpreadSemitones": 2.8,
+      "centroidHz": 712,
+      "rolloff95Hz": 4602,
+      "wordsPerSecond": 3.73,
+      "totalSeconds": 26.5,
+      "lufs": -16.4
+     },
+     "britishShareOfVoiceMix": null,
+     "files": [
+      "candace-a-C3.mp3",
+      "candace-b-C3.mp3",
+      "candace-c-C3.mp3"
+     ]
+    },
+    {
+     "id": "C4",
+     "label": "C4 Warm and smiling",
+     "description": "A softer, warmer blend (af_bella, af_heart, af_sarah) a touch slower (speed 1.0), plus a 0.5 semitone lift, for a smiling host.",
+     "settings": "Kokoro int8, style mix af_bella 0.4, af_heart 0.4, af_sarah 0.2, speed 1.0, speech sounds en-us; then pitch +0.5 semitones with formants preserved (ffmpeg rubberband pitch=1.02930:formant=preserved:pitchq=quality) before the polish; polish: radio chain (VOICEBAKE.md section 4); -16 LUFS, peak <= -3 dBFS, mono 24 kHz MP3 48 kbit/s",
+     "measures": {
+      "medianPitchHz": 203,
+      "pitchSpreadSemitones": 3.3,
+      "centroidHz": 867,
+      "rolloff95Hz": 5320,
+      "wordsPerSecond": 3.39,
+      "totalSeconds": 31.6,
+      "lufs": -16.6
+     },
+     "britishShareOfVoiceMix": null,
+     "files": [
+      "candace-a-C4.mp3",
+      "candace-b-C4.mp3",
+      "candace-c-C4.mp3"
+     ]
+    }
+   ]
+  },
+  {
+   "host": "buck",
+   "title": "Buck Mercer (loud morning host)",
+   "wanted": "Wanted: more traditionally masculine: deeper, chestier, gruffer; less lilt, light or breathy delivery.",
+   "options": [
+    {
+     "id": "now",
+     "label": "Now",
+     "description": "Today's recording: Chatterbox built-in voice, exaggeration 0.45, guidance 0.4, seed 11.",
+     "settings": "as recorded 27 Nov (VOICEBAKE.md section 2)",
+     "measures": {
+      "medianPitchHz": 140,
+      "pitchSpreadSemitones": 5.0,
+      "centroidHz": 630,
+      "rolloff95Hz": 2985,
+      "wordsPerSecond": 2.91,
+      "totalSeconds": 23.9,
+      "lufs": -16.5
+     },
+     "britishShareOfVoiceMix": null,
+     "files": [
+      "buck-a-now.mp3",
+      "buck-b-now.mp3",
+      "buck-c-now.mp3"
+     ]
+    },
+    {
+     "id": "B1",
+     "label": "B1 Deepest preset",
+     "description": "Kokoro am_onyx, the deepest male preset (his voice before Chatterbox), at speed 1.0 for a blunt pace.",
+     "settings": "Kokoro int8, style mix am_onyx 1, speed 1.0, speech sounds en-us; polish: radio chain (VOICEBAKE.md section 4); -16 LUFS, peak <= -3 dBFS, mono 24 kHz MP3 48 kbit/s",
+     "measures": {
+      "medianPitchHz": 82,
+      "pitchSpreadSemitones": 2.2,
+      "centroidHz": 540,
+      "rolloff95Hz": 1851,
+      "wordsPerSecond": 2.96,
+      "totalSeconds": 23.0,
+      "lufs": -16.7
+     },
+     "britishShareOfVoiceMix": null,
+     "files": [
+      "buck-a-B1.mp3",
+      "buck-b-B1.mp3",
+      "buck-c-B1.mp3"
+     ]
+    },
+    {
+     "id": "B2",
+     "label": "B2 Low chesty blend",
+     "description": "am_onyx, am_adam and am_michael mixed: low, chesty, a bit more bite in the consonants than onyx alone. Speed 1.0.",
+     "settings": "Kokoro int8, style mix am_onyx 0.5, am_adam 0.25, am_michael 0.25, speed 1.0, speech sounds en-us; polish: radio chain (VOICEBAKE.md section 4); -16 LUFS, peak <= -3 dBFS, mono 24 kHz MP3 48 kbit/s",
+     "measures": {
+      "medianPitchHz": 97,
+      "pitchSpreadSemitones": 2.5,
+      "centroidHz": 739,
+      "rolloff95Hz": 3875,
+      "wordsPerSecond": 2.91,
+      "totalSeconds": 24.9,
+      "lufs": -16.5
+     },
+     "britishShareOfVoiceMix": null,
+     "files": [
+      "buck-a-B2.mp3",
+      "buck-b-B2.mp3",
+      "buck-c-B2.mp3"
+     ]
+    },
+    {
+     "id": "B3",
+     "label": "B3 Chatterbox, calmer and lower",
+     "description": "His current Chatterbox voice, re-recorded flatter and less excited (exaggeration 0.25, guidance 0.25, temperature 0.7), then lowered 2 semitones with the vocal-tract tone kept natural.",
+     "settings": "Chatterbox built-in voice (no reference recording), exaggeration 0.25, cfg_weight 0.25, temperature 0.7, torch seed 11; then pitch -2.0 semitones with formants preserved (ffmpeg rubberband pitch=0.89090:formant=preserved:pitchq=quality) before the polish; polish: radio chain (VOICEBAKE.md section 4); -16 LUFS, peak <= -3 dBFS, mono 24 kHz MP3 48 kbit/s",
+     "measures": {
+      "medianPitchHz": 114,
+      "pitchSpreadSemitones": 4.5,
+      "centroidHz": 606,
+      "rolloff95Hz": 3082,
+      "wordsPerSecond": 2.56,
+      "totalSeconds": 8.6,
+      "lufs": -16.6
+     },
+     "britishShareOfVoiceMix": null,
+     "files": [
+      "buck-a-B3.mp3",
+      "buck-b-B3.mp3"
+     ]
+    },
+    {
+     "id": "B4",
+     "label": "B4 Heavy and slow",
+     "description": "The B2 blend slower (speed 0.94) with extra low shelf (+4.5 dB at 150 Hz) in the polish.",
+     "settings": "Kokoro int8, style mix am_onyx 0.5, am_adam 0.25, am_michael 0.25, speed 0.94, speech sounds en-us; polish: radio chain with extra low shelf (+4.5 dB at 150 Hz, high-pass 80); -16 LUFS, peak <= -3 dBFS, mono 24 kHz MP3 48 kbit/s",
+     "measures": {
+      "medianPitchHz": 96,
+      "pitchSpreadSemitones": 2.5,
+      "centroidHz": 638,
+      "rolloff95Hz": 3414,
+      "wordsPerSecond": 2.82,
+      "totalSeconds": 25.7,
+      "lufs": -16.4
+     },
+     "britishShareOfVoiceMix": null,
+     "files": [
+      "buck-a-B4.mp3",
+      "buck-b-B4.mp3",
+      "buck-c-B4.mp3"
+     ]
+    }
+   ]
+  },
+  {
+   "host": "abernathy",
+   "title": "Mr. Abernathy (community board)",
+   "wanted": "Wanted: deeper and slightly less English (accent cannot be heard by a machine: described by recipe only).",
+   "options": [
+    {
+     "id": "now",
+     "label": "Now",
+     "description": "Today's recording: Kokoro blend 0.6 bm_fable + 0.4 bm_lewis, speed 0.88, British speech sounds (en-gb).",
+     "settings": "as recorded 27 Nov (VOICEBAKE.md section 2)",
+     "measures": {
+      "medianPitchHz": 109,
+      "pitchSpreadSemitones": 4.3,
+      "centroidHz": 896,
+      "rolloff95Hz": 5359,
+      "wordsPerSecond": 3.44,
+      "totalSeconds": 18.9,
+      "lufs": -16.6
+     },
+     "britishShareOfVoiceMix": 1.0,
+     "files": [
+      "abernathy-a-now.mp3",
+      "abernathy-b-now.mp3",
+      "abernathy-c-now.mp3"
+     ]
+    },
+    {
+     "id": "A1",
+     "label": "A1 Half American",
+     "description": "Half British, half American low male presets (bm_fable .2, bm_lewis .3, am_onyx .3, am_adam .2), same slow pace (0.88), British speech sounds kept.",
+     "settings": "Kokoro int8, style mix bm_fable 0.2, bm_lewis 0.3, am_onyx 0.3, am_adam 0.2, speed 0.88, speech sounds en-gb; polish: radio chain (VOICEBAKE.md section 4); -16 LUFS, peak <= -3 dBFS, mono 24 kHz MP3 48 kbit/s",
+     "measures": {
+      "medianPitchHz": 100,
+      "pitchSpreadSemitones": 3.5,
+      "centroidHz": 728,
+      "rolloff95Hz": 3750,
+      "wordsPerSecond": 3.63,
+      "totalSeconds": 18.7,
+      "lufs": -16.5
+     },
+     "britishShareOfVoiceMix": 0.5,
+     "files": [
+      "abernathy-a-A1.mp3",
+      "abernathy-b-A1.mp3",
+      "abernathy-c-A1.mp3"
+     ]
+    },
+    {
+     "id": "A2",
+     "label": "A2 Mostly American",
+     "description": "Low American blend (am_onyx .45, am_adam .4) with a trace of British (bm_lewis .15), American speech sounds, speed 0.88.",
+     "settings": "Kokoro int8, style mix am_onyx 0.45, am_adam 0.4, bm_lewis 0.15, speed 0.88, speech sounds en-us; polish: radio chain (VOICEBAKE.md section 4); -16 LUFS, peak <= -3 dBFS, mono 24 kHz MP3 48 kbit/s",
+     "measures": {
+      "medianPitchHz": 100,
+      "pitchSpreadSemitones": 3.3,
+      "centroidHz": 659,
+      "rolloff95Hz": 2875,
+      "wordsPerSecond": 3.56,
+      "totalSeconds": 18.5,
+      "lufs": -16.5
+     },
+     "britishShareOfVoiceMix": 0.15,
+     "files": [
+      "abernathy-a-A2.mp3",
+      "abernathy-b-A2.mp3",
+      "abernathy-c-A2.mp3"
+     ]
+    },
+    {
+     "id": "A3",
+     "label": "A3 Today, lowered",
+     "description": "Today's voice (bm_fable .6 + bm_lewis .4, speed 0.88) lowered 1.5 semitones with the vocal-tract tone kept natural. Mildest change.",
+     "settings": "Kokoro int8, style mix bm_fable 0.6, bm_lewis 0.4, speed 0.88, speech sounds en-gb; then pitch -1.5 semitones with formants preserved (ffmpeg rubberband pitch=0.91700:formant=preserved:pitchq=quality) before the polish; polish: radio chain (VOICEBAKE.md section 4); -16 LUFS, peak <= -3 dBFS, mono 24 kHz MP3 48 kbit/s",
+     "measures": {
+      "medianPitchHz": 105,
+      "pitchSpreadSemitones": 4.2,
+      "centroidHz": 893,
+      "rolloff95Hz": 5297,
+      "wordsPerSecond": 3.44,
+      "totalSeconds": 18.9,
+      "lufs": -16.5
+     },
+     "britishShareOfVoiceMix": 1.0,
+     "files": [
+      "abernathy-a-A3.mp3",
+      "abernathy-b-A3.mp3",
+      "abernathy-c-A3.mp3"
+     ]
+    },
+    {
+     "id": "A4",
+     "label": "A4 American with edge",
+     "description": "Fully American: am_onyx .5, am_michael .3, am_echo .2, speed 0.9, American speech sounds; a little more consonant clarity than A2.",
+     "settings": "Kokoro int8, style mix am_onyx 0.5, am_michael 0.3, am_echo 0.2, speed 0.9, speech sounds en-us; polish: radio chain (VOICEBAKE.md section 4); -16 LUFS, peak <= -3 dBFS, mono 24 kHz MP3 48 kbit/s",
+     "measures": {
+      "medianPitchHz": 98,
+      "pitchSpreadSemitones": 2.8,
+      "centroidHz": 567,
+      "rolloff95Hz": 2469,
+      "wordsPerSecond": 3.49,
+      "totalSeconds": 18.6,
+      "lufs": -16.4
+     },
+     "britishShareOfVoiceMix": 0,
+     "files": [
+      "abernathy-a-A4.mp3",
+      "abernathy-b-A4.mp3",
+      "abernathy-c-A4.mp3"
+     ]
+    }
+   ]
+  }
+ ]
+}
