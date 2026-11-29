@@ -115,7 +115,7 @@ const TURN_LEN_MIN_SCALE = 0.4;
 /** Vehicle wheelbase as a share of its length (as Vehicle.ts), turning circles below this radius (m) never limit a turn, slack on the needed arc */
 const TURN_WHEELBASE_SHARE = 0.6;
 const TURN_RADIUS_FREE = 6;
-const TURN_RADIUS_SLACK = 1.2;
+const TURN_RADIUS_SLACK = 1.1;
 /** left turns yield to oncoming traffic that reaches the middle of the box within this many seconds */
 const LEFT_YIELD_TTC = 3.5;
 const LEFT_YIELD_WIDTH = 7;

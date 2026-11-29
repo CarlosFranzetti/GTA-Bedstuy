@@ -6,15 +6,17 @@
  *  - AI cars stay off the pavement over a 5 minute city run
  */
 import { describe, expect, it } from 'vitest';
-import { Vehicle } from '@/entities/Vehicle';
+import { Vehicle, VEHICLE_SPECS } from '@/entities/Vehicle';
 import { Sim, input, makeVehicle } from './harness';
 
 function boxedIn(): { sim: Sim; car: Vehicle; front: Vehicle; back: Vehicle } {
   const sim = new Sim();
   const car = makeVehicle('suv', 0, 0, 0);
   car.driver = 'player';
-  const front = makeVehicle('sedan', 0, -4.74, 0); // parked, nose to nose, touching
-  const back = makeVehicle('sedan', 0, -9.34, 0); // parked, touching the one in front
+  // CARSIZE: the spacing follows the sizes (it was -4.74 and -9.34 at the old 4.95 m SUV and 4.82 m sedan: pressed 0.145 m and 0.22 m into each other)
+  const gap = (VEHICLE_SPECS.suv.length + VEHICLE_SPECS.sedan.length) / 2 - 0.145;
+  const front = makeVehicle('sedan', 0, -gap, 0); // parked, nose to nose, touching
+  const back = makeVehicle('sedan', 0, -gap - (VEHICLE_SPECS.sedan.length - 0.22), 0); // parked, touching the one in front
   for (const v of [front, back]) v.driver = null;
   sim.add(car); sim.add(front); sim.add(back);
   return { sim, car, front, back };

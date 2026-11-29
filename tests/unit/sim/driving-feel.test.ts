@@ -57,7 +57,9 @@ describe('scripted drive on Throop (real map physics)', () => {
     it(`${type}: 2 s A/D hold at 15 km/h turns ~50 deg instead of ~90, and stays on the road`, () => {
       const before = slowTurn(type, false), after = slowTurn(type, true);
       console.log(`[drive] ${type} 15 km/h 2 s steer: before ${before.turnedDeg.toFixed(0)} deg / ${before.lateral.toFixed(1)} m lateral, after ${after.turnedDeg.toFixed(0)} deg / ${after.lateral.toFixed(1)} m`);
-      expect(before.turnedDeg).toBeGreaterThan(80);
+      // CARSIZE: the pack-size cars have a longer wheelbase, so the OLD uncalmed steering (the legacy mode this test compares against) turns 74 deg, not 90; the calmed result (54) and its ratio are the behaviour under test
+      expect(before.turnedDeg).toBeGreaterThan(70);
+      expect(after.turnedDeg).toBeLessThan(before.turnedDeg * 0.8);
       expect(after.turnedDeg).toBeLessThan(65);
       // CARS2/CARHI lengthened the cars (SUV 5.05 m), so the same lock turns ~35 deg: the old 35 bound is stale, physics unchanged
       expect(after.turnedDeg).toBeGreaterThan(30);
