@@ -8,10 +8,24 @@
 export const PACK_FACTORS = { L: 1.114, W: 1.126, H: 1.021 } as const;
 
 /**
- * THE ONE SWITCH for trucks and the bus. true = the owner's pick applied to every class (bus 13.9 m x 2.92 m, box truck 7.8 x 2.75 m).
- * false = the heavy types keep today's length and width (see CARSIZE.md for why the lead may want to ask him).
+ * CARSIZE2 (29 Nov 2026): ONE uniform shrink of every car (length, width, height, the lowered SUV and pickup too) so the pack proportions
+ * fit the real 9.1 m streets. The owner allowed up to 5 percent. 0.95 is the smallest that gives 0.35 m to the centre line and 0.25 m to a
+ * parked sedan on 9.1 m (needs R <= (4.55 - 0.03 - 0.6) / 2 = 1.96 m; the pack sedan is 2.061 m). Wheel radius is not scaled.
  */
-export const HEAVY_AT_PACK_SCALE = true;
+export const STREET_FIT_SCALE = 0.95;
+
+/** The factors applied to today's sizes: pack factors times STREET_FIT_SCALE (sedan 4.82 x 1.83 x 1.44 -> 5.10 x 1.96 x 1.40). */
+export const FINAL_FACTORS = {
+  L: PACK_FACTORS.L * STREET_FIT_SCALE,
+  W: PACK_FACTORS.W * STREET_FIT_SCALE,
+  H: PACK_FACTORS.H * STREET_FIT_SCALE,
+} as const;
+
+/**
+ * THE ONE SWITCH for trucks and the bus. true = the pack factors applied to every class (bus 13.9 m x 2.92 m, box truck 7.8 x 2.75 m).
+ * false (CARSIZE2, the lead's reading of the owner's 29 Nov answer) = the heavy types keep today's size exactly, no shrink either.
+ */
+export const HEAVY_AT_PACK_SCALE = false;
 
 /** Trucks and buses: the types HEAVY_AT_PACK_SCALE decides about (vans and passenger cars always take the pack factors). */
 export const HEAVY_KEYS: ReadonlySet<string> = new Set([
@@ -27,7 +41,7 @@ export interface Dims { L: number; W: number; H: number }
 
 /** The width factor applied to a type (1 for heavy types when HEAVY_AT_PACK_SCALE is off): fixed-width parts of the truck and bus builders (cab, track) follow it. */
 export function widthFactor(key: string): number {
-  return HEAVY_KEYS.has(key) && !HEAVY_AT_PACK_SCALE ? 1 : PACK_FACTORS.W;
+  return HEAVY_KEYS.has(key) && !HEAVY_AT_PACK_SCALE ? 1 : FINAL_FACTORS.W;
 }
 
 const r3 = (v: number): number => Math.round(v * 1000) / 1000;
@@ -36,8 +50,8 @@ const r3 = (v: number): number => Math.round(v * 1000) / 1000;
 export function packSize(key: string, d: Dims): Dims {
   if (HEAVY_KEYS.has(key) && !HEAVY_AT_PACK_SCALE) return { ...d };
   return {
-    L: r3(d.L * PACK_FACTORS.L),
-    W: r3(d.W * PACK_FACTORS.W),
-    H: SUVLIKE_HEIGHT[key] ?? r3(d.H * PACK_FACTORS.H),
+    L: r3(d.L * FINAL_FACTORS.L),
+    W: r3(d.W * FINAL_FACTORS.W),
+    H: r3((SUVLIKE_HEIGHT[key] ?? d.H * PACK_FACTORS.H) * STREET_FIT_SCALE),
   };
 }
