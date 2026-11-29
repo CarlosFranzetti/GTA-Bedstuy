@@ -280,6 +280,7 @@ export class SpeechPlayer {
         cb.onLine?.(it.cast, lines[it.line]?.text ?? it.text);
         await this.speakOne(it, parts.join(' '), my);
         idx = end;
+        sayIndex += parts.length;
         overlap = false;
         cursor = clipEnd = host.ctx.currentTime + (items[end] as Extract<Item, { k: 'say' }>).gap;
         continue;

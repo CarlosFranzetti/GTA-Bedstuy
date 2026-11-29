@@ -9,6 +9,7 @@
  * every value, up to MAX_VARIANTS per sentence.
  */
 import { CAST_MAP } from './cast';
+import { isBakedHost } from './bakedHosts';
 import { fillSlots, parseLine, clipKey, slotsIn } from './script';
 import { planSentence } from './prosody';
 import { rhythmFor } from './rhythm';
@@ -112,6 +113,8 @@ export type StationTable = readonly StationFill[];
 
 /** The clips one sentence needs: one per phrase, each at its own speed (prosody.ts), exactly what SpeechPlayer will ask for. */
 function clips(who: string, u: Unit | string, kind: PackKind, bank: string, tier: number, voiceOverride?: { voice: KokoroVoice; speed: number }): PlanClip[] {
+  // the three recorded hosts are planned whole-sentence by hostPlan.ts and baked by bake-hosts.mjs, not with the Kokoro preset here
+  if (isBakedHost(who) && !voiceOverride) return [];
   const m = CAST_MAP.get(who);
   const voice = voiceOverride?.voice ?? m?.voice;
   const speed = voiceOverride?.speed ?? m?.speed;

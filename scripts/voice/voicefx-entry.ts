@@ -14,7 +14,7 @@ const unb64 = (t: string): Float32Array => { const s = atob(t); const u = new Ui
     buf.copyToChannel(x as Float32Array<ArrayBuffer>, 0);
     const src = ctx.createBufferSource(); src.buffer = buf;
     if (mode === 'radio') src.connect(radioChain(ctx, ctx.destination));
-    else if (mode === 'legacy') src.connect(buildFx(ctx as unknown as AudioContext, 'studio', ctx.destination));
+    else if (mode === 'legacy') src.connect(buildFx(ctx as unknown as AudioContext, 'studio', ctx.destination, undefined, false));
     else src.connect(ctx.destination);
     src.start(0);
     const out = await ctx.startRendering();

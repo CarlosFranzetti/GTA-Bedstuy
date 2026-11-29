@@ -103,7 +103,7 @@ const EXIT_SLIDE = 0.5;
 /** Pelvis height of the captured sit-down at its end (stool), for matching the seat of each vehicle. */
 const SIT_PELVIS = 0.67;
 /** Standing clearance outside the body flank after exiting, beyond the foot radius. */
-const EXIT_GAP = 0.15;
+const EXIT_GAP = 0.27;
 /** Extra metres tried beyond the usual exit spot when a wall or prop blocks every side of the car. */
 const EXIT_SEARCH_EXTRA = [0, 0.6, 1.2, 1.8, 2.4, 3];
 /** Collision radius while seated in a vehicle (effectively no collision footprint). */

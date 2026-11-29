@@ -130,11 +130,11 @@ export function radioRoom(ctx: BaseAudioContext): AudioBuffer {
 }
 
 /** Builds the input node of one preset's chain, ending in `dest`. */
-export function buildFx(ctx: AudioContext, preset: FxPreset, dest: AudioNode, ir?: AudioBuffer): AudioNode {
+export function buildFx(ctx: AudioContext, preset: FxPreset, dest: AudioNode, ir?: AudioBuffer, polish: boolean = radioPolishOn()): AudioNode {
   const gain = (v: number) => { const g = ctx.createGain(); g.gain.value = v; return g; };
   switch (preset) {
     case 'studio': {
-      if (radioPolishOn()) return radioChain(ctx, dest);
+      if (polish) return radioChain(ctx, dest);
       const makeup = gain(1.3);
       const input = chain(ctx, [biquad(ctx, 'highpass', 75), biquad(ctx, 'peaking', 3200, 0.9, 3), biquad(ctx, 'highshelf', 9000, 0.7, 2), compressor(ctx, -24, 3.5), makeup], dest);
       // Slight room: a short convolver, mixed low.

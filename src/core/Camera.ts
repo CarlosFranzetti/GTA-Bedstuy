@@ -101,6 +101,8 @@ export const CAM_FOOT = { distance: 3.2, height: 1.55, look: 1.4, fov: 64, shoul
 // car rig: the lower 4.1 m / 1.45 m rig tried on 21 Nov sat at roof height and the roof hid the road; back to the shipped rig
 export const CAM_VEHICLE = { distance: 4.6, height: 1.7, look: 1.3, fov: 70, fovTop: 82 };
 // CARSIZE: the reference sedan the pull-back is measured from grew with the cars (same extra pull-back for a sedan as before)
+/** CARSIZE: a chase lens is never nearer the car's centre than half its length plus this (the close chase and its look-back swing stay outside the body; 0.58 m is what the old 4.82 m sedan had) */
+const CLOSE_CLEAR = 0.58;
 const SEDAN = { length: 4.6 * PACK_FACTORS.L, height: 1.45 * PACK_FACTORS.H, width: 1.9 * PACK_FACTORS.W };
 /** Extra pull-back (m) at top speed, so the road ahead opens up. */
 const SPEED_DISTANCE = 0.9;
@@ -624,7 +626,7 @@ export class ThirdPersonCamera {
         ? { distance: 0, height: vh * 0.55 + 0.25, look: vh * 0.55 + 0.25, forward: vrig.forwardShare * vlen }
         : cine
           ? { distance: cine.distance, height: cine.height, look: cine.look, forward: 0 }
-          : { distance: sedanRig.distance * vrig.distScale, height: sedanRig.height * vrig.heightScale, look: sedanRig.look, forward: 0 }
+          : { distance: Math.max(sedanRig.distance * vrig.distScale, vlen / 2 + CLOSE_CLEAR), height: sedanRig.height * vrig.heightScale, look: sedanRig.look, forward: 0 }
       : { distance: vrig.distance, height: vrig.height, look: vrig.look, forward: 0 };
     const wantDistance = (rig.distance + (vehicleMode && !vrig.first && !cine ? (cl ? CAM_CLASSIC.speedDistance : SPEED_DISTANCE) * this.speedN : 0)) * (1 + CINE_ZOOM * this.cineBlend);
     // a cut puts every value at its goal; a blend runs from the values it started with to the goal on one smoothstep; otherwise they follow the goal

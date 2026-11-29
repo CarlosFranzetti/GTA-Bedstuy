@@ -64,13 +64,13 @@ if (cmd === 'plan') {
     else {
       const trimmed = trimSilence(readWav(wav), SR, 0.03);
       let target = -16, ceil = -3.0, mp3, back, lufs, peak;
-      for (let a = 0; a < 3; a++) {
+      for (let a = 0; a < 6; a++) {
         const norm = normalise(trimmed, SR, target, ceil);
         mp3 = enc(norm.samples);
         back = f32(ffmpeg(['-f', 'mp3', '-i', 'pipe:0', '-f', 'f32le', '-ar', String(SR), '-ac', '1', 'pipe:1'], mp3));
         lufs = integratedLufs(back, SR); peak = peakDb(back);
         if (!Number.isFinite(lufs) || (Math.abs(lufs + 16) <= 0.4 && peak <= -1.6)) break;
-        target += -16 - lufs; if (peak > -1.6) ceil -= peak + 1.6 + 0.2;
+        if (peak > -1.6) { ceil -= peak + 1.6 + 0.2; target = Math.min(target, -16 - Math.max(0, peak + 1.6) * 0.5); } else target += -16 - lufs;
       }
       rec = { mp3: mp3.toString('base64'), dur: +(back.length / SR).toFixed(3), lufs: +lufs.toFixed(2), peak: +peak.toFixed(2) };
       writeFileSync(cached, JSON.stringify(rec));
