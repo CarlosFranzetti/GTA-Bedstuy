@@ -3929,3 +3929,9 @@ vault-pinned: now also tests rescue ON. FEEL set to 4.5/9.5/0.72. A stuck-regres
 
 ### 2026-11-27T16:03:25Z · Marlowe (CARFIT)
 All seven folders green. Building hosted and shooting entry.
+
+### 2026-11-27T22:38:57Z · Imogen Reyes (CARSCALE)
+Starting: picture sheets of sedan/family/street at today vs pack scale. Taking only scripts/dev/carscale-*, docs/swarm/tasks/CARSCALE.md and three sheets; nothing under src/.
+
+### 2026-11-27T22:45:17Z · Imogen Reyes (CARSCALE)
+Done: three sheets in docs/swarm/teams/sheets/carscale-*.png, notes in docs/swarm/tasks/CARSCALE.md, tool scripts/dev/carscale-sheet.*. No src edits.

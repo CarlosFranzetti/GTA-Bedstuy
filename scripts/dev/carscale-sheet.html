@@ -1,0 +1,330 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>carscale sheet</title>
+<style>html,body{margin:0;background:#789;overflow:hidden}canvas{display:block}</style></head>
+<body><script type="module">
+// CARSCALE showcase: how big should the cars be (TODAY vs the owner's reference pack). PICTURES ONLY: nothing in src/ is changed.
+// ?sheet=a (sedan, three versions) | b (family, three rows) | c (street) | m (measure only).
+// Scaled variants are built by passing an ALTERED SPEC to the game's own buildCarModel (wheel radius is a per-style constant, so wheels keep their size).
+// Where a style ignores the spec size (the taxi and the police car use fixed style dims) the built model is scaled as a whole instead (marked * on the sheet; wheels scale too).
+// The adult is the game's simple human builder (src/entities/models/humanModel.ts), not the dressed glb people (those load async). Pack: numbers only.
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { Rng } from '@/core/Rng';
+import { MaterialLibrary } from '@/textures/MaterialLibrary';
+import { buildCarModel } from '@/entities/models/carModel';
+import { buildHumanModel } from '@/entities/models/humanModel';
+import { VEHICLE_SPECS } from '@/entities/Vehicle';
+import { lookFor } from '@/entities/models/carLook';
+
+const sheetId = new URLSearchParams(location.search).get('sheet') ?? 'a';
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping;
+const pm = new THREE.PMREMGenerator(renderer);
+const envTex = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+const materials = new MaterialLibrary(new Rng(7)); materials.carPaintDetail(); materials.setEnvironment(envTex);
+
+// ---------------------------------------------------------------- numbers (all read from the game code, see docs/swarm/tasks/CARSCALE.md)
+const PACK = { L: 5.37, W: 2.06, H: 1.47 };
+const SEDAN = VEHICLE_SPECS.sedan;
+const KL = PACK.L / SEDAN.length, KW = PACK.W / SEDAN.width, KH = PACK.H / SEDAN.height; // 1.114, 1.126, 1.021
+const ROAD = 9.1;            // kerb to kerb, the commonest real-map local street (roadnet-core.json); the grid's streets are 10 m
+const LANE = 2.0;            // lane centre from the centreline (LANE_OFFSET in Grid.ts, TrafficSystem.ts, roadnet/lanes.ts)
+const PARK_C = Math.min(LANE + 2.6, ROAD / 2 - 1); // parked car centre from the centreline (TrafficSystem PARK_EXTRA_OFFSET 2.6; width/2 - 1)
+const SIDEWALK = 4.0;
+const DOOR_H = 2.03;
+
+// ---------------------------------------------------------------- building blocks
+function newScene(groundColor = 0x4f5257, grid = false) {
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(0x9fb3c6);
+  scene.environment = envTex; scene.environmentIntensity = 0.5;
+  const sun = new THREE.DirectionalLight(0xfff2dc, 2.4); sun.position.set(-6, 10, 5); scene.add(sun);
+  scene.add(new THREE.HemisphereLight(0xbfd8ff, 0x6a5a48, 0.8));
+  const g = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardMaterial({ color: groundColor, roughness: 1 }));
+  g.rotation.x = -Math.PI / 2; scene.add(g);
+  if (grid) { const gh = new THREE.GridHelper(40, 40, 0xb8bec6, 0x8a9098); gh.position.y = 0.012; scene.add(gh); }
+  return scene;
+}
+const size3 = (o) => { const b = new THREE.Box3().setFromObject(o); return { b, s: b.getSize(new THREE.Vector3()) }; };
+
+// build a car at a target size. `want` = {L,W,H} the size we are after (m). First tries the altered spec; if the built model misses by more than 3 percent
+// in any axis, scales the group (flag `scaledModel`).
+const buildCache = new Map();
+function makeCar(type, want) {
+  const base = VEHICLE_SPECS[type];
+  const w = want ?? { L: base.length, W: base.width, H: base.height };
+  const sp = { ...base, length: w.L, width: w.W, height: w.H };
+  const lk = lookFor(type, sp.color, 1);
+  const m = buildCarModel(type, sp, materials, 1, undefined, false, lk, 1);
+  m.group.updateMatrixWorld(true);
+  // size of the body shell without wheels hanging out (use all meshes but wheels' side spread is tiny): measure everything
+  const { s, b } = size3(m.group);
+  const scaledModel = !!want && (Math.abs(s.z - w.L) / w.L > 0.03 || Math.abs(s.x - w.W) / w.W > 0.03 || Math.abs(s.y - w.H) / w.H > 0.04);
+  let out = { L: s.z, W: s.x, H: s.y };
+  const holder = new THREE.Group(); holder.add(m.group);
+  if (scaledModel) { m.group.scale.set(w.W / s.x, w.H / s.y, w.L / s.z); holder.updateMatrixWorld(true); const r = size3(holder); out = { L: r.s.z, W: r.s.x, H: r.s.y }; }
+  const cab = m.group.userData.cabin;
+  return { group: holder, type, spec: sp, nominal: w, size: out, scaledModel, seatZ: (cab ? cab.seatZ : -0.3) * (scaledModel ? w.L / s.z : 1), wheelR: m.wheelRadius * (scaledModel ? w.H / s.y : 1), asBuilt: { L: s.z, W: s.x, H: s.y } };
+}
+const todayBuilt = {};
+function builtToday(t) { if (!todayBuilt[t]) { const c = makeCar(t, null); todayBuilt[t] = c.asBuilt; } return todayBuilt[t]; }
+const packTarget = (t, capH) => { const b = builtToday(t); let H = b.H * KH; if (capH) H = Math.min(H, PACK.H * 1.10); return { L: b.L * KL, W: b.W * KW, H }; };
+const people = [];
+function makePerson(seed = 5) {
+  const h = buildHumanModel(materials, new Rng(seed), { heightScale: 1, hat: 'hair', outfit: 'tee', shirt: 3, skin: 2, pants: 2, accessory: 'none' });
+  const holder = new THREE.Group(); holder.add(h.group); holder.updateMatrixWorld(true);
+  const { s } = size3(holder);
+  holder.userData.height = s.y; people.push(s.y);
+  return holder;
+}
+const f2 = (x) => x.toFixed(2);
+
+// ---------------------------------------------------------------- tile rendering
+const DPR = 2;
+function shoot(ctx, cam, scene, x, y, w, h) {
+  renderer.setSize(w * DPR, h * DPR, false);
+  cam.aspect = w / h; if (cam.isPerspectiveCamera) cam.updateProjectionMatrix();
+  for (let k = 0; k < 2; k++) renderer.render(scene, cam);
+  ctx.drawImage(renderer.domElement, x, y, w, h);
+}
+const proj = (cam, w, h) => (x, y, z) => { const v = new THREE.Vector3(x, y, z).project(cam); return [(v.x * 0.5 + 0.5) * w, (-v.y * 0.5 + 0.5) * h]; };
+function ortho(cx, cy, hw, hh, pos, up) {
+  const c = new THREE.OrthographicCamera(-hw, hw, hh, -hh, 0.1, 200);
+  c.position.set(...pos); if (up) c.up.set(...up); c.lookAt(cx.x ?? cx[0], cx.y ?? cx[1], cx.z ?? cx[2]); c.updateMatrixWorld(true); c.updateProjectionMatrix(); return c;
+}
+function text(ctx, str, x, y, { size = 13, color = '#fff', bold = false, align = 'left', bg = null } = {}) {
+  ctx.font = `${bold ? '700 ' : ''}${size}px "Helvetica Neue", Arial, sans-serif`; ctx.textAlign = align; ctx.textBaseline = 'alphabetic';
+  if (bg) { const wd = ctx.measureText(str).width; const lx = align === 'center' ? x - wd / 2 : align === 'right' ? x - wd : x; ctx.fillStyle = bg; ctx.fillRect(lx - 3, y - size, wd + 6, size + 5); }
+  ctx.fillStyle = color; ctx.fillText(str, x, y);
+}
+function line(ctx, a, b, color, width = 1, dash = null) { ctx.save(); ctx.strokeStyle = color; ctx.lineWidth = width; if (dash) ctx.setLineDash(dash); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); ctx.restore(); }
+function arrow(ctx, a, b, color, label, { size = 12, off = [0, -4] } = {}) {
+  line(ctx, a, b, color, 1.6);
+  for (const [p, q] of [[a, b], [b, a]]) { const ang = Math.atan2(q[1] - p[1], q[0] - p[0]); ctx.save(); ctx.fillStyle = color; ctx.translate(p[0], p[1]); ctx.rotate(ang); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(7, -3.5); ctx.lineTo(7, 3.5); ctx.fill(); ctx.restore(); }
+  if (label) text(ctx, label, (a[0] + b[0]) / 2 + off[0], (a[1] + b[1]) / 2 + off[1], { size, color, bold: true, align: 'center', bg: 'rgba(20,24,30,0.55)' });
+}
+function frameTile(ctx, x, y, w, h, title) {
+  ctx.strokeStyle = 'rgba(0,0,0,0.55)'; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+  if (title) text(ctx, title, x + 6, y + 15, { size: 12, bg: 'rgba(0,0,0,0.55)' });
+}
+
+// the one adult stands at the driver's door (driver is on -x; the car's nose is -z)
+function doorPerson(car) {
+  const p = makePerson(); p.position.set(-(car.size.W / 2 + 0.45), 0, car.seatZ); return p;
+}
+function addCar(scene, car, x = 0, z = 0, heading = 0) { car.group.position.set(x, 0, z); car.group.rotation.y = heading; scene.add(car.group); }
+
+// ---------------------------------------------------------------- SHEET A: the sedan, three versions
+function sheetA() {
+  const REAL = { L: 4.88, W: 1.84, H: 1.45 }; // typical real mid-size sedan (recollection of a current model, not looked up)
+  const cols = [
+    { name: 'TODAY', sub: 'our sedan as specified', want: null },
+    { name: 'REAL', sub: 'typical real mid-size sedan (our spec already is one)', want: REAL },
+    { name: 'PACK', sub: 'scaled to the pack sedan: x1.114 long, x1.126 wide, x1.021 tall', want: PACK },
+  ];
+  const rows = ['Side (driver side)', 'Front three-quarter', 'Top down, lane drawn', 'On-foot chase camera (Classic)'];
+  const TW = 480, TH = 270, GAP = 8, LM = 150, TOP = 92, FOOT = 74;
+  const W = LM + cols.length * (TW + GAP) + GAP, H = TOP + rows.length * (TH + GAP) + FOOT;
+  const sheet = document.createElement('canvas'); sheet.width = W * DPR; sheet.height = H * DPR;
+  const ctx = sheet.getContext('2d'); ctx.scale(DPR, DPR);
+  ctx.fillStyle = '#20252b'; ctx.fillRect(0, 0, W, H);
+  text(ctx, 'SHEET A: the sedan at three sizes (same camera, same light, same adult)', 12, 24, { size: 18, bold: true });
+  const info = [];
+  const cars = cols.map((c) => makeCar('sedan', c.want));
+  cols.forEach((c, ci) => {
+    const x0 = LM + GAP + ci * (TW + GAP), car = cars[ci];
+    text(ctx, c.name + `   ${f2(car.nominal.L)} x ${f2(car.nominal.W)} x ${f2(car.nominal.H)} m`, x0, 52, { size: 16, bold: true, color: '#ffd24a' });
+    text(ctx, c.sub, x0, 70, { size: 11, color: '#c8d0d8' });
+    info.push({ col: c.name, built: car.size, spec: { L: car.spec.length, W: car.spec.width, H: car.spec.height }, scaledModel: car.scaledModel, wheelR: car.wheelR });
+  });
+  rows.forEach((r, ri) => text(ctx, r, 8, TOP + ri * (TH + GAP) + TH / 2, { size: 12, color: '#c8d0d8' }));
+  const tileOrigin = (ci, ri) => [LM + GAP + ci * (TW + GAP), TOP + ri * (TH + GAP)];
+
+  cols.forEach((c, ci) => {
+    // each tile gets a fresh scene (a model can only live in one) and a fresh car of the same size
+    const mk = () => { const car = makeCar('sedan', c.want); return car; };
+    // ---- side
+    { const car = mk(), sc = newScene(0x4f5257); addCar(sc, car); const p = doorPerson(car); p.rotation.y = Math.PI / 2; sc.add(p);
+      const hw = 3.4, hh = hw * TH / TW, cam = ortho([0, 1.1, 0], 0, hw, hh, [-30, 1.1, 0]); const [x, y] = tileOrigin(ci, 0);
+      shoot(ctx, cam, sc, x, y, TW, TH); frameTile(ctx, x, y, TW, TH, 'side, front of car on the left');
+      ctx.save(); ctx.translate(x, y); ctx.beginPath(); ctx.rect(0, 0, TW, TH); ctx.clip(); const P = proj(cam, TW, TH);
+      for (let m = 1; m <= 3; m++) { line(ctx, P(0, m, -4), P(0, m, 4), 'rgba(255,255,255,0.35)', 1, [3, 4]); text(ctx, m + ' m', 6, P(0, m, -4)[1] - 2, { size: 11, color: '#e8eef4' }); }
+      line(ctx, P(0, 0, -4), P(0, 0, 4), '#111', 2.5);
+      line(ctx, P(0, DOOR_H, -4), P(0, DOOR_H, 4), '#ffb347', 1.2, [6, 4]); text(ctx, 'door 2.03 m', TW - 8, P(0, DOOR_H, 0)[1] - 3, { size: 11, color: '#ffb347', align: 'right' });
+      const ph = p.userData.height; arrow(ctx, P(0, 0, car.seatZ - 0.55), P(0, ph, car.seatZ - 0.55), '#7fe08a', null); text(ctx, `adult ${f2(ph)} m`, P(0, ph, car.seatZ - 0.55)[0] - 30, P(0, ph, 0)[1] - 8, { size: 11, color: '#7fe08a', bg: 'rgba(20,24,30,0.55)' });
+      arrow(ctx, P(0, -0.22, -car.size.L / 2), P(0, -0.22, car.size.L / 2), '#8fd3ff', f2(car.nominal.L) + ' m long', { off: [0, 14] });
+      ctx.restore(); }
+    // ---- front three-quarter
+    { const car = mk(), sc = newScene(0x4f5257, true); addCar(sc, car); const p = doorPerson(car); p.rotation.y = Math.PI / 2; sc.add(p);
+      const cam = new THREE.PerspectiveCamera(32, TW / TH, 0.1, 200); cam.position.set(-5.0, 1.9, -6.2); cam.lookAt(0, 0.75, 0); const [x, y] = tileOrigin(ci, 1);
+      shoot(ctx, cam, sc, x, y, TW, TH); frameTile(ctx, x, y, TW, TH, 'ground grid: 1 m squares'); }
+    // ---- top, lane drawn
+    { const car = mk(), sc = newScene(0x4f5257); addCar(sc, car); const p = doorPerson(car); p.rotation.y = Math.PI / 2; sc.add(p);
+      const hw = 6.4, hh = hw * TH / TW, cam = ortho([-2, 0, 0], 0, hw, hh, [-2, 40, 0], [0, 0, -1]); const [x, y] = tileOrigin(ci, 2);
+      shoot(ctx, cam, sc, x, y, TW, TH); frameTile(ctx, x, y, TW, TH, `top down: street ${ROAD} m kerb to kerb`);
+      ctx.save(); ctx.translate(x, y); ctx.beginPath(); ctx.rect(0, 0, TW, TH); ctx.clip(); const P = proj(cam, TW, TH);
+      const zt = -hh * 0.98, zb = hh * 0.98, kerbR = ROAD / 2 - LANE, kerbL = -ROAD / 2 - LANE;
+      line(ctx, P(-LANE, 0, zt), P(-LANE, 0, zb), '#ffd24a', 2, [10, 6]);          // centre line
+      line(ctx, P(kerbR, 0, zt), P(kerbR, 0, zb), '#f4f4f4', 3);                   // kerb
+      line(ctx, P(kerbL, 0, zt), P(kerbL, 0, zb), '#f4f4f4', 3);
+      line(ctx, P(0, 0, zt), P(0, 0, zb), 'rgba(143,211,255,0.8)', 1, [3, 5]);     // lane centre
+      // a parked car beside (ghost), the same size, at the parked centre
+      const pc = PARK_C - LANE, L2 = car.nominal.L / 2, W2 = car.nominal.W / 2;
+      ctx.save(); ctx.strokeStyle = '#ff9a5a'; ctx.setLineDash([6, 4]); ctx.lineWidth = 1.6; const a = P(pc - W2, 0, -L2), b = P(pc + W2, 0, L2); ctx.strokeRect(a[0], a[1], b[0] - a[0], b[1] - a[1]); ctx.restore();
+      text(ctx, 'parked car', P(pc, 0, -L2)[0], P(pc, 0, -L2)[1] - 3, { size: 10, color: '#ff9a5a', align: 'center' });
+      const ov = (LANE + W2) - (PARK_C - W2); // lane car outer edge minus parked car inner edge (from centre line)
+      text(ctx, ov > 0 ? `beside a parked car: overlap ${f2(ov)} m` : `beside a parked car: clear ${f2(-ov)} m`, TW / 2, 42, { size: 12, color: ov > 0 ? '#ff7a6a' : '#9be39b', align: 'center', bold: true, bg: 'rgba(20,24,30,0.7)' });
+      arrow(ctx, P(-LANE, 0, L2 * 0.5), P(-W2, 0, L2 * 0.5), '#ffd24a', f2(LANE - W2) + ' to centre line', { off: [0, 14] });
+      arrow(ctx, P(W2, 0, -L2 * 0.5), P(kerbR, 0, -L2 * 0.5), '#f4f4f4', f2(kerbR - W2) + ' to kerb', { off: [-34, -5] });
+      arrow(ctx, P(-W2, 0, L2 + 0.3), P(W2, 0, L2 + 0.3), '#8fd3ff', null);
+      text(ctx, f2(car.nominal.W) + ' wide', P(0, 0, L2 + 0.3)[0], P(0, 0, L2 + 0.3)[1] + 14, { size: 10, color: '#8fd3ff', align: 'center', bg: 'rgba(20,24,30,0.55)' });
+      ctx.restore(); }
+    // ---- on-foot chase camera, Classic: 5.4 m back, 3.4 m up (rig height 1.9 + pitch 0.28 rad), fov 60
+    { const car = mk(), sc = newScene(0x4f5257, true); addCar(sc, car); const p = doorPerson(car); p.rotation.y = 0; p.rotation.y = Math.PI; sc.add(p); // faces -z, the way the car points
+      const cam = new THREE.PerspectiveCamera(60, TW / TH, 0.1, 200); cam.position.set(p.position.x, 3.4, p.position.z + 5.4); cam.lookAt(p.position.x, 1.2, p.position.z); const [x, y] = tileOrigin(ci, 3);
+      shoot(ctx, cam, sc, x, y, TW, TH); frameTile(ctx, x, y, TW, TH, 'person at the driver door, camera 5.4 m back, 3.4 m up, fov 60'); }
+  });
+  const ph = people[0];
+  text(ctx, `Adult: ${f2(ph)} m tall (the game's simple human builder, one person for every tile). Street: ${ROAD} m kerb to kerb (real-map local street; grid streets are 10 m), lane centre ${LANE} m from the centre line, parked cars sit ${f2(PARK_C)} m from it.`, 12, H - 48, { size: 12, color: '#c8d0d8' });
+  text(ctx, 'Scaled by passing a changed spec to the game\'s own car builder: the body grows, the wheels do not (wheel radius is a fixed 0.34 m per style). REAL column = a typical current mid-size sedan from memory.', 12, H - 30, { size: 12, color: '#c8d0d8' });
+  text(ctx, `Pack numbers only (sedan 5.37 x 2.06 x 1.47 m, wheelbase 3.34, wheels about 0.66 m): nothing from the pack is drawn.`, 12, H - 12, { size: 12, color: '#c8d0d8' });
+  return { info, data: sheet.toDataURL('image/png') };
+}
+
+// ---------------------------------------------------------------- SHEET B: the family
+const FAMILY = ['sedan', 'suv', 'pickup', 'hatch', 'cab', 'cop', 'boxtruck', 'bus'];
+const FNAME = { sedan: 'Sedan', suv: 'SUV', pickup: 'Pickup', hatch: 'Hatch', cab: 'Taxi', cop: 'Police car', boxtruck: 'Box truck', bus: 'Bus' };
+function sheetB() {
+  const S = 34; // px per metre
+  const lineA = ['sedan', 'suv', 'pickup', 'hatch'], lineB = ['cab', 'cop', 'boxtruck', 'bus'];
+  const rowsDef = [
+    { name: 'TODAY', sub: 'sizes as specified (sedan 4.82 x 1.83 x 1.44)', want: (t) => null },
+    { name: 'PACK-SCALE', sub: `every class x${KL.toFixed(3)} long, x${KW.toFixed(3)} wide, x${KH.toFixed(3)} tall (the factors that turn our sedan into the pack sedan)`, want: (t) => packTarget(t, false) },
+    { name: 'PACK-PROPORTIONED', sub: 'same length and width factors; SUV and pickup height capped at 1.10 x the pack sedan (1.62 m), so about +10 to 12%', want: (t) => packTarget(t, t === 'suv' || t === 'pickup') },
+  ];
+  const HM = 3.75, TILEH = HM * S, LAB = 52, STRIP = TILEH + LAB + 10;
+  const widthOf = (L) => L + 2.5; // person ahead + gap
+  const rowW = (names, rd) => names.reduce((s, t) => s + widthOf((rd.want(t) ?? builtToday(t)).L) * S, 0);
+  let maxW = 0; for (const rd of rowsDef) for (const names of [lineA, lineB]) maxW = Math.max(maxW, rowW(names, rd));
+  const LM = 10, TOP = 44;
+  const W = Math.ceil(LM + maxW + 14), H = TOP + rowsDef.length * (2 * STRIP + 34) + 40;
+  const sheet = document.createElement('canvas'); sheet.width = W * DPR; sheet.height = H * DPR;
+  const ctx = sheet.getContext('2d'); ctx.scale(DPR, DPR); ctx.fillStyle = '#20252b'; ctx.fillRect(0, 0, W, H);
+  text(ctx, 'SHEET B: the family, side views at one scale (34 px per metre), fronts point left, an adult 1.74 m ahead of each nose', 12, 26, { size: 17, bold: true });
+  const info = []; let yy = TOP;
+  const sedanRef = {};
+  for (const rd of rowsDef) {
+    text(ctx, rd.name, LM, yy + 16, { size: 17, bold: true, color: '#ffd24a' }); text(ctx, rd.sub, LM + rd.name.length * 11.5 + 14, yy + 16, { size: 12, color: '#c8d0d8' }); yy += 24;
+    for (const names of [lineA, lineB]) {
+      let xx = LM;
+      for (const t of names) {
+        const car = makeCar(t, rd.want(t)); if (t === 'sedan') sedanRef[rd.name] = car.size.H;
+        const sc = newScene(0x4f5257); const L = car.size.L; const tw = widthOf(L) * S;
+        const zc = 0.6 + 0 // car centre
+        addCar(sc, car, 0, 0);
+        const p = makePerson(); p.position.set(-(car.size.W / 2 + 0.6), 0, -L / 2 - 0.55); p.rotation.y = Math.PI / 2; sc.add(p); // ahead of the nose, facing the car
+        const hw = tw / S / 2, hh = TILEH / S / 2; const cx = -0.55 / 2 + 0; // centre the pair
+        const cam = ortho([0, -0.1 + hh, cx], 0, hw, hh, [-30, -0.1 + hh, cx]); cam.updateProjectionMatrix();
+        shoot(ctx, cam, sc, xx, yy, tw, TILEH);
+        ctx.save(); ctx.translate(xx, yy); ctx.beginPath(); ctx.rect(0, 0, tw, TILEH); ctx.clip(); const P = proj(cam, tw, TILEH);
+        for (let m = 1; m <= 3; m++) line(ctx, P(0, m, cx - hw), P(0, m, cx + hw), 'rgba(255,255,255,0.28)', 1, [3, 4]);
+        line(ctx, P(0, DOOR_H, cx - hw), P(0, DOOR_H, cx + hw), 'rgba(255,179,71,0.8)', 1, [6, 4]);
+        line(ctx, P(0, 0, cx - hw), P(0, 0, cx + hw), '#111', 2.5);
+        ctx.restore();
+        text(ctx, FNAME[t] + (car.scaledModel ? ' *' : ''), xx + 4, yy + TILEH + 16, { size: 14, bold: true });
+        text(ctx, `${f2(car.size.L)} x ${f2(car.size.W)} x ${f2(car.size.H)} m`, xx + 4, yy + TILEH + 32, { size: 12, color: '#dfe6ec' });
+        const rel = (car.size.H / (sedanRef[rd.name] ?? car.size.H) - 1) * 100;
+        text(ctx, t === 'sedan' ? 'height reference' : `height ${rel >= 0 ? '+' : ''}${rel.toFixed(0)}% vs sedan`, xx + 4, yy + TILEH + 47, { size: 11, color: Math.abs(rel) > 12 && t !== 'cab' && t !== 'cop' && t !== 'hatch' ? '#ff9a8a' : '#9fe0a8' });
+        if (xx === LM) { for (let m = 1; m <= 3; m++) text(ctx, m + ' m', xx + 2, yy + P(0, m, 0)[1] - 2 + 0, { size: 10, color: '#e8eef4' }); }
+        info.push({ row: rd.name, type: t, size: car.size, spec: { L: car.spec.length, W: car.spec.width, H: car.spec.height }, scaledModel: car.scaledModel, asBuilt: car.asBuilt, rel });
+        xx += tw;
+      }
+      yy += STRIP;
+    }
+    yy += 10;
+  }
+  text(ctx, 'Orange dashed line = door height 2.03 m. Dotted lines every 1 m. * = this style ignores the spec size (fixed style dims), so the whole built model was scaled and its wheels scaled with it. Height % turns red above +12% (SUV, pickup).', 12, H - 20, { size: 12, color: '#c8d0d8' });
+  return { info, data: sheet.toDataURL('image/png') };
+}
+
+// ---------------------------------------------------------------- SHEET C: the street
+function brownstoneBlock(scene, side, zFrom, zTo) {
+  const mats = [0x7a4f3c, 0x8a5a43, 0x6b4636, 0x7d5b45, 0x5f4a40];
+  const stone = new THREE.MeshStandardMaterial({ color: 0xa79b8c, roughness: 0.9 });
+  const door = new THREE.MeshStandardMaterial({ color: 0x1d1a18, roughness: 0.8 });
+  const glass = new THREE.MeshStandardMaterial({ color: 0x2c3a46, roughness: 0.3, metalness: 0.2 });
+  const x0 = side * (ROAD / 2 + SIDEWALK), depth = 14;
+  let i = 0;
+  for (let z = zFrom; z < zTo; z += 6.2, i++) {
+    const hgt = 11.5 + (i % 3) * 0.6;
+    const b = new THREE.Mesh(new THREE.BoxGeometry(depth, hgt, 6.0), new THREE.MeshStandardMaterial({ color: mats[i % mats.length], roughness: 0.95 }));
+    b.position.set(x0 + side * depth / 2, hgt / 2, z); scene.add(b);
+    const fx = x0 + 0.02 * -side;
+    const dr = new THREE.Mesh(new THREE.BoxGeometry(0.12, DOOR_H, 1.1), door); dr.position.set(fx - side * 0.06 + 0 , 1.4 + DOOR_H / 2, z); scene.add(dr); // door sits atop the stoop (1.4 m up)
+    const stoop = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.0, 1.4), stone); stoop.position.set(fx - side * 0.8, 0.5, z); scene.add(stoop);
+    for (let f = 0; f < 3; f++) { const w = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.7, 1.0), glass); w.position.set(fx - side * 0.05, 4 + f * 3.1, z - 1.5); scene.add(w); const w2 = w.clone(); w2.position.z = z + 1.5; scene.add(w2); }
+  }
+}
+function streetScene(kind) { // kind: 'today' | 'pack'
+  const sc = newScene(0x45484d);
+  const kerbMat = new THREE.MeshStandardMaterial({ color: 0xb9b6ae, roughness: 1 });
+  for (const s of [-1, 1]) { const sw = new THREE.Mesh(new THREE.BoxGeometry(SIDEWALK, 0.15, 160), kerbMat); sw.position.set(s * (ROAD / 2 + SIDEWALK / 2), 0.075, -30); sc.add(sw); }
+  const cl = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.02, 160), new THREE.MeshBasicMaterial({ color: 0xe0b01e })); cl.position.set(0, 0.012, -30); sc.add(cl);
+  brownstoneBlock(sc, 1, -90, 40); brownstoneBlock(sc, -1, -90, 40);
+  const want = (t) => kind === 'pack' ? packTarget(t, false) : null;
+  const parkR = [['sedan', 9], ['suv', -4], ['hatch', -17], ['pickup', -30]], parkL = [['hatch', 6], ['sedan', -7], ['pickup', -20], ['suv', -33]];
+  const dims = {};
+  for (const [t, z] of parkR) { const c = makeCar(t, want(t)); addCar(sc, c, PARK_C, z, 0); dims[t] = c.size; }
+  for (const [t, z] of parkL) { const c = makeCar(t, want(t)); addCar(sc, c, -PARK_C, z, Math.PI); }
+  return { sc, want, dims };
+}
+function sheetC() {
+  const TW = 600, TH = 338, GAP = 8, LM = 200, TOP = 70, FOOT = 120;
+  const W = LM + 2 * (TW + GAP) + GAP, H = TOP + 2 * (TH + GAP) + FOOT;
+  const sheet = document.createElement('canvas'); sheet.width = W * DPR; sheet.height = H * DPR;
+  const ctx = sheet.getContext('2d'); ctx.scale(DPR, DPR); ctx.fillStyle = '#20252b'; ctx.fillRect(0, 0, W, H);
+  text(ctx, 'SHEET C: the street (brownstone stand-ins, both kerbs parked at the game\'s offsets, one car in the traffic lane)', 12, 24, { size: 17, bold: true });
+  const info = [];
+  const kinds = [['today', 'TODAY'], ['pack', 'PACK scale']];
+  const rowsN = ['On foot, Classic chase camera', 'In the lane car, Classic car camera (middle)'];
+  rowsN.forEach((r, ri) => text(ctx, r, 8, TOP + ri * (TH + GAP) + TH / 2, { size: 12, color: '#c8d0d8' }));
+  kinds.forEach(([kind, nm], ci) => {
+    const x0 = LM + GAP + ci * (TW + GAP);
+    // lane car: a sedan, centred in the lane at x = LANE, between two parked cars on the right face
+    for (let ri = 0; ri < 2; ri++) {
+      const { sc, want, dims } = streetScene(kind);
+      const car = makeCar('sedan', want('sedan')); const zc = ri === 0 ? -10.5 : -23.5; addCar(sc, car, LANE, zc, 0);
+      let cam;
+      if (ri === 0) { const p = makePerson(); p.position.set(-1.0, 0, 0); p.rotation.y = Math.PI; sc.add(p); cam = new THREE.PerspectiveCamera(60, TW / TH, 0.1, 300); cam.position.set(-1.0, 3.4, 5.4); cam.lookAt(-1.0, 1.2, 0); }
+      else { cam = new THREE.PerspectiveCamera(64, TW / TH, 0.1, 300); cam.position.set(LANE, 2.7, zc + 6.2); cam.lookAt(LANE, 1.2, zc - 4); }
+      shoot(ctx, cam, sc, x0, TOP + ri * (TH + GAP), TW, TH); frameTile(ctx, x0, TOP + ri * (TH + GAP), TW, TH, ri === 0 ? 'person walking down the lane, camera 5.4 m back, 3.4 m up, fov 60' : 'camera 6.2 m back, 2.7 m up, fov 64');
+      if (ri === 0) info.push({ kind, sedan: car.size });
+    }
+    text(ctx, nm + `   sedan ${f2((kind === 'pack' ? PACK : { L: SEDAN.length, W: SEDAN.width, H: SEDAN.height }).L)} x ${f2((kind === 'pack' ? PACK : { W: SEDAN.width }).W)} m`, x0, 48, { size: 16, bold: true, color: '#ffd24a' });
+  });
+  // numbers for the footer
+  const sw = SEDAN.width, pw = PACK.W;
+  const inl = (w) => (PARK_C - w / 2) - (LANE + w / 2); // clear (+) or overlap (-) between a lane car and a parked car of width w alongside
+  const gridPark = Math.min(LANE + 2.6, 10 / 2 - 1); const inlG = (w) => (gridPark - w / 2) - (LANE + w / 2);
+  const lines = [
+    `Kerb to kerb ${ROAD} m (real-map local street; grid street 10 m); each sidewalk ${SIDEWALK} m. Parked cars: centre ${f2(PARK_C)} m from the centre line (grid street: ${f2(gridPark)} m), nose to tail every 13 m.`,
+    `Room beside a car in its lane (lane centre ${LANE} m from the centre line): TODAY ${f2(sw)} m wide: ${f2(LANE - sw / 2)} m to the centre line, ${f2(ROAD / 2 - LANE - sw / 2)} m to the kerb. PACK ${f2(pw)} m wide: ${f2(LANE - pw / 2)} m and ${f2(ROAD / 2 - LANE - pw / 2)} m.`,
+    `A lane car passing a parked car of its own width: TODAY ${inl(sw) >= 0 ? 'clear ' + f2(inl(sw)) : 'overlaps by ' + f2(-inl(sw))} m, PACK ${inl(pw) >= 0 ? 'clear ' + f2(inl(pw)) : 'overlaps by ' + f2(-inl(pw))} m on the ${ROAD} m street; on the 10 m grid street TODAY ${inlG(sw) >= 0 ? 'clear ' + f2(inlG(sw)) : 'overlaps ' + f2(-inlG(sw))} m, PACK ${inlG(pw) >= 0 ? 'clear ' + f2(inlG(pw)) : 'overlaps ' + f2(-inlG(pw))} m.`,
+    `Width left between two parked rows on the ${ROAD} m street: TODAY ${f2(ROAD - 2 * sw)} m, PACK ${f2(ROAD - 2 * pw)} m (a bus is 2.59 m wide today, 2.92 m at pack scale).`,
+    `Buildings are plain boxes with a stoop and a 2.03 m door (the game's own building pieces were not used). Adult ${f2(people[0])} m.`,
+  ];
+  lines.forEach((l, i) => text(ctx, l, 12, H - FOOT + 20 + i * 20, { size: 12, color: '#c8d0d8' }));
+  info.push({ inLaneClearOverlap: { roadToday: inl(sw), roadPack: inl(pw), gridToday: inlG(sw), gridPack: inlG(pw) } });
+  return { info, data: sheet.toDataURL('image/png') };
+}
+
+function measure() {
+  const out = [];
+  for (const t of FAMILY) { const b = VEHICLE_SPECS[t]; const c = makeCar(t, null); const k = makeCar(t, packTarget(t, false));
+    out.push({ t, spec: [b.length, b.width, b.height], built: [c.asBuilt.L, c.asBuilt.W, c.asBuilt.H].map(f2), packTarget: [k.nominal.L, k.nominal.W, k.nominal.H].map(f2), packSize: [k.size.L, k.size.W, k.size.H].map(f2), packScaledModel: k.scaledModel, wheelR: [c.wheelR, k.wheelR] }); }
+  out.push({ person: makePerson().userData.height });
+  return { info: out, data: 'data:image/png;base64,' };
+}
+
+const result = sheetId === 'b' ? sheetB() : sheetId === 'c' ? sheetC() : sheetId === 'm' ? measure() : sheetA();
+window.__ready = result;
+</script></body></html>
