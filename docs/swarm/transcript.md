@@ -3962,3 +3962,6 @@ Chose factor 0.95 with KERB_EDGE 0.03: only value that gives 0.35 m to centre li
 
 ### 2026-11-29T21:13:23Z · Vera Lindqvist (VOICETUNE)
 Started. Measured today's three voices; B3 (Chatterbox, lower exaggeration and cfg) running in background; scanning Kokoro presets by pitch and brightness. Abernathy options added to the lane.
+
+### 2026-11-29T21:15:33Z · Nadia Okonkwo (ACCENTS)
+Starting. Plan: try foreign Kokoro presets reading English, Chatterbox multilingual, Piper accented voices, then a Whisper check; notes file within fifteen minutes.
