@@ -3971,3 +3971,6 @@ Candace options and now clips written; Buck B1/B2/B4 and Abernathy A1-A4 renderi
 
 ### 2026-11-29T21:31:41Z · Nadia Okonkwo (ACCENTS)
 Paused as asked. 16 clips, proposal, README and notes written; Chatterbox multilingual not rendered.
+
+### 2026-11-29T21:38:28Z · Dana (ACCENTS2)
+Started. Probing Chatterbox multilingual (ru, English text, one Boris line) with an en control; writing the five rewritten scripts meanwhile.
