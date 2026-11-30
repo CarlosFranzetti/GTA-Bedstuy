@@ -411,13 +411,33 @@ describe('RADIOUX: phone layout', () => {
   });
   it('has the five collapsible sections with 48 px summaries rules, closed except a log with entries', () => {
     const { page, root, off } = mountPhone();
-    const secs = Array.from(root.querySelectorAll('details.sec')) as HTMLDetailsElement[];
+    const secs = Array.from(root.querySelectorAll('details.sec:not(.more)')) as HTMLDetailsElement[];
     expect(secs.map((d) => d.querySelector('summary')!.textContent)).toEqual(['Set timeline', 'What was said', 'About this station and its mixes', 'What is on each station', 'Settings']);
     expect(secs.every((d) => !d.open)).toBe(true);
     page.noteLine({ who: 'Pell', text: 'Hello.', kind: 'talk', parodyOf: '', stationId: 'talk', station: 'WBSY Talk' });
     expect((root.querySelector('details.sec-log') as HTMLDetailsElement).open).toBe(true);
     expect((root.querySelector('details.sec-tl') as HTMLDetailsElement).open).toBe(false);
     off(); page.dispose();
+  });
+  it('More stations is hidden while nothing fails, then holds the stations that are off the air (closed), and they come back to Stations when they recover', () => {
+    const s = setup({}, { canLoad: false });
+    const root = document.createElement('div'); document.body.appendChild(root);
+    const off = mount(root, s.page, { reduced: true, raf: false, phone: true });
+    const more = root.querySelector('details.more') as HTMLDetailsElement;
+    expect(more.hidden).toBe(true);
+    expect(more.open).toBe(false);
+    s.page.tune('wfmu'); // no network: the stream fails
+    s.page.tune('bkhouse');
+    const failed = Array.from(root.querySelectorAll('.stations details.more .preset')).map((b) => (b as HTMLElement).dataset.id);
+    expect(failed.length).toBeGreaterThan(0);
+    expect(failed).toContain('wfmu');
+    expect(more.hidden).toBe(false);
+    expect(more.open).toBe(false);
+    expect(more.querySelector('.more-n')!.textContent).toBe(`${failed.length} off the air`);
+    const main = Array.from(root.querySelectorAll('.stations > .dial .preset')).map((b) => (b as HTMLElement).dataset.id);
+    expect(main).not.toContain('wfmu');
+    expect(main.length + failed.length).toBe(17);
+    off(); s.page.dispose();
   });
   it('the strip marks are decoration: no buttons, no tab stops, no focus; swiping steps one station', async () => {
     const { page, root, off } = mountPhone();

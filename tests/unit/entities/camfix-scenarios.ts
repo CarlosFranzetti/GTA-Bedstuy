@@ -21,7 +21,7 @@ const driveOff = (r: CamRig, s = 3): void => { r.hold('KeyW'); r.wait(s); };
 
 export const SCENARIOS: Scenario[] = [
   // MOVE2: the vault over a hood. The body is lifted over the car (a drawn height only: the camera follows the ground position) and set down on the far side.
-  { name: 'vault-walk-into-hood', opts: { car: { x: 0, z: 0, h: Math.PI / 2 }, start: { x: 4.87, z: 0 }, startHeading: -Math.PI / 2 }, window: 2.8, // CARSIZE: 4.6 + 0.27 (the sedan's half length grew 2.41 -> 2.68): the same walk-up distance to the hood
+  { name: 'vault-walk-into-hood', opts: { car: { x: 0, z: 0, h: Math.PI / 2 }, start: { x: 4.74, z: 0 }, startHeading: -Math.PI / 2 }, window: 2.8, // CARFINISH: 4.6 + 0.14 (the sedan's half length is 2.55 at the final sizes, was 2.41): the same walk-up distance to the hood
     run: (r) => { r.hold('KeyW'); r.wait(1.4); r.tap('Space', 0.1); r.wait(2); } },
   { name: 'vault-sprint-hood', opts: { car: { x: 0, z: 0, h: Math.PI / 2 }, start: { x: 9, z: 0.3 }, startHeading: -Math.PI / 2 }, window: 3.6,
     run: (r) => { r.hold('KeyW', 'ShiftLeft'); r.wait(2.4); r.hold('KeyW'); r.wait(1.5); } },
