@@ -21,6 +21,7 @@ import type { SpeechLike, UtteranceLike } from './talk/TalkPlayer';
 import { ScStation, SC_STORAGE_KEY } from './sc/ScStation';
 import { RaFeed, matcherFor } from './sc/RaFeed';
 import { mixesFor } from './sc/mixes';
+import { autoFillFor, radio2On } from './sc/radio2';
 import { Announcer, DEFAULT_BROADCAST, speakable, type BroadcastContext } from './announcer/Announcer';
 import { LiveHost } from './announcer/LiveHost';
 import { DjMentionRunner } from './sc/djMentions';
@@ -163,7 +164,7 @@ export class RadioDirector {
         // Production: only the RA station draws on the RA NYC pool and every other station plays its own account.
         // An injected feed (tests) is shared by all stations as before, without catalog sources.
         feed: def.usesPool || classic ? this.feed : null,
-        config: { id: def.id, name: def.name, match: def.usesPool || classic ? match : null, storageKey: stationStorageKey(def.id), sources: classic ? [] : def.sources, randomStart: !classic, mixes: classic ? [] : mixesFor(def.id) },
+        config: { id: def.id, name: def.name, match: def.usesPool || classic ? match : null, storageKey: stationStorageKey(def.id), sources: classic ? [] : def.sources, randomStart: !classic, mixes: classic ? [] : mixesFor(def.id), autoFill: classic ? undefined : autoFillFor(def.id) },
         storage: opts.scEnv?.storage,
       } as Partial<import('./sc/ScStation').ScEnv>);
       this.scStations.push(st);
@@ -299,6 +300,24 @@ export class RadioDirector {
   private emitChange(): void { this.changeListeners.forEach((fn) => fn()); }
 
   /** Tunes to a station by id (false when it is not on the dial). */
+  /** RADIOCLEAN (`?radio2=1`): a few seconds after a SoundCloud station is tuned, the next and previous SoundCloud stations on the dial build their players (hidden, silent). */
+  private warmTimer: ReturnType<typeof setTimeout> | null = null;
+  private warmNeighbours(): void {
+    if (this.warmTimer) clearTimeout(this.warmTimer);
+    this.warmTimer = setTimeout(() => {
+      this.warmTimer = null;
+      const n = this.dial.length;
+      for (const d of [1, -1]) {
+        for (let k = 1; k < n; k++) {
+          const e = this.dial[(this.idx + d * k + n * n) % n];
+          if (e.kind !== 'sc') continue;
+          this.scMap.get(e.id)?.prewarm();
+          break;
+        }
+      }
+    }, 4000);
+  }
+
   selectById(id: string): boolean {
     const i = this.dial.findIndex((e) => e.id === id);
     if (i < 0) return false;
@@ -499,6 +518,7 @@ export class RadioDirector {
     this.talk.setActive(this.on && c.kind === 'talk' && this.talkOf(c) === this.talk);
     this.talk2?.setActive(this.on && c.kind === 'talk' && this.talkOf(c) === this.talk2);
     for (const s of this.scStations) s.setActive(this.on && c.kind === 'sc' && c.id === s.id);
+    if (this.on && c.kind === 'sc' && radio2On()) this.warmNeighbours();
     for (const l of this.liveStations.values()) l.setActive(this.on && c.kind === 'live' && c.id === l.id);
   }
 

@@ -3977,3 +3977,9 @@ Started. Probing Chatterbox multilingual (ru, English text, one Boris line) with
 
 ### 2026-11-30T01:18:14Z · Maren (CARFINISH)
 Starting: red realtraffic seed 4242, then folders, voice switch, boots, sheets. Touching src/entities/carSize area, traffic, src/audio/voice/bakedHosts.ts, fx.ts only.
+
+### 2026-11-30T01:18:38Z · Nadia Verhoeven (RADIOCLEAN)
+Started. Widget probe: Boiler Room/Lot/Rinse/Soulection return 20 newest sets in ~1.2 s, lazy-load 20 more per skip to the end. UHH account holds only 2 tracks from 2017; Dekmantel's first 20 are mostly 5-minute clips.
+
+### 2026-11-30T01:20:05Z · Dana (ACCENTS2)
+Step 1 in docs/swarm/voice-samples/2026-11-29-accents-2/: engine versions plus first try for all five, index.html, proposal.json. The language setting does colour English (Spanish and Portuguese strongly, Russian mildly). Phonemes next, then a stronger Boris.

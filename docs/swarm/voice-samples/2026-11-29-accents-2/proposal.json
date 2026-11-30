@@ -1,0 +1,335 @@
+{
+ "note": "Samples only. Recogniser: whisper base.en, local. Nobody has listened: the owner's ears decide.",
+ "proposals": [
+  {
+   "character": "Boris \"Boards\"",
+   "accent": "Russian",
+   "biography": "Grew up in Brighton Beach, nicknamed Boards from Boris; the dry, warm producer who knows where the mute button is.",
+   "lines": {
+    "boards1": "Phones are open. Today is good list of callers: three conspiracy theories, two lonely hearts, and one man who wants to confess parking ticket. My babushka would call this soup.",
+    "boards2": "Listen, I am producer, I know where is the mute button. But tonight I do not press it. Tonight the music is too good, and the callers, they are family.",
+    "boards3": "In Brighton Beach we say, good show is like good borscht. It takes time, and nobody should rush it. So stay with us, please."
+   },
+   "versions": [
+    {
+     "version": "first try (the clip the owner heard, DIFFERENT older line)",
+     "file": "boards-first-try.mp3",
+     "text": "The phones are open. My grandmother in Brighton Beach would call this caller list soup: three conspiracy theories, two lonely hearts, and one man who wants to confess to a parking ticket.",
+     "engine": "Kokoro am_liam (his current voice) reading a rewritten line",
+     "licence": "Kokoro-82M, Apache-2.0",
+     "settings": "voice am_liam, speed 1.08, phonemes en-us (ENGLISH text, foreign-language voice), int8 onnx",
+     "dur": 8.96,
+     "asr_transcript": "The phones are open. My grandmother in Brighton Beach would call this call or list soup. Three conspiracy theories, two lonely hearts, and one man who wants to confess to a parking ticket.",
+     "asr_wer": 0.06,
+     "compute_s": null
+    },
+    {
+     "version": "engine (line 1)",
+     "file": "boards-engine-l1.mp3",
+     "text": "Phones are open. Today is good list of callers: three conspiracy theories, two lonely hearts, and one man who wants to confess parking ticket. My babushka would call this soup.",
+     "engine": "Chatterbox multilingual (ResembleAI), English text with the language setting above",
+     "licence": "MIT (Hub card); output carries an inaudible Perth watermark",
+     "settings": "language_id ru, exaggeration 0.5, cfg_weight 0.4, temperature 0.8, repetition_penalty 2.0, min_p 0.05, top_p 1.0, seed 11, built-in voice (no reference clip), CPU 4 threads; then pitch -3.0 semitones (rubberband, formants move with it)",
+     "dur": 8.88,
+     "lufs": -16.5,
+     "kb": 52.5,
+     "compute_s": 31.7,
+     "asr_transcript": "Bones are open. Today is a good list of callers, three conspiracy theories, two lonely hearts, and one man who wants to confess a parking ticket. My babushka would call this soup.",
+     "asr_wer": 0.1,
+     "line": "boards1"
+    },
+    {
+     "version": "engine-strong (line 1)",
+     "file": "boards-engine-strong-l1.mp3",
+     "text": "Phones are open. Today is good list of callers: three conspiracy theories, two lonely hearts, and one man who wants to confess parking ticket. My babushka would call this soup.",
+     "engine": "Chatterbox multilingual (ResembleAI), English text with the language setting above",
+     "licence": "MIT (Hub card); output carries an inaudible Perth watermark",
+     "settings": "language_id ru, exaggeration 0.8, cfg_weight 0.2, temperature 0.8, repetition_penalty 2.0, min_p 0.05, top_p 1.0, seed 11, built-in voice (no reference clip), CPU 4 threads; then pitch -3.0 semitones (rubberband, formants move with it)",
+     "dur": 9.56,
+     "lufs": -16.5,
+     "kb": 56.6,
+     "compute_s": 31.4,
+     "asr_transcript": "Phones are open. Today is a good list of collars, three conspiracy theories, two lonely hearts, and one man who wants to confess parking ticket. My Babishka would call this soup.",
+     "asr_wer": 0.1,
+     "line": "boards1"
+    },
+    {
+     "version": "engine (line 2)",
+     "file": "boards-engine-l2.mp3",
+     "text": "Listen, I am producer, I know where is the mute button. But tonight I do not press it. Tonight the music is too good, and the callers, they are family.",
+     "engine": "Chatterbox multilingual (ResembleAI), English text with the language setting above",
+     "licence": "MIT (Hub card); output carries an inaudible Perth watermark",
+     "settings": "language_id ru, exaggeration 0.5, cfg_weight 0.4, temperature 0.8, repetition_penalty 2.0, min_p 0.05, top_p 1.0, seed 11, built-in voice (no reference clip), CPU 4 threads; then pitch -3.0 semitones (rubberband, formants move with it)",
+     "dur": 7.23,
+     "lufs": -16.5,
+     "kb": 43.0,
+     "compute_s": 24.1,
+     "asr_transcript": "Listen, I am producer, I know where's the mute button, but tonight you do not press it. Tonight the music is too good and the callers they are family.",
+     "asr_wer": 0.1,
+     "line": "boards2"
+    },
+    {
+     "version": "engine (line 3)",
+     "file": "boards-engine-l3.mp3",
+     "text": "In Brighton Beach we say, good show is like good borscht. It takes time, and nobody should rush it. So stay with us, please.",
+     "engine": "Chatterbox multilingual (ResembleAI), English text with the language setting above",
+     "licence": "MIT (Hub card); output carries an inaudible Perth watermark",
+     "settings": "language_id ru, exaggeration 0.5, cfg_weight 0.4, temperature 0.8, repetition_penalty 2.0, min_p 0.05, top_p 1.0, seed 11, built-in voice (no reference clip), CPU 4 threads; then pitch -3.0 semitones (rubberband, formants move with it)",
+     "dur": 5.43,
+     "lufs": -16.4,
+     "kb": 32.4,
+     "compute_s": 19.9,
+     "asr_transcript": "In Brighton Beach we say, good show is like good borscht, it takes time, and nobody should rush it, so stay with us, please.",
+     "asr_wer": 0.0,
+     "line": "boards3"
+    }
+   ]
+  },
+  {
+   "character": "Marisol Quinones",
+   "accent": "Puerto Rican",
+   "biography": "Born in Bayamon, thirty years on the block; owner of the deli cat Senator, proud and fiercely loyal.",
+   "lines": {
+    "marisol1": "Lorraine, gracias. The cat, his name is Senator. He has seniority, you know? He sits in the window of the deli and he decides who gets a smile, mi amor.",
+    "marisol2": "Thirty years on this block, ay bendito, and I still know everybody's business. But I keep it, nena, I keep it. Is part of the job, no?",
+    "marisol3": "Listen, if you pass by the deli, say hello to Senator. Oye, bring him a little something. He will not say thank you, but he will remember."
+   },
+   "versions": [
+    {
+     "version": "first try (the clip the owner heard, DIFFERENT older line)",
+     "file": "marisol-first-try.mp3",
+     "text": "Lorraine, gracias. The cat's name is Senator. He has seniority. He sits in the window of the deli and he decides who gets a smile, mi amor.",
+     "engine": "Kokoro ef_dora reading a rewritten line (gracias, mi amor)",
+     "licence": "Kokoro-82M, Apache-2.0",
+     "settings": "voice ef_dora, speed 1.04, phonemes en-us (ENGLISH text, foreign-language voice), int8 onnx",
+     "dur": 7.23,
+     "asr_transcript": "Lorraine Gracias, the cat's name is Senator, he has seniority. He sits in the window of the deli and he decides who gets a smile my amma.",
+     "asr_wer": 0.07,
+     "compute_s": null
+    },
+    {
+     "version": "engine (line 1)",
+     "file": "marisol-engine-l1.mp3",
+     "text": "Lorraine, gracias. The cat, his name is Senator. He has seniority, you know? He sits in the window of the deli and he decides who gets a smile, mi amor.",
+     "engine": "Chatterbox multilingual (ResembleAI), English text with the language setting above",
+     "licence": "MIT (Hub card); output carries an inaudible Perth watermark",
+     "settings": "language_id es, exaggeration 0.5, cfg_weight 0.4, temperature 0.8, repetition_penalty 2.0, min_p 0.05, top_p 1.0, seed 11, built-in voice (no reference clip), CPU 4 threads",
+     "dur": 8.28,
+     "lufs": -16.5,
+     "kb": 49.0,
+     "compute_s": 298.7,
+     "asr_transcript": "Lorraine Grazias. The cap, his name is Cenator, it has a seniority, you know, a seat in the window of the deli, and a decidus who gets a smile, me amor.",
+     "asr_wer": 0.33,
+     "line": "marisol1"
+    },
+    {
+     "version": "engine-strong (line 1)",
+     "file": "marisol-engine-strong-l1.mp3",
+     "text": "Lorraine, gracias. The cat, his name is Senator. He has seniority, you know? He sits in the window of the deli and he decides who gets a smile, mi amor.",
+     "engine": "Chatterbox multilingual (ResembleAI), English text with the language setting above",
+     "licence": "MIT (Hub card); output carries an inaudible Perth watermark",
+     "settings": "language_id es, exaggeration 0.8, cfg_weight 0.2, temperature 0.8, repetition_penalty 2.0, min_p 0.05, top_p 1.0, seed 11, built-in voice (no reference clip), CPU 4 threads",
+     "dur": 7.58,
+     "lufs": -16.5,
+     "kb": 45.0,
+     "compute_s": 115.3,
+     "asr_transcript": "Orion Grusses, the cat, his name is Senator, A.S. Senoriti, you know, it sets in the window of the delia and it is he does who gets a smile, me amor.",
+     "asr_wer": 0.4,
+     "line": "marisol1"
+    },
+    {
+     "version": "engine (line 2)",
+     "file": "marisol-engine-l2.mp3",
+     "text": "Thirty years on this block, ay bendito, and I still know everybody's business. But I keep it, nena, I keep it. Is part of the job, no?",
+     "engine": "Chatterbox multilingual (ResembleAI), English text with the language setting above",
+     "licence": "MIT (Hub card); output carries an inaudible Perth watermark",
+     "settings": "language_id es, exaggeration 0.5, cfg_weight 0.4, temperature 0.8, repetition_penalty 2.0, min_p 0.05, top_p 1.0, seed 11, built-in voice (no reference clip), CPU 4 threads",
+     "dur": 6.78,
+     "lufs": -16.6,
+     "kb": 40.3,
+     "compute_s": 23.4,
+     "asr_transcript": "30 years on this block, Ivan Dito, and I still know everybody's business. But I keep it, Nana. I keep it if part of the job, nah? E. E.",
+     "asr_wer": 0.3,
+     "line": "marisol2"
+    },
+    {
+     "version": "engine (line 3)",
+     "file": "marisol-engine-l3.mp3",
+     "text": "Listen, if you pass by the deli, say hello to Senator. Oye, bring him a little something. He will not say thank you, but he will remember.",
+     "engine": "Chatterbox multilingual (ResembleAI), English text with the language setting above",
+     "licence": "MIT (Hub card); output carries an inaudible Perth watermark",
+     "settings": "language_id es, exaggeration 0.5, cfg_weight 0.4, temperature 0.8, repetition_penalty 2.0, min_p 0.05, top_p 1.0, seed 11, built-in voice (no reference clip), CPU 4 threads",
+     "dur": 6.53,
+     "lufs": -16.5,
+     "kb": 38.9,
+     "compute_s": 24.0,
+     "asr_transcript": "At least then, if you pass by the delete, say hello to Sanator. Oh yeah, bring him a little something, it will not say thank you, but he will remember.",
+     "asr_wer": 0.3,
+     "line": "marisol3"
+    }
+   ]
+  },
+  {
+   "character": "Luiz \"Velvet Lou\"",
+   "accent": "Brazilian",
+   "biography": "Luiz from Sao Paulo, Lou for short; smooth after-hours disco host in a very good jacket.",
+   "lines": {
+    "lou1": "Velvet Lou here, on Bed-Stuy Radio. Pois e, the groove is a legal requirement. If the groove is wrong, then is wrong. This one, it is right, tipo, very right.",
+    "lou2": "I come from Sao Paulo, you know, a big city with no sleep. So after midnight, this is my hour. Relax, pour something nice, and let the bass talk with you.",
+    "lou3": "Saudade is a word we have, and tonight it has a bass line. Stay with me, my friend. Stay with me."
+   },
+   "versions": [
+    {
+     "version": "first try (the clip the owner heard, DIFFERENT older line)",
+     "file": "lou-first-try.mp3",
+     "text": "Velvet Lou here, on Bed-Stuy Radio. The groove is a legal requirement. If the groove is wrong, the groove is wrong. This one is right.",
+     "engine": "Kokoro pm_alex (Brazilian Portuguese male) speaking English",
+     "licence": "Kokoro-82M, Apache-2.0",
+     "settings": "voice pm_alex, speed 0.94, phonemes en-us (ENGLISH text, foreign-language voice), int8 onnx",
+     "dur": 7.21,
+     "asr_transcript": "Velvet Lou here on Bed-Stuy Radio. The groove is a legal requirement. If the groove is wrong, the groove is wrong. This one is right.",
+     "asr_wer": 0.0,
+     "compute_s": null
+    },
+    {
+     "version": "engine (line 1)",
+     "file": "lou-engine-l1.mp3",
+     "text": "Velvet Lou here, on Bed-Stuy Radio. Pois e, the groove is a legal requirement. If the groove is wrong, then is wrong. This one, it is right, tipo, very right.",
+     "engine": "Chatterbox multilingual (ResembleAI), English text with the language setting above",
+     "licence": "MIT (Hub card); output carries an inaudible Perth watermark",
+     "settings": "language_id pt, exaggeration 0.5, cfg_weight 0.4, temperature 0.8, repetition_penalty 2.0, min_p 0.05, top_p 1.0, seed 11, built-in voice (no reference clip), CPU 4 threads; then pitch -3.5 semitones (rubberband, formants move with it)",
+     "dur": 8.26,
+     "lufs": -16.5,
+     "kb": 49.0,
+     "compute_s": 27.9,
+     "asr_transcript": "The average low here on bed stay high too. Oizzy, the groove is a little heavier, mate. If the groove is wrong, then it's wrong. This one, it is right, cheap, very high.",
+     "asr_wer": 0.42,
+     "line": "lou1"
+    },
+    {
+     "version": "engine-strong (line 1)",
+     "file": "lou-engine-strong-l1.mp3",
+     "text": "Velvet Lou here, on Bed-Stuy Radio. Pois e, the groove is a legal requirement. If the groove is wrong, then is wrong. This one, it is right, tipo, very right.",
+     "engine": "Chatterbox multilingual (ResembleAI), English text with the language setting above",
+     "licence": "MIT (Hub card); output carries an inaudible Perth watermark",
+     "settings": "language_id pt, exaggeration 0.8, cfg_weight 0.2, temperature 0.8, repetition_penalty 2.0, min_p 0.05, top_p 1.0, seed 11, built-in voice (no reference clip), CPU 4 threads; then pitch -3.5 semitones (rubberband, formants move with it)",
+     "dur": 8.57,
+     "lufs": -16.5,
+     "kb": 50.7,
+     "compute_s": 27.9,
+     "asr_transcript": "Belveloir on Betstai Haju, Oisie, the groove is a leggo hekier mage. If the groove is wrong, then it's wrong. This one, it is right steeple, very height.",
+     "asr_wer": 0.45,
+     "line": "lou1"
+    }
+   ]
+  },
+  {
+   "character": "Lucho Ventura",
+   "accent": "Colombian",
+   "biography": "From Cali, the salsa capital; counts the dance floor into the clave.",
+   "lines": {
+    "lucho1": "Bed-Stuy Radio, ninety-one point five. Mira, salsa, reggaeton, cumbia and whatever the stoop is playing. Keep dancing, parce, and I will count the clave for you.",
+    "lucho2": "In Cali we say the feet know before the head. So do not think, mi gente, just move. Uno, dos, tres, and one, two, three.",
+    "lucho3": "Oye, somebody on Fulton Street is cooking, and I can hear it from here. Send a plate to the booth, and I give you a dedication."
+   },
+   "versions": [
+    {
+     "version": "first try (the clip the owner heard, DIFFERENT older line)",
+     "file": "lucho-first-try.mp3",
+     "text": "Bed-Stuy Radio, ninety-one point five. Salsa, reggaeton, cumbia and whatever the stoop is playing. Another set is coming in. Keep dancing, parce, we will find the name.",
+     "engine": "Kokoro am_eric (his current voice) reading a rewritten line (parce)",
+     "licence": "Kokoro-82M, Apache-2.0",
+     "settings": "voice am_eric, speed 1.08, phonemes en-us (ENGLISH text, foreign-language voice), int8 onnx",
+     "dur": 8.47,
+     "asr_transcript": "Bed-Stuy Radio 91.5, Salsa, Regit and Kumbia, and whatever the stoop is playing, another set is coming in. Keep dancing parse, we will find the name.",
+     "asr_wer": 0.15,
+     "compute_s": null
+    },
+    {
+     "version": "engine (line 1)",
+     "file": "lucho-engine-l1.mp3",
+     "text": "Bed-Stuy Radio, ninety-one point five. Mira, salsa, reggaeton, cumbia and whatever the stoop is playing. Keep dancing, parce, and I will count the clave for you.",
+     "engine": "Chatterbox multilingual (ResembleAI), English text with the language setting above",
+     "licence": "MIT (Hub card); output carries an inaudible Perth watermark",
+     "settings": "language_id es, exaggeration 0.5, cfg_weight 0.4, temperature 0.8, repetition_penalty 2.0, min_p 0.05, top_p 1.0, seed 11, built-in voice (no reference clip), CPU 4 threads; then pitch -2.5 semitones (rubberband, formants move with it)",
+     "dur": 7.14,
+     "lufs": -16.5,
+     "kb": 42.4,
+     "compute_s": 24.6,
+     "asr_transcript": "Let's do it Adio, 91.5 mira, salsabageton, kumbia, whatever the stoop is playing, keep dancing, bars and I will count the cloud for you.",
+     "asr_wer": 0.46,
+     "line": "lucho1"
+    },
+    {
+     "version": "engine-strong (line 1)",
+     "file": "lucho-engine-strong-l1.mp3",
+     "text": "Bed-Stuy Radio, ninety-one point five. Mira, salsa, reggaeton, cumbia and whatever the stoop is playing. Keep dancing, parce, and I will count the clave for you.",
+     "engine": "Chatterbox multilingual (ResembleAI), English text with the language setting above",
+     "licence": "MIT (Hub card); output carries an inaudible Perth watermark",
+     "settings": "language_id es, exaggeration 0.8, cfg_weight 0.2, temperature 0.8, repetition_penalty 2.0, min_p 0.05, top_p 1.0, seed 11, built-in voice (no reference clip), CPU 4 threads; then pitch -2.5 semitones (rubberband, formants move with it)",
+     "dur": 8.81,
+     "lufs": -16.5,
+     "kb": 52.3,
+     "compute_s": 29.2,
+     "asr_transcript": "Bed Story Radio, 91.5, Mira salsa, reggaeton, kumbia, and whatever the stoop is playing, keep dancing parsie, and I will count the clay for you.",
+     "asr_wer": 0.29,
+     "line": "lucho1"
+    }
+   ]
+  },
+  {
+   "character": "Rico Valdez",
+   "accent": "Spaniard",
+   "biography": "From Valencia, Spain, eight years in New York; always live, always outside, a little in the way of a bus.",
+   "lines": {
+    "rico1": "Hombre, Rico Valdez, live at the turnstiles, where a man is trying to pay the fare with his face. He is leaning very close. Vale, it is not working.",
+    "rico2": "In Valencia we have paella on Sundays and the beach every day. Here I have the G train, and honestly, it is also an adventure, no?",
+    "rico3": "I am always live, always outside, a little bit in the way of a bus. But that is the job, tio, and I love the job."
+   },
+   "versions": [
+    {
+     "version": "first try (the clip the owner heard, DIFFERENT older line)",
+     "file": "rico-first-try.mp3",
+     "text": "Dana! Rico Valdez, live, at the turnstiles, where a man is trying to pay the fare with his face. He is leaning very close. It is not working.",
+     "engine": "Kokoro em_alex (Spanish male) speaking English",
+     "licence": "Kokoro-82M, Apache-2.0",
+     "settings": "voice em_alex, speed 1.0, phonemes en-us (ENGLISH text, foreign-language voice), int8 onnx",
+     "dur": 7.06,
+     "asr_transcript": "Dana Rico Valdez live at the turnstiles where a man is trying to pay the fare with his face. He is leaning very close, it is not working.",
+     "asr_wer": 0.0,
+     "compute_s": null
+    },
+    {
+     "version": "engine (line 1)",
+     "file": "rico-engine-l1.mp3",
+     "text": "Hombre, Rico Valdez, live at the turnstiles, where a man is trying to pay the fare with his face. He is leaning very close. Vale, it is not working.",
+     "engine": "Chatterbox multilingual (ResembleAI), English text with the language setting above",
+     "licence": "MIT (Hub card); output carries an inaudible Perth watermark",
+     "settings": "language_id es, exaggeration 0.5, cfg_weight 0.4, temperature 0.8, repetition_penalty 2.0, min_p 0.05, top_p 1.0, seed 11, built-in voice (no reference clip), CPU 4 threads; then pitch -2.0 semitones (rubberband, formants move with it)",
+     "dur": 7.86,
+     "lufs": -16.6,
+     "kb": 46.6,
+     "compute_s": 26.0,
+     "asr_transcript": "Ombre, vehicle by this, live out the turnstiles, where a man is trying to play the far with his face, is leaning very close. Volley, it is not working.",
+     "asr_wer": 0.31,
+     "line": "rico1"
+    },
+    {
+     "version": "engine-strong (line 1)",
+     "file": "rico-engine-strong-l1.mp3",
+     "text": "Hombre, Rico Valdez, live at the turnstiles, where a man is trying to pay the fare with his face. He is leaning very close. Vale, it is not working.",
+     "engine": "Chatterbox multilingual (ResembleAI), English text with the language setting above",
+     "licence": "MIT (Hub card); output carries an inaudible Perth watermark",
+     "settings": "language_id es, exaggeration 0.8, cfg_weight 0.2, temperature 0.8, repetition_penalty 2.0, min_p 0.05, top_p 1.0, seed 11, built-in voice (no reference clip), CPU 4 threads; then pitch -2.0 semitones (rubberband, formants move with it)",
+     "dur": 7.49,
+     "lufs": -16.5,
+     "kb": 44.5,
+     "compute_s": 24.1,
+     "asr_transcript": "Ombre, Rico Valdez, live at the turnstile, where our money is trying to pay the farm with his face, is landing very close, ballet, it is not working.",
+     "asr_wer": 0.28,
+     "line": "rico1"
+    }
+   ]
+  }
+ ]
+}

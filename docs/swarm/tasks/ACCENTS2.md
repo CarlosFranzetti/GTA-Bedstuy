@@ -1,6 +1,6 @@
 # ACCENTS2 lane (Dana, 29 Nov 2026)
 
-Status: IN PROGRESS. Samples and a proposal only; nothing under `src/` or `public/` is changed. Output:
+Status: STEP 1 DONE (engine versions, page, README in the output folder); step 2 phonemes and step 3 stronger variants next. Samples and a proposal only; nothing under `src/` or `public/` is changed. Output:
 `docs/swarm/voice-samples/2026-11-29-accents-2/`. Scratch: `.../scratchpad/accents` (`lines2.py`, `cbm2.py`, `phon.py`).
 
 Owner's note on the first accent clips (29 Nov): "Russian: Boards (Boris), producer: more Eastern European"; "the Puerto Rican
@@ -19,3 +19,5 @@ Quinones (Puerto Rican), Luiz "Velvet Lou" (Brazilian), Lucho Ventura (Colombian
   4 threads). Recogniser (whisper base.en): "Bones are open ... list of collars ... My Babishko would call this soup." WER 0.13.
   Control `en`: WER 0.10 ("Phones", "callers" right). So the ru setting reads English words but with shifted sounds
   (phone->bone, callers->collars): the engine does colour the English. Whether it sounds Russian is for the owner's ears.
+
+- 30 Nov (after a container restart; scratch intact): all five characters rendered on line 1 (settings a: 0.5/0.4, b: 0.8/0.2) and lines 2 and 3 for Boris, Marisol; the rest queued. Idle box: 24 to 32 s per 7 to 9 s line. Recogniser word error: Russian 0.10 to 0.13 (mild shift: bones/collars), Spanish 0.28 to 0.41, Portuguese 0.35 to 0.39 (strong shift, names garbled). Step 1 delivered by `finish2.py` + `make.py`.

@@ -19,6 +19,7 @@
 
 import { RaFeed, type RaMatch, type RaSet, type RaStatus } from './RaFeed';
 import { MIN_POOL, type CuratedMix } from './mixes';
+import { SC_AUTOFILL_MAX_MORE, SC_AUTOFILL_WINDOW, djFromTitle, type AutoFill } from './radio2';
 
 export const SC_STORAGE_KEY = 'gta-bedstuy.radio.sc.v1';
 export const SC_STATION_NAME = 'Radio SC';
@@ -129,7 +130,7 @@ export function localScStorage(key = SC_STORAGE_KEY): ScStorage {
 
 /* ---------- widget typings (the documented subset) ---------- */
 
-export interface ScSound { title?: string; user?: { username?: string }; duration?: number }
+export interface ScSound { id?: number | string; title?: string; user?: { username?: string }; duration?: number; permalink_url?: string }
 export interface ScWidget {
   bind(event: string, fn: (e?: { currentPosition?: number }) => void): void;
   load(url: string, opts?: { auto_play?: boolean; callback?: () => void }): void;
@@ -163,6 +164,8 @@ export interface ScStationConfig {
   randomStart?: boolean;
   /** RADIO3: the station's curated mixes. With at least two the station plays them in a shuffled bag; fewer = today's account behaviour. */
   mixes?: readonly CuratedMix[];
+  /** RADIOCLEAN (`?radio2=1`): the account's own latest uploads, read through the widget, are the station's sets; `mixes` become the fallback. */
+  autoFill?: AutoFill;
 }
 
 /** Sets shorter than this are only picked when nothing longer is in the source. */
@@ -308,8 +311,8 @@ export class ScStation {
     const curated = (config.mixes ?? []).length >= MIN_POOL;
     this.curated = curated;
     this.list = [
-      ...(curated ? config.mixes!.map((m): ScMix => ({ url: m.url, builtin: true, meta: m })) : []),
-      ...(config.sources ?? []).map((url): ScMix => (curated ? { url, builtin: true, fallback: true } : { url, builtin: true })),
+      ...(curated ? config.mixes!.map((m): ScMix => ({ url: m.url, builtin: true, meta: m, ...(config.autoFill ? { fallback: true } : {}) })) : []),
+      ...(config.sources ?? []).map((url): ScMix => (curated && !config.autoFill ? { url, builtin: true, fallback: true } : { url, builtin: true })),
       ...(this.env.storage?.load() ?? []),
     ];
     this.raOn = this.env.storage?.loadRa?.() ?? true;
@@ -465,7 +468,7 @@ export class ScStation {
     const key = this.currentUrl();
     if (!key) return null;
     const meta = this.curSet ? null : this.list[this.index]?.meta;
-    const dj = (this.curSet ? this.curSet.dj : meta?.dj) ?? '';
+    const dj = (this.curSet ? this.curSet.dj : meta?.dj ?? (this.env.config.autoFill ? this.autoDj : '')) ?? '';
     const durationS = this.duration > 0 ? this.duration : this.curSet ? this.curSet.duration : (meta?.minutes ?? 0) * 60;
     return { key, pos: this.pos, durationS, dj };
   }
@@ -798,6 +801,16 @@ export class ScStation {
 
   private bootId = 0;
   /**
+   * RADIOCLEAN: builds this station's player (frame, READY) while another station is on, so tuning to it later only has to pick a set and
+   * press play. Only when auto-fill is on and the station has not been tuned yet; never plays.
+   */
+  prewarm(): void {
+    if (!this.env.config.autoFill || this.active || this.state !== 'idle' || !this.hasSources) return;
+    this.warm = true;
+    void this.boot();
+  }
+  get isWarm(): boolean { return this.warm && this.state === 'ready'; }
+  /**
    * Starts over (the director's watchdog: no sound a long time after tune-in). Drops the player and builds a new one; an earlier
    * attempt that answers late is ignored. Does nothing for a station that is not tuned in.
    */
@@ -876,7 +889,7 @@ export class ScStation {
     });
     w.bind(ev(api, 'FINISH', 'finish'), () => {
       const advance = () => { const prev = this.nowPlaying ? { ...this.nowPlaying } : null; this.step(true); this.onBetweenMixes?.(prev); };
-      if (w.getSounds && w.getCurrentSoundIndex) {
+      if (w.getSounds && w.getCurrentSoundIndex && !this.env.config.autoFill) {
         w.getCurrentSoundIndex((i) => w.getSounds!((s) => { if (s.length <= 1 || i >= s.length - 1) advance(); }));
       } else advance();
     });
@@ -947,6 +960,7 @@ export class ScStation {
   private randomStart(w: ScWidget, sounds: ScSound[], force = false): void {
     const cfg = this.env.config;
     const url = this.loadedUrl;
+    if (cfg.autoFill) { this.autoPick(w, sounds, force); return; }
     if (!cfg.randomStart || !w.skip || sounds.length < 2 || (!force && this.randomizedFor === url)) return;
     this.randomizedFor = url;
     const seen = this.heardIdx.get(url) ?? new Set<number>();
@@ -964,8 +978,71 @@ export class ScStation {
     this.sndIndex = idx;
     if (!this.paused && this.active) w.play();
   }
+  /**
+   * RADIOCLEAN auto-fill: choose the next set from what the widget lists for the account (newest first). Sets under the station's minimum are
+   * skipped using the duration the widget reports; what was played this session is remembered by sound id; when no eligible unheard set is in
+   * the loaded pages, up to SC_AUTOFILL_MAX_MORE more pages are loaded (skip to the last sound, muted); when the list is empty or holds nothing
+   * long enough the account is marked bad and the station falls back to its hand-checked pool.
+   */
+  private autoPick(w: ScWidget, sounds: ScSound[], force: boolean): void {
+    const af = this.env.config.autoFill!;
+    const url = this.loadedUrl;
+    if (!this.active && !force) return;
+    if (!force && this.randomizedFor === url) return;
+    if (!this.active) return;
+    const idOf = (s: ScSound, i: number): string => String(s.id ?? s.permalink_url ?? `${s.title}#${i}`);
+    const heard = this.heardIds.get(url) ?? new Set<string>();
+    this.heardIds.set(url, heard);
+    const elig = sounds.map((_, i) => i).filter((i) => (sounds[i].duration ?? 0) >= af.minMs);
+    let cand = elig.filter((i) => !heard.has(idOf(sounds[i], i)));
+    if (!cand.length && this.moreTries < SC_AUTOFILL_MAX_MORE && sounds.length > 0 && sounds.length !== this.lastLen && w.skip && w.getSounds) {
+      // Nothing eligible yet: load the next page (skipping to the last sound makes the widget fetch 20 more), muted while it does.
+      this.lastLen = sounds.length; this.moreTries++;
+      this.randomizedFor = url; // the pause-and-resume PLAY event of the muted sound must not pick again
+      const boot = this.bootId;
+      w.setVolume(0);
+      w.skip(sounds.length - 1);
+      setTimeout(() => {
+        if (boot !== this.bootId || !this.widget) return;
+        w.getSounds!((s2) => { this.pushVolume(); this.autoPick(w, s2 as ScSound[], true); });
+      }, 2500);
+      return;
+    }
+    if (!cand.length && elig.length) { heard.clear(); cand = elig.slice(); } // a whole round heard: start another
+    if (!cand.length) {
+      // empty list or nothing long enough: this account cannot feed the station; the hand-checked pool (if any) takes over
+      this.moreTries = 0; this.lastLen = 0;
+      this.bad.add(url);
+      if (this.hasSources && !this.offline) this.step(true);
+      return;
+    }
+    const pool = cand.slice(0, SC_AUTOFILL_WINDOW);
+    const r = this.env.random();
+    const idx = af.order === 'newest' ? pool[0] : pool[Math.min(pool.length - 1, Math.floor((Number.isFinite(r) ? r : 0) * pool.length))];
+    const snd = sounds[idx];
+    heard.add(idOf(snd, idx));
+    if (heard.size > SC_HEARD_CAP) heard.delete(heard.values().next().value as string);
+    this.randomizedFor = url;
+    this.lastProgPos = -1;
+    this.now = snd.title ? { title: snd.title, user: snd.user?.username ?? '' } : null;
+    this.autoDj = djFromTitle(snd.title ?? '', snd.user?.username ?? '');
+    this.duration = (snd.duration ?? 0) / 1000;
+    this.isSet = true;
+    this.sndIndex = idx;
+    w.skip?.(idx);
+    this.pushVolume();
+    if (!this.paused && this.active) w.play();
+  }
+
   /** Index of the sound the station skipped to in the current source (for tests and the HUD). */
   sndIndex = -1;
+  /** RADIOCLEAN: the DJ name of the auto-filled set that is on (from the widget's sound object). */
+  private autoDj = '';
+  private readonly heardIds = new Map<string, Set<string>>();
+  private moreTries = 0;
+  private lastLen = 0;
+  /** RADIOCLEAN: built and ready while another station is on (see prewarm). */
+  private warm = false;
 
   /** Makes the widget match the list position (load another mix if needed). */
   private sync(): void {
