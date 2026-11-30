@@ -46,9 +46,21 @@ function chain(ctx: AudioContext, nodes: AudioNode[], out: AudioNode): AudioNode
   return nodes[0];
 }
 
-/** `?voicefx=off` in the address: the old studio chain (with its 9 kHz shelf) instead of the radio polish, for comparison. */
+/**
+ * CARFINISH (30 Nov): the radio polish is OFF by default. The owner has not answered on loudness: the polish plays 2.2 to 2.5 dB quieter
+ * than the old studio chain against the dry clip (6 clips, BS.1770: dry -17.7 to -16.6 LUFS, old chain -14.0 to -12.9, polish -16.4 to -15.4),
+ * and matching the old level needs a trim of about 1.32, which pushes the loudest polished clip (abernathy-01, -1.7 dBFS) to +0.7 dBFS, over
+ * full scale. So `RADIO_TRIM` stays 1 and the polish is opt-in: `?voicefx=on` in the address turns it on for listening.
+ */
+export const RADIO_POLISH_DEFAULT = false;
 export function radioPolishOn(): boolean {
-  try { return !(typeof location !== 'undefined' && /[?&]voicefx=off\b/.test(location.search)); } catch { return true; }
+  try {
+    if (typeof location !== 'undefined') {
+      if (/[?&]voicefx=on\b/.test(location.search)) return true;
+      if (/[?&]voicefx=off\b/.test(location.search)) return false;
+    }
+    return RADIO_POLISH_DEFAULT;
+  } catch { return RADIO_POLISH_DEFAULT; }
 }
 
 /**

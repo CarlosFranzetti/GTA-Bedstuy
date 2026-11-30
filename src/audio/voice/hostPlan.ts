@@ -4,7 +4,7 @@
  * (sentences with an open slot such as the time or the street): those lines fall back to the browser voice, line by line.
  */
 import { CAST_MAP } from './cast';
-import { BAKED_HOSTS, packVoiceFor } from './bakedHosts';
+import { BAKED_HOSTS, packVoiceForBake as packVoiceFor } from './bakedHosts';
 import { bakeableUnits } from './packPlan';
 import { planSentence } from './prosody';
 import { rhythmFor } from './rhythm';

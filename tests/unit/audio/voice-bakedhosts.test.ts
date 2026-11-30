@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from 'vitest';
 vi.hoisted(() => { (import.meta.env as Record<string, string>).VITE_HOSTED = '1'; });
 import { SpeechPlayer, type ResolvedLine, expand } from '@/audio/voice/SpeechPlayer';
 import { ClipCache } from '@/audio/voice/ClipCache';
-import { BAKED_HOSTS, isBakedHost, packVoiceFor } from '@/audio/voice/bakedHosts';
+import { BAKED_HOSTS, BAKED_HOSTS_ON, isBakedHost, packVoiceFor } from '@/audio/voice/bakedHosts';
 import { approxSeconds, planHostClips } from '@/audio/voice/hostPlan';
 import { CAST_MAP } from '@/audio/voice/cast';
 import { clipKey } from '@/audio/voice/script';
@@ -99,19 +99,19 @@ describe('recorded hosts: the plan', () => {
     }
     expect(approxSeconds(plan.clips)).toBeGreaterThan(60);
   });
-  it('does not share a key with another cast member on the same Kokoro preset', () => {
+  it.skipIf(!BAKED_HOSTS_ON)('does not share a key with another cast member on the same Kokoro preset', () => {
     const k = (id: string, text: string) => clipKey(text, packVoiceFor(id, CAST_MAP.get(id)!.voice), 0.95);
     expect(CAST_MAP.get('gerald')!.voice).toBe(CAST_MAP.get('abernathy')!.voice);
     expect(k('abernathy', 'Point of order.')).not.toBe(k('gerald', 'Point of order.'));
   });
-  it('plays the recorded hosts exactly as recorded: no pitch offset', () => {
+  it.skipIf(!BAKED_HOSTS_ON)('plays the recorded hosts exactly as recorded: no pitch offset', () => {
     for (const id of Object.keys(BAKED_HOSTS)) expect(tuneFor(id).cents).toBe(0);
     expect(tuneFor('gerald').cents).toBe(20);
   });
 });
 
 describe('recorded hosts: playback without a live engine (phone, slow machine)', () => {
-  it('Buck, Abernathy and Candace come from the pack, not from speech synthesis', async () => {
+  it.skipIf(!BAKED_HOSTS_ON)('Buck, Abernathy and Candace come from the pack, not from speech synthesis', async () => {
     const pack = new FakePack(hostKeys());
     for (const who of ['buck', 'abernathy', 'candace']) {
       const { player, speech, stop } = rig(pack);
@@ -126,7 +126,7 @@ describe('recorded hosts: playback without a live engine (phone, slow machine)',
       expect(pack.asked.some((k) => k.startsWith(`k1:${BAKED_HOSTS[who].pack}:`))).toBe(true);
     }
   });
-  it('a show segment plays the host from the pack and speaks only the other voices with the browser voice', async () => {
+  it.skipIf(!BAKED_HOSTS_ON)('a show segment plays the host from the pack and speaks only the other voices with the browser voice', async () => {
     const pack = new FakePack(hostKeys());
     const { player, speech, stop } = rig(pack);
     const lines: ResolvedLine[] = MERCER_IN_THE_MORNING.lines.slice(0, 9).map((l) => ({ who: l.who, text: l.text.replace(/\{[a-zA-Z]+\}/g, 'Throop') }));
@@ -142,7 +142,7 @@ describe('recorded hosts: playback without a live engine (phone, slow machine)',
     for (const t of hostLines) { const firstWords = t.replace(/\[[^\]]*\]/g, '').trim().split(/\s+/).slice(0, 3).join(' '); expect(heard.includes(firstWords), `Buck's "${firstWords}" was spoken by the browser voice`).toBe(false); }
     expect(pack.asked.filter((k) => k.includes(':cb:buck:')).length).toBeGreaterThan(2);
   });
-  it('asks for the talk manifest only when a host line is about to play', async () => {
+  it.skipIf(!BAKED_HOSTS_ON)('asks for the talk manifest only when a host line is about to play', async () => {
     const pack = new FakePack(hostKeys());
     const { player, stop } = rig(pack);
     let ended = false;
@@ -164,7 +164,7 @@ describe('recorded hosts: playback without a live engine (phone, slow machine)',
     stop();
     expect(speech!.spoken.length).toBeGreaterThan(0);
   });
-  it('a line with an open slot (the street) falls back to the browser voice for that line only', async () => {
+  it.skipIf(!BAKED_HOSTS_ON)('a line with an open slot (the street) falls back to the browser voice for that line only', async () => {
     const pack = new FakePack(hostKeys());
     const { player, speech, stop } = rig(pack);
     let ended = false;
@@ -281,7 +281,7 @@ describe('radio polish chain (the "radio voice" the owner chose)', () => {
     expect(compressorMakeup(-32, 6)).toBeCloseTo(6.31, 2);
     expect(compressorMakeup(-24, 3)).toBeCloseTo(3.02, 2);
   });
-  it('is what the studio preset builds by default, and ?voicefx=off brings the old chain (with its 9 kHz shelf) back', () => {
+  it('is built only when asked (polish on); the default is the old chain with its 9 kHz shelf, and ?voicefx=on turns the polish on', () => {
     const on = recCtx();
     buildFx(on as unknown as AudioContext, 'studio', on.destination as unknown as AudioNode, undefined, true);
     expect(on.nodes.some((n) => n.kind === 'biquad' && (n as unknown as { type: string }).type === 'lowshelf')).toBe(true);
@@ -292,6 +292,8 @@ describe('radio polish chain (the "radio voice" the owner chose)', () => {
     (globalThis as { location?: unknown }).location = { search: '?voicefx=off' };
     expect(radioPolishOn()).toBe(false);
     (globalThis as { location?: unknown }).location = { search: '?map=real' };
+    expect(radioPolishOn()).toBe(false); // CARFINISH: off by default (loudness not settled, see fx.ts)
+    (globalThis as { location?: unknown }).location = { search: '?voicefx=on' };
     expect(radioPolishOn()).toBe(true);
     (globalThis as { location?: unknown }).location = keep;
   });
@@ -302,5 +304,25 @@ describe('radio polish chain (the "radio voice" the owner chose)', () => {
       expect(c.nodes.some((n) => n.kind === 'biquad' && (n as unknown as { type: string }).type === 'lowshelf'), p).toBe(false);
     }
     void BOARD_LIVE; void FLIP_THAT_BROWNSTONE;
+  });
+});
+
+// CARFINISH: with the switch off (the owner has not picked new voices) the three hosts behave as before VOICEBAKE.
+describe.skipIf(BAKED_HOSTS_ON)('recorded hosts switched off (BAKED_HOSTS_ON = false)', () => {
+  it('the three are ordinary cast members: no recorded key, no whole-sentence rule, their old pitch offset', () => {
+    for (const id of Object.keys(BAKED_HOSTS)) {
+      expect(isBakedHost(id)).toBe(false);
+      expect(packVoiceFor(id, CAST_MAP.get(id)!.voice)).toBe(CAST_MAP.get(id)!.voice);
+    }
+    expect(tuneFor('gerald').cents).toBe(20);
+  });
+  it('a pack source is never asked for the talk manifest', async () => {
+    const pack = new FakePack(new Set<string>());
+    const { player, stop } = rig(pack);
+    let ended = false;
+    player.play([{ who: 'buck', text: 'Good morning, Brooklyn.' }], { onEnd: () => { ended = true; } });
+    await until(() => ended);
+    stop();
+    expect(pack.ensured).toBe(0);
   });
 });
