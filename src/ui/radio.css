@@ -1,156 +1,105 @@
-/* Radio library panel: same dark glass look as the pause menu, sits above it. */
-
+/* Radio screen (RADIOREAL, 30 Nov): what is on, volume, stations one line each, More stations (only when some are off the air),
+   My music, Advanced. Same look as the pause menu: gold bar on the tuned row, Anton title, Barlow Condensed labels. */
 .rl-root {
-  position: absolute;
-  inset: 0;
-  z-index: 30;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  padding: 12px;
-  pointer-events: auto;
-  background: rgba(4, 5, 9, 0.7);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-  color: #fff;
+  position: absolute; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center;
+  box-sizing: border-box; padding: 12px; pointer-events: auto; background: rgba(4, 5, 9, 0.72);
+  font-family: var(--font-text, Barlow, system-ui, sans-serif); color: #eef0f4;
+  --rl-gold: #e8b53a; --rl-row: #15181f; --rl-row2: #1c2029; --rl-dim: #9aa1af; --rl-red: #e0716c; --rl-grn: #6fbf5a;
 }
-
 .rl-root[hidden] { display: none; }
-
 .rl-panel {
-  width: min(680px, 100%);
-  max-height: 100%;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-  box-sizing: border-box;
-  padding: 18px 18px 16px;
-  border-radius: 14px;
-  border: 1px solid rgba(245, 197, 66, 0.35);
-  background: rgba(10, 12, 18, 0.94);
-  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.6);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
+  width: min(720px, 100%); max-height: 100%; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  box-sizing: border-box; padding: 16px; background: rgba(11, 13, 18, 0.97); border: 1px solid rgba(232, 181, 58, 0.35);
+  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.6); display: flex; flex-direction: column; gap: 10px;
 }
-
-.rl-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-
-.rl-title {
-  margin: 0;
-  font: 400 28px/1 Impact, "Arial Narrow", Arial, sans-serif;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: #f5c542;
-  text-shadow: 0 3px 0 #7a4b10;
-}
-
-.rl-note, .rl-status { margin: 0; font-size: 13px; line-height: 1.4; color: rgba(255, 255, 255, 0.7); }
-.rl-status { color: #f5c542; min-height: 1.2em; }
-
+.rl-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.rl-kick { font: 700 13px var(--font-hud, 'Barlow Condensed', sans-serif); letter-spacing: 0.3em; color: var(--rl-gold); }
+.rl-title { margin: 0; font: 400 40px/1 var(--font-display, Anton, Impact, sans-serif); text-transform: uppercase; }
+.rl-h { margin: 8px 0 0; font: 700 15px var(--font-hud, 'Barlow Condensed', sans-serif); letter-spacing: 0.2em; color: var(--rl-gold); text-transform: uppercase; }
+.rl-note, .rl-status { margin: 0; font-size: 14px; line-height: 1.4; color: var(--rl-dim); }
+.rl-status { min-height: 1.2em; color: var(--rl-gold); }
 .rl-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
 .rl-btn {
-  appearance: none;
-  min-height: 44px;
-  padding: 8px 14px;
-  border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  background: rgba(255, 255, 255, 0.07);
-  color: #fff;
-  font: 600 14px/1.2 system-ui, Arial, sans-serif;
-  letter-spacing: 0.03em;
-  cursor: pointer;
+  appearance: none; min-height: 48px; padding: 8px 16px; border: 1px solid rgba(255, 255, 255, 0.28); background: rgba(255, 255, 255, 0.06);
+  color: #fff; font: 700 18px var(--font-hud, 'Barlow Condensed', sans-serif); letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer;
 }
-.rl-btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.14); }
+.rl-btn:hover:not(:disabled), .rl-btn:focus-visible { background: rgba(255, 255, 255, 0.16); outline: 2px solid var(--rl-gold); outline-offset: -2px; }
 .rl-btn:disabled { opacity: 0.45; cursor: default; }
 .rl-btn[hidden] { display: none; }
-.rl-primary { border-color: #f5c542; background: #f5c542; color: #15110a; }
-.rl-primary:hover:not(:disabled) { background: #ffd75e; }
+.rl-primary { border-color: var(--rl-gold); background: var(--rl-gold); color: #15110a; }
+.rl-primary:hover:not(:disabled) { background: #f6c75a; }
 .rl-danger { border-color: rgba(255, 110, 100, 0.6); color: #ffb3ab; }
-.rl-close { min-height: 40px; }
+.rl-close { min-width: 96px; }
 
-.rl-body { display: flex; flex-direction: column; gap: 6px; }
+.rl-now { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 14px; background: var(--rl-row2); border-left: 4px solid var(--rl-gold); }
+.rl-now-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--rl-grn); flex: none; }
+.rl-now-off .rl-now-dot { background: var(--rl-red); }
+.rl-now-text { min-width: 0; flex: 1; }
+.rl-now-name { display: block; font: 700 22px var(--font-hud, 'Barlow Condensed', sans-serif); letter-spacing: 0.06em; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rl-now-title { display: block; color: var(--rl-dim); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rl-now-title a { color: inherit; text-decoration: underline; }
+.rl-now-state { flex: none; font: 700 14px var(--font-hud, 'Barlow Condensed', sans-serif); letter-spacing: 0.14em; color: var(--rl-grn); text-transform: uppercase; }
+.rl-now-off .rl-now-state { color: var(--rl-red); }
 
-.rl-station {
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.04);
+.rl-vol { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 0 14px; background: var(--rl-row); }
+.rl-vol-label { width: 90px; font: 600 20px var(--font-hud, 'Barlow Condensed', sans-serif); letter-spacing: 0.08em; text-transform: uppercase; }
+.rl-vol input { flex: 1; min-width: 0; height: 44px; accent-color: var(--rl-gold); }
+.rl-vol output { width: 48px; text-align: right; font: 600 18px var(--font-hud, 'Barlow Condensed', sans-serif); }
+
+.rl-dial-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.rl-dial-item { margin: 0; }
+.rl-dial-btn {
+  display: grid; grid-template-columns: 1fr auto; column-gap: 10px; align-items: center; width: 100%; min-height: 56px; padding: 6px 14px; text-align: left;
+  border: 0; background: var(--rl-row); color: inherit; cursor: pointer; font: inherit; letter-spacing: normal; text-transform: none;
 }
-.rl-station.rl-drop { border-color: #f5c542; background: rgba(245, 197, 66, 0.12); }
+.rl-dial-btn:hover, .rl-dial-btn:focus-visible { background: #20242e; outline: 2px solid var(--rl-gold); outline-offset: -2px; }
+.rl-dial-current .rl-dial-btn { background: #262b36; box-shadow: inset 4px 0 0 var(--rl-gold); }
+.rl-dial-name { grid-column: 1; font: 600 19px var(--font-hud, 'Barlow Condensed', sans-serif); letter-spacing: 0.05em; text-transform: uppercase; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rl-dial-genre { grid-column: 1; color: var(--rl-dim); font-size: 14px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rl-badge { grid-row: 1 / 3; grid-column: 2; font: 700 12px var(--font-hud, 'Barlow Condensed', sans-serif); letter-spacing: 0.14em; color: var(--rl-dim); border: 1px solid #3a4150; padding: 2px 6px; }
+.rl-dial-off .rl-badge, .rl-dial-off .rl-dial-genre { color: var(--rl-red); }
 
-.rl-station-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  min-height: 44px;
-  padding: 0 12px;
-  cursor: pointer;
-  font-weight: 700;
-  font-size: 15px;
+.rl-more, .rl-adv { background: var(--rl-row); }
+.rl-more[hidden] { display: none; }
+.rl-more > summary, .rl-adv > summary {
+  list-style: none; min-height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 14px; cursor: pointer;
+  font: 600 20px var(--font-hud, 'Barlow Condensed', sans-serif); letter-spacing: 0.08em; text-transform: uppercase;
 }
+.rl-more > summary::-webkit-details-marker, .rl-adv > summary::-webkit-details-marker { display: none; }
+.rl-more > summary::after, .rl-adv > summary::after { content: '+'; font: 400 26px system-ui, sans-serif; color: var(--rl-dim); }
+.rl-more[open] > summary::after, .rl-adv[open] > summary::after { content: '\2212'; }
+.rl-more > summary:focus-visible, .rl-adv > summary:focus-visible { outline: 2px solid var(--rl-gold); outline-offset: -2px; }
+.rl-more-count { margin-left: auto; margin-right: 12px; color: var(--rl-red); font: 500 14px var(--font-text, Barlow, sans-serif); letter-spacing: 0; text-transform: none; }
+.rl-fold { padding: 0 0 4px; background: #0b0d12; display: flex; flex-direction: column; gap: 8px; }
+.rl-fold > .rl-note, .rl-fold > .rl-status, .rl-fold > .rl-actions, .rl-fold > .rl-field { margin-left: 14px; margin-right: 14px; }
+.rl-fold > .rl-note:first-child { margin-top: 10px; }
 
-.rl-count {
-  font: 700 13px/1 ui-monospace, Menlo, Consolas, monospace;
-  padding: 4px 8px;
-  border-radius: 999px;
-  background: rgba(245, 197, 66, 0.18);
-  color: #f5c542;
+.rl-big {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 56px; padding: 0 14px; border: 0; background: var(--rl-row); color: #eef0f4;
+  font: 600 20px var(--font-hud, 'Barlow Condensed', sans-serif); letter-spacing: 0.08em; text-transform: uppercase; width: 100%; cursor: pointer;
 }
+.rl-big:hover, .rl-big:focus-visible { background: #20242e; outline: 2px solid var(--rl-gold); outline-offset: -2px; }
+.rl-big span { color: var(--rl-dim); font: 500 14px var(--font-text, Barlow, sans-serif); letter-spacing: 0; text-transform: none; text-align: right; }
+.rl-music { background: #0b0d12; padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 8px; }
+.rl-music[hidden] { display: none; }
 
-.rl-slots { list-style: none; margin: 0; padding: 0 8px 8px; display: flex; flex-direction: column; gap: 4px; }
-
-.rl-slot {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 2px 8px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.05);
-  font-size: 14px;
+.rl-field { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.rl-select, .rl-input {
+  flex: 1 1 160px; min-width: 0; min-height: 48px; padding: 0 10px; border: 1px solid rgba(255, 255, 255, 0.28); background: #14161d; color: #fff;
+  font: 500 16px var(--font-text, Barlow, system-ui, sans-serif);
 }
-.rl-slot[draggable="true"] { cursor: grab; }
-.rl-empty { color: rgba(255, 255, 255, 0.42); font-style: italic; }
-.rl-missing .rl-name { color: rgba(255, 255, 255, 0.55); }
-
-.rl-num { flex: none; width: 1.8em; text-align: right; color: rgba(255, 255, 255, 0.4); font-variant-numeric: tabular-nums; }
-.rl-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
-.rl-select {
-  flex: none;
-  max-width: 44%;
-  min-height: 36px;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  background: #14161d;
-  color: #fff;
-  font: 13px system-ui, Arial, sans-serif;
-}
-
-.rl-x { min-height: 36px; min-width: 36px; padding: 0; font-size: 20px; line-height: 1; }
+.rl-links { list-style: none; margin: 0 14px; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.rl-link { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 0 0 10px; background: var(--rl-row); font-size: 14px; }
+.rl-link .rl-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rl-x { min-height: 48px; min-width: 48px; padding: 0; font-size: 22px; line-height: 1; }
 
 @media (max-width: 520px) {
   .rl-root { padding: 0; }
-  .rl-panel { border-radius: 0; }
-  .rl-select { max-width: 50%; }
+  .rl-panel { border-width: 0; padding: 12px; }
+  .rl-title { font-size: 34px; }
+  .rl-vol-label { width: 72px; font-size: 18px; }
 }
-
-/* Radio SC section */
-.rl-sc { margin-bottom: 10px; }
-.rl-sc-input { flex: 1 1 200px; min-width: 0; }
-.rl-sc-current .rl-name { font-weight: 600; }
-.rl-sc-ah { margin: 0 4px; }
-.rl-sc-ra { display: block; margin: 6px 0 2px; cursor: pointer; }
-.rl-sc-ra-status { margin: 2px 0 8px; }
-
-/* SoundCloud station sections */
-.rl-sc-group { margin-bottom: 10px; }
-.rl-sc-group-title { margin: 8px 0 4px; font-size: 14px; }
-.rl-sc-count { opacity: 0.8; }
-.rl-sc-keywords { margin: 2px 0 4px; }
-.rl-sc-pool { margin: 2px 0 8px; }
 
 /* Tap to start radio / no-stream notice */
 .rl-tapbar {
@@ -161,18 +110,6 @@
 }
 .rl-tapbar[hidden] { display: none; }
 .rl-tap { min-height: 44px; padding: 0 16px; font-size: 15px; }
-
-.rl-dial { margin-bottom: 10px; }
-.rl-dial-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-.rl-dial-item { margin: 0; }
-.rl-dial-btn { display: flex; width: 100%; align-items: center; gap: 8px; text-align: left; flex-wrap: wrap; }
-.rl-dial-current .rl-dial-btn { outline: 2px solid currentColor; }
-.rl-badge { font-size: 10px; font-weight: 700; letter-spacing: 0.06em; padding: 2px 6px; border-radius: 4px; border: 1px solid currentColor; min-width: 34px; text-align: center; }
-.rl-dial-name { font-weight: 600; }
-.rl-dial-genre { opacity: 0.7; font-size: 12px; }
-.rl-dial-off { margin-left: auto; font-size: 11px; opacity: 0.8; }
-.rl-dial-about { margin: 4px 2px 6px; }
-.rl-dial-about a { color: inherit; text-decoration: underline; }
 
 /* phones: the notice must not sit on the controls (bottom) or the corner buttons: portrait puts it above the button cluster,
    a phone on its side puts it under the top row, between the minimap chip and the corner buttons */
