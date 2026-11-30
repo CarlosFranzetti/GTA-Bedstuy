@@ -1,6 +1,7 @@
 /**
- * RADIOCLEAN prototype (`?radio2=1`): SoundCloud stations fill themselves from the account's latest uploads, read through the official
- * widget (`getSounds` on the account's /tracks page). Off by default: nothing here runs unless the switch is on.
+ * RADIOREAL (30 Nov): ON BY DEFAULT since the owner's yes ("go ahead", "pushed asap"); `?radio2=0` is the way back to the old behaviour for comparison.
+ * RADIOCLEAN prototype: SoundCloud stations fill themselves from the account's latest uploads, read through the official
+ * widget (`getSounds` on the account's /tracks page). With `?radio2=0` nothing here runs.
  * Measured 30 Nov: the widget returns the newest 20 sounds in about 1 s and loads 20 more each time the last one is skipped to.
  */
 export interface AutoFill { minMs: number; order: 'newest' | 'shuffle' }
@@ -26,9 +27,12 @@ export const AUTOFILL_STATIONS: Readonly<Record<string, number | null>> = {
 export function radio2On(search?: string): boolean {
   try {
     const s = search ?? (typeof location !== 'undefined' ? location.search : '');
-    return new URLSearchParams(s).get('radio2') === '1';
-  } catch { return false; }
+    return new URLSearchParams(s).get('radio2') !== '0';
+  } catch { return true; }
 }
+
+/** Prewarming the neighbouring stations (hidden extra frames): desktop tiers only; the phone's memory with extra frames is unmeasured. */
+export function prewarmAllowed(phone: boolean, on: boolean = radio2On()): boolean { return on && !phone; }
 
 export function autoFillFor(id: string, on: boolean = radio2On()): AutoFill | undefined {
   if (!on) return undefined;

@@ -254,6 +254,7 @@ export class AudioSystem {
       random: Math.random,
       feed: opts.feed,
       scEnv: opts.scEnv,
+      phone: vo.phone ?? detectPhone(),
       liveEnv: opts.liveEnv,
       lastStore: opts.lastStore === undefined ? localLastStation() : opts.lastStore ?? undefined,
       voice: { speech, makeUtterance: makeUtt, volume: () => this.mixer.level('voices'), dj: new DjScheduler(), hub: this.hub },

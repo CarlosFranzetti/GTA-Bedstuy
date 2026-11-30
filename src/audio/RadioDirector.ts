@@ -21,7 +21,7 @@ import type { SpeechLike, UtteranceLike } from './talk/TalkPlayer';
 import { ScStation, SC_STORAGE_KEY } from './sc/ScStation';
 import { RaFeed, matcherFor } from './sc/RaFeed';
 import { mixesFor } from './sc/mixes';
-import { autoFillFor, radio2On } from './sc/radio2';
+import { autoFillFor, prewarmAllowed } from './sc/radio2';
 import { Announcer, DEFAULT_BROADCAST, speakable, type BroadcastContext } from './announcer/Announcer';
 import { LiveHost } from './announcer/LiveHost';
 import { DjMentionRunner } from './sc/djMentions';
@@ -85,6 +85,8 @@ export interface DirectorOptions {
   announcer?: Announcer;
   /** Live-stream environment (tests: fake audio element, clock). */
   liveEnv?: Partial<LiveEnv>;
+  /** Phone tier: no prewarming of neighbouring SoundCloud stations (RADIOREAL). */
+  phone?: boolean;
   /** Move to the next station when the tuned one fails (default true). */
   autoSkip?: boolean;
   /** Remembers the last station across sessions. Absent = not persisted. */
@@ -181,6 +183,7 @@ export class RadioDirector {
     this.lastStore = opts.lastStore ?? null;
     this.talk2 = opts.talk2 ?? null;
     this.autoSkip = opts.autoSkip !== false;
+    this.phoneTier = opts.phone === true;
     for (const e of CATALOG) {
       if (e.kind !== 'live-stream') continue;
       const ls = new LiveStation(e, opts.liveEnv);
@@ -301,6 +304,7 @@ export class RadioDirector {
 
   /** Tunes to a station by id (false when it is not on the dial). */
   /** RADIOCLEAN (`?radio2=1`): a few seconds after a SoundCloud station is tuned, the next and previous SoundCloud stations on the dial build their players (hidden, silent). */
+  private readonly phoneTier: boolean;
   private warmTimer: ReturnType<typeof setTimeout> | null = null;
   private warmNeighbours(): void {
     if (this.warmTimer) clearTimeout(this.warmTimer);
@@ -518,7 +522,7 @@ export class RadioDirector {
     this.talk.setActive(this.on && c.kind === 'talk' && this.talkOf(c) === this.talk);
     this.talk2?.setActive(this.on && c.kind === 'talk' && this.talkOf(c) === this.talk2);
     for (const s of this.scStations) s.setActive(this.on && c.kind === 'sc' && c.id === s.id);
-    if (this.on && c.kind === 'sc' && radio2On()) this.warmNeighbours();
+    if (this.on && c.kind === 'sc' && prewarmAllowed(this.phoneTier)) this.warmNeighbours();
     for (const l of this.liveStations.values()) l.setActive(this.on && c.kind === 'live' && c.id === l.id);
   }
 
