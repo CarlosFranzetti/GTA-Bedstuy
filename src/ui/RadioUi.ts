@@ -1,12 +1,14 @@
 /**
- * "Radio library" panel, opened from the pause menu. Lets the player load their own music (folder picker where
- * the browser has one, otherwise a multi-file input), see how many slots each station has filled (7/15),
- * move tracks between stations by dropdown or drag, clear single slots and reset everything.
- * Nothing is uploaded; only names and station choices are remembered on this device.
+ * Radio screen, opened from the pause menu (RADIOREAL, 30 Nov; the owner: "the stations are looking a bit complex in options: clean it up").
+ * Top to bottom: what is on now (station, title of the set, state), the radio volume, the stations one line each (name, genre under it,
+ * small kind tag, the tuned one marked), "More stations" (built at run time from stations failing right now; hidden while none is),
+ * "My music" (the player's own files: pick folder, add files, reconnect, reset; the remembered folder where the browser allows),
+ * and "Advanced" (paste a SoundCloud link, the loading theme, HD voices). SoundCloud stations fill themselves from the account's newest
+ * uploads (src/audio/sc/radio2.ts), so nothing here is needed to hear them. Nothing is uploaded; only names and station choices are
+ * remembered on this device. The old per-station "My Library" slot lists are no longer shown (their saved data is left alone).
  */
 import './radio.css';
-import { LIBRARY_STATIONS, type LibraryStationId } from '@/audio/library/genres';
-import type { Library, Track } from '@/audio/library/Library';
+import type { Library } from '@/audio/library/Library';
 import type { LibraryController } from '@/audio/library/LibraryController';
 import type { ScStation } from '@/audio/sc/ScStation';
 import { scStationDef } from '@/audio/radio';
@@ -14,15 +16,16 @@ import { SOURCE_LABEL } from '@/audio/stations';
 import type { RadioStationEntry } from '@/audio/RadioDirector';
 import { SC_NO_STREAM, SC_TAP_PROMPT } from '@/audio/sc/ScStation';
 import { createLoadingTheme, LOOP_SEC, type LoadingTheme } from '@/audio/loadingTheme';
+import type { NavDir } from '@/core/Gamepad';
 
 export interface RadioUiSource {
   library: Library;
   libraryController: LibraryController;
-  /** Radio SC station; the section is left out when absent (and no `scStations`). */
+  /** Radio SC station (used when `scStations` is absent). */
   sc?: ScStation;
-  /** All SoundCloud stations in dial order: one pool-counts and pasted-links section each. */
+  /** All SoundCloud stations in dial order: the paste-a-link box in Advanced picks among them. */
   scStations?: readonly ScStation[];
-  /** The 15-station dial (type badge, about line, site link) and tuning; the Stations list is left out when absent. */
+  /** The dial (type tag, genre, about line, site link) and tuning; the Stations list is left out when absent. */
   readonly radioStations?: readonly RadioStationEntry[];
   readonly radioCurrentId?: string;
   selectRadioStation?(id: string): boolean;
@@ -30,8 +33,12 @@ export interface RadioUiSource {
   readonly radioNeedsTap?: boolean;
   radioUserStart?(): void;
   radioFailed?(id: string): boolean;
-  /** RADIO3: what is on now on the tuned station and where to find it (the SoundCloud page of the mix, or the broadcaster's site). */
+  /** What is on now: the credit link of the set (SoundCloud page of the mix, or the broadcaster's site). */
   radioNowLink?(): { label: string; url: string } | null;
+  /** HUD line of what is on now ("Set title - DJ"); empty while loading. */
+  readonly trackName?: string;
+  /** The player's volume mixer (AudioSystem.mixer): the radio slider. The row is left out when absent. */
+  readonly mixer?: { get(k: 'radio'): number; set(k: 'radio', pos: number): void; onChange(fn: (k: string) => void): () => void };
   /** AudioSystem's context + master bus (null until audio has started); the Loading theme row plays through it. */
   readonly djHost?: { ctx: AudioContext; dest: AudioNode } | null;
   /** VOX: HD voices (on-device neural TTS). The row is left out when `setHdVoices` is absent. */
@@ -42,28 +49,28 @@ export interface RadioUiSource {
   onHdChange?(f: () => void): () => void;
 }
 
-interface ScSection { sc: ScStation; list: HTMLElement; msg: HTMLElement; ra: HTMLElement; pool: HTMLElement; count: HTMLElement; input: HTMLInputElement }
-
 export interface RadioUiOptions {
   /** Called when the panel opens or closes (the pause menu uses it to keep focus sane). */
   onToggle?: (open: boolean) => void;
 }
 
-const NONE = '';
+/** What the small tag means (tooltip and screen-reader label). */
+const TAG_MEANING: Record<string, string> = {
+  SC: 'SoundCloud sets', RA: 'Resident Advisor sets', LIVE: 'Live internet radio stream', TALK: 'Talk radio, scripted',
+};
+
+export const PASTE_SENTENCE = 'Add a SoundCloud link to a station’s rotation. You do not need to: stations fill themselves.';
 
 export class RadioUi {
   readonly root: HTMLElement;
   private readonly doc: Document;
   private readonly lib: Library;
   private readonly ctl: LibraryController;
-  private readonly body: HTMLElement;
   private readonly host: RadioUiSource;
+  private readonly panel: HTMLElement;
   private theme: LoadingTheme | null = null;
   private themeBtn: HTMLButtonElement | null = null;
   private readonly scs: readonly ScStation[];
-  private readonly sections = new Map<ScStation, ScSection>();
-  private readonly status: HTMLElement;
-  private dialList: HTMLElement | null = null;
   /** Floating bar: "Tap to start radio" when the browser blocked sound, or the no-stream notice with Retry. */
   readonly tapBar: HTMLElement;
   private readonly tapBtn: HTMLButtonElement;
@@ -74,7 +81,29 @@ export class RadioUi {
   private readonly fillBtn: HTMLButtonElement;
   private readonly resetBtn: HTMLButtonElement;
   private readonly closeBtn: HTMLButtonElement;
-  private readonly openStations = new Set<string>();
+  private readonly status: HTMLElement;
+  private readonly musicBtn: HTMLButtonElement;
+  private readonly musicSub: HTMLElement;
+  private readonly musicBox: HTMLElement;
+  // now block
+  private nowBox!: HTMLElement;
+  private nowName!: HTMLElement;
+  private nowTitle!: HTMLElement;
+  private nowState!: HTMLElement;
+  // stations
+  private dialList: HTMLElement | null = null;
+  private moreBox: HTMLDetailsElement | null = null;
+  private moreList: HTMLElement | null = null;
+  private moreCount: HTMLElement | null = null;
+  // advanced
+  private pickSel: HTMLSelectElement | null = null;
+  private linkList: HTMLElement | null = null;
+  private linkMsg: HTMLElement | null = null;
+  private raRow: HTMLElement | null = null;
+  private raBox: HTMLInputElement | null = null;
+  private linkInput: HTMLInputElement | null = null;
+  private volInput: HTMLInputElement | null = null;
+  private volOut: HTMLOutputElement | null = null;
   private readonly cleanup: Array<() => void> = [];
   private opened = false;
   private restoreFocus: HTMLElement | null = null;
@@ -93,19 +122,41 @@ export class RadioUi {
     this.root.setAttribute('aria-modal', 'true');
     this.root.setAttribute('aria-labelledby', 'rl-title');
     this.root.setAttribute('data-ui-modal', '');
-    const panel = this.el('div', 'rl-panel');
+    this.panel = this.el('div', 'rl-panel');
 
     const head = this.el('div', 'rl-head');
+    const ttl = this.el('div', '');
+    const kick = this.el('div', 'rl-kick');
+    kick.textContent = 'GTA BED-STUY';
     const title = this.el('h2', 'rl-title');
     title.id = 'rl-title';
-    title.textContent = 'Radio library';
-    this.closeBtn = this.button('Close', 'rl-btn rl-close');
-    this.closeBtn.setAttribute('aria-label', 'Close radio library');
-    head.append(title, this.closeBtn);
+    title.textContent = 'Radio';
+    ttl.append(kick, title);
+    this.closeBtn = this.button('Back', 'rl-btn rl-close');
+    this.closeBtn.setAttribute('aria-label', 'Close the radio screen');
+    head.append(ttl, this.closeBtn);
+    this.panel.appendChild(head);
 
-    const note = this.el('p', 'rl-note');
-    note.textContent = 'The radio dial plays SoundCloud mixes (below). Music from your own device plays on the optional My Library station at the end of the dial, once you add files. Files are never uploaded or bundled; only their names and your slot choices are remembered here.';
+    this.panel.appendChild(this.buildNow());
+    if (this.host.mixer) this.panel.appendChild(this.buildVolume());
+    if (this.host.radioStations && this.host.radioStations.length > 0) this.panel.append(...this.buildDial());
 
+    // ---- My music: one button; the player's own files sit behind it
+    this.fileInput = this.el('input', 'rl-file');
+    this.fileInput.type = 'file';
+    this.fileInput.multiple = true;
+    this.fileInput.accept = 'audio/*';
+    this.fileInput.hidden = true;
+    this.musicBtn = this.el('button', 'rl-big rl-music-btn');
+    this.musicBtn.type = 'button';
+    const mt = this.el('b', '');
+    mt.textContent = 'My music';
+    mt.style.font = 'inherit';
+    this.musicSub = this.el('span', '');
+    this.musicBtn.append(mt, this.musicSub);
+    this.musicBtn.setAttribute('aria-expanded', 'false');
+    this.musicBox = this.el('div', 'rl-music');
+    this.musicBox.hidden = true;
     const actions = this.el('div', 'rl-actions');
     this.pickBtn = this.button('Pick folder', 'rl-btn rl-primary');
     const filesBtn = this.button('Add files', 'rl-btn');
@@ -113,30 +164,25 @@ export class RadioUi {
     this.fillBtn = this.button('Fill from folder', 'rl-btn');
     this.resetBtn = this.button('Reset library', 'rl-btn rl-danger');
     actions.append(this.pickBtn, filesBtn, this.reconnectBtn, this.fillBtn, this.resetBtn);
-
-    this.fileInput = this.el('input', 'rl-file');
-    this.fileInput.type = 'file';
-    this.fileInput.multiple = true;
-    this.fileInput.accept = 'audio/*';
-    this.fileInput.hidden = true;
-
     this.status = this.el('p', 'rl-status');
     this.status.setAttribute('role', 'status');
     this.status.setAttribute('aria-live', 'polite');
+    const musicNote = this.el('p', 'rl-note');
+    musicNote.textContent = 'Your own songs on this device. They are never uploaded; only their names are remembered here. Records you press at a shop play on the decks.';
+    this.musicBox.append(musicNote, actions, this.status, this.fileInput);
+    this.panel.append(this.musicBtn, this.musicBox);
 
-    this.body = this.el('div', 'rl-body');
-    panel.append(head, note, actions, this.fileInput, this.status);
-    if (this.host.radioStations && this.host.radioStations.length > 0) panel.appendChild(this.buildDial());
-    if (this.scs.length > 0) panel.appendChild(this.buildScGroup());
-    panel.appendChild(this.buildThemeRow());
-    if (this.host.setHdVoices) panel.appendChild(this.buildHdRow());
-    panel.appendChild(this.body);
-    this.root.appendChild(panel);
+    this.panel.appendChild(this.buildAdvanced());
+    this.root.appendChild(this.panel);
     parent.appendChild(this.root);
 
     // ---- wiring
     this.closeBtn.addEventListener('click', () => this.close());
     this.root.addEventListener('pointerdown', (e) => { if (e.target === this.root) this.close(); });
+    this.musicBtn.addEventListener('click', () => {
+      this.musicBox.hidden = !this.musicBox.hidden;
+      this.musicBtn.setAttribute('aria-expanded', this.musicBox.hidden ? 'false' : 'true');
+    });
     this.pickBtn.addEventListener('click', () => { void this.ctl.chooseFolder(); });
     filesBtn.addEventListener('click', () => this.fileInput.click());
     this.fileInput.addEventListener('change', () => {
@@ -157,7 +203,7 @@ export class RadioUi {
       if (files && files.length > 0) { e.preventDefault(); void this.ctl.addFiles(Array.from(files)); }
     });
     this.cleanup.push(this.lib.onChange(() => this.render()), this.ctl.onChange(() => this.render()));
-    for (const sc of this.scs) this.cleanup.push(sc.onChange(() => { this.renderSc(sc); this.renderTap(); }));
+    for (const sc of this.scs) this.cleanup.push(sc.onChange(() => { this.renderNow(); this.renderLinks(); this.renderTap(); }));
 
     this.tapBar = this.el('div', 'rl-tapbar');
     this.tapBar.hidden = true;
@@ -172,8 +218,9 @@ export class RadioUi {
       for (const sc of this.scs) if (sc.isActive && sc.playState !== 'starting') sc.userStart();
       this.host.radioUserStart?.();
     });
-    const offDial = this.host.onRadioChange?.(() => { this.renderDial(); this.renderTap(); });
+    const offDial = this.host.onRadioChange?.(() => { this.renderDial(); this.renderNow(); this.renderTap(); });
     if (offDial) this.cleanup.push(offDial);
+    if (this.host.mixer) this.cleanup.push(this.host.mixer.onChange((k) => { if (k === 'radio' || k === 'master') this.renderVolume(); }));
     this.render();
     this.renderTap();
   }
@@ -204,7 +251,11 @@ export class RadioUi {
     this.restoreFocus = this.doc.activeElement instanceof HTMLElement ? this.doc.activeElement : null;
     this.root.hidden = false;
     this.render();
-    this.closeBtn.focus();
+    this.renderDial();
+    this.renderNow();
+    this.renderVolume();
+    this.renderLinks();
+    (this.tunedButton() ?? this.closeBtn).focus();
     this.opts.onToggle?.(true);
   }
 
@@ -227,18 +278,272 @@ export class RadioUi {
     this.root.remove();
   }
 
-  /* ---------- SoundCloud stations ---------- */
+  /** Gamepad / keyboard: up and down walk the controls, confirm presses the focused one, left and right move the volume, back leaves. */
+  navigate(dir: NavDir): void {
+    if (!this.opened) return;
+    if (dir === 'back') { this.close(); return; }
+    const items = this.focusables();
+    const cur = this.doc.activeElement as HTMLElement | null;
+    const i = cur ? items.indexOf(cur) : -1;
+    if (dir === 'down') (items[Math.min(items.length - 1, i + 1)] ?? items[0])?.focus();
+    else if (dir === 'up') (items[Math.max(0, i - 1)] ?? items[0])?.focus();
+    else if (dir === 'confirm') { if (cur && items.includes(cur) && !(cur instanceof HTMLInputElement && cur.type === 'range')) cur.click(); }
+    else if ((dir === 'left' || dir === 'right') && this.host.mixer && cur === this.volInput) {
+      const v = Math.min(1, Math.max(0, this.host.mixer.get('radio') + (dir === 'right' ? 0.05 : -0.05)));
+      this.host.mixer.set('radio', v);
+      this.renderVolume();
+    }
+  }
+
+  /** Controls a pad or arrow key can reach: not disabled, not hidden, not inside a closed fold. */
+  private focusables(): HTMLElement[] {
+    const all = Array.from(this.panel.querySelectorAll<HTMLElement>('button, summary, input:not([type=hidden]):not([type=file]), select, a[href]'));
+    return all.filter((e) => {
+      if ((e as HTMLButtonElement).disabled) return false;
+      for (let n: HTMLElement | null = e; n && n !== this.panel; n = n.parentElement) {
+        if (n.hidden) return false;
+        const p = n.parentElement;
+        if (p instanceof HTMLDetailsElement && !p.open && n.tagName !== 'SUMMARY') return false;
+      }
+      return true;
+    });
+  }
+
+  private tunedButton(): HTMLElement | null { return this.dialList?.querySelector<HTMLElement>('[aria-current="true"] button, .rl-dial-current button') ?? null; }
+
+  /* ---------- now on ---------- */
+
+  private buildNow(): HTMLElement {
+    this.nowBox = this.el('div', 'rl-now');
+    this.nowBox.setAttribute('role', 'status');
+    this.nowBox.setAttribute('aria-live', 'polite');
+    const dot = this.el('i', 'rl-now-dot');
+    const txt = this.el('div', 'rl-now-text');
+    this.nowName = this.el('b', 'rl-now-name');
+    this.nowTitle = this.el('span', 'rl-now-title');
+    txt.append(this.nowName, this.nowTitle);
+    this.nowState = this.el('span', 'rl-now-state');
+    this.nowBox.append(dot, txt, this.nowState);
+    return this.nowBox;
+  }
+
+  private renderNow(): void {
+    if (!this.nowName) return;
+    const cur = this.host.radioStations?.find((e) => e.id === this.host.radioCurrentId);
+    this.nowName.textContent = cur?.name ?? 'Radio';
+    const failed = !!cur && !!this.host.radioFailed?.(cur.id);
+    const tap = !!this.host.radioNeedsTap;
+    const track = this.host.trackName ?? '';
+    this.nowTitle.replaceChildren();
+    const text = failed ? 'This station is not answering. Pick another or try again later.' : track || cur?.info?.genre || '';
+    this.nowTitle.append(text);
+    const link = failed ? null : this.host.radioNowLink?.();
+    if (link && /^https:\/\//.test(link.url) && track) {
+      const a = this.doc.createElement('a');
+      a.href = link.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      a.textContent = ' (source)';
+      a.setAttribute('aria-label', `Open ${link.label}`);
+      this.nowTitle.appendChild(a);
+    }
+    this.nowState.textContent = failed ? 'Off the air' : tap ? 'Tap to start' : 'Tuned';
+    this.nowBox.classList.toggle('rl-now-off', failed);
+  }
+
+  /* ---------- volume ---------- */
+
+  private buildVolume(): HTMLElement {
+    const row = this.el('div', 'rl-vol');
+    const lab = this.el('label', 'rl-vol-label');
+    lab.textContent = 'Volume';
+    const inp = this.el('input', '');
+    inp.type = 'range'; inp.min = '0'; inp.max = '100'; inp.step = '1';
+    inp.id = 'rl-vol'; lab.htmlFor = 'rl-vol';
+    inp.setAttribute('aria-label', 'Radio volume');
+    const out = this.el('output', '');
+    this.volInput = inp; this.volOut = out;
+    inp.addEventListener('input', () => { this.host.mixer?.set('radio', Number(inp.value) / 100); out.textContent = `${inp.value}%`; });
+    row.append(lab, inp, out);
+    this.renderVolume();
+    return row;
+  }
+
+  private renderVolume(): void {
+    if (!this.volInput || !this.volOut || !this.host.mixer) return;
+    const v = Math.round(this.host.mixer.get('radio') * 100);
+    this.volInput.value = String(v);
+    this.volOut.textContent = `${v}%`;
+  }
+
+  /* ---------- stations ---------- */
+
+  private buildDial(): HTMLElement[] {
+    const h = this.el('h3', 'rl-h');
+    h.textContent = 'Stations';
+    this.dialList = this.el('ul', 'rl-dial-list');
+    // More stations: only while some are failing; they move back to the list when they recover
+    const more = this.el('details', 'rl-more');
+    more.hidden = true;
+    const sum = this.el('summary', '');
+    const sn = this.el('span', '');
+    sn.textContent = 'More stations';
+    this.moreCount = this.el('span', 'rl-more-count');
+    sum.append(sn, this.moreCount);
+    const fold = this.el('div', 'rl-fold');
+    const note = this.el('p', 'rl-note');
+    note.textContent = 'These did not answer just now (a stream that is down, or one your browser or network blocked). They come back to the list when they work. Tap one to try it again.';
+    this.moreList = this.el('ul', 'rl-dial-list');
+    fold.append(note, this.moreList);
+    more.append(sum, fold);
+    this.moreBox = more;
+    this.renderDial();
+    return [h, this.dialList, more];
+  }
+
+  private renderDial(): void {
+    const list = this.dialList;
+    const src = this.host.radioStations;
+    if (!list || !src || !this.moreList || !this.moreBox) return;
+    const cur = this.host.radioCurrentId;
+    // a repaint replaces the rows: keep keyboard / pad focus on the same station
+    const active = this.doc.activeElement;
+    const keep = active && this.panel.contains(active) ? active.closest<HTMLElement>('.rl-dial-item')?.dataset.station : undefined;
+    const entries = src.filter((e) => e.info);
+    const failed = (e: RadioStationEntry) => !!this.host.radioFailed?.(e.id) && e.id !== cur;
+    list.replaceChildren(...entries.filter((e) => !failed(e)).map((e) => this.dialRow(e, cur)));
+    const off = entries.filter(failed);
+    this.moreList.replaceChildren(...off.map((e) => this.dialRow(e, cur, true)));
+    this.moreBox.hidden = off.length === 0;
+    if (this.moreCount) this.moreCount.textContent = `${off.length} off the air`;
+    if (keep) this.panel.querySelector<HTMLElement>(`.rl-dial-item[data-station="${keep}"] button`)?.focus();
+  }
+
+  private dialRow(e: RadioStationEntry, cur: string | undefined, off = false): HTMLElement {
+    const li = this.el('li', 'rl-dial-item');
+    li.dataset.station = e.id;
+    const btn = this.button('', 'rl-dial-btn');
+    const tuned = e.id === cur;
+    btn.setAttribute('aria-pressed', tuned ? 'true' : 'false');
+    if (tuned) { li.classList.add('rl-dial-current'); btn.setAttribute('aria-current', 'true'); }
+    if (off) li.classList.add('rl-dial-off');
+    const nm = this.el('span', 'rl-dial-name');
+    nm.textContent = e.name;
+    const gen = this.el('span', 'rl-dial-genre');
+    gen.textContent = off ? `Off the air. ${e.info!.genre}` : e.info!.genre;
+    const badge = this.el('span', 'rl-badge');
+    const tag = e.badge ?? '';
+    badge.textContent = tag;
+    const meaning = TAG_MEANING[tag] ?? (e.source ? SOURCE_LABEL[e.source] : '');
+    badge.title = meaning;
+    if (meaning) badge.setAttribute('aria-label', meaning);
+    btn.append(nm, gen, badge);
+    btn.addEventListener('click', () => { this.host.selectRadioStation?.(e.id); this.renderDial(); this.renderNow(); });
+    li.appendChild(btn);
+    return li;
+  }
+
+  /* ---------- Advanced ---------- */
 
   private stopTheme(): void {
     if (this.theme) { this.theme.stop(0.3); this.theme = null; }
     if (this.themeBtn) this.themeBtn.textContent = 'Play loading theme';
   }
 
+  private buildAdvanced(): HTMLElement {
+    const det = this.el('details', 'rl-adv');
+    const sum = this.el('summary', '');
+    sum.textContent = 'Advanced';
+    const fold = this.el('div', 'rl-fold');
+    if (this.scs.length > 0) {
+      const note = this.el('p', 'rl-note');
+      note.textContent = PASTE_SENTENCE;
+      const sel = this.el('select', 'rl-select rl-pick');
+      sel.setAttribute('aria-label', 'Station for the link');
+      for (const sc of this.scs) { const o = this.doc.createElement('option'); o.value = sc.config.id; o.textContent = sc.config.name; sel.appendChild(o); }
+      this.pickSel = sel;
+      const input = this.el('input', 'rl-input rl-sc-input');
+      input.type = 'url';
+      input.placeholder = 'https://soundcloud.com/artist/mix';
+      input.setAttribute('aria-label', 'SoundCloud link');
+      this.linkInput = input;
+      const field = this.el('div', 'rl-field');
+      const add = this.button('Add link', 'rl-btn rl-primary rl-sc-add');
+      const testBtn = this.button('Test link', 'rl-btn rl-sc-test');
+      field.append(sel, input, add, testBtn);
+      this.linkMsg = this.el('p', 'rl-status rl-sc-msg');
+      this.linkMsg.setAttribute('role', 'status');
+      this.linkList = this.el('ul', 'rl-links');
+      const raRow = this.el('label', 'rl-note rl-sc-ra');
+      const raBox = this.el('input', 'rl-sc-ra-toggle');
+      raBox.type = 'checkbox';
+      raRow.append(raBox, this.doc.createTextNode(' Mix in random Resident Advisor sets'));
+      this.raRow = raRow; this.raBox = raBox;
+      raBox.addEventListener('change', () => { const sc = this.pickedSc(); if (sc) sc.setRandomSets(raBox.checked); });
+      fold.append(note, field, this.linkMsg, this.linkList, raRow);
+      const say = (t: string) => { if (this.linkMsg) this.linkMsg.textContent = t; };
+      const doAdd = () => {
+        const sc = this.pickedSc(); if (!sc) return;
+        const r = sc.addMix(input.value);
+        if (r.ok) { input.value = ''; say('Added.'); this.renderLinks(); } else say(r.error);
+      };
+      add.addEventListener('click', doAdd);
+      input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); doAdd(); } });
+      testBtn.addEventListener('click', () => this.runTest(input.value));
+      sel.addEventListener('change', () => { say(''); this.renderLinks(); });
+      this.renderLinks();
+    }
+    fold.appendChild(this.buildThemeRow());
+    if (this.host.setHdVoices) fold.appendChild(this.buildHdRow());
+    det.append(sum, fold);
+    return det;
+  }
+
+  private pickedSc(): ScStation | undefined {
+    const id = this.pickSel?.value;
+    return this.scs.find((s) => s.config.id === id) ?? this.scs[0];
+  }
+
+  private runTest(url: string): void {
+    const sc = this.pickedSc();
+    if (!sc || !this.linkMsg) return;
+    const msg = this.linkMsg;
+    msg.textContent = 'Testing…';
+    void sc.test(url).then((r) => { msg.textContent = r.ok ? `Works: ${r.title}` : r.error; });
+  }
+
+  /** The pasted links of the picked station (saved ones included): each can be removed. */
+  private renderLinks(): void {
+    const list = this.linkList;
+    const sc = this.pickedSc();
+    if (!list || !sc) return;
+    if (this.raRow && this.raBox) {
+      const def = scStationDef(sc.config.id);
+      this.raRow.hidden = !def?.usesPool;
+      this.raBox.checked = sc.randomSets;
+    }
+    // builtin entries (the hand-checked pool and the account) are not the player's links
+    const own = sc.mixes.map((m, i) => ({ m, i })).filter((x) => !x.m.builtin);
+    const frag = this.doc.createDocumentFragment();
+    for (const { m, i } of own) {
+      const li = this.el('li', 'rl-link');
+      const label = this.el('span', 'rl-name');
+      label.textContent = m.url.replace('https://soundcloud.com/', '');
+      label.title = m.url;
+      const rm = this.button('×', 'rl-btn rl-x rl-sc-remove');
+      rm.setAttribute('aria-label', `Remove link ${label.textContent}`);
+      rm.addEventListener('click', () => { sc.removeMix(i); this.renderLinks(); });
+      li.append(label, rm);
+      frag.appendChild(li);
+    }
+    list.replaceChildren(frag);
+    list.hidden = own.length === 0;
+  }
+
   /** "Loading theme": audition the original funk / disco loading-screen tune (src/audio/loadingTheme.ts). */
   private buildThemeRow(): HTMLElement {
     const row = this.el('div', 'rl-actions rl-theme');
+    row.style.margin = '0 14px';
     const label = this.el('span', 'rl-note');
-    label.textContent = `Loading theme: "Bed-Stuy Boogie", an original funk / disco tune made in the game (${Math.round(LOOP_SEC)} s loop).`;
+    label.textContent = `Loading theme: "Bed-Stuy Boogie", an original funk and disco tune made in the game (${Math.round(LOOP_SEC)} s loop).`;
     const btn = this.button('Play loading theme', 'rl-btn');
     this.themeBtn = btn;
     btn.addEventListener('click', () => {
@@ -257,6 +562,7 @@ export class RadioUi {
   /** HD voices toggle: on-device neural TTS for the DJs and WBSY Talk; system voices stay the fallback. */
   private buildHdRow(): HTMLElement {
     const row = this.el('div', 'rl-actions rl-hd');
+    row.style.margin = '0 14px';
     const btn = this.button('', 'rl-btn');
     const label = this.el('span', 'rl-note');
     const STATE: Record<string, string> = {
@@ -281,199 +587,7 @@ export class RadioUi {
     return row;
   }
 
-  /** The Stations list: all dial stations in genre order with type badges; the tuned one shows its about line and site link. */
-  private buildDial(): HTMLElement {
-    const sec = this.el('section', 'rl-dial');
-    const h = this.el('h3', 'rl-sc-group-title');
-    h.textContent = `Stations (${this.host.radioStations!.length})`;
-    const note = this.el('p', 'rl-note');
-    note.textContent = 'Tap a station to tune it (it plays when you are in a car). SC = SoundCloud sets in the official player, RA = Resident Advisor sets, LIVE = a public internet radio stream, TALK = talk radio. Nothing is downloaded or bundled.';
-    this.dialList = this.el('ul', 'rl-dial-list');
-    sec.append(h, note, this.dialList);
-    this.renderDial();
-    return sec;
-  }
-
-  private renderDial(): void {
-    const list = this.dialList;
-    const src = this.host.radioStations;
-    if (!list || !src) return;
-    const cur = this.host.radioCurrentId;
-    list.replaceChildren(...src.filter((e) => e.info).map((e) => {
-      const li = this.el('li', 'rl-dial-item');
-      li.dataset.station = e.id;
-      const btn = this.button('', 'rl-btn rl-dial-btn');
-      const tuned = e.id === cur;
-      btn.setAttribute('aria-pressed', tuned ? 'true' : 'false');
-      if (tuned) li.classList.add('rl-dial-current');
-      const badge = this.el('span', 'rl-badge');
-      badge.textContent = e.badge ?? '';
-      badge.title = e.source ? SOURCE_LABEL[e.source] : '';
-      const nm = this.el('span', 'rl-dial-name');
-      nm.textContent = e.name;
-      const gen = this.el('span', 'rl-dial-genre');
-      gen.textContent = e.info!.genre;
-      btn.append(badge, nm, gen);
-      if (this.host.radioFailed?.(e.id)) { const f = this.el('span', 'rl-dial-off'); f.textContent = 'off the air'; btn.appendChild(f); }
-      btn.addEventListener('click', () => { this.host.selectRadioStation?.(e.id); this.renderDial(); });
-      li.appendChild(btn);
-      if (tuned) {
-        const about = this.el('p', 'rl-note rl-dial-about');
-        about.textContent = e.info!.about + ' ';
-        if (e.info!.site) {
-          const a = this.doc.createElement('a');
-          a.href = e.info!.site;
-          a.target = '_blank';
-          a.rel = 'noopener noreferrer';
-          a.textContent = `${e.name} website`;
-          about.appendChild(a);
-        }
-        li.appendChild(about);
-        const now = this.host.radioNowLink?.();
-        if (now && /^https:\/\//.test(now.url)) {
-          const p = this.el('p', 'rl-note rl-dial-now');
-          p.append('On now: ');
-          const a = this.doc.createElement('a');
-          a.href = now.url;
-          a.target = '_blank';
-          a.rel = 'noopener noreferrer';
-          a.textContent = now.label;
-          p.appendChild(a);
-          li.appendChild(p);
-        }
-      }
-      return li;
-    }));
-  }
-
-  private buildScGroup(): HTMLElement {
-    const group = this.el('section', 'rl-sc-group');
-    if (this.scs.length > 1) {
-      const h = this.el('h3', 'rl-sc-group-title');
-      h.textContent = 'SoundCloud stations';
-      const note = this.el('p', 'rl-note');
-      note.textContent = 'Each station plays sets from its own public SoundCloud account (Resident Advisor also mixes in the RA NYC event pool): it loads the account in SoundCloud’s own embedded player and starts at a random set, preferring ones of 45 minutes or more. Links you paste for a station play after its own sets. Nothing is downloaded; playback follows SoundCloud’s terms and each artist’s settings.';
-      group.append(h, note);
-    }
-    for (const sc of this.scs) group.appendChild(this.buildSc(sc, this.scs.length === 1));
-    return group;
-  }
-
-  private buildSc(sc: ScStation, solo: boolean): HTMLElement {
-    const det = this.el('details', 'rl-station rl-sc');
-    const cfg = sc.config;
-    const def = scStationDef(cfg.id);
-    det.dataset.station = cfg.id;
-    det.open = solo;
-    const sum = this.el('summary', 'rl-station-head');
-    const nm = this.el('span', 'rl-station-name');
-    nm.textContent = solo && cfg.id === 'sc' ? 'Radio SC (SoundCloud mixes)' : cfg.name;
-    const count = this.el('span', 'rl-count rl-sc-count');
-    sum.append(nm, count);
-    const kwLine = this.el('p', 'rl-note rl-sc-keywords');
-    kwLine.textContent = def && !def.usesPool ? `${def.genre}. ${def.tagline}` : def ? (def.keywords.length > 0 ? `${def.genre}. Matches set titles and DJ names containing: ${def.keywords.join(', ')}.` : `${def.genre}. Plays any set.`) : '';
-    const note = this.el('p', 'rl-note');
-    note.textContent = solo
-      ? 'Paste a SoundCloud track or playlist link. Mixes stream through SoundCloud’s own embedded player (nothing is downloaded) and follow SoundCloud’s terms and the artist’s settings. Needs the hosted build or an internet connection. Flag a mix as after-hours to start the session with it between 23:00 and 06:00.'
-      : 'Your links for this station: played when no matching set is left in the pool. Flag one as after-hours to start the session with it between 23:00 and 06:00.';
-    const row = this.el('div', 'rl-actions');
-    const input = this.el('input', 'rl-select rl-sc-input');
-    input.type = 'url';
-    input.placeholder = 'https://soundcloud.com/artist/mix';
-    input.setAttribute('aria-label', `SoundCloud link for ${cfg.name}`);
-    const add = this.button('Add mix', 'rl-btn rl-primary rl-sc-add');
-    const testBtn = this.button('Test link', 'rl-btn rl-sc-test');
-    const nextBtn = this.button('Next mix', 'rl-btn rl-sc-next');
-    row.append(input, add, testBtn, nextBtn);
-    const raRow = this.el('label', 'rl-sc-ra');
-    const raBox = this.el('input', 'rl-sc-ra-toggle');
-    raBox.type = 'checkbox';
-    raBox.checked = sc.randomSets;
-    raBox.addEventListener('change', () => { sc.setRandomSets(raBox.checked); this.renderSc(sc); });
-    const raTxt = this.el('span', 'rl-sc-ra-label');
-    raTxt.textContent = ' Random RA sets';
-    raRow.append(raBox, raTxt);
-    const ra = this.el('p', 'rl-status rl-sc-ra-status');
-    ra.setAttribute('role', 'status');
-    const pool = this.el('p', 'rl-status rl-sc-pool');
-    const msg = this.el('p', 'rl-status rl-sc-msg');
-    msg.setAttribute('role', 'status');
-    const list = this.el('ol', 'rl-slots rl-sc-list');
-    det.append(sum, kwLine, note, raRow, ra, pool, row, msg, list);
-    const sec: ScSection = { sc, list, msg, ra, pool, count, input };
-    this.sections.set(sc, sec);
-
-    const say = (t: string) => { msg.textContent = t; };
-    const doAdd = () => {
-      const r = sc.addMix(input.value);
-      if (r.ok) { input.value = ''; say('Added.'); } else say(r.error);
-    };
-    add.addEventListener('click', doAdd);
-    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); doAdd(); } });
-    testBtn.addEventListener('click', () => this.runTest(sec, input.value));
-    nextBtn.addEventListener('click', () => sc.next());
-    this.renderSc(sc);
-    return det;
-  }
-
-  private runTest(sec: ScSection, url: string): void {
-    sec.msg.textContent = 'Testing…';
-    void sec.sc.test(url).then((r) => { sec.msg.textContent = r.ok ? `Works: ${r.title}` : r.error; });
-  }
-
-  private renderSc(sc: ScStation): void {
-    const sec = this.sections.get(sc);
-    if (!sec) return;
-    const { list } = sec;
-    const c = sc.raCounts;
-    sec.ra.textContent = !sc.randomSets ? 'Random RA sets are off. This station plays only your links.'
-      : sc.raStatus === 'unavailable' ? 'RA NYC sets unavailable (offline or blocked)'
-      : sc.raStatus === 'idle' && c.loaded === 0 ? 'Random RA NYC sets load when you first tune in to a SoundCloud station.'
-      : `Random RA NYC sets: ${c.loaded} loaded, ${c.heard} heard`;
-    const pc = sc.poolCounts;
-    sec.pool.textContent = sc.randomSets && pc.pool > 0
-      ? `Pool for ${sc.config.name}: ${pc.matching} of ${pc.pool} sets match, ${pc.unheard} not heard yet.`
-      : '';
-    sec.count.textContent = `${sc.randomSets ? pc.matching : 0} sets · ${sc.mixes.length} links`;
-    sec.count.setAttribute('aria-label', `${sc.randomSets ? pc.matching : 0} matching pool sets and ${sc.mixes.length} pasted links`);
-    const frag = this.doc.createDocumentFragment();
-    if (sc.mixes.length === 0) {
-      const li = this.el('li', 'rl-slot rl-empty');
-      li.textContent = 'No links yet. This station plays matching pool sets, then any set, then its synth bed.';
-      frag.appendChild(li);
-    }
-    sc.mixes.forEach((m, i) => {
-      const li = this.el('li', 'rl-slot');
-      const num = this.el('span', 'rl-num');
-      num.textContent = String(i + 1);
-      const label = this.el('span', 'rl-name');
-      label.textContent = m.url.replace('https://soundcloud.com/', '');
-      label.title = m.url;
-      const ah = this.el('input', 'rl-sc-ah');
-      ah.type = 'checkbox';
-      ah.checked = !!m.afterhours;
-      ah.title = 'After-hours mix (preferred first between 23:00 and 06:00)';
-      ah.setAttribute('aria-label', `After-hours: ${label.textContent}`);
-      ah.addEventListener('change', () => sc.setAfterhours(i, ah.checked));
-      const up = this.button('↑', 'rl-btn rl-x rl-sc-up');
-      up.setAttribute('aria-label', `Move mix ${i + 1} up`);
-      up.addEventListener('click', () => sc.moveMix(i, -1));
-      const down = this.button('↓', 'rl-btn rl-x rl-sc-down');
-      down.setAttribute('aria-label', `Move mix ${i + 1} down`);
-      down.addEventListener('click', () => sc.moveMix(i, 1));
-      const t = this.button('Test', 'rl-btn rl-x rl-sc-test-row');
-      t.addEventListener('click', () => this.runTest(sec, m.url));
-      const rm = this.button('×', 'rl-btn rl-x rl-sc-remove');
-      rm.setAttribute('aria-label', `Remove mix ${i + 1}`);
-      rm.addEventListener('click', () => sc.removeMix(i));
-      if (i === sc.currentIndex) li.classList.add('rl-sc-current');
-      li.append(num, label, ah, up, down, t, rm);
-      frag.appendChild(li);
-    });
-    list.replaceChildren(frag);
-  }
-
-  /* ---------- rendering ---------- */
+  /* ---------- My music ---------- */
 
   private onReset(): void {
     if (!this.confirmReset) {
@@ -498,149 +612,10 @@ export class RadioUi {
     else if (!ctl.folderSupported) parts.push('This browser cannot remember a folder: add your files each time you play.');
     else if (this.lib.size === 0) parts.push('Pick the folder where your music lives, or add files.');
     if (this.lib.needsReconnect && ctl.status !== 'needs-permission') {
-      parts.push('Some saved songs need their files again (Add files or Pick folder). Those slots play synth until then.');
+      parts.push('Some saved songs need their files again (Add files or Pick folder).');
     }
     this.status.textContent = parts.join(' ');
-
-    const frag = this.doc.createDocumentFragment();
-    for (const def of LIBRARY_STATIONS) frag.appendChild(this.stationSection(def.id));
-    frag.appendChild(this.poolSection());
-    this.body.replaceChildren(frag);
-  }
-
-  private stationSection(id: LibraryStationId): HTMLElement {
-    const def = LIBRARY_STATIONS.find((s) => s.id === id)!;
-    const det = this.el('details', 'rl-station');
-    det.dataset.station = id;
-    det.open = this.openStations.has(id);
-    det.addEventListener('toggle', () => { if (det.open) this.openStations.add(id); else this.openStations.delete(id); });
-    const sum = this.el('summary', 'rl-station-head');
-    const nm = this.el('span', 'rl-station-name');
-    nm.textContent = def.name;
-    const cnt = this.el('span', 'rl-count');
-    cnt.textContent = this.lib.countLabel(id);
-    cnt.setAttribute('aria-label', `${this.lib.count(id)} of ${def.slots} slots filled`);
-    sum.append(nm, cnt);
-    det.appendChild(sum);
-
-    const list = this.el('ol', 'rl-slots');
-    for (let i = 0; i < def.slots; i++) list.appendChild(this.slotRow(id, i));
-    det.appendChild(list);
-
-    // Drop a dragged track on the station to put it in the first free slot.
-    det.addEventListener('dragover', (e) => { if (e.dataTransfer?.types?.includes('text/x-rl-track')) { e.preventDefault(); det.classList.add('rl-drop'); } });
-    det.addEventListener('dragleave', () => det.classList.remove('rl-drop'));
-    det.addEventListener('drop', (e) => {
-      det.classList.remove('rl-drop');
-      const tid = e.dataTransfer?.getData('text/x-rl-track');
-      if (!tid) return;
-      e.preventDefault();
-      e.stopPropagation();
-      this.lib.assign(tid, id);
-    });
-    return det;
-  }
-
-  private slotRow(id: LibraryStationId, index: number): HTMLElement {
-    const li = this.el('li', 'rl-slot');
-    const track = this.lib.slotTrack(id, index);
-    const num = this.el('span', 'rl-num');
-    num.textContent = String(index + 1);
-    const label = this.el('span', 'rl-name');
-    li.append(num, label);
-    if (!track) {
-      li.classList.add('rl-empty');
-      label.textContent = 'Empty — plays synth';
-      // Dropping on a specific empty slot targets that slot.
-      li.addEventListener('dragover', (e) => { if (e.dataTransfer?.types?.includes('text/x-rl-track')) e.preventDefault(); });
-      li.addEventListener('drop', (e) => {
-        const tid = e.dataTransfer?.getData('text/x-rl-track');
-        if (!tid) return;
-        e.preventDefault();
-        e.stopPropagation();
-        this.lib.assign(tid, id, index);
-      });
-      return li;
-    }
-    label.textContent = track.url ? track.name : `${track.name} (add file again)`;
-    label.title = track.path;
-    if (!track.url) li.classList.add('rl-missing');
-    li.append(this.stationSelect(track, id), this.clearButton(id, index, track));
-    this.makeDraggable(li, track);
-    return li;
-  }
-
-  private poolSection(): HTMLElement {
-    const det = this.el('details', 'rl-station rl-pool');
-    const pool = this.lib.unassigned();
-    det.open = this.openStations.has('pool') || (pool.length > 0 && !this.openStations.has('pool-closed'));
-    det.addEventListener('toggle', () => {
-      if (det.open) { this.openStations.add('pool'); this.openStations.delete('pool-closed'); }
-      else { this.openStations.delete('pool'); this.openStations.add('pool-closed'); }
-    });
-    const sum = this.el('summary', 'rl-station-head');
-    const nm = this.el('span', 'rl-station-name');
-    nm.textContent = 'Not on a station yet';
-    const cnt = this.el('span', 'rl-count');
-    cnt.textContent = String(pool.length);
-    sum.append(nm, cnt);
-    det.appendChild(sum);
-    const list = this.el('ol', 'rl-slots');
-    if (pool.length === 0) {
-      const li = this.el('li', 'rl-slot rl-empty');
-      li.textContent = 'Every imported song is on a station.';
-      list.appendChild(li);
-    }
-    for (const t of pool) {
-      const li = this.el('li', 'rl-slot');
-      const label = this.el('span', 'rl-name');
-      label.textContent = t.url ? t.name : `${t.name} (add file again)`;
-      label.title = t.path;
-      li.append(label, this.stationSelect(t, null));
-      this.makeDraggable(li, t);
-      list.appendChild(li);
-    }
-    det.appendChild(list);
-    return det;
-  }
-
-  private stationSelect(track: Track, current: LibraryStationId | null): HTMLSelectElement {
-    const sel = this.el('select', 'rl-select');
-    sel.setAttribute('aria-label', `Station for ${track.name}`);
-    const first = this.doc.createElement('option');
-    first.value = NONE;
-    first.textContent = current ? 'Move to…' : 'Put on…';
-    sel.appendChild(first);
-    for (const d of LIBRARY_STATIONS) {
-      if (d.id === current) continue;
-      const o = this.doc.createElement('option');
-      o.value = d.id;
-      const full = this.lib.count(d.id) >= d.slots;
-      o.textContent = `${d.name} (${this.lib.countLabel(d.id)})${full ? ' full' : ''}`;
-      o.disabled = full;
-      sel.appendChild(o);
-    }
-    sel.addEventListener('change', () => {
-      const v = sel.value as LibraryStationId | typeof NONE;
-      if (v !== NONE) this.lib.assign(track.id, v);
-    });
-    return sel;
-  }
-
-  private clearButton(id: LibraryStationId, index: number, track: Track): HTMLButtonElement {
-    const b = this.button('×', 'rl-btn rl-x');
-    b.setAttribute('aria-label', `Clear slot ${index + 1}: ${track.name}`);
-    b.addEventListener('click', () => this.lib.clearSlot(id, index));
-    return b;
-  }
-
-  private makeDraggable(li: HTMLElement, track: Track): void {
-    li.draggable = true;
-    li.addEventListener('dragstart', (e) => {
-      e.dataTransfer?.setData('text/x-rl-track', track.id);
-      e.dataTransfer?.setData('text/plain', track.name);
-      if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
-    });
+    this.musicSub.textContent = this.lib.size > 0 ? `${this.lib.size} song${this.lib.size === 1 ? '' : 's'} on this device` : 'Your own files on this device';
   }
 
   private el<K extends keyof HTMLElementTagNameMap>(tag: K, className: string): HTMLElementTagNameMap[K] {

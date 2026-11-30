@@ -10,7 +10,7 @@ export function linerLines(def: RecordDef): string[] {
   const l = linerFor(def);
   if (!l) {
     if (def.kind === 'procedural') return ['Original loop synthesised in the game. No sample, no recording: the title and artist are invented too.'];
-    if (def.kind === 'library') return ['Your own file, pressed from your Radio library. It never leaves your device.'];
+    if (def.kind === 'library') return ['Your own file, pressed from My music. It never leaves your device.'];
     if (def.kind === 'drop') return ['Your own file from the drop folder. Licensing is on you.'];
     return [];
   }

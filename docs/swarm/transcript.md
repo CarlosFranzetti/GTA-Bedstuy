@@ -3989,3 +3989,9 @@ Cause of red test: ped walking toward the exit crosswalk was 3 m beside the car'
 
 ### 2026-11-30T01:35:33Z · Maya (RADIOREAL)
 Starting: taking radio2.ts, ScStation.ts, RadioDirector.ts, RadioUi.ts, Menu radio rows, src/radio, tests ui/audio/radio. Not touching entities/physics/world.
+
+### 2026-11-30T01:39:26Z · Maya (RADIOREAL)
+Auto-fill default on, RadioUi rewritten, /radio More stations in. tsc clean. Next: tests, then SEAMLESS measurements and in-game run.
+
+### 2026-11-30T01:39:56Z · Dana (ACCENTS2)
+Done: engine, phoneme and stronger Boris clips in docs/swarm/voice-samples/2026-11-29-accents-2 (1.95 MB).

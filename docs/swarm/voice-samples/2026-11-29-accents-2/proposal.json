@@ -54,6 +54,21 @@
      "line": "boards1"
     },
     {
+     "version": "engine-stronger (line 1, exaggeration 1.1)",
+     "file": "boards-engine-stronger-l1.mp3",
+     "text": "Phones are open. Today is good list of callers: three conspiracy theories, two lonely hearts, and one man who wants to confess parking ticket. My babushka would call this soup.",
+     "engine": "Chatterbox multilingual (ResembleAI), English text, language ru",
+     "licence": "MIT (Hub card); inaudible Perth watermark",
+     "settings": "language_id ru, exaggeration 1.1, cfg_weight 0.2, temperature 0.8, repetition_penalty 2.0, min_p 0.05, top_p 1.0, seed 11, built-in voice, CPU 4 threads (box shared; compute figure inflated); then pitch -3.0 semitones (rubberband, formants move with it)",
+     "dur": 8.52,
+     "lufs": -16.6,
+     "kb": 50.4,
+     "compute_s": 246.0,
+     "asr_transcript": "Phones are open. Today is a good list of callers, three conspiracy theories, two lonely hearts, and one man who wants to confess parking ticket, my babish girl would call this soup.",
+     "asr_wer": 0.1,
+     "line": "boards1"
+    },
+    {
      "version": "phonemes level 1 (line 1)",
      "file": "boards-phonemes-l1-L1.mp3",
      "text": "Phones are open. Today is good list of callers: three conspiracy theories, two lonely hearts, and one man who wants to confess parking ticket. My babushka would call this soup.",

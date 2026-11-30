@@ -44,3 +44,7 @@ Checked with the recogniser (word error below about 0.3 for most lines; Lucho an
 
 ## Recording a whole show
 Engine route: about 3.0 to 3.6 s of compute per second of speech on the idle 4-core box (about 4 to 5 s per s with other jobs running; short lines of 6 to 12 s only: long lines were not tried). A 10-minute show of speech is about 30 to 36 minutes of render per character. Phoneme route: about 1.3 s per s measured on a busy box (the earlier Kokoro runs on a quieter box were 0.3 to 1.2), so a 10-minute show in roughly 13 minutes plus text work.
+
+## What did not work
+- Boris stays the mildest on the engine route: even exaggeration 1.1 with cfg 0.2 only moved "babushka" in the transcript. Two further tries were stopped: Russian with exaggeration 1.0 and cfg_weight 0.0 and the Polish setting (an Eastern European alternative) both failed to finish (generation ran past 240 of 1000 steps for minutes, runaway), so there is no Polish clip. For a clearly Eastern European Boris the phoneme version (Kokoro, Russian rule set) is the stronger sample here; the owner's ears decide.
+- Lines 2 and 3 on the engine route exist only for Boris and Marisol (the box became busy with other jobs); Luiz, Lucho and Rico have line 1 engine versions only.

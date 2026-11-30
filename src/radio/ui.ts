@@ -104,6 +104,31 @@ export function mount(root: HTMLElement, page: RadioPage, opts: MountOptions = {
     return b;
   });
   listCard.appendChild(dial);
+  /* "More stations": built at run time from the stations failing right now (the tuned one stays in the list); they move back when they recover */
+  const moreD = h('details', 'sec more');
+  moreD.hidden = true;
+  const moreSum = h('summary', '', 'More stations');
+  const moreCnt = h('span', 'more-n', '');
+  moreSum.appendChild(moreCnt);
+  const moreBody = h('div', 'secbody');
+  moreBody.append(h('p', 'empty', 'These did not answer just now: a stream that is down, or one your browser or network blocked. They come back to the list when they work. Tap one to try it again.'));
+  const moreDial = h('div', 'dial', '', { role: 'group', 'aria-label': 'More stations' });
+  moreBody.appendChild(moreDial);
+  moreD.append(moreSum, moreBody);
+  listCard.appendChild(moreD);
+  let moreSig = '';
+  const sortOut = (tunedIdx: number): void => {
+    const off = stations.map((s, i) => (i !== tunedIdx && page.director.isFailed(s.id) ? i : -1));
+    const sig = off.join(',');
+    if (sig === moreSig) return;
+    moreSig = sig;
+    presets.forEach((b, i) => { (off[i] >= 0 ? moreDial : dial).appendChild(b); });
+    /* keep each group in station order */
+    for (const box of [dial, moreDial]) [...box.children].sort((a, b) => presets.indexOf(a as HTMLButtonElement) - presets.indexOf(b as HTMLButtonElement)).forEach((c) => box.appendChild(c));
+    const n = off.filter((x) => x >= 0).length;
+    moreD.hidden = n === 0;
+    moreCnt.textContent = n ? `${n} off the air` : '';
+  };
 
   /* ---- the SoundCloud player (frames are put here by ScStation). Shown for SoundCloud stations only. ---- */
   const wcard = h('section', 'card wide sccard');
@@ -397,6 +422,7 @@ export function mount(root: HTMLElement, page: RadioPage, opts: MountOptions = {
     badgeEl.hidden = !si.freq;
     stnEl.textContent = preview ? si.name : v.stationName;
     presets.forEach((b, i) => { b.setAttribute('aria-pressed', String(v.on && i === v.index)); });
+    sortOut(v.index);
     npEl.textContent = '';
     if (preview) npEl.textContent = 'Tuning...';
     else if (v.title) npEl.append('NOW: ', h('b', '', v.title));

@@ -312,7 +312,7 @@ export class ShopUi {
     if (!def || !this.d.source || !this.d.preview) { this.say('The listening station is out of order (no audio yet: click the game once).'); return false; }
     this.stopPreview();
     const buf = await this.d.source.load(def);
-    if (!buf) { this.say(def.kind === 'archive' ? 'Could not fetch that clip (offline?). Try again.' : 'That file is not loaded this session. Re-add it in the Radio library.'); return false; }
+    if (!buf) { this.say(def.kind === 'archive' ? 'Could not fetch that clip (offline?). Try again.' : 'That file is not loaded this session. Re-add it under My music in the Radio screen.'); return false; }
     this.previewing = id;
     this.d.preview.play(buf, () => { this.previewing = null; this.render(); });
     this.say(`Previewing "${def.title}" (${PREVIEW_SECONDS} s)...`);
@@ -341,7 +341,7 @@ export class ShopUi {
     }
     if (this.tab === 'bins') {
       this.crateBar();
-      if (this.crate === 'post') this.postRows(); else this.note('Your own music: press files from your Radio library (third tab) or drop them in src/assets/records/ (only files you may redistribute: a deployed build bundles them). Free, and they play on the decks.');
+      if (this.crate === 'post') this.postRows(); else this.note('Your own music: press files from My music (pause menu, Radio) or drop them in src/assets/records/ (only files you may redistribute: a deployed build bundles them). Free, and they play on the decks.');
       for (const def of this.binList()) {
         const owned = this.d.inventory.hasRecord(def.id);
         const take = (): void => { this.d.inventory.addRecord(def); this.say(`Took "${def.title}".`); };
@@ -366,8 +366,8 @@ export class ShopUi {
       }
     } else {
       const tracks = this.d.libraryTracks?.() ?? [];
-      this.note('Your own files from the Radio library can be pressed to vinyl for free. Nothing is uploaded; the audio stays on your device.');
-      if (tracks.length === 0) this.note('No files in your Radio library yet. Open the Radio library from the pause menu and add some.');
+      this.note('Your own files from My music can be pressed to vinyl for free. Nothing is uploaded; the audio stays on your device.');
+      if (tracks.length === 0) this.note('No files in My music yet. Open the Radio screen from the pause menu and add some.');
       for (const t of tracks) {
         const id = `lib:${t.id}`;
         const def = pressLibraryTrack(t, guessGenre(t.path ?? t.name));

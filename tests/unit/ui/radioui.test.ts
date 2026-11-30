@@ -30,14 +30,42 @@ const q = <T extends Element>(root: ParentNode, sel: string) => root.querySelect
 const qa = (root: ParentNode, sel: string) => Array.from(root.querySelectorAll(sel));
 const btn = (root: ParentNode, text: string) => qa(root, 'button').find((b) => b.textContent === text) as HTMLButtonElement;
 
+// RADIOREAL: the radio screen is now: what is on, volume, Stations, More stations, My music, Advanced.
+async function dirFixture(failed: (id: string) => boolean = () => false) {
+  const { RadioDirector } = await import('@/audio/RadioDirector');
+  const { TalkPlayer } = await import('@/audio/talk/TalkPlayer');
+  document.body.innerHTML = '';
+  const parent = document.createElement('div');
+  document.body.appendChild(parent);
+  const library = new Library(memStorage());
+  const libraryController = new LibraryController(library, { handles: memoryHandleStore(), importDeps, win: {} });
+  const talk = new TalkPlayer({ speech: null, makeUtterance: () => { throw new Error('x'); }, audio: { sting: () => 0, setBed: () => undefined, volume: () => 1 } }, []);
+  const dir = new RadioDirector(library, talk, undefined, undefined, { feed: null, autoSkip: false, scEnv: { canLoad: () => false, storage: null }, liveEnv: { canLoad: () => false } });
+  let bad = failed;
+  const mixer = { v: 0.8, get() { return this.v; }, set(_k: 'radio', p: number) { this.v = p; subs.forEach((f) => f('radio')); }, onChange(fn: (k: string) => void) { subs.add(fn); return () => { subs.delete(fn); }; } };
+  const subs = new Set<(k: string) => void>();
+  const ui = new RadioUi(parent, {
+    library, libraryController, scStations: dir.scStations,
+    get radioStations() { return dir.stations; },
+    get radioCurrentId() { return dir.current.id; },
+    selectRadioStation: (id) => dir.selectById(id),
+    onRadioChange: (f) => { const off = dir.onChange(f); return off; },
+    radioFailed: (id) => bad(id),
+    trackName: 'Rico | Boiler Room: Osaka',
+    mixer,
+  });
+  return { ui, dir, library, libraryController, mixer, setFailed: (f: (id: string) => boolean) => { bad = f; } };
+}
+
 describe('RadioUi', () => {
   let ctx: ReturnType<typeof make>;
   beforeEach(() => { ctx = make(); });
 
-  it('has an auditionable Loading theme row that needs started audio', () => {
+  it('has an auditionable Loading theme row under Advanced that needs started audio', () => {
     const { ui } = ctx;
     const b = btn(ui.root, 'Play loading theme');
     expect(b).toBeTruthy();
+    expect(b.closest('details.rl-adv')).not.toBeNull();
     b.click();
     expect(ui.root.textContent).toContain('Audio has not started yet');
     expect(b.textContent).toBe('Play loading theme');
@@ -56,27 +84,24 @@ describe('RadioUi', () => {
     expect(onToggle.mock.calls).toEqual([[true], [false]]);
   });
 
-  it('lists the eight stations with their slot counts, 147 slots in all', () => {
-    const { ui } = ctx;
-    ui.open();
-    const heads = qa(ui.root, '.rl-station:not(.rl-pool) .rl-station-name').map((e) => e.textContent);
-    expect(heads).toEqual(['Bed-Stuy Pop FM', 'Flashback 80s', 'Throop Rap Radio', 'Garvey House & Dub', 'Marcy Trap & Plug 808', 'Hazy Tompkins Weird Radio', 'Lewis Ave Echo-Dub Folk', 'Nostrand Jazz-Rock Gets Lit']);
-    expect(qa(ui.root, '.rl-station:not(.rl-pool) .rl-count').map((e) => e.textContent)).toEqual(['0/15', '0/12', '0/13', '0/22', '0/25', '0/28', '0/16', '0/16']);
-    expect(qa(ui.root, '.rl-station:not(.rl-pool) .rl-slot')).toHaveLength(147);
-  });
-
-  it('shows counts like 7/15 and the file names after an import', () => {
+  it('no longer shows the nine old slot lists (their data is untouched)', () => {
     const { ui, library } = ctx;
-    library.addTracks(Array.from({ length: 7 }, (_, i) => item(`Pop/song ${i + 1}.mp3`)));
+    library.addTracks([item('Pop/a.mp3')]);
     ui.open();
-    expect(q(ui.root, '[data-station="pop"] .rl-count').textContent).toBe('7/15');
-    const names = qa(q(ui.root, '[data-station="pop"]'), '.rl-name').map((e) => e.textContent);
-    expect(names.slice(0, 2)).toEqual(['song 1', 'song 2']);
-    expect(names[7]).toBe('Empty — plays synth');
+    expect(qa(ui.root, '.rl-station, .rl-slot, .rl-count')).toHaveLength(0);
+    expect(ui.root.textContent).not.toMatch(/Not on a station yet|Empty/);
+    expect(library.size).toBe(1);
+    expect(library.countLabel('pop')).toBe('1/15');
   });
 
-  it('hides folder buttons where the browser has no folder picker and keeps Add files', () => {
+  it('My music is one button; the file controls sit behind it and the folder buttons follow the browser', () => {
     const { ui } = ctx;
+    const mb = q<HTMLButtonElement>(ui.root, '.rl-music-btn');
+    expect(mb.textContent).toContain('My music');
+    expect(q<HTMLElement>(ui.root, '.rl-music').hidden).toBe(true);
+    mb.click();
+    expect(q<HTMLElement>(ui.root, '.rl-music').hidden).toBe(false);
+    expect(mb.getAttribute('aria-expanded')).toBe('true');
     expect(btn(ui.root, 'Pick folder').hidden).toBe(true);
     expect(btn(ui.root, 'Fill from folder').hidden).toBe(true);
     expect(btn(ui.root, 'Reconnect folder').hidden).toBe(true);
@@ -91,76 +116,19 @@ describe('RadioUi', () => {
     expect(btn(c.ui.root, 'Pick folder').hidden).toBe(false);
   });
 
-  it('imports picked files and assigns them by keyword', async () => {
+  it('imports picked files (the library still takes them) and says so', async () => {
     const { ui, library } = ctx;
     const input = q<HTMLInputElement>(ui.root, 'input[type=file]');
-    const files = [new File([new Uint8Array(1)], 'Rap - a.mp3', { type: 'audio/mpeg', lastModified: 2 }), new File([new Uint8Array(1)], 'weird thing.mp3', { type: 'audio/mpeg', lastModified: 3 }), new File([new Uint8Array(1)], 'unknown.mp3', { type: 'audio/mpeg', lastModified: 4 })];
+    const files = [new File([new Uint8Array(1)], 'Rap - a.mp3', { type: 'audio/mpeg', lastModified: 2 }), new File([new Uint8Array(1)], 'unknown.mp3', { type: 'audio/mpeg', lastModified: 4 })];
     Object.defineProperty(input, 'files', { value: files, configurable: true });
     input.dispatchEvent(new Event('change'));
     await flush(); await flush();
-    expect(library.countLabel('rap')).toBe('1/13');
-    expect(library.countLabel('psych')).toBe('1/28');
-    expect(library.unassigned().map((t) => t.name)).toEqual(['unknown']);
-    expect(q(ui.root, '.rl-status').textContent).toMatch(/3 files read/);
-    expect(q(ui.root, '.rl-pool .rl-count').textContent).toBe('1');
+    expect(library.size).toBe(2);
+    expect(q(ui.root, '.rl-status').textContent).toMatch(/2 files read/);
+    expect(q(ui.root, '.rl-music-btn').textContent).toContain('2 songs on this device');
   });
 
-  it('moves a track to another station with the dropdown and assigns pool tracks', () => {
-    const { ui, library } = ctx;
-    library.addTracks([item('Pop/a.mp3'), item('Other/mystery.mp3')]);
-    ui.open();
-    const popRow = qa(q(ui.root, '[data-station="pop"]'), '.rl-slot')[0];
-    const sel = q<HTMLSelectElement>(popRow, 'select');
-    sel.value = 'trap';
-    sel.dispatchEvent(new Event('change'));
-    expect(library.countLabel('trap')).toBe('1/25');
-    expect(library.count('pop')).toBe(0);
-    const poolSel = q<HTMLSelectElement>(q(ui.root, '.rl-pool'), 'select');
-    poolSel.value = 'jazzrock';
-    poolSel.dispatchEvent(new Event('change'));
-    expect(library.countLabel('jazzrock')).toBe('1/16');
-    expect(library.unassigned()).toHaveLength(0);
-  });
-
-  it('disables full stations in the dropdown', () => {
-    const { ui, library } = ctx;
-    library.addTracks([...Array.from({ length: 12 }, (_, i) => item(`80s/s${i}.mp3`)), item('Pop/a.mp3')]);
-    ui.open();
-    const sel = q<HTMLSelectElement>(qa(q(ui.root, '[data-station="pop"]'), '.rl-slot')[0], 'select');
-    const opt = Array.from(sel.options).find((o) => o.value === 'eighties')!;
-    expect(opt.disabled).toBe(true);
-    expect(opt.textContent).toContain('12/12');
-  });
-
-  it('clears a single slot with its button; the track goes back to the pool', () => {
-    const { ui, library } = ctx;
-    library.addTracks([item('Pop/a.mp3'), item('Pop/b.mp3')]);
-    ui.open();
-    q<HTMLButtonElement>(qa(q(ui.root, '[data-station="pop"]'), '.rl-slot')[0], '.rl-x').click();
-    expect(library.countLabel('pop')).toBe('1/15');
-    expect(library.unassigned().map((t) => t.name)).toEqual(['a']);
-  });
-
-  it('drag and drop: dropping a dragged track on a station puts it in the first free slot', () => {
-    const { ui, library } = ctx;
-    library.addTracks([item('Pop/a.mp3')]);
-    ui.open();
-    const id = library.slotTrack('pop', 0)!.id;
-    const store = new Map<string, string>();
-    const dt = { types: ['text/x-rl-track'], getData: (k: string) => store.get(k) ?? '', setData: (k: string, v: string) => { store.set(k, v); }, effectAllowed: '' };
-    const row = qa(q(ui.root, '[data-station="pop"]'), '.rl-slot')[0];
-    const start = new Event('dragstart', { bubbles: true });
-    Object.defineProperty(start, 'dataTransfer', { value: dt });
-    row.dispatchEvent(start);
-    expect(store.get('text/x-rl-track')).toBe(id);
-    const drop = new Event('drop', { bubbles: true, cancelable: true });
-    Object.defineProperty(drop, 'dataTransfer', { value: dt });
-    q(ui.root, '[data-station="rap"]').dispatchEvent(drop);
-    expect(library.slotTrack('rap', 0)!.id).toBe(id);
-    expect(library.count('pop')).toBe(0);
-  });
-
-  it('marks saved songs whose files need picking again', () => {
+  it('says when saved songs need their files again', () => {
     const storage = memStorage();
     const first = new Library(storage);
     first.addTracks([item('Pop/a.mp3')]);
@@ -170,7 +138,6 @@ describe('RadioUi', () => {
     const library = new Library(storage);
     const ui = new RadioUi(parent, { library, libraryController: new LibraryController(library, { handles: memoryHandleStore(), importDeps, win: {} }) });
     ui.open();
-    expect(q(ui.root, '[data-station="pop"] .rl-name').textContent).toBe('a (add file again)');
     expect(q(ui.root, '.rl-status').textContent).toMatch(/need their files again/);
   });
 
@@ -186,7 +153,6 @@ describe('RadioUi', () => {
     await flush();
     expect(library.size).toBe(0);
     expect(storage.data).toBeNull();
-    expect(q(ui.root, '[data-station="pop"] .rl-count').textContent).toBe('0/15');
   });
 
   it('closing resets a half-finished reset confirmation', () => {
@@ -209,16 +175,6 @@ describe('RadioUi', () => {
     expect(seen).not.toHaveBeenCalled();
   });
 
-  it('keeps stations open across re-renders', () => {
-    const { ui, library } = ctx;
-    ui.open();
-    const det = q<HTMLDetailsElement>(ui.root, '[data-station="rap"]');
-    det.open = true;
-    det.dispatchEvent(new Event('toggle'));
-    library.addTracks([item('Rap/a.mp3')]);
-    expect(q<HTMLDetailsElement>(ui.root, '[data-station="rap"]').open).toBe(true);
-  });
-
   it('dispose removes the panel', () => {
     const { ui, parent } = ctx;
     ui.dispose();
@@ -226,10 +182,11 @@ describe('RadioUi', () => {
   });
 });
 
-describe('RadioUi Radio SC section', () => {
-  it('is absent without a station; with one it adds, validates, reorders, removes and tests', async () => {
+describe('RadioUi Advanced: paste a link', () => {
+  it('is absent without a station; with one it states the true sentence, adds, validates, removes and tests', async () => {
     const { ScStation } = await import('@/audio/sc/ScStation');
-    expect(make().ui.root.querySelector('.rl-sc')).toBeNull();
+    const { PASTE_SENTENCE } = await import('@/ui/RadioUi');
+    expect(make().ui.root.querySelector('.rl-sc-input')).toBeNull();
     document.body.innerHTML = '';
     const parent = document.createElement('div');
     document.body.appendChild(parent);
@@ -238,89 +195,54 @@ describe('RadioUi Radio SC section', () => {
     const sc = new ScStation({ storage: null, canLoad: () => false });
     const ui = new RadioUi(parent, { library, libraryController, sc });
     ui.open();
+    const adv = q<HTMLDetailsElement>(ui.root, 'details.rl-adv');
+    expect(adv.open).toBe(false);
+    expect(adv.textContent).toContain(PASTE_SENTENCE);
+    expect(PASTE_SENTENCE).toBe('Add a SoundCloud link to a station’s rotation. You do not need to: stations fill themselves.');
     const input = q<HTMLInputElement>(ui.root, '.rl-sc-input');
     input.value = 'https://example.com/a/b';
     q<HTMLButtonElement>(ui.root, '.rl-sc-add').click();
-    expect(sc.mixes).toHaveLength(0);
+    expect(sc.mixes.filter((m) => !m.builtin)).toHaveLength(0);
     expect(q(ui.root, '.rl-sc-msg').textContent).toContain('soundcloud.com');
     for (const u of ['https://soundcloud.com/a/one', 'https://soundcloud.com/b/two']) { input.value = u; q<HTMLButtonElement>(ui.root, '.rl-sc-add').click(); }
-    expect(qa(ui.root, '.rl-sc-list .rl-slot')).toHaveLength(2);
-    qa(ui.root, '.rl-sc-down')[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    expect(sc.mixes[0].url).toBe('https://soundcloud.com/b/two');
+    expect(qa(ui.root, '.rl-links .rl-link')).toHaveLength(2);
     input.value = 'https://soundcloud.com/x/y';
     q<HTMLButtonElement>(ui.root, '.rl-sc-test').click();
     await flush();
     expect(q(ui.root, '.rl-sc-msg').textContent).toContain('Radio SC (needs the hosted build');
     qa(ui.root, '.rl-sc-remove')[0].dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    expect(sc.mixes).toHaveLength(1);
+    expect(sc.mixes.filter((m) => !m.builtin)).toHaveLength(1);
   });
 
-  it('shows the RA pool status and a Random RA sets checkbox', async () => {
+  it('a save with pasted links still loads and shows them for the right station', async () => {
     const { ScStation } = await import('@/audio/sc/ScStation');
-    const { RaFeed, RA_CACHE_KEY } = await import('@/audio/sc/RaFeed');
     const parent = document.createElement('div');
     document.body.appendChild(parent);
     const library = new Library(memStorage());
     const libraryController = new LibraryController(library, { handles: memoryHandleStore(), importDeps, win: {} });
-    const sets = [0, 1, 2].map((i) => ({ url: `https://soundcloud.com/dj/s${i}`, title: `S${i}`, dj: 'D', duration: 3600, artistId: String(i) }));
-    const store = new Map([[RA_CACHE_KEY, JSON.stringify({ v: 1, fetchedAt: Date.now(), sets, played: [sets[0].url] })]]);
-    const feed = new RaFeed({ fetch: null, storage: { getItem: (k) => store.get(k) ?? null, setItem: () => undefined }, base: 'x' });
-    const sc = new ScStation({ storage: null, canLoad: () => false, feed });
-    const ui = new RadioUi(parent, { library, libraryController, sc });
+    const saved = [{ url: 'https://soundcloud.com/old/set-1' }, { url: 'https://soundcloud.com/old/set-2', afterhours: true }];
+    const sc = new ScStation({ canLoad: () => false, feed: null, storage: { load: () => saved, save: () => undefined } });
+    const ui = new RadioUi(parent, { library, libraryController, scStations: [sc] });
     ui.open();
-    expect(q(ui.root, '.rl-sc-ra-status').textContent).toBe('Random RA NYC sets: 3 loaded, 1 heard');
-    const box = q<HTMLInputElement>(ui.root, '.rl-sc-ra-toggle');
-    expect(box.checked).toBe(true);
-    box.checked = false;
-    box.dispatchEvent(new Event('change', { bubbles: true }));
-    expect(sc.randomSets).toBe(false);
-    expect(q(ui.root, '.rl-sc-ra-status').textContent).toContain('off');
-    const down = new ScStation({ storage: null, canLoad: () => false, feed: new RaFeed({ fetch: null, storage: { getItem: () => null, setItem: () => undefined }, base: 'x' }) });
-    await down.feed!.ensure();
-    const ui2 = new RadioUi(parent, { library, libraryController, sc: down });
-    ui2.open();
-    expect(q(ui2.root, '.rl-sc-ra-status').textContent).toBe('RA NYC sets unavailable (offline or blocked)');
+    expect(qa(ui.root, '.rl-links .rl-link').map((e) => e.textContent?.replace('×', ''))).toEqual(['old/set-1', 'old/set-2']);
   });
-});
 
-describe('RadioUi SoundCloud stations', () => {
-  it('shows one section per station with its pool count, keywords and its own pasted-link list', async () => {
-    const { RadioDirector } = await import('@/audio/RadioDirector');
-    const { TalkPlayer } = await import('@/audio/talk/TalkPlayer');
-    const { RaFeed, RA_CACHE_KEY } = await import('@/audio/sc/RaFeed');
-    const parent = document.createElement('div');
-    document.body.appendChild(parent);
-    const library = new Library(memStorage());
-    const libraryController = new LibraryController(library, { handles: memoryHandleStore(), importDeps, win: {} });
-    const sets = [
-      { url: 'https://soundcloud.com/dj/a', title: 'Deep House Night', dj: 'A', duration: 3600, artistId: '1' },
-      { url: 'https://soundcloud.com/dj/b', title: 'Garage Hour', dj: 'B', duration: 3600, artistId: '2' },
-      { url: 'https://soundcloud.com/dj/c', title: 'Dub Techno', dj: 'C', duration: 3600, artistId: '3' },
-    ];
-    const store = new Map([[RA_CACHE_KEY, JSON.stringify({ v: 1, fetchedAt: Date.now(), sets, played: [] })]]);
-    const feed = new RaFeed({ fetch: null, storage: { getItem: (k) => store.get(k) ?? null, setItem: () => undefined }, base: 'x' });
-    const talk = new TalkPlayer({ speech: null, makeUtterance: () => { throw new Error('x'); }, audio: { sting: () => 0, setBed: () => undefined, volume: () => 1 } }, []);
-    const dir = new RadioDirector(library, talk, undefined, undefined, { feed, scEnv: { canLoad: () => false, storage: null } });
-    const ui = new RadioUi(parent, { library, libraryController, scStations: dir.scStations });
-    ui.open();
-    const sections = qa(ui.root, '.rl-sc');
-    expect(sections).toHaveLength(9);
-    expect(sections.map((s) => (s as HTMLElement).dataset.station)).toEqual(['bkhouse', 'hiphop', 'dublab', 'boogie', 'weird', 'yard', 'flashback', 'latin', 'sc']);
-    const houseSec = sections[0];
-    expect(q(houseSec, '.rl-station-name').textContent).toBe('Boiler Room');
-    expect(q(houseSec, '.rl-sc-pool').textContent).toBe('Pool for Boiler Room: 2 of 3 sets match, 2 not heard yet.');
-    expect(q(houseSec, '.rl-sc-keywords').textContent).toContain('house');
-    expect(q(sections[2], '.rl-sc-pool').textContent).toBe('Pool for Dekmantel Podcast: 1 of 3 sets match, 1 not heard yet.');
-    expect(q(sections[8], '.rl-sc-pool').textContent).toContain('3 of 3 sets match');
-    // links are per station
-    const input = q<HTMLInputElement>(houseSec, '.rl-sc-input');
+  it('with several stations the box has a station picker and each station keeps its own links', async () => {
+    const f = await dirFixture();
+    f.ui.open();
+    const sel = q<HTMLSelectElement>(f.ui.root, '.rl-pick');
+    expect(Array.from(sel.options).map((o) => o.value)).toEqual(['bkhouse', 'hiphop', 'dublab', 'boogie', 'weird', 'yard', 'flashback', 'latin', 'sc']);
+    sel.value = 'weird';
+    sel.dispatchEvent(new Event('change'));
+    const input = q<HTMLInputElement>(f.ui.root, '.rl-sc-input');
     input.value = 'https://soundcloud.com/a/one';
-    q<HTMLButtonElement>(houseSec, '.rl-sc-add').click();
-    expect(dir.scStation('bkhouse')!.mixes).toHaveLength(1);
-    expect(dir.scStation('dublab')!.mixes).toHaveLength(0);
-    expect(qa(houseSec, '.rl-sc-list .rl-slot')).toHaveLength(1);
-    expect(q(sections[1], '.rl-sc-list .rl-empty')).not.toBeNull();
-    expect(q(houseSec, '.rl-sc-count').textContent).toBe('2 sets · 1 links');
+    q<HTMLButtonElement>(f.ui.root, '.rl-sc-add').click();
+    expect(f.dir.scStation('weird')!.mixes.filter((m) => !m.builtin)).toHaveLength(1);
+    expect(f.dir.scStation('bkhouse')!.mixes.filter((m) => !m.builtin)).toHaveLength(0);
+    expect(qa(f.ui.root, '.rl-links .rl-link')).toHaveLength(1);
+    sel.value = 'bkhouse';
+    sel.dispatchEvent(new Event('change'));
+    expect(qa(f.ui.root, '.rl-links .rl-link')).toHaveLength(0);
   });
 });
 
@@ -361,42 +283,107 @@ describe('RadioUi tap to start radio', () => {
   });
 });
 
-describe('RadioUi station list (15 stations)', () => {
-  it('lists every dial station with a type badge, marks the tuned one, shows its about line and site link, and tunes on click', async () => {
-    const { RadioDirector } = await import('@/audio/RadioDirector');
-    const { TalkPlayer } = await import('@/audio/talk/TalkPlayer');
-    document.body.innerHTML = '';
-    const parent = document.createElement('div');
-    document.body.appendChild(parent);
-    const library = new Library(memStorage());
-    const libraryController = new LibraryController(library, { handles: memoryHandleStore(), importDeps, win: {} });
-    const talk = new TalkPlayer({ speech: null, makeUtterance: () => { throw new Error('x'); }, audio: { sting: () => 0, setBed: () => undefined, volume: () => 1 } }, []);
-    const dir = new RadioDirector(library, talk, undefined, undefined, { feed: null, autoSkip: false, scEnv: { canLoad: () => false }, liveEnv: { canLoad: () => false } });
-    const ui = new RadioUi(parent, {
-      library, libraryController,
-      get radioStations() { return dir.stations; },
-      get radioCurrentId() { return dir.current.id; },
-      selectRadioStation: (id) => dir.selectById(id),
-      onRadioChange: (f) => dir.onChange(f),
-      radioFailed: (id) => dir.isFailed(id),
-    });
-    const items = qa(ui.root, '.rl-dial-item');
-    expect(items).toHaveLength(16); // 17 on the dial with The Group Chat, which needs its own talk player
-    const badges = items.map((li) => q(li, '.rl-badge').textContent);
+describe('RadioUi the radio screen (three groups)', () => {
+  it('shows what is on, the volume, the stations one per line with genre and a tag, and the tuned one marked', async () => {
+    const f = await dirFixture();
+    f.ui.open();
+    const ui = f.ui;
+    expect(q(ui.root, '.rl-now-name').textContent).toBe('Boiler Room');
+    expect(q(ui.root, '.rl-now-title').textContent).toContain('Rico | Boiler Room: Osaka');
+    const items = qa(ui.root, '.rl-dial-list')[0].querySelectorAll('.rl-dial-item');
+    expect(items).toHaveLength(16);
+    const badges = Array.from(items).map((li) => q(li, '.rl-badge').textContent);
     expect(badges.filter((b) => b === 'SC')).toHaveLength(8);
     expect(badges.filter((b) => b === 'RA')).toHaveLength(1);
     expect(badges.filter((b) => b === 'LIVE')).toHaveLength(6);
     expect(badges.filter((b) => b === 'TALK')).toHaveLength(1);
+    // a tag always says what it means
+    for (const li of Array.from(items)) { const b = q(li, '.rl-badge'); expect(b.getAttribute('aria-label')).toBeTruthy(); expect(b.getAttribute('title')).toBeTruthy(); }
+    expect(q(items[0], '.rl-dial-genre').textContent).not.toBe('');
     expect(q(ui.root, '.rl-dial-current')).toBe(items[0]);
-    expect(q(items[0], '.rl-dial-about').textContent).toMatch(/Boiler Room/);
-    const kexp = items.find((li) => (li as HTMLElement).dataset.station === 'kexp')!;
+    expect(q(items[0], 'button').getAttribute('aria-current')).toBe('true');
+    // no jargon spelled out on screen: the old legend is gone
+    expect(ui.root.textContent).not.toMatch(/SC = SoundCloud|RA = Resident/);
+  });
+
+  it('tunes on click and marks the new station', async () => {
+    const f = await dirFixture();
+    f.ui.open();
+    const kexp = qa(f.ui.root, '.rl-dial-item').find((li) => (li as HTMLElement).dataset.station === 'kexp')!;
     q<HTMLButtonElement>(kexp, 'button').click();
-    expect(dir.current.id).toBe('kexp');
-    const cur = q(ui.root, '.rl-dial-current');
-    expect((cur as HTMLElement).dataset.station).toBe('kexp');
-    const link = q<HTMLAnchorElement>(cur, 'a');
-    expect(link.href).toBe('https://www.kexp.org/');
-    expect(link.rel).toContain('noopener');
-    ui.dispose();
+    expect(f.dir.current.id).toBe('kexp');
+    expect((q(f.ui.root, '.rl-dial-current') as HTMLElement).dataset.station).toBe('kexp');
+    expect(q(f.ui.root, '.rl-now-name').textContent).toBe(f.dir.current.name);
+  });
+
+  it('More stations is hidden while nothing fails, then collects the failing ones and gives them back on recovery', async () => {
+    const f = await dirFixture();
+    f.ui.open();
+    const more = q<HTMLDetailsElement>(f.ui.root, 'details.rl-more');
+    expect(more.hidden).toBe(true);
+    expect(more.open).toBe(false);
+    f.setFailed((id) => id === 'kexp' || id === 'wfmu');
+    f.dir.selectById('hiphop'); // any change repaints
+    expect(more.hidden).toBe(false);
+    expect(more.open).toBe(false);
+    expect(q(more, '.rl-more-count').textContent).toBe('2 off the air');
+    const ids = qa(more, '.rl-dial-item').map((li) => (li as HTMLElement).dataset.station);
+    expect(ids.sort()).toEqual(['kexp', 'wfmu']);
+    expect(qa(f.ui.root, '.rl-dial-list')[0].querySelectorAll('.rl-dial-item')).toHaveLength(14);
+    f.setFailed(() => false);
+    f.dir.selectById('bkhouse');
+    expect(more.hidden).toBe(true);
+    expect(qa(f.ui.root, '.rl-dial-list')[0].querySelectorAll('.rl-dial-item')).toHaveLength(16);
+  });
+
+  it('the tuned station stays in the main list even when it is failing, and the now line says so', async () => {
+    const f = await dirFixture((id) => id === 'bkhouse');
+    f.ui.open();
+    expect(q<HTMLElement>(f.ui.root, 'details.rl-more').hidden).toBe(true);
+    expect(q(f.ui.root, '.rl-now-state').textContent).toBe('Off the air');
+  });
+
+  it('the volume slider moves the radio mixer and follows it', async () => {
+    const f = await dirFixture();
+    f.ui.open();
+    const r = q<HTMLInputElement>(f.ui.root, '.rl-vol input');
+    expect(r.value).toBe('80');
+    r.value = '35';
+    r.dispatchEvent(new Event('input'));
+    expect(f.mixer.v).toBeCloseTo(0.35);
+    f.mixer.set('radio', 0.6);
+    expect(r.value).toBe('60');
+  });
+
+  it('the first view has no control under 44 px high or wide where CSS applies, and no per-station paste boxes', async () => {
+    const f = await dirFixture();
+    f.ui.open();
+    expect(qa(f.ui.root, '.rl-sc-input')).toHaveLength(1);
+    expect(qa(f.ui.root, 'details.rl-adv')).toHaveLength(1);
+    // the stylesheet states 44 px minimums for every control class used on the screen
+    const css = require('node:fs').readFileSync('src/ui/radio.css', 'utf8') as string;
+    for (const sel of ['.rl-btn', '.rl-dial-btn', '.rl-select, .rl-input', '.rl-x', '.rl-more > summary']) expect(css).toContain(sel);
+    expect(/\.rl-btn\s*\{[^}]*min-height:\s*(4[4-9]|[5-9]\d)px/.test(css)).toBe(true);
+    expect(/\.rl-dial-btn\s*\{[^}]*min-height:\s*(4[4-9]|[5-9]\d)px/.test(css)).toBe(true);
+  });
+
+  it('keyboard and pad: down and up walk the controls, confirm presses, back closes; folded controls are skipped', async () => {
+    const f = await dirFixture();
+    f.ui.open();
+    const ui = f.ui;
+    expect(document.activeElement).toBe(q(ui.root, '.rl-dial-current button'));
+    ui.navigate('down');
+    expect((document.activeElement as HTMLElement).closest('.rl-dial-item')).toBe(qa(ui.root, '.rl-dial-item')[1]);
+    ui.navigate('confirm');
+    expect(f.dir.current.id).toBe(qa(ui.root, '.rl-dial-item')[1].getAttribute('data-station'));
+    ui.navigate('up');
+    expect((document.activeElement as HTMLElement).closest('.rl-dial-item')).toBe(qa(ui.root, '.rl-dial-item')[0]);
+    // the Advanced fold is closed: its input is not reachable by the pad
+    const adv = q<HTMLDetailsElement>(ui.root, 'details.rl-adv');
+    for (let i = 0; i < 40; i++) ui.navigate('down');
+    expect(document.activeElement).not.toBe(q(ui.root, '.rl-sc-input'));
+    expect(document.activeElement).toBe(q(adv, 'summary'));
+    ui.navigate('back');
+    expect(ui.isOpen).toBe(false);
   });
 });

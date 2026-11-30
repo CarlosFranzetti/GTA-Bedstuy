@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // RADIOCLEAN: `?radio2=1` auto-fill of a SoundCloud station from the account's own list (fake widget).
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { ScStation, type ScApi, type ScEnv } from '@/audio/sc/ScStation';
 import { autoFillFor, djFromTitle, radio2On, AUTOFILL_STATIONS } from '@/audio/sc/radio2';
 import type { CuratedMix } from '@/audio/sc/mixes';
@@ -32,12 +32,45 @@ function make(pages: Array<ReturnType<typeof snd>[]>, over: Partial<ScEnv> = {},
 beforeEach(() => { document.body.innerHTML = ''; });
 
 describe('radio2 switch', () => {
-  it('is off by default and on only for ?radio2=1', () => {
-    expect(radio2On('')).toBe(false); expect(radio2On('?radio2=0')).toBe(false); expect(radio2On('?x=1&radio2=1')).toBe(true);
+  it('is ON by default and off only for ?radio2=0 (the way back to the old behaviour)', () => {
+    expect(radio2On('')).toBe(true); expect(radio2On('?radio2=0')).toBe(false); expect(radio2On('?x=1&radio2=1')).toBe(true); expect(radio2On('?x=1&radio2=0')).toBe(false);
+    expect(autoFillFor('weird', radio2On(''))?.minMs).toBe(min(30));
+    expect(autoFillFor('weird', radio2On('?radio2=0'))).toBeUndefined();
     expect(autoFillFor('weird', false)).toBeUndefined();
     expect(autoFillFor('hiphop', true)).toBeUndefined(); expect(autoFillFor('sc', true)).toBeUndefined();
     expect(autoFillFor('weird', true)?.minMs).toBe(min(30));
     expect(Object.keys(AUTOFILL_STATIONS)).toContain('dublab');
+  });
+  it('prewarm is allowed on desktop tiers and never on the phone tier', async () => {
+    const { prewarmAllowed } = await import('@/audio/sc/radio2');
+    expect(prewarmAllowed(false, true)).toBe(true);
+    expect(prewarmAllowed(true, true)).toBe(false);
+    expect(prewarmAllowed(false, false)).toBe(false);
+  });
+  it('a phone-tier director never builds the neighbouring stations; a desktop one does, after a few seconds', async () => {
+    vi.useFakeTimers();
+    try {
+      const { RadioDirector } = await import('@/audio/RadioDirector');
+      const { TalkPlayer } = await import('@/audio/talk/TalkPlayer');
+      const { Library } = await import('@/audio/library/Library');
+      const mk = (phone: boolean) => {
+        const talk = new TalkPlayer({ speech: null, makeUtterance: () => { throw new Error('x'); }, audio: { sting: () => 0, setBed: () => undefined, volume: () => 1 } }, []);
+        // not "classic" (no injected feed key): every SoundCloud station has auto-fill. canLoad false keeps the widget out of it.
+        const d = new RadioDirector(new Library(null), talk, undefined, undefined, { phone, scEnv: { canLoad: () => false, storage: null }, liveEnv: { canLoad: () => false }, autoSkip: false, shuffleStart: false });
+        const spies = d.scStations.map((s) => vi.spyOn(s, 'prewarm'));
+        d.setOn(true); d.selectById('bkhouse');
+        return { d, spies };
+      };
+      const ph = mk(true); await vi.advanceTimersByTimeAsync(6000);
+      expect(ph.spies.some((x) => x.mock.calls.length > 0)).toBe(false);
+      const dk = mk(false); await vi.advanceTimersByTimeAsync(6000);
+      expect(dk.spies.filter((x) => x.mock.calls.length > 0).length).toBeGreaterThan(0);
+    } finally { vi.useRealTimers(); }
+  });
+  it('the hip hop and Radio SC stations are not auto-filled (hip hop keeps its hand-checked pool); every account station is, at 30 minutes', () => {
+    expect(autoFillFor('hiphop', true)).toBeUndefined();
+    expect(autoFillFor('sc', true)).toBeUndefined();
+    for (const id of ['bkhouse', 'dublab', 'boogie', 'weird', 'yard', 'flashback', 'latin']) expect(autoFillFor(id, true)?.minMs).toBe(min(30));
   });
   it('reads the DJ name from a title', () => {
     expect(djFromTitle('Rico | Boiler Room: Osaka')).toBe('Rico');

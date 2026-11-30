@@ -294,3 +294,8 @@ details.sec h3 { font-family: var(--label); font-weight: 600; font-size: 16px; m
 @media (max-width: 380px) { .display { grid-template-columns: 60px 1fr; } .emb-big { width: 60px; height: 60px; } .np { font-size: 15px; } .meta { font-size: 13px; } .freq { font-size: 30px; } .stn { font-size: 18px; } }
 @media (max-width: 360px) { .key span { font-size: 14px; } .freq { font-size: 30px; } .mini-em { display: none; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } .cone, .tw { transform: none; } }
+
+/* More stations (RADIOREAL): only present while some stations are off the air */
+details.sec.more[hidden] { display: none; }
+details.sec.more > summary .more-n { margin-left: auto; margin-right: 12px; color: #e0716c; font-weight: 500; font-size: 14px; letter-spacing: 0; text-transform: none; }
+details.sec.more .dial .preset { opacity: .85; }
