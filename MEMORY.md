@@ -379,6 +379,40 @@ The full list with dates is in `docs/swarm/PRD.md` (Stage 13 onwards).
   `docs/swarm/tasks/SURFACES2.md`); low home 269 -> 223 draws. New wall classes join as sheet layers, not as materials.
 - Free image generators reachable from here refuse without a token; a keyless one stamps a watermark. Not used.
 
+## PAUSED AGAIN on 30 Nov 2026 by the owner ("Pause for now"); read this first, then the 29 Nov section below
+
+- LIVE is STILL the fourth deploy of 27 Nov (`8c32323`). Nothing since has been deployed. A PREVIEW of the tree as it
+  stood mid-work on 30 Nov is on branch `preview-now` (https://gta-bedstuy-1e0m3i1zs-carlosfranzettis-projects.vercel.app).
+- His words on 30 Nov: "Confused with SoundCloud stations: I want links to auto populate [the] last 20 or so streams;
+  don't know why I have to add them; the stations are looking a bit complex in options, clean it up; SoundCloud links
+  should play seamlessly; the stations being blocked by [the] browser, maybe move those to the side" (the lead's reading
+  confirmed: "yes that's right go ahead"); "I want this pushed asap so finish up the most important things and deploy,
+  then continue maximizing usage"; "Let's deploy a preview"; then "Pause for now".
+- WHAT STANDS BETWEEN MASTER AND A DEPLOY (do these, run the full release check, then deploy: he has said deploy):
+  1. CARS at the final size (`STREET_FIT_SCALE = 0.95`; `docs/swarm/tasks/CARFINISH.md`): the knocked-down pedestrian is
+     fixed (`TrafficAgent.coneGap`: real map only, walkers within 5 m of the line are predicted); sim 272 green, physics
+     118 green. RED: four entities tests, all camfix `vault-walk-into-hood` (after landing the lens jumps 0.62 m against
+     0.5 and the view turns 553 deg/s against 240; cause not found: print the CamRig frames t=2.0 to 2.3, check the vault
+     set-down point against the shorter hood in `src/entities/vault.ts`). NOT RUN at the final sizes: game, world, core,
+     render, ui, textures, transit, mods, assets, the boot checks, the car-entry check, the single-file bytes, the three
+     sheets (street, family, people at 100 and 95 percent), the stuck soak.
+  2. RADIO (`docs/swarm/tasks/RADIOCLEAN.md`, `RADIOREAL.md`): ON BY DEFAULT in the tree: SoundCloud stations fill
+     themselves from the account's newest uploads through the widget (30 minutes or longer, shuffled among the newest 20,
+     hand pools as fallback and for hip hop; `?radio2=0` is the old way), prewarm on desktop tiers, a NEW in-game radio
+     screen (`src/ui/RadioUi.ts` rewritten: now playing, volume, stations, "More stations" from failing ones, "My
+     music", "Advanced" with the paste box). Tests green (radio 35, audio 704, ui 474) but NOBODY HAS SEEN the new screen
+     in a browser or the auto-fill in the running game: render it (`scripts/dev/radioclean/now.ts`) and run an in-game
+     check with the network open before deploying; measure the single-file bytes. One line for `src/main.ts`, NOT applied:
+     in the gamepad `onNav`, `if (panels.top === 'radio') { radioUi.navigate(d); return; }`.
+  3. VOICES are switched OFF for players (`BAKED_HOSTS_ON = false` in `src/audio/voice/bakedHosts.ts`,
+     `RADIO_POLISH_DEFAULT = false` in `fx.ts`; `?voicefx=on` to listen): the tree sounds like the live site. Matching the
+     old loudness with the polish would clip (trim 1.32 puts the loudest clip at +0.7 dBFS).
+- WAITING ON HIS EARS: retakes for Candace, Buck, Abernathy (https://claude.ai/artifact/1sbQfUbh3J2ELP4hGfr2dM); the
+  other 27 hosts (https://claude.ai/artifact/7pyrQgCzMYrttHcZsjK4uC); the stronger accents for Boris, Marisol, Luiz,
+  Lucho, Rico (https://claude.ai/artifact/3JgtMoDpdWjAc4UMajSHjf; notes `docs/swarm/tasks/ACCENTS2.md`: the multilingual
+  engine set to a language does colour English, mildly for Russian and strongly for Spanish and Portuguese; the
+  reshaped-sounds route is clearer). Also asked of him: a live hip hop SoundCloud account for that station.
+
 ## PAUSED on 29 Nov 2026 by the owner ("push all and deploy and pause for now", "update [the .mds]")
 
 - LIVE is still the fourth deploy of 27 Nov (`8c32323`). Every later commit is work in progress and was NOT deployed:
