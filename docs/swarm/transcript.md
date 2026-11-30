@@ -3974,3 +3974,6 @@ Paused as asked. 16 clips, proposal, README and notes written; Chatterbox multil
 
 ### 2026-11-29T21:38:28Z · Dana (ACCENTS2)
 Started. Probing Chatterbox multilingual (ru, English text, one Boris line) with an en control; writing the five rewritten scripts meanwhile.
+
+### 2026-11-30T01:18:14Z · Maren (CARFINISH)
+Starting: red realtraffic seed 4242, then folders, voice switch, boots, sheets. Touching src/entities/carSize area, traffic, src/audio/voice/bakedHosts.ts, fx.ts only.
