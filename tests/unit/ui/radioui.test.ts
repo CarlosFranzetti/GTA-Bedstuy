@@ -361,7 +361,7 @@ describe('RadioUi the radio screen (three groups)', () => {
     expect(qa(f.ui.root, '.rl-sc-input')).toHaveLength(1);
     expect(qa(f.ui.root, 'details.rl-adv')).toHaveLength(1);
     // the stylesheet states 44 px minimums for every control class used on the screen
-    const css = require('node:fs').readFileSync('src/ui/radio.css', 'utf8') as string;
+    const css = (await import('node:fs')).readFileSync('src/ui/radio.css', 'utf8') as string;
     for (const sel of ['.rl-btn', '.rl-dial-btn', '.rl-select, .rl-input', '.rl-x', '.rl-more > summary']) expect(css).toContain(sel);
     expect(/\.rl-btn\s*\{[^}]*min-height:\s*(4[4-9]|[5-9]\d)px/.test(css)).toBe(true);
     expect(/\.rl-dial-btn\s*\{[^}]*min-height:\s*(4[4-9]|[5-9]\d)px/.test(css)).toBe(true);

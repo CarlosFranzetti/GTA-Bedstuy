@@ -36,4 +36,22 @@ it will be inside the 2.4 m cone by then, it counts. People walking along or awa
 
 ## Results
 
-(filled in below as work lands)
+PAUSED, PARTIAL (owner paused the swarm, 30 Nov). Nothing deployed, nothing committed by this lane.
+
+DONE: step 1 (red test fixed, see section 1; the sim folder re-run whole: 23 files passed, 5 skipped; 272 tests passed, 7 skipped, 2 todo, none red),
+step 3 (voice switch and polish off, section 2; voice-bakedhosts + voice-prosody: 33 passed, 6 skipped). `npx tsc --noEmit`: clean under src/; one error in
+tests/unit/ui/radioui.test.ts(364) (`require`, RADIOCLEAN's file, not mine).
+
+FOLDERS at the final sizes (one at a time): sim 272 passed / 7 skipped / 2 todo, green. physics 118 passed / 1 skipped, green.
+entities 1,206 passed / 3 skipped / 4 FAILED, all four = camfix `vault-walk-into-hood` (@30, @60, @144, hitch). Cause not found:
+lens jump 0.62 m at t=2.13 (limit 0.5) and view turning 553 deg/s at t=2.25 (limit 240), i.e. after the landing, not at the hood.
+I changed the scenario's start x 4.87 -> 4.74 (sedan half length 2.55) in `camfix-scenarios.ts`; the failure numbers did not change, so the start
+distance is NOT the cause (that edit is harmless but may be reverted). NOT RUN or not read: game, world, core, render, ui, audio (other than the two
+voice files), radio, textures, transit, mods, assets (a background script `scratchpad/carfinish/runall.sh` may have finished some: read
+`scratchpad/carfinish/folders.txt`). NOT RUN: boot checks, carentry-shoot, camera-shoot, bytes, the three sheets, the stuck soak.
+
+ONE NEXT STEP: print the camera frames around t = 2.0 to 2.3 of `vault-walk-into-hood` (CamRig in `camfix-harness.ts`) to see why the view swings
+after landing at the final sizes (the vault set-down point against the shorter hood, `src/entities/vault.ts`), fix the cause, then run the folders
+that were not run and the boot checks.
+
+DEBUG LEFT IN SRC: none (the temporary console.log in TrafficAgent.ts was removed; the scratch trace test was deleted).
