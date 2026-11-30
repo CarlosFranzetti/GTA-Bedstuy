@@ -848,7 +848,7 @@ export class ThirdPersonCamera {
       const len = Math.hypot(ex, ez);
       this.rayDir.x = ex / len; this.rayDir.z = ez / len;
       const reachLen = len + CAR_MARGIN;
-      let h = world.raycast(target, this.rayDir, reachLen, selfId) as { dist: number; body: { id: string; kind: string } } | null;
+      let h = world.raycast(target, this.rayDir, reachLen, selfId) as { dist: number; point: Vec2; body: { id: string; kind: string } } | null;
       // a ray that starts inside a body (our own car, the player's capsule) hits it at 0: look past it
       let off = 0;
       if (h && h.dist < INSIDE_EPS && h.body.kind !== 'static') {

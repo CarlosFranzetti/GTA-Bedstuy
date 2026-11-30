@@ -4001,3 +4001,6 @@ Start: reading RADIOCLEAN/REAL, rendering new RadioUi at 390 and 1280; then in-g
 
 ### 2026-11-30T08:20:01Z · Ines (RADIOLOOK)
 Screen rendered at 390/1280 (closed, More w/2 failing, Advanced, My music): 0 targets under 44px, no h-scroll, matches mock; panel 1346px phone closed. Moving to in-game run.
+
+### 2026-11-30T08:20:09Z · Imogen (VAULTCAM)
+Cause found: after the vault the player's capsule re-enters the world and the camera's ray retry drops the ignored car, so the car pulls the lens in. Fixed in Camera.dynamicLimit; camfix 153 green. Running folders.
