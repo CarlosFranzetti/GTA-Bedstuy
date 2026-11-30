@@ -1,0 +1,55 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>radioclean mock</title>
+<style>
+@font-face{font-family:Anton;src:url(/fonts/Anton-Regular.woff2)}
+@font-face{font-family:'Barlow Condensed';font-weight:600;src:url(/fonts/BarlowCondensed-SemiBold.woff2)}
+@font-face{font-family:'Barlow Condensed';font-weight:700;src:url(/fonts/BarlowCondensed-Bold.woff2)}
+@font-face{font-family:Barlow;font-weight:500;src:url(/fonts/Barlow-Medium.woff2)}
+:root{--gold:#e8b53a;--bg:#0b0d12;--row:#15181f;--row2:#1c2029;--ink:#eef0f4;--dim:#9aa1af;--red:#d9534f;--grn:#6fbf5a}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.35 Barlow,system-ui,sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:16px;min-height:100vh;display:flex;flex-direction:column;gap:12px}
+.kick{font:700 13px 'Barlow Condensed';letter-spacing:.3em;color:var(--gold)}h1{margin:0;font:400 44px/1 Anton;text-transform:uppercase}
+.now{background:var(--row2);border-left:4px solid var(--gold);padding:12px 14px;display:flex;gap:12px;align-items:center;min-height:64px}
+.now .dot{width:12px;height:12px;border-radius:50%;background:var(--grn);flex:none}.now b{font:700 22px 'Barlow Condensed';letter-spacing:.06em;text-transform:uppercase;display:block}
+.now small{color:var(--dim);display:block;font-size:14px}.now .st{margin-left:auto;font:700 14px 'Barlow Condensed';letter-spacing:.14em;color:var(--grn)}
+.vol{display:flex;align-items:center;gap:12px;min-height:56px;background:var(--row);padding:0 14px}.vol label{font:600 20px 'Barlow Condensed';letter-spacing:.08em;text-transform:uppercase;width:90px}
+.vol input{flex:1;height:44px;accent-color:var(--gold)}.vol output{width:48px;text-align:right;font:600 18px 'Barlow Condensed'}
+ul.list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.st-row{display:flex;align-items:center;gap:12px;min-height:56px;padding:6px 14px;background:var(--row);border:0;color:inherit;width:100%;text-align:left;font:inherit;cursor:pointer}
+.st-row[aria-current=true]{background:#262b36;box-shadow:inset 4px 0 0 var(--gold)}
+.st-row .n{font:600 20px 'Barlow Condensed';letter-spacing:.05em;text-transform:uppercase;flex:none;width:150px}.st-row .g{color:var(--dim);font-size:15px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st-row .tag{font:700 12px 'Barlow Condensed';letter-spacing:.14em;color:var(--dim);border:1px solid #3a4150;padding:2px 6px;flex:none}
+h2{font:700 15px 'Barlow Condensed';letter-spacing:.2em;color:var(--gold);margin:10px 0 2px;text-transform:uppercase}
+.big{display:flex;align-items:center;justify-content:space-between;min-height:56px;padding:0 14px;background:var(--row);border:0;color:var(--ink);font:600 20px 'Barlow Condensed';letter-spacing:.08em;text-transform:uppercase;width:100%;cursor:pointer}
+.big span{color:var(--dim);font:500 14px Barlow;letter-spacing:0;text-transform:none}
+details{background:var(--row)}summary{list-style:none;min-height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;cursor:pointer;font:600 20px 'Barlow Condensed';letter-spacing:.08em;text-transform:uppercase}
+summary::-webkit-details-marker{display:none}summary::after{content:'+';font:400 26px Barlow;color:var(--dim)}details[open] summary::after{content:'\2212'}
+details .body{padding:0 0 4px;background:var(--bg)}details .note{padding:10px 14px;color:var(--dim);font-size:14px}
+.off{opacity:.8}.off .tag{color:var(--red);border-color:#5a2a2a}
+.hint{color:var(--dim);font-size:13px;padding:0 2px}
+.back{margin-top:auto;display:flex;justify-content:flex-end}.back button{min-height:48px;padding:0 28px;background:none;border:1px solid #fff;color:#fff;font:700 20px 'Barlow Condensed';letter-spacing:.14em;text-transform:uppercase}
+@media(min-width:700px){.st-row .n{width:240px}}
+@media(max-width:699px){.st-row{display:grid;grid-template-columns:1fr auto;column-gap:10px;row-gap:0;padding:8px 14px}.st-row .n{width:auto;font-size:19px}.st-row .g{grid-column:1;font-size:14px}.st-row .tag{grid-row:1/3;grid-column:2}}
+</style></head><body><div class="wrap" id="app"></div>
+<script>
+const q=new URLSearchParams(location.search), v=q.get('v')||'a1';
+const ST=[['Boiler Room','club sets / house / techno','SC'],['Stoop Hip Hop Radio','hip hop DJ mixes','SC'],['181.FM The Beat','hip hop / R&B','LIVE'],['Dekmantel Podcast','techno / house / leftfield','SC'],['Resident Advisor','RA NYC events + podcast','RA'],['Rinse FM','UK grime / garage / bass','SC'],['Soulection','soul / beats / future funk','SC'],['Soul & Funk Live','soul / funk / R&B','LIVE'],['SilverStarSound','dancehall / reggae / soca','SC'],['DJ RubyTunes Latin','salsa / cumbia / reggaeton','SC'],['The Lot Radio','Brooklyn: everything','SC'],['WFMU Live','freeform / world / oddities','LIVE'],['WBSY Talk','satire talk (scripted)','TALK'],['The Group Chat 99.9','comedy group chat','TALK'],['WNYC 93.9 FM','New York public radio','LIVE']];
+const MORE=[['Indie & Rock Live','indie / rock / eclectic','LIVE','off the air'],['SomaFM Underground 80s','80s synthpop / new wave','LIVE','off the air']];
+const row=(s,i,cur)=>`<li><button class="st-row" ${i===cur?'aria-current="true"':''}><span class="n">${s[0]}</span><span class="g">${s[1]}</span><span class="tag">${s[2]}</span></button></li>`;
+let h='';
+if(v.startsWith('a')){ // in-game Radio tab / Radio library, merged
+ h=`<div><div class="kick">GTA BED-STUY</div><h1>Radio</h1></div>
+ <div class="now"><i class="dot"></i><div><b>Boiler Room</b><small>Rico | Boiler Room: Osaka</small></div><span class="st">ON AIR</span></div>
+ <div class="vol"><label for="vol">Volume</label><input id="vol" type="range" value="80" aria-label="Radio volume"><output>80%</output></div>
+ <h2>Stations</h2><ul class="list">${ST.map((s,i)=>row(s,i,0)).join('')}</ul>
+ ${v==='a2'?`<details><summary>More stations<span style="font:500 14px Barlow;color:var(--red);letter-spacing:0;text-transform:none;margin-left:auto;margin-right:12px">2 off the air</span></summary><div class="body"><div class="note">These streams did not answer when we last tried. Tap one to try again.</div><ul class="list off">${MORE.map(s=>row(s,-1,-1)).join('')}</ul></div></details>`:''}
+ <button class="big">My music <span>Your own files on this device</span></button>
+ <details><summary>Advanced</summary><div class="body"><div class="note">Add a SoundCloud link: it plays after a station's own sets, for sets we do not list. Most players never need this.</div></div></details>
+ <div class="back"><button>Back</button></div>`;
+} else { // radio page station list
+ h=`<div><div class="kick">BED-STUY RADIO</div><h1 style="font-size:34px">Stations</h1></div>
+ <ul class="list">${ST.map((s,i)=>row(s,i,0)).join('')}</ul>
+ <details><summary>More stations<span style="font:500 14px Barlow;color:var(--red);letter-spacing:0;text-transform:none;margin-left:auto;margin-right:12px">2 off the air</span></summary><div class="body"><div class="note">Streams that did not answer or that your browser or network blocked. They stay here so they never get in the way of tuning.</div><ul class="list off">${MORE.map(s=>row(s,-1,-1)).join('')}</ul></div></details>`;
+}
+document.getElementById('app').innerHTML=h;
+if(q.get('open'))document.querySelectorAll('details').forEach(d=>d.open=true);
+</script></body></html>
