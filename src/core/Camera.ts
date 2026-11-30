@@ -850,7 +850,19 @@ export class ThirdPersonCamera {
       const reachLen = len + CAR_MARGIN;
       let h = world.raycast(target, this.rayDir, reachLen, selfId) as { dist: number; body: { id: string; kind: string } } | null;
       // a ray that starts inside a body (our own car, the player's capsule) hits it at 0: look past it
-      if (h && h.dist < INSIDE_EPS && h.body.kind !== 'static') h = world.raycast(target, this.rayDir, reachLen, h.body.id) as typeof h;
+      let off = 0;
+      if (h && h.dist < INSIDE_EPS && h.body.kind !== 'static') {
+        h = world.raycast(target, this.rayDir, reachLen, h.body.id) as typeof h;
+        // VAULTCAM: the ray had to skip a body it starts in (the player's own capsule, back in the world after a vault) and with it the one car the
+        // caller wants ignored: the retry ignores only the first, so the vaulted car popped in and pulled the lens in over the roof (0.6 m in a few frames).
+        // Cast again from just past that car; the capsule is behind the new start, so it cannot be hit twice.
+        if (h && selfId !== undefined && h.body.id === selfId) {
+          const rf = this.rayFrom;
+          rf.x = h.point.x + this.rayDir.x * 0.02; rf.z = h.point.z + this.rayDir.z * 0.02;
+          off = h.dist + 0.02;
+          h = world.raycast(rf, this.rayDir, Math.max(0.01, reachLen - off), selfId) as typeof h;
+        }
+      }
       if (!h) continue;
       const k = h.body.kind;
       if (k !== 'vehicle' && k !== 'cop' && k !== 'ped') continue;
@@ -861,7 +873,7 @@ export class ThirdPersonCamera {
         const top = bd.userData?.spec?.height ?? bd.height ?? (k === 'ped' ? 1.8 : 1.5);
         if (this.pos.y > top + LENS_CLEAR_OVER) continue;
       }
-      best = Math.min(best, h.dist * (d / len) - (k === 'ped' ? PED_MARGIN : CAR_MARGIN));
+      best = Math.min(best, (h.dist + off) * (d / len) - (k === 'ped' ? PED_MARGIN : CAR_MARGIN));
     }
     return Math.max(0, best);
   }

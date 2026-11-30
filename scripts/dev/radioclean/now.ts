@@ -1,5 +1,6 @@
 // RADIOCLEAN showcase: the game's own Menu (Radio tab) and RadioUi ("Radio library") rendered from their real classes, with a real RadioDirector
 // (no game, no audio). ?view=menu | library. Nothing here ships.
+import '@/ui/type.css';
 import { RadioPage } from '@/radio/engine';
 import { RadioUi } from '@/ui/RadioUi';
 import { Menu } from '@/ui/Menu';
@@ -20,7 +21,7 @@ if (view === 'menu') {
 } else {
   const src = {
     library, libraryController, scStations: d.scStations, sc: d.sc, radioStations: d.stations, radioCurrentId: 'bkhouse',
-    selectRadioStation: () => true, radioFailed: (id: string) => id === 'kexp', radioNowLink: () => null,
+    mixer: { get: () => 0.8, set: () => undefined, onChange: () => () => undefined }, trackName: 'Rico | Boiler Room: Osaka', selectRadioStation: () => true, radioFailed: (id: string) => new URLSearchParams(location.search).get('fail') ? (new URLSearchParams(location.search).get('fail') as string).split(',').includes(id) : false, radioNowLink: () => null,
   };
   const ui = new RadioUi(ov, src as never, {});
   ui.open();
