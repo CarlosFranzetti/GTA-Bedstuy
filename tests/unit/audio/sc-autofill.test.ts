@@ -10,7 +10,7 @@ const min = (m: number) => m * 60000;
 const snd = (i: number, mins: number, title = `Show ${i} @ The Lot Radio`) => ({ id: i, title, user: { username: 'Lot' }, duration: min(mins), permalink_url: `https://soundcloud.com/lot/s${i}` });
 const pool: CuratedMix[] = [1, 2].map((i) => ({ url: `https://soundcloud.com/lot/pool${i}`, title: `Pool ${i}`, dj: `Pooler ${i}`, checked: 'page-opened', minutes: 60 }));
 
-function make(pages: Array<ReturnType<typeof snd>[]>, over: Partial<ScEnv> = {}, af = autoFillFor('weird', true)) {
+function make(pages: Array<ReturnType<typeof snd>[]>, over: Partial<ScEnv> = {}, af: ReturnType<typeof autoFillFor> | null = autoFillFor('weird', true)) {
   let shown = 1;
   const w = {
     skips: [] as number[], loads: [] as string[], plays: 0, vols: [] as number[], handlers: new Map<string, Array<() => void>>(),
@@ -24,7 +24,7 @@ function make(pages: Array<ReturnType<typeof snd>[]>, over: Partial<ScEnv> = {},
   };
   const api = { Widget: Object.assign(() => { queueMicrotask(() => w.handlers.get('ready')?.forEach((fn) => fn())); return w; }, { Events: { READY: 'ready', PLAY: 'play', FINISH: 'finish', ERROR: 'error', PLAY_PROGRESS: 'playProgress' } }) } as unknown as ScApi;
   const sc = new ScStation({
-    config: { id: 'weird', name: 'The Lot Radio', match: null, storageKey: 'k.weird', sources: ['https://soundcloud.com/lot/tracks'], randomStart: true, mixes: pool, autoFill: af },
+    config: { id: 'weird', name: 'The Lot Radio', match: null, storageKey: 'k.weird', sources: ['https://soundcloud.com/lot/tracks'], randomStart: true, mixes: pool, autoFill: af ?? undefined },
     loadApi: async () => api, canLoad: () => true, hour: () => 12, random: () => 0, storage: { load: () => [], save: () => undefined }, feed: null, ...over,
   });
   return { sc, w };
@@ -93,7 +93,7 @@ describe('auto-fill from the widget list', () => {
   });
 
   it('without the switch the station behaves as before: the curated pool leads, no auto-fill picking', async () => {
-    const { sc, w } = make([[snd(0, 60), snd(1, 60)]], {}, undefined);
+    const { sc, w } = make([[snd(0, 60), snd(1, 60)]], {}, null);
     sc.setActive(true); await tick();
     expect(sc.mixUrl).toContain('/lot/pool'); // the hand-checked pool leads, the account is only the fallback
     sc.prewarm(); expect(sc.status === 'ready' || sc.status === 'loading').toBe(true);

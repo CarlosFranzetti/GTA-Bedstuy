@@ -54,6 +54,36 @@
      "line": "boards1"
     },
     {
+     "version": "phonemes level 1 (line 1)",
+     "file": "boards-phonemes-l1-L1.mp3",
+     "text": "Phones are open. Today is good list of callers: three conspiracy theories, two lonely hearts, and one man who wants to confess parking ticket. My babushka would call this soup.",
+     "engine": "Kokoro-82M int8 via kokoro-onnx, phonemes substituted by phon.py",
+     "licence": "Apache-2.0 (Kokoro); eSpeak NG phonemiser GPL-3.0 used offline only, never shipped",
+     "settings": "Kokoro voice am_liam, speed 1.0, input is a phoneme string after the accent substitution set level 1 (see README; phonemes: fˈouns aɾ ˈoupən. tədˈei is ɡˈut lˈist af kˈolɐɾs: sɾˈiː kənspˈiɾəsi sˈiəɾis, tˈuː lˈounli hˈaɾts, ɛnt wˈan mˈɛn hˌuː wˈonts tə kənfˈɛs pˈaɾkiŋ tˈikit. mai bˈɛbuʃkə wut kˈol zis sˈuːp.)",
+     "dur": 9.38,
+     "lufs": -16.6,
+     "kb": 55.5,
+     "compute_s": 13.1,
+     "asr_transcript": "Phone's not open. Today is good list of collars. Three conspiracy theories, two lonely hearts, and one man who wants to confess parking tiki'd. My babushka-woot-colsy soup.",
+     "asr_wer": 0.23,
+     "line": "boards1"
+    },
+    {
+     "version": "phonemes level 2 (line 1)",
+     "file": "boards-phonemes-l1-L2.mp3",
+     "text": "Phones are open. Today is good list of callers: three conspiracy theories, two lonely hearts, and one man who wants to confess parking ticket. My babushka would call this soup.",
+     "engine": "Kokoro-82M int8 via kokoro-onnx, phonemes substituted by phon.py",
+     "licence": "Apache-2.0 (Kokoro); eSpeak NG phonemiser GPL-3.0 used offline only, never shipped",
+     "settings": "Kokoro voice am_liam, speed 1.0, input is a phoneme string after the accent substitution set level 2 (see README; phonemes: fˈouns aɾ ˈoupɐn. tɐdˈei is ɡˈut lˈist af kˈolɐɾs: sɾˈiː kɐnspˈiɾɐsi sˈiɐɾis, tˈuː lˈounli xˈaɾts, ɛnt ʋˈan mˈɛn xˌuː ʋˈonts tɐ kɐnfˈɛs pˈaɾkiŋ tˈikit. mai bˈɛbuʃkɐ ʋut kˈol zis sˈuːp.)",
+     "dur": 9.54,
+     "lufs": -16.6,
+     "kb": 56.5,
+     "compute_s": 13.6,
+     "asr_transcript": "Phones are open. Today's good list of collars. Srikan Speeda CC80's two lonely hearts and Van Men who wants to confess parking tiki'd. My babushka vute cozie soup.",
+     "asr_wer": 0.4,
+     "line": "boards1"
+    },
+    {
      "version": "engine (line 2)",
      "file": "boards-engine-l2.mp3",
      "text": "Listen, I am producer, I know where is the mute button. But tonight I do not press it. Tonight the music is too good, and the callers, they are family.",
@@ -69,6 +99,21 @@
      "line": "boards2"
     },
     {
+     "version": "phonemes level 1 (line 2)",
+     "file": "boards-phonemes-l2-L1.mp3",
+     "text": "Listen, I am producer, I know where is the mute button. But tonight I do not press it. Tonight the music is too good, and the callers, they are family.",
+     "engine": "Kokoro-82M int8 via kokoro-onnx, phonemes substituted by phon.py",
+     "licence": "Apache-2.0 (Kokoro); eSpeak NG phonemiser GPL-3.0 used offline only, never shipped",
+     "settings": "Kokoro voice am_liam, speed 1.0, phoneme string after substitution level 1 (phonemes: lˈisən, aiɐm pɾədˈuːsɐɾ, ai nˈou wˌɛɾ is zə mjˈuːt bˈaʔn. bˌat tənˈait ai duːnˌat pɾˈɛs it. tənˈait zə mjˈuːzik is tˈuː ɡˈut, ɛnt zə kˈolɐɾs, zei aɾ fˈɛmili.)",
+     "dur": 8.01,
+     "lufs": -16.5,
+     "kb": 47.5,
+     "compute_s": 11.4,
+     "asr_transcript": "Listen, I am producer, I know where he's a mute baton, but tonight I do not press it. Tonight, some music is too good, and it's a caller's zayar family.",
+     "asr_wer": 0.27,
+     "line": "boards2"
+    },
+    {
      "version": "engine (line 3)",
      "file": "boards-engine-l3.mp3",
      "text": "In Brighton Beach we say, good show is like good borscht. It takes time, and nobody should rush it. So stay with us, please.",
@@ -81,6 +126,21 @@
      "compute_s": 19.9,
      "asr_transcript": "In Brighton Beach we say, good show is like good borscht, it takes time, and nobody should rush it, so stay with us, please.",
      "asr_wer": 0.0,
+     "line": "boards3"
+    },
+    {
+     "version": "phonemes level 1 (line 3)",
+     "file": "boards-phonemes-l3-L1.mp3",
+     "text": "In Brighton Beach we say, good show is like good borscht. It takes time, and nobody should rush it. So stay with us, please.",
+     "engine": "Kokoro-82M int8 via kokoro-onnx, phonemes substituted by phon.py",
+     "licence": "Apache-2.0 (Kokoro); eSpeak NG phonemiser GPL-3.0 used offline only, never shipped",
+     "settings": "Kokoro voice am_liam, speed 1.0, phoneme string after substitution level 1 (phonemes: in bɾˈaitən bˈiːtʃ wiː sˈei, ɡˈut ʃˈou is lˈaik ɡˈut bˈoɾʃt. it tˈeiks tˈaim, ɛnt nˈoubadi ʃˌut rˈaʃ it. sˌou stˈei wis ˌas, plˈiːs.)",
+     "dur": 6.62,
+     "lufs": -16.5,
+     "kb": 39.3,
+     "compute_s": 9.6,
+     "asr_transcript": "In Brighton Beach, we say good show is like good borscht. It takes time and nobody shoot rashi'd, so stay with us, please.",
+     "asr_wer": 0.12,
      "line": "boards3"
     }
    ]
@@ -138,6 +198,36 @@
      "line": "marisol1"
     },
     {
+     "version": "phonemes level 1 (line 1)",
+     "file": "marisol-phonemes-l1-L1.mp3",
+     "text": "Lorraine, gracias. The cat, his name is Senator. He has seniority, you know? He sits in the window of the deli and he decides who gets a smile, mi amor.",
+     "engine": "Kokoro-82M int8 via kokoro-onnx, phonemes substituted by phon.py",
+     "licence": "Apache-2.0 (Kokoro); eSpeak NG phonemiser GPL-3.0 used offline only, never shipped",
+     "settings": "Kokoro voice ef_dora, speed 1.04, input is a phoneme string after the accent substitution set level 1 (see README; phonemes: ləɾˈein, ɡɾˈasjas. də kˈat, his nˈeim is sˈɛnəɾeɾ. hi has sˌiniˈoɾiɾi, ju nˈou? hi sˈits ində wˈindou avdə dˈɛli and hi disˈaids hˌu ɡˈɛts a esmˈail, mˈai ˈameɾ.)",
+     "dur": 7.81,
+     "lufs": -16.6,
+     "kb": 46.4,
+     "compute_s": 10.4,
+     "asr_transcript": "Lorraine Gracias, the cat his name is Senator. He has seniority, you know? He sits in the window of the deli and he decides who gets a smile, my amir.",
+     "asr_wer": 0.07,
+     "line": "marisol1"
+    },
+    {
+     "version": "phonemes level 2 (line 1)",
+     "file": "marisol-phonemes-l1-L2.mp3",
+     "text": "Lorraine, gracias. The cat, his name is Senator. He has seniority, you know? He sits in the window of the deli and he decides who gets a smile, mi amor.",
+     "engine": "Kokoro-82M int8 via kokoro-onnx, phonemes substituted by phon.py",
+     "licence": "Apache-2.0 (Kokoro); eSpeak NG phonemiser GPL-3.0 used offline only, never shipped",
+     "settings": "Kokoro voice ef_dora, speed 1.04, input is a phoneme string after the accent substitution set level 2 (see README; phonemes: leɾˈein, ɡɾˈasjas. ðe kˈat, his nˈeim is sˈɛneɾel. hi has sˌiniˈoɾiɾi, ju nˈou? hi sˈits inðe wˈindou aβðe dˈɛli and hi disˈaids hˌu ɡˈɛts a esmˈail, mˈai ˈamel.)",
+     "dur": 7.74,
+     "lufs": -16.6,
+     "kb": 45.9,
+     "compute_s": 10.4,
+     "asr_transcript": "The rain gracias, the cat, his name is Senator. He has seniority, you know? He sits in the window of the deli and he decides who gets a smile, my amel.",
+     "asr_wer": 0.13,
+     "line": "marisol1"
+    },
+    {
      "version": "engine (line 2)",
      "file": "marisol-engine-l2.mp3",
      "text": "Thirty years on this block, ay bendito, and I still know everybody's business. But I keep it, nena, I keep it. Is part of the job, no?",
@@ -149,6 +239,21 @@
      "kb": 40.3,
      "compute_s": 23.4,
      "asr_transcript": "30 years on this block, Ivan Dito, and I still know everybody's business. But I keep it, Nana. I keep it if part of the job, nah? E. E.",
+     "asr_wer": 0.3,
+     "line": "marisol2"
+    },
+    {
+     "version": "phonemes level 2 (line 2)",
+     "file": "marisol-phonemes-l2-L2.mp3",
+     "text": "Thirty years on this block, ay bendito, and I still know everybody's business. But I keep it, nena, I keep it. Is part of the job, no?",
+     "engine": "Kokoro-82M int8 via kokoro-onnx, phonemes substituted by phon.py",
+     "licence": "Apache-2.0 (Kokoro); eSpeak NG phonemiser GPL-3.0 used offline only, never shipped",
+     "settings": "Kokoro voice ef_dora, speed 1.04, phoneme string after substitution level 2 (phonemes: sˈeɾɾi jˈiɾs ˌon ðis blˈak, ˈai bɛndˈiɾou, and ai estˈil nˈou ˈɛβɾibˌadis bˈisnes. bˌat ai kˈip it, nˈine, ai kˈip it. is pˈaɾt aβðe dʃˈab, nˈou?)",
+     "dur": 7.06,
+     "lufs": -16.7,
+     "kb": 42.0,
+     "compute_s": 9.7,
+     "asr_transcript": "So every year's on this block, I bend zero and I still know everybody's business, but I keep it, Nina, I keep it, it's part of the job, no.",
      "asr_wer": 0.3,
      "line": "marisol2"
     },
@@ -165,6 +270,21 @@
      "compute_s": 24.0,
      "asr_transcript": "At least then, if you pass by the delete, say hello to Sanator. Oh yeah, bring him a little something, it will not say thank you, but he will remember.",
      "asr_wer": 0.3,
+     "line": "marisol3"
+    },
+    {
+     "version": "phonemes level 2 (line 3)",
+     "file": "marisol-phonemes-l3-L2.mp3",
+     "text": "Listen, if you pass by the deli, say hello to Senator. Oye, bring him a little something. He will not say thank you, but he will remember.",
+     "engine": "Kokoro-82M int8 via kokoro-onnx, phonemes substituted by phon.py",
+     "licence": "Apache-2.0 (Kokoro); eSpeak NG phonemiser GPL-3.0 used offline only, never shipped",
+     "settings": "Kokoro voice ef_dora, speed 1.04, phoneme string after substitution level 2 (phonemes: lˈisen, if ju pˈas bai ðe dˈɛli, sˈei helˈou te sˈɛneɾel. ˈoi, bɾˈiŋ hˌim a lˈiɾel sˈamsiŋ. hi wil nˌat sˈei sˈaŋk ju, bˌat hi wil rimˈɛmbel.)",
+     "dur": 6.64,
+     "lufs": -16.7,
+     "kb": 39.5,
+     "compute_s": 9.0,
+     "asr_transcript": "Please send if you pass by the Delhi, say hello to Senator, or you bring him a little something, he will not say thank you, but he will remember.",
+     "asr_wer": 0.19,
      "line": "marisol3"
     }
    ]
@@ -220,6 +340,66 @@
      "asr_transcript": "Belveloir on Betstai Haju, Oisie, the groove is a leggo hekier mage. If the groove is wrong, then it's wrong. This one, it is right steeple, very height.",
      "asr_wer": 0.45,
      "line": "lou1"
+    },
+    {
+     "version": "phonemes level 1 (line 1)",
+     "file": "lou-phonemes-l1-L1.mp3",
+     "text": "Velvet Lou here, on Bed-Stuy Radio. Pois e, the groove is a legal requirement. If the groove is wrong, then is wrong. This one, it is right, tipo, very right.",
+     "engine": "Kokoro-82M int8 via kokoro-onnx, phonemes substituted by phon.py",
+     "licence": "Apache-2.0 (Kokoro); eSpeak NG phonemiser GPL-3.0 used offline only, never shipped",
+     "settings": "Kokoro voice pm_alex, speed 0.96, input is a phoneme string after the accent substitution set level 1 (see README; phonemes: vˈɛwvit lˈuː hˈiɾ, ˌɔn bˈɛdstˈai ʁˈeiʤiˌou. pwˈa ˈiː, dɐ ɡɾˈuːv iz ɐ lˈiːɡɐw ʁikwˈaieɾmɐnt. if dɐ ɡɾˈuːv iz ʁˈɔŋ, dˈɛn iz ʁˈɔŋ. ʤˈiswˌan, iɾ iz ʁˈait, ʧˈiːpou, vˈɛɾi ʁˈait.)",
+     "dur": 8.87,
+     "lufs": -16.5,
+     "kb": 52.5,
+     "compute_s": 12.2,
+     "asr_transcript": "Velvet Lou here on Bed-Stai Heijo. Why the groove is a legal requirement. If the groove is hung, then is hung. This one, it is height, cheapo, very height.",
+     "asr_wer": 0.29,
+     "line": "lou1"
+    },
+    {
+     "version": "phonemes level 2 (line 1)",
+     "file": "lou-phonemes-l1-L2.mp3",
+     "text": "Velvet Lou here, on Bed-Stuy Radio. Pois e, the groove is a legal requirement. If the groove is wrong, then is wrong. This one, it is right, tipo, very right.",
+     "engine": "Kokoro-82M int8 via kokoro-onnx, phonemes substituted by phon.py",
+     "licence": "Apache-2.0 (Kokoro); eSpeak NG phonemiser GPL-3.0 used offline only, never shipped",
+     "settings": "Kokoro voice pm_alex, speed 0.96, input is a phoneme string after the accent substitution set level 2 (see README; phonemes: vˈɛwviti lˈuː hˈiɾ, ˌɔ̃ bˈɛdstˈai ʁˈeiʤiˌou. pwˈa ˈiː, dɐ ɡɾˈuːv iz ɐ lˈiːɡɐw ʁikwˈaieɾmɐnti. if dɐ ɡɾˈuːv iz ʁˈɔ̃, dˈɛ̃ iz ʁˈɔ̃. ʤˈiswˌã, iɾ iz ʁˈaiti, ʧˈiːpou, vˈɛɾi ʁˈaiti.)",
+     "dur": 9.1,
+     "lufs": -16.5,
+     "kb": 54.0,
+     "compute_s": 12.4,
+     "asr_transcript": "Velvety Lou here on Bed-Stuy Hijo. Pua'ida groove is a legal requirement. If the groove is honed down, it's honed. Jiswa, it is haiti, cheapo, very haiti.",
+     "asr_wer": 0.45,
+     "line": "lou1"
+    },
+    {
+     "version": "phonemes level 1 (line 2)",
+     "file": "lou-phonemes-l2-L1.mp3",
+     "text": "I come from Sao Paulo, you know, a big city with no sleep. So after midnight, this is my hour. Relax, pour something nice, and let the bass talk with you.",
+     "engine": "Kokoro-82M int8 via kokoro-onnx, phonemes substituted by phon.py",
+     "licence": "Apache-2.0 (Kokoro); eSpeak NG phonemiser GPL-3.0 used offline only, never shipped",
+     "settings": "Kokoro voice pm_alex, speed 0.96, phoneme string after substitution level 1 (phonemes: ai kˈam fɾam sˈau pˈɔlou, juː nˈou, ɐ bˈiɡ sˈiɾi wid nˈou slˈiːp. sˌou ˈɛfteɾ mˈidnait, ʤis iz mai ˈaueɾ. ʁilˈɛks, pˈɔɾ sˈamʧiŋ nˈais, ɛnd lˈɛt dɐ bˈeis tˈɔk wid juː.)",
+     "dur": 8.22,
+     "lufs": -16.4,
+     "kb": 48.7,
+     "compute_s": 10.9,
+     "asr_transcript": "I come from Sao Paulo, you know, a big city with no sleep, so after midnight, this is my hour. He'll export something nice and let the bass talk with you.",
+     "asr_wer": 0.06,
+     "line": "lou2"
+    },
+    {
+     "version": "phonemes level 1 (line 3)",
+     "file": "lou-phonemes-l3-L1.mp3",
+     "text": "Saudade is a word we have, and tonight it has a bass line. Stay with me, my friend. Stay with me.",
+     "engine": "Kokoro-82M int8 via kokoro-onnx, phonemes substituted by phon.py",
+     "licence": "Apache-2.0 (Kokoro); eSpeak NG phonemiser GPL-3.0 used offline only, never shipped",
+     "settings": "Kokoro voice pm_alex, speed 0.96, phoneme string after substitution level 1 (phonemes: sˈɔdeid iz ɐ wˈɜːd wiː hˈɛv, ɛnd tɐnˈait it hɐz ɐ bˈeis lˈain. stˈei wid mˌiː, mai fɾˈɛnd. stˈei wid mˌiː.)",
+     "dur": 5.13,
+     "lufs": -16.6,
+     "kb": 30.6,
+     "compute_s": 7.3,
+     "asr_transcript": "So today is a word we have and tonight it has a baseline. Stay with me my friend, stay with me.",
+     "asr_wer": 0.19,
+     "line": "lou3"
     }
    ]
   },
@@ -274,6 +454,66 @@
      "asr_transcript": "Bed Story Radio, 91.5, Mira salsa, reggaeton, kumbia, and whatever the stoop is playing, keep dancing parsie, and I will count the clay for you.",
      "asr_wer": 0.29,
      "line": "lucho1"
+    },
+    {
+     "version": "phonemes level 1 (line 1)",
+     "file": "lucho-phonemes-l1-L1.mp3",
+     "text": "Bed-Stuy Radio, ninety-one point five. Mira, salsa, reggaeton, cumbia and whatever the stoop is playing. Keep dancing, parce, and I will count the clave for you.",
+     "engine": "Kokoro-82M int8 via kokoro-onnx, phonemes substituted by phon.py",
+     "licence": "Apache-2.0 (Kokoro); eSpeak NG phonemiser GPL-3.0 used offline only, never shipped",
+     "settings": "Kokoro voice em_santa, speed 1.06, input is a phoneme string after the accent substitution set level 1 (see README; phonemes: bˈɛdstˈai rˈeidiˌou, nˈaintiwˈan pˈoint fˈaiv. mˈiəɾə, sˈalsə, rˈɛɡitən, kˈambiə and watˈɛveɾ də estˈup is plˈeiiŋ. kˈip dˈansiŋ, pˈaɾs, and ai wil kˈaunt də klˈeiv foɾ ju.)",
+     "dur": 8.84,
+     "lufs": -16.6,
+     "kb": 52.4,
+     "compute_s": 11.7,
+     "asr_transcript": "At Styradio 91.5, Mira Salsa Regitan, Cambion, whatever the stop is playing, keep dancing, Parson, I will count the clave for you.",
+     "asr_wer": 0.46,
+     "line": "lucho1"
+    },
+    {
+     "version": "phonemes level 2 (line 1)",
+     "file": "lucho-phonemes-l1-L2.mp3",
+     "text": "Bed-Stuy Radio, ninety-one point five. Mira, salsa, reggaeton, cumbia and whatever the stoop is playing. Keep dancing, parce, and I will count the clave for you.",
+     "engine": "Kokoro-82M int8 via kokoro-onnx, phonemes substituted by phon.py",
+     "licence": "Apache-2.0 (Kokoro); eSpeak NG phonemiser GPL-3.0 used offline only, never shipped",
+     "settings": "Kokoro voice em_santa, speed 1.06, input is a phoneme string after the accent substitution set level 2 (see README; phonemes: bˈɛdstˈai rˈeidiˌou, nˈaintiwˈan pˈoint fˈaiβ. mˈieɾe, sˈalse, rˈɛɡiten, kˈambie and watˈɛβeɾ ðe estˈup is plˈeiiŋ. kˈip dˈansiŋ, pˈaɾs, and ai wil kˈaunt ðe klˈeiβ foɾ ju.)",
+     "dur": 8.69,
+     "lufs": -16.6,
+     "kb": 51.6,
+     "compute_s": 11.5,
+     "asr_transcript": "At Styradio 91.5, Mira Salsa, Regiten, Kambian, whatever the stoop is playing, keep dancing, Parson, I will count the clave for you.",
+     "asr_wer": 0.43,
+     "line": "lucho1"
+    },
+    {
+     "version": "phonemes level 2 (line 2)",
+     "file": "lucho-phonemes-l2-L2.mp3",
+     "text": "In Cali we say the feet know before the head. So do not think, mi gente, just move. Uno, dos, tres, and one, two, three.",
+     "engine": "Kokoro-82M int8 via kokoro-onnx, phonemes substituted by phon.py",
+     "licence": "Apache-2.0 (Kokoro); eSpeak NG phonemiser GPL-3.0 used offline only, never shipped",
+     "settings": "Kokoro voice em_santa, speed 1.06, phoneme string after substitution level 2 (phonemes: in kˈali wi sˈei ðe fˈit nˈou bifˌoɾ ðe hˈɛd. sˌou dunˌat sˈiŋk, mˈai dʃˈɛnt, dʃˈast mˈuβ. ˈunou, dˈas, tɾˈɛs, and wˌan, tˈu, esɾˈi.)",
+     "dur": 6.29,
+     "lufs": -16.7,
+     "kb": 37.5,
+     "compute_s": 8.6,
+     "asr_transcript": "And Kali, we say the feet know before the head, so do not sink my chin, just move. Uno, dust, dress, and one, two, a three.",
+     "asr_wer": 0.32,
+     "line": "lucho2"
+    },
+    {
+     "version": "phonemes level 2 (line 3)",
+     "file": "lucho-phonemes-l3-L2.mp3",
+     "text": "Oye, somebody on Fulton Street is cooking, and I can hear it from here. Send a plate to the booth, and I give you a dedication.",
+     "engine": "Kokoro-82M int8 via kokoro-onnx, phonemes substituted by phon.py",
+     "licence": "Apache-2.0 (Kokoro); eSpeak NG phonemiser GPL-3.0 used offline only, never shipped",
+     "settings": "Kokoro voice em_santa, speed 1.06, phoneme string after substitution level 2 (phonemes: ˈoi, sˈambadi ˌon fˈulten estɾˈit is kˈukiŋ, and ai kan hˈiɾ it fɾam hˈiɾ. sˈɛnd a plˈeit te ðe bˈus, and ai ɡˈiβ ju a dˌɛdikˈeiʃen.)",
+     "dur": 6.21,
+     "lufs": -16.7,
+     "kb": 36.9,
+     "compute_s": 8.3,
+     "asr_transcript": "Or if somebody on Fulton Street is cooking and I can hear it from here, send a plate to the booth and I give you a dedication.",
+     "asr_wer": 0.08,
+     "line": "lucho3"
     }
    ]
   },
@@ -328,6 +568,66 @@
      "asr_transcript": "Ombre, Rico Valdez, live at the turnstile, where our money is trying to pay the farm with his face, is landing very close, ballet, it is not working.",
      "asr_wer": 0.28,
      "line": "rico1"
+    },
+    {
+     "version": "phonemes level 1 (line 1)",
+     "file": "rico-phonemes-l1-L1.mp3",
+     "text": "Hombre, Rico Valdez, live at the turnstiles, where a man is trying to pay the fare with his face. He is leaning very close. Vale, it is not working.",
+     "engine": "Kokoro-82M int8 via kokoro-onnx, phonemes substituted by phon.py",
+     "licence": "Apache-2.0 (Kokoro); eSpeak NG phonemiser GPL-3.0 used offline only, never shipped",
+     "settings": "Kokoro voice em_alex, speed 1.0, input is a phoneme string after the accent substitution set level 1 (see README; phonemes: hˈambeɾ, rˈikou bˈaldɛs, lˈaiv at də tˈeɾnstails, wˌɛɾ a mˈan is tɾˈaiiŋ tə pˈei də fˈɛɾ wid his fˈeis. hi is lˈiniŋ bˈɛɾi klˈous. bˈeil, iɾ is nˌat wˈeɾkiŋ.)",
+     "dur": 7.96,
+     "lufs": -16.6,
+     "kb": 47.2,
+     "compute_s": 10.7,
+     "asr_transcript": "Humber Rico Baldes live at the turnstiles where Aman is trying to pay the fare with his face. He is leaning very close, bail it is not working.",
+     "asr_wer": 0.17,
+     "line": "rico1"
+    },
+    {
+     "version": "phonemes level 2 (line 1)",
+     "file": "rico-phonemes-l1-L2.mp3",
+     "text": "Hombre, Rico Valdez, live at the turnstiles, where a man is trying to pay the fare with his face. He is leaning very close. Vale, it is not working.",
+     "engine": "Kokoro-82M int8 via kokoro-onnx, phonemes substituted by phon.py",
+     "licence": "Apache-2.0 (Kokoro); eSpeak NG phonemiser GPL-3.0 used offline only, never shipped",
+     "settings": "Kokoro voice em_alex, speed 1.0, input is a phoneme string after the accent substitution set level 2 (see README; phonemes: xˈambeɾ, rˈikou bˈaldɛs, lˈaiβ at ðe tˈeɾnstails, wˌɛɾ a mˈan is tɾˈaiiŋ te pˈei ðe fˈɛɾ wið xis fˈeis. xi is lˈiniŋ bˈɛɾi klˈous. bˈeil, iɾ is nˌat wˈeɾkiŋ.)",
+     "dur": 8.11,
+     "lufs": -16.6,
+     "kb": 48.2,
+     "compute_s": 10.8,
+     "asr_transcript": "Humber Rico Baldes live at the turnstiles where a man is trying to pay the fare with his face. He is leaning very close, bail it is not working.",
+     "asr_wer": 0.1,
+     "line": "rico1"
+    },
+    {
+     "version": "phonemes level 2 (line 2)",
+     "file": "rico-phonemes-l2-L2.mp3",
+     "text": "In Valencia we have paella on Sundays and the beach every day. Here I have the G train, and honestly, it is also an adventure, no?",
+     "engine": "Kokoro-82M int8 via kokoro-onnx, phonemes substituted by phon.py",
+     "licence": "Apache-2.0 (Kokoro); eSpeak NG phonemiser GPL-3.0 used offline only, never shipped",
+     "settings": "Kokoro voice em_alex, speed 1.0, phoneme string after substitution level 2 (phonemes: in balˈɛnʃie wi xaβ paiˈeie ˌon sˈandeis and ðe bˈitʃ ˈɛβɾi dˈei. xˈiɾ ai xaβ ðe dʃˈi tɾˈein, and ˈanistli, iɾ is ˈolsou an adβˈɛntʃeɾ, nˈou?)",
+     "dur": 7.14,
+     "lufs": -16.5,
+     "kb": 42.4,
+     "compute_s": 9.7,
+     "asr_transcript": "In Valencia, we have paella on Sundays and the beach every day. Here I have the cheat train and honestly, it is also an adventure no.",
+     "asr_wer": 0.04,
+     "line": "rico2"
+    },
+    {
+     "version": "phonemes level 2 (line 3)",
+     "file": "rico-phonemes-l3-L2.mp3",
+     "text": "I am always live, always outside, a little bit in the way of a bus. But that is the job, tio, and I love the job.",
+     "engine": "Kokoro-82M int8 via kokoro-onnx, phonemes substituted by phon.py",
+     "licence": "Apache-2.0 (Kokoro); eSpeak NG phonemiser GPL-3.0 used offline only, never shipped",
+     "settings": "Kokoro voice em_alex, speed 1.0, phoneme string after substitution level 2 (phonemes: aiam ˈolweis lˈaiβ, ˈolweis autsˈaid, a lˈiɾel bˈit inðe wˈei eβe bˈas. bˌat ðat is ðe dʃˈab, tˈiou, and ai lˈaβ ðe dʃˈab.)",
+     "dur": 6.39,
+     "lufs": -16.5,
+     "kb": 38.1,
+     "compute_s": 9.0,
+     "asr_transcript": "I am always live, always outside, a little bit in the way of a bus. But that is the Chab, Teo, and I love the Chab.",
+     "asr_wer": 0.12,
+     "line": "rico3"
     }
    ]
   }

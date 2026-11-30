@@ -63,6 +63,9 @@ const CROSS_MIN_SPEED = 0.8;
 /** Pedestrians faster than this (running / fleeing) beside the lane are predicted forward to the car's arrival (+ lookahead s) instead of judged where they stand. */
 const RUN_PED_SPEED = 2;
 const RUN_PED_LATERAL = 14;
+/** real map: a pedestrian walking at least this fast within WALK_PED_LATERAL of the lane line is predicted forward like a runner */
+const WALK_PED_SPEED = 0.6;
+const WALK_PED_LATERAL = 5;
 const RUN_PED_LOOKAHEAD = 0.5;
 /** the hardest braking a driver commits to when deciding whether a yellow can still be stopped for */
 const YELLOW_BRAKE = 0.85;
@@ -1074,7 +1077,10 @@ export class TrafficAgent {
       if (lateral > PED_LATERAL) {
         // a running or fleeing pedestrian beside the lane: where will it be when the car gets there?
         const pv = hyp(b.vel.x, b.vel.z);
-        if (pv < RUN_PED_SPEED || lateral > RUN_PED_LATERAL) continue;
+        // CARFINISH: real map only, a WALKER 2.4 to 5 m beside the line who is heading toward it counts too (a car leaving a turn at 7 m/s met one on the exit crosswalk
+        // that the cone only saw 2 m before it: the narrower cars of CARSIZE2 changed the timing of an old near miss)
+        const walker = this.lanes.signalLookAheadM !== undefined && pv >= WALK_PED_SPEED && lateral <= WALK_PED_LATERAL;
+        if (!walker && (pv < RUN_PED_SPEED || lateral > RUN_PED_LATERAL)) continue;
         const tArr = Math.max(0, along - 2) / Math.max(2, carSpeed) + RUN_PED_LOOKAHEAD;
         lateral = Math.abs(sl + (b.vel.x * -fz + b.vel.z * fx) * tArr);
         if (lateral > PED_LATERAL) continue;

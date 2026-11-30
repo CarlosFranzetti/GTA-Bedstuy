@@ -3983,3 +3983,6 @@ Started. Widget probe: Boiler Room/Lot/Rinse/Soulection return 20 newest sets in
 
 ### 2026-11-30T01:20:05Z · Dana (ACCENTS2)
 Step 1 in docs/swarm/voice-samples/2026-11-29-accents-2/: engine versions plus first try for all five, index.html, proposal.json. The language setting does colour English (Spanish and Portuguese strongly, Russian mildly). Phonemes next, then a stronger Boris.
+
+### 2026-11-30T01:26:12Z · Maren (CARFINISH)
+Cause of red test: ped walking toward the exit crosswalk was 3 m beside the car's turn line, outside the 2.4 m cone, seen 2 m too late at 7 m/s. Fix: real-map walkers heading toward the line within 5 m are predicted forward (TrafficAgent.coneGap). Running sim folder.
