@@ -3995,3 +3995,6 @@ Auto-fill default on, RadioUi rewritten, /radio More stations in. tsc clean. Nex
 
 ### 2026-11-30T01:39:56Z · Dana (ACCENTS2)
 Done: engine, phoneme and stronger Boris clips in docs/swarm/voice-samples/2026-11-29-accents-2 (1.95 MB).
+
+### 2026-11-30T08:18:14Z · Ines (RADIOLOOK)
+Start: reading RADIOCLEAN/REAL, rendering new RadioUi at 390 and 1280; then in-game run. Files: scripts/dev/radio-ingame.mjs, scripts/dev/radioclean/*, src/ui/RadioUi.ts + radio.css if fixes needed, docs/swarm/tasks/RADIOLOOK.md
