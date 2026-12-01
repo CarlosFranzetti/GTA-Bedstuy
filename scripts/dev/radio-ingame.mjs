@@ -107,8 +107,8 @@ try {
       await page.evaluate(() => { const d = window.__gtaDebug; d.menu.open(); d.menu.showTab('radio', true); });
       await page.waitForTimeout(600);
       await page.screenshot({ path: `${shotDir}/radiolook-game-${tag}-menu.png` });
-      await page.evaluate(() => document.querySelector('.menu-radio-library, [data-action=radio-library], .menu button[data-radio]')?.click());
-      const opened = await page.evaluate(() => { const d = window.__gtaDebug; if (d.panels.top !== 'radio') { const b = [...document.querySelectorAll('button,.menu-row,[role=button]')].find((e) => /radio stations/i.test(e.textContent || '')); b?.click(); } return d.panels.top; });
+      await page.getByText('Radio stations', { exact: true }).first().click({ timeout: 5000 }).catch(() => {});
+      const opened = await page.evaluate(() => window.__gtaDebug.panels.top);
       await page.waitForTimeout(800);
       await page.screenshot({ path: `${shotDir}/radiolook-game-${tag}-radio.png` });
       const m = await page.evaluate(() => { const p = document.querySelector('.rl-panel'); return p ? { h: p.scrollHeight, small: [...p.querySelectorAll('button,input,select,summary,a')].filter((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.width < 44 || r.height < 44); }).length, now: document.querySelector('.rl-now')?.textContent } : null; });

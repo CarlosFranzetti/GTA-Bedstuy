@@ -14,3 +14,6 @@ It was latent at the old car size (the ray missed the car's corner); the longer 
 After the inside-hit retry, if the new hit is the ignored car (`selfId`), cast again from just past that car (0.02 m) ignoring it; the capsule
 is behind the new origin so it cannot be hit twice. Distances add the skipped length. After: dyn = 1000 for the whole landing, reach steady at 3.29.
 camfix: 153 passed (all scenarios, 30/60/144 and hitches). No limit changed. Scenario start x 4.87 -> 4.74 (CARFINISH) left as is.
+
+## Folders at the final sizes (after the fix; tsc clean)
+entities 1,210 passed / 3 skipped; physics 118 / 1 skipped; sim 272 / 7 skipped / 2 todo. All green.
