@@ -210,6 +210,7 @@ export function createCarDoors(host: DoorHost): CarDoors | undefined {
       pivot.position.set(hx, y0, s.spec.zF);
       pivot.visible = false;
       host.group.add(pivot);
+      s.pivot = pivot;
       const make = (geo: THREE.BufferGeometry, mat: THREE.Material, name: string, at: THREE.Object3D): THREE.Mesh => {
         const m = new THREE.Mesh(geo, mat);
         m.name = name;

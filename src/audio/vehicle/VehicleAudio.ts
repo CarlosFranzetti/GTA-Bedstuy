@@ -22,7 +22,7 @@ const clamp01 = (v: number) => (Number.isFinite(v) ? Math.min(1, Math.max(0, v))
  */
 export const ROAD_TRIM = { roll: 0.6, wind: 0.6, wet: 0.22, rain: 0.22 } as const;
 /** A stable 0..1 number from a car's id, so each car keeps its own horn tuning (a jam of one model is not one chord). */
-export const hashSeed = (id: string): number => { let x = 2166136261 >>> 0; for (let i = 0; i < id.length; i++) x = Math.imul(x ^ id.charCodeAt(i), 16777619) >>> 0; return (x >>> 8) / 16777216; };
+export const hashSeed = (id: string): number => { let x = 2166136261 >>> 0; for (let i = 0; i < id.length; i++) x = Math.imul(x ^ id.charCodeAt(i), 16777619) >>> 0; x ^= x >>> 16; x = Math.imul(x, 0x85ebca6b) >>> 0; x ^= x >>> 13; x = Math.imul(x, 0xc2b2ae35) >>> 0; x ^= x >>> 16; return (x >>> 8) / 16777216; };
 /** Rare novelty horn chance per press for ordinary cars. */
 const NOVELTY = 0.04;
 

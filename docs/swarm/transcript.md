@@ -4007,3 +4007,6 @@ Cause found: after the vault the player's capsule re-enters the world and the ca
 
 ### 2026-12-01T19:42:01Z · Wren (NPCLIFE)
 Start: new folder src/game/npc/ (types, affiliations, lines, places, NpcLife, index with NPC_LIFE_ON=false). Small gated edits in Pedestrian.ts (StoopSpot fields, npcRoute/npcBusy/npcStand hooks) and TrafficSystem.ts (lazy load). Notes: docs/swarm/tasks/NPCLIFE.md
+
+### 2026-12-01T19:49:51Z · Iris (DOORS)
+Started: carDoors.ts (new), small hooks in carModel, carBodies (CarParts.doors), Vehicle, Player, Events, AudioSystem. First sheet next.

@@ -160,12 +160,11 @@ export class NpcLife {
       phase: 'idle', obj: null, until: this.clock + rng.range(1, 12), place: null, anchor: null, next: new Map(), deadline: 0, hold: 0, phone: false, slotK: 0,
       gather: null, mem: [], talks: 0, lastTalk: -99, lastSay: -99, dog: null, standAt: 0, grudge: -99,
     };
-    if (aff === 'dogwalker' && !p.isFree === false) n.dog = this.giveDog(n);
+    if (aff === 'dogwalker') n.dog = this.giveDog(n);
     return n;
   }
 
   private giveDog(n: Npc): Dog | null {
-    if (typeof document === 'undefined' && typeof window === 'undefined') return null;
     try { const d = new Dog(Math.floor(n.rng.next() * 1000)); n.ped.object3D.add(d.object3D); return d; } catch { return null; }
   }
 
@@ -260,7 +259,7 @@ export class NpcLife {
     if (!f) return false;
     const phone = obj === 'phoneLook' || (obj === 'waitAt' && n.rng.chance(0.4));
     const hold = obj === 'deliver' ? n.rng.range(5, 9) : obj === 'phoneLook' ? n.rng.range(8, 20) : n.rng.range(12, 35);
-    this.start(n, f, hold, phone && obj !== 'deliver', 0);
+    this.start(n, f, hold, phone, 0);
     return true;
   }
 
@@ -379,12 +378,12 @@ export class NpcLife {
         g.nextAdvance = this.clock + g.members[0]?.rng.range(10, 18) ;
       }
       if (this.clock >= g.nextTalk) {
-        g.nextTalk = this.clock + 4 + Math.random() * 5;
-        const who = standing[Math.floor(Math.random() * standing.length)];
+        g.nextTalk = this.clock + 4 + this.rng.next() * 5;
+        const who = standing[Math.floor(this.rng.next() * standing.length)];
         if (near) this.say(who, g.kind === 'queue' ? 'queueTalk' : 'groupTalk');
-        const roll = Math.random();
+        const roll = this.rng.next();
         who.ped.react(roll < 0.3 ? 'point' : roll < 0.5 ? 'shout' : 'nod', null);
-        for (const m of standing) if (m !== who) m.ped.react(Math.random() < 0.25 ? 'laugh' : 'nod', who.ped.body.pos, 0.6 + Math.random() * 0.6);
+        for (const m of standing) if (m !== who) m.ped.react(this.rng.next() < 0.25 ? 'laugh' : 'nod', who.ped.body.pos, 0.6 + this.rng.next() * 0.6);
       }
     }
   }
@@ -408,24 +407,24 @@ export class NpcLife {
         const same = a.aff === b.aff;
         a.ped.react(same ? 'wave' : 'nod', b.ped.body.pos); b.ped.react(same ? 'wave' : 'nod', a.ped.body.pos, 0.4);
         this.stats.greeted++;
-        this.say(a, 'greetFriend'); if (same && Math.random() < 0.5) this.say(b, 'greetFriend');
+        this.say(a, 'greetFriend'); if (same && this.rng.next() < 0.5) this.say(b, 'greetFriend');
       }
     }
   }
 
   private ambient(): void {
     if (this.clock < this.nextAmbient) return;
-    this.nextAmbient = this.clock + 7 + Math.random() * 9;
+    this.nextAmbient = this.clock + 7 + this.rng.next() * 9;
     const c: Npc[] = [];
     for (const p of this.near) {
       const n = this.npcs.get(p.id);
       if (n && hyp(p.body.pos.x - this.player.x, p.body.pos.z - this.player.z) < SAY_RANGE - 4 && p.state !== 'down' && p.state !== 'fleeing') c.push(n);
     }
     if (!c.length) return;
-    const n = c[Math.floor(Math.random() * c.length)];
+    const n = c[Math.floor(this.rng.next() * c.length)];
     const night = this.hour >= 23 || this.hour < 4;
-    const slot: Slot = this.raining && Math.random() < 0.6 ? 'rain' : night && Math.random() < 0.6 ? 'lateNight'
-      : n.dog && Math.random() < 0.6 ? 'dogTalk' : n.obj === 'deliver' ? 'delivering' : n.phase === 'standing' && !n.gather ? 'waiting' : 'passPlayer';
+    const slot: Slot = this.raining && this.rng.next() < 0.6 ? 'rain' : night && this.rng.next() < 0.6 ? 'lateNight'
+      : n.dog && this.rng.next() < 0.6 ? 'dogTalk' : n.obj === 'deliver' ? 'delivering' : n.phase === 'standing' && !n.gather ? 'waiting' : 'passPlayer';
     if (slot === 'passPlayer' && hyp(n.ped.body.pos.x - this.player.x, n.ped.body.pos.z - this.player.z) > 6) return;
     this.say(n, slot);
   }
@@ -440,8 +439,8 @@ export class NpcLife {
     for (const l of mine) { if (needPlace || !l.includes('{place}')) { pool.push(l, l); } }
     for (const l of any) if (needPlace || !l.includes('{place}')) pool.push(l);
     if (!pool.length) return null;
-    let line = pool[Math.floor(Math.random() * pool.length)];
-    for (let i = 0; i < 6 && this.recent.includes(line); i++) line = pool[Math.floor(Math.random() * pool.length)];
+    let line = pool[Math.floor(this.rng.next() * pool.length)];
+    for (let i = 0; i < 6 && this.recent.includes(line); i++) line = pool[Math.floor(this.rng.next() * pool.length)];
     this.recent.push(line); if (this.recent.length > 40) this.recent.shift();
     return line;
   }
@@ -456,7 +455,7 @@ export class NpcLife {
     if (!who) return null;
     const v = voiceFor(who.id + ':' + p.id, who.sex, who.age);
     this.lastSay = this.clock; n.lastSay = this.clock; this.stats.said++;
-    if (!text && baked && Math.random() < 0.3) {
+    if (!text && baked && this.rng.next() < 0.3) {
       this.o.events.emit('pedBark', { id: p.id, text: '', kind: baked, pos: { x: pos.x, z: pos.z }, pitch: v.pitch, rate: v.rate, sex: who.sex, age: who.age, loud: 0.7 });
       return null;
     }
@@ -557,7 +556,7 @@ export class NpcLife {
       if (topic === 'hello') {
         const l = this.pick(n, 'askHello'); if (l) res.lines.push(l);
         if (n.mem.some((m) => m.kind === 'bumped') && n.talks === 0) res.lines.unshift(this.pick(n, 'askRemember') ?? 'Oh, it is you.');
-        if (n.mem.some((m) => m.kind === 'helped')) res.lines.push(THANKS[Math.floor(Math.random() * THANKS.length)]);
+        if (n.mem.some((m) => m.kind === 'helped')) res.lines.push(THANKS[Math.floor(this.rng.next() * THANKS.length)]);
         const ctx: Slot | null = n.gather ? (n.gather.kind === 'queue' ? 'queueTalk' : 'groupTalk') : n.dog ? 'dogTalk' : n.obj === 'deliver' ? 'delivering' : n.obj === 'waitAt' || n.obj === 'phoneLook' ? 'waiting' : null;
         const c = ctx ? this.pick(n, ctx) : null; if (c) res.lines.push(c);
       } else if (topic === 'directions') {
@@ -586,7 +585,7 @@ export class NpcLife {
     if (!minor) for (const g of k.givers) add(g.name, g.x, g.z);
     if (!c.length) return null;
     c.sort((a, b) => a.d - b.d);
-    const t = c[variety ? Math.floor(Math.random() * Math.min(4, c.length)) : 0];
+    const t = c[variety ? Math.floor(this.rng.next() * Math.min(4, c.length)) : 0];
     return { name: t.name, x: t.x, z: t.z };
   }
 }

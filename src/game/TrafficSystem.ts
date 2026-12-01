@@ -16,6 +16,8 @@ import { parkedCentreFor } from '@/world/streetFit';
 import { pickPaint } from '@/entities/models/carLook';
 import { TrafficLights, type SignalLights } from './TrafficLights';
 import { VehicleHours } from './trafficHours';
+import { NPC_LIFE_LOADABLE } from '@/game/npc';
+import type { NpcLife } from '@/game/npc/NpcLife';
 
 /** `ln:<segment>:<dir>:<i>` -> `ln:<segment>:<dir>` */
 const laneKey = (id: string): string => id.slice(0, id.lastIndexOf(':'));
@@ -269,6 +271,10 @@ export class TrafficSystem {
   private readonly pedSched = new PedSpawnScheduler();
   /** neighbourly behaviour of the pedestrians near the player (conversations, greetings, reactions, barks) */
   readonly social: PedSocial;
+  /** NPCLIFE: affiliations, objectives, sayings, memory. Null unless `NPC_LIFE_ON` (src/game/npc/index.ts): then it loads lazily on the hosted build */
+  npc: NpcLife | null = null;
+  private npcHour = 12;
+  private npcOff = false;
   /** the scheduler's own stream (seeded from a label, not forked from `rng`): ped relocation never shifts the cars' random sequence */
   private readonly pedRng = new Rng(Rng.hash('pedsched'));
   private playerAt: Vec2;
@@ -310,6 +316,10 @@ export class TrafficSystem {
     this.social = new PedSocial(events, { rng: new Rng(Rng.hash('pedsocial')), maxPairs: this.density.peds >= 24 ? 4 : this.density.peds >= 8 ? 2 : 1 });
     this.spawnParked();
     this.spawnPeds();
+    if (NPC_LIFE_LOADABLE && lots) {
+      const real = grid.lanes.signalLookAheadM !== undefined;
+      void import('@/game/npc/loader').then((m) => m.loadNpcLife({ events, sidewalks: grid.sidewalks, lots, real })).then((n) => { if (this.npcOff) n.dispose(); else { n.setHour(this.npcHour); this.npc = n; } });
+    }
     this.offs.push(
       events.on('pedKnockedDown', (e) => this.scare(e.pos, FLEE_RADIUS, e.id)),
       events.on('horn', (e) => this.scare(e.pos, HORN_FLEE_RADIUS, null)),
@@ -361,6 +371,7 @@ export class TrafficSystem {
     this.vehicleHours.set(hour);
     this.hourFactor = pedHourFactor(hour);
     this.social.setHour(hour);
+    this.npcHour = hour; this.npc?.setHour(hour);
     setPedDayContext(hour); // GTA3 people: church clothes are likelier in the late morning
     (this.pedEnv as { idleBoost?: number }).idleBoost = idleBoostForHour(hour);
     if (snap) this.fitPeds(true);
@@ -491,6 +502,7 @@ export class TrafficSystem {
     { const mx = playerPos.x - this.playerAt.x, mz = playerPos.z - this.playerAt.z, m = hyp(mx, mz); if (m > 0.02 && m < 20) this.facing = { x: mx / m, z: mz / m }; }
     this.playerAt = playerPos;
     this.social.update(dt, this.peds, playerPos);
+    this.npc?.update(dt, this.peds, playerPos);
     this.pedTimer += dt;
     if (this.pedTimer >= PED_TICK) { const e = this.pedTimer; this.pedTimer = 0; this.stepPeds(e); }
     // drive
@@ -528,7 +540,11 @@ export class TrafficSystem {
     }
   }
 
+  /** NPCLIFE: hand over a ready system (tests, and any host that builds it itself) */
+  attachNpc(n: NpcLife): void { n.setHour(this.npcHour); this.npc = n; }
+
   dispose(): void {
+    this.npcOff = true; this.npc?.dispose(); this.npc = null;
     this.social.dispose();
     for (const off of this.offs) off();
     this.offs.length = 0;

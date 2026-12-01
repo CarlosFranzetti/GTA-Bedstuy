@@ -1,0 +1,63 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>doors sheet</title>
+<style>html,body{margin:0;background:#789;overflow:hidden}canvas{display:block}</style></head>
+<body><script type="module">
+// DOORS contact sheet: one row per vehicle type, four tiles: shut (front three-quarter from the driver's side), the same with both front doors open,
+// the open car from the side, and from above and behind. ?types=a,b &tw= &th= &tier=high|low. The result is one 2D canvas in window.__ready, with the
+// triangles and visible draw calls of the shut car and of the car with both doors open (the cost of the door rig).
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { Rng } from '@/core/Rng';
+import { MaterialLibrary } from '@/textures/MaterialLibrary';
+import { buildCarModel } from '@/entities/models/carModel';
+import { VEHICLE_SPECS } from '@/entities/Vehicle';
+import { lookFor } from '@/entities/models/carLook';
+const q = new URLSearchParams(location.search);
+const TW = Number(q.get('tw') ?? 360), TH = Number(q.get('th') ?? 230);
+const types = (q.get('types') ?? '').split(',').filter(Boolean);
+const only = q.get('only'); // left | right | both (default both)
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(TW, TH);
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x8aa4bc);
+const pm = new THREE.PMREMGenerator(renderer);
+scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.5;
+const sun = new THREE.DirectionalLight(0xfff2dc, 2.4); sun.position.set(-6, 10, -5); scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xbfd8ff, 0x6a5a48, 0.8));
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ color: 0x5a5d62, roughness: 1 }));
+ground.rotation.x = -Math.PI / 2; scene.add(ground);
+const materials = new MaterialLibrary(new Rng(7)); materials.carPaintDetail(); materials.setEnvironment(scene.environment);
+const cam = new THREE.PerspectiveCamera(42, TW / TH, 0.05, 100);
+const sheet = document.createElement('canvas'); sheet.width = TW * 4; sheet.height = TH * types.length;
+const ctx = sheet.getContext('2d'); ctx.font = '13px sans-serif';
+const info = [];
+const cost = (g) => { let tris = 0, draws = 0; g.traverse((o) => { if (!o.isMesh) return; for (let p = o; p; p = p.parent) if (!p.visible) return; const geo = o.geometry; if (!geo.attributes.position || geo.attributes.position.count === 0) return; tris += (geo.index ? geo.index.count : geo.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); draws++; }); return { tris, draws }; };
+let row = 0;
+for (const type of types) {
+  const sp = VEHICLE_SPECS[type];
+  const lk = lookFor(type, sp.color ?? '#888888', 1);
+  const m = buildCarModel(type, sp, materials, 1, undefined, false, lk, 1);
+  scene.add(m.group);
+  const L = sp.length, H = sp.height, D = L * 0.95;
+  const shut = cost(m.group);
+  const views = [
+    () => { cam.position.set(-D * 0.78, H * 1.05 + 0.3, -D * 0.62); cam.lookAt(0, H * 0.42, -L * 0.08); },
+    () => { cam.position.set(-D * 0.78, H * 1.05 + 0.3, -D * 0.62); cam.lookAt(0, H * 0.42, -L * 0.08); },
+    () => { cam.position.set(-D * 1.15, H * 0.7, -L * 0.18); cam.lookAt(0, H * 0.45, -L * 0.18); },
+    () => { cam.position.set(-D * 0.55, H + D * 0.62, L * 0.18); cam.lookAt(0, H * 0.4, -L * 0.1); },
+  ];
+  let open = null;
+  views.forEach((fn, i) => {
+    if (i === 1) { if (only !== 'right') m.doors?.set(-1, 1, true); if (only !== 'left') m.doors?.set(1, 1, true); m.doors?.update(0); open = cost(m.group); }
+    fn(); cam.updateProjectionMatrix();
+    for (let k = 0; k < 2; k++) renderer.render(scene, cam);
+    ctx.drawImage(renderer.domElement, i * TW, row * TH);
+  });
+  ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(0, row * TH, 330, 20);
+  ctx.fillStyle = '#fff'; ctx.fillText(`${type} (${m.style}) shut ${shut.tris}t/${shut.draws}d open ${open.tris}t/${open.draws}d`, 6, row * TH + 14);
+  info.push({ type, style: m.style, shut, open });
+  scene.remove(m.group);
+  row++;
+}
+window.__ready = { info, data: sheet.toDataURL('image/png') };
+</script></body></html>

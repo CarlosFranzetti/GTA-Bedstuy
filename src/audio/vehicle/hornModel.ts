@@ -35,7 +35,7 @@ const BASE_HORNS: Record<Exclude<VehicleType, Cars2Horn>, HornSpec> = {
   luxury:    { kind: 'car',   root: 330, ratios: [1, P4],        wave: 'triangle', lp: 1500, atk: 0.04,  rel: 0.2,  gain: 1 },
   towncar:   { kind: 'car',   root: 208, ratios: [1, P4, 1.68],  wave: 'sawtooth', lp: 1700, atk: 0.03,  rel: 0.18, gain: 1 },
   pony:      { kind: 'car',   root: 399, ratios: [1, M3],        wave: 'sawtooth', lp: 4200, atk: 0.006, rel: 0.07, gain: 1.15 },
-  garbage:   { kind: 'truck', root: 220, ratios: [1, P4],        wave: 'sawtooth', lp: 1200, atk: 0.04,  rel: 0.26, gain: 1.15, beeper: true },
+  garbage:   { kind: 'truck', root: 246, ratios: [1, P4],        wave: 'sawtooth', lp: 1200, atk: 0.04,  rel: 0.26, gain: 1.15, beeper: true },
   ambulance: { kind: 'siren', root: 660, ratios: [1],            wave: 'square',   lp: 2800, atk: 0.02,  rel: 0.12, gain: 1, modes: ['wail', 'yelp', 'hilo', 'parody'] },
   coupe911:  { kind: 'car',   root: 515, ratios: [1, M3],        wave: 'square',   lp: 3800, atk: 0.008, rel: 0.06, gain: 1 },
   exotic:    { kind: 'car',   root: 584, ratios: [1, P4],        wave: 'sawtooth', lp: 5200, atk: 0.005, rel: 0.05, gain: 0.95 },
@@ -69,7 +69,7 @@ export const HORNS: Record<VehicleType, HornSpec> = {
   towtruck: { ...BASE_HORNS.boxtruck, root: 268 },
   flatbed: { ...BASE_HORNS.boxtruck, root: 258 },
   foodtruck: { ...BASE_HORNS.bus, root: 247, ratios: [1, P4], lp: 1600 },
-  sweeper: { ...BASE_HORNS.garbage, root: 235, beeper: false },
+  sweeper: { ...BASE_HORNS.garbage, root: 252, beeper: false },
   bucket: { ...BASE_HORNS.boxtruck, root: 248 },
 };
 
