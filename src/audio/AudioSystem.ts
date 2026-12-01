@@ -29,7 +29,7 @@ import { CityBed } from './ambient/CityBed';
 import { NOISE_LOOP_SECONDS, loopOffset, seamlessWhite } from './ambient/noise';
 import { sourceMutes } from './ambient/mutes';
 import { AudioDebug, audioDebugWanted, patchAudioForDebug } from './ambient/AudioDebug';
-import { Mixer, engineBusGain, type MixKey } from './Mixer';
+import { Mixer, engineBusGain, ambienceBusGain, type MixKey } from './Mixer';
 import type { Surface } from './vehicle/fx';
 import type { Listener, TrafficCar } from './vehicle/nodes';
 import { loadBundledScript, loadGroupChatScript, GROUPCHAT_NAME, type TalkSegment } from './talk/script';
@@ -450,6 +450,7 @@ export class AudioSystem {
     const t = g.ctx.currentTime, tc = 0.017;
     if (k === 'radio') this.applyRadioGain(g, tc);
     else if (k === 'engine') { this.vehicle.setEngineEnabled(this.mixer.get('engine') > 0); g.engineBus.gain.setTargetAtTime(engineBusGain(this.mixer.get('engine')), t, tc); this.applyEngine(g); }
+    else if (k === 'ambience') g.ambBus.gain.setTargetAtTime(ambienceBusGain(this.mixer.get('ambience')), t, tc);
     else (k === 'master' ? g.master : k === 'sfx' ? g.sfxBus : k === 'voices' ? g.voiceBus : g.ambBus).gain.setTargetAtTime(this.mixer.gain(k), t, tc);
   }
 
@@ -582,7 +583,7 @@ export class AudioSystem {
     const sfxBus = bus(master, this.mixer.gain('sfx'));
     const voiceBus = bus(master, this.mixer.gain('voices'));
     const hubBus = bus(voiceBus, MUSIC_GAIN); // radio hosts keep the level they had on the music bus
-    const ambBus = bus(master, this.mixer.gain('ambience'));
+    const ambBus = bus(master, ambienceBusGain(this.mixer.get('ambience')));
     const engineBus = bus(sfxBus, engineBusGain(this.mixer.get('engine')));
 
     // White noise for drums, impacts, radio mumble and every noise bed of the vehicle layer. AMBIENT: 6 s with a crossfaded loop

@@ -1,0 +1,76 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>damage sheet</title>
+<style>html,body{margin:0;background:#789;overflow:hidden}canvas{display:block}</style></head>
+<body><script type="module">
+// DAMAGE contact sheet: rows = type x hit zone (front, side, rear), columns = stages (clean, light, dent, heavy, wreck).
+// ?types=sedan,suv,cab,boxtruck &stages=0,0.15,0.35,0.7,1 &tw= &th= &seed= &hits=front,side,rear
+// Drives the real Vehicle: onContact with a synthetic contact, then the damage visual. Result: window.__ready.
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { Rng } from '@/core/Rng';
+import { EventBus } from '@/core/Events';
+import { MaterialLibrary } from '@/textures/MaterialLibrary';
+import { Vehicle, VEHICLE_SPECS } from '@/entities/Vehicle';
+const q = new URLSearchParams(location.search);
+const TW = Number(q.get('tw') ?? 260), TH = Number(q.get('th') ?? 170);
+const types = (q.get('types') ?? 'sedan,suv,cab,boxtruck').split(',').filter(Boolean);
+const stages = (q.get('stages') ?? '0,0.15,0.35,0.7,1').split(',').map(Number);
+const hits = (q.get('hits') ?? 'front,side,rear').split(',').filter(Boolean);
+const seed = q.get('seed') ?? '1';
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(TW, TH);
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x8aa4bc);
+const pm = new THREE.PMREMGenerator(renderer);
+scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.5;
+const sun = new THREE.DirectionalLight(0xfff2dc, 2.4); sun.position.set(-6, 10, 5); scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xbfd8ff, 0x6a5a48, 0.8));
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ color: 0x5a5d62, roughness: 1 }));
+ground.rotation.x = -Math.PI / 2; scene.add(ground);
+const materials = new MaterialLibrary(new Rng(7)); materials.carPaintDetail(); materials.setEnvironment(scene.environment);
+const cam = new THREE.PerspectiveCamera(36, TW / TH, 0.1, 100);
+const sheet = document.createElement('canvas'); sheet.width = TW * stages.length; sheet.height = TH * types.length * hits.length;
+const ctx = sheet.getContext('2d'); ctx.font = '12px sans-serif';
+const info = [];
+let row = 0;
+const stat = (o) => { let t = 0, d = 0; o.traverse((m) => { if (m.isMesh && m.visible) { const g = m.geometry; t += (g.index ? g.index.count : g.attributes.position.count) / 3 * (m.isInstancedMesh ? m.count : 1); d++; } }); return { tris: Math.round(t), draws: d }; };
+for (const type of types) for (const hit of hits) {
+  stages.forEach((dmg, col) => {
+    const sp = VEHICLE_SPECS[type];
+    const v = new Vehicle(`dmg-${type}-${seed}`, sp, { x: 0, z: 0 }, 0, materials, new EventBus());
+    scene.add(v.object3D);
+    const L = sp.length, W = sp.width, H = sp.height;
+    // car-local hit point (three local: x right, z back): front = -z, rear = +z. World axes at heading 0: forward is -z (see forwardFromHeading).
+    const lp = hit === 'front' ? { x: 0.25, z: -L / 2 } : hit === 'rear' ? { x: -0.25, z: L / 2 } : { x: W / 2, z: -0.3 };
+    if (dmg > 0) {
+      const other = { id: 'wall', kind: 'static', mass: Infinity, pos: { x: 0, z: 0 }, vel: { x: 0, z: 0 }, heading: 0, shape: { kind: 'obb', halfW: 1, halfL: 1 } };
+      const n = hit === 'side' ? { x: 1, z: 0 } : hit === 'front' ? { x: 0, z: -1 } : { x: 0, z: 1 };
+      const steps = dmg < 0.5 ? 1 : 3; // heavy damage = several hits
+      for (let i = 0; i < steps; i++) {
+        const need = dmg / steps;
+        v.onContact({ a: v.body, b: other, normal: n, depth: 0.1, point: { x: lp.x + (i - 1) * 0.35 * (hit === 'side' ? 0 : 1), z: lp.z + (hit === 'side' ? (i - 1) * 0.6 : 0) }, impulse: 2 + 34 * need }, other);
+        v.body.vel.x = 0; v.body.vel.z = 0; v.body.heading = 0; v.body.pos.x = 0; v.body.pos.z = 0;
+        v['lastHitTime'] = -10;
+      }
+      v.damage = dmg;
+    }
+    v['updateDamageVisual']();
+    v.object3D.position.set(0, 0, 0); v.object3D.rotation.set(0, 0, 0); v.chassis && v.chassis.rotation.set(0, 0, 0);
+    v.object3D.updateMatrixWorld(true);
+    const R = Math.max(L, 4.2) * 1.35;
+    const side = hit === 'side' ? 1 : 0.55;
+    if (hit === 'front') cam.position.set(-R * 0.55, H * 1.35 + 0.4, -R * 0.8);
+    else if (hit === 'rear') cam.position.set(R * 0.55, H * 1.35 + 0.4, R * 0.8);
+    else cam.position.set(R * 1.0, H * 1.0 + 0.5, -R * 0.3);
+    cam.lookAt(0, H * 0.45, hit === 'front' ? -L * 0.12 : hit === 'rear' ? L * 0.12 : 0); cam.updateProjectionMatrix();
+    for (let k = 0; k < 2; k++) renderer.render(scene, cam);
+    ctx.drawImage(renderer.domElement, col * TW, row * TH);
+    ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(col * TW, row * TH, 150, 16);
+    ctx.fillStyle = '#fff'; ctx.fillText(`${type} ${hit} ${dmg}`, col * TW + 4, row * TH + 12);
+    info.push({ type, hit, dmg, ...stat(v.object3D) });
+    scene.remove(v.object3D); v.dispose();
+  });
+  row++;
+}
+window.__ready = { info, data: sheet.toDataURL('image/png') };
+</script></body></html>

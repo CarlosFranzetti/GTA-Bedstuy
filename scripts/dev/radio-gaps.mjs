@@ -11,7 +11,7 @@ const proxy = process.env.HTTPS_PROXY || process.env.https_proxy;
 const browser = await chromium.launch({ proxy: proxy ? { server: proxy, bypass: 'localhost,127.0.0.1' } : undefined, args: ['--mute-audio'] });
 const med = (x) => { const v = x.filter((n) => n != null).sort((p, q) => p - q); return v.length ? v[Math.floor(v.length / 2)] : null; };
 const res = { first: [], never: [], again: [], next: [], firstPlay: [], neverPlay: [], againPlay: [], nextPlay: [] };
-for (let r = 0; r < runs; r++) {
+for (let r = 0; r < runs; r++) { try {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, ignoreHTTPSErrors: true });
   await ctx.route('**/*', (q) => { const h = new URL(q.request().url()).hostname; return /^(localhost|127\.0\.0\.1)$|(^|\.)(soundcloud\.com|sndcdn\.com)$/.test(h) ? q.continue() : q.abort(); });
   const page = await ctx.newPage();
@@ -39,7 +39,7 @@ for (let r = 0; r < runs; r++) {
   res.firstPlay.push(s1.play); res.neverPlay.push(s2.play); res.againPlay.push(s3.play); res.nextPlay.push(s4.play);
   console.log(JSON.stringify({ run: r, s1, s2, s3, s4 }));
   await ctx.close();
-}
+ } catch (e) { console.log('run ' + r + ' failed: ' + String(e).slice(0, 120)); } }
 const o = (k) => ({ all: res[k].map((n) => n == null ? null : +n.toFixed(2)), median: med(res[k]) == null ? null : +med(res[k]).toFixed(2) });
 console.log(JSON.stringify({ firstTune: o('first'), neverTuned: o('never'), tunedBefore: o('again'), nextSet: o('next'), playState: { first: o('firstPlay'), never: o('neverPlay'), again: o('againPlay'), next: o('nextPlay') } }, null, 1));
 await browser.close();

@@ -18,3 +18,5 @@ camfix: 153 passed (all scenarios, 30/60/144 and hitches). No limit changed. Sce
 ## Folders at the final sizes (after the fix; tsc clean)
 entities 1,210 passed / 3 skipped; physics 118 / 1 skipped; sim 272 / 7 skipped / 2 todo. All green.
 single-file bytes 11,960,503 of 12,000,000
+Folders also green: game 622, world 924, core 256, render 346, textures 427, transit 30, mods 51, assets 117 (no test needed a new size number).
+Boots (hosted build, --noframes, all clean, no errors): desktop real 432,107 tri / 234 draws; desktop grid 423,743 / 237; phone real 249,177 / 75; phone grid 166,248 / 102.
