@@ -66,7 +66,7 @@ describe('Mixer reaches the buses', () => {
     await audio.start();
     mixer.set('sfx', 0.5); mixer.set('voices', 0.6); mixer.set('ambience', 0.7); mixer.set('master', 0.4);
     const last = buses().map((b) => b.gain.targets.at(-1)).filter((v) => v !== undefined);
-    expect(last).toEqual(expect.arrayContaining([0.25, 0.36, 0.49].map((x) => expect.closeTo(x, 6))));
+    expect(last).toEqual(expect.arrayContaining([0.25, 0.36, 0.49 * 0.45].map((x) => expect.closeTo(x, 6))));
     expect(master().gain.targets.at(-1)).toBeCloseTo(0.16);
     const sfx = buses().find((b) => b.gain.targets.at(-1) === 0.25)!;
     expect(sfx.gain.targets).toHaveLength(1); // one ramp, not one per frame

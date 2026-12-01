@@ -18,6 +18,8 @@ export interface GameEvents {
   impact: { a: string; b: string; strength: number; pos: Vec2 };
   enterVehicle: { vehicleId: string };
   exitVehicle: { vehicleId: string };
+  /** DOORS: a car door swings open (open true) or has just shut (false) during the player's entry (entering) or exit; the sounds for the two moments main.ts does not already play are timed to it */
+  carDoor: { vehicleId: string; open: boolean; entering: boolean; type: string };
   horn: { pos: Vec2 };
   wantedChanged: { stars: number };
   /** POLICE2: the player was arrested. `fine` is what was taken, `stars` the level they had. Missions fail on it; the host shows the card. */

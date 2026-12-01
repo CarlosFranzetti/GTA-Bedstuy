@@ -414,6 +414,8 @@ export const HORN_BELL = { ratio: 4.2, db: 5, q: 1.6 } as const;
 export const HORN_SAG = { start: 1.012, settle: 0.988, tau: { car: 0.15, truck: 0.2, air: 0.35, cab: 0.1, beep: 0.08, weak: 0.3 } as Record<string, number>, release: 0.955 } as const;
 /** Per-car detune in cents at seed 0 and 1 (+-), so a jam of the same model is not one chord. */
 export const HORN_CAR_DETUNE_CENTS = 16;
+/** Overall horn level: the new horns have fewer low harmonics than the old square waves and measured 3 to 4 dB quieter at the same peak setting. */
+export const HORN_LEVEL = 1.5;
 /** Low-pass corner of a honk heard from `dist` metres, as a fraction of the horn's own (air absorption and the street's corners). */
 export const hornDistanceLp = (dist: number): number => 1 - 0.65 * Math.min(1, Math.max(0, Number.isFinite(dist) ? dist : 0) / 120);
 /** Cents of detune for a seed 0..1. */
@@ -428,7 +430,7 @@ export const hornSeedCents = (seed: number): number => (Math.min(1, Math.max(0, 
  */
 export function playHorn(ctx: BaseAudioContext, dest: AudioNode, h: HornSpec, t: number, opts: { mode?: SirenMode; gain?: number; novelty?: boolean; tapMax?: number; seed?: number; dist?: number } = {}): HornHandle {
   const seed = Number.isFinite(opts.seed) ? Math.min(1, Math.max(0, opts.seed!)) : 0.5;
-  const g = (opts.gain ?? 1) * 10 ** (((seed - 0.5) * 2 * 1) / 20);
+  const g = (opts.gain ?? 1) * HORN_LEVEL * 10 ** (((seed - 0.5) * 2 * 1) / 20);
   const amp = gain(ctx, 0.0001, dest);
   const lp = filt(ctx, 'lowpass', h.lp * (h.kind === 'siren' ? 1 : hornDistanceLp(opts.dist ?? 0)), 0.8, amp);
   const srcs: OscillatorNode[] = [];

@@ -338,6 +338,12 @@ export interface IVehicle extends Entity {
   setInput(input: VehicleInput): void;
   /** world position of the driver's door, for enter/exit */
   doorPos(): Vec2;
+  /** DOORS (optional): open a front door (side -1 driver's, +1 passenger's) to 0..1 of its swing; `direct` sets it at once. Bodies without doors ignore it. */
+  setDoor?(side: number, open: number, direct?: boolean): void;
+  /** DOORS (optional): hinge (car space, x right, z back), length and largest angle (rad) of a door, or null */
+  doorSwing?(side: number): { x: number; z: number; len: number; max: number } | null;
+  /** DOORS (optional): the largest opening 0..1 a door may reach */
+  setDoorLimit?(side: number, limit: number): void;
 }
 
 export interface Entity {

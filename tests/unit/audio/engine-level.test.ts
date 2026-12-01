@@ -5,7 +5,7 @@ import { ENGINE_BUS_DEFAULT, Mixer, engineBusGain, taper } from '@/audio/Mixer';
 import type { TrafficCar } from '@/audio/vehicle/nodes';
 import { RecCtx } from './fakeWebAudio';
 
-/** AUDIOFIX: the engine bus (level 0.55 of the old level by default, i.e. 45 percent lower) and the Engine sound setting (Off creates no voice at all). */
+/** AUDIOFIX: the engine bus (level 0.33, SOUNDS 1 Dec; 0.55 from 22 Nov) and the Engine sound setting (Off creates no voice at all). */
 async function setup(pos?: number) {
   const events = new EventBus();
   const ctx = new RecCtx();
@@ -77,7 +77,7 @@ describe('Engine sound setting', () => {
     const { ctx, audio, mixer } = await setup();
     run(ctx, audio, 0.5);
     mixer.set('engine', 0.5);
-    const bus = engineBus(ctx).find((g) => Math.abs(lastTarget(g.gain) - 0.55 * 0.25) < 1e-9);
+    const bus = engineBus(ctx).find((g) => Math.abs(lastTarget(g.gain) - 0.33 * 0.25) < 1e-9);
     expect(bus).toBeTruthy();
     mixer.set('engine', 0);
     const n = ctx.nodes.length;

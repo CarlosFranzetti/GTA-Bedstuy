@@ -29,6 +29,7 @@ import { CARGO_LIVERY_H, CARGO_LIVERY_VARIANTS, CARGO_LIVERY_W, cargoLiveryPaint
 import { assignSkinUV, buildSkinNormal, carSkinMaterial, paintBox, skinLayoutFor, SkinCarPaint, type PaintBox, type PaintCond } from './carSkin';
 import { PALETTES, type CarLook, type WheelDesign } from './carLook';
 import { buildExtras } from './carExtras';
+import { createCarDoors, type CarDoors } from './carDoors';
 import { buildCabin, cabinKitFor, LITE_CABIN_TRIS, type CabinKit } from './carCabin';
 import { CAR_COLORWAYS, type SkinLayout, type SkinStyle } from '@/textures/painters/vehicleSkin';
 import {
@@ -61,6 +62,8 @@ export interface CarModel {
   /** per-car materials the owner must dispose */
   ownMaterials: THREE.Material[];
   style?: CarStyle;
+  /** near models of bodies with front doors: the hinged doors (carDoors.ts), cut from the body the first time one opens */
+  doors?: CarDoors;
   /** merged near models only: rebuilds the split (one mesh per material) structure that CarLod merges into far proxies */
   farSource?: () => CarModel;
 }
@@ -672,9 +675,10 @@ export function buildCarModel(type: VehicleType, spec: VehicleSpec, materials: I
     return m;
   };
 
-  paintMeshes.push(mesh(parts.paint, paintMat, 'body'));
+  const bodyMesh = mesh(parts.paint, paintMat, 'body');
+  paintMeshes.push(bodyMesh);
   if (parts.paint2) paintMeshes.push(mesh(parts.paint2, parts.paint2Plain ? materials.carPaint(spec.color) : cargoLiveryMaterial(materials, st === 'garbage' ? 11 : look ? look.livery : variant), 'cargo'));
-  mesh(parts.glass, glassMat, 'glass');
+  const glassMesh = mesh(parts.glass, glassMat, 'glass');
   if (split) mesh(parts.trim, trimMaterial(), 'trim');
 
   let hood: THREE.Object3D | undefined;
@@ -783,5 +787,7 @@ export function buildCarModel(type: VehicleType, spec: VehicleSpec, materials: I
     }
   }
   if (split && farSource === undefined && look) void look;
-  return { group, wheels, steerPivots, lightbar, headlights, taillights, hood, paintMeshes, wheelRadius: parts.wheelR, ownMaterials: own, style: st, farSource };
+  // DOORS: near cars only (the far proxies never open a door); nothing is built until a door first opens
+  const doors = split ? undefined : createCarDoors({ group, parts, body: bodyMesh, glass: glassMesh });
+  return { group, wheels, steerPivots, lightbar, headlights, taillights, hood, paintMeshes, wheelRadius: parts.wheelR, ownMaterials: own, style: st, farSource, doors };
 }

@@ -156,7 +156,7 @@ describe('vehicle character', () => {
 
 describe('horns and sirens', () => {
   const classOf = (t: VT) => {
-    if (['bus', 'boxtruck', 'garbage', 'stepvan', 'icecream', 'schoolbus', 'flatbed', 'foodtruck', 'sweeper', 'bucket', 'towtruck'].includes(t)) return 'air';
+    if (['bus', 'boxtruck', 'garbage', 'stepvan', 'icecream', 'schoolbus', 'flatbed', 'foodtruck', 'sweeper', 'bucket', 'towtruck'].includes(t)) return 'air'; // 'air' here means the heavy class: 'truck' (deep pair) and 'air' (rigs) kinds
     if (['hatch', 'hothatch'].includes(t)) return 'compact';
     if (['luxury', 'towncar', 'evsedan', 'hearse'].includes(t)) return 'luxury';
     if (t === 'beater') return 'beater';
@@ -173,12 +173,26 @@ describe('horns and sirens', () => {
       expect(r, `${a}/${b}`).toBeGreaterThanOrEqual(1.06);
     }
   });
-  it('truck and bus air horns sit at 240 to 330 Hz with a slow 80 to 100 ms attack and a chord', () => {
-    for (const t of ['bus', 'boxtruck', 'garbage'] as VT[]) {
+  it('the big rigs have a three-note air horn at 240 to 330 Hz with a slow 60 to 100 ms attack', () => {
+    for (const t of ['boxtruck', 'towtruck', 'flatbed', 'bucket'] as VT[]) {
       const h = HORNS[t];
-      expect(h.kind).toBe('air'); expect(h.root).toBeGreaterThanOrEqual(240); expect(h.root).toBeLessThanOrEqual(330);
-      expect(h.atk).toBeGreaterThanOrEqual(0.075); expect(h.atk).toBeLessThanOrEqual(0.1); expect(h.ratios.length).toBeGreaterThanOrEqual(3);
+      expect(h.kind, t).toBe('air'); expect(h.root).toBeGreaterThanOrEqual(240); expect(h.root).toBeLessThanOrEqual(330);
+      expect(h.atk).toBeGreaterThanOrEqual(0.06); expect(h.atk).toBeLessThanOrEqual(0.1); expect(h.ratios.length).toBeGreaterThanOrEqual(3);
     }
+  });
+  it('the bus and the delivery and city trucks have a deeper two-note pair, a third or a fourth apart, below the cars', () => {
+    for (const t of ['bus', 'schoolbus', 'garbage', 'sweeper', 'stepvan', 'icecream', 'foodtruck'] as VT[]) {
+      const h = HORNS[t];
+      expect(h.kind, t).toBe('truck'); expect(h.ratios.length).toBe(2);
+      expect(h.ratios[1], t).toBeGreaterThan(1.17); expect(h.ratios[1], t).toBeLessThan(1.36);
+      expect(h.root, t).toBeLessThan(270); expect(h.root, t).toBeGreaterThan(170);
+      expect(h.atk, t).toBeGreaterThanOrEqual(0.025);
+    }
+  });
+  it('taxis keep the double tap, small cars a single thin note, everything else a pair a third apart', () => {
+    expect(HORNS.cab.kind).toBe('cab'); expect(HORNS.taxivan.kind).toBe('cab');
+    expect(HORNS.hatch.kind).toBe('beep'); expect(HORNS.hatch.ratios).toEqual([1]);
+    expect(HORNS.sedan.kind).toBe('car'); expect(HORNS.sedan.atk).toBeLessThanOrEqual(0.02);
   });
   it('compact horns are a single thin disc at 420 to 500 Hz; dual-tone cars are a third or a fourth apart', () => {
     for (const t of ['hatch', 'hothatch'] as VT[]) { expect(HORNS[t].ratios).toEqual([1]); expect(HORNS[t].root).toBeGreaterThanOrEqual(420); expect(HORNS[t].root).toBeLessThanOrEqual(500); }

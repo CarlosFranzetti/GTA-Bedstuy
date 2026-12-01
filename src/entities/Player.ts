@@ -14,6 +14,7 @@ import {
   AUTO_VAULT_SPEED, VAULT_REACH, outlineDistance, planVault, topProfile, vaultHeight, vaultProgress, vaultSettings, type VaultCar, type VaultPlan,
 } from '@/entities/vault';
 import { buildPerson as buildPedModel } from '@/entities/models/pedMesh';
+import { doorTimeline, DOOR_OPEN_S, DOOR_SHUT_S } from '@/entities/models/carDoors';
 import type { CharacterRig, CharacterSource } from '@/world/types';
 import { Rng } from '@/core/Rng';
 import type { Body2D, Contact, Entity, IMaterialLibrary, IVehicle, VehicleInput } from '@/world/types';
@@ -100,6 +101,9 @@ const SEAT_SHARE = 0.5;
 /** The seated figure stays visible this long after the car is claimed, finishing the sit-down (s). */
 const SEAT_TAIL = 0.3;
 const EXIT_SLIDE = 0.5;
+/** DOORS: seconds before the walk reaches the door that it starts to swing open, and the radius (m) of the points tried when a swing might hit something. */
+const DOOR_LEAD = 0.25;
+const DOOR_PROBE_R = 0.12;
 /** Pelvis height of the captured sit-down at its end (stool), for matching the seat of each vehicle. */
 const SIT_PELVIS = 0.67;
 /** Standing clearance outside the body flank after exiting, beyond the foot radius. */
@@ -295,6 +299,8 @@ export class Player implements Entity {
   private seatK = 0;
   private seatTail = 0;
   private exitVis: { t: number; seat: Vec2; heading: number; dy: number } | null = null;
+  /** DOORS: the door being swung for an entry or an exit: its car, side, seconds into the move, the move's length and when the door starts to open */
+  private doorAnim: { v: IVehicle; side: number; t: number; total: number; openAt: number; opened: boolean; shut: boolean; entering: boolean } | null = null;
   private enterSeat: { seat: Vec2; heading: number; dy: number } | null = null;
   private animHeading = 0;
   private model: HumanModel | null = null;
@@ -657,6 +663,7 @@ export class Player implements Entity {
     this.braceT = 0;
     this.pinT = 0; this.pinTarget = null;
     this.jump.reset(); this.body.height = 0; this.prevY = 0;
+    this.startDoor(best, side, this.entering.time, Math.max(0, this.entering.time * this.entering.walkFrac - DOOR_LEAD), true); // DOORS: the door of the side we get in by swings open as we reach it
     this.body.shape.r = SEATED_RADIUS; // glide through the car's own collision box
     this.onEnterStart?.();
     this.moveDir = null;
@@ -703,6 +710,49 @@ export class Player implements Entity {
   static doorOf(v: IVehicle, side: number): Vec2 {
     const r = perpRight(forwardFromHeading(v.body.heading)), off = v.spec.width / 2 + 0.3;
     return { x: v.body.pos.x + r.x * off * side, z: v.body.pos.z + r.z * off * side };
+  }
+
+  /**
+   * DOORS: how far (0..1 of its swing) the door of `v` on `side` may open without going into a wall or another car: the free edge and the middle
+   * of the door are tried at the full angle and at smaller ones, and the largest clear one wins (0 when even a crack is blocked).
+   */
+  doorLimit(v: IVehicle, side: number): number {
+    const sw = v.doorSwing?.(side);
+    if (!sw || !this.blockedAt) return 1;
+    const f = forwardFromHeading(v.body.heading), r = perpRight(f);
+    const world = (lx: number, lz: number): Vec2 => ({ x: v.body.pos.x + r.x * lx - f.x * lz, z: v.body.pos.z + r.z * lx - f.z * lz }); // car space: x right, z back
+    for (const k of [1, 0.75, 0.5, 0.3, 0.15]) {
+      const a = k * sw.max, s = Math.sin(a), c = Math.cos(a);
+      const tip = world(sw.x + side * sw.len * s, sw.z + sw.len * c), mid = world(sw.x + side * sw.len * 0.5 * s, sw.z + sw.len * 0.5 * c);
+      if (!this.blockedAt(tip, DOOR_PROBE_R, v.id) && !this.blockedAt(mid, DOOR_PROBE_R, v.id)) return k;
+    }
+    return 0;
+  }
+
+  /** DOORS: start the swing of `side` of `v` for a move of `total` seconds; it opens at `openAt`, holds, and shuts over the last DOOR_SHUT_S. */
+  private startDoor(v: IVehicle, side: number, total: number, openAt: number, entering: boolean): void {
+    this.finishDoor();
+    if (!v.setDoor || !v.doorSwing?.(side)) return;
+    v.setDoorLimit?.(side, this.doorLimit(v, side));
+    this.doorAnim = { v, side, t: 0, total, openAt, opened: false, shut: false, entering };
+    this.stepDoor(0);
+  }
+  private stepDoor(dt: number): void {
+    const a = this.doorAnim;
+    if (!a) return;
+    a.t += dt;
+    a.v.setDoor!(a.side, doorTimeline(a.t, a.total, a.openAt), true);
+    if (!a.opened && a.t >= a.openAt + DOOR_OPEN_S * 0.3) { a.opened = true; this.events.emit('carDoor', { vehicleId: a.v.id, open: true, entering: a.entering, type: a.v.spec.type }); }
+    if (!a.shut && a.t >= a.total - DOOR_SHUT_S * 0.5) { a.shut = true; if (a.opened) this.events.emit('carDoor', { vehicleId: a.v.id, open: false, entering: a.entering, type: a.v.spec.type }); }
+    if (a.t >= a.total) this.finishDoor();
+  }
+  /** DOORS: shut whatever door this player was swinging, now. */
+  private finishDoor(): void {
+    const a = this.doorAnim;
+    if (!a) return;
+    this.doorAnim = null;
+    a.v.setDoor?.(a.side, 0, true);
+    if (a.opened && !a.shut) this.events.emit('carDoor', { vehicleId: a.v.id, open: false, entering: a.entering, type: a.v.spec.type });
   }
 
   /** The part of the player's own velocity that points toward the door, capped: the walk to the door carries on from it. */
@@ -856,6 +906,9 @@ export class Player implements Entity {
     this.object3D.visible = true;
     this.anim?.playOnce('standUp', { from: 0.4, rate: 2.3, fadeIn: 0.05, fadeOut: 0.25 }); // rise out of the seat (captured stand-up)
     this.exitVis = { t: 1, ...exitSeat }; this.seatK = 0; this.enterSeat = null;                 // and slide out of the seat to the spot beside the door
+    // DOORS: the door on the side we step out by swings open, we get out, it shuts (not when the car is still moving: a roll or a stumble out)
+    const rightV = perpRight(f), outSide = away.x * rightV.x + away.z * rightV.z;
+    if (carSp <= LEAVE_STEP && Math.abs(outSide) > 0.7) this.startDoor(v, outSide > 0 ? 1 : -1, EXIT_SLIDE, 0, false);
     this.braceT = 0; this.wallBraced = false; this.postSpeed = 0;
     if (carSp > LEAVE_STEP) {
       // the car is moving: the body keeps part of its speed. A step out at a trot, or above LEAVE_ROLL a roll along the ground and a get-up.
@@ -871,6 +924,7 @@ export class Player implements Entity {
   update(dt: number): void {
     const b = this.body;
     this.prevPos.x = b.pos.x; this.prevPos.z = b.pos.z; this.prevHeading = b.heading;
+    if (this.doorAnim) this.stepDoor(dt);
     if (this.vaultTail > 0) {
       // the lens was left on the far side of the car: it keeps ignoring that car while the player is within a lens length of it (the line from lens to body
       // crosses the car until then, and a pull-in over the roof would be a pop), at most VAULT_CAM_HOLD seconds
@@ -1083,6 +1137,7 @@ export class Player implements Entity {
   private completeEnter(): void {
     const e = this.entering!;
     this.entering = null;
+    this.finishDoor();
     const best = e.vehicle;
     this.vehicle = best;
     this.seatTail = this.anim?.hasClip('sitDown') ? SEAT_TAIL : 0;

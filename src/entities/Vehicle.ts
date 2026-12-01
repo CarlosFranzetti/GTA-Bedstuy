@@ -4,6 +4,7 @@ import { lensGlareFactor } from '@/core/CameraClearance';
 import * as THREE from 'three';
 import { buildCarModel, type CarModel } from '@/entities/models/carModel';
 import { lookFor } from '@/entities/models/carLook';
+import { CarDamage, localImpact, recordImpact, type DamageImpact } from '@/entities/models/carDamage';
 import { plateText } from '@/textures/painters/vehicle';
 import type { VehicleSources } from '@/entities/models/gltf/VehicleSource';
 import {
@@ -198,9 +199,9 @@ const HEAD_ON = 4.0;
 const TAIL_ON = 1.5;
 const TAIL_BRAKE = 3.0;
 const DAMAGE_VISUAL = 0.5;
-const DENT_START = 0.3;
-const DENT_MAX = 0.16;
 const HOOD_LIFT = 0.12;
+/** DOORS: above this speed (m/s) no door stays open. */
+const DOOR_SHUT_SPEED = 2.5;
 
 function hash01(x: number, y: number, z: number, seed: number): number {
   let h = Math.imul(Math.round(x * 100), 73856093) ^ Math.imul(Math.round(y * 100), 19349663) ^ Math.imul(Math.round(z * 100), 83492791) ^ seed;
@@ -315,8 +316,10 @@ export class Vehicle implements IVehicle {
   private impactYaw = 0;
   // dents
   private readonly seed: number;
-  private dentGeos: { mesh: THREE.Mesh; orig: THREE.BufferGeometry; base: Float32Array }[] = [];
-  private dentDamage = 0;
+  /** carDamage.ts: where the car was hit (car-local) and the rig that bends its meshes from that list */
+  readonly impacts: DamageImpact[] = [];
+  private dmgRig: CarDamage | null = null;
+  private dmgSig = -1;
   private hitLocal: Vec2 = { x: 0, z: -1 };
 
   constructor(
@@ -414,6 +417,15 @@ export class Vehicle implements IVehicle {
     return { x: this.body.pos.x - right.x * off, z: this.body.pos.z - right.z * off };
   }
 
+  /** DOORS: open a front door (side -1 the driver's, +1 the passenger's) to `open` 0..1 of its swing; `direct` moves it there at once (the caller times it). No-op on bodies without doors. */
+  setDoor(side: number, open: number, direct = false): void { this.model.doors?.set(side, open, direct); }
+  /** DOORS: the hinge and swing of a door in car space (x right, z back), or null. */
+  doorSwing(side: number): { x: number; z: number; len: number; max: number } | null { return this.model.doors?.swing(side) ?? null; }
+  /** DOORS: the largest opening a door may reach (a wall or a car in its swing). */
+  setDoorLimit(side: number, limit: number): void { this.model.doors?.setLimit(side, limit); }
+  /** DOORS: how far a door stands open now, 0..1. */
+  doorOpen(side: number): number { return this.model.doors?.openOf(side) ?? 0; }
+
   /** Allocation-free doorPos() for per-frame prompts. */
   doorPosInto(out: Vec2): Vec2 {
     const h = this.body.heading, off = this.spec.width / 2 + 0.3;
@@ -496,7 +508,9 @@ export class Vehicle implements IVehicle {
       contact.impulse <= this.lastHitImpulse * SCRAPE_ESCALATE + SCRAPE_ESCALATE_ADD;
     this.lastHitTime = this.time;
     this.lastHitImpulse = scrape ? this.lastHitImpulse : contact.impulse;
+    const before = this.damage;
     this.damage = clamp(this.damage + (Math.max(0, contact.impulse - DAMAGE_FREE_CLOSING) / DAMAGE_DIVISOR) * (scrape ? SCRAPE_DAMAGE : 1), 0, 1);
+    this.noteDent(contact, other, this.damage - before);
     this.reactToImpact(contact, other, scrape);
     if (scrape) return;
     // Two Vehicles both get onContact for the same contact: only the `a` side reports it.
@@ -510,8 +524,8 @@ export class Vehicle implements IVehicle {
     this.object3D.removeFromParent();
     for (const m of this.ownMaterials) m.dispose();
     this.ownMaterials.length = 0;
-    for (const d of this.dentGeos) d.mesh.geometry.dispose(); // clones only; originals are shared per type
-    this.dentGeos.length = 0;
+    this.dmgRig?.dispose(); // its geometry clones only; originals are shared per type
+    this.dmgRig = null;
     // geometries are shared per type (see carModel cache) and must not be disposed here
   }
 
@@ -951,50 +965,27 @@ export class Vehicle implements IVehicle {
     this.chassis.position.y = this.bounce;
   }
 
+  /** Records where a hit landed for the dents (carDamage.ts). Reads the contact only; nothing here touches the physics. */
+  private noteDent(contact: Contact, other: Body2D, added: number): void {
+    if (added <= 0) return;
+    const b = this.body, sgn = contact.a === b ? 1 : -1;
+    const f = forwardFromHeading(b.heading), r = perpRight(f);
+    recordImpact(this.impacts, localImpact(contact.point.x - b.pos.x, contact.point.z - b.pos.z, contact.normal.x * sgn, contact.normal.z * sgn, f, r, this.spec, added));
+    void other;
+  }
+
   private updateDents(): void {
-    const dent = this.damage > DENT_START;
-    if (!dent && this.dentGeos.length === 0) return;
-    if (Math.abs(this.damage - this.dentDamage) < 0.04 && !(dent && this.dentGeos.length === 0)) return;
-    this.dentDamage = this.damage;
+    const dent = this.impacts.length > 0 && this.damage >= 0.02;
     if (!dent) {
-      for (const d of this.dentGeos) {
-        const clone = d.mesh.geometry;
-        d.mesh.geometry = d.orig;
-        clone.dispose();
-      }
-      this.dentGeos.length = 0;
+      if (this.dmgRig && this.dmgSig !== 0) { this.dmgRig.apply([], 0); this.dmgSig = 0; }
+      if (this.damage < 0.02 && this.impacts.length > 0) this.impacts.length = 0; // repaired
       return;
     }
-    if (this.dentGeos.length === 0) {
-      for (const mesh of this.model.paintMeshes) {
-        const pos = mesh.geometry.getAttribute('position');
-        if (!pos || !(pos.array instanceof Float32Array) || (pos as THREE.InterleavedBufferAttribute).isInterleavedBufferAttribute) continue;
-        const clone = mesh.geometry.clone();
-        this.dentGeos.push({ mesh, orig: mesh.geometry, base: Float32Array.from(pos.array) });
-        mesh.geometry = clone;
-      }
-    }
-    const amp = Math.min(1, (this.damage - DENT_START) / (1 - DENT_START)) * DENT_MAX;
-    const hx = this.hitLocal.x, hz = this.hitLocal.z;
-    for (const d of this.dentGeos) {
-      const attr = d.mesh.geometry.getAttribute('position') as THREE.BufferAttribute;
-      const arr = attr.array as Float32Array, base = d.base;
-      for (let i = 0; i < arr.length; i += 3) {
-        const x = base[i], y = base[i + 1], z = base[i + 2];
-        const dx = x - hx, dz = z - hz;
-        const w = 0.35 + 0.65 * Math.exp(-(dx * dx + dz * dz) / (2 * 1.5 * 1.5));
-        // low panels / wheels' arches dent less than the roof line; lower the weight near the ground
-        const hgt = Math.min(1, Math.max(0.25, y / 0.9));
-        const a = amp * w * hgt;
-        const rx = hash01(x, y, z, this.seed) - 0.5, ry = hash01(x, y, z, this.seed + 1) - 0.5, rz = hash01(x, y, z, this.seed + 2) - 0.5;
-        arr[i] = x + rx * 2 * a;
-        arr[i + 1] = y + ry * 2 * a * 0.6;
-        arr[i + 2] = z + rz * 2 * a;
-      }
-      attr.needsUpdate = true;
-      d.mesh.geometry.computeVertexNormals();
-      d.mesh.geometry.computeBoundingSphere();
-    }
+    if (!this.dmgRig) this.dmgRig = new CarDamage(this.model, this.spec, this.seed, this.ownMaterials);
+    const sig = this.impacts.length * 1000 + Math.round(this.damage * 50);
+    if (sig === this.dmgSig) return;
+    this.dmgSig = sig;
+    this.dmgRig.apply(this.impacts, this.damage);
   }
 
   private updateDamageVisual(): void {
@@ -1004,30 +995,8 @@ export class Vehicle implements IVehicle {
       const t = wrecked ? HOOD_LIFT * Math.min(1, (this.damage - DAMAGE_VISUAL) * 3) : 0;
       m.hood.rotation.x = t;
     }
-    this.updateDents();
-    if (wrecked === this.paintDamaged) return;
+    this.updateDents(); // dents, scuffed paint (darker still when wrecked), cracks and dead lamps: carDamage.ts
     this.paintDamaged = wrecked;
-    if (wrecked) {
-      const clones = new Map<THREE.Material, THREE.Material>();
-      for (const mesh of m.paintMeshes) {
-        const src = mesh.material as THREE.Material;
-        let c = clones.get(src);
-        if (!c) {
-          c = src.clone();
-          const col = (c as THREE.MeshStandardMaterial).color;
-          if (col) col.multiplyScalar(0.55);
-          clones.set(src, c);
-          this.ownMaterials.push(c);
-        }
-        mesh.userData.origMaterial = src;
-        mesh.material = c;
-      }
-    } else {
-      for (const mesh of m.paintMeshes) {
-        const o = mesh.userData.origMaterial as THREE.Material | undefined;
-        if (o) mesh.material = o;
-      }
-    }
   }
 
   private animate(dt: number, speed: number): void {
@@ -1036,6 +1005,12 @@ export class Vehicle implements IVehicle {
     for (const p of this.model.steerPivots) p.rotation.y = -this.steerAngle;
 
     this.updateDamageVisual();
+    const doors = this.model.doors;
+    if (doors) {
+      // a car that drives off (or any car not being entered or left) never carries an open door: it shuts at once
+      if (doors.anyOpen() && Math.abs(this.speed) > DOOR_SHUT_SPEED) doors.shutAll();
+      doors.update(dt);
+    }
 
     const g = lensGlareFactor(this.body.pos.x, this.body.pos.z, this.body.heading, this.spec.length, this.spec.width, this.spec.height);
     if (Math.abs(g - this.glare) > 0.01 || (g !== this.glare && (g === 0 || g === 1))) { this.glare = g; this.applyLights(); }

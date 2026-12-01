@@ -8,7 +8,7 @@ import { angleDiff, headingFromVec, type Vec2 } from '@/core/Math2';
 export const LOCK = {
   /** a person this near and inside the cone is the target of the next blow (m, degrees across) */
   reach: 1.9,
-  coneDeg: 110,
+  coneDeg: 150,
   /** a person on the ground is a target only this close (a kick) */
   downReach: 1.5,
   /** the blow still connects on a locked target out to this distance (m): the body steps in to close the rest */

@@ -277,6 +277,8 @@ export class AudioSystem {
       events.on('impact', (e) => { if (this.pauseReasons.size > 0) return; if (this.vehicle.typed) this.vehicle.playCrash(e.strength); else this.playImpact(e.strength); }),
       events.on('enterVehicle', () => { this.inCar = true; this.setRadioOn(true); }),
       events.on('exitVehicle', () => { this.inCar = false; this.setRadioOn(false); }),
+      // DOORS: main.ts already plays the shut on getting in and the open on getting out; these are the other two, timed to the door's swing
+      events.on('carDoor', (e) => { if (this.pauseReasons.size === 0 && e.entering === e.open) this.playDoor(e.open, e.type); }),
       // VOICE14: Leila's pedBark request and every mission / story subtitle line get a voice.
       bus.on('pedBark', (e) => { if (sourceMutes.muted('peds')) return; const ev = normalizeBark(e); if (ev) this.peds.request(ev); }),
       events.on('mission:subtitle', (e) => { this.peds.speakStory(e.who, e.text, 'mission'); }),

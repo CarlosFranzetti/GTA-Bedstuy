@@ -1,0 +1,594 @@
+/**
+ * NPCLIFE: street people with a group they belong to, a thing they are doing, things they say and a memory of the player.
+ * Docs and the design: docs/swarm/tasks/NPCLIFE.md. Off unless `NPC_LIFE_ON` (index.ts); TrafficSystem builds one when it is on.
+ *
+ * One pass every TICK seconds over the pedestrians within RADIUS of the player (the rest are not touched, so the cost is bounded
+ * by the crowd round the player). A person walks the sidewalk graph to a real place by `Pedestrian.npcRoute`, steps to a standing
+ * spot with `Pedestrian.npcStand` (off the walking line, in front of a door or a stoop, never in a doorway) and goes back to the line
+ * when the time is up. Groups (a stoop, a corner, a queue) recruit friendly neighbours so they really form; everything ends by a
+ * clock, and a person who is hit, frightened, grabbed by a fight or knocked down is dropped from their objective at once.
+ */
+import type { Vec2 } from '@/core/Math2';
+import { hyp } from '@/core/Math2';
+import type { EventBus } from '@/core/Events';
+import { Rng } from '@/core/Rng';
+import { Pedestrian } from '@/entities/Pedestrian';
+import type { Graph, Lot } from '@/world/types';
+import { voiceFor } from '@/game/pedBarks';
+import { ADULT_ONLY_OBJECTIVES, AFFILIATIONS, friendly, objectivesFor, pickAffiliation } from './affiliations';
+import { Dog } from './dog';
+import { BAKED_FALLBACK, LINES, THANKS } from './lines';
+import { headingTo, NpcPlaces, type Anchor, type Place, type PlaceKind } from './places';
+import type { AffId, Memory, Mood, NpcMemory, ObjId, Slot } from './types';
+
+export const TICK = 0.25;
+/** only people within this range of the player are run */
+export const RADIUS = 70;
+const SAY_RANGE = 18;
+const SAY_GAP = 2.2;
+const TALK_REACH = 2.6;
+const MEM_HALF = 150;
+
+export interface NpcKnowledge {
+  landmarks: Array<{ name: string; kind: string; x: number; z: number }>;
+  /** people who give missions: { name, x, z } */
+  givers: Array<{ name: string; x: number; z: number }>;
+}
+
+export interface NpcOptions {
+  events: EventBus;
+  sidewalks: Graph;
+  lots: readonly Lot[];
+  knowledge?: NpcKnowledge;
+}
+
+type Phase = 'idle' | 'going' | 'standing';
+interface Gathering {
+  id: number; kind: 'stoopGroup' | 'cornerGroup' | 'queue'; place: Place; members: Npc[]; cap: number; endAt: number; nextTalk: number; nextAdvance: number;
+}
+interface Npc {
+  ped: Pedestrian; aff: AffId; rng: Rng; block: string; mood: Mood;
+  phase: Phase; obj: ObjId | null; until: number;
+  place: Place | null; anchor: Anchor | null; next: Map<string, string>; deadline: number; hold: number; phone: boolean; slotK: number;
+  gather: Gathering | null; mem: NpcMemory[]; talks: number; lastTalk: number; lastSay: number; dog: Dog | null; standAt: number; grudge: number;
+}
+
+export type Attitude = 'warm' | 'neutral' | 'wary' | 'hostile';
+export type Topic = 'hello' | 'directions' | 'rumour' | 'complaint' | 'wary' | 'remember';
+export interface TalkResult {
+  pedId: string; pos: Vec2; label: string; topic: Topic; lines: string[]; attitude: Attitude;
+  /** a place the person points at (a landmark or a mission giver), for the map or a waypoint */
+  pointsAt?: { name: string; x: number; z: number };
+}
+
+const compass = (dx: number, dz: number): string => {
+  const a = Math.atan2(-dz, dx) * 180 / Math.PI; // east 0, north 90 (z points south)
+  const names = ['east', 'north-east', 'north', 'north-west', 'west', 'south-west', 'south', 'south-east'];
+  return names[((Math.round(a / 45) % 8) + 8) % 8];
+};
+const MINOR_RUMOUR_KINDS = new Set(['park', 'playground', 'school', 'library', 'pool', 'garden', 'plaza', 'market']);
+
+export class NpcLife {
+  readonly places: NpcPlaces;
+  /** counters for the sim and the debug overlay */
+  readonly stats = { ticks: 0, updated: 0, lastMs: 0, totalMs: 0, groups: 0, queues: 0, standing: 0, going: 0, dogs: 0, said: 0, greeted: 0 };
+  private readonly npcs = new Map<string, Npc>();
+  private readonly rng = new Rng(Rng.hash('npclife'));
+  private readonly rep = new Map<AffId, number>();
+  private readonly seen = new Map<string, number>();
+  private readonly recent: string[] = [];
+  private readonly gatherings: Gathering[] = [];
+  private gSeq = 0;
+  private clock = 0;
+  private acc = 0;
+  private hour = 12;
+  private raining = false;
+  private player: Vec2 = { x: 0, z: 0 };
+  private lastSay = -99;
+  private nextAmbient = 8;
+  private near: Pedestrian[] = [];
+  private readonly offs: Array<() => void> = [];
+  private knowledge: NpcKnowledge;
+
+  constructor(private readonly o: NpcOptions) {
+    this.places = new NpcPlaces(o.lots, o.sidewalks);
+    this.knowledge = o.knowledge ?? { landmarks: [], givers: [] };
+    Pedestrian.npcEvent = (p, kind) => this.note(p.id, kind);
+    this.offs.push(
+      o.events.on('pedHit', (e) => this.onHit(e.id, e.down)),
+    );
+  }
+
+  setHour(h: number): void { this.hour = ((h % 24) + 24) % 24; }
+  setRain(on: boolean): void { this.raining = on; }
+  setKnowledge(k: NpcKnowledge): void { this.knowledge = k; }
+  get count(): number { return this.npcs.size; }
+  affiliationOf(p: Pedestrian): AffId | null { return this.npcs.get(p.id)?.aff ?? null; }
+  objectiveOf(p: Pedestrian): ObjId | null { return this.npcs.get(p.id)?.obj ?? null; }
+
+  dispose(): void {
+    for (const o of this.offs) o();
+    this.offs.length = 0;
+    for (const n of this.npcs.values()) this.release(n, false);
+    this.npcs.clear();
+    if (Pedestrian.npcEvent) Pedestrian.npcEvent = null;
+  }
+
+  // ------------------------------------------------------------------ the frame
+
+  /** Called every frame with the full pedestrian list; does its work every TICK seconds. */
+  update(dt: number, peds: readonly Pedestrian[], player: Vec2): void {
+    this.clock += dt;
+    this.player = player;
+    for (const n of this.npcs.values()) if (n.dog) n.dog.update(dt, n.ped.pose === 'walk');
+    this.acc += dt;
+    if (this.acc < TICK) return;
+    this.acc = 0;
+    const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
+    const near = this.near; near.length = 0;
+    for (let i = 0; i < peds.length; i++) { const p = peds[i]; if (hyp(p.body.pos.x - player.x, p.body.pos.z - player.z) <= RADIUS) near.push(p); }
+    // forget people who left the list (removed or recycled)
+    if (this.stats.ticks % 20 === 0) {
+      const live = new Set<string>(); for (const p of peds) live.add(p.id);
+      for (const [id, n] of this.npcs) if (!live.has(id)) { this.release(n, false); this.npcs.delete(id); }
+    }
+    let standing = 0, going = 0, dogs = 0;
+    for (const p of near) {
+      let n = this.npcs.get(p.id);
+      if (!n) { n = this.assign(p); this.npcs.set(p.id, n); }
+      this.step(n);
+      if (n.phase === 'standing') standing++; else if (n.phase === 'going') going++;
+      if (n.dog) dogs++;
+    }
+    this.stepGatherings();
+    this.greetings();
+    this.ambient();
+    this.stats.ticks++; this.stats.updated = near.length; this.stats.standing = standing; this.stats.going = going; this.stats.dogs = dogs;
+    this.stats.groups = this.gatherings.length; this.stats.queues = this.gatherings.filter((g) => g.kind === 'queue').length;
+    if (t0) { const ms = performance.now() - t0; this.stats.lastMs = ms; this.stats.totalMs += ms; }
+  }
+
+  // ------------------------------------------------------------------ assigning people
+
+  private assign(p: Pedestrian): Npc {
+    const rng = new Rng(Rng.hash(`${p.id}:npc`));
+    const age = p.person?.age ?? 'adult';
+    const aff = pickAffiliation(rng.next(), age);
+    const bx = Math.floor(p.body.pos.x / 120), bz = Math.floor(p.body.pos.z / 120);
+    const n: Npc = {
+      ped: p, aff, rng, block: `${bx},${bz}`, mood: (['easy', 'busy', 'sour', 'wary'] as const)[Math.min(3, Math.floor(rng.next() * rng.next() * 4))],
+      phase: 'idle', obj: null, until: this.clock + rng.range(1, 12), place: null, anchor: null, next: new Map(), deadline: 0, hold: 0, phone: false, slotK: 0,
+      gather: null, mem: [], talks: 0, lastTalk: -99, lastSay: -99, dog: null, standAt: 0, grudge: -99,
+    };
+    if (aff === 'dogwalker' && !p.isFree === false) n.dog = this.giveDog(n);
+    return n;
+  }
+
+  private giveDog(n: Npc): Dog | null {
+    if (typeof document === 'undefined' && typeof window === 'undefined') return null;
+    try { const d = new Dog(Math.floor(n.rng.next() * 1000)); n.ped.object3D.add(d.object3D); return d; } catch { return null; }
+  }
+
+  // ------------------------------------------------------------------ the objective machine
+
+  private free(p: Pedestrian): boolean { return p.state === 'walking' && p.isFree && !p.npcStanding && !p.isTalking; }
+
+  private step(n: Npc): void {
+    const p = n.ped;
+    if (p.state === 'down' || p.state === 'fleeing' || p.special) { if (n.phase !== 'idle') this.drop(n, 8); return; }
+    if (n.phase === 'idle') { if (this.clock >= n.until && this.free(p)) this.choose(n); return; }
+    if (n.phase === 'going') { this.stepGoing(n); return; }
+    // standing: done when the person is back on the line (the stand ends by its own hold time)
+    if (!p.npcStanding) { this.drop(n, n.rng.range(8, 30)); return; }
+    if (this.clock > n.standAt + n.hold + 25) { p.npcRelease(); this.drop(n, 10); }
+  }
+
+  private choose(n: Npc): void {
+    const age = n.ped.person?.age ?? 'adult';
+    const minor = age === 'kid' || age === 'teen';
+    const opts = objectivesFor(n.aff, this.hour).filter((o) => !(minor && ADULT_ONLY_OBJECTIVES.has(o.obj)));
+    let total = 0; for (const o of opts) total += o.weight;
+    let x = n.rng.next() * total, obj: ObjId = 'wander';
+    for (const o of opts) { if ((x -= o.weight) < 0) { obj = o.obj; break; } }
+    n.obj = obj;
+    if (obj === 'wander' || obj === 'dogWalk') { n.until = this.clock + n.rng.range(15, 40); return; }
+    const ok = obj === 'queue' || obj === 'stoopGroup' || obj === 'cornerGroup' ? this.planGroup(n, obj) : this.planSolo(n, obj);
+    if (!ok) { n.obj = null; n.until = this.clock + n.rng.range(8, 20); }
+  }
+
+  private kindsFor(n: Npc, obj: ObjId): PlaceKind[] {
+    if (obj === 'deliver') return ['stoop'];
+    if (obj === 'queue') return n.aff === 'church' ? ['church', 'shop'] : ['shop'];
+    if (obj === 'stoopGroup') return ['stoop'];
+    if (obj === 'cornerGroup') return n.aff === 'church' ? ['church', 'shop'] : ['shop', 'stoop'];
+    if (n.aff === 'church') return ['church', 'shop'];
+    if (n.aff === 'vendor' || n.aff === 'shop' || n.aff === 'driver') return ['shop'];
+    if (n.aff === 'resident' || n.aff === 'stoop') return ['stoop'];
+    return ['shop', 'stoop'];
+  }
+
+  /** A reachable place for this person: within 20..100 m, an edge passes it, and a graph path to that edge exists. */
+  private findPlace(n: Npc, kinds: PlaceKind[], minD = 20, maxD = 100): { place: Place; anchor: Anchor; next: Map<string, string> } | null {
+    const p = n.ped, from = p.targetNodeId;
+    if (!from) return null;
+    const c = this.places.near(p.body.pos, minD, maxD, kinds);
+    for (let tries = 0; tries < 8 && c.length; tries++) {
+      const i = Math.floor(n.rng.next() * c.length), place = c.splice(i, 1)[0];
+      const anchor = this.places.anchorOf(place);
+      if (!anchor) continue;
+      const next = this.pathTo(from, anchor.a, anchor.b);
+      if (next) return { place, anchor, next };
+    }
+    return null;
+  }
+
+  /** Breadth-first path along outgoing sidewalk edges; returns next-hop by node (and the last hop a -> b); null if none within the cap. */
+  private pathTo(from: string, a: string, b: string): Map<string, string> | null {
+    const g = this.o.sidewalks;
+    const adjB = g.adjacency[a];
+    if (!adjB || !adjB.some((ei) => g.edges[ei].to === b)) return null;
+    const prev = new Map<string, string>([[from, '']]);
+    const q: string[] = [from];
+    let found = from === a;
+    for (let qi = 0; qi < q.length && qi < 700 && !found; qi++) {
+      const u = q[qi], adj = g.adjacency[u];
+      if (!adj) continue;
+      for (const ei of adj) {
+        const v = g.edges[ei].to;
+        if (prev.has(v)) continue;
+        prev.set(v, u); q.push(v);
+        if (v === a) { found = true; break; }
+      }
+    }
+    if (!found) return null;
+    const next = new Map<string, string>();
+    let cur = a;
+    next.set(a, b);
+    while (cur !== from) { const pr = prev.get(cur)!; next.set(pr, cur); cur = pr; }
+    return next;
+  }
+
+  private start(n: Npc, f: { place: Place; anchor: Anchor; next: Map<string, string> }, hold: number, phone: boolean, slotK: number, travel = 160): void {
+    n.place = f.place; n.anchor = f.anchor; n.next = f.next; n.hold = hold; n.phone = phone; n.slotK = slotK;
+    n.phase = 'going'; n.deadline = this.clock + travel;
+    n.ped.npcBusy = true;
+    n.ped.npcRoute = (from) => n.next.get(from) ?? null;
+  }
+
+  private planSolo(n: Npc, obj: ObjId): boolean {
+    const f = this.findPlace(n, this.kindsFor(n, obj));
+    if (!f) return false;
+    const phone = obj === 'phoneLook' || (obj === 'waitAt' && n.rng.chance(0.4));
+    const hold = obj === 'deliver' ? n.rng.range(5, 9) : obj === 'phoneLook' ? n.rng.range(8, 20) : n.rng.range(12, 35);
+    this.start(n, f, hold, phone && obj !== 'deliver', 0);
+    return true;
+  }
+
+  private planGroup(n: Npc, obj: 'queue' | 'stoopGroup' | 'cornerGroup'): boolean {
+    // join an open one near here that this person fits with
+    for (const g of this.gatherings) {
+      if (g.kind !== obj || g.members.length >= g.cap || g.endAt < this.clock + 20) continue;
+      if (hyp(g.place.centre.x - n.ped.body.pos.x, g.place.centre.z - n.ped.body.pos.z) > 90) continue;
+      if (!g.members.every((m) => friendly(m.aff, n.aff)) && !g.members.some((m) => friendly(m.aff, n.aff))) continue;
+      const f = this.pathFor(n, g.place);
+      if (!f) continue;
+      this.join(g, n, f);
+      return true;
+    }
+    const f = this.findPlace(n, this.kindsFor(n, obj), 20, 90);
+    if (!f) return false;
+    const cap = obj === 'queue' ? 4 : 3;
+    const g: Gathering = { id: this.gSeq++, kind: obj, place: f.place, members: [], cap, endAt: this.clock + n.rng.range(55, 110), nextTalk: this.clock + n.rng.range(5, 10), nextAdvance: this.clock + n.rng.range(14, 22) };
+    this.gatherings.push(g);
+    this.join(g, n, f);
+    // bring friendly neighbours who are free and near: that is what makes a group a group
+    const want = Math.min(cap - 1, 1 + Math.floor(n.rng.next() * (cap - 1)));
+    let got = 0;
+    for (const m of this.npcs.values()) {
+      if (got >= want) break;
+      if (m === n || m.phase !== 'idle' || m.gather || !this.free(m.ped) || !friendly(m.aff, n.aff)) continue;
+      const minor = (m.ped.person?.age === 'kid' || m.ped.person?.age === 'teen');
+      if (minor !== (n.ped.person?.age === 'kid' || n.ped.person?.age === 'teen')) continue;
+      if (hyp(m.ped.body.pos.x - n.ped.body.pos.x, m.ped.body.pos.z - n.ped.body.pos.z) > 45) continue;
+      const mf = this.pathFor(m, f.place);
+      if (!mf) continue;
+      m.obj = obj; this.join(g, m, mf); got++;
+    }
+    return true;
+  }
+
+  private pathFor(n: Npc, place: Place): { place: Place; anchor: Anchor; next: Map<string, string> } | null {
+    const anchor = this.places.anchorOf(place), from = n.ped.targetNodeId;
+    if (!anchor || !from) return null;
+    const next = this.pathTo(from, anchor.a, anchor.b);
+    return next ? { place, anchor, next } : null;
+  }
+
+  private join(g: Gathering, n: Npc, f: { place: Place; anchor: Anchor; next: Map<string, string> }): void {
+    const k = g.kind === 'queue' ? g.members.length : this.freeSlot(g);
+    g.members.push(n); n.gather = g;
+    this.start(n, f, Math.max(6, g.endAt - this.clock), false, k);
+  }
+  private freeSlot(g: Gathering): number {
+    const used = new Set(g.members.map((m) => m.slotK));
+    for (let k = 0; k < g.cap; k++) if (!used.has(k)) return k;
+    return g.members.length;
+  }
+
+  /** Where slot `k` of a gathering faces: a queue looks at the door, a group looks at its own middle. */
+  private facing(n: Npc, spot: Vec2): number {
+    const g = n.gather, pl = n.place!;
+    if (!g || g.kind === 'queue' || g.members.length < 2) return headingTo(-pl.outward.x, -pl.outward.z);
+    const first = this.places.spotOf(pl, 0), last = this.places.spotOf(pl, g.cap - 1);
+    const mid = { x: (first.x + last.x) / 2 + pl.outward.x * 0.4, z: (first.z + last.z) / 2 + pl.outward.z * 0.4 };
+    return headingTo(mid.x - spot.x, mid.z - spot.z);
+  }
+
+  private issueStand(n: Npc): boolean {
+    const pl = n.place!, spot = this.places.spotOf(pl, n.slotK);
+    const hold = n.gather ? Math.max(6, n.gather.endAt - this.clock) : n.hold;
+    const ok = n.ped.npcStand({ pos: spot, outward: pl.outward, kind: pl.kind === 'stoop' ? 'stoop' : 'door', hold, heading: this.facing(n, spot), phone: n.phone, sit: false });
+    if (ok) { n.phase = 'standing'; n.standAt = this.clock; n.hold = hold; }
+    return ok;
+  }
+
+  private stepGoing(n: Npc): void {
+    const p = n.ped, a = n.anchor!;
+    if (this.clock > n.deadline) { this.drop(n, 15); return; }
+    if (p.targetNodeId !== a.b || p.previousNodeId !== a.a) return;
+    const an = this.o.sidewalks.nodes[a.a], bn = this.o.sidewalks.nodes[a.b];
+    const ex = bn.pos.x - an.pos.x, ez = bn.pos.z - an.pos.z, len = hyp(ex, ez) || 1;
+    const along = ((p.body.pos.x - an.pos.x) * ex + (p.body.pos.z - an.pos.z) * ez) / len, want = ((a.p0.x - an.pos.x) * ex + (a.p0.z - an.pos.z) * ez) / len;
+    if (along >= want - 0.6) { if (along > want + 1.8 || !this.issueStand(n)) this.drop(n, 12); }
+  }
+
+  /** End an objective: free the person, leave the gathering, set the next wait. */
+  private drop(n: Npc, wait: number): void {
+    const p = n.ped;
+    p.npcRoute = null; p.npcBusy = false;
+    if (p.npcStanding && p.state === 'sitting') p.npcRelease();
+    if (n.gather) this.leave(n);
+    n.phase = 'idle'; n.obj = null; n.place = null; n.anchor = null; n.until = this.clock + wait;
+  }
+  private leave(n: Npc): void {
+    const g = n.gather; n.gather = null;
+    if (!g) return;
+    g.members = g.members.filter((m) => m !== n);
+    if (g.members.length === 0) { const i = this.gatherings.indexOf(g); if (i >= 0) this.gatherings.splice(i, 1); }
+  }
+  private release(n: Npc, drop = true): void {
+    if (drop) this.drop(n, 5); else { n.ped.npcRoute = null; n.ped.npcBusy = false; }
+    if (n.dog) { n.dog.dispose(); n.dog = null; }
+  }
+
+  // ------------------------------------------------------------------ gatherings: talk, queue shuffle, end
+
+  private stepGatherings(): void {
+    for (let gi = this.gatherings.length - 1; gi >= 0; gi--) {
+      const g = this.gatherings[gi];
+      if (this.clock >= g.endAt) { for (const m of [...g.members]) this.drop(m, m.rng.range(10, 30)); continue; }
+      const standing = g.members.filter((m) => m.phase === 'standing' && m.ped.npcHolding);
+      if (standing.length === 0) continue;
+      const centre = g.place.centre, near = hyp(centre.x - this.player.x, centre.z - this.player.z) <= SAY_RANGE;
+      if (g.kind === 'queue' && this.clock >= g.nextAdvance && g.members[0]?.phase === 'standing') {
+        // the front goes in; everyone steps forward one place
+        const front = g.members[0];
+        if (near) this.say(front, 'queueFront');
+        this.drop(front, front.rng.range(20, 50));
+        g.members.forEach((m, k) => { m.slotK = k; if (m.phase === 'standing') this.issueStand(m); });
+        g.nextAdvance = this.clock + g.members[0]?.rng.range(10, 18) ;
+      }
+      if (this.clock >= g.nextTalk) {
+        g.nextTalk = this.clock + 4 + Math.random() * 5;
+        const who = standing[Math.floor(Math.random() * standing.length)];
+        if (near) this.say(who, g.kind === 'queue' ? 'queueTalk' : 'groupTalk');
+        const roll = Math.random();
+        who.ped.react(roll < 0.3 ? 'point' : roll < 0.5 ? 'shout' : 'nod', null);
+        for (const m of standing) if (m !== who) m.ped.react(Math.random() < 0.25 ? 'laugh' : 'nod', who.ped.body.pos, 0.6 + Math.random() * 0.6);
+      }
+    }
+  }
+
+  // ------------------------------------------------------------------ greetings between friends, small ambient lines
+
+  private greetings(): void {
+    const peds = this.near;
+    for (let i = 0; i < peds.length; i++) {
+      const a = this.npcs.get(peds[i].id);
+      if (!a || a.phase === 'standing' || a.ped.state !== 'walking' || a.ped.currentReaction) continue;
+      for (let j = i + 1; j < peds.length; j++) {
+        const b = this.npcs.get(peds[j].id);
+        if (!b || b.ped.state !== 'walking' || b.ped.currentReaction || !friendly(a.aff, b.aff)) continue;
+        const d = hyp(a.ped.body.pos.x - b.ped.body.pos.x, a.ped.body.pos.z - b.ped.body.pos.z);
+        if (d > 3 || d < 0.4) continue;
+        const key = a.ped.id < b.ped.id ? `${a.ped.id}|${b.ped.id}` : `${b.ped.id}|${a.ped.id}`;
+        if ((this.seen.get(key) ?? -999) > this.clock - 90) continue;
+        this.seen.set(key, this.clock);
+        if (this.seen.size > 500) this.seen.clear();
+        const same = a.aff === b.aff;
+        a.ped.react(same ? 'wave' : 'nod', b.ped.body.pos); b.ped.react(same ? 'wave' : 'nod', a.ped.body.pos, 0.4);
+        this.stats.greeted++;
+        this.say(a, 'greetFriend'); if (same && Math.random() < 0.5) this.say(b, 'greetFriend');
+      }
+    }
+  }
+
+  private ambient(): void {
+    if (this.clock < this.nextAmbient) return;
+    this.nextAmbient = this.clock + 7 + Math.random() * 9;
+    const c: Npc[] = [];
+    for (const p of this.near) {
+      const n = this.npcs.get(p.id);
+      if (n && hyp(p.body.pos.x - this.player.x, p.body.pos.z - this.player.z) < SAY_RANGE - 4 && p.state !== 'down' && p.state !== 'fleeing') c.push(n);
+    }
+    if (!c.length) return;
+    const n = c[Math.floor(Math.random() * c.length)];
+    const night = this.hour >= 23 || this.hour < 4;
+    const slot: Slot = this.raining && Math.random() < 0.6 ? 'rain' : night && Math.random() < 0.6 ? 'lateNight'
+      : n.dog && Math.random() < 0.6 ? 'dogTalk' : n.obj === 'deliver' ? 'delivering' : n.phase === 'standing' && !n.gather ? 'waiting' : 'passPlayer';
+    if (slot === 'passPlayer' && hyp(n.ped.body.pos.x - this.player.x, n.ped.body.pos.z - this.player.z) > 6) return;
+    this.say(n, slot);
+  }
+
+  // ------------------------------------------------------------------ saying things
+
+  /** The attitude of `n` and what it says toward the player: shifted by what happened and by what their friends saw. */
+  private pick(n: Npc, slot: Slot, needPlace = false): string | null {
+    const t = LINES[slot];
+    const mine = t?.[n.aff] ?? [], any = t?.any ?? [];
+    const pool: string[] = [];
+    for (const l of mine) { if (needPlace || !l.includes('{place}')) { pool.push(l, l); } }
+    for (const l of any) if (needPlace || !l.includes('{place}')) pool.push(l);
+    if (!pool.length) return null;
+    let line = pool[Math.floor(Math.random() * pool.length)];
+    for (let i = 0; i < 6 && this.recent.includes(line); i++) line = pool[Math.floor(Math.random() * pool.length)];
+    this.recent.push(line); if (this.recent.length > 40) this.recent.shift();
+    return line;
+  }
+
+  /** Say a line by the bark channel (spoken by the person's own voice when it can be, a text bubble when not). Throttled. */
+  say(n: Npc, slot: Slot, text?: string, force = false): string | null {
+    const p = n.ped, pos = p.body.pos;
+    const d = hyp(pos.x - this.player.x, pos.z - this.player.z);
+    if (!force && (d > SAY_RANGE || this.clock - this.lastSay < SAY_GAP || this.clock - n.lastSay < 12)) return null;
+    const baked = BAKED_FALLBACK[slot];
+    const who = p.person;
+    if (!who) return null;
+    const v = voiceFor(who.id + ':' + p.id, who.sex, who.age);
+    this.lastSay = this.clock; n.lastSay = this.clock; this.stats.said++;
+    if (!text && baked && Math.random() < 0.3) {
+      this.o.events.emit('pedBark', { id: p.id, text: '', kind: baked, pos: { x: pos.x, z: pos.z }, pitch: v.pitch, rate: v.rate, sex: who.sex, age: who.age, loud: 0.7 });
+      return null;
+    }
+    const line = text ?? this.pick(n, slot);
+    if (!line) return null;
+    this.o.events.emit('pedBark', { id: p.id, text: line, kind: 'npc', pos: { x: pos.x, z: pos.z }, pitch: v.pitch, rate: v.rate, sex: who.sex, age: who.age, loud: 0.75 });
+    return line;
+  }
+
+  // ------------------------------------------------------------------ memory, allies
+
+  /** The player did something to this person (`bumped`, `hit`, `helped`, `chatted`): they remember, and so do their friends. */
+  note(pedId: string, kind: Memory): void {
+    const n = this.npcs.get(pedId);
+    if (!n) return;
+    n.mem.push({ kind, at: this.clock }); if (n.mem.length > 6) n.mem.shift();
+    const dRep = kind === 'hit' ? -0.8 : kind === 'bumped' ? -0.12 : kind === 'helped' ? 0.8 : 0.08;
+    this.rep.set(n.aff, Math.max(-3, Math.min(3, (this.rep.get(n.aff) ?? 0) + dRep)));
+    if (kind === 'hit') n.mood = 'wary';
+    if (kind === 'hit' || kind === 'helped') for (const ally of this.alliesOf(n.ped, 35)) {
+      const m = this.npcs.get(ally.id);
+      if (m) { m.mem.push({ kind: kind === 'hit' ? 'hit' : 'helped', at: this.clock - MEM_HALF * 0.5 }); if (m.mem.length > 6) m.mem.shift(); m.grudge = this.clock; if (kind === 'hit') this.say(m, 'seeFight'); }
+    }
+  }
+  private onHit(id: string, _down: boolean): void { this.note(id, 'hit'); }
+
+  /** How this person stands with the player: what they remember (fading), their group's standing, and what their friends saw. */
+  attitudeOf(p: Pedestrian): Attitude {
+    const n = this.npcs.get(p.id);
+    if (!n) return 'neutral';
+    let s = 0;
+    for (const m of n.mem) {
+      const w = Math.pow(0.5, (this.clock - m.at) / MEM_HALF);
+      s += w * (m.kind === 'hit' ? -3 : m.kind === 'bumped' ? -0.8 : m.kind === 'helped' ? 2 : 0.3);
+    }
+    s += (this.rep.get(n.aff) ?? 0) * 0.5;
+    return s < -1.5 ? 'hostile' : s < -0.5 ? 'wary' : s > 1 ? 'warm' : 'neutral';
+  }
+
+  /**
+   * People who would stand with `p` if it came to something: the same group, groups that are friendly with it, the people in the
+   * same gathering, within `radius`. For COMBAT3: fight or back up. Never includes `p`, anyone down, or a child or teenager for an adult.
+   */
+  alliesOf(p: Pedestrian, radius = 45): Pedestrian[] {
+    const n = this.npcs.get(p.id);
+    if (!n) return [];
+    const out: Pedestrian[] = [];
+    for (const m of this.npcs.values()) {
+      if (m === n || m.ped.state === 'down') continue;
+      const d = hyp(m.ped.body.pos.x - p.body.pos.x, m.ped.body.pos.z - p.body.pos.z);
+      if (d > radius) continue;
+      const mates = !!n.gather && n.gather === m.gather;
+      if (!mates && !(friendly(n.aff, m.aff) && (n.aff !== m.aff || m.block === n.block || d < radius * 0.6))) continue;
+      if (m.ped.isMinor && !p.isMinor) continue;
+      out.push(m.ped);
+    }
+    return out;
+  }
+
+  // ------------------------------------------------------------------ the interact exchange
+
+  /** The person the player would talk to: nearest within reach and in front. */
+  target(player: Vec2, heading: number): Pedestrian | null {
+    let best: Pedestrian | null = null, bd = TALK_REACH;
+    for (const n of this.npcs.values()) {
+      const p = n.ped;
+      if (p.state === 'down' || p.state === 'fleeing' || p.special) continue;
+      const dx = p.body.pos.x - player.x, dz = p.body.pos.z - player.z, d = hyp(dx, dz);
+      if (d > bd) continue;
+      const ang = Math.abs(((headingTo(dx, dz) - heading + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
+      if (d > 0.8 && ang > 1.25) continue;
+      bd = d; best = p;
+    }
+    return best;
+  }
+
+  /** The interact key: a short exchange with the person in front. Null when nobody is in reach. */
+  talkTo(player: Vec2, heading: number): TalkResult | null {
+    const p = this.target(player, heading);
+    if (!p) return null;
+    const n = this.npcs.get(p.id)!;
+    const att = this.attitudeOf(p), age = p.person?.age ?? 'adult', minor = age === 'kid' || age === 'teen';
+    const label = AFFILIATIONS[n.aff].label;
+    const res: TalkResult = { pedId: p.id, pos: { x: p.body.pos.x, z: p.body.pos.z }, label, topic: 'hello', lines: [], attitude: att };
+    // listen for a moment: face the player, stand where they are (a short stand on the spot)
+    if (this.free(p) && att !== 'hostile') p.npcStand({ pos: { x: p.body.pos.x, z: p.body.pos.z }, outward: { x: 0, z: -1 }, kind: 'door', hold: 5, heading: headingTo(player.x - p.body.pos.x, player.z - p.body.pos.z), phone: false });
+    else p.react('glance', player);
+    if (att === 'hostile' || att === 'wary') {
+      res.topic = 'wary';
+      const l = this.pick(n, 'askWary'); if (l) res.lines.push(l);
+    } else {
+      const again = this.clock - n.lastTalk < 40;
+      n.talks = again ? n.talks + 1 : 0;
+      n.lastTalk = this.clock;
+      const maxTopic = minor ? 1 : 4;
+      const topic = (['hello', 'directions', 'rumour', 'complaint'] as const)[n.talks % maxTopic];
+      res.topic = topic;
+      if (topic === 'hello') {
+        const l = this.pick(n, 'askHello'); if (l) res.lines.push(l);
+        if (n.mem.some((m) => m.kind === 'bumped') && n.talks === 0) res.lines.unshift(this.pick(n, 'askRemember') ?? 'Oh, it is you.');
+        if (n.mem.some((m) => m.kind === 'helped')) res.lines.push(THANKS[Math.floor(Math.random() * THANKS.length)]);
+        const ctx: Slot | null = n.gather ? (n.gather.kind === 'queue' ? 'queueTalk' : 'groupTalk') : n.dog ? 'dogTalk' : n.obj === 'deliver' ? 'delivering' : n.obj === 'waitAt' || n.obj === 'phoneLook' ? 'waiting' : null;
+        const c = ctx ? this.pick(n, ctx) : null; if (c) res.lines.push(c);
+      } else if (topic === 'directions') {
+        const l = this.pick(n, 'askDirections'); if (l) res.lines.push(l);
+        const t = this.destination(p, minor);
+        if (t) { const dx = t.x - p.body.pos.x, dz = t.z - p.body.pos.z; res.lines.push(`${t.name} is ${compass(dx, dz)} of here, about ${Math.round(hyp(dx, dz) / 10) * 10} metres.`); res.pointsAt = t; }
+      } else if (topic === 'rumour') {
+        const t = this.destination(p, minor, true);
+        if (t) { const l = (this.pick(n, 'askRumour', true) ?? 'People are talking about {place}.').replace('{place}', t.name); res.lines.push(l); res.pointsAt = t; }
+        else { const l = this.pick(n, 'askComplaint'); if (l) res.lines.push(l); res.topic = 'complaint'; }
+      } else {
+        const l = this.pick(n, 'askComplaint'); if (l) res.lines.push(l);
+      }
+      this.note(p.id, 'chatted');
+    }
+    // the first line goes out as the person's own bark (own voice, throttle skipped: the player asked)
+    if (res.lines[0]) this.say(n, 'askHello', res.lines[0], true);
+    return res;
+  }
+
+  /** A landmark or a mission giver within a walk, nearest first with a little variety. Children are only pointed at parks, schools and the like. */
+  private destination(p: Pedestrian, minor: boolean, variety = false): { name: string; x: number; z: number } | null {
+    const k = this.knowledge, c: Array<{ name: string; x: number; z: number; d: number }> = [];
+    const add = (name: string, x: number, z: number): void => { const d = hyp(x - p.body.pos.x, z - p.body.pos.z); if (d > 25 && d < 900) c.push({ name, x, z, d }); };
+    for (const l of k.landmarks) if (!minor || MINOR_RUMOUR_KINDS.has(l.kind)) add(l.name, l.x, l.z);
+    if (!minor) for (const g of k.givers) add(g.name, g.x, g.z);
+    if (!c.length) return null;
+    c.sort((a, b) => a.d - b.d);
+    const t = c[variety ? Math.floor(Math.random() * Math.min(4, c.length)) : 0];
+    return { name: t.name, x: t.x, z: t.z };
+  }
+}
+
+export function createNpcLife(o: NpcOptions): NpcLife { return new NpcLife(o); }

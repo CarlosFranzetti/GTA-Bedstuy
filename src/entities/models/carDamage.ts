@@ -1,0 +1,629 @@
+/**
+ * DAMAGE: smooth, bent-metal car damage (owner, 1 Dec: "less polygon-like, make it like Vice").
+ *
+ * What it does. A car records its IMPACTS (a point on the body, the direction the metal was pushed, the share of its health
+ * the hit took). The deformation is ONE smooth field of those impacts, a function of the vertex's car-space position only:
+ *   - a soft crater (compact (1-q^2)^2 falloff) that pushes the skin along the hit direction, with a low rim bulge round it,
+ *   - slow crease waves across the crater, and a buckle that lifts the upper edge of a nose or tail hit (the bonnet),
+ *   - bumpers that sag and then hang from the side that was hit,
+ *   - the cabin (glass box and everything above its sill), the wheel arches and the interior never move.
+ * Because the field depends on position only, every mesh that carries the car (body, cargo box, bonnet, trim) moves as one
+ * and a vertex shared by two triangles moves identically (no tears). Normals are the ORIGINAL normals pushed through the
+ * field's Jacobian (finite differences), so shading stays as smooth as the undamaged car instead of going flat per triangle.
+ * Panels get vertices to bend only once they are hit (one-off midpoint subdivision near an impact, full tier only).
+ * Paint darkens round the dents through a vertex colour (no texture per car); lamps go dark and look broken; a windscreen
+ * hit grows a star of crack ribbons merged into the trim mesh (no draw call). Everything is deterministic from the impact
+ * list and the seed, so a re-streamed car looks the same. Driving feel is untouched: this file never reads or writes physics.
+ *
+ * Doors: any mesh in `model.paintMeshes` (also one under a pivot, e.g. the bonnet or a DOORS door) is deformed with the body
+ * from its REST position (pivot offsets only, rotations ignored), so a door that is a paint mesh moves with the panel it sits
+ * in and stays attached. A door that is not a paint mesh stays rigid.
+ */
+import * as THREE from 'three';
+import { CAR_KINDS, type CarModel } from './carModel';
+
+// ---------------------------------------------------------------- impacts
+
+/** One hit, in car-local axes (x right, y up, z back: the car's nose is -z). `e` is the share of health the hit took (0..1). */
+export interface DamageImpact {
+  x: number; y: number; z: number;
+  /** unit direction the metal was pushed (into the car) */
+  dx: number; dy: number; dz: number;
+  e: number;
+}
+export const MAX_IMPACTS = 8;
+/** Hits closer than this (m) merge into one dent (a wall scrape re-touches every step). */
+export const MERGE_DIST = 0.5;
+
+export type DamageStage = 'clean' | 'scraped' | 'dented' | 'crumpled' | 'smoking' | 'burning';
+/** Health lost (0..1, the vehicle's `damage`) to the visible stage. The wreck tint and bonnet lift start at 0.5 (Vehicle). */
+export function damageStage(d: number): DamageStage {
+  if (d < 0.03) return 'clean';
+  if (d < 0.15) return 'scraped';
+  if (d < 0.4) return 'dented';
+  if (d < 0.75) return 'crumpled';
+  if (d < 0.95) return 'smoking';
+  return 'burning';
+}
+
+/** Adds a hit to the list, merging with a nearby one (energy adds, position and direction blend by energy). Returns the list. */
+export function recordImpact(list: DamageImpact[], hit: DamageImpact): DamageImpact[] {
+  if (!(hit.e > 0)) return list;
+  let best = -1, bd = MERGE_DIST;
+  for (let i = 0; i < list.length; i++) {
+    const o = list[i];
+    const d = Math.hypot(o.x - hit.x, o.y - hit.y, o.z - hit.z);
+    if (d < bd) { bd = d; best = i; }
+  }
+  if (best < 0 && list.length >= MAX_IMPACTS) { // full: fold into the nearest
+    bd = Infinity;
+    for (let i = 0; i < list.length; i++) { const o = list[i]; const d = Math.hypot(o.x - hit.x, o.y - hit.y, o.z - hit.z); if (d < bd) { bd = d; best = i; } }
+  }
+  if (best < 0) { list.push({ ...hit }); return list; }
+  const o = list[best];
+  const t = hit.e / (o.e + hit.e);
+  o.x += (hit.x - o.x) * t; o.y += (hit.y - o.y) * t; o.z += (hit.z - o.z) * t;
+  let dx = o.dx + (hit.dx - o.dx) * t, dy = o.dy + (hit.dy - o.dy) * t, dz = o.dz + (hit.dz - o.dz) * t;
+  const n = Math.hypot(dx, dy, dz) || 1; dx /= n; dy /= n; dz /= n;
+  o.dx = dx; o.dy = dy; o.dz = dz;
+  o.e = Math.min(1, o.e + hit.e);
+  return list;
+}
+
+// ---------------------------------------------------------------- the field
+
+export interface GlassBox { x0: number; x1: number; y0: number; y1: number; z0: number; z1: number }
+export interface DamageDims {
+  length: number; width: number; height: number;
+  /** the greenhouse (glass bounding box, car space): never crushed */
+  glass: GlassBox | null;
+  wheels: { x: number; z: number; r: number }[];
+  seed: number;
+}
+
+interface Prepared {
+  c: DamageImpact;
+  R: number; // support radius (m)
+  D: number; // depth at the centre (m)
+  phase: number;
+  ax: number; az: number; // crease axis (horizontal, across the push)
+  ramp: number; // crease strength 0..1
+  frontBack: boolean;
+  /** which end this hit is at: -1 nose, +1 tail, 0 flank */
+  end: number;
+}
+export interface Field {
+  dims: DamageDims;
+  imp: Prepared[];
+  maxDisp: number;
+  /** bumper sag (m) at each end and the side (+1 right / -1 left) it hangs from */
+  sag: { front: number; rear: number; sideF: number; sideR: number };
+  yBumper: number;
+  /** per-end energy sum */
+  endE: { front: number; rear: number };
+  any: boolean;
+}
+
+const sstep = (a: number, b: number, x: number): number => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+function hashf(n: number): number { let h = Math.imul(n | 0, 2654435761) ^ 0x9e3779b9; h = Math.imul(h ^ (h >>> 15), 2246822519); h ^= h >>> 13; return (h >>> 0) / 4294967296; }
+
+/** Depth of a crater (m) from the health a hit took: a scrape is a few cm, a full hit about a tenth of the car's length. */
+export function depthOf(e: number, length: number): number {
+  return Math.min(0.075 * length + 0.05, 0.025 + 1.15 * e);
+}
+
+export function makeField(impacts: readonly DamageImpact[], dims: DamageDims): Field {
+  const L = dims.length;
+  const imp: Prepared[] = impacts.map((c, i) => {
+    const R = Math.min(1.3, 0.55 + 1.0 * c.e) * Math.min(1.15, Math.max(0.85, dims.width / 1.95));
+    const hz = Math.abs(c.dz) > 0.6 && Math.abs(c.dy) < 0.5;
+    const hl = Math.hypot(c.dx, c.dz) || 1;
+    return {
+      c, R, D: depthOf(c.e, L),
+      phase: hashf(dims.seed + i * 977) * 6.283,
+      ax: -c.dz / hl, az: c.dx / hl,
+      ramp: sstep(0.1, 0.4, c.e),
+      frontBack: hz,
+      end: hz ? (c.dz > 0 ? -1 : 1) : 0, // pushed backwards (+z) = hit on the nose
+    };
+  });
+  let ef = 0, er = 0, sf = 0, sr = 0, bf = 0, br = 0;
+  for (const p of imp) {
+    if (p.end === -1) { ef += p.c.e; if (p.c.e > bf) { bf = p.c.e; sf = p.c.x >= 0 ? 1 : -1; } }
+    else if (p.end === 1) { er += p.c.e; if (p.c.e > br) { br = p.c.e; sr = p.c.x >= 0 ? 1 : -1; } }
+  }
+  return {
+    dims, imp,
+    maxDisp: Math.max(0.2, 0.1 * L),
+    sag: { front: 0.24 * sstep(0.2, 0.7, ef), rear: 0.24 * sstep(0.2, 0.7, er), sideF: sf || 1, sideR: sr || 1 },
+    yBumper: Math.min(0.9, Math.max(0.5, 0.4 * dims.height)),
+    endE: { front: ef, rear: er },
+    any: imp.length > 0,
+  };
+}
+
+/** Protection mask 0..1: 0 inside the cabin and on the wheels, easing to 1 away from them. */
+function maskAt(f: Field, x: number, y: number, z: number, kind: number): number {
+  if (kind === CAR_KINDS.cabin) return 0;
+  const d = f.dims;
+  let m = 1;
+  const g = d.glass;
+  if (g) {
+    const ox = Math.max(g.x0 - x, 0, x - g.x1);
+    const oy = Math.max(g.y0 - 0.06 - y, 0);
+    const oz = Math.max(g.z0 - 0.03 - z, 0, z - g.z1 - 0.03);
+    m *= sstep(0, 0.3, Math.hypot(ox, oy, oz));
+  }
+  for (const w of d.wheels) {
+    if (x * w.x <= 0 || Math.abs(x) < Math.abs(w.x) - 0.5) continue;
+    const dd = Math.hypot(y - w.r, z - w.z);
+    m *= sstep(w.r * 1.02, w.r * 1.55, dd);
+  }
+  return m;
+}
+
+/** Displacement (m) of the car-space point (x, y, z) of a mesh tagged `kind`; writes into `out` (3). Pure and continuous in (x, y, z). */
+export function displaceAt(f: Field, x: number, y: number, z: number, kind: number, out: Float64Array | number[]): void {
+  let ox = 0, oy = 0, oz = 0;
+  for (const p of f.imp) {
+    const c = p.c;
+    const px = x - c.x, py = (y - c.y) / 0.85, pz = z - c.z;
+    const q2 = (px * px + py * py + pz * pz) / (p.R * p.R);
+    if (q2 >= 1) continue;
+    const u = 1 - q2, w = u * u;
+    const q = Math.sqrt(q2);
+    let amp = w - 0.12 * Math.sin(Math.PI * q) * q * (1 - q);
+    if (p.ramp > 0) amp += 0.16 * p.ramp * w * Math.sin(15 * (px * p.ax + pz * p.az) + 4.5 * py + p.phase);
+    const a = p.D * amp;
+    ox += c.dx * a; oy += c.dy * a; oz += c.dz * a;
+    // metal bunches towards the centre of a heavy hit
+    const pinch = 0.18 * w * Math.min(1, p.D / 0.3);
+    ox -= px * pinch; oz -= pz * pinch;
+    // a nose or tail hit buckles the upper edge up (the bonnet and boot lid rise)
+    if (p.frontBack) oy += p.D * 0.3 * w * w * sstep(c.y - 0.05, c.y + 0.45, y);
+  }
+  // bumpers sag, then hang from the side that was hit
+  const d = f.dims, half = d.length / 2;
+  if (f.sag.front > 0 || f.sag.rear > 0) {
+    const my = 1 - sstep(f.yBumper - 0.1, f.yBumper + 0.15, y);
+    if (f.sag.front > 0) {
+      const mz = sstep(0.45, 0.2, z + half); // 0 inside, 1 at the very nose
+      const s = my * mz * f.sag.front;
+      if (s > 0) { oy -= s * (0.5 + 0.5 * Math.tanh(f.sag.sideF * x / 0.5)); oz -= s * 0.25; }
+    }
+    if (f.sag.rear > 0) {
+      const mz = sstep(0.45, 0.2, half - z);
+      const s = my * mz * f.sag.rear;
+      if (s > 0) { oy -= s * (0.5 + 0.5 * Math.tanh(f.sag.sideR * x / 0.5)); oz += s * 0.25; }
+    }
+  }
+  const m = maskAt(f, x, y, z, kind);
+  if (m <= 0) { out[0] = 0; out[1] = 0; out[2] = 0; return; }
+  ox *= m; oy *= m; oz *= m;
+  // soft cap on the total movement
+  const mag = Math.hypot(ox, oy, oz);
+  if (mag > 1e-9) {
+    const cap = f.maxDisp, k = cap * Math.tanh(mag / cap) / mag;
+    ox *= k; oy *= k; oz *= k;
+  }
+  // nothing is pushed through the road
+  if (y + oy < Math.min(y, 0.08)) oy = Math.min(y, 0.08) - y;
+  out[0] = ox; out[1] = oy; out[2] = oz;
+}
+
+/** 0..1 scuffing (paint darkening) at a point: wider than the crater, softer. */
+export function scuffAt(f: Field, x: number, y: number, z: number): number {
+  let s = 0;
+  for (const p of f.imp) {
+    const c = p.c;
+    const px = x - c.x, py = (y - c.y) / 0.85, pz = z - c.z;
+    const R = p.R * 1.3;
+    const q2 = (px * px + py * py + pz * pz) / (R * R);
+    if (q2 >= 1) continue;
+    const u = 1 - q2;
+    s += u * u * Math.min(1, 0.4 + 3 * p.c.e);
+  }
+  return Math.min(1, s);
+}
+
+// ---------------------------------------------------------------- mesh work
+
+/** Triangle soup with every attribute interleaved into one stride, so a midpoint is an average of two rows. */
+interface Soup { names: string[]; sizes: number[]; stride: number; data: Float32Array; normalAt: number; kindAt: number }
+
+function toSoup(g: THREE.BufferGeometry, wantColor: boolean): Soup {
+  const src = g.index ? g.toNonIndexed() : g;
+  const names: string[] = [], sizes: number[] = [];
+  for (const n of ['position', 'normal', 'uv', 'uv1', 'color', 'carKind']) {
+    const a = src.getAttribute(n);
+    if (a) { names.push(n); sizes.push(a.itemSize); }
+  }
+  if (wantColor && !names.includes('color')) { names.push('color'); sizes.push(3); }
+  const stride = sizes.reduce((s, v) => s + v, 0);
+  const count = src.getAttribute('position').count;
+  const data = new Float32Array(count * stride);
+  let off = 0;
+  for (let k = 0; k < names.length; k++) {
+    const a = src.getAttribute(names[k]);
+    for (let i = 0; i < count; i++) {
+      for (let c = 0; c < sizes[k]; c++) data[i * stride + off + c] = a ? a.getComponent(i, c) : 1;
+    }
+    off += sizes[k];
+  }
+  if (src !== g) src.dispose();
+  const at = (n: string): number => { let o = 0; for (let k = 0; k < names.length; k++) { if (names[k] === n) return o; o += sizes[k]; } return -1; };
+  return { names, sizes, stride, data, normalAt: at('normal'), kindAt: at('carKind') };
+}
+
+function fromSoup(s: Soup): THREE.BufferGeometry {
+  const g = new THREE.BufferGeometry();
+  const count = s.data.length / s.stride;
+  let off = 0;
+  for (let k = 0; k < s.names.length; k++) {
+    const arr = new Float32Array(count * s.sizes[k]);
+    for (let i = 0; i < count; i++) for (let c = 0; c < s.sizes[k]; c++) arr[i * s.sizes[k] + c] = s.data[i * s.stride + off + c];
+    g.setAttribute(s.names[k], new THREE.BufferAttribute(arr, s.sizes[k]));
+    off += s.sizes[k];
+  }
+  g.computeBoundingBox(); g.computeBoundingSphere();
+  return g;
+}
+
+/** Splits triangles near an impact (midpoints, up to `maxLevel` times) until their longest edge is at most `maxEdge`. Returns the soup and the triangles added. */
+export function subdivideNear(s: Soup, off: readonly number[], f: Field, maxEdge: number, maxLevel: number, budget: number): { soup: Soup; added: number } {
+  const st = s.stride, tri0 = s.data.length / (st * 3);
+  const out: number[] = [];
+  let added = 0;
+  const reachOf = (x: number, y: number, z: number): number => {
+    let best = Infinity;
+    for (const p of f.imp) {
+      const dx = x - p.c.x, dy = (y - p.c.y) / 0.85, dz = z - p.c.z;
+      best = Math.min(best, Math.hypot(dx, dy, dz) - p.R);
+    }
+    return best;
+  };
+  const mid = (a: number[], b: number[]): number[] => {
+    const m = new Array<number>(st);
+    for (let i = 0; i < st; i++) m[i] = (a[i] + b[i]) * 0.5;
+    if (s.normalAt >= 0) { const n = Math.hypot(m[s.normalAt], m[s.normalAt + 1], m[s.normalAt + 2]) || 1; m[s.normalAt] /= n; m[s.normalAt + 1] /= n; m[s.normalAt + 2] /= n; }
+    if (s.kindAt >= 0) m[s.kindAt] = a[s.kindAt];
+    return m;
+  };
+  const edge = (a: number[], b: number[]): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+  const rec = (a: number[], b: number[], c: number[], lvl: number): void => {
+    const longest = Math.max(edge(a, b), edge(b, c), edge(c, a));
+    const cx = (a[0] + b[0] + c[0]) / 3 + off[0], cy = (a[1] + b[1] + c[1]) / 3 + off[1], cz = (a[2] + b[2] + c[2]) / 3 + off[2];
+    if (lvl < maxLevel && longest > maxEdge && reachOf(cx, cy, cz) < longest * 0.6 && added + 3 <= budget) {
+      const ab = mid(a, b), bc = mid(b, c), ca = mid(c, a);
+      added += 3;
+      rec(a, ab, ca, lvl + 1); rec(ab, b, bc, lvl + 1); rec(ca, bc, c, lvl + 1); rec(ab, bc, ca, lvl + 1);
+      return;
+    }
+    out.push(...a, ...b, ...c);
+  };
+  const row = (i: number): number[] => Array.from(s.data.subarray(i * st, (i + 1) * st));
+  for (let t = 0; t < tri0; t++) {
+    const a = row(t * 3);
+    if (s.kindAt >= 0 && Math.round(a[s.kindAt]) === CAR_KINDS.cabin) { out.push(...a, ...row(t * 3 + 1), ...row(t * 3 + 2)); continue; }
+    rec(a, row(t * 3 + 1), row(t * 3 + 2), 0);
+  }
+  return { soup: { ...s, data: Float32Array.from(out) }, added };
+}
+
+/** Moves every vertex of the soup by the field and rebuilds its normals from the field's Jacobian. `off` is the mesh's rest offset into car space. */
+export function deformSoup(s: Soup, off: readonly number[], f: Field): void {
+  const st = s.stride, n = s.data.length / st, d = s.data;
+  const D0 = new Float64Array(3), Dx = new Float64Array(3), Dy = new Float64Array(3), Dz = new Float64Array(3);
+  const H = 0.03;
+  for (let i = 0; i < n; i++) {
+    const b = i * st;
+    const x = d[b] + off[0], y = d[b + 1] + off[1], z = d[b + 2] + off[2];
+    const kind = s.kindAt >= 0 ? Math.round(d[b + s.kindAt]) : -1;
+    displaceAt(f, x, y, z, kind, D0);
+    if (s.normalAt >= 0 && (D0[0] !== 0 || D0[1] !== 0 || D0[2] !== 0 || nearField(f, x, y, z))) {
+      displaceAt(f, x + H, y, z, kind, Dx); displaceAt(f, x, y + H, z, kind, Dy); displaceAt(f, x, y, z + H, kind, Dz);
+      // M = I + J, J[r][c] = d disp_r / d x_c ; n' = normalize(cofactor(M) n)
+      const m00 = 1 + (Dx[0] - D0[0]) / H, m01 = (Dy[0] - D0[0]) / H, m02 = (Dz[0] - D0[0]) / H;
+      const m10 = (Dx[1] - D0[1]) / H, m11 = 1 + (Dy[1] - D0[1]) / H, m12 = (Dz[1] - D0[1]) / H;
+      const m20 = (Dx[2] - D0[2]) / H, m21 = (Dy[2] - D0[2]) / H, m22 = 1 + (Dz[2] - D0[2]) / H;
+      const c00 = m11 * m22 - m12 * m21, c01 = m12 * m20 - m10 * m22, c02 = m10 * m21 - m11 * m20;
+      const c10 = m02 * m21 - m01 * m22, c11 = m00 * m22 - m02 * m20, c12 = m01 * m20 - m00 * m21;
+      const c20 = m01 * m12 - m02 * m11, c21 = m02 * m10 - m00 * m12, c22 = m00 * m11 - m01 * m10;
+      const nx = d[b + s.normalAt], ny = d[b + s.normalAt + 1], nz = d[b + s.normalAt + 2];
+      let ax = c00 * nx + c01 * ny + c02 * nz, ay = c10 * nx + c11 * ny + c12 * nz, az = c20 * nx + c21 * ny + c22 * nz;
+      const l = Math.hypot(ax, ay, az);
+      if (l > 1e-9 && Number.isFinite(l)) {
+        ax /= l; ay /= l; az /= l;
+        // never let the shading normal tip further than ~70 degrees from the original (keeps a fold from going black)
+        if (ax * nx + ay * ny + az * nz > 0.34) { d[b + s.normalAt] = ax; d[b + s.normalAt + 1] = ay; d[b + s.normalAt + 2] = az; }
+      }
+    }
+    d[b] += D0[0]; d[b + 1] += D0[1]; d[b + 2] += D0[2];
+  }
+}
+function nearField(f: Field, x: number, y: number, z: number): boolean {
+  for (const p of f.imp) { const dx = x - p.c.x, dy = (y - p.c.y) / 0.85, dz = z - p.c.z; if (dx * dx + dy * dy + dz * dz < (p.R + 0.1) * (p.R + 0.1)) return true; }
+  return false;
+}
+
+/** Star of thin crack ribbons on the glass triangle nearest `target` that faces `facing`; appended to a soup as trim. Returns the triangles added. */
+export function crackRibbons(glass: THREE.BufferGeometry, goff: readonly number[], target: [number, number, number], facing: [number, number, number], size: number, seed: number, outSoup: number[], stride: number, layout: { colorAt: number; normalAt: number; kindAt: number; names: string[]; sizes: number[] }): number {
+  const pos = glass.getAttribute('position');
+  const nT = pos.count / 3;
+  let best = -1, bd = Infinity;
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), nrm = new THREE.Vector3(), cen = new THREE.Vector3();
+  let bn: THREE.Vector3 | null = null, bc: THREE.Vector3 | null = null;
+  for (let t = 0; t < nT; t++) {
+    a.fromBufferAttribute(pos, t * 3); b.fromBufferAttribute(pos, t * 3 + 1); c.fromBufferAttribute(pos, t * 3 + 2);
+    nrm.copy(b).sub(a).cross(c.clone().sub(a)); if (nrm.lengthSq() < 1e-12) continue; nrm.normalize();
+    if (nrm.x * facing[0] + nrm.y * facing[1] + nrm.z * facing[2] < 0.25) continue;
+    cen.copy(a).add(b).add(c).multiplyScalar(1 / 3).add(new THREE.Vector3(goff[0], goff[1], goff[2]));
+    const d = Math.hypot(cen.x - target[0], (cen.y - target[1]) * 0.6, cen.z - target[2]);
+    if (d < bd) { bd = d; best = t; bn = nrm.clone(); bc = cen.clone(); }
+  }
+  if (best < 0 || !bn || !bc) return 0;
+  // plane basis
+  const up = Math.abs(bn.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
+  const e1 = up.clone().cross(bn).normalize(), e2 = bn.clone().cross(e1).normalize();
+  let tris = 0;
+  const push = (p: THREE.Vector3): void => {
+    const row = new Array<number>(stride).fill(0);
+    let o = 0;
+    for (let k = 0; k < layout.names.length; k++) {
+      const nm = layout.names[k];
+      if (nm === 'position') { row[o] = p.x - goff[0]; row[o + 1] = p.y - goff[1]; row[o + 2] = p.z - goff[2]; }
+      else if (nm === 'normal') { row[o] = bn!.x; row[o + 1] = bn!.y; row[o + 2] = bn!.z; }
+      else if (nm === 'color') { row[o] = 0.88; row[o + 1] = 0.92; row[o + 2] = 0.95; }
+      o += layout.sizes[k];
+    }
+    outSoup.push(...row);
+  };
+  const lift = bn.clone().multiplyScalar(0.012);
+  const rays = 7 + Math.floor(hashf(seed) * 3);
+  const w0 = 0.0065;
+  for (let r = 0; r < rays; r++) {
+    const ang = (r / rays) * 6.283 + (hashf(seed + r * 31) - 0.5) * 0.5;
+    const len = size * (0.55 + 0.6 * hashf(seed + r * 57));
+    let px = 0, py = 0;
+    const segs = 3;
+    for (let sg = 0; sg < segs; sg++) {
+      const a0 = ang + (hashf(seed + r * 13 + sg * 7) - 0.5) * 0.45 * sg;
+      const l = len / segs;
+      const nx = px + Math.cos(a0) * l, ny = py + Math.sin(a0) * l;
+      const wd = w0 * (1 - sg * 0.25);
+      const dxn = -Math.sin(a0) * wd, dyn = Math.cos(a0) * wd;
+      const P = (u: number, v: number): THREE.Vector3 => bc!.clone().addScaledVector(e1, u).addScaledVector(e2, v).add(lift);
+      const p0 = P(px + dxn, py + dyn), p1 = P(px - dxn, py - dyn), p2 = P(nx - dxn * 0.8, ny - dyn * 0.8), p3 = P(nx + dxn * 0.8, ny + dyn * 0.8);
+      // both faces (the ribbon is seen from outside, but a flipped basis must not hide it)
+      push(p0); push(p1); push(p2); push(p0); push(p2); push(p3);
+      tris += 2;
+      px = nx; py = ny;
+    }
+  }
+  return tris;
+}
+
+// ---------------------------------------------------------------- the rig on one car
+
+export type DamageLevel = 'full' | 'lite' | 'far';
+/** Triangle caps (extra triangles one damaged car may add over its undamaged count), per level. The lite (phone and low) path adds none except cracks (none). */
+export const DAMAGE_TRI_CAP: Record<DamageLevel, number> = { full: 5200, lite: 0, far: 0 };
+/** Longest edge (m) a panel triangle may keep near a dent on the full path. */
+export const DAMAGE_MAX_EDGE = 0.15;
+
+interface Part { mesh: THREE.Mesh; orig: THREE.BufferGeometry; off: number[]; paint: boolean; scuffBase: Float32Array | null; own: boolean }
+
+function restOffset(mesh: THREE.Object3D, root: THREE.Object3D): number[] {
+  const o = [0, 0, 0];
+  for (let n: THREE.Object3D | null = mesh; n && n !== root; n = n.parent) { o[0] += n.position.x; o[1] += n.position.y; o[2] += n.position.z; }
+  return o;
+}
+
+export class CarDamage {
+  private parts: Part[] = [];
+  private glass: THREE.Mesh | null = null;
+  private trim: Part | null = null;
+  private dims: DamageDims;
+  private level: DamageLevel;
+  private sig = '';
+  private tintSig = -1;
+  private mats = new Map<THREE.Material, THREE.Material>();
+  private readonly origMats = new Map<THREE.Mesh, THREE.Material>();
+  /** extra triangles the current damage added (all meshes) */
+  extraTris = 0;
+  /** lamps are dark: front, rear */
+  readonly lampsBroken = { head: false, tail: false };
+  stage: DamageStage = 'clean';
+
+  constructor(private readonly model: CarModel, spec: { length: number; width: number; height: number }, seed: number, private readonly ownMaterials: THREE.Material[]) {
+    const root = model.group;
+    this.level = ((root.userData.carLevel as DamageLevel | undefined) ?? 'full');
+    for (const mesh of model.paintMeshes) this.addPart(mesh, true);
+    root.traverse((o) => {
+      if (!(o as THREE.Mesh).isMesh) return;
+      const m = o as THREE.Mesh;
+      if (m.name === 'glass') this.glass = m;
+      else if (m.name === 'trim' && !(m as THREE.InstancedMesh).isInstancedMesh && m.geometry.getAttribute('carKind')) { this.addPart(m, false); this.trim = this.parts[this.parts.length - 1]; }
+    });
+    const wheels: DamageDims['wheels'] = [];
+    root.traverse((o) => { if (o.name === 'steerPivot' || o.name === 'wheelMount') wheels.push({ x: o.position.x, z: o.position.z, r: model.wheelRadius }); });
+    let glass: GlassBox | null = null;
+    if (this.glass) {
+      const g = this.glass.geometry; g.computeBoundingBox();
+      const bb = g.boundingBox!, off = restOffset(this.glass, root);
+      glass = { x0: bb.min.x + off[0], x1: bb.max.x + off[0], y0: bb.min.y + off[1], y1: bb.max.y + off[1], z0: bb.min.z + off[2], z1: bb.max.z + off[2] };
+    }
+    this.dims = { length: spec.length, width: spec.width, height: spec.height, glass, wheels, seed };
+  }
+
+  private addPart(mesh: THREE.Mesh, paint: boolean): void {
+    if (this.parts.some((p) => p.mesh === mesh)) return;
+    const pos = mesh.geometry.getAttribute('position');
+    if (!pos || (pos as THREE.InterleavedBufferAttribute).isInterleavedBufferAttribute) return;
+    this.parts.push({ mesh, orig: mesh.geometry, off: restOffset(mesh, this.model.group), paint, scuffBase: null, own: false });
+  }
+
+  /** Brings the meshes to the damage of `impacts` at health lost `damage` (0..1). Cheap when nothing changed. */
+  apply(impacts: readonly DamageImpact[], damage: number): void {
+    this.stage = damageStage(damage);
+    const sig = impacts.map((i) => `${i.x.toFixed(2)},${i.y.toFixed(2)},${i.z.toFixed(2)},${i.dx.toFixed(2)},${i.dz.toFixed(2)},${i.e.toFixed(3)}`).join('|');
+    if (sig !== this.sig) {
+      this.sig = sig;
+      if (impacts.length === 0) this.restore(); else this.rebuild(impacts);
+    }
+    this.tint(damage);
+  }
+
+  /** Back to the undamaged car (a repair). */
+  restore(): void {
+    for (const p of this.parts) {
+      if (p.own) { const g = p.mesh.geometry; p.mesh.geometry = p.orig; g.dispose(); p.own = false; }
+      p.scuffBase = null;
+    }
+    for (const [m, o] of this.origMats) m.material = o;
+    this.origMats.clear();
+    this.lampsBroken.head = false; this.lampsBroken.tail = false;
+    this.extraTris = 0; this.tintSig = -1;
+  }
+
+  dispose(): void { this.restore(); this.mats.clear(); }
+
+  private rebuild(impacts: readonly DamageImpact[]): void {
+    const f = makeField(impacts, this.dims);
+    const cap = DAMAGE_TRI_CAP[this.level];
+    let budget = cap;
+    let before = 0, after = 0;
+    this.lampsBroken.head = f.endE.front >= 0.25; this.lampsBroken.tail = f.endE.rear >= 0.25;
+    // parts, biggest panels first so the budget goes to the body
+    for (const p of this.parts) {
+      const g0 = p.orig;
+      const tris0 = (g0.index ? g0.index.count : g0.getAttribute('position').count) / 3;
+      before += tris0;
+      let soup = toSoup(g0, p.paint);
+      if (cap > 0 && budget > 0) {
+        const r = subdivideNear(soup, p.off, f, DAMAGE_MAX_EDGE, 3, budget);
+        soup = r.soup; budget -= r.added;
+      }
+      deformSoup(soup, p.off, f);
+      if (!p.paint) this.breakLamps(soup, f, p);
+      // scuff: the paint's colour attribute (1 = clean)
+      let scuff: Float32Array | null = null;
+      if (p.paint) {
+        const n = soup.data.length / soup.stride;
+        const ca = colorAt(soup);
+        scuff = new Float32Array(n);
+        for (let i = 0; i < n; i++) {
+          const b = i * soup.stride;
+          scuff[i] = scuffAt(f, soup.data[b] + p.off[0], soup.data[b + 1] + p.off[1], soup.data[b + 2] + p.off[2]);
+          soup.data[b + ca] = soup.data[b + ca + 1] = soup.data[b + ca + 2] = 1;
+        }
+      }
+      if (!p.paint && cap > 0) soup = this.addCracks(soup, f, p, impacts);
+      const ng = fromSoup(soup);
+      if (p.own) p.mesh.geometry.dispose();
+      p.mesh.geometry = ng; p.own = true; p.scuffBase = scuff;
+      after += soup.data.length / (soup.stride * 3);
+    }
+    this.extraTris = Math.max(0, after - before);
+    this.tintSig = -1;
+  }
+
+  private breakLamps(soup: Soup, f: Field, p: Part): void {
+    if (soup.kindAt < 0 || soup.names.indexOf('color') < 0) return;
+    const ca = colorAt(soup), n = soup.data.length / soup.stride;
+    const half = f.dims.length / 2;
+    for (let i = 0; i < n; i++) {
+      const b = i * soup.stride, k = Math.round(soup.data[b + soup.kindAt]);
+      if (k !== CAR_KINDS.head && k !== CAR_KINDS.tail) continue;
+      const z = soup.data[b + 2] + p.off[2], x = soup.data[b] + p.off[0];
+      // the lamp on the hit side goes dark (and the other too when the hit is heavy)
+      let broke = false;
+      for (const im of f.imp) {
+        if (Math.abs(z - im.c.z) < 1.2 && Math.abs(Math.abs(z) - half) < 0.9 && im.e >= 0.12 && (Math.abs(x - im.c.x) < 0.5 + im.e * 2.2)) broke = true;
+      }
+      if (!broke) continue;
+      soup.data[b + soup.kindAt] = CAR_KINDS.trim; // no emission any more
+      soup.data[b + ca] = 0.16; soup.data[b + ca + 1] = 0.18; soup.data[b + ca + 2] = 0.2;
+    }
+  }
+
+  private addCracks(soup: Soup, f: Field, p: Part, impacts: readonly DamageImpact[]): Soup {
+    if (!this.glass || p !== this.trim || soup.names.indexOf('color') < 0) return soup;
+    const goff = restOffset(this.glass, this.model.group);
+    const extra: number[] = [];
+    const layout = { colorAt: colorAt(soup), normalAt: soup.normalAt, kindAt: soup.kindAt, names: soup.names, sizes: soup.sizes };
+    let centres = 0;
+    for (const im of impacts) {
+      if (centres >= 2) break;
+      const end = Math.abs(im.dz) > 0.6 && Math.abs(im.dy) < 0.5 ? (im.dz > 0 ? -1 : 1) : 0;
+      const E = end === -1 ? f.endE.front : end === 1 ? f.endE.rear : im.e;
+      if (E < (end === 0 ? 0.2 : 0.3)) continue;
+      const gb = this.dims.glass; if (!gb) continue;
+      const facing: [number, number, number] = [-im.dx, 0.2, -im.dz];
+      const tgt: [number, number, number] = end === 0 ? [im.x, (gb.y0 + gb.y1) / 2, im.z] : [im.x * 0.8, (gb.y0 + gb.y1) / 2, end === -1 ? gb.z0 + 0.2 : gb.z1 - 0.2];
+      if (end === 0 && Math.abs(im.z) > (gb.z1 + gb.z0) / 2 + (gb.z1 - gb.z0) / 2 + 0.8) continue;
+      const t = crackRibbons(this.glass.geometry, goff, tgt, facing, 0.22 + 0.4 * Math.min(1, E), this.dims.seed + centres * 101, extra, soup.stride, layout);
+      if (t > 0) centres++;
+    }
+    if (extra.length === 0) return soup;
+    const data = new Float32Array(soup.data.length + extra.length);
+    data.set(soup.data); data.set(extra, soup.data.length);
+    return { ...soup, data };
+  }
+
+  /** Global wreck tint on top of the local scuffs (starts at half health, deepest by 0.85). Cheap: a colour pass over the paint meshes. */
+  private tint(damage: number): void {
+    const step = Math.round(Math.min(1, Math.max(0, (damage - 0.5) / 0.35)) * 20) + 1000 * Math.round(damage * 25);
+    if (step === this.tintSig) return;
+    this.tintSig = step;
+    const wreck = 1 - 0.3 * sstep(0.5, 0.85, damage);
+    for (const p of this.parts) {
+      if (!p.paint || !p.scuffBase) continue;
+      const g = p.mesh.geometry, col = g.getAttribute('color') as THREE.BufferAttribute | undefined;
+      if (!col) continue;
+      const arr = col.array as Float32Array, sc = p.scuffBase;
+      for (let i = 0; i < sc.length; i++) {
+        const k = (1 - 0.66 * sc[i]) * wreck;
+        arr[i * 3] = k; arr[i * 3 + 1] = k * 0.96; arr[i * 3 + 2] = k * 0.92;
+      }
+      col.needsUpdate = true;
+      this.paintMaterial(p.mesh);
+    }
+  }
+
+  /** A per-car clone of the paint material with vertex colours on (the shared paint is never touched). */
+  private paintMaterial(mesh: THREE.Mesh): void {
+    const cur = mesh.material as THREE.Material;
+    if (this.origMats.has(mesh)) return;
+    let c = this.mats.get(cur);
+    if (!c) {
+      c = cur.clone();
+      (c as THREE.MeshStandardMaterial).vertexColors = true;
+      this.mats.set(cur, c);
+      this.ownMaterials.push(c);
+    }
+    this.origMats.set(mesh, cur);
+    mesh.material = c;
+  }
+}
+
+function colorAt(s: Soup): number { let o = 0; for (let k = 0; k < s.names.length; k++) { if (s.names[k] === 'color') return o; o += s.sizes[k]; } return -1; }
+
+// ---------------------------------------------------------------- helpers for the vehicle
+
+/**
+ * Car-local impact from a world contact. `dx, dz`: contact point minus the car centre; `nx, nz`: unit normal pointing at the
+ * other body; `f` and `r`: the car's forward and right unit vectors (world xz). The metal is pushed away from the other body.
+ */
+export function localImpact(dx: number, dz: number, nx: number, nz: number, f: { x: number; z: number }, r: { x: number; z: number }, dims: { length: number; width: number; height: number }, e: number): DamageImpact {
+  const hl = dims.length / 2, hw = dims.width / 2;
+  let x = dx * r.x + dz * r.z, z = -(dx * f.x + dz * f.z);
+  // the push, in car axes (z back): away from the other body
+  let px = -(nx * r.x + nz * r.z), pz = (nx * f.x + nz * f.z);
+  const pl = Math.hypot(px, pz) || 1; px /= pl; pz /= pl;
+  // snap the point onto the body outline on the side the push comes from
+  x = Math.max(-hw, Math.min(hw, x)); z = Math.max(-hl, Math.min(hl, z));
+  if (Math.abs(pz) >= Math.abs(px) * 0.8) z = pz > 0 ? -hl : hl; else x = px > 0 ? -hw : hw;
+  const y = Math.min(0.85, Math.max(0.45, 0.38 * dims.height));
+  return { x, y, z, dx: px, dy: 0, dz: pz, e };
+}

@@ -28,7 +28,7 @@ const BASE_HORNS: Record<Exclude<VehicleType, Cars2Horn>, HornSpec> = {
   cargovan:  { kind: 'car',   root: 399, ratios: [1, P4],        wave: 'sawtooth', lp: 2000, atk: 0.02,  rel: 0.12, gain: 1 },
   hatch:     { kind: 'beep',  root: 458, ratios: [1],            wave: 'square',   lp: 3200, atk: 0.005, rel: 0.04, gain: 0.8 },
   beater:    { kind: 'weak',  root: 374, ratios: [1, m3],        wave: 'sawtooth', lp: 1400, atk: 0.03,  rel: 0.2,  gain: 0.75 },
-  bus:       { kind: 'truck', root: 207, ratios: [1, 1.26],      wave: 'sawtooth', lp: 1500, atk: 0.03,  rel: 0.22, gain: 1.15 },
+  bus:       { kind: 'truck', root: 185, ratios: [1, 1.26],      wave: 'sawtooth', lp: 1500, atk: 0.03,  rel: 0.22, gain: 1.15 },
   pickup:    { kind: 'car',   root: 291, ratios: [1, M3],        wave: 'square',   lp: 1800, atk: 0.02,  rel: 0.12, gain: 1.1 },
   crossover: { kind: 'car',   root: 430, ratios: [1, m3],        wave: 'square',   lp: 3000, atk: 0.01,  rel: 0.08, gain: 0.95 },
   minivan:   { kind: 'car',   root: 523, ratios: [1, P4],        wave: 'triangle', lp: 3400, atk: 0.015, rel: 0.08, gain: 1.1 },
