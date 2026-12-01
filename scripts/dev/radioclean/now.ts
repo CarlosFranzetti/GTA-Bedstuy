@@ -21,7 +21,7 @@ if (view === 'menu') {
 } else {
   const src = {
     library, libraryController, scStations: d.scStations, sc: d.sc, radioStations: d.stations, radioCurrentId: 'bkhouse',
-    mixer: { get: () => 0.8, set: () => undefined, onChange: () => () => undefined }, trackName: 'Rico | Boiler Room: Osaka', selectRadioStation: () => true, radioFailed: (id: string) => new URLSearchParams(location.search).get('fail') ? (new URLSearchParams(location.search).get('fail') as string).split(',').includes(id) : false, radioNowLink: () => null,
+    mixer: { get: () => 0.8, set: () => undefined, onChange: () => () => undefined }, trackName: 'Rico | Boiler Room: Osaka', selectRadioStation: () => true, radioFailed: (id: string) => new URLSearchParams(location.search).get('fail') ? (new URLSearchParams(location.search).get('fail') as string).split(',').includes(id) : false, radioNowLink: () => ({ label: 'Boiler Room on SoundCloud', url: 'https://soundcloud.com/platform' }),
   };
   const ui = new RadioUi(ov, src as never, {});
   ui.open();

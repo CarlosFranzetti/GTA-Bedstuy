@@ -115,8 +115,9 @@ try {
       console.log(JSON.stringify({ shot: tag, opened, m }));
       report['screen_' + tag] = { opened, m };
     };
-    await shoot('desktop', 1280, 800);
-    await shoot('phone', 390, 844);
+    const only = arg('only', '');
+    if (only !== 'phone') await shoot('desktop', 1280, 800);
+    if (only !== 'desktop') await shoot('phone', 390, 844);
   }
   report.errors = [...new Set(errors)].slice(0, 8); report.blockedHosts = [...blocked].slice(0, 20); report.failedHosts = [...failed].slice(0, 10);
   console.log(JSON.stringify({ summary: { car: report.car, inCar: report.inCar, errors: report.errors, blockedHosts: report.blockedHosts, failedHosts: report.failedHosts } }));

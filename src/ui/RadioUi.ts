@@ -89,6 +89,7 @@ export class RadioUi {
   private nowBox!: HTMLElement;
   private nowName!: HTMLElement;
   private nowTitle!: HTMLElement;
+  private nowSrc!: HTMLElement;
   private nowState!: HTMLElement;
   // stations
   private dialList: HTMLElement | null = null;
@@ -321,7 +322,8 @@ export class RadioUi {
     const txt = this.el('div', 'rl-now-text');
     this.nowName = this.el('b', 'rl-now-name');
     this.nowTitle = this.el('span', 'rl-now-title');
-    txt.append(this.nowName, this.nowTitle);
+    this.nowSrc = this.el('span', 'rl-now-src');
+    txt.append(this.nowName, this.nowTitle, this.nowSrc);
     this.nowState = this.el('span', 'rl-now-state');
     this.nowBox.append(dot, txt, this.nowState);
     return this.nowBox;
@@ -337,13 +339,14 @@ export class RadioUi {
     this.nowTitle.replaceChildren();
     const text = failed ? 'This station is not answering. Pick another or try again later.' : track || cur?.info?.genre || '';
     this.nowTitle.append(text);
+    this.nowSrc.replaceChildren();
     const link = failed ? null : this.host.radioNowLink?.();
     if (link && /^https:\/\//.test(link.url) && track) {
       const a = this.doc.createElement('a');
       a.href = link.url; a.target = '_blank'; a.rel = 'noopener noreferrer';
-      a.textContent = ' (source)';
+      a.textContent = 'Open the set';
       a.setAttribute('aria-label', `Open ${link.label}`);
-      this.nowTitle.appendChild(a);
+      this.nowSrc.appendChild(a);
     }
     this.nowState.textContent = failed ? 'Off the air' : tap ? 'Tap to start' : 'Tuned';
     this.nowBox.classList.toggle('rl-now-off', failed);
