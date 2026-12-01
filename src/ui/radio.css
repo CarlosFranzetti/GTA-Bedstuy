@@ -41,7 +41,7 @@
 .rl-now-title { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .rl-now-src { display: block; }
 .rl-now-src:empty { display: none; }
-.rl-now-src a { display: inline-block; padding: 10px 0; margin: -4px 0; color: var(--rl-gold); font: 600 14px var(--font-hud, 'Barlow Condensed', sans-serif); letter-spacing: 0.08em; text-transform: uppercase; text-decoration: none; }
+.rl-now-src a { display: inline-block; padding: 14px 0; margin: -8px 0; color: var(--rl-gold); font: 600 14px var(--font-hud, 'Barlow Condensed', sans-serif); letter-spacing: 0.08em; text-transform: uppercase; text-decoration: none; }
 .rl-now-src a:hover, .rl-now-src a:focus-visible { text-decoration: underline; }
 .rl-now-state { flex: none; font: 700 14px var(--font-hud, 'Barlow Condensed', sans-serif); letter-spacing: 0.14em; color: var(--rl-grn); text-transform: uppercase; }
 .rl-now-off .rl-now-state { color: var(--rl-red); }

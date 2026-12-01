@@ -54,6 +54,13 @@ https://github.com/CarlosFranzetti/GTA-Bedstuy.
 
 ## What the owner wants (his words, newest first)
 
+- 1 Dec (his words): "Run the swarm and work on the engine and ambience sounds, they're too loud; also I want the car
+  door to open when entering a car; and beating up [people] like Vice City, active; and NPCs have various voices and
+  sayings, and they have affiliations and objectives or tasks; more interaction in the world; and better horn sounds;
+  also the car damage should be less polygon-like, make it like Vice [City]." Lanes started that day: SOUNDS (levels
+  and horns), DOORS, COMBAT3, NPCLIFE, DAMAGE. Other games stay STYLE references only (rule 1); minors are never hurt
+  (rule 5, the lead's line). Nothing deploys without the release check (the push guard enforces it).
+
 - 27 Nov, afternoon, THE NEW MISSION (his words): "forget interiors for now; make sure enter exit car is smooth and no
   glitching camera showing in between the models; for the car should be instant like gta; there are collision issues,
   the car and player get stuck sometimes, and controls aren't as smooth as gta yet; let's do another round of models
