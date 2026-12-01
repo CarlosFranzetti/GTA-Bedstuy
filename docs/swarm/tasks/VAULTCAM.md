@@ -17,3 +17,4 @@ camfix: 153 passed (all scenarios, 30/60/144 and hitches). No limit changed. Sce
 
 ## Folders at the final sizes (after the fix; tsc clean)
 entities 1,210 passed / 3 skipped; physics 118 / 1 skipped; sim 272 / 7 skipped / 2 todo. All green.
+single-file bytes 11,960,503 of 12,000,000

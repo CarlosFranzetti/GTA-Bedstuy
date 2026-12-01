@@ -107,7 +107,7 @@ try {
       await page.evaluate(() => { const d = window.__gtaDebug; d.menu.open(); d.menu.showTab('radio', true); });
       await page.waitForTimeout(600);
       await page.screenshot({ path: `${shotDir}/radiolook-game-${tag}-menu.png` });
-      await page.getByText('Radio stations', { exact: true }).first().click({ timeout: 5000 }).catch(() => {});
+      await page.keyboard.press('ArrowDown'); await page.keyboard.press('ArrowDown'); await page.keyboard.press('Enter');
       const opened = await page.evaluate(() => window.__gtaDebug.panels.top);
       await page.waitForTimeout(800);
       await page.screenshot({ path: `${shotDir}/radiolook-game-${tag}-radio.png` });
