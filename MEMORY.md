@@ -271,6 +271,13 @@ The full list with dates is in `docs/swarm/PRD.md` (Stage 13 onwards).
 - AUTOSAVE: while lanes run, a background loop commits and pushes "Lanes' work in progress: autosave" every four minutes
   (start it at the top of every session; it dies with the container). Tools worth keeping live in `scripts/dev/`.
 - A stop hook asks for a commit and push after every turn.
+- CLAUDE CODE SETUP (owner: "install all" of the automation recommendations, 1 Dec): `.claude/settings.json` runs two
+  PreToolUse hooks on Bash: `.claude/hooks/block-stash.sh` refuses `git stash`; `.claude/hooks/guard-push.sh` refuses a
+  push of master whose head commit would deploy unless `scripts/dev/release-check.sh` passed on it (or on an ancestor
+  with only document changes since; the pass is recorded in `$(git rev-parse --git-common-dir)/release-ok`). Skills:
+  `release-check` (the full pre-deploy check on a frozen copy) and `deploy` (user-only). Agents: `lane` (a standard seat
+  with the studio's rules built in: brief only the task) and `scribe` (transcripts, cheapest model). Hooks and agents load
+  when a session starts.
 
 ## Records (21 Nov, reworked by RECORDS2)
 
