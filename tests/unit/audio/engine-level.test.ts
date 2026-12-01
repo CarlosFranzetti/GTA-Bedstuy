@@ -32,18 +32,18 @@ const run = (ctx: RecCtx, audio: AudioSystem, seconds: number, cars: TrafficCar[
 const mover = (i: number): TrafficCar => ({ id: `m${i}`, type: 'sedan', x: 8 + i * 5, z: 3, vx: 8, vz: 0, speed: 8, throttle: 0.5 });
 
 describe('engine level', () => {
-  it('the engine bus default is 0.55 of the old level (45 percent lower, -5.2 dB)', () => {
-    expect(ENGINE_BUS_DEFAULT).toBe(0.55);
-    expect(engineBusGain(1)).toBeCloseTo(0.55);
-    expect(20 * Math.log10(engineBusGain(1))).toBeCloseTo(-5.19, 1);
+  it('the engine bus default is 0.33 (SOUNDS 1 Dec: 0.55 before, so -4.4 dB more; the slider taper is unchanged)', () => {
+    expect(ENGINE_BUS_DEFAULT).toBe(0.33);
+    expect(engineBusGain(1)).toBeCloseTo(0.33);
+    expect(20 * Math.log10(engineBusGain(1) / 0.55)).toBeCloseTo(-4.44, 1);
     expect(engineBusGain(0)).toBe(0);
-    expect(engineBusGain(0.5)).toBeCloseTo(0.55 * taper(0.5));
+    expect(engineBusGain(0.5)).toBeCloseTo(0.33 * taper(0.5));
   });
-  it('a fresh game builds the engine bus at 0.55 and sends the player and AI engines through it', async () => {
+  it('a fresh game builds the engine bus at 0.33 and sends the player and AI engines through it', async () => {
     const { ctx, audio } = await setup();
     run(ctx, audio, 1, [mover(0), mover(1)]);
-    const bus = engineBus(ctx).find((g) => g.gain.value === 0.55);
-    expect(bus, 'a gain node at 0.55 (the engine bus)').toBeTruthy();
+    const bus = engineBus(ctx).find((g) => g.gain.value === 0.33);
+    expect(bus, 'a gain node at 0.33 (the engine bus)').toBeTruthy();
     // every engine output (body and accessories of the player's engine, and each AI voice) ends in it, not in the effects bus
     const into = (n: unknown) => ctx.nodes.filter((x) => x.connections.includes(n));
     expect(into(bus).length).toBeGreaterThanOrEqual(3);

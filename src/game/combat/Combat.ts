@@ -22,7 +22,8 @@ import type { Body2D, IWorld2D } from '@/world/types';
 import { GUNS, MELEE, pelletDamage, pelletOffsets, type GunId } from './arsenal';
 import type { BloodFx } from './blood';
 import { Crowd, FIGHT_FLEE_RADIUS, FIGHT_WATCH_RADIUS, LOOK_BEAT as CROWD_LOOK_BEAT, WITNESS_RADIUS as CROWD_WITNESS, type Person } from './crowd';
-import { FIST, FistCombo, fistTip, inFistArc, type FistImpact } from './fists';
+import { FIST, FistCombo, fistTip, inFistArc, type FistImpact, type Swing, impactTime } from './fists';
+import { GUARD_SHARE, LOCK, bearingTo, lungeVelocity, pickLockTarget, seeded, turnToward } from './brawl';
 import { Hands, PISTOL, actionFor, isGun, isMelee, type HandsHudState } from './items';
 import { MeleeCombo } from './melee';
 import { PickupSet, type PickupDef } from './pickups';
@@ -70,6 +71,8 @@ export interface CombatDeps {
   noteAttacked?: () => void;
   /** the player's health ran out and he has been on the ground a moment: the game takes him to the hospital */
   onKnockedOut?: () => void;
+  /** COMBAT3: a short camera nudge on a landed blow (0..1): `cam.addShake(0.5 * a)` or similar. Camera.ts is not touched. */
+  nudge?: (amount: number) => void;
   /** Called when the HUD has something new to show. */
   onHands?: (s: HandsHudState | null) => void;
 }
@@ -100,6 +103,10 @@ const CHEST = 1.3;
 const THROWN_DAMAGE: Record<ThrowKind, number> = { bottle: 12, brick: 22 };
 /** how long the player lies after the hospital knock-out before the game moves him (s) */
 const KO_LIE = 1.4;
+/** hit-stop after a heavy blow lands (s): four frames at 60 per second */
+const HIT_STOP = 0.07;
+const POSE_OF: Record<Swing, ActionPose['kind']> = { L: 'punchL', R: 'punchR', H: 'heavy', K: 'kickF', S: 'lunge', G: 'stomp' };
+const impactTimeOf = (s: Swing): number => impactTime(s);
 
 interface PendingFlee { ped: Victim; from: Vec2; seenDown: boolean; wait: number; out: boolean }
 
@@ -135,6 +142,17 @@ export class Combat {
   /** last frame: the player may act (on foot, nothing blocking) */
   private live = false;
   private aimHeld = false;
+  /** COMBAT3: who the current blow is meant for (never a minor), seconds of hit-stop left, the count of blows begun */
+  private lock: Victim | null = null;
+  private freeze = 0;
+  private lastSerial = 0;
+
+  /** 0.12 for a few frames after a heavy blow lands (hit-stop), else 1: main.ts may scale the world's dt by it (optional). */
+  get timeScale(): number { return this.freeze > 0 ? 0.12 : 1; }
+  /** the person the current or last blow was aimed at (tests, the HUD) */
+  get lockedTarget(): Victim | null { return this.fists.busy ? this.lock : null; }
+  /** the fist chain, for tests */
+  get fistChain(): { swing: Swing | null; phase: 'windup' | 'active' | 'recovery' | null; t: number } { return { swing: this.fists.swing, phase: this.fists.phase, t: this.fists.t }; }
 
   constructor(private readonly deps: CombatDeps) {
     this.pickups = new PickupSet(deps.pickups ?? []);
@@ -255,16 +273,57 @@ export class Combat {
   private updateFists(dt: number, pressed: boolean): void {
     const p = this.deps.player;
     this.holdView = false; p.aimYaw = null;
+    if (this.freeze > 0) {
+      // hit-stop: the blow holds on the frame it landed for a few frames; a press in that time is queued
+      this.freeze -= dt;
+      if (pressed) this.fists.press(this.pressOpts());
+      return;
+    }
     if (pressed) {
       const was = this.fists.busy;
-      if (!was) this.faceNearPed();
-      this.fists.press();
+      this.fists.press(this.pressOpts());
       if (!was && this.fists.busy) this.deps.sfx?.whoosh();
     }
     const impact = this.fists.update(dt);
+    if (this.fists.serial !== this.lastSerial) { this.lastSerial = this.fists.serial; this.beginBlow(); }
+    if (this.fists.busy) this.steerBlow(dt);
+    else this.lock = null;
     if (impact) this.punchLands(impact);
     const sw = this.fists.swing;
-    p.actionPose = sw ? { kind: sw === 'H' ? 'heavy' : sw === 'R' ? 'punchR' : 'punchL', k: this.fists.progress } : null;
+    p.actionPose = sw ? { kind: POSE_OF[sw], k: this.fists.progress } : null;
+  }
+
+  /** What the press means now: sprinting starts a running attack, a person on the ground in front starts a kick. */
+  private pressOpts(): { running: boolean; targetDown: boolean } {
+    const b = this.deps.player.body;
+    const running = Math.hypot(b.vel.x, b.vel.z) >= LOCK.runSpeed;
+    const t = pickLockTarget(b.pos, b.heading, this.deps.peds(), running ? LOCK.runReach : LOCK.reach);
+    return { running, targetDown: !!t && t.state === 'down' };
+  }
+
+  /** A blow begins: pick who it is for (the nearest adult in the cone, never a child or a teenager) and start turning to them. */
+  private beginBlow(): void {
+    const b = this.deps.player.body;
+    const sw = this.fists.swing;
+    const reach = sw === 'S' ? LOCK.runReach : LOCK.reach;
+    this.lock = pickLockTarget(b.pos, b.heading, this.deps.peds(), reach);
+    if (this.lock) b.heading = turnToward(b.heading, bearingTo(b.pos, this.lock.body.pos), LOCK.turnRate * 0.05, 1);
+  }
+
+  /** While a blow winds up: the body swings round to the target and steps in to close the last of the gap. */
+  private steerBlow(dt: number): void {
+    const p = this.deps.player, b = p.body;
+    const t = this.lock;
+    if (!t || (t.state === 'down' && this.fists.swing !== 'G' && this.fists.swing !== 'K')) return;
+    const want = bearingTo(b.pos, t.body.pos);
+    if (this.fists.phase === 'windup') {
+      b.heading = turnToward(b.heading, want, LOCK.turnRate, dt);
+      p.aimYaw = b.heading;
+      const sw = this.fists.swing!;
+      const left = Math.max(0.02, impactTimeOf(sw) - this.fists.t);
+      const v = lungeVelocity(b.pos, t.body.pos, left);
+      if (v.x || v.z) { b.vel.x = v.x; b.vel.z = v.z; } // runs after player.control, as the stagger does
+    } else if (this.fists.phase === 'active') { b.heading = want; p.aimYaw = b.heading; }
   }
 
   /** A light lock-on: a person within 1.7 m and 75 degrees of where the player is facing pulls the body round to them as a swing starts. */
@@ -303,14 +362,37 @@ export class Combat {
   private punchLands(imp: FistImpact): void {
     const p = this.deps.player;
     const origin = p.body.pos;
-    const [best] = this.reachable(FIST.range, FIST.arcDeg, FIST.swing * FIST.impactAt);
-    if (best) {
-      this.hurt(best, imp.heavy ? 'heavy' : 'light', 'fist', { x: origin.x, z: origin.z });
-      this.deps.sfx?.punch(imp.heavy);
-      this.deps.fx?.burst('puff', { x: best.body.pos.x, y: CHEST, z: best.body.pos.z }, 3);
+    const running = imp.swing === 'S';
+    const range = running ? LOCK.runReach : imp.kick ? 1.5 : FIST.range;
+    const lag = FIST.swing * FIST.impactAt;
+    // the locked target is hit if it is still within the stretched reach (the body stepped in); else whoever is in the arc
+    const lk = this.lock;
+    const lockedOk = !!lk && (lk.state !== 'down' || imp.kick) && Math.hypot(lk.body.pos.x - origin.x, lk.body.pos.z - origin.z) <= (running ? LOCK.runReach : imp.kick ? 1.5 : LOCK.hitReach);
+    const best = lockedOk ? lk! : this.reachable(range, imp.kick ? 100 : FIST.arcDeg, lag)[0];
+    if (!best) { this.noTarget(range); return; }
+    const from = { x: origin.x, z: origin.z };
+    // a person who has raised their guard (the tell before a counter-punch) turns a light blow aside, about half the time
+    if (imp.strength < 0.5 && this.guarded(best)) {
+      (this.deps.sfx?.guard ?? this.deps.sfx?.thud)?.call(this.deps.sfx);
+      this.deps.fx?.burst('puff', { x: best.body.pos.x, y: CHEST, z: best.body.pos.z }, 2);
+      this.deps.nudge?.(0.03);
       return;
     }
-    this.noTarget(FIST.range);
+    const force: Force = imp.swing === 'G' ? 'light' : imp.heavy ? 'heavy' : 'light';
+    const damage = imp.swing === 'S' ? 20 : imp.swing === 'G' ? 14 : imp.swing === 'K' ? 28 : undefined;
+    this.hurt(best, force, 'fist', from, true, damage);
+    if (imp.kick) (this.deps.sfx?.kick ?? this.deps.sfx?.punch)?.call(this.deps.sfx, imp.heavy);
+    else this.deps.sfx?.punch(imp.heavy);
+    this.deps.fx?.burst('puff', { x: best.body.pos.x, y: CHEST, z: best.body.pos.z }, imp.heavy ? 5 : 3);
+    this.deps.nudge?.(0.03 + 0.1 * imp.strength);
+    if (imp.strength >= 0.9) this.freeze = HIT_STOP;
+  }
+
+  /** The person has the guard up: a fighter in the wind-up of their own counter-punch, on a seeded share of blows. */
+  private guarded(v: Victim): boolean {
+    const sp = (v as Pedestrian).special;
+    if (!sp || sp.mode !== 'fight' || sp.phase !== 'wind' || (v as Pedestrian).state === 'down') return false;
+    return seeded(v.id, (v as Pedestrian).vitals.hits) < GUARD_SHARE;
   }
 
   /** a car (or a wall) in reach: a thud and nothing else */

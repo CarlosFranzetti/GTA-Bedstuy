@@ -5,12 +5,15 @@
  *   swingR / swingL  a two-handed club swing: wound up on one side, driven through across the body, eased back (the hit lands at k about 0.45)
  *   smash            an overhead blow: both hands high, then down and forward with the whole body
  *   longgun          a long gun braced at the shoulder in both hands; `recoil` kicks it; k below 1 is the pump (the fore-hand slides and returns)
+ *   kickF            COMBAT3, the finisher: a front kick with the right leg (chamber, drive through at k 0.45, retract), the body leaning back over the plant foot
+ *   stomp            COMBAT3, a kick at a person on the ground: the knee lifts, the foot drives down and forward at k 0.4, arms out for balance
+ *   lunge            COMBAT3, the running attack: the right arm swung from far back through a stride, the shoulders driving, a big forward lean (lands at k 0.45)
  *   hurt             staggered or knocked about: head snapped back, arms flung out, knees going (k 0..1 is how bad)
  */
 import type { ActionPose } from './controller';
 import { RIG_CH, boneChannel } from './clipPack';
 
-export const COMBAT_POSES = ['swingR', 'swingL', 'smash', 'longgun', 'hurt'] as const;
+export const COMBAT_POSES = ['swingR', 'swingL', 'smash', 'longgun', 'hurt', 'kickF', 'stomp', 'lunge'] as const;
 export type CombatPoseKind = (typeof COMBAT_POSES)[number];
 export const isCombatPose = (kind: ActionPose['kind']): kind is CombatPoseKind => (COMBAT_POSES as readonly string[]).includes(kind);
 
@@ -56,6 +59,45 @@ export function keyCombatPose(p: Float32Array, a: ActionPose): void {
       add('torso', -0.06 + 0.09 * r, -0.28, 0);
       add('head', 0.04 - 0.04 * r, 0.2, 0);
       p[RIG_CH + 2] += 0.04 * r;
+      break;
+    }
+    case 'kickF': {
+      const wind = sstep(0, 0.24, k), ext = sstep(0.3, 0.45, k), ret = sstep(0.55, 0.95, k);
+      set('legR', 0.15 + (0.95 * wind + 0.35 * ext) * (1 - ret), 0.05 * ext, 0);
+      set('kneeR', -0.25 - 1.45 * wind * (1 - ext) - 0.9 * Math.sin(Math.PI * ret), 0, 0);
+      set('legL', -0.05 - 0.1 * wind, 0, 0); set('kneeL', -0.3 - 0.25 * wind * (1 - ret), 0, 0); // the plant leg takes the weight
+      const lean = 0.28 * (wind * (1 - ret) + 0.4 * ext * (1 - ret));
+      add('torso', lean, -0.3 * wind * (1 - ret) + 0.25 * ext * (1 - ret), 0);
+      add('hips', 0, -0.2 * wind * (1 - ret) + 0.2 * ext * (1 - ret), 0);
+      set('armL', 1.05 + 0.3 * ext * (1 - ret), -0.3, -0.35 * ext * (1 - ret)); set('elbowL', 1.7, 0, 0);
+      set('armR', 0.9 - 0.4 * ext * (1 - ret), 0.3, 0.25 * wind * (1 - ret)); set('elbowR', 1.8, 0, 0);
+      add('head', -0.1 - 0.1 * lean, 0, 0);
+      p[RIG_CH + 1] -= 0.04 * wind * (1 - ret);
+      break;
+    }
+    case 'stomp': {
+      const wind = sstep(0, 0.26, k), drive = sstep(0.3, 0.4, k), ret = sstep(0.5, 0.95, k);
+      set('legR', 0.1 + (1.25 * wind - 0.55 * drive) * (1 - ret), 0.05, 0);
+      set('kneeR', -0.25 - (1.35 * wind) * (1 - drive) * (1 - ret) - 0.2 * drive * (1 - ret), 0, 0);
+      set('legL', -0.06, 0, 0); set('kneeL', -0.5 * (wind - 0.3 * ret), 0, 0);
+      add('torso', -0.22 * (wind * (1 - ret)) - 0.12 * drive * (1 - ret), 0.15 * drive * (1 - ret), 0);
+      add('head', -0.2 * wind * (1 - ret), 0, 0);
+      set('armL', 0.5 - 0.1 * wind, 0.1, -0.85 * wind * (1 - ret)); set('elbowL', 0.5, 0, 0);
+      set('armR', 0.55 - 0.2 * drive, -0.1, 0.9 * wind * (1 - ret)); set('elbowR', 0.5, 0, 0);
+      p[RIG_CH + 1] -= 0.07 * wind * (1 - ret) + 0.04 * drive * (1 - ret);
+      break;
+    }
+    case 'lunge': {
+      const s = swingPhase(k);
+      const through = Math.max(0, s), wound = Math.max(0, -s);
+      set('armR', 0.3 + 1.2 * s, 0.2 * s, 0.35 + 0.35 * through); set('elbowR', 0.75 - 0.55 * through + 0.6 * wound, 0, 0);
+      set('armL', 0.7, -0.3, -0.2); set('elbowL', 1.6 - 0.4 * through, 0, 0);
+      add('torso', -0.15 - 0.35 * through, 0.55 * s, -0.08 * through);
+      add('hips', 0, 0.35 * s, 0);
+      add('head', 0.1 * through, -0.2 * s, 0);
+      set('legL', 0.55 + 0.1 * through, -0.1, 0); set('kneeL', -0.7 + 0.3 * through, 0, 0);
+      set('legR', -0.5 + 0.1 * wound, -0.2 * through, 0); set('kneeR', -0.45 - 0.2 * wound, 0, 0);
+      p[RIG_CH + 2] -= 0.12 * through;
       break;
     }
     case 'hurt': {

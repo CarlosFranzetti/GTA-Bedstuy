@@ -32,6 +32,13 @@ export interface StoopSpot {
   pos: Vec2; outward: Vec2;
   /** 'door' = a shop door to loiter beside (stand or phone, no sitting); default is a stoop to sit on */
   kind?: 'stoop' | 'door';
+  /** NPCLIFE: stand here for `hold` seconds (set by `npcStand`; the default stoop and door rules are untouched when `hold` is undefined) */
+  hold?: number;
+  /** NPCLIFE: heading to take on arrival (radians; default: from `outward`) */
+  heading?: number;
+  /** NPCLIFE: stand looking at a phone / sit on the stoop (default: stand) */
+  phone?: boolean;
+  sit?: boolean;
 }
 /** Extra world knowledge handed over after construction (TrafficSystem wires it; legacy callers can skip it). */
 export interface PedEnvironment {
@@ -73,6 +80,7 @@ export interface PedSpecial {
 }
 export const BRAWL = { speed: 3.4, reach: 1.15, giveUp: 16, wind: 0.45, swing: 0.45, recover: 0.5, punches: 3, damage: [7, 7, 12] as const, fightSeconds: 14 };
 const HIT_SPEED = 2;
+const STUMBLE_TIME = 0.4;
 const CROSSWALK_SCAN_RADIUS = 12;
 const WAIT_RECHECK = 0.3;
 const MAX_WAIT = 8;
@@ -140,6 +148,9 @@ export class Pedestrian implements Entity {
   private targetId: string | null = null;
   private prevId: string | null = null;
   private downTimer = 0;
+  /** COMBAT3: the stumble after a hit that staggers: velocity (m/s) and seconds left */
+  private readonly stumbleV = { x: 0, z: 0 };
+  private stumbleT = 0;
   private waitTimer = 0;
   private recheck = 0;
   private fleeTimer = 0;
@@ -169,6 +180,13 @@ export class Pedestrian implements Entity {
   /** called when this person wants to say something; PedSocial checks distance / rate and emits the bark */
   static socialHook: ((p: Pedestrian, kind: BarkKind) => void) | null = null;
   chatPartner: Pedestrian | null = null;
+  // ---- NPCLIFE hooks: inert (null / false) unless src/game/npc is on
+  /** Chooses the next sidewalk node from `fromId` (return a node id with an edge from it) or null to walk on as usual. */
+  npcRoute: ((fromId: string, prevId: string | null) => string | null) | null = null;
+  /** While true the random stoop / door idles are skipped: an objective owns this person. */
+  npcBusy = false;
+  /** Told when the player bumps this person (NpcLife wires it; null otherwise). */
+  static npcEvent: ((p: Pedestrian, kind: 'bumped') => void) | null = null;
   private chatTimer = 0;
   private chatSpeakIn = 0;
   private chatLead = false;
@@ -333,7 +351,9 @@ export class Pedestrian implements Entity {
     }
     if (this.special) this.endSpecial(false);
     if (out === 'stagger') {
-      this.body.pos.x += (dx / d) * 0.25; this.body.pos.z += (dz / d) * 0.25;
+      // COMBAT3: a stumble away from whoever hit them, through the physics (walls, cars and people stop it), not a jump
+      const sv = force === 'heavy' || force === 'club' ? 3.4 : 2.6;
+      this.stumbleV.x = (dx / d) * sv; this.stumbleV.z = (dz / d) * sv; this.stumbleT = STUMBLE_TIME;
       this.react('startle', from);
       this.say('hurt');
       if (this.vitals.temper === 'cower') this.cower(from, 7);
@@ -562,6 +582,13 @@ export class Pedestrian implements Entity {
         moving = this.leader ? this.followLeader(dt) : this.walk(dt);
       }
     }
+    if (this.stumbleT > 0 && this.state !== 'down') {
+      this.stumbleT = Math.max(0, this.stumbleT - dt);
+      const k = this.stumbleT / STUMBLE_TIME;
+      b.pos.x += this.stumbleV.x * k * dt; b.pos.z += this.stumbleV.z * k * dt;
+      if (!this.special) this.fightPose = { kind: 'hurt', k: 0.35 + 0.4 * (1 - k) };
+      if (this.stumbleT === 0 && !this.special) this.fightPose = null;
+    } else if (this.stumbleT > 0) this.stumbleT = 0;
     this.movingNow = moving;
     this.socialCooldown -= dt;
     this.barkCooldown -= dt;
@@ -676,6 +703,7 @@ export class Pedestrian implements Entity {
     this.body.pos.x += (dx / d) * 0.12; this.body.pos.z += (dz / d) * 0.12;
     this.react('startle', other.pos);
     this.say('bumped');
+    Pedestrian.npcEvent?.(this, 'bumped');
     if (this.isTalking) this.dropChat(false, 6);
   }
 
@@ -863,7 +891,7 @@ export class Pedestrian implements Entity {
   private arrive(node: GraphNode): void {
     this.pickNext(node.id);
     this.gateAt(node.id);
-    if (this.state !== 'walking' || !this.env) return;
+    if (this.state !== 'walking' || !this.env || this.npcBusy) return;
     // plans only on ordinary edges, never while a group depends on this pedestrian
     if (this.followers > 0 || this.isCrossingEdge(node.id, this.targetId)) return;
     const boost = this.env.idleBoost ?? 1;
@@ -887,6 +915,7 @@ export class Pedestrian implements Entity {
     this.idleTimer -= dt;
     if (this.idleTimer > 0) return;
     this.idleTimer = this.idleRng.range(IDLE_ROLL_MIN, IDLE_ROLL_MAX);
+    if (this.npcBusy) return;
     const env = this.env;
     if (!env || env.idleBoost === undefined || this.state !== 'walking' || this.leader || this.followers > 0 || !this.targetId || !this.prevId) return;
     if (this.isCrossingEdge(this.prevId, this.targetId)) return;
@@ -963,10 +992,38 @@ export class Pedestrian implements Entity {
     this.detour = { stage: 0, p0: c.p0, spot: c.spot };
   }
 
+  /**
+   * NPCLIFE: walk straight to `spot` (a short way, on the pavement) and stand there for `spot.hold` seconds, then walk back to
+   * where the order was given and on. Works from walking, or from an earlier stand (a queue shuffling forward). Returns false when
+   * this person cannot take the order now (down, fleeing, fighting, talking, in a group).
+   */
+  npcStand(spot: StoopSpot): boolean {
+    if (this.state === 'down' || this.state === 'fleeing' || this.special || this.isTalking || this.leader || this.followers > 0) return false;
+    const here = this.detour && this.detour.stage !== 3 ? this.detour.p0 : { x: this.body.pos.x, z: this.body.pos.z };
+    this.state = 'walking';
+    this.sitTimer = 0; this.sitOnStoop = false; this.phoneIdle = false;
+    this.detour = { stage: 1, p0: { x: here.x, z: here.z }, spot };
+    return true;
+  }
+  /** NPCLIFE: true while standing (or walking to stand) on an `npcStand` order. */
+  get npcStanding(): boolean { return !!this.detour && this.detour.spot.hold !== undefined; }
+  /** NPCLIFE: end a stand at once (walk back to the line). */
+  npcRelease(): void { if (this.detour && this.detour.spot.hold !== undefined) { if (this.state === 'sitting') { this.state = 'walking'; this.sitOnStoop = false; this.phoneIdle = false; this.sitTimer = 0; } this.detour.stage = 3; } }
+  /** NPCLIFE: standing now (arrived and holding), not still on the way. */
+  get npcHolding(): boolean { return this.state === 'sitting' && this.npcStanding; }
+
   private advanceDetour(det: NonNullable<Pedestrian['detour']>): void {
     if (det.stage === 0) { det.stage = 1; return; }
     if (det.stage === 1) {
       this.state = 'sitting';
+      if (det.spot.hold !== undefined) {
+        // NPCLIFE: a stand ordered by an objective (how long, which way to face, phone or not)
+        this.sitOnStoop = !!det.spot.sit;
+        this.phoneIdle = !!det.spot.phone;
+        this.sitTimer = det.spot.hold;
+        if (det.spot.heading !== undefined) this.body.heading = det.spot.heading;
+        return;
+      }
       const door = det.spot.kind === 'door';
       this.sitOnStoop = !door;
       this.phoneIdle = this.rng.chance(door ? 0.6 : PHONE_CHANCE);
@@ -1020,6 +1077,10 @@ export class Pedestrian implements Entity {
     if (!adj || adj.length === 0) return false;
     const edges = this.sidewalks.edges;
     const came = this.prevId;
+    if (this.npcRoute && this.state !== 'fleeing') {
+      const want = this.npcRoute(fromId, came);
+      if (want) for (let i = 0; i < adj.length; i++) if (edges[adj[i]].to === want) { this.prevId = fromId; this.targetId = want; return true; }
+    }
     let count = 0;
     for (let i = 0; i < adj.length; i++) if (edges[adj[i]].to !== came) count++;
     const useAll = count === 0;
@@ -1106,6 +1167,14 @@ export class Pedestrian implements Entity {
         this.glanceClock += dt;
         const phase = Math.sin(this.glanceClock * 0.9 + (seed % 628) / 100);
         if (curious && Math.abs(rel) < 1.9 && phase > -0.2) { want = 1; yaw = clamp(rel, -1.0, 1.0); }
+      }
+    } else if (this.state === 'fleeing' && this.flinchT <= 0 && this.stumbleT <= 0) {
+      // COMBAT3: running away, they look back over the shoulder at what they ran from, for a beat every couple of seconds
+      this.glanceClock += dt;
+      const seed = Rng.hash(`${this.id}:lookback`);
+      if ((this.glanceClock + (seed % 100) / 50) % 1.9 < 0.6) {
+        want = 1;
+        yaw = clamp(angleDiff(b.heading, headingFromVec({ x: this.fleeFrom.x - b.pos.x, z: this.fleeFrom.z - b.pos.z })), -1.0, 1.0);
       }
     }
     this.glanceW += (want - this.glanceW) * (1 - Math.exp(-4 * dt));

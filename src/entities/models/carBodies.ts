@@ -606,7 +606,12 @@ export interface CarParts {
   anchors?: CarAnchors;
   /** where the per-car cabin (carCabin.ts) puts the dash, wheel and seats */
   cabin?: CabinSpec;
+  /** DOORS: the front doors that carDoors.ts cuts from the side shell when one opens (one entry per side) */
+  doors?: DoorSpec[];
 }
+
+/** A hinged front door: side -1 the driver's (left, x < 0), +1 the passenger's; zF and zR are the front and rear edges in car space (forward is -z). */
+export interface DoorSpec { side: -1 | 1; zF: number; zR: number }
 
 export interface CarAnchors {
   /** flat roof: height, front / rear u (car space: +u forward, z = -u) and half width at the roof edge */
@@ -2635,6 +2640,7 @@ export function buildPassengerParts(typeIn: PassengerStyle | 'unmarked', spec: V
     wheelR: R,
     wheelW: wTyre,
     sections: st.secs.length,
+    doors: ([-1, 1] as const).map((side) => ({ side, zF: -doors[0][0], zR: -(st.doorGlass.length > 1 ? (bp[0] + bp[1]) / 2 : doors[0][1]) })),
   };
   for (const s of [-1, 1]) {
     parts.wheels.push({ x: s * wx, z: -axleF, front: true });
@@ -3031,6 +3037,7 @@ export function buildTruckParts(spec: VehicleSpec, kind: TruckKind = 'box'): Car
     dualRear: !G,
     cabin,
     sections: TRUCK_CAB_SECS.length,
+    doors: ([-1, 1] as const).map((side) => ({ side, zF: -doors[0][0], zR: -doors[0][1] })),
   };
   for (const s of [-1, 1]) {
     parts.wheels.push({ x: s * wx, z: -axleF, front: true });
@@ -3224,6 +3231,7 @@ export function buildBusParts(spec: VehicleSpec, school = false): CarParts {
     dualRear: true,
     cabin,
     sections: 12,
+    doors: ([-1, 1] as const).map((side) => ({ side, zF: -doorPanes[0][0], zR: -doorPanes[0][1] })), // the front door; the left one is the driver's cab door
     anchors: { roof: { y: H, u0: -1, u1: -1.5, hw: 1 }, rear: { z: tipF, y: 0.46, hw: 1 }, wsQuad: null, rgQuad: null, hoodFront: v3(0, 0, 0), exX: 0, sign: v3(0, H - 0.2, -(uScr - 0.02)) },
   };
   for (const s of [-1, 1]) {

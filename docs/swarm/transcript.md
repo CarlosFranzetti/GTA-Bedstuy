@@ -4004,3 +4004,6 @@ Screen rendered at 390/1280 (closed, More w/2 failing, Advanced, My music): 0 ta
 
 ### 2026-11-30T08:20:09Z · Imogen (VAULTCAM)
 Cause found: after the vault the player's capsule re-enters the world and the camera's ray retry drops the ignored car, so the car pulls the lens in. Fixed in Camera.dynamicLimit; camfix 153 green. Running folders.
+
+### 2026-12-01T19:42:01Z · Wren (NPCLIFE)
+Start: new folder src/game/npc/ (types, affiliations, lines, places, NpcLife, index with NPC_LIFE_ON=false). Small gated edits in Pedestrian.ts (StoopSpot fields, npcRoute/npcBusy/npcStand hooks) and TrafficSystem.ts (lazy load). Notes: docs/swarm/tasks/NPCLIFE.md

@@ -12,6 +12,7 @@
 import type { Vec2 } from '@/core/Math2';
 import type { Pedestrian } from '@/entities/Pedestrian';
 import type { Body2D } from '@/world/types';
+import { alliesOf } from './brawl';
 
 export const FIGHT_FLEE_RADIUS = 9;
 export const FIGHT_WATCH_RADIUS = 18;
@@ -58,12 +59,14 @@ export class Crowd {
   /** A fight at `pos`: the street reacts. Returns how many other people could see it (witnesses within 25 m). */
   fight(pos: Vec2, victim: Person | null): number {
     let witnesses = 0;
+    // COMBAT3: people another lane says stand with the victim (a crew, a family) count as friends; none until `setAllyProvider` is called
+    const allies = victim ? alliesOf<Person>(victim) : [];
     for (const o of this.d.peds()) {
       if (o === victim || !isPerson(o) || o.state === 'down') continue;
       const d = dist(o.body.pos, pos);
       if (d <= WITNESS_RADIUS) witnesses++;
       if (o.special?.mode === 'fight') continue;
-      if (victim && d <= FRIEND_RADIUS && Crowd.friends(o, victim) && o.vitals.temper !== 'cower' && o.vitals.age !== 'kid' && hashJoin(o.id) < FRIEND_JOIN) {
+      if (victim && d <= FRIEND_RADIUS && (Crowd.friends(o, victim) || allies.includes(o)) && o.vitals.temper !== 'cower' && o.vitals.age !== 'kid' && hashJoin(o.id) < FRIEND_JOIN) {
         o.fightBack(this.d.player(), (dmg, from) => this.d.onPlayerHit(dmg, from, o));
         continue;
       }

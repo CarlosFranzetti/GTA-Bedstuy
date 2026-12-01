@@ -406,14 +406,38 @@ export class TrafficEngines {
 
 export interface HornHandle { release(t?: number): void; readonly done: boolean }
 
-/** Plays a horn or siren. Held horns sustain until release(); the tail follows spec.rel. Novelty ooga on `novelty`. */
-export function playHorn(ctx: BaseAudioContext, dest: AudioNode, h: HornSpec, t: number, opts: { mode?: SirenMode; gain?: number; novelty?: boolean; tapMax?: number } = {}): HornHandle {
-  const g = opts.gain ?? 1;
+/** Harmonic recipe of a horn disc by class: [rolloff exponent, even-harmonic gain, harmonic count] for `osc()`: a reed buzz is rich in harmonics, a thin one has few. */
+export const HORN_WAVES: Record<string, [number, number, number]> = { car: [0.85, 0.9, 18], truck: [0.75, 1, 20], air: [0.65, 1, 24], cab: [0.85, 0.95, 16], beep: [1.0, 0.5, 9], weak: [0.95, 0.7, 12] };
+/** The bell (trumpet) resonance of a horn sits at this multiple of its root, in Hz, with this gain in dB. */
+export const HORN_BELL = { ratio: 4.2, db: 5, q: 1.6 } as const;
+/** Pitch under load: the disc starts about 1.2 percent sharp and sags to 1.2 percent flat as the coil draws current (time constant by class, s); on release it drops 4.5 percent. */
+export const HORN_SAG = { start: 1.012, settle: 0.988, tau: { car: 0.15, truck: 0.2, air: 0.35, cab: 0.1, beep: 0.08, weak: 0.3 } as Record<string, number>, release: 0.955 } as const;
+/** Per-car detune in cents at seed 0 and 1 (+-), so a jam of the same model is not one chord. */
+export const HORN_CAR_DETUNE_CENTS = 16;
+/** Low-pass corner of a honk heard from `dist` metres, as a fraction of the horn's own (air absorption and the street's corners). */
+export const hornDistanceLp = (dist: number): number => 1 - 0.65 * Math.min(1, Math.max(0, Number.isFinite(dist) ? dist : 0) / 120);
+/** Cents of detune for a seed 0..1. */
+export const hornSeedCents = (seed: number): number => (Math.min(1, Math.max(0, Number.isFinite(seed) ? seed : 0.5)) - 0.5) * 2 * HORN_CAR_DETUNE_CENTS;
+
+/**
+ * Plays a horn or siren. Held horns sustain until release(); the tail follows spec.rel. Novelty ooga on `novelty`.
+ * Car horns (SOUNDS, 1 Dec): each tone is a pair of discs (a few cents apart: the beating buzz) in a harmonic-rich wave through a bell resonance and the
+ * class's low-pass; a fast attack with a small blat that settles, a little pitch sag under load, a pitch fall on release; `seed` detunes the whole
+ * horn by up to 16 cents and trims its level by about 1 dB so a jam is not one chord; `dist` darkens it. Trucks and buses are deeper pairs,
+ * the big rigs a three-note air horn with a puff of air at the start, taxis a friendly double tap, small cars a thin single note.
+ */
+export function playHorn(ctx: BaseAudioContext, dest: AudioNode, h: HornSpec, t: number, opts: { mode?: SirenMode; gain?: number; novelty?: boolean; tapMax?: number; seed?: number; dist?: number } = {}): HornHandle {
+  const seed = Number.isFinite(opts.seed) ? Math.min(1, Math.max(0, opts.seed!)) : 0.5;
+  const g = (opts.gain ?? 1) * 10 ** (((seed - 0.5) * 2 * 1) / 20);
   const amp = gain(ctx, 0.0001, dest);
-  const lp = filt(ctx, 'lowpass', h.lp, 0.8, amp);
+  const lp = filt(ctx, 'lowpass', h.lp * (h.kind === 'siren' ? 1 : hornDistanceLp(opts.dist ?? 0)), 0.8, amp);
   const srcs: OscillatorNode[] = [];
+  const tones: { o: OscillatorNode; f: number }[] = [];
   const peak = 0.09 * g * h.gain * (h.kind === 'siren' ? 1.7 : h.kind === 'beep' ? 1 : 0.6);
-  let doubleTap = h.kind === 'cab';
+  const doubleTap = h.kind === 'cab';
+  const blat = h.kind === 'siren' || h.kind === 'air' || h.kind === 'weak' ? 1 : 1.2;
+  const blatTau = 0.06;
+  const k = h.kind;
   if (h.kind === 'siren') {
     const o = osc(ctx, 'square', [1.3, 0.4, 10]);
     const mode = opts.mode ?? 'wail';
@@ -432,33 +456,60 @@ export function playHorn(ctx: BaseAudioContext, dest: AudioNode, h: HornSpec, t:
     o.frequency.exponentialRampToValueAtTime(150, t + 0.7);
     o.connect(lp); o.start(t); srcs.push(o);
   } else {
-    // each tone is a twin disc: two oscillators a few cents apart beat slowly, which is what makes a car horn buzz
-    for (const f of hornTones(h)) {
-      for (const side of h.kind === 'beep' ? [0] : [-1, 1]) {
-        const o = ctx.createOscillator(); o.type = h.wave;
-        const f0 = h.kind === 'beep' ? f * 0.82 : h.kind === 'air' ? f * AIR_BEND : f;
-        o.frequency.setValueAtTime(f0, t);
-        if (h.kind === 'beep') o.frequency.exponentialRampToValueAtTime(f, t + 0.05);
-        else if (h.kind === 'air') o.frequency.exponentialRampToValueAtTime(f, t + h.atk * 1.2);
-        if (h.kind === 'weak') o.frequency.exponentialRampToValueAtTime(f * 0.93, t + 0.6);
-        o.detune.value = side * HORN_BEAT_CENTS * (1 + srcs.length * 0.12);
-        o.connect(lp); o.start(t); srcs.push(o);
+    const bell = filt(ctx, 'peaking', Math.min(7000, h.root * HORN_BELL.ratio), HORN_BELL.q, lp);
+    bell.gain.value = HORN_BELL.db;
+    const det = 2 ** (hornSeedCents(seed) / 1200);
+    const wv = HORN_WAVES[k] ?? HORN_WAVES.car;
+    const tau = HORN_SAG.tau[k] ?? 0.15;
+    for (const f0 of hornTones(h)) {
+      const f = f0 * det * (k === 'beep' ? 0.9 + 0.2 * seed : 1);
+      for (const side of k === 'beep' ? [0] : [-1, 1]) {
+        const o = osc(ctx, h.wave, wv);
+        const fs = k === 'beep' ? f * 0.82 : k === 'air' ? f * AIR_BEND : f * HORN_SAG.start;
+        o.frequency.setValueAtTime(fs, t);
+        if (k === 'beep') { o.frequency.exponentialRampToValueAtTime(f, t + 0.03); o.frequency.setTargetAtTime(f * 0.99, t + 0.03, tau); }
+        else if (k === 'air') { o.frequency.exponentialRampToValueAtTime(f, t + h.atk * 1.2); o.frequency.setTargetAtTime(f * 0.992, t + h.atk * 1.2, tau); }
+        else if (k === 'weak') { o.frequency.setTargetAtTime(f * 0.93, t + 0.02, 0.3); }
+        else o.frequency.setTargetAtTime(f * HORN_SAG.settle, t + 0.015, tau);
+        o.detune.value = side * HORN_BEAT_CENTS * (1 + tones.length * 0.12);
+        o.connect(bell); o.start(t); srcs.push(o); tones.push({ o, f });
       }
+    }
+    if (k === 'air' && ctx.createBufferSource && ctx.createBuffer) {
+      // the puff of air as the diaphragm opens
+      const n = Math.max(8, Math.floor((ctx.sampleRate || 44100) * 0.14)), nb = ctx.createBuffer(1, n, ctx.sampleRate || 44100), d = nb.getChannelData?.(0);
+      let sd = 12345 + Math.floor(seed * 1000);
+      if (d) for (let i = 0; i < n; i++) { sd = (Math.imul(sd, 1664525) + 1013904223) >>> 0; d[i] = (sd / 2147483648 - 1) * (1 - i / n); }
+      const ns = ctx.createBufferSource(); ns.buffer = nb;
+      const nbp = filt(ctx, 'bandpass', 1500, 0.8), ng = gain(ctx, peak * 0.3, dest);
+      ns.connect(nbp); nbp.connect(ng); ns.start(t); ns.stop(t + 0.15);
     }
   }
   amp.gain.setValueAtTime(0.0001, t);
-  amp.gain.linearRampToValueAtTime(peak, t + h.atk);
   let done = false;
   let tapEnd = t + h.atk + 0.15;
-  if (doubleTap) { tapEnd = t + 0.5; amp.gain.setValueAtTime(peak, t + 0.14); amp.gain.linearRampToValueAtTime(0.0001, t + 0.16); amp.gain.linearRampToValueAtTime(peak, t + 0.24); }
+  /** Level the envelope has reached at `at` (the blat overshoot decays toward `peak`). */
+  const levelAt = (at: number): number => peak * (1 + (blat - 1) * Math.exp(-Math.max(0, at - t - h.atk) / blatTau));
+  if (doubleTap) {
+    // friendly double tap: two short honks, 6 ms in, 8 ms out, the second a little longer
+    const a1 = t + 0.006, e1 = t + 0.11, a2 = t + 0.19, e2 = t + 0.39;
+    amp.gain.linearRampToValueAtTime(peak, a1); amp.gain.setValueAtTime(peak, e1); amp.gain.linearRampToValueAtTime(0.0001, e1 + 0.012);
+    amp.gain.setValueAtTime(0.0001, a2 - 0.001); amp.gain.linearRampToValueAtTime(peak, a2 + 0.006); amp.gain.setValueAtTime(peak, e2);
+    tapEnd = e2;
+  } else {
+    amp.gain.linearRampToValueAtTime(peak * blat, t + h.atk);
+    if (blat > 1) amp.gain.setTargetAtTime(peak, t + h.atk, blatTau);
+  }
   const sirenMode = h.kind === 'siren' ? (opts.mode ?? 'wail') : null;
   const stop = (at: number) => {
     done = true;
     amp.gain.cancelScheduledValues(at);
     // a siren released while its gate is closed stays closed (writing the open level here is a full-level click)
     const open = sirenMode === null || sirenGateOpen(sirenMode, at - t);
-    amp.gain.setValueAtTime(open ? Math.max(0.0001, peak) : 0.0001, at);
+    amp.gain.setValueAtTime(open ? Math.max(0.0001, doubleTap ? peak : levelAt(at)) : 0.0001, at);
     amp.gain.exponentialRampToValueAtTime(0.0001, at + h.rel);
+    // the disc slows as the current drops: the pitch falls away under the release
+    for (const { o, f } of tones) { o.frequency.cancelScheduledValues(at); o.frequency.setTargetAtTime(f * HORN_SAG.release, at, h.rel * 0.7); }
     for (const o of srcs) o.stop(at + h.rel + 0.03);
   };
   return {

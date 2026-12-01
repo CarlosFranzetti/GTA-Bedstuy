@@ -488,6 +488,8 @@ function partsFor(style: CarStyle, spec: VehicleSpec, lv: CarLevel = 'full'): Ca
 
 /** `carKind` vertex attribute of the details mesh. */
 const KIND_TRIM = 0, KIND_HEAD = 1, KIND_TAIL = 2, KIND_BAR_A = 3, KIND_BAR_B = 4, KIND_CABIN = 5;
+/** The same tags for carDamage.ts (lamps break by changing their kind; the cabin never deforms). */
+export const CAR_KINDS = { trim: KIND_TRIM, head: KIND_HEAD, tail: KIND_TAIL, cabin: KIND_CABIN } as const;
 
 const detailsCache = new WeakMap<CarParts, Map<string, THREE.BufferGeometry>>();
 /** Trim triangles kept on the lite near model (the smallest ones go first: handle slits, grille slats, badge relief). */
@@ -635,6 +637,7 @@ export function buildCarModel(type: VehicleType, spec: VehicleSpec, materials: I
   group.name = `car:${type}`;
   group.userData.carStyle = st;
   group.userData.carVariant = variant;
+  group.userData.carLevel = lv; // read by carDamage.ts (the cheap path on 'lite')
   group.userData.cabin = parts.cabin; // where the seats and wheel are (read by scripts/dev/carcabin-sheet.html)
   group.userData.buildLodModel = (): CarModel => buildCarModel(type, spec, materials, variant, st, true, look, seed);
   const own: THREE.Material[] = [];

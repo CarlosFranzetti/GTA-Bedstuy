@@ -1,7 +1,8 @@
 /** Horn and siren specs per vehicle type (pure data; nodes.ts plays them). */
 import type { VehicleType } from '@/world/types';
 
-export type HornKind = 'car' | 'cab' | 'air' | 'beep' | 'siren' | 'weak';
+/** car: two-reed pair a third apart. truck: a deeper pair (bus and delivery trucks). air: three-note air horn (the big rigs). cab: friendly double tap. beep: thin single note. weak: a tired old pair. */
+export type HornKind = 'car' | 'cab' | 'air' | 'truck' | 'beep' | 'siren' | 'weak';
 export interface HornSpec {
   kind: HornKind;
   /** root Hz and the other tones as ratios to the root: minor third 1.189, major third 1.26, fourth 1.335 */
@@ -23,18 +24,18 @@ const BASE_HORNS: Record<Exclude<VehicleType, Cars2Horn>, HornSpec> = {
   suv:       { kind: 'car',   root: 351, ratios: [1, m3],        wave: 'square',   lp: 2200, atk: 0.015, rel: 0.1,  gain: 1 },
   cab:       { kind: 'cab',   root: 430, ratios: [1, P4],        wave: 'sawtooth', lp: 3000, atk: 0.008, rel: 0.06, gain: 1.1 },
   cop:       { kind: 'siren', root: 400, ratios: [1, M3],        wave: 'square',   lp: 2600, atk: 0.01,  rel: 0.1,  gain: 1, modes: ['wail', 'whoop', 'yelp'] },
-  boxtruck:  { kind: 'air',   root: 274, ratios: [1, 1.26, 1.5], wave: 'sawtooth', lp: 1100, atk: 0.08,  rel: 0.28, gain: 1.1 },
+  boxtruck:  { kind: 'air',   root: 274, ratios: [1, 1.26, 1.5], wave: 'sawtooth', lp: 1500, atk: 0.06,  rel: 0.3,  gain: 1.1 },
   cargovan:  { kind: 'car',   root: 399, ratios: [1, P4],        wave: 'sawtooth', lp: 2000, atk: 0.02,  rel: 0.12, gain: 1 },
   hatch:     { kind: 'beep',  root: 458, ratios: [1],            wave: 'square',   lp: 3200, atk: 0.005, rel: 0.04, gain: 0.8 },
   beater:    { kind: 'weak',  root: 374, ratios: [1, m3],        wave: 'sawtooth', lp: 1400, atk: 0.03,  rel: 0.2,  gain: 0.75 },
-  bus:       { kind: 'air',   root: 246, ratios: [1, 1.19, 1.5], wave: 'sawtooth', lp: 1300, atk: 0.08,  rel: 0.35, gain: 1.2 },
+  bus:       { kind: 'truck', root: 207, ratios: [1, 1.26],      wave: 'sawtooth', lp: 1500, atk: 0.03,  rel: 0.22, gain: 1.15 },
   pickup:    { kind: 'car',   root: 291, ratios: [1, M3],        wave: 'square',   lp: 1800, atk: 0.02,  rel: 0.12, gain: 1.1 },
   crossover: { kind: 'car',   root: 430, ratios: [1, m3],        wave: 'square',   lp: 3000, atk: 0.01,  rel: 0.08, gain: 0.95 },
   minivan:   { kind: 'car',   root: 523, ratios: [1, P4],        wave: 'triangle', lp: 3400, atk: 0.015, rel: 0.08, gain: 1.1 },
   luxury:    { kind: 'car',   root: 330, ratios: [1, P4],        wave: 'triangle', lp: 1500, atk: 0.04,  rel: 0.2,  gain: 1 },
   towncar:   { kind: 'car',   root: 208, ratios: [1, P4, 1.68],  wave: 'sawtooth', lp: 1700, atk: 0.03,  rel: 0.18, gain: 1 },
   pony:      { kind: 'car',   root: 399, ratios: [1, M3],        wave: 'sawtooth', lp: 4200, atk: 0.006, rel: 0.07, gain: 1.15 },
-  garbage:   { kind: 'air',   root: 310, ratios: [1, 1.19, 1.5], wave: 'sawtooth', lp: 900,  atk: 0.09,  rel: 0.4,  gain: 1.2, beeper: true },
+  garbage:   { kind: 'truck', root: 220, ratios: [1, P4],        wave: 'sawtooth', lp: 1200, atk: 0.04,  rel: 0.26, gain: 1.15, beeper: true },
   ambulance: { kind: 'siren', root: 660, ratios: [1],            wave: 'square',   lp: 2800, atk: 0.02,  rel: 0.12, gain: 1, modes: ['wail', 'yelp', 'hilo', 'parody'] },
   coupe911:  { kind: 'car',   root: 515, ratios: [1, M3],        wave: 'square',   lp: 3800, atk: 0.008, rel: 0.06, gain: 1 },
   exotic:    { kind: 'car',   root: 584, ratios: [1, P4],        wave: 'sawtooth', lp: 5200, atk: 0.005, rel: 0.05, gain: 0.95 },
@@ -59,16 +60,16 @@ export const HORNS: Record<VehicleType, HornSpec> = {
   donk: { ...BASE_HORNS.towncar, root: 175, wave: 'square', lp: 1600, gain: 1.15 },
   copsuv: { ...BASE_HORNS.cop, root: 380 },
   convertible: { ...BASE_HORNS.pony, root: 415, lp: 3600 },
-  stepvan: { ...BASE_HORNS.boxtruck, root: 262 },
-  icecream: { ...BASE_HORNS.boxtruck, root: 252, lp: 1500 },
+  stepvan: { ...BASE_HORNS.bus, root: 233, ratios: [1, M3], lp: 1700, gain: 1.1 },
+  icecream: { ...BASE_HORNS.bus, root: 262, ratios: [1, M3], lp: 2000, gain: 1.05 },
   // CARS4: the hearse and livery car are quiet and low, the school bus is the bus horn, the work trucks are air horns of different size
   hearse: { ...BASE_HORNS.towncar, root: 196, lp: 1400, gain: 0.9 },
   livery: { ...BASE_HORNS.cab, kind: 'car', root: 392, wave: 'square', lp: 2400 },
-  schoolbus: { ...BASE_HORNS.bus, root: 262, lp: 1200 },
+  schoolbus: { ...BASE_HORNS.bus, root: 196, ratios: [1, m3], lp: 1300 },
   towtruck: { ...BASE_HORNS.boxtruck, root: 268 },
   flatbed: { ...BASE_HORNS.boxtruck, root: 258 },
-  foodtruck: { ...BASE_HORNS.boxtruck, root: 280, lp: 1400 },
-  sweeper: { ...BASE_HORNS.garbage, root: 300, beeper: false },
+  foodtruck: { ...BASE_HORNS.bus, root: 247, ratios: [1, P4], lp: 1600 },
+  sweeper: { ...BASE_HORNS.garbage, root: 235, beeper: false },
   bucket: { ...BASE_HORNS.boxtruck, root: 248 },
 };
 

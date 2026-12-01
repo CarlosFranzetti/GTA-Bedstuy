@@ -16,6 +16,13 @@ import { loopOffset } from '../ambient/noise';
 import { sourceMutes, type AmbientSource } from '../ambient/mutes';
 
 const clamp01 = (v: number) => (Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0);
+/**
+ * SOUNDS (1 Dec): the tyre, wind, wet-hiss and rain-on-glass beds sit on the effects bus beside the engine, which went 6 dB down, so they are trimmed
+ * (-4.4 dB roll and wind, -13 dB the two wet beds) to stay under the engine at speed, dry or wet. Squeal is a warning cue and is not trimmed.
+ */
+export const ROAD_TRIM = { roll: 0.6, wind: 0.6, wet: 0.22, rain: 0.22 } as const;
+/** A stable 0..1 number from a car's id, so each car keeps its own horn tuning (a jam of one model is not one chord). */
+export const hashSeed = (id: string): number => { let x = 2166136261 >>> 0; for (let i = 0; i < id.length; i++) x = Math.imul(x ^ id.charCodeAt(i), 16777619) >>> 0; return (x >>> 8) / 16777216; };
 /** Rare novelty horn chance per press for ordinary cars. */
 const NOVELTY = 0.04;
 
@@ -243,13 +250,13 @@ export class VehicleAudio {
     const quiet = v.road ?? 1;
     const wob = r.bump ? 0.75 + 0.25 * Math.sin(this.clock * (6 + Math.abs(this.speed) * 1.7)) : 1;
     aim(this.roll!.bp.frequency, r.hz, t, 0.1, 0.0015);
-    aim(this.roll!.g.gain, r.level * 0.08 * quiet * wob * inside, t, 0.08, 0.01);
+    aim(this.roll!.g.gain, r.level * 0.08 * ROAD_TRIM.roll * quiet * wob * inside, t, 0.08, 0.01);
     const w = windBed(this.speed, quiet);
     aim(this.wind!.lp.frequency, w.hz, t, 0.15, 0.0015);
-    aim(this.wind!.g.gain, w.level * 0.09 * inside, t, 0.12, 0.01);
+    aim(this.wind!.g.gain, w.level * 0.09 * ROAD_TRIM.wind * inside, t, 0.12, 0.01);
     const h = wetRoadHiss(this.surface === 'wet' || this.surface === 'puddle' ? 1 : this.wet, this.rain, this.speed);
     aim(this.wetN!.bp.frequency, h.hz, t, 0.15, 0.0015);
-    aim(this.wetN!.g.gain, h.level * 0.07 * (0.5 + 0.5 * quiet) * inside, t, 0.15, 0.01);
+    aim(this.wetN!.g.gain, h.level * 0.07 * ROAD_TRIM.wet * (0.5 + 0.5 * quiet) * inside, t, 0.15, 0.01);
     const q = tyreSqueal(this.slip, this.speed, this.surface === 'asphalt' && this.wet > 0.5 ? 'wet' : this.surface, this.clock);
     const sq = this.sq!;
     aim(sq.bp.frequency, q.hz, t, 0.05, 0.0015);
@@ -257,7 +264,7 @@ export class VehicleAudio {
     aim(sq.o.frequency, q.hz, t, 0.05, 0.0015);
     aim(sq.g.gain, q.level * 0.16 * inside, t, 0.05, 0.01);
     aim(sq.scrub.gain, q.scrub * 0.07 * inside, t, 0.06, 0.01);
-    if (this.rainN) aim(this.rainN.g.gain, this.rain * 0.03 * inside * (0.8 + 0.2 * Math.sin(this.clock * 37)), t, 0.2, 0.01);
+    if (this.rainN) aim(this.rainN.g.gain, this.rain * 0.03 * ROAD_TRIM.rain * inside * (0.8 + 0.2 * Math.sin(this.clock * 37)), t, 0.2, 0.01);
   }
 
   /** Footsteps from the stride of the walk and run gait; on foot only. */
@@ -329,7 +336,7 @@ export class VehicleAudio {
     this.startHorn(hornFor(this.type), 1);
   }
   private startHorn(h: HornSpec, gain: number): void {
-    const novelty = h.kind !== 'siren' && h.kind !== 'air' && this.rnd() < NOVELTY;
+    const novelty = h.kind !== 'siren' && h.kind !== 'air' && h.kind !== 'truck' && this.rnd() < NOVELTY;
     this.horn = playHorn(this.ctx!, this.master!, h, this.ctx!.currentTime, { gain, novelty, mode: h.kind === 'siren' ? sirenModeFor(h, this.hornPress++) : undefined });
     this.hornAuto = h.kind === 'siren' ? 2.4 : 0.38;
   }
@@ -345,7 +352,7 @@ export class VehicleAudio {
     if (g < 0.02 || !this.limiter.allow(id, this.clock)) return false;
     const h = hornFor(type);
     const hh: HornSpec = h.kind === 'siren' ? { ...h, kind: 'car', root: 400, ratios: [1, 1.26] } : h;
-    const handle = playHorn(this.ctx, this.master, hh, this.ctx.currentTime, { gain: g * 1.4, novelty: this.rnd() < NOVELTY / 2 });
+    const handle = playHorn(this.ctx, this.master, hh, this.ctx.currentTime, { gain: g * 1.4, novelty: this.rnd() < NOVELTY / 2, seed: hashSeed(id), dist });
     handle.release(this.ctx.currentTime + 0.3 + this.rnd() * 0.25);
     return true;
   }
