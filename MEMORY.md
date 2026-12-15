@@ -325,6 +325,13 @@ The full list with dates is in `docs/swarm/PRD.md` (Stage 13 onwards).
 
 ## Builds and checks
 
+- SINGLE-FILE SIZE (15 Dec, owner: "do what we can about the single file build size"): the build was 11,996,783 bytes
+  of the 12,000,000 budget with every lane's work in. What is in it: script 4.17 MB, 65 JPEG textures 4.57 MB as base64,
+  25 people glb 3.2 MB. `vite.config.ts` (`liteArtifactTextures`, single file only) now re-encodes every inlined JPEG
+  at quality 72 (`LITE_JPEG_QUALITY`; 60 saves another 0.6 MB; measured PSNR 32 to 39 dB on three textures): 10,966,7xx
+  bytes, about 1.03 MB free. Hosted and native builds are untouched (sharp is imported lazily; without it files inline
+  as before). NOT LOOKED AT in the running single file. 12 MB is OUR budget; the platform's hard limit is 16 MB.
+  Next levers if needed: new features hosted-only by dynamic import, quality 60, talk-radio text out of the single file.
 - Hosted build: `VITE_HOSTED=1 npx vite build` (what Vercel runs). Single-file build: `npx vite build` (one HTML file,
   12 MB budget; world normal maps flattened; no real-map code or data; no files from `public/` inlined).
 - Native apps: `native/` (Electron), built by GitHub Actions. See `docs/NATIVE.md`.

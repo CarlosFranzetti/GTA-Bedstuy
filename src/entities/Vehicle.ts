@@ -975,17 +975,19 @@ export class Vehicle implements IVehicle {
   }
 
   private updateDents(): void {
-    const dent = this.impacts.length > 0 && this.damage >= 0.02;
+    // health set from outside with no recorded hit (a scripted wreck, a loaded save): a front dent stands in for the history
+    const list = this.impacts.length > 0 || this.damage < 0.3 ? this.impacts : [{ x: 0.2, y: 0.55, z: -this.spec.length / 2, dx: 0, dy: 0, dz: 1, e: this.damage }];
+    const dent = list.length > 0 && this.damage >= 0.02;
     if (!dent) {
       if (this.dmgRig && this.dmgSig !== 0) { this.dmgRig.apply([], 0); this.dmgSig = 0; }
       if (this.damage < 0.02 && this.impacts.length > 0) this.impacts.length = 0; // repaired
       return;
     }
     if (!this.dmgRig) this.dmgRig = new CarDamage(this.model, this.spec, this.seed, this.ownMaterials);
-    const sig = this.impacts.length * 1000 + Math.round(this.damage * 50);
+    const sig = list.length * 1000 + Math.round(this.damage * 50) + (list === this.impacts ? 0 : 7);
     if (sig === this.dmgSig) return;
     this.dmgSig = sig;
-    this.dmgRig.apply(this.impacts, this.damage);
+    this.dmgRig.apply(list, this.damage);
   }
 
   private updateDamageVisual(): void {

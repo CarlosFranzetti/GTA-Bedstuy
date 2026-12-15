@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 import path from 'node:path';
+import { readFile } from 'node:fs/promises';
 
 /**
  * Two builds from one codebase (docs/swarm/PRD.md section 2.3):
@@ -33,11 +34,24 @@ const webAppTags = {
  * (the phone tier already strips normal maps at runtime).
  */
 const FLAT_NORMAL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNoaPgPAAODAgAApfuJAAAAAElFTkSuQmCC';
+const LITE_JPEG_QUALITY = Number(process.env.LITE_JPEG_QUALITY ?? 72);
 const liteArtifactTextures = {
   name: 'gta-bedstuy-lite-artifact-textures',
   enforce: 'pre' as const,
-  load(id: string) {
-    if (/[\\/]src[\\/]assets[\\/]textures[\\/][a-z_]+_normal\.jpg$/.test(id.split('?')[0])) return `export default ${JSON.stringify(FLAT_NORMAL)};`;
+  async load(id: string) {
+    const file = id.split('?')[0];
+    if (/[\\/]src[\\/]assets[\\/]textures[\\/][a-z_]+_normal\.jpg$/.test(file)) return `export default ${JSON.stringify(FLAT_NORMAL)};`;
+    // Single file only (15 Dec): every other inlined JPEG is re-encoded at LITE_JPEG_QUALITY, same pixel size, to win back
+    // room under the 12 MB budget. Hosted and native builds never run this plugin and keep the original files.
+    if (/[\\/]src[\\/]assets[\\/].+\.jpe?g$/.test(file) && !id.includes('?')) {
+      const src = await readFile(file);
+      // sharp is loaded here, not at the top: the hosted build (Vercel) must not need it. Without it the file is inlined as is.
+      const sharp = await import('sharp').then((m) => m.default, () => null);
+      if (!sharp) return `export default ${JSON.stringify('data:image/jpeg;base64,' + src.toString('base64'))};`;
+      const out = await sharp(src).jpeg({ quality: LITE_JPEG_QUALITY, mozjpeg: true }).toBuffer();
+      const best = out.length < src.length ? out : src;
+      return `export default ${JSON.stringify('data:image/jpeg;base64,' + best.toString('base64'))};`;
+    }
     return null;
   },
 };
