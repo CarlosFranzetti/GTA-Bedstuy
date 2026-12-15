@@ -39,6 +39,7 @@ for (const type of types) for (const hit of hits) {
     const sp = VEHICLE_SPECS[type];
     const v = new Vehicle(`dmg-${type}-${seed}`, sp, { x: 0, z: 0 }, 0, materials, new EventBus());
     scene.add(v.object3D);
+    if (q.get('lite')) v.object3D.userData.carLevel = 'lite';
     const L = sp.length, W = sp.width, H = sp.height;
     // car-local hit point (three local: x right, z back): front = -z, rear = +z. World axes at heading 0: forward is -z (see forwardFromHeading).
     const lp = hit === 'front' ? { x: 0.25, z: -L / 2 } : hit === 'rear' ? { x: -0.25, z: L / 2 } : { x: W / 2, z: -0.3 };
@@ -55,6 +56,8 @@ for (const type of types) for (const hit of hits) {
       v.damage = dmg;
     }
     v['updateDamageVisual']();
+    if (q.get('hide')) v.object3D.traverse((o) => { if (o.isMesh && q.get('hide').split(',').includes(o.name)) o.visible = false; });
+    if (q.get('flat')) v.object3D.traverse((o) => { if (o.isMesh && o.material && 'metalness' in o.material) { o.material = o.material.clone(); o.material.metalness = 0; o.material.envMapIntensity = 0; } });
     v.object3D.position.set(0, 0, 0); v.object3D.rotation.set(0, 0, 0); v.chassis && v.chassis.rotation.set(0, 0, 0);
     v.object3D.updateMatrixWorld(true);
     const R = Math.max(L, 4.2) * 1.35;

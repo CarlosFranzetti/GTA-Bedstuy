@@ -33,6 +33,29 @@ const ctx = sheet.getContext('2d'); ctx.font = '13px sans-serif';
 const info = [];
 const cost = (g) => { let tris = 0, draws = 0; g.traverse((o) => { if (!o.isMesh) return; for (let p = o; p; p = p.parent) if (!p.visible) return; const geo = o.geometry; if (!geo.attributes.position || geo.attributes.position.count === 0) return; tris += (geo.index ? geo.index.count : geo.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); draws++; }); return { tris, draws }; };
 let row = 0;
+if (q.get('strip')) {
+  // ENTRY STRIP: the driver's door through a 0.5 s get-in (opens at 0.1 s, 0.18 s to open, shuts over the last 0.15 s), six frames per row, door only (no character)
+  const { doorTimeline } = await import('@/entities/models/carDoors');
+  const ts = [0.0, 0.12, 0.22, 0.32, 0.42, 0.5];
+  const sh = document.createElement('canvas'); sh.width = TW * ts.length; sh.height = TH * types.length;
+  const sc = sh.getContext('2d'); sc.font = '13px sans-serif';
+  for (const type of types) {
+    const sp = VEHICLE_SPECS[type], lk = lookFor(type, sp.color ?? '#888888', 1);
+    const m = buildCarModel(type, sp, materials, 1, undefined, false, lk, 1);
+    scene.add(m.group);
+    const L = sp.length, H = sp.height, D = L * 0.95;
+    ts.forEach((t, i) => {
+      m.doors?.set(-1, doorTimeline(t, 0.5, 0.1), true); m.doors?.update(0);
+      cam.position.set(-D * 0.78, H * 1.05 + 0.3, -D * 0.62); cam.lookAt(0, H * 0.42, -L * 0.08); cam.updateProjectionMatrix();
+      for (let k = 0; k < 2; k++) renderer.render(scene, cam);
+      sc.drawImage(renderer.domElement, i * TW, row * TH);
+      sc.fillStyle = 'rgba(0,0,0,0.6)'; sc.fillRect(i * TW, row * TH, 150, 20); sc.fillStyle = '#fff'; sc.fillText(`${type} t=${t.toFixed(2)}s door ${(doorTimeline(t, 0.5, 0.1) * 65).toFixed(0)}deg`, i * TW + 4, row * TH + 14);
+    });
+    scene.remove(m.group); row++;
+  }
+  window.__ready = { info: [], data: sh.toDataURL('image/png') };
+  throw new Error('strip done');
+}
 for (const type of types) {
   const sp = VEHICLE_SPECS[type];
   const lk = lookFor(type, sp.color ?? '#888888', 1);

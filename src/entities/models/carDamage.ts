@@ -150,7 +150,7 @@ function maskAt(f: Field, x: number, y: number, z: number, kind: number): number
   const g = d.glass;
   if (g) {
     const ox = Math.max(g.x0 - x, 0, x - g.x1);
-    const oy = Math.max(g.y0 - 0.06 - y, 0);
+    const oy = Math.max(g.y0 - 0.2 - y, 0); // the glass hangs below its box edge at the A pillar: keep the skin there still or the dark glass pokes out as a black wedge
     const oz = Math.max(g.z0 - 0.03 - z, 0, z - g.z1 - 0.03);
     m *= sstep(0, 0.3, Math.hypot(ox, oy, oz));
   }
@@ -317,8 +317,8 @@ export function subdivideNear(s: Soup, off: readonly number[], f: Field, maxEdge
 }
 
 /** Moves every vertex of the soup by the field and rebuilds its normals from the field's Jacobian. `off` is the mesh's rest offset into car space. */
-/** `lift`: trim meshes (seams, handles) ride this many metres further out along their normal where the skin moved, so a coarser skin triangle cannot cut below them. */
-export function deformSoup(s: Soup, off: readonly number[], f: Field, lift = 0): void {
+/** `deep`: trim meshes (door seams, sills) sit just under the skin; a coarse skin triangle chords across a crater, so the trim is sunk `deep` times as far or it pokes through as a black wedge. */
+export function deformSoup(s: Soup, off: readonly number[], f: Field, deep = 1): void {
   const st = s.stride, n = s.data.length / st, d = s.data;
   const D0 = new Float64Array(3), Dx = new Float64Array(3), Dy = new Float64Array(3), Dz = new Float64Array(3);
   const H = 0.03;
@@ -350,11 +350,8 @@ export function deformSoup(s: Soup, off: readonly number[], f: Field, lift = 0):
         }
       }
     }
-    d[b] += D0[0]; d[b + 1] += D0[1]; d[b + 2] += D0[2];
-    if (lift > 0 && s.normalAt >= 0) {
-      const k = lift * Math.min(1, Math.hypot(D0[0], D0[1], D0[2]) / 0.03);
-      d[b] += d[b + s.normalAt] * k; d[b + 1] += d[b + s.normalAt + 1] * k; d[b + 2] += d[b + s.normalAt + 2] * k;
-    }
+    const k = deep !== 1 && kind === CAR_KINDS.trim ? deep : 1;
+    d[b] += D0[0] * k; d[b + 1] += D0[1] * k; d[b + 2] += D0[2] * k;
   }
 }
 function nearField(f: Field, x: number, y: number, z: number): boolean {
@@ -520,7 +517,7 @@ export class CarDamage {
         const r = subdivideNear(soup, p.off, f, DAMAGE_MAX_EDGE, 3, budget);
         soup = r.soup; budget -= r.added;
       }
-      deformSoup(soup, p.off, f, p.paint ? 0 : 0.018);
+      deformSoup(soup, p.off, f, p.paint ? 1 : 1.7);
       if (!p.paint) this.breakLamps(soup, f, p);
       // scuff: the paint's colour attribute (1 = clean)
       let scuff: Float32Array | null = null;

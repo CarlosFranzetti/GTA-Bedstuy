@@ -18,7 +18,7 @@ try {
   const page = await browser.newPage({ viewport: { width: TW, height: TH } });
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text().slice(0, 300)); });
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 300)));
-  await page.goto(`http://localhost:${port}/scripts/dev/damage-sheet.html?types=${types}&stages=${stages}&hits=${hits}&seed=${seeds}&tw=${TW}&th=${TH}`, { waitUntil: 'load', timeout: 300000 });
+  await page.goto(`http://localhost:${port}/scripts/dev/damage-sheet.html?types=${types}&stages=${stages}&hits=${hits}&seed=${seeds}&tw=${TW}&th=${TH}${process.env.DMG_FLAT ? "&flat=1" : ""}${process.env.DMG_LITE ? "&lite=1" : ""}${process.env.DMG_HIDE ? "&hide=" + process.env.DMG_HIDE : ""}`, { waitUntil: 'load', timeout: 300000 });
   await page.waitForFunction(() => window.__ready, null, { timeout: 600000 });
   const r = await page.evaluate(() => window.__ready);
   writeFileSync(out, Buffer.from(r.data.split(',')[1], 'base64'));
