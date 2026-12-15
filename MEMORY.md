@@ -54,6 +54,15 @@ https://github.com/CarlosFranzetti/GTA-Bedstuy.
 
 ## What the owner wants (his words, newest first)
 
+- 15 Dec (his words): "let's run up the swarm and get as much as we can done; let me know what's done and what remains;
+  make sure the audio plays with the announcer; and do more work recreating the actual streets and locations as
+  parodies." Lead's reading of the announcer line: on every radio station the announcer is HEARD together with the
+  station's audio (music ducked under the voice, never stopped). The 1 Dec lanes were all cut off by the usage limit on
+  1 Dec and left partial files (no agent survived): restarted on 15 Dec as fresh seats SOUNDS, DOORS, DAMAGE, COMBAT3,
+  NPCLIFE, VAULTCAM, plus RADIOAIR (announcers heard, the radio screen seen: continues RADIOLOOK) and REALBLOCKS2 (12
+  more real places as parodies, street feel on three corridors). On 15 Dec the tree did not compile (carDamage.ts line
+  542, tests/unit/audio/sounds-levels.test.ts): DAMAGE and SOUNDS were told to fix those first.
+
 - 1 Dec (his words): "Run the swarm and work on the engine and ambience sounds, they're too loud; also I want the car
   door to open when entering a car; and beating up [people] like Vice City, active; and NPCs have various voices and
   sayings, and they have affiliations and objectives or tasks; more interaction in the world; and better horn sounds;
