@@ -29,9 +29,10 @@ try {
   await page.keyboard.press('Space'); await page.waitForTimeout(1500);
   await page.waitForFunction(() => !!window.__gtaDebug.traffic.npc, null, { timeout: 240_000 });
   // run a few minutes of play; the player stays put, so everyone near the start street gets objectives
+  await page.evaluate(() => { window.__gtaDebug.stopLoop(); });
+  for (let i = 0; i < 12; i++) { await page.evaluate(() => window.__gtaDebug.step(300)); report.chunk = i; }
   const found = await page.evaluate(({ hour }) => {
     const d = window.__gtaDebug; d.stopLoop(); d.setHour(hour);
-    d.step(60 * 60); // 60 simulated seconds
     const n = d.traffic.npc;
     const info = { ticks: n.stats.ticks, count: n.count, updated: n.stats.updated, avgMs: +(n.stats.totalMs / Math.max(1, n.stats.ticks)).toFixed(3), groups: n.gatherings.length, queues: n.stats.queues, dogs: n.stats.dogs, standing: n.stats.standing };
     return info;

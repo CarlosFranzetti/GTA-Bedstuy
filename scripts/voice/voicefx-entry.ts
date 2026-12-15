@@ -1,10 +1,12 @@
 /** Bundled by voicefx-render.mjs into Chromium: renders mono clips through the game's real voice chains in an OfflineAudioContext. */
-import { buildFx, radioChain } from '../../src/audio/voice/fx';
+import { buildFx, radioChain, RADIO_LEVEL } from '../../src/audio/voice/fx';
 
 const b64 = (f: Float32Array): string => { let s = ''; const u = new Uint8Array(f.buffer, f.byteOffset, f.byteLength); for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(s); };
 const unb64 = (t: string): Float32Array => { const s = atob(t); const u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return new Float32Array(u.buffer); };
 
 (window as unknown as { vfx: unknown }).vfx = {
+  /** Overrides RADIO_LEVEL fields (offline experiments). */
+  set(o: Partial<typeof RADIO_LEVEL>): void { Object.assign(RADIO_LEVEL, o); },
   /** mode: 'radio' | 'legacy' (old studio chain) | 'dry'. `rate` is the context rate (the game's is 44100 or 48000). */
   async render(samples: string, srcRate: number, mode: string, rate = 48000, tail = 0.6): Promise<string> {
     const x = unb64(samples);

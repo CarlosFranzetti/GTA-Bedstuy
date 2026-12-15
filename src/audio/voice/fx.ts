@@ -105,7 +105,7 @@ export function radioChain(ctx: BaseAudioContext, dest: AudioNode): AudioNode {
   sib.connect(sibComp); sibComp.connect(sibFix); sibFix.connect(sum);
   // gentle compression, level trim back to the dry clip's loudness
   const main = comp(-24, 3, 0.008, 0.12, 6);
-  const trim = gain(RADIO_TRIM);
+  const trim = gain(RADIO_LEVEL.trim);
   sum.connect(main); main.connect(trim);
   // short room, 10 percent wet against 90 percent dry
   const dry = gain(0.9);
@@ -114,18 +114,20 @@ export function radioChain(ctx: BaseAudioContext, dest: AudioNode): AudioNode {
   verb.buffer = radioRoom(ctx);
   const wet = gain(0.1);
   // VOICEPICK: a fast limiter last, so the level can sit with the old chain's without the loudest clip going over (see RADIO_LIMIT)
-  const lim = comp(RADIO_LIMIT.threshold, RADIO_LIMIT.ratio, RADIO_LIMIT.attack, RADIO_LIMIT.release, 0);
-  const out = gain(RADIO_LIMIT.ceiling);
+  const lim = comp(RADIO_LEVEL.threshold, RADIO_LEVEL.ratio, RADIO_LEVEL.attack, RADIO_LEVEL.release, 0);
+  const out = gain(RADIO_LEVEL.ceiling);
   trim.connect(dry); dry.connect(lim);
   trim.connect(verb); verb.connect(wet); wet.connect(lim);
   lim.connect(out); out.connect(dest);
   return hp;
 }
 
-/** Level that brings the radio chain's output back to the loudness of the dry clip (measured in Chromium, see VOICEBAKE.md). */
-export const RADIO_TRIM = 1;
-/** VOICEPICK: the chain's last stage (a fast compressor used as a limiter, then a ceiling gain). Measured in Chromium, docs/swarm/tasks/VOICEPICK.md. */
-export const RADIO_LIMIT = { threshold: -6, ratio: 20, attack: 0.001, release: 0.06, ceiling: 1 };
+/**
+ * Level of the radio chain: `trim` is the gain after the main compressor (1 = the dry clip's loudness; the old studio chain was about 1.32 above it
+ * and clipped), then a fast compressor used as a limiter and a ceiling gain. Settled by measurement in Chromium (docs/swarm/tasks/VOICEPICK.md).
+ * Mutable only so the offline tools can try values.
+ */
+export const RADIO_LEVEL = { trim: 1, threshold: -6, ratio: 20, attack: 0.001, release: 0.06, ceiling: 1 };
 
 /** 0.28 s of decaying noise (time constant 70 ms), low-passed at 4.5 kHz, 4 ms fade-in, unit energy: built in code, no bytes. */
 export function radioRoom(ctx: BaseAudioContext): AudioBuffer {

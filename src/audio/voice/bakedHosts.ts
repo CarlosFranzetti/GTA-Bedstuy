@@ -52,7 +52,7 @@ export const BAKED_HOSTS: Readonly<Record<string, BakedHost>> = !HOSTED ? {} : {
   juniper: k('juniper', [['af_heart', 0.45], ['af_aoede', 0.35], ['af_sky', 0.2]], 0.94),
   declan: k('declan', [['am_echo', 0.5], ['am_eric', 0.3], ['am_puck', 0.2]], 1.04),
   garrett: k('garrett', [['am_eric', 1]], 1.0),
-  boards: k('boards', [['am_liam', 1]], 1.0, 'en-us', { phon: { rule: 'ru', level: 1 } }),
+  boards: k('boards', [['am_liam', 1]], 1.0, 'en-us', { phon: { rule: 'ru', level: 2 } }),
   marisol: k('marisol', [['ef_dora', 1]], 1.04, 'en-us', { phon: { rule: 'es-pr', level: 2 } }),
   rico: k('rico', [['em_alex', 1]], 1.0, 'en-us', { phon: { rule: 'es-spain', level: 2 } }),
 };
