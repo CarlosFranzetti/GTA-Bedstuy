@@ -173,13 +173,13 @@ export class CarFireSim {
         this.burning++;
         b.t += dt;
         const k = Math.min(1, b.t / 1.5); // flames build over the first moments
-        b.acc.flame += dt * 34 * k * caps.rate;
+        b.acc.flame += dt * 48 * k * caps.rate;
         while (b.acc.flame >= 1) {
           b.acc.flame -= 1;
           const under = Math.random() < 0.3;
           const a = under ? (Math.random() - 0.5) * L * 0.8 : L * (0.12 + 0.3 * Math.random());
           const j = (Math.random() - 0.5) * W * 0.7;
-          fx.flame(p.x + f.x * a + r.x * j, under ? 0.15 : H * 0.5, p.z + f.z * a + r.z * j, 0.55 + 0.5 * Math.random());
+          fx.flame(p.x + f.x * a + r.x * j, under ? 0.2 : H * 0.55, p.z + f.z * a + r.z * j, 0.7 + 0.6 * Math.random());
         }
         b.acc.smoke += dt * 13 * k * caps.rate;
         while (b.acc.smoke >= 1) { b.acc.smoke -= 1; const j = (Math.random() - 0.5) * W * 0.5; fx.smoke(nose.x + r.x * j, H * 0.6, nose.z + r.z * j, 1, w.x, w.z); }

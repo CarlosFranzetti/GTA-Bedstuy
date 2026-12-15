@@ -30,7 +30,7 @@ function blotchTexture(): THREE.Texture {
   const q = g.createRadialGradient(32, 32, 4, 32, 32, 31);
   q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(0.6, 'rgba(255,255,255,0.8)'); q.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = q; g.fillRect(0, 0, 64, 64);
-  for (let i = 0; i < 10; i++) { const a = i * 0.63 + 0.2, r = 20 + (i * 5) % 9; g.fillStyle = 'rgba(255,255,255,0.7)'; g.beginPath(); g.arc(32 + Math.cos(a) * r, 32 + Math.sin(a) * r, 4 + (i % 4), 0, 7); g.fill(); }
+  for (let i = 0; i < 12; i++) { const a = i * 0.53 + 0.2, r = 14 + (i * 7) % 12, x = 32 + Math.cos(a) * r, y = 32 + Math.sin(a) * r, k = g.createRadialGradient(x, y, 0, x, y, 9); k.addColorStop(0, 'rgba(255,255,255,0.55)'); k.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = k; g.fillRect(0, 0, 64, 64); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
@@ -182,18 +182,18 @@ export class VehicleFireView implements FireFx {
     P.s0[i] = 0.35 + 0.25 * level; P.s1[i] = 1.4 + 1.9 * level + Math.random() * 0.6;
     P.rot[i] = Math.random() * 6.28; P.rotV[i] = (Math.random() - 0.5) * 0.8;
     P.c0[i3] = P.c0[i3 + 1] = P.c0[i3 + 2] = dark; P.c1[i3] = P.c1[i3 + 1] = P.c1[i3 + 2] = dark * 0.8;
-    P.a0[i] = 0.22 + 0.5 * level; P.drag[i] = 0.5; P.buoy[i] = 0.5 + 0.4 * level; P.wind[i] = 0.9;
+    P.a0[i] = 0.22 + 0.62 * level; P.drag[i] = 0.5; P.buoy[i] = 0.5 + 0.4 * level; P.wind[i] = 0.9;
     void wx; void wz;
   }
   flame(x: number, y: number, z: number, size: number): void {
     const P = this.fire_.pool, i = P.slot(false), i3 = i * 3;
     P.pos[i3] = x; P.pos[i3 + 1] = y; P.pos[i3 + 2] = z;
     P.vel[i3] = (Math.random() - 0.5) * 0.8; P.vel[i3 + 1] = 1.6 + Math.random() * 1.6; P.vel[i3 + 2] = (Math.random() - 0.5) * 0.8;
-    P.age[i] = 0; P.life[i] = 0.35 + Math.random() * 0.35;
-    P.s0[i] = size * 0.9; P.s1[i] = size * 0.25;
+    P.age[i] = 0; P.life[i] = 0.45 + Math.random() * 0.4;
+    P.s0[i] = size * 1.2; P.s1[i] = size * 0.4;
     P.rot[i] = Math.random() * 6.28; P.rotV[i] = (Math.random() - 0.5) * 3;
-    P.c0[i3] = 2.4; P.c0[i3 + 1] = 1.25; P.c0[i3 + 2] = 0.3; P.c1[i3] = 0.9; P.c1[i3 + 1] = 0.12; P.c1[i3 + 2] = 0.02;
-    P.a0[i] = 0.85; P.drag[i] = 1.2; P.buoy[i] = 3; P.wind[i] = 0.5;
+    P.c0[i3] = 1.35; P.c0[i3 + 1] = 0.55; P.c0[i3 + 2] = 0.07; P.c1[i3] = 0.9; P.c1[i3 + 1] = 0.14; P.c1[i3 + 2] = 0.02;
+    P.a0[i] = 0.95; P.drag[i] = 1.2; P.buoy[i] = 3; P.wind[i] = 0.5;
   }
   blast(x: number, z: number, size: number): void {
     const gy = groundAt(x, z);
@@ -206,31 +206,31 @@ export class VehicleFireView implements FireFx {
       P.a0[i] = a; P.drag[i] = drag; P.buoy[i] = buoy; P.wind[i] = w;
     };
     // the flash: one big white-yellow sprite for a few frames
-    put(F, x, gy + 1.0, z, 0, 0, 0, 0.16, size * 1.2, size * 3.2, [3.2, 2.9, 2.2], [2.4, 1.6, 0.6], 0.95, 0, 0, 0);
+    put(F, x, gy + 1.0, z, 0, 0, 0, 0.09, size * 0.7, size * 1.8, [1.6, 1.3, 0.8], [1.2, 0.7, 0.2], 0.6, 0, 0, 0);
     // the fireball: sprites flung outward and up, growing, fading from yellow to dull red
     const n = Math.max(5, Math.round(F.reserve * 0.7));
     for (let k = 0; k < n; k++) {
       const a = (k / n) * 6.283 + Math.random() * 0.5, sp = 2 + Math.random() * 5.5, up = 2 + Math.random() * 6;
-      put(F, x + Math.cos(a) * 0.5, gy + 0.9 + Math.random() * 0.6, z + Math.sin(a) * 0.5, Math.cos(a) * sp, up, Math.sin(a) * sp, 0.65 + Math.random() * 0.5, size * 0.55, size * (1.05 + Math.random() * 0.6), [2.8, 1.6, 0.4], [0.55, 0.08, 0.02], 0.92, 1.4, 1.5, 0.2);
+      put(F, x + Math.cos(a) * 0.5, gy + 0.9 + Math.random() * 0.6, z + Math.sin(a) * 0.5, Math.cos(a) * sp, up, Math.sin(a) * sp, 0.65 + Math.random() * 0.5, size * 0.4, size * (0.8 + Math.random() * 0.5), [1.5, 0.7, 0.14], [0.4, 0.06, 0.015], 0.55, 1.4, 1.5, 0.2);
     }
     // black smoke after it
     const m = Math.max(4, Math.round(S.reserve * 0.8));
     for (let k = 0; k < m; k++) {
       const a = Math.random() * 6.283, sp = Math.random() * 2.5;
-      put(S, x, gy + 1.2, z, Math.cos(a) * sp, 3 + Math.random() * 3, Math.sin(a) * sp, 3.5 + Math.random() * 2.5, size * 0.5, size * (1.2 + Math.random() * 0.8), [0.07, 0.065, 0.06], [0.2, 0.19, 0.18], 0.75, 0.6, 0.8, 0.9);
+      put(S, x, gy + 1.2, z, Math.cos(a) * sp, 3 + Math.random() * 3, Math.sin(a) * sp, 3.5 + Math.random() * 2.5, size * 0.5, size * (1.2 + Math.random() * 0.8), [0.06, 0.055, 0.05], [0.16, 0.15, 0.14], 0.85, 0.6, 0.8, 0.9);
     }
     // panel bits
     const cn = Math.min(this.caps.debris, 6 + Math.round(this.caps.debris * 0.3));
     for (let k = 0; k < cn; k++) {
       const a = Math.random() * 6.283, sp = 3 + Math.random() * 6;
-      const c: Chip = { x: x + Math.cos(a) * 0.6, y: gy + 0.9, z: z + Math.sin(a) * 0.6, vx: Math.cos(a) * sp, vy: 7 + Math.random() * 7, vz: Math.sin(a) * sp, rx: Math.random() * 6, ry: Math.random() * 6, rz: Math.random() * 6, wx: (Math.random() - 0.5) * 14, wy: (Math.random() - 0.5) * 14, wz: (Math.random() - 0.5) * 14, sx: 0.4 + Math.random() * 0.5, sy: 0.04 + Math.random() * 0.05, sz: 0.25 + Math.random() * 0.4, age: 0, life: 5 + Math.random() * 2 };
+      const c: Chip = { x: x + Math.cos(a) * 0.6, y: gy + 0.9, z: z + Math.sin(a) * 0.6, vx: Math.cos(a) * sp, vy: 7 + Math.random() * 7, vz: Math.sin(a) * sp, rx: Math.random() * 6, ry: Math.random() * 6, rz: Math.random() * 6, wx: (Math.random() - 0.5) * 14, wy: (Math.random() - 0.5) * 14, wz: (Math.random() - 0.5) * 14, sx: 0.25 + Math.random() * 0.35, sy: 0.03 + Math.random() * 0.03, sz: 0.2 + Math.random() * 0.3, age: 0, life: 5 + Math.random() * 2 };
       if (this.chips.length >= this.caps.debris) this.chips.shift();
       this.chips.push(c);
     }
     // scorch mark on the road
     if (this.markMesh) {
       if (this.marks.length >= this.caps.scorch) this.marks.shift();
-      this.marks.push({ x, z, r: size * 1.05, rot: Math.random() * 6.28, age: 0, life: 90 });
+      this.marks.push({ x, z, r: size * 0.75, rot: Math.random() * 6.28, age: 0, life: 90 });
     }
     this.kick = 1;
   }

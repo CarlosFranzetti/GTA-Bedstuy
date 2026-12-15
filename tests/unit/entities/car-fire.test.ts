@@ -181,6 +181,23 @@ describe('particle caps per tier', () => {
     }
     expect(FIRE_CAPS.phone.smoke + FIRE_CAPS.phone.fire).toBeLessThan(FIRE_CAPS.high.smoke + FIRE_CAPS.high.fire);
   });
+  it('three burning cars through the real sim and view stay inside the caps (tris and draws reported)', () => {
+    for (const tier of ['phone', 'low'] as const) {
+      const events = new EventBus(), view = new VehicleFireView(new THREE.Group(), tier);
+      const cars = [car('a', 0, 0, events), car('b', 12, 0, events), car('c', -12, 4, events)];
+      for (const c of cars) c.damage = 0.97;
+      const sim = new CarFireSim({ events, fx: view, tier, vehicles: () => cars, peds: () => [], hurt: () => {}, player: { body: { pos: { x: 500, z: 0 }, vel: { x: 0, z: 0 } }, inVehicle: false, vehicle: null } });
+      let maxFire = 0, maxSmoke = 0, maxDraws = 0;
+      for (let t = 0; t < 4.5; t += 1 / 30) { sim.update(1 / 30, { x: 0, z: 0 }); view.update(1 / 30); const c = view.counts(); maxFire = Math.max(maxFire, c.fire); maxSmoke = Math.max(maxSmoke, c.smoke); maxDraws = Math.max(maxDraws, view.drawCalls()); }
+      const cap = FIRE_CAPS[tier];
+      expect(sim.burning).toBe(3);
+      expect(maxFire).toBeLessThanOrEqual(cap.fire); expect(maxSmoke).toBeLessThanOrEqual(cap.smoke); expect(maxDraws).toBeLessThanOrEqual(3);
+      // quads are two triangles each; debris are 12; scorch 2
+      const tris = (maxFire + maxSmoke) * 2;
+      console.log(`CARFIRE ${tier}: 3 cars burning: fire ${maxFire}/${cap.fire}, smoke ${maxSmoke}/${cap.smoke}, draws ${maxDraws}, particle triangles ${tris}`);
+      view.dispose();
+    }
+  });
   it('particles die: after enough seconds nothing is left but the scorch mark', () => {
     const view = new VehicleFireView(new THREE.Group(), 'medium');
     view.blast(0, 0, 4); for (let i = 0; i < 20; i++) view.smoke(0, 1, 0, 1, 0, 0);

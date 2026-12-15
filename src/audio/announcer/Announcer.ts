@@ -261,7 +261,11 @@ export class Announcer {
     switch (this.phase) {
       case 'speaking':
         this.elapsed += dt;
-        if (this.elapsed > Math.max(this.env.hub ? 120 : 25, estimateSeconds(this.text) * 2.5 + 10)) this.finish(); // speech stalled
+        if (this.elapsed > Math.max(this.env.hub ? 120 : 25, estimateSeconds(this.text) * 2.5 + 10)) { // speech stalled
+          // RADIOAIR: also cancel the player, or it stays "busy" and every later line waits for a voice that never ends
+          if (this.handle) { this.handle.cancel(); this.handle = null; }
+          this.finish();
+        }
         break;
       case 'text':
         this.timer -= dt;

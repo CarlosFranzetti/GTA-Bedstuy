@@ -45,6 +45,7 @@ function setup(over: Partial<EngineEnv> = {}, opts: { canLoad?: boolean; voices?
     widgetHost: hostCfg,
     now: () => 1_000_000, hour: () => 12, random: () => 0.5,
     director: {
+      audible: () => true,
       scEnv: { loadApi: async () => fakeApi(made), canLoad: () => opts.canLoad !== false, doc: () => document, hour: () => 12, widgetHost: hostCfg },
       liveEnv: { createAudio: () => { const a = new FakeAudio(); audios.push(a); return a; }, canLoad: () => opts.canLoad !== false, doc: () => document, fetchJson: async () => { throw new Error('no network'); }, random: () => 0 },
     },
