@@ -4019,3 +4019,6 @@ Announcer gate (waits for playing), duck 0.28 with ramp, voiceBusy hold, voice r
 
 ### 2026-12-15T23:23:41Z · Ward (COMBAT3)
 Combat3 checked and notes written; fixed 2 ped-hitby tests for the stumble; lines for main.ts in docs/swarm/tasks/COMBAT3.md
+
+### 2026-12-15T23:34:46Z · Remy (GFXCHECK)
+Starting: hosted build, writing scripts/dev/gfx-sweep.mjs; files: scripts/dev/gfx-sweep.mjs, docs/swarm/tasks/GFXCHECK.md, src/render/* only if a fault is found
