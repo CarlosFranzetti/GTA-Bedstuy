@@ -34,6 +34,7 @@ const errors = [], blocked = new Set(), failed = new Set(), results = [];
 try {
   const ctx = await browser.newContext({ viewport: { width: 960, height: 540 }, ignoreHTTPSErrors: true });
   await ctx.route('**/*', (r) => { const h = new URL(r.request().url()).hostname; if (h === 'localhost' || h === '127.0.0.1' || ALLOW.test(h)) return r.continue(); blocked.add(h); return r.abort(); });
+  async function boot() {
   const page = await ctx.newPage();
   page.on('console', (m) => { const t = m.text().slice(0, 240); if (m.type() === 'error' && !/net::ERR_|Failed to load resource/.test(t)) errors.push(t); });
   page.on('pageerror', (e) => errors.push('pageerror: ' + String(e).slice(0, 240)));
@@ -81,8 +82,12 @@ try {
   await page.waitForTimeout(500);
   const env = await page.evaluate(() => ({ voices: (speechSynthesis.getVoices?.() ?? []).length, speechType: typeof speechSynthesis, pack: window.__gtaDebug.audio.voicePackLabel }));
   console.log(JSON.stringify({ env, fakeSpeech }));
+    return { page, env };
+  }
+  let { page, env } = await boot();
   for (const id of stations) {
-    const r = await page.evaluate(async ({ id, waitPlay, waitLine }) => {
+    let r;
+    try { r = await page.evaluate(async ({ id, waitPlay, waitLine }) => {
       const d = window.__gtaDebug, au = d.audio, rad = au.radio, sleep = (ms) => new Promise((r2) => setTimeout(r2, ms));
       const sc = rad.scStations.find((s) => s.id === id) ?? null;
       const live = sc ? null : (rad.liveStations.get(id) ?? null);
@@ -132,7 +137,14 @@ try {
       o.title = sc ? (sc.nowPlaying?.title ?? '') : (rad.trackName ?? '');
       o.noVoiceText = !started ? null : (window.__spoken.length - spokenBefore === 0);
       return o;
-    }, { id, waitPlay, waitLine });
+    }, { id, waitPlay, waitLine }); } catch (e) {
+      r = { id, crashed: String(e).slice(0, 120) };
+      console.log(JSON.stringify(r));
+      results.push(r);
+      try { await page.close(); } catch { /* gone */ }
+      ({ page, env } = await boot());
+      continue;
+    }
     r.failedHosts = [...failed].slice(0, 4);
     results.push(r);
     console.log(JSON.stringify(r));

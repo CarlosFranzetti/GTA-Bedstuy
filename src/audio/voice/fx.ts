@@ -113,13 +113,19 @@ export function radioChain(ctx: BaseAudioContext, dest: AudioNode): AudioNode {
   verb.normalize = false;
   verb.buffer = radioRoom(ctx);
   const wet = gain(0.1);
-  trim.connect(dry); dry.connect(dest);
-  trim.connect(verb); verb.connect(wet); wet.connect(dest);
+  // VOICEPICK: a fast limiter last, so the level can sit with the old chain's without the loudest clip going over (see RADIO_LIMIT)
+  const lim = comp(RADIO_LIMIT.threshold, RADIO_LIMIT.ratio, RADIO_LIMIT.attack, RADIO_LIMIT.release, 0);
+  const out = gain(RADIO_LIMIT.ceiling);
+  trim.connect(dry); dry.connect(lim);
+  trim.connect(verb); verb.connect(wet); wet.connect(lim);
+  lim.connect(out); out.connect(dest);
   return hp;
 }
 
 /** Level that brings the radio chain's output back to the loudness of the dry clip (measured in Chromium, see VOICEBAKE.md). */
 export const RADIO_TRIM = 1;
+/** VOICEPICK: the chain's last stage (a fast compressor used as a limiter, then a ceiling gain). Measured in Chromium, docs/swarm/tasks/VOICEPICK.md. */
+export const RADIO_LIMIT = { threshold: -6, ratio: 20, attack: 0.001, release: 0.06, ceiling: 1 };
 
 /** 0.28 s of decaying noise (time constant 70 ms), low-passed at 4.5 kHz, 4 ms fade-in, unit energy: built in code, no bytes. */
 export function radioRoom(ctx: BaseAudioContext): AudioBuffer {

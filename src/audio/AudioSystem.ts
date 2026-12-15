@@ -7,6 +7,7 @@
  */
 import type { EventBus } from '@/core/Events';
 import { Rng } from '@/core/Rng';
+import { boomBrightness, boomLevel } from './boom';
 import { engineFrequency, gearForSpeed, gearShiftFactor, hornFrequencies, impactGain, squealLevel, scJingle, stationJingle, stingDuration, talkSting, TALK_BED_FREQS, type StingNote, type TalkStingKind } from './synth';
 import { patternAt, stepSeconds, type Note } from './radio';
 import { Library, localLibraryStorage, type LibraryStorage } from './library/Library';
@@ -275,6 +276,7 @@ export class AudioSystem {
       events.on('userGesture', () => { void this.start(); void this.libraryController.autoReconnect().catch(() => undefined); }),
       events.on('horn', (e) => { if (this.pauseReasons.size > 0) return; if (this.vehicle.typed) this.vehicle.hornEvent(e.pos); else this.playHorn(); }),
       events.on('impact', (e) => { if (this.pauseReasons.size > 0) return; if (this.vehicle.typed) this.vehicle.playCrash(e.strength); else this.playImpact(e.strength); }),
+      events.on('explosion', (e) => { if (this.pauseReasons.size === 0) this.playExplosion(e.dist); }),
       events.on('enterVehicle', () => { this.inCar = true; this.setRadioOn(true); }),
       events.on('exitVehicle', () => { this.inCar = false; this.setRadioOn(false); }),
       // DOORS: main.ts already plays the shut on getting in and the open on getting out; these are the other two, timed to the door's swing
@@ -694,6 +696,18 @@ export class AudioSystem {
     if (peak < 0.01) return;
     const t = g.ctx.currentTime;
     this.noiseBurst(g, { t, dur: 0.25, type: 'lowpass', hz: 2400, sweepTo: 200, peak, dest: g.sfxBus });
+  }
+
+  /** CARFIRE: a car blows up: a low sine drop (the thump), a crack of noise and a rumbling tail; level and brightness fall with distance (boom.ts). */
+  private playExplosion(dist: number): void {
+    const g = this.g;
+    if (!g) return;
+    const peak = boomLevel(dist);
+    if (peak < 0.01) return;
+    const t = g.ctx.currentTime;
+    this.tone(g, { type: 'sine', freq: 95, sweepTo: 28, sweepDur: 0.9, t, dur: 1.1, peak: peak * 1.1, dest: g.sfxBus });
+    this.noiseBurst(g, { t, dur: 0.35, type: 'lowpass', hz: boomBrightness(dist), sweepTo: 180, peak, dest: g.sfxBus });
+    this.noiseBurst(g, { t: t + 0.04, dur: 2.2, type: 'lowpass', hz: 420, sweepTo: 70, peak: peak * 0.7, dest: g.sfxBus });
   }
 
   private playSiren(g: Graph, t: number): void {

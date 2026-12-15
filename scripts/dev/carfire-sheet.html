@@ -1,0 +1,68 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>carfire sheet</title>
+<style>html,body{margin:0;background:#789;overflow:hidden}canvas{display:block}</style></head>
+<body><script type="module">
+// CARFIRE strip: one row per car type, columns = smoking, burning, boom (0.15 s), boom (0.6 s), smoke column (3 s), burnt shell (10 s).
+// ?types=sedan &tier=medium|low|phone|high &tw= &th= &night=1. Drives the real Vehicle, CarFireSim and VehicleFireView. Result: window.__ready.
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { Rng } from '@/core/Rng';
+import { EventBus } from '@/core/Events';
+import { MaterialLibrary } from '@/textures/MaterialLibrary';
+import { Vehicle, VEHICLE_SPECS } from '@/entities/Vehicle';
+import { CarFireSim } from '@/entities/vehicleFire';
+import { VehicleFireView } from '@/render/fx/vehicleFireView';
+const q = new URLSearchParams(location.search);
+const TW = Number(q.get('tw') ?? 300), TH = Number(q.get('th') ?? 200), tier = q.get('tier') ?? 'medium', night = q.get('night') === '1';
+const types = (q.get('types') ?? 'sedan').split(',').filter(Boolean);
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(TW, TH);
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(night ? 0x0b0e18 : 0x8aa4bc);
+const pm = new THREE.PMREMGenerator(renderer);
+scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = night ? 0.12 : 0.5;
+const sun = new THREE.DirectionalLight(0xfff2dc, night ? 0.3 : 2.4); sun.position.set(-6, 10, 5); scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xbfd8ff, 0x6a5a48, night ? 0.15 : 0.8));
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ color: 0x5a5d62, roughness: 1 }));
+ground.rotation.x = -Math.PI / 2; scene.add(ground);
+const materials = new MaterialLibrary(new Rng(7)); materials.carPaintDetail(); materials.setEnvironment(scene.environment);
+const cam = new THREE.PerspectiveCamera(40, TW / TH, 0.1, 100);
+const cols = ['smoking', 'burning', 'boom +0.15 s', 'boom +0.6 s', 'smoke +3 s', 'burnt shell'];
+const sheet = document.createElement('canvas'); sheet.width = TW * cols.length; sheet.height = TH * types.length;
+const ctx = sheet.getContext('2d'); ctx.font = '12px sans-serif';
+const info = [];
+let row = 0;
+for (const type of types) {
+  const events = new EventBus();
+  const sp = VEHICLE_SPECS[type];
+  const v = new Vehicle(`fire-${type}`, sp, { x: 0, z: 0 }, 0, materials, events);
+  scene.add(v.object3D);
+  const view = new VehicleFireView(scene, tier);
+  const vehicles = [v];
+  const sim = new CarFireSim({ events, fx: view, tier, vehicles: () => vehicles, peds: () => [], hurt: () => {}, player: { body: { pos: { x: 90, z: 90 }, vel: { x: 0, z: 0 } }, inVehicle: false, vehicle: null }, wind: () => ({ x: 1.2, z: -0.4 }) });
+  const L = sp.length, H = sp.height;
+  const R = Math.max(L, 4.2) * 1.5;
+  const shoot = (col, label, zoom = 1) => {
+    cam.position.set(R * 0.7 * zoom, H * 1.3 + 0.9, -R * 0.75 * zoom); cam.lookAt(0, H * 0.7, -L * 0.1); cam.updateProjectionMatrix();
+    for (let k = 0; k < 2; k++) renderer.render(scene, cam);
+    ctx.drawImage(renderer.domElement, col * TW, row * TH);
+    ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(col * TW, row * TH, 160, 16); ctx.fillStyle = '#fff'; ctx.fillText(`${type} ${label}`, col * TW + 4, row * TH + 12);
+    let tris = 0; scene.traverse((o) => { if (o.isMesh && o.visible) { const g = o.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : g.instanceCount ?? 1); } });
+    info.push({ type, tier, col: label, ...view.counts(), draws: view.drawCalls(), tris: Math.round(tris) });
+  };
+  const adv = (secs) => { const dt = 1 / 30; for (let t = 0; t < secs; t += dt) { v.update(dt); sim.update(dt, { x: 0, z: 0 }); view.update(dt, { x: 1.2, z: -0.4 }); } v.object3D.updateMatrixWorld(true); };
+  // a crushed nose, as a wreck would have
+  const other = { id: 'wall', kind: 'static', mass: Infinity, pos: { x: 0, z: 0 }, vel: { x: 0, z: 0 }, heading: 0, shape: { kind: 'obb', halfW: 1, halfL: 1 } };
+  for (let i = 0; i < 3; i++) { v.onContact({ a: v.body, b: other, normal: { x: 0, z: -1 }, depth: 0.1, point: { x: 0.25 + (i - 1) * 0.35, z: -L / 2 }, impulse: 2 + 34 * 0.28 }, other); v.body.vel.x = 0; v.body.vel.z = 0; v['lastHitTime'] = -10; }
+  v.damage = 0.85; v.update(1 / 30);
+  adv(3.5); shoot(0, cols[0]);
+  v.damage = 0.97; adv(4.0); shoot(1, cols[1]);
+  sim.explode(v); adv(0.15); shoot(2, cols[2], 1.15);
+  adv(0.45); shoot(3, cols[3], 1.25);
+  adv(2.4); shoot(4, cols[4], 1.25);
+  adv(7); shoot(5, cols[5]);
+  scene.remove(v.object3D); v.dispose(); view.dispose();
+  row++;
+}
+window.__ready = { info, data: sheet.toDataURL('image/png') };
+</script></body></html>
