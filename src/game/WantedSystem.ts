@@ -18,6 +18,7 @@ const CRIME_STARS: Record<CrimeType, number> = {
   assault: 1,
   thrownHit: 1,
   gunshot: 2,
+  explosion: 2,
   punch: 0,
   redLight: 0,
 };
@@ -42,6 +43,7 @@ export const CRIME_LABEL: Record<CrimeType, string> = {
   assault: 'Assault',
   thrownHit: 'Throwing things at people',
   gunshot: 'Shots fired',
+  explosion: 'Blew up a car',
   punch: 'Fighting',
   redLight: 'Running a red light',
 };

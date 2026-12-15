@@ -407,7 +407,63 @@ export class Vehicle implements IVehicle {
   }
 
   setInput(input: VehicleInput): void {
-    this.input = { ...input };
+    // CARFIRE: a burnt shell goes nowhere: whoever (or whatever) steers it, it only stands on the brake
+    this.input = this.burnt ? { throttle: 0, steer: 0, brake: true, handbrake: true, horn: false } : { ...input };
+  }
+
+  /** CARFIRE: true once the car has exploded: a dark, glassless, sunk shell that stays until it is streamed out. Set with `setBurnt`. */
+  burnt = false;
+  /** CARFIRE: how far the shell sits down on its flat tyres (m) */
+  private burntSink = 0;
+
+  /**
+   * CARFIRE: turn the car into a burnt shell (idempotent): paint and trim charred, glass gone, the body settled on flat tyres,
+   * the lamps out, bonnet sprung open, no driving. Cheap: a few cloned materials, no new geometry.
+   */
+  setBurnt(): void {
+    if (this.burnt) return;
+    this.burnt = true;
+    this.damage = 1;
+    this.input = { throttle: 0, steer: 0, brake: true, handbrake: true, horn: false };
+    this.burntSink = Math.min(0.1, 0.05 + this.model.wheelRadius * 0.12);
+    const char = (m: THREE.Material, k: number): THREE.Material => {
+      const c = m.clone() as THREE.MeshStandardMaterial;
+      if (c.color) c.color.multiplyScalar(k);
+      if ('metalness' in c) { c.metalness = 0.15; c.roughness = 0.95; c.envMapIntensity = 0.2; }
+      if (c.emissive) c.emissive.setHex(0x000000);
+      c.emissiveMap = null;
+      this.ownMaterials.push(c);
+      return c;
+    };
+    const done = new Set<THREE.Material>();
+    this.model.group.traverse((o) => {
+      const me = o as THREE.Mesh;
+      if (!me.isMesh || Array.isArray(me.material)) return;
+      if (o.name === 'glass') { o.visible = false; return; }
+      if (o.name === 'plate' || done.has(me.material)) return;
+      // tyres keep their own near-black, everything else (paint, trim, lamps, cabin) is charred to soot with a rusty hint
+      if (o.name === 'tyre' || o.name === 'wheel') return;
+      done.add(me.material);
+      me.material = char(me.material, o.name === 'trim' ? 0.35 : 0.1);
+    });
+    this.chassis.position.y = this.bounce - this.burntSink;
+    this.checkSettledReset();
+  }
+
+  private checkSettledReset(): void { this.settled = false; this.settleCount = 0; }
+
+  /**
+   * CARFIRE: a blast pushes the car: `speed` m/s away from (dx, dz) (unit), a spin from its offset, and `hurt` of its health (0..1).
+   * Goes through the same velocity and yaw state as any collision, so the physics world sorts out walls and neighbours.
+   */
+  blastShove(dx: number, dz: number, speed: number, hurt: number): void {
+    const b = this.body;
+    const k = Math.min(1, 1400 / Math.max(300, b.mass));
+    b.vel.x += dx * speed * k; b.vel.z += dz * speed * k;
+    const side = (dx * Math.cos(b.heading) + dz * Math.sin(b.heading)) >= 0 ? 1 : -1;
+    this.impactYaw = clamp(this.impactYaw + side * Math.min(1.2, speed * 0.1), -IMPACT_YAW_MAX, IMPACT_YAW_MAX);
+    if (hurt > 0 && !this.burnt) this.damage = clamp(this.damage + hurt, 0, 1);
+    this.settled = false; this.settleCount = 0;
   }
 
   /** Driver's door: on the left flank, 0.3 m outside the body. */
@@ -962,7 +1018,7 @@ export class Vehicle implements IVehicle {
     this.roll = clamp(this.roll, -vs.rollMax * 1.35, vs.rollMax * 1.35);
     this.pitch = clamp(this.pitch, -vs.pitchMax * 1.5, vs.pitchMax * 1.5);
     this.chassis.rotation.set(this.pitch, 0, this.roll);
-    this.chassis.position.y = this.bounce;
+    this.chassis.position.y = this.bounce - this.burntSink;
   }
 
   /** Records where a hit landed for the dents (carDamage.ts). Reads the contact only; nothing here touches the physics. */

@@ -1,4 +1,4 @@
-/** Entry bundled by bake-hosts.mjs: the plan of the three recorded hosts, from the bundled shows plus extra-shows.json. */
+/** Entry bundled by bake-hosts.mjs: the plan of the recorded hosts, from the bundled shows plus extra-shows.json. */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { planHostClips, approxSeconds } from '../../src/audio/voice/hostPlan';
@@ -17,5 +17,5 @@ export function buildHostPlan(root: string) {
     const c = plan.clips.filter((x) => x.who === id);
     per[id] = { clips: c.length, sec: +approxSeconds(c).toFixed(1), chars: c.reduce((n, x) => n + x.text.length, 0) };
   }
-  return { ...plan, per };
+  return { ...plan, per, hosts: BAKED_HOSTS };
 }

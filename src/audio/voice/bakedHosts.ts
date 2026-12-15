@@ -15,11 +15,16 @@ export interface BakedHost {
   /** Kokoro voice or blend of presets with weights (kokoro only). */
   readonly blend?: ReadonlyArray<readonly [string, number]>;
   readonly kokoroVoice?: string;
+  /** Kokoro speed the clips are recorded at, for a sentence the prosody plan leaves at the cast speed (others scale with it). */
   readonly renderSpeed?: number;
   /** Chatterbox settings, as in the sample the owner heard. */
   readonly exaggeration?: number;
   readonly cfgWeight?: number;
   readonly lang?: string;
+  /** Accent by phoneme rules (scripts/voice/accent-rules.py): the English sentence is phonemised, the rule set applied, and the foreign-language preset reads the phonemes. */
+  readonly phon?: { readonly rule: 'ru' | 'es' | 'es-pr' | 'es-spain'; readonly level: 1 | 2 };
+  /** Pitch lift in semitones with formants kept (ffmpeg rubberband), applied to the dry clip before loudness. */
+  readonly liftSemitones?: number;
   /** Bank file name (public/voice/banks/<bank>.mp3). */
   readonly bank: string;
 }
@@ -27,10 +32,29 @@ export interface BakedHost {
 /** Recorded clips ship with the hosted and native builds only; in the single-file build (no pack) this is false and the data below is dropped. */
 export const HOSTED = import.meta.env?.VITE_HOSTED === '1';
 
+const k = (id: string, blend: ReadonlyArray<readonly [string, number]>, renderSpeed: number, lang = 'en-us', extra: Partial<BakedHost> = {}): BakedHost =>
+  ({ id, pack: `vp:${id}`, engine: 'kokoro', blend, renderSpeed, lang, bank: `talk-${id}`, ...extra });
+
+/**
+ * VOICEPICK (15 Dec 2026): the owner said "You pick for me". Thirteen hosts whose lines reach the game through SpeechPlayer (the bundled shows,
+ * ads and extra shows) are recorded; each recipe is the pick made by measurement in docs/swarm/tasks/VOICEPICK.md (table of numbers and reasons).
+ * Candace C4, Buck B1, Abernathy A2 (VOICETUNE retakes); Lorraine, Trent, Dana, Noelle, Juniper, Declan the "blend" option, Garrett the preset
+ * (HOSTSAMPLES); Boards (Russian), Marisol (Puerto Rican) and Rico (Spaniard) by phoneme rules on a foreign preset (ACCENTS2).
+ */
 export const BAKED_HOSTS: Readonly<Record<string, BakedHost>> = !HOSTED ? {} : {
-  buck: { id: 'buck', pack: 'cb:buck', engine: 'chatterbox', exaggeration: 0.45, cfgWeight: 0.4, bank: 'talk-buck' },
-  abernathy: { id: 'abernathy', pack: 'blend:abernathy', engine: 'kokoro', blend: [['bm_fable', 0.6], ['bm_lewis', 0.4]], renderSpeed: 0.88, lang: 'en-gb', bank: 'talk-abernathy' },
-  candace: { id: 'candace', pack: 'af_alloy', engine: 'kokoro', kokoroVoice: 'af_alloy', renderSpeed: 1.08, lang: 'en-us', bank: 'talk-candace' },
+  buck: k('buck', [['am_onyx', 1]], 1.0),
+  candace: k('candace', [['af_bella', 0.4], ['af_heart', 0.4], ['af_sarah', 0.2]], 1.0, 'en-us', { liftSemitones: 0.5 }),
+  abernathy: k('abernathy', [['am_onyx', 0.45], ['am_adam', 0.4], ['bm_lewis', 0.15]], 0.88),
+  lorraine: k('lorraine', [['af_bella', 0.5], ['af_river', 0.3], ['af_sarah', 0.2]], 0.94),
+  trent: k('trent', [['am_michael', 0.5], ['am_adam', 0.3], ['bm_george', 0.2]], 1.1),
+  dana: k('dana', [['af_sarah', 0.5], ['af_nova', 0.3], ['bf_emma', 0.2]], 1.02),
+  noelle: k('noelle', [['af_heart', 0.5], ['af_jessica', 0.3], ['bf_lily', 0.2]], 0.98),
+  juniper: k('juniper', [['af_heart', 0.45], ['af_aoede', 0.35], ['af_sky', 0.2]], 0.94),
+  declan: k('declan', [['am_echo', 0.5], ['am_eric', 0.3], ['am_puck', 0.2]], 1.04),
+  garrett: k('garrett', [['am_eric', 1]], 1.0),
+  boards: k('boards', [['am_liam', 1]], 1.0, 'en-us', { phon: { rule: 'ru', level: 1 } }),
+  marisol: k('marisol', [['ef_dora', 1]], 1.04, 'en-us', { phon: { rule: 'es-pr', level: 2 } }),
+  rico: k('rico', [['em_alex', 1]], 1.0, 'en-us', { phon: { rule: 'es-spain', level: 2 } }),
 };
 
 /**

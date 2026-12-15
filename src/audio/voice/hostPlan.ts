@@ -13,7 +13,7 @@ import type { Show } from './types';
 
 const FINITE = new Set(['hood', 'weather', 'daypart', 'stars', 'starsWord']);
 
-export interface HostClip { key: string; who: string; text: string; speed: number; pack: string; show: string; bank: string }
+export interface HostClip { key: string; who: string; text: string; speed: number; /** cast speed of the host: the renderer scales its recipe speed by speed / base */ base: number; pack: string; show: string; bank: string }
 export interface HostPlan { clips: HostClip[]; lines: number; unbakedLines: number; unbakedText: string[] }
 
 export function planHostClips(shows: readonly Show[]): HostPlan {
@@ -35,7 +35,7 @@ export function planHostClips(shows: readonly Show[]): HostPlan {
           const key = clipKey(p.text, packVoiceFor(l.who, cast.voice), p.speed);
           if (seen.has(key)) continue;
           seen.add(key);
-          out.push({ key, who: l.who, text: p.text, speed: p.speed, pack: h.pack, show: show.id, bank: h.bank });
+          out.push({ key, who: l.who, text: p.text, speed: p.speed, base: cast.speed, pack: h.pack, show: show.id, bank: h.bank });
         }
       }
     }

@@ -9,7 +9,9 @@ import type { Vec2 } from './Math2';
  */
 export type CrimeType = 'hitPed' | 'hitCop' | 'hitVehicle' | 'carjack' | 'hitParked' | 'sidewalkDriving' | 'assault' | 'thrownHit' | 'gunshot'
   /** POLICE2: a landed punch or shove that did not put anyone down (PoliceSystem raises it from `pedHit`), and running a red light in front of a cop */
-  | 'punch' | 'redLight';
+  | 'punch' | 'redLight'
+  /** CARFIRE: a wrecked car blew up near the player */
+  | 'explosion';
 
 export interface GameEvents {
   /** Something the cops care about. */
@@ -33,6 +35,8 @@ export interface GameEvents {
   pedHit: { id: string; pos: Vec2; by: 'fist' | 'thrown' | 'shot'; down: boolean };
   /** A pistol shot was fired (the muzzle position). */
   gunshot: { pos: Vec2 };
+  /** CARFIRE: a car exploded at `pos`; `dist` is how far the listener (the player) is from it, m. */
+  explosion: { pos: Vec2; dist: number };
   /** A pedestrian says something short out loud (PedSocial). Speak it with PedVoice (src/audio/voice/PedVoice.ts) and show the subtitle. */
   pedBark: { id: string; text: string; kind: string; pos: Vec2; pitch: number; rate: number; sex: 'm' | 'f' | 'x'; age: 'kid' | 'teen' | 'adult' | 'old'; /** 0..1 how loud: shouts are 1, small talk 0.6 */ loud: number };
   /** Mission framework (src/game/missions). */

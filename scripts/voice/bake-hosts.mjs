@@ -47,6 +47,7 @@ const enc = (x) => ffmpeg(['-f', 'f32le', '-ar', String(SR), '-ac', '1', '-i', '
 if (cmd === 'plan') {
   const p = await plan();
   writeFileSync(join(WORK, 'jobs.json'), JSON.stringify(p.clips, null, 1));
+  writeFileSync(join(WORK, 'hosts.json'), JSON.stringify(p.hosts, null, 1));
   writeFileSync(join(WORK, 'unbaked.json'), JSON.stringify(p.unbakedText, null, 1));
   console.log(JSON.stringify({ lines: p.lines, unbakedLines: p.unbakedLines, clips: p.clips.length, per: p.per }, null, 1));
 } else if (cmd === 'post') {
@@ -84,7 +85,7 @@ if (cmd === 'plan') {
   let total = 0;
   for (const [bank, b] of banks) { const f = join(OUT, 'banks', `${bank}.mp3`); writeFileSync(f + '.tmp', Buffer.concat(b.chunks)); renameSync(f + '.tmp', f); total += b.off; }
   const lufs = Object.values(entries).map((e) => e.lufs);
-  const manifest = { version: 1, engine: 'talk-hosts: chatterbox (buck), kokoro-82m blend (abernathy), kokoro-82m af_alloy (candace)', sampleRate: SR, format: 'mp3-mono', created: new Date().toISOString(),
+  const manifest = { version: 1, engine: 'talk-hosts (VOICEPICK 15 Dec): kokoro-82m blends and presets; phoneme-rule accents for boards, marisol, rico', sampleRate: SR, format: 'mp3-mono', created: new Date().toISOString(),
     clips: Object.keys(entries).length, bytes: total, lufs: lufs.length ? { min: Math.min(...lufs), max: Math.max(...lufs) } : null, peakMax: lufs.length ? Math.max(...Object.values(entries).map((e) => e.peak)) : null, entries };
   const mf = join(OUT, 'manifest-talk.json'); writeFileSync(mf + '.tmp', JSON.stringify(manifest)); renameSync(mf + '.tmp', mf);
   console.log(JSON.stringify({ clips: manifest.clips, bytes: total, lufs: manifest.lufs, peakMax: manifest.peakMax, stats }, null, 1));
