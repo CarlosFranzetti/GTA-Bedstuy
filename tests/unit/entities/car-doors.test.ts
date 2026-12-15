@@ -45,7 +45,7 @@ describe('door cut', () => {
       expect(tris(body.geometry) + tris(dp.geometry)).toBe(tris(fullBody)); // the same triangles, split
       expect(body.geometry.getAttribute('position')).toBe(fullBody.getAttribute('position')); // no vertex copies
       const addT = sceneTris(m.group) - t0, addD = drawCalls(m.group) - d0;
-      process.stderr.write(`DOORS ${t}: open +${addT} triangles, +${addD} draw calls (shut +0)\n`);
+      void `DOORS ${t}: open +${addT} triangles, +${addD} draw calls (shut +0)`;
       expect(addD).toBeLessThanOrEqual(5);
       expect(addT).toBeLessThan(60);
       expect(m.doors!.angleOf(-1)).toBeCloseTo(-DOOR_MAX_ANGLE, 5);

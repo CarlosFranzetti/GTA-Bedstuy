@@ -38,6 +38,7 @@ try {
   page.on('console', (m) => { const t = m.text().slice(0, 240); if (m.type() === 'error' && !/net::ERR_|Failed to load resource/.test(t)) errors.push(t); });
   page.on('pageerror', (e) => errors.push('pageerror: ' + String(e).slice(0, 240)));
   page.on('requestfailed', (r) => { const h = new URL(r.url()).hostname; if (ALLOW.test(h)) failed.add(h + ' ' + (r.failure()?.errorText ?? '')); });
+  await page.addInitScript(() => { const st = document.createElement('style'); st.textContent = 'canvas{visibility:hidden !important}'; (document.head || document.documentElement).appendChild(st); });
   await page.addInitScript((fake) => {
     window.__spoken = [];
     if (!fake) return;
