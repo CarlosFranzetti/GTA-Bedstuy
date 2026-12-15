@@ -173,7 +173,7 @@ export function displaceAt(f: Field, x: number, y: number, z: number, kind: numb
     const u = 1 - q2, w = u * u;
     const q = Math.sqrt(q2);
     let amp = w - 0.12 * Math.sin(Math.PI * q) * q * (1 - q);
-    if (p.ramp > 0) amp += 0.16 * p.ramp * w * Math.sin(15 * (px * p.ax + pz * p.az) + 4.5 * py + p.phase);
+    if (p.ramp > 0) amp += 0.11 * p.ramp * w * Math.sin(11 * (px * p.ax + pz * p.az) + 4.5 * py + p.phase);
     const a = p.D * amp;
     ox += c.dx * a; oy += c.dy * a; oz += c.dz * a;
     // metal bunches towards the centre of a heavy hit
@@ -205,6 +205,12 @@ export function displaceAt(f: Field, x: number, y: number, z: number, kind: numb
   if (mag > 1e-9) {
     const cap = f.maxDisp, k = cap * Math.tanh(mag / cap) / mag;
     ox *= k; oy *= k; oz *= k;
+  }
+  // a flank dent stops before the unmoving cabin wall: past it the skin would sink inside the dark cabin shell (a flat black patch)
+  if (d.glass && ox !== 0 && kind !== CAR_KINDS.cabin) {
+    const gx = Math.max(Math.abs(d.glass.x0), Math.abs(d.glass.x1)) * 0.97;
+    const ax = Math.abs(x);
+    if (ax > gx) { const nx = ax + (x > 0 ? ox : -ox); if (nx < gx + 0.09) { const t = gx + 0.09 - nx; const k = Math.min(t, ax - gx + 0.09); ox += (x > 0 ? 1 : -1) * k * sstep(0.28, 0.45, y); } }
   }
   // nothing is pushed through the road
   if (y + oy < Math.min(y, 0.08)) oy = Math.min(y, 0.08) - y;
@@ -335,7 +341,12 @@ export function deformSoup(s: Soup, off: readonly number[], f: Field): void {
       if (l > 1e-9 && Number.isFinite(l)) {
         ax /= l; ay /= l; az /= l;
         // never let the shading normal tip further than ~70 degrees from the original (keeps a fold from going black)
-        if (ax * nx + ay * ny + az * nz > 0.34) { d[b + s.normalAt] = ax; d[b + s.normalAt + 1] = ay; d[b + s.normalAt + 2] = az; }
+        if (ax * nx + ay * ny + az * nz > 0.34) {
+          // ease half way back to the clean normal: a steep crease must not mirror the dark ground (it went flat black)
+          ax = 0.6 * ax + 0.4 * nx; ay = 0.6 * ay + 0.4 * ny; az = 0.6 * az + 0.4 * nz;
+          const l2 = Math.hypot(ax, ay, az) || 1;
+          d[b + s.normalAt] = ax / l2; d[b + s.normalAt + 1] = ay / l2; d[b + s.normalAt + 2] = az / l2;
+        }
       }
     }
     d[b] += D0[0]; d[b + 1] += D0[1]; d[b + 2] += D0[2];

@@ -34,11 +34,18 @@ export const ANNOUNCER_AD_CHANCE = 0.3;
 export const ANNOUNCER_JINGLE_DELAY_S = 1.8;
 /** Minimum seconds between two tune-in IDs. */
 export const ANNOUNCER_TUNE_COOLDOWN_S = 20;
-/** Widget level while the announcer talks (1 = full). */
-export const ANNOUNCER_DUCK = 0.22;
-/** RADIO4: widget level while the announcer names the DJ (a lighter duck: the music stays audible under the name). */
-export const ANNOUNCER_DJ_DUCK = 0.4;
-const DUCK_RELEASE_PER_S = 1.6;
+/** Widget level while the announcer talks (1 = full). 0.28 is -11 dB (RADIOAIR: the brief was 10 to 12 dB). */
+export const ANNOUNCER_DUCK = 0.28;
+/** RADIO4: widget level while the announcer names the DJ (a slightly lighter duck, -10.5 dB: the music stays audible under the name). */
+export const ANNOUNCER_DJ_DUCK = 0.3;
+/** Level change per second when the duck comes in (about 0.1 s down, no step in the music) and when it is released (about 0.45 s up). */
+export const DUCK_ATTACK_PER_S = 7;
+export const DUCK_RELEASE_PER_S = 1.6;
+/** RADIOAIR: a line waits for the station to be audibly playing; if that has not happened after this long it is dropped, not spoken over silence. */
+export const ANNOUNCER_WAIT_MAX_S = 90;
+/** RADIOAIR: a device that has a speech engine but no voice yet (Chrome loads voices late) is asked again this many times, this many seconds apart, before the line is shown as text only. */
+export const ANNOUNCER_VOICE_RETRIES = 3;
+export const ANNOUNCER_VOICE_RETRY_S = 4;
 
 export interface BroadcastContext {
   /** Hour of the day 0..24 (fractions are minutes). */
@@ -73,6 +80,10 @@ export interface AnnouncerEnv {
   /** VOX lane: in-character DJ copy (real set names, time, weather, traffic, shout-outs, ads) and the voice hub that speaks it (HD voices or system voices per character). Absent = the original SpeechSynthesis path. */
   dj?: DjScheduler;
   hub?: VoiceHub;
+  /** RADIOAIR: true while the tuned station is audibly playing (not loading, not waiting for a tap, not paused). Absent = always. A line waits for it. */
+  ready?: () => boolean;
+  /** RADIOAIR: true while some other voice owns the shared speech player. A line waits for it instead of cutting it off. */
+  voiceBusy?: () => boolean;
 }
 
 export interface SetInfo { title: string; user?: string; dj?: string }
@@ -81,7 +92,7 @@ export type AnnounceKind = 'id' | 'set' | 'ident' | 'hour' | 'dj';
 
 type Phase = 'idle' | 'speaking' | 'text';
 
-interface Pending { kind: AnnounceKind; lines: string[]; delay: number; rlines?: ResolvedLine[] }
+interface Pending { kind: AnnounceKind; lines: string[]; delay: number; rlines?: ResolvedLine[]; /** seconds spent waiting for the station to play */ waited?: number; tries?: number }
 
 /** Makes a SoundCloud title safe and short to read aloud. */
 export function speakable(text: string, max = 90): string {
@@ -205,6 +216,8 @@ export class Announcer {
   djMention(text: string): boolean {
     const def = this.def;
     if (!def || !this.persona || this.paused || this.env.talkBusy() || this.phase !== 'idle' || this.pending) return false;
+    if (this.env.ready && !this.env.ready()) return false;
+    if (this.env.voiceBusy?.()) return false;
     const t = text.trim();
     if (!t) return false;
     this.begin('dj', [spokenText(t)], [{ who: DJ_COPY[def.id].who, text: t }]);
@@ -230,8 +243,19 @@ export class Announcer {
       return;
     }
     if (this.pending) {
-      this.pending.delay -= dt;
-      if (this.pending.delay <= 0) { const p = this.pending; this.pending = null; this.begin(p.kind, p.lines, p.rlines); }
+      const pd = this.pending;
+      // RADIOAIR: the jingle delay only runs while the station is audibly playing, and a busy voice player is waited for.
+      if (this.env.ready && !this.env.ready()) {
+        pd.waited = (pd.waited ?? 0) + dt;
+        if (pd.waited > ANNOUNCER_WAIT_MAX_S) this.pending = null;
+        return;
+      }
+      pd.delay -= dt;
+      if (pd.delay <= 0) {
+        if (this.env.voiceBusy?.() && (pd.waited = (pd.waited ?? 0) + dt) <= ANNOUNCER_WAIT_MAX_S) return;
+        this.pending = null;
+        this.begin(pd.kind, pd.lines, pd.rlines, pd.tries ?? 0);
+      }
       return;
     }
     switch (this.phase) {
@@ -244,6 +268,7 @@ export class Announcer {
         if (this.timer <= 0) this.finish();
         break;
       default:
+        if (this.env.ready && !this.env.ready()) break;
         if (this.sinceLast >= ANNOUNCER_MIN_GAP_S) this.idle();
         else if (this.sinceLast >= ANNOUNCER_NEWS_GAP_S && this.nextBulletin() !== null) this.speakBulletin();
     }
@@ -308,10 +333,15 @@ export class Announcer {
     return { kind, lines: out.lines.map((l) => spokenText(l.text)), rlines: out.lines };
   }
 
-  private begin(kind: AnnounceKind, lines: string[], rlines?: ResolvedLine[]): void {
+  private begin(kind: AnnounceKind, lines: string[], rlines?: ResolvedLine[], tries = 0): void {
     const def = this.def;
     const persona = this.persona;
     if (!def || !persona || lines.length === 0 || this.env.talkBusy()) return;
+    // RADIOAIR: a speech engine with no voice yet (Chrome fills the list late): ask again a little later, before falling back to text.
+    if (!this.voiceAvailable && this.hasSpeechEngine() && tries < ANNOUNCER_VOICE_RETRIES) {
+      this.pending = { kind, lines, rlines, delay: ANNOUNCER_VOICE_RETRY_S, tries: tries + 1 };
+      return;
+    }
     this.stopOwnSpeech();
     this.kind = kind;
     this.lines = lines;
@@ -327,14 +357,19 @@ export class Announcer {
       return;
     }
     this.phase = 'speaking';
-    this.setDuckNow(kind === 'dj' ? ANNOUNCER_DJ_DUCK : ANNOUNCER_DUCK);
+    const level = kind === 'dj' ? ANNOUNCER_DJ_DUCK : ANNOUNCER_DUCK;
     const hub = this.env.hub;
     if (hub) {
+      // RADIOAIR: the music is ducked when the first sound starts (a neural line can take seconds to render), not when the line is queued.
       const rl = rlines ?? lines.map((text) => ({ who: DJ_COPY[def.id].who, text }));
       const my = this.token;
-      this.handle = hub.player.play(rl, { onEnd: () => { if (my === this.token && this.phase === 'speaking') this.finish(); } });
+      this.handle = hub.player.play(rl, {
+        onStart: () => { if (my === this.token && this.phase === 'speaking') { this.duckTo(level); } },
+        onEnd: () => { if (my === this.token && this.phase === 'speaking') this.finish(); },
+      });
       return;
     }
+    this.duckTo(level);
     this.nextLine();
   }
 
@@ -376,6 +411,8 @@ export class Announcer {
     this.duckTarget = 1;
   }
 
+  private hasSpeechEngine(): boolean { return !!(this.env.speech || this.env.hub); }
+
   /** Cancels only our own speech: the shared synthesizer also carries WBSY Talk, so it is never cancelled otherwise. */
   private stopOwnSpeech(): void {
     const wasSpeaking = this.phase === 'speaking';
@@ -392,9 +429,14 @@ export class Announcer {
     this.env.setDuck(level);
   }
 
+  /** Sets where the duck is heading; `stepDuck` ramps there (short attack, slower release). */
+  private duckTo(level: number): void { this.duckTarget = level; }
+
   private stepDuck(dt: number): void {
-    if (this.duck >= this.duckTarget) return;
-    this.duck = Math.min(this.duckTarget, this.duck + DUCK_RELEASE_PER_S * dt);
+    if (this.duck === this.duckTarget) return;
+    this.duck = this.duck < this.duckTarget
+      ? Math.min(this.duckTarget, this.duck + DUCK_RELEASE_PER_S * dt)
+      : Math.max(this.duckTarget, this.duck - DUCK_ATTACK_PER_S * dt);
     this.env.setDuck(this.duck);
   }
 

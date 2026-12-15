@@ -83,6 +83,8 @@ export interface DirectorOptions {
   voice?: { speech: SpeechLike | null; makeUtterance: (text: string) => UtteranceLike; volume: () => number; random?: () => number; /** VOX: DJ copy + HD/system voice hub. */ dj?: DjScheduler; hub?: VoiceHub };
   /** Ready-made announcer (tests). */
   announcer?: Announcer;
+  /** RADIOAIR test seam: replaces the check that the tuned station is audibly playing (the announcers wait for it). */
+  audible?: () => boolean;
   /** Live-stream environment (tests: fake audio element, clock). */
   liveEnv?: Partial<LiveEnv>;
   /** Phone tier: no prewarming of neighbouring SoundCloud stations (RADIOREAL). */
@@ -126,6 +128,7 @@ export class RadioDirector {
   /** Every SoundCloud station, in dial order. */
   readonly scStations: ScStation[] = [];
   private readonly scMap = new Map<string, ScStation>();
+  private readonly audibleOverride: (() => boolean) | null;
   /** Radio SC itself (the last SoundCloud station). */
   readonly sc: ScStation;
   /** Live internet-radio stations by id. */
@@ -157,6 +160,7 @@ export class RadioDirector {
   private readonly unsubLib: () => void;
 
   constructor(readonly library: Library, readonly talk: TalkLike, synthStations: Station[] = [], sc?: ScStation, opts: DirectorOptions = {}) {
+    this.audibleOverride = opts.audible ?? null;
     this.feed = opts.feed !== undefined ? opts.feed : (sc?.feed ?? new RaFeed());
     const classic = opts.feed !== undefined;
     for (const def of SC_STATIONS) {
@@ -212,6 +216,9 @@ export class RadioDirector {
       random: v?.random ?? Math.random,
       dj: v?.dj,
       hub: v?.hub,
+      // RADIOAIR: the announcer speaks only over a station that is audibly playing, and never cuts another voice off.
+      ready: () => this.audibleNow(),
+      voiceBusy: () => !!v?.hub?.player.busy,
     });
     this.liveHost = new LiveHost({
       speech: v?.speech ?? null,
@@ -220,6 +227,7 @@ export class RadioDirector {
       setDuck: (level) => { for (const l of this.liveStations.values()) l.setDuck(level); },
       talkBusy: () => this.current.kind === 'talk' || this.talk.isActive || !!this.talk2?.isActive,
       random: v?.random ?? Math.random,
+      ready: () => this.audibleNow(),
     });
     this.djMentions = new DjMentionRunner({
       clock: () => (this.on && !this.paused ? this.currentSc?.djClock ?? null : null),
@@ -596,6 +604,17 @@ export class RadioDirector {
     this.toastLeft = TOAST_SECONDS;
     this.onToast?.(msg);
     this.emitChange();
+  }
+
+  /** RADIOAIR: true when the tuned SoundCloud or live station is on, not paused and its player reports "playing" (the announcers wait for this). */
+  private audibleNow(): boolean { return this.audibleOverride ? this.audibleOverride() : this.stationAudible(); }
+
+  private stationAudible(): boolean {
+    if (!this.on || this.paused) return false;
+    const c = this.current;
+    if (c.kind === 'sc') { const s = this.scMap.get(c.id); return !!s && s.status === 'ready' && s.playState === 'playing'; }
+    if (c.kind === 'live') { const l = this.liveStations.get(c.id); return !!l && l.playState === 'playing'; }
+    return false;
   }
 
   private announcerTune(): void {

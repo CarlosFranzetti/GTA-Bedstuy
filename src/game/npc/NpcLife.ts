@@ -15,6 +15,7 @@ import { Rng } from '@/core/Rng';
 import { Pedestrian } from '@/entities/Pedestrian';
 import type { Graph, Lot } from '@/world/types';
 import { voiceFor } from '@/game/pedBarks';
+import { setAllyProvider } from '@/game/combat/brawl';
 import { ADULT_ONLY_OBJECTIVES, AFFILIATIONS, friendly, objectivesFor, pickAffiliation } from './affiliations';
 import { Dog } from './dog';
 import { BAKED_FALLBACK, LINES, THANKS } from './lines';
@@ -94,6 +95,7 @@ export class NpcLife {
     this.places = new NpcPlaces(o.lots, o.sidewalks);
     this.knowledge = o.knowledge ?? { landmarks: [], givers: [] };
     Pedestrian.npcEvent = (p, kind) => this.note(p.id, kind);
+    setAllyProvider((v) => (v instanceof Pedestrian ? this.alliesOf(v) : []));
     this.offs.push(
       o.events.on('pedHit', (e) => this.onHit(e.id, e.down)),
     );
@@ -112,6 +114,7 @@ export class NpcLife {
     for (const n of this.npcs.values()) this.release(n, false);
     this.npcs.clear();
     if (Pedestrian.npcEvent) Pedestrian.npcEvent = null;
+    setAllyProvider(null);
   }
 
   // ------------------------------------------------------------------ the frame
@@ -475,9 +478,24 @@ export class NpcLife {
     const dRep = kind === 'hit' ? -0.8 : kind === 'bumped' ? -0.12 : kind === 'helped' ? 0.8 : 0.08;
     this.rep.set(n.aff, Math.max(-3, Math.min(3, (this.rep.get(n.aff) ?? 0) + dRep)));
     if (kind === 'hit') n.mood = 'wary';
+    if (kind === 'bumped' && !n.ped.isMinor) this.say(n, 'bumped');
     if (kind === 'hit' || kind === 'helped') for (const ally of this.alliesOf(n.ped, 35)) {
       const m = this.npcs.get(ally.id);
       if (m) { m.mem.push({ kind: kind === 'hit' ? 'hit' : 'helped', at: this.clock - MEM_HALF * 0.5 }); if (m.mem.length > 6) m.mem.shift(); m.grudge = this.clock; if (kind === 'hit') this.say(m, 'seeFight'); }
+    }
+  }
+  /** A car is on the pavement at `pos` (main.ts calls it when the player's car mounts a kerb): people near say so and step back. */
+  carOnSidewalk(pos: Vec2): void { this.nearSay(pos, 'carOnSidewalk', 9, 2); }
+  /** A car with a loud radio passes `pos` (main.ts: the player's car, radio on, speed above walking): a few people look and comment. */
+  loudRadio(pos: Vec2): void { this.nearSay(pos, 'loudRadio', 14, 1); }
+  private nearSay(pos: Vec2, slot: Slot, r: number, max: number): void {
+    let k = 0;
+    for (const n of this.npcs.values()) {
+      if (k >= max) break;
+      const p = n.ped;
+      if (p.state === 'down' || p.state === 'fleeing' || hyp(p.body.pos.x - pos.x, p.body.pos.z - pos.z) > r) continue;
+      if (p.isMinor && slot !== 'loudRadio') continue;
+      if (this.say(n, slot)) k++;
     }
   }
   private onHit(id: string, _down: boolean): void { this.note(id, 'hit'); }

@@ -4010,3 +4010,6 @@ Start: new folder src/game/npc/ (types, affiliations, lines, places, NpcLife, in
 
 ### 2026-12-01T19:49:51Z · Iris (DOORS)
 Started: carDoors.ts (new), small hooks in carModel, carBodies (CarParts.doors), Vehicle, Player, Events, AudioSystem. First sheet next.
+
+### 2026-12-15T23:14:26Z · Ada (SOUNDS)
+Done: tsc clean, audio tests 717 green, beds and engine measured, notes written

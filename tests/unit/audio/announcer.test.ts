@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest';
-import { Announcer, ANNOUNCER_MIN_GAP_S, ANNOUNCER_JINGLE_DELAY_S, ANNOUNCER_DUCK, ANNOUNCER_TUNE_COOLDOWN_S, speakable, type AnnouncerEnv, type BroadcastContext } from '@/audio/announcer/Announcer';
+import { Announcer, ANNOUNCER_MIN_GAP_S, ANNOUNCER_JINGLE_DELAY_S, ANNOUNCER_DUCK, ANNOUNCER_TUNE_COOLDOWN_S, ANNOUNCER_VOICE_RETRIES, ANNOUNCER_VOICE_RETRY_S, ANNOUNCER_WAIT_MAX_S, speakable, type AnnouncerEnv, type BroadcastContext } from '@/audio/announcer/Announcer';
 import { PERSONAS, personaFor } from '@/audio/announcer/personas';
 import { SCRIPTS, fillScript, spokenTime, weatherPhrase, shortStreet } from '@/audio/announcer/scripts';
 import { SC_STATIONS, scStationDef } from '@/audio/radio';
@@ -229,7 +229,7 @@ describe('never over the talk show', () => {
   it('through the director: tuning to WBSY Talk stops the announcer first; tuning back speaks again', () => {
     const speech = new FakeSpeech();
     const talk = new TalkPlayer({ speech: null, makeUtterance: mkUtt, audio: { sting: () => 0, setBed: () => undefined, volume: () => 1 } }, []);
-    const dir = new RadioDirector(new Library(), talk, undefined, undefined, { feed: null, scEnv: { canLoad: () => false }, voice: { speech, makeUtterance: mkUtt, volume: () => 1, random: () => 0.5 } });
+    const dir = new RadioDirector(new Library(), talk, undefined, undefined, { feed: null, audible: () => true, scEnv: { canLoad: () => false }, voice: { speech, makeUtterance: mkUtt, volume: () => 1, random: () => 0.5 } });
     dir.setOn(true);
     dir.update(2.5);
     expect(dir.announcer.speaking).toBe(true);
@@ -247,8 +247,12 @@ describe('ducking', () => {
     const r = rig();
     r.a.tuneIn(house);
     run(r.a, 2);
+    run(r.a, 0.4, 0.05); // the duck comes in over about a tenth of a second, not as a step
     expect(r.a.duckLevel).toBe(ANNOUNCER_DUCK);
     expect(r.ducks).toContain(ANNOUNCER_DUCK);
+    expect(r.ducks.filter((d) => d > ANNOUNCER_DUCK && d < 1).length).toBeGreaterThan(0);
+    expect(20 * Math.log10(ANNOUNCER_DUCK)).toBeLessThan(-10);
+    expect(20 * Math.log10(ANNOUNCER_DUCK)).toBeGreaterThan(-12.1);
     for (let i = 0; i < 6; i++) r.speech.finish();
     expect(r.a.speaking).toBe(false);
     run(r.a, 1, 0.1);
@@ -270,9 +274,10 @@ describe('ducking', () => {
   it('through the director the duck reaches every SoundCloud widget', () => {
     const speech = new FakeSpeech();
     const talk = new TalkPlayer({ speech: null, makeUtterance: mkUtt, audio: { sting: () => 0, setBed: () => undefined, volume: () => 1 } }, []);
-    const dir = new RadioDirector(new Library(), talk, undefined, undefined, { feed: null, scEnv: { canLoad: () => false }, voice: { speech, makeUtterance: mkUtt, volume: () => 1 } });
+    const dir = new RadioDirector(new Library(), talk, undefined, undefined, { feed: null, audible: () => true, scEnv: { canLoad: () => false }, voice: { speech, makeUtterance: mkUtt, volume: () => 1 } });
     dir.setOn(true);
     dir.update(2.5);
+    for (let i = 0; i < 8; i++) dir.update(0.05);
     expect(dir.scStations.every((s) => s.duckLevel === ANNOUNCER_DUCK)).toBe(true);
   });
 });
@@ -302,11 +307,15 @@ describe('voices', () => {
     expect(r.speech.spoken[0].voice).toBe(VOICES[0]);
   });
 
-  it('is silent with no voices and offers a text line for the HUD instead', () => {
+  it('with an engine but no voice yet it asks again a few times, then offers a text line for the HUD instead', () => {
     const r = rig({}, []);
     expect(r.a.voiceAvailable).toBe(false);
     r.a.tuneIn(house);
     run(r.a, 2);
+    expect(r.speech.spoken).toHaveLength(0);
+    expect(r.a.speaking).toBe(false); // waiting for the voice list (RADIOAIR)
+    expect(r.a.hasPending).toBe(true);
+    run(r.a, ANNOUNCER_VOICE_RETRIES * ANNOUNCER_VOICE_RETRY_S + 1);
     expect(r.speech.spoken).toHaveLength(0);
     expect(r.a.speaking).toBe(true);
     expect(r.a.name).toBe('Deja Fontaine');
@@ -314,6 +323,17 @@ describe('voices', () => {
     expect(r.ducks.every((d) => d === 1)).toBe(true);
     run(r.a, 12);
     expect(r.a.speaking).toBe(false);
+  });
+
+  it('speaks the line when the voice list arrives late (RADIOAIR retry)', () => {
+    const r = rig({}, []);
+    r.a.tuneIn(house);
+    run(r.a, 2);
+    expect(r.a.speaking).toBe(false);
+    r.speech.voices = VOICES; // Chrome fills the list after "voiceschanged"
+    run(r.a, ANNOUNCER_VOICE_RETRY_S + 0.5);
+    expect(r.speech.spoken.length).toBeGreaterThan(0);
+    expect(r.a.speaking).toBe(true);
   });
 
   it('is silent with no SpeechSynthesis at all', () => {
@@ -338,7 +358,7 @@ describe('HUD strings', () => {
   function dirWith(speech: FakeSpeech | null) {
     const talk = new TalkPlayer({ speech: null, makeUtterance: mkUtt, audio: { sting: () => 0, setBed: () => undefined, volume: () => 1 } }, []);
     return new RadioDirector(new Library(), talk, undefined, undefined, {
-      feed: null, scEnv: { canLoad: () => false }, voice: { speech, makeUtterance: mkUtt, volume: () => 1, random: () => 0.5 },
+      feed: null, audible: () => true, scEnv: { canLoad: () => false }, voice: { speech, makeUtterance: mkUtt, volume: () => 1, random: () => 0.5 },
     });
   }
 
@@ -354,7 +374,7 @@ describe('HUD strings', () => {
   it('shows "{station} — {set title} — {dj}" while a set plays', async () => {
     const speech = new FakeSpeech();
     const talk = new TalkPlayer({ speech: null, makeUtterance: mkUtt, audio: { sting: () => 0, setBed: () => undefined, volume: () => 1 } }, []);
-    const dir = new RadioDirector(new Library(), talk, undefined, undefined, { feed: null, scEnv: { canLoad: () => false }, voice: { speech, makeUtterance: mkUtt, volume: () => 1 } });
+    const dir = new RadioDirector(new Library(), talk, undefined, undefined, { feed: null, audible: () => true, scEnv: { canLoad: () => false }, voice: { speech, makeUtterance: mkUtt, volume: () => 1 } });
     const sc = dir.scStation('bkhouse')!;
     Object.defineProperty(sc, 'trackName', { get: () => 'Dawn Chorus — Ana K' });
     Object.defineProperty(sc, 'notice', { get: () => '' });
@@ -387,7 +407,7 @@ describe('director wiring', () => {
     const speech = new FakeSpeech();
     const talk = new TalkPlayer({ speech: null, makeUtterance: mkUtt, audio: { sting: () => 0, setBed: () => undefined, volume: () => 1 } }, []);
     const sweeps: string[] = [];
-    const dir = new RadioDirector(new Library(), talk, undefined, undefined, { feed: null, autoSkip: false, scEnv: { canLoad: () => false, storage: { load: () => [{ url: 'https://soundcloud.com/a/one' }, { url: 'https://soundcloud.com/b/two' }], save: () => undefined } }, voice: { speech, makeUtterance: mkUtt, volume: () => 1 } });
+    const dir = new RadioDirector(new Library(), talk, undefined, undefined, { feed: null, audible: () => true, autoSkip: false, scEnv: { canLoad: () => false, storage: { load: () => [{ url: 'https://soundcloud.com/a/one' }, { url: 'https://soundcloud.com/b/two' }], save: () => undefined } }, voice: { speech, makeUtterance: mkUtt, volume: () => 1 } });
     dir.onSweeper = (e) => sweeps.push(e.id);
     dir.setOn(true);
     dir.update(2.5);
@@ -403,7 +423,7 @@ describe('director wiring', () => {
   it('sets the broadcast context from setBroadcast and the Radio SC game hour', () => {
     const talk = new TalkPlayer({ speech: null, makeUtterance: mkUtt, audio: { sting: () => 0, setBed: () => undefined, volume: () => 1 } }, []);
     const speech = new FakeSpeech();
-    const dir = new RadioDirector(new Library(), talk, undefined, undefined, { feed: null, autoSkip: false, scEnv: { canLoad: () => false }, voice: { speech, makeUtterance: mkUtt, volume: () => 1, random: () => 0.1 } });
+    const dir = new RadioDirector(new Library(), talk, undefined, undefined, { feed: null, audible: () => true, autoSkip: false, scEnv: { canLoad: () => false }, voice: { speech, makeUtterance: mkUtt, volume: () => 1, random: () => 0.1 } });
     dir.setBroadcast({ weather: 'rain', rain: 0.9, street: 'Marcy Ave' });
     dir.sc.setGameHour(14.5);
     dir.setOn(true);
