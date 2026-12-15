@@ -144,8 +144,8 @@ export function makeField(impacts: readonly DamageImpact[], dims: DamageDims): F
 
 /** Protection mask 0..1: 0 inside the cabin and on the wheels, easing to 1 away from them. */
 function maskAt(f: Field, x: number, y: number, z: number, kind: number): number {
-  if (kind === CAR_KINDS.cabin) return 0;
   const d = f.dims;
+  if (kind === CAR_KINDS.cabin) return 0;
   let m = 1;
   const g = d.glass;
   if (g) {
@@ -517,7 +517,7 @@ export class CarDamage {
         const r = subdivideNear(soup, p.off, f, DAMAGE_MAX_EDGE, 3, budget);
         soup = r.soup; budget -= r.added;
       }
-      deformSoup(soup, p.off, f, p.paint ? 1 : 1.7);
+      deformSoup(soup, p.off, f);
       if (!p.paint) this.breakLamps(soup, f, p);
       // scuff: the paint's colour attribute (1 = clean)
       let scuff: Float32Array | null = null;
