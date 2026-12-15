@@ -37,3 +37,20 @@ into the trim mesh. Driving feel untouched (the file reads the contact, never wr
   which kind it is.
 - Not done: smoke and fire are not in this file (the game's own effects own them); no paint-darkening tied to the burning stage beyond the wreck tint;
   mid and far levels use the lite path only (no dent); no phone/low triangle numbers beyond the tests' cap check.
+
+## DAMAGE2 (15 Dec, follow-up seat): the black torn patches on side hits, FIXED
+- CAUSE (shown by hide-one-mesh sheets and a probe): hiding `trim` removed the patches (taxi, SUV at 0.35: clean). A probe of the trim triangles
+  near x 0.7..1.05, y 0.6..1.2, z -1.2..-0.2 found no trim triangle outside the skin, so it was not trim poking through. It was z-fighting: the
+  "stop before the cabin wall" clamp in `displaceAt` (the previous seat's) pushed every vertex with |x| > glass edge to the SAME plane x = glass x1 * 0.97 + 0.09.
+  Body paint, the dark door seams, sills and handles (trim) all collapsed onto one plane, so the dark trim and the paint fought for each pixel and showed as
+  ragged black patches. Front and rear hits are not clamped (they are not near the cabin wall), which is why they looked right.
+  Not the cause: the door cards (`kind` cabin, mask 0, never move), decals, glass, normals, winding.
+- FIX (`displaceAt`, carDamage.ts): the clamp is gone. Inward travel of any vertex outside the cabin wall is now SCALED (x 0.3 at the full effect: y above 0.28..0.45,
+  |x| beyond the glass edge) by a smooth factor, the same for every layer. A scale keeps the order and the gaps between paint and trim, so nothing lands on a shared plane. First
+  try (compress past a per-vertex "room") moved trim further than the paint under it and still left a patch at health 1.0: a uniform scale does not.
+- RESULT, seen in `docs/swarm/teams/sheets/damage-new.png` (sedan, taxi, SUV, panel van, front/side/rear, 0 to 1): no black patch on any side hit.
+  Honest note: flank dents are now shallow (about 0.12 m at most on the door, deeper only where the body is not near the cabin wall); the side hits read as a
+  scuffed, slightly creased door with cracked glass, not a deep crater. A deeper side crush would need the cabin wall and its door cards to move too (not done).
+- Tests: car-damage, vehicle, car-doors 76 green; `npx tsc --noEmit` clean. The two temporary probe tests were deleted. `carDoors.ts` was not touched.
+- Smoke and fire: NOT in the game. `grep` for smoke/flame/burning/wreck finds only: `damageStage()` names ('smoking', 'burning') in carDamage.ts (a label, no effect),
+  the wreck paint tint and bonnet lift in `Vehicle.updateDamageVisual` (above `DAMAGE_VISUAL`), dead lamps and cracks. No particles, no fire, no explosion. Not built (brief).
