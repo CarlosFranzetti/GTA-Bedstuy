@@ -373,7 +373,7 @@ const hud = new Hud(overlay);
 const hittable: Victim[] = [];
 const blood = new Blood(quality);
 const vitals = new PlayerVitals();
-const combat = new Combat({ events, world: physics, blood, vitals, noteAttacked: () => police.noteAttacked(), onKnockedOut: () => knockedOut(),
+const combat = new Combat({ nudge: (a) => cam.addShake(a), events, world: physics, blood, vitals, noteAttacked: () => police.noteAttacked(), onKnockedOut: () => knockedOut(),
   peds: () => { hittable.length = 0; for (const p of traffic.peds) hittable.push(p); for (const o of police.officers) hittable.push(o); return hittable; }, player, fx: new CombatView(scene, blood), sfx: new CombatSfx(() => audio.sfxHost), pickups: realWorld ? placeRealPickups({ home: HOME, shops: (realGame?.mapPlaces ?? []).filter((m) => m.kind === 'shop'), lots: world.lots }, (p, r) => physics.overlapsSolid(p, r)) : placePickups(world.lots, HOME, (p, r) => physics.overlapsSolid(p, r)), onHands: (s) => hud.setHands(s) });
 hud.onCycleHands = () => combat.cycle(1);
 // Title theme: plays on the title screen once the browser lets audio start (a click during loading, or the native app),

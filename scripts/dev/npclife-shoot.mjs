@@ -20,13 +20,14 @@ const report = { map, hour, frames: [] }, errors = [];
 try {
   const page = await (await browser.newContext({ viewport: { width: 1100, height: 620 } })).newPage();
   await page.route('**/*', (r) => { const h = new URL(r.request().url()).hostname; return h === 'localhost' || h === '127.0.0.1' ? r.continue() : r.abort(); });
+  page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text().slice(0, 200)); });
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 300)));
   await page.goto(`http://localhost:${port}/?perf=0&q=low&map=${map}`, { waitUntil: 'load', timeout: 180_000 });
   await page.waitForFunction(() => window.__gtaReady === true, null, { timeout: 15 * 60_000 });
   await page.evaluate(() => { window.__gtaDebug.renderer.domElement.style.visibility = 'hidden'; });
   await page.waitForTimeout(2500);
   await page.keyboard.press('Space'); await page.waitForTimeout(1500);
-  await page.waitForFunction(() => !!window.__gtaDebug.traffic.npc, null, { timeout: 60_000 });
+  await page.waitForFunction(() => !!window.__gtaDebug.traffic.npc, null, { timeout: 240_000 });
   // run a few minutes of play; the player stays put, so everyone near the start street gets objectives
   const found = await page.evaluate(({ hour }) => {
     const d = window.__gtaDebug; d.stopLoop(); d.setHour(hour);

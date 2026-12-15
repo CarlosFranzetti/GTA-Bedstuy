@@ -4016,3 +4016,6 @@ Done: tsc clean, audio tests 717 green, beds and engine measured, notes written
 
 ### 2026-12-15T23:17:22Z · Ines (RADIOAIR)
 Announcer gate (waits for playing), duck 0.28 with ramp, voiceBusy hold, voice retry done in code with tests; running the live proof script next.
+
+### 2026-12-15T23:23:41Z · Ward (COMBAT3)
+Combat3 checked and notes written; fixed 2 ped-hitby tests for the stumble; lines for main.ts in docs/swarm/tasks/COMBAT3.md
