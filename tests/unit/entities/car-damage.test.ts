@@ -73,6 +73,14 @@ describe('damage field', () => {
     displaceAt(none, 0.3, 0.56, -2.5, 0, o);
     expect([o[0], o[1], o[2]]).toEqual([0, 0, 0]);
   });
+  it('a flank dent never sinks the skin inside the cabin wall (no black patch)', () => {
+    const hard = makeField([{ ...flank(1), x: 0.97, y: 0.7 }], f.dims);
+    const gx = 0.81 * 0.97;
+    for (let z = -1.2; z <= 0.6; z += 0.1) for (let y = 0.5; y <= 0.9; y += 0.1) {
+      displaceAt(hard, 0.97, y, z, 0, o);
+      expect(0.97 + o[0]).toBeGreaterThanOrEqual(gx - 1e-6);
+    }
+  });
   it('is smooth: neighbouring points move almost the same', () => {
     const a = new Float64Array(3), b = new Float64Array(3);
     let jump = 0;

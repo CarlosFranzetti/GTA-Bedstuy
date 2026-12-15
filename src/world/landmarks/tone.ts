@@ -14,7 +14,7 @@ const hex = (h: string): [number, number, number] => [parseInt(h.slice(1, 3), 16
 const FAMILY: Partial<Record<LandmarkRow['kind'], MaterialFamily>> = {
   church: 'brick', armory: 'brick', school: 'brick', housing: 'brick', hospital: 'paintedBrick', library: 'limestone', stationhouse: 'brick',
   firehouse: 'brick', depot: 'brick', park: 'brick', pool: 'brick', playground: 'paintedBrick', garden: 'paintedBrick',
-  theatre: 'paintedBrick', brewery: 'brick', market: 'brick', rowhouses: 'brick', eatery: 'paintedBrick', mural: 'paintedBrick',
+  theatre: 'paintedBrick', brewery: 'brick', market: 'brick', rowhouses: 'brick', eatery: 'paintedBrick', mural: 'paintedBrick', avenue: 'brick',
 };
 
 export function landmarkColourway(row: LandmarkRow): Colourway {

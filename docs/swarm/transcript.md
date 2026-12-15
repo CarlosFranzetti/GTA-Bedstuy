@@ -4013,3 +4013,6 @@ Started: carDoors.ts (new), small hooks in carModel, carBodies (CarParts.doors),
 
 ### 2026-12-15T23:14:26Z · Ada (SOUNDS)
 Done: tsc clean, audio tests 717 green, beds and engine measured, notes written
+
+### 2026-12-15T23:17:22Z · Ines (RADIOAIR)
+Announcer gate (waits for playing), duck 0.28 with ramp, voiceBusy hold, voice retry done in code with tests; running the live proof script next.

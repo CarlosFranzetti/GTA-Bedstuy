@@ -76,6 +76,11 @@ describe('radio2 switch', () => {
     expect(djFromTitle('Rico | Boiler Room: Osaka')).toBe('Rico');
     expect(djFromTitle('Caim  @ The Lot Radio 11-19-2026')).toBe('Caim');
     expect(djFromTitle('', 'User')).toBe('User');
+    // RADIOAIR: titles the in-game run of 30 Nov showed giving a show or mix name instead of a person
+    expect(djFromTitle('Human Pitch with Simisea: Fishmans special @ The Lot Radio 11-30-2026')).toBe('Simisea');
+    expect(djFromTitle('Dekmantel Mix 521 - Ma Sha')).toBe('Ma Sha');
+    expect(djFromTitle('Hannah Laing / Boiler Room LA: Teletech')).toBe('Hannah Laing');
+    expect(djFromTitle('Plastician - 25 October 2026')).toBe('Plastician');
   });
 });
 

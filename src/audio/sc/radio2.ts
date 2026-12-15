@@ -40,9 +40,18 @@ export function autoFillFor(id: string, on: boolean = radio2On()): AutoFill | un
   return typeof m === 'number' ? { minMs: m * 60000, order: SC_AUTOFILL_ORDER } : undefined;
 }
 
-/** A DJ or show name from a SoundCloud title: "Rico | Boiler Room: Osaka" -> "Rico"; "Caim @ The Lot Radio 11-19-2026" -> "Caim". */
+/**
+ * A DJ name from a SoundCloud title (RADIOAIR: the announcer names this person, so a show or mix name must not come out):
+ * "Rico | Boiler Room: Osaka" -> "Rico"; "Hannah Laing / Boiler Room LA: Teletech" -> "Hannah Laing"; "Caim @ The Lot Radio 11-19-2026" -> "Caim";
+ * "Human Pitch with Simisea: Fishmans special @ The Lot Radio" -> "Simisea"; "Dekmantel Mix 521 - Ma Sha" -> "Ma Sha".
+ */
 export function djFromTitle(title: string, user = ''): string {
-  const t = (title ?? '').trim();
-  const m = t.split(/\s+(?:@|\||–|—|-)\s+|\s+at\s+/i)[0].trim();
-  return (m && m.length <= 60 ? m : user) || user;
+  const t = (title ?? '').replace(/\s+/g, ' ').trim();
+  const fallback = user || '';
+  const dek = /^dekmantel\s+(?:podcast|mix|selectors)?\s*\d*\s*[-–—:]\s*(.+)$/i.exec(t);
+  if (dek) { const n = dek[1].replace(/\s*[([].*$/, '').split(/\s+(?:@|\||\/)\s+/)[0].trim(); if (n && n.length <= 60) return n; }
+  const w = /\bwith\s+([^:@|/\-–—]+?)\s*(?:[:@|/]|\s[-–—]\s|$)/i.exec(t);
+  if (w && w[1].trim().length >= 2 && w[1].trim().length <= 60) return w[1].trim();
+  const m = t.split(/\s+(?:@|\||\/|–|—|-)\s+|\s+at\s+/i)[0].trim();
+  return (m && m.length <= 60 ? m : fallback) || fallback;
 }

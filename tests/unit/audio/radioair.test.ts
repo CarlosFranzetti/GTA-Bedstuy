@@ -82,6 +82,8 @@ describe('the announcer waits for the station to play', () => {
   it('does not name the DJ while the station is not playing', () => {
     const r = rig();
     r.a.tuneIn(house);
+    run(r.a, 3);
+    for (let i = 0; i < 8 && r.a.speaking; i++) r.speech.finish();
     r.state.ready = false;
     expect(r.a.djMention('You are listening to Test DJ.')).toBe(false);
     r.state.ready = true;
@@ -170,7 +172,7 @@ describe('the live-stream host', () => {
     run(r.h, 20);
     expect(r.speech.spoken).toHaveLength(0);
     r.state.ready = true;
-    run(r.h, LIVE_HOST_JINGLE_DELAY_S + 1);
+    run(r.h, LIVE_HOST_JINGLE_DELAY_S + 1, 0.05);
     expect(r.speech.spoken.length).toBeGreaterThan(0);
     run(r.h, 0.5, 0.05);
     expect(r.h.duckLevel).toBe(LIVE_HOST_DUCK);
