@@ -206,11 +206,17 @@ export function displaceAt(f: Field, x: number, y: number, z: number, kind: numb
     const cap = f.maxDisp, k = cap * Math.tanh(mag / cap) / mag;
     ox *= k; oy *= k; oz *= k;
   }
-  // a flank dent stops before the unmoving cabin wall: past it the skin would sink inside the dark cabin shell (a flat black patch)
+  // a flank dent eases off before the unmoving cabin wall. It is a COMPRESSION, not a flat stop: a hard stop put the paint, the door
+  // seams and the sills all on one plane (z-fighting: hard black torn patches on the door), so travel past the free room is scaled and
+  // the order and gaps between the layers of the skin are kept.
   if (d.glass && ox !== 0 && kind !== CAR_KINDS.cabin) {
     const gx = Math.max(Math.abs(d.glass.x0), Math.abs(d.glass.x1)) * 0.97;
-    const ax = Math.abs(x);
-    if (ax > gx) { const nx = ax + (x > 0 ? ox : -ox); if (nx < gx + 0.09) { const t = gx + 0.09 - nx; const k = Math.min(t, ax - gx + 0.09); ox += (x > 0 ? 1 : -1) * k * sstep(0.28, 0.45, y); } }
+    const ax = Math.abs(x), sgn = x > 0 ? 1 : -1;
+    const inward = -sgn * ox;
+    if (ax > gx && inward > 0) {
+      const room = Math.max(0, ax - (gx + 0.09));
+      if (inward > room) { const w = sstep(0.28, 0.45, y); ox = -sgn * (room + (inward - room) * (1 - 0.7 * w)); }
+    }
   }
   // nothing is pushed through the road
   if (y + oy < Math.min(y, 0.08)) oy = Math.min(y, 0.08) - y;
