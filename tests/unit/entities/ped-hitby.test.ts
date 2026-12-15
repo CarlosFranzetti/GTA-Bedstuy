@@ -25,8 +25,9 @@ describe('Pedestrian.hitBy', () => {
     const x0 = ped.body.pos.x;
     expect(ped.hitBy(FROM, 'light')).toBe('staggered');
     expect(ped.currentReaction).toBe('startle');
-    expect(ped.body.pos.x).toBeGreaterThan(x0);
     expect(ped.state).toBe('fleeing');
+    for (let i = 0; i < 30; i++) ped.update(1 / 60); // COMBAT3: the step away is a 0.4 s stumble now, not a jump on the frame of the blow
+    expect(ped.body.pos.x).toBeGreaterThan(x0 + 0.15);
     expect(log.some((l) => l.type === 'pedKnockedDown')).toBe(false);
   });
 
@@ -71,7 +72,7 @@ describe('looking before running', () => {
     ped.hitBy(FROM, 'light');
     const x0 = ped.body.pos.x;
     for (let i = 0; i < 12; i++) ped.update(1 / 60); // 0.2 s
-    expect(ped.body.pos.x).toBeCloseTo(x0, 3);          // not moving yet
+    expect(Math.abs(ped.body.pos.x - x0)).toBeLessThan(0.7); // COMBAT3: only the stumble away (about 0.35 m by now, away from the blow), not running yet
     const want = Math.atan2(FROM.x - ped.body.pos.x, -(FROM.z - ped.body.pos.z));
     expect(Math.abs(Math.atan2(Math.sin(ped.body.heading - want), Math.cos(ped.body.heading - want)))).toBeLessThan(0.5); // now looking at them
     for (let i = 0; i < 60; i++) ped.update(1 / 60);    // another second

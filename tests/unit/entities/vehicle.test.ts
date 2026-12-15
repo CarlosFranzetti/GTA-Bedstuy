@@ -319,7 +319,7 @@ describe('Vehicle', () => {
     const dented = mesh.geometry.getAttribute('position').array as Float32Array;
     let moved = 0;
     for (let i = 0; i < before.length; i++) if (Math.abs(dented[i] - before[i]) > 1e-4) moved++;
-    expect(moved).toBeGreaterThan(before.length * 0.3);
+    expect(moved).toBeGreaterThan(before.length * 0.1); // DAMAGE: a local dent (4,513 of 20,466 values), no longer the whole hull (was 0.3)
     // shared geometry untouched
     const after = original.getAttribute('position').array as Float32Array;
     for (let i = 0; i < before.length; i++) expect(after[i]).toBe(before[i]);
