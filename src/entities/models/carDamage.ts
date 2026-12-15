@@ -539,7 +539,7 @@ export class CarDamage {
       // the lamp on the hit side goes dark (and the other too when the hit is heavy)
       let broke = false;
       for (const im of f.imp) {
-        if (Math.abs(z - im.c.z) < 1.2 && Math.abs(Math.abs(z) - half) < 0.9 && im.e >= 0.12 && (Math.abs(x - im.c.x) < 0.5 + im.e * 2.2)) broke = true;
+        if (Math.abs(z - im.c.z) < 1.2 && Math.abs(Math.abs(z) - half) < 0.9 && im.c.e >= 0.12 && (Math.abs(x - im.c.x) < 0.5 + im.c.e * 2.2)) broke = true;
       }
       if (!broke) continue;
       soup.data[b + soup.kindAt] = CAR_KINDS.trim; // no emission any more

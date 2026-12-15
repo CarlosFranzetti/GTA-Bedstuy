@@ -54,7 +54,7 @@ function rig() {
   const oscs: { frequency: Param; detune: Param; stopAt: number | null }[] = []; const filters: { type: string; frequency: Param; gain: Param; Q: Param }[] = []; const gains: { gain: Param }[] = [];
   const node = (x: object = {}) => ({ connect() { return {}; }, disconnect() {}, start() {}, stop() {}, setPeriodicWave() {}, ...x });
   const ctx = { currentTime: 0, sampleRate: 44100,
-    createGain: () => { const g = node({ gain: new Param() }) as { gain: Param }; gains.push(g); return g; },
+    createGain: () => { const g = node({ gain: new Param() }) as unknown as { gain: Param }; gains.push(g); return g; },
     createOscillator: () => { const o = node({ frequency: new Param(), detune: new Param(), type: 'sine', stopAt: null as number | null }) as never as { frequency: Param; detune: Param; stopAt: number | null }; oscs.push(o); return o; },
     createBiquadFilter: () => { const f = node({ type: '', frequency: new Param(), gain: new Param(), Q: new Param() }) as never as { type: string; frequency: Param; gain: Param; Q: Param }; filters.push(f); return f; },
     createPeriodicWave: () => ({}), createBuffer: () => ({ getChannelData: () => new Float32Array(8) }), createBufferSource: () => node({ buffer: null }) } as unknown as BaseAudioContext;
