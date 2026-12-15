@@ -54,6 +54,15 @@ https://github.com/CarlosFranzetti/GTA-Bedstuy.
 
 ## What the owner wants (his words, newest first)
 
+- 15 Dec, HIS ANSWERS to the lead's questions, asked one at a time as he wanted ("ask me regarding everything else one by
+  one"): LOUDNESS: keep the full cut (engine bus 0.33, ambience about 7 dB down). FIGHT FEEL: quick, as built.
+  ANNOUNCER: the fault he hears is "Music is missing when he talks" (the announcer plays, the station's music does
+  not): RADIOAIR's first job. STREET LIFE (NPCLIFE): stays off until he has seen pictures. DEPLOY: "Straight to the
+  live site" once the release check is clean. VOICES: "You pick for me": the lead chooses the retakes and accents
+  closest to his notes, records them and switches them on (by measurement only: say so). SCREEN ARTIFACTS: "Not sure,
+  check them all": a lane renders every quality setting on both maps and shows what it finds. NEXT JOB FIRST: more real
+  places (a second batch after REALBLOCKS2). Also: "do what we can about the single file build size" (see Builds).
+
 - 15 Dec (his words): "let's run up the swarm and get as much as we can done; let me know what's done and what remains;
   make sure the audio plays with the announcer; and do more work recreating the actual streets and locations as
   parodies." Lead's reading of the announcer line: on every radio station the announcer is HEARD together with the
@@ -328,7 +337,7 @@ The full list with dates is in `docs/swarm/PRD.md` (Stage 13 onwards).
 - SINGLE-FILE SIZE (15 Dec, owner: "do what we can about the single file build size"): the build was 11,996,783 bytes
   of the 12,000,000 budget with every lane's work in. What is in it: script 4.17 MB, 65 JPEG textures 4.57 MB as base64,
   25 people glb 3.2 MB. `vite.config.ts` (`liteArtifactTextures`, single file only) now re-encodes every inlined JPEG
-  at quality 72 (`LITE_JPEG_QUALITY`; 60 saves another 0.6 MB; measured PSNR 32 to 39 dB on three textures): 10,966,7xx
+  at quality 72 (`LITE_JPEG_QUALITY`; 60 saves another 0.6 MB; measured PSNR 32 to 39 dB on three textures): 10,966,768
   bytes, about 1.03 MB free. Hosted and native builds are untouched (sharp is imported lazily; without it files inline
   as before). NOT LOOKED AT in the running single file. 12 MB is OUR budget; the platform's hard limit is 16 MB.
   Next levers if needed: new features hosted-only by dynamic import, quality 60, talk-radio text out of the single file.
