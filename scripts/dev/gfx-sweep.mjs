@@ -32,6 +32,8 @@ for (let i = 0; i < 120; i++) { try { if ((await fetch(`http://localhost:${port}
 const hard = setTimeout(() => { console.log(JSON.stringify({ fatal: 'timed out after 25 minutes' })); srv.kill(); process.exit(2); }, 25 * 60_000);
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-precise-memory-info'] });
 let errors = [], report = { map, tier, views: {}, frames: [] };
+import { execSync } from 'node:child_process';
+const rssMB = () => { try { const pid = browser.process()?.pid; if (!pid) return -1; const all = [pid]; for (let i = 0; i < all.length; i++) { try { all.push(...execSync(`pgrep -P ${all[i]}`).toString().split('\n').filter(Boolean).map(Number)); } catch { /* none */ } } return Math.round(all.map((p) => { try { return Number(execSync(`ps -o rss= -p ${p}`).toString().trim() || 0); } catch { return 0; } }).reduce((x, y) => x + y, 0) / 1024); } catch { return -1; } };
 const jsonFile = `${out}/report.json`;
 if (existsSync(jsonFile)) { try { const old = JSON.parse(readFileSync(jsonFile, 'utf8')); report.views = old.views ?? {}; report.frames = old.frames ?? []; } catch { /* fresh */ } }
 try {
@@ -52,7 +54,7 @@ try {
   report.memLog = [];
   for (let i = 0; i < 4; i++) { // the hosted build swaps bigger texture tiers in after the first paint: let it finish before the frames
     report.memLog.push(await page.evaluate(() => ({ heapMB: Math.round((performance.memory?.usedJSHeapSize ?? 0) / 1048576), tex: window.__gtaDebug.renderer.info.memory.textures, tiersDone: window.__gtaDebug.hostedTextures })));
-    console.error('mem', JSON.stringify(report.memLog.at(-1))); await page.waitForTimeout(3000);
+    report.memLog.at(-1).browserRssMB = rssMB(); console.error('mem', JSON.stringify(report.memLog.at(-1))); await page.waitForTimeout(3000);
   }
   const find = (view) => page.evaluate((view) => {
     const d = window.__gtaDebug, P = d.player.body.pos, H = d.player.body.heading;
@@ -140,6 +142,7 @@ try {
         const info = d.renderOnce();
         return { url: d.renderer.domElement.toDataURL('image/jpeg', 0.92), triangles: info.triangles, draws: info.total, shadowTris: info.shadowTris };
       }, { v, cd, first });
+      console.error(`frame ${view}-${c} browser rss ${rssMB()} MB`);
       first = false; writeFileSync(jsonFile, JSON.stringify(report, null, 1));
       writeFileSync(`${out}/${view}-${c}.jpg`, Buffer.from(r.url.split(',')[1], 'base64'));
       report.frames = report.frames.filter((f) => !(f.view === view && f.cond === c));
