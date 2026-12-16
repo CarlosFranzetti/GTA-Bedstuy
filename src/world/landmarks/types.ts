@@ -6,7 +6,9 @@ export type LandmarkKind =
   // LANDMARKS2
   | 'theatre' | 'brewery' | 'market' | 'rowhouses' | 'eatery' | 'mural'
   // REALBLOCKS2
-  | 'avenue';
+  | 'avenue'
+  // REALBLOCKS3
+  | 'elstation';
 
 /** A frame in world metres (x east, z south). Local x runs from (ax, az) along (fx, fz); local z runs INTO the site along (nx, nz). */
 export interface Site {

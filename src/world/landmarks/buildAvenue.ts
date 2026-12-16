@@ -8,6 +8,7 @@
  * street faces [0, -1].
  */
 import type { BuildCtx } from './buildPark';
+import { colorOf } from './kit';
 import { band, bench, lampPost, signBoard, tree, windowBand } from './parts';
 
 interface Seg { w: number; floors: number; shop: boolean }
@@ -29,7 +30,9 @@ export function* buildShopRun(c: BuildCtx): Generator<void> {
   const names = String(look.shops ?? 'Corner Market|Fresh Fade Barbers|Moonrise Laundromat').split('|');
   const awnCols = String(look.awn ?? '#2f6b4f|#a63d2f|#2c4a7a').split('|');
   const brick = k.m('brickRed', 0), painted = k.m('brickPainted', 0), cornice = k.m('cornice'), roof = k.m('tarRoof', 1);
-  const glass = k.m('storefrontGlass'), glass2 = k.m('storefrontGlass', 1), gate = k.m('rollGate'), dark = k.m('metalDark');
+  const glass = k.m('storefrontGlass'), gate = k.m('rollGate'), dark = k.m('metalDark');
+  // REALBLOCKS3: `look.tints` "#hex|#hex|..." gives every building of the run its own wall colour (the real rows are not one colour)
+  const tints = typeof look.tints === 'string' ? look.tints.split('|').map(colorOf) : [];
   const GH = 4.2, FH = 3.2;
   yield;
   const shedAt = Number(look.shed ?? 2);
@@ -42,7 +45,7 @@ export function* buildShopRun(c: BuildCtx): Generator<void> {
     const H = s.floors <= 1 ? 4.6 : GH + (s.floors - 1) * FH + 0.6;
     const depth = Math.min(D - 0.5, s.floors <= 1 ? 22 : 15);
     const wallM = s.floors <= 1 || i % 3 === 1 ? painted : brick;
-    k.box(wallM, x0, 0, 0, x1, H, depth, { top: roof });
+    k.box(wallM, x0, 0, 0, x1, H, depth, { top: roof, color: tints.length ? tints[(i * 5 + 1) % tints.length] : undefined });
     k.solidRect(x0, 0, x1, depth);
     band(k, cornice, x0, 0, x1, 0, H - 0.7, 0.7, s.floors <= 1 ? 0.25 : 0.5, [0, -1]);
     if (s.floors > 1) band(k, cornice, x0, 0, x1, 0, GH - 0.15, 0.3, 0.2, [0, -1]);
@@ -58,13 +61,13 @@ export function* buildShopRun(c: BuildCtx): Generator<void> {
       k.quad(glass, [sx0, 0.55, -0.06], [sx1, 0.55, -0.06], [sx1, 2.7, -0.06], [sx0, 2.7, -0.06], { hint: [0, 0, -1], ru: (sx1 - sx0) / 3, rv: 1 });
       k.quad(dark, [sx0, 0, -0.07], [sx1, 0, -0.07], [sx1, 0.55, -0.07], [sx0, 0.55, -0.07], { hint: [0, 0, -1] });
       const dx = i % 2 ? sx1 - 1.7 : sx0 + 0.25, dw = 1.3, dh = 2.5, fr = 0.07;
-      k.quad(glass2, [dx, 0, -0.1], [dx + dw, 0, -0.1], [dx + dw, dh, -0.1], [dx, dh, -0.1], { hint: [0, 0, -1], ru: 0.5, rv: 1 });
+      k.quad(glass, [dx, 0, -0.1], [dx + dw, 0, -0.1], [dx + dw, dh, -0.1], [dx, dh, -0.1], { hint: [0, 0, -1], ru: 0.5, rv: 1 });
       for (const [a0, a1, b0, b1] of [[dx, dx + fr, 0, dh], [dx + dw - fr, dx + dw, 0, dh], [dx, dx + dw, dh - fr, dh], [dx, dx + dw, 1.0, 1.0 + fr], [dx + dw / 2 - fr / 2, dx + dw / 2 + fr / 2, 0, dh]])
         k.quad(dark, [a0, b0, -0.11], [a1, b0, -0.11], [a1, b1, -0.11], [a0, b1, -0.11], { hint: [0, 0, -1] });
     } else {
       // a plain residential ground floor: a framed glazed door and a window beside it
       const dx = x0 + bw * 0.2, dw = 1.2, dh = 2.4, fr = 0.08;
-      k.quad(glass2, [dx, 0, -0.06], [dx + dw, 0, -0.06], [dx + dw, dh, -0.06], [dx, dh, -0.06], { hint: [0, 0, -1], ru: 0.5, rv: 1 });
+      k.quad(glass, [dx, 0, -0.06], [dx + dw, 0, -0.06], [dx + dw, dh, -0.06], [dx, dh, -0.06], { hint: [0, 0, -1], ru: 0.5, rv: 1 });
       for (const [a0, a1, b0, b1] of [[dx, dx + fr, 0, dh], [dx + dw - fr, dx + dw, 0, dh], [dx, dx + dw, dh - fr, dh]])
         k.quad(dark, [a0, b0, -0.07], [a1, b0, -0.07], [a1, b1, -0.07], [a0, b1, -0.07], { hint: [0, 0, -1] });
     }
@@ -76,7 +79,7 @@ export function* buildShopRun(c: BuildCtx): Generator<void> {
     }
     // awning over a shop: a short plain fabric canopy under the fascia board (the name is on the board, not on the fabric)
     if (s.shop && !closed && detail >= 0 && !k.far) {
-      const mat = k.lib.awning(awnCols[i % awnCols.length], '');
+      const mat = k.lib.awning(awnCols[i % Math.min(2, awnCols.length)], '');
       const ax0 = sx0 + 0.1, ax1 = sx1 - 0.1;
       k.quad(mat, [ax0, 3.05, -0.1], [ax1, 3.05, -0.1], [ax1, 2.65, -1.25], [ax0, 2.65, -1.25], { hint: [0, 0.6, -0.8], ru: 1, rv: 1 });
     }

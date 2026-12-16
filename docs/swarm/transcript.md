@@ -4028,3 +4028,6 @@ Smoke, fire, explosion, burnt shell built and seen in a strip (docs/swarm/teams/
 
 ### 2026-12-16T00:36:22Z · Iris (REALBLOCKS3)
 Restarted on REALBLOCKS3. Reading prior frames, building hosted dist, then fixes and the 7 unseen photos.
+
+### 2026-12-16T00:41:57Z · Rowan (REALBLOCKS3)
+Fixes in (avenue doors glazed, fascia name boards, per-building wall tints, brownstone family); 11 new sites added (9 avenue runs, Cinderwick Court, an el station entrance). landmarks tests 199 green; now photographing.

@@ -794,5 +794,495 @@ export const LANDMARKS4: readonly LandmarkRow[] = [
         "licence": "NYC Open Data terms of use"
       }
     ]
+  },
+  {
+    "id": "quillfeather-parade",
+    "name": "Quillfeather Parade",
+    "kind": "avenue",
+    "district": "Quillfeather Parade",
+    "blurb": "A stretch of the long shopping avenue under the elevated line: three-storey walk-ups over corner shops, awnings and rolled-down gates.",
+    "lots": [
+      "3015840020",
+      "3015840021",
+      "3015840022",
+      "3015840023",
+      "3015840024",
+      "3015840025"
+    ],
+    "site": {
+      "ax": 671.2,
+      "az": -504.7,
+      "fx": -1,
+      "fz": 0.0014,
+      "nx": -0.0014,
+      "nz": -1,
+      "w": 55.6,
+      "d": 14,
+      "block": 265
+    },
+    "look": {
+      "run": "24.8:4:1;7.6:3:1;7.6:3:1;7.6:3:1;7.6:3:1;7.8:3:1",
+      "shops": "Pepper & Pine Deli|Crooked Comb Barbers|Nine Lives Thrift",
+      "awn": "#a8402e|#2d6a52|#2a4f7e",
+      "wall": "#9c5a44",
+      "tints": "#9c5a44|#b4694c|#8a4a3a|#a8785a|#c08462",
+      "shed": 3
+    },
+    "sources": [
+      {
+        "what": "MapPLUTO tax lot facts (class, floors, year, frontage)",
+        "url": "https://data.cityofnewyork.us/resource/64uk-42ks.json",
+        "licence": "NYC Open Data terms of use"
+      },
+      {
+        "what": "Building Footprints (roof height, year)",
+        "url": "https://data.cityofnewyork.us/resource/5zhs-2jue.json",
+        "licence": "NYC Open Data terms of use"
+      }
+    ]
+  },
+  {
+    "id": "cobbleford-row",
+    "name": "Cobbleford Row",
+    "kind": "avenue",
+    "district": "Cobbleford Row",
+    "blurb": "Three-storey 1931 shops and flats on the same avenue further east, mostly one shop to a house.",
+    "lots": [
+      "3033080012",
+      "3033080013",
+      "3033080014",
+      "3033080015",
+      "3033080016",
+      "3033080017"
+    ],
+    "site": {
+      "ax": 2225.4,
+      "az": -471.5,
+      "fx": 0.9999,
+      "fz": 0.0145,
+      "nx": -0.0145,
+      "nz": 0.9999,
+      "w": 36,
+      "d": 26.7,
+      "block": 305
+    },
+    "look": {
+      "run": "6.1:3:1;6.1:3:1;6.1:3:1;6.1:3:1;6.1:3:1;6.1:3:1",
+      "shops": "Saffron Moon Grocery|Quick Stitch Cleaners|Rooster Roll Bakery",
+      "awn": "#b8862e|#7a2f48|#2c5d6a",
+      "wall": "#a2693f",
+      "tints": "#a2693f|#b88a64|#8e5a44|#a06048",
+      "shed": 2
+    },
+    "sources": [
+      {
+        "what": "MapPLUTO tax lot facts (class, floors, year, frontage)",
+        "url": "https://data.cityofnewyork.us/resource/64uk-42ks.json",
+        "licence": "NYC Open Data terms of use"
+      },
+      {
+        "what": "Building Footprints (roof height, year)",
+        "url": "https://data.cityofnewyork.us/resource/5zhs-2jue.json",
+        "licence": "NYC Open Data terms of use"
+      }
+    ]
+  },
+  {
+    "id": "hollowell-arcade",
+    "name": "Hollowell Arcade",
+    "kind": "avenue",
+    "district": "Hollowell Arcade",
+    "blurb": "A short run of three-storey 1955 shops on the crosstown avenue, glazed fronts under plain brick.",
+    "lots": [
+      "3019270003",
+      "3019270002",
+      "3019270001",
+      "3019270067",
+      "3019270066",
+      "3019270065"
+    ],
+    "site": {
+      "ax": -1175.3,
+      "az": -91.9,
+      "fx": -1,
+      "fz": 0.0013,
+      "nx": -0.0013,
+      "nz": -1,
+      "w": 34.8,
+      "d": 24.7,
+      "block": 829
+    },
+    "look": {
+      "run": "6.1:3:1;5.8:3:1;5.8:3:1;5.8:3:1;5.8:3:1;5.8:3:1",
+      "shops": "Dandelion Beauty Supply|Copper Pot Kitchen|Lantern Phone Repair",
+      "awn": "#3a6a3a|#a63d2f|#3a3f7a",
+      "wall": "#a86a4e",
+      "tints": "#a86a4e|#c4a07a|#9a5a46|#b87a58",
+      "shed": 1
+    },
+    "sources": [
+      {
+        "what": "MapPLUTO tax lot facts (class, floors, year, frontage)",
+        "url": "https://data.cityofnewyork.us/resource/64uk-42ks.json",
+        "licence": "NYC Open Data terms of use"
+      },
+      {
+        "what": "Building Footprints (roof height, year)",
+        "url": "https://data.cityofnewyork.us/resource/5zhs-2jue.json",
+        "licence": "NYC Open Data terms of use"
+      }
+    ]
+  },
+  {
+    "id": "pennywhistle-row",
+    "name": "Pennywhistle Row",
+    "kind": "avenue",
+    "district": "Pennywhistle Row",
+    "blurb": "A long run of five-storey 1915 walk-up apartment houses on the crosstown avenue: plain brick, framed doors, a heavy cornice on every house.",
+    "lots": [
+      "3017750062",
+      "3017750060",
+      "3017750059",
+      "3017750058",
+      "3017750057",
+      "3017750056",
+      "3017750055",
+      "3017750054",
+      "3017750053"
+    ],
+    "site": {
+      "ax": -313.5,
+      "az": -92.5,
+      "fx": -1,
+      "fz": 0,
+      "nx": 0,
+      "nz": -1,
+      "w": 76.9,
+      "d": 30.7,
+      "block": 379
+    },
+    "look": {
+      "run": "7.6:4:0;7.6:4:0;7.6:4:0;7.6:4:0;7.6:3:0;7.6:3:0;7.6:4:0;15.2:5:0;8.5:5:0",
+      "shops": "Fiddlehead Foods|Sparrow Tax Prep|Velvet Hanger Boutique",
+      "awn": "#2f5a7a|#a8452e|#5a7a2f",
+      "wall": "#8e4e3c",
+      "tints": "#8e4e3c|#a05a40|#7a4434|#b07254|#9a6a52",
+      "shed": 4
+    },
+    "sources": [
+      {
+        "what": "MapPLUTO tax lot facts (class, floors, year, frontage)",
+        "url": "https://data.cityofnewyork.us/resource/64uk-42ks.json",
+        "licence": "NYC Open Data terms of use"
+      },
+      {
+        "what": "Building Footprints (roof height, year)",
+        "url": "https://data.cityofnewyork.us/resource/5zhs-2jue.json",
+        "licence": "NYC Open Data terms of use"
+      }
+    ]
+  },
+  {
+    "id": "tamsin-corner",
+    "name": "Tamsin Corner",
+    "kind": "avenue",
+    "district": "Tamsin Corner",
+    "blurb": "Four-storey 1931 mixed-use buildings on the north-south avenue: a shop below, flats above.",
+    "lots": [
+      "3018030008",
+      "3018030007",
+      "3018030006",
+      "3018030005",
+      "3018030004",
+      "3018030003"
+    ],
+    "site": {
+      "ax": -753.4,
+      "az": 389.8,
+      "fx": 0.0012,
+      "fz": -1,
+      "nx": 1,
+      "nz": 0.0012,
+      "w": 36.2,
+      "d": 24,
+      "block": 492
+    },
+    "look": {
+      "run": "5.9:4:1;5.9:4:1;5.9:4:1;6.1:4:1;6.1:4:0;6.1:4:1",
+      "shops": "Magpie Mini Mart|Sunday Suds Laundry|Biscuit Barn Cafe",
+      "awn": "#8a3a52|#2a5f6e|#b8862e",
+      "wall": "#a05a42",
+      "tints": "#a05a42|#b87454|#8a4c3c|#c49070",
+      "shed": 2
+    },
+    "sources": [
+      {
+        "what": "MapPLUTO tax lot facts (class, floors, year, frontage)",
+        "url": "https://data.cityofnewyork.us/resource/64uk-42ks.json",
+        "licence": "NYC Open Data terms of use"
+      },
+      {
+        "what": "Building Footprints (roof height, year)",
+        "url": "https://data.cityofnewyork.us/resource/5zhs-2jue.json",
+        "licence": "NYC Open Data terms of use"
+      }
+    ]
+  },
+  {
+    "id": "wrenfield-parade",
+    "name": "Wrenfield Parade",
+    "kind": "avenue",
+    "district": "Wrenfield Parade",
+    "blurb": "Three-storey 1910 houses over shops, a barber and a pharmacy on the north-south avenue.",
+    "lots": [
+      "3018230008",
+      "3018230007",
+      "3018230006",
+      "3018230005",
+      "3018230004",
+      "3018230003"
+    ],
+    "site": {
+      "ax": -753.4,
+      "az": 719.6,
+      "fx": 0,
+      "fz": -1,
+      "nx": 1,
+      "nz": 0,
+      "w": 36.3,
+      "d": 24.4,
+      "block": 548
+    },
+    "look": {
+      "run": "6.1:4:1;6.1:4:0;6.1:3:1;6.1:3:1;6.1:3:1;6.1:3:1",
+      "shops": "Blue Heron Bait & Tackle|Olive Branch Pharmacy|Hatbox Hardware",
+      "awn": "#2d6a52|#b0402a|#3a3f7a",
+      "wall": "#98604a",
+      "tints": "#98604a|#b27a5a|#84503e|#a86c54",
+      "shed": 3
+    },
+    "sources": [
+      {
+        "what": "MapPLUTO tax lot facts (class, floors, year, frontage)",
+        "url": "https://data.cityofnewyork.us/resource/64uk-42ks.json",
+        "licence": "NYC Open Data terms of use"
+      },
+      {
+        "what": "Building Footprints (roof height, year)",
+        "url": "https://data.cityofnewyork.us/resource/5zhs-2jue.json",
+        "licence": "NYC Open Data terms of use"
+      }
+    ]
+  },
+  {
+    "id": "thornbury-row",
+    "name": "Thornbury Row",
+    "kind": "avenue",
+    "district": "Thornbury Row",
+    "blurb": "Three-storey 1890s houses with shops in the parlour floors, on the long north-south avenue.",
+    "lots": [
+      "3018420008",
+      "3018420007",
+      "3018420006",
+      "3018420005",
+      "3018420004",
+      "3018420001"
+    ],
+    "site": {
+      "ax": -1062.9,
+      "az": 1065.3,
+      "fx": 0.0012,
+      "fz": -1,
+      "nx": 1,
+      "nz": 0.0012,
+      "w": 52.1,
+      "d": 24.7,
+      "block": 905
+    },
+    "look": {
+      "run": "18.9:3:1;6.1:3:1;6.1:3:1;6.1:3:1;6.1:3:1;6.1:3:1",
+      "shops": "Plumline Pizza|Kettle & Crumb Bakery|Fox Hollow Florist",
+      "awn": "#a63d2f|#2c4a7a|#2f6b4f",
+      "wall": "#a2573f",
+      "tints": "#a2573f|#b86a4a|#8c4a38|#c08a68|#9a5e48",
+      "shed": 2
+    },
+    "sources": [
+      {
+        "what": "MapPLUTO tax lot facts (class, floors, year, frontage)",
+        "url": "https://data.cityofnewyork.us/resource/64uk-42ks.json",
+        "licence": "NYC Open Data terms of use"
+      },
+      {
+        "what": "Building Footprints (roof height, year)",
+        "url": "https://data.cityofnewyork.us/resource/5zhs-2jue.json",
+        "licence": "NYC Open Data terms of use"
+      }
+    ]
+  },
+  {
+    "id": "gaslight-arcade",
+    "name": "Gaslight Arcade",
+    "kind": "avenue",
+    "district": "Gaslight Arcade",
+    "blurb": "Four-storey shops under the elevated line on the diagonal avenue, with gates, awnings and a bus shelter.",
+    "lots": [
+      "3015820014",
+      "3015820015",
+      "3015820018",
+      "3015820019",
+      "3015820020"
+    ],
+    "site": {
+      "ax": 539.2,
+      "az": -643.8,
+      "fx": 0.7056,
+      "fz": 0.7086,
+      "nx": -0.7086,
+      "nz": 0.7056,
+      "w": 52,
+      "d": 27.7,
+      "block": 254
+    },
+    "look": {
+      "run": "7.6:4:1;22.9:7:0;7.6:3:1;7.6:3:1;6.1:2:1",
+      "shops": "Bright Button Variety|Rusty Nail Hardware|Lucky Lantern Bazaar",
+      "awn": "#b0402a|#3a6a3a|#3a3f7a",
+      "wall": "#8e5440",
+      "tints": "#8e5440|#a26248|#7c4a3a|#b4785a",
+      "shed": 2
+    },
+    "sources": [
+      {
+        "what": "MapPLUTO tax lot facts (class, floors, year, frontage)",
+        "url": "https://data.cityofnewyork.us/resource/64uk-42ks.json",
+        "licence": "NYC Open Data terms of use"
+      },
+      {
+        "what": "Building Footprints (roof height, year)",
+        "url": "https://data.cityofnewyork.us/resource/5zhs-2jue.json",
+        "licence": "NYC Open Data terms of use"
+      }
+    ]
+  },
+  {
+    "id": "millstone-arcade",
+    "name": "Millstone Arcade",
+    "kind": "avenue",
+    "district": "Millstone Arcade",
+    "blurb": "A run of three-storey 1899 shops and flats on the diagonal avenue, some with corner doors.",
+    "lots": [
+      "3022080007",
+      "3022080010",
+      "3022080011",
+      "3022080012",
+      "3022080013",
+      "3022080014",
+      "3022080015"
+    ],
+    "site": {
+      "ax": -699.2,
+      "az": -1815.8,
+      "fx": 0.9658,
+      "fz": 0.2591,
+      "nx": -0.2591,
+      "nz": 0.9658,
+      "w": 48,
+      "d": 26.4,
+      "block": 639
+    },
+    "look": {
+      "run": "14.2:3:1;6.1:3:1;6.1:3:1;6.1:3:1;6.1:3:1;6.1:3:1;4.6:3:1",
+      "shops": "Cardamom Corner Grocery|Two Step Shoe Repair|Gold Thimble Alterations",
+      "awn": "#7a2f48|#2d6a52|#b8862e",
+      "wall": "#9a6248",
+      "tints": "#9a6248|#b07a5c|#86503e|#a8705a",
+      "shed": 3
+    },
+    "sources": [
+      {
+        "what": "MapPLUTO tax lot facts (class, floors, year, frontage)",
+        "url": "https://data.cityofnewyork.us/resource/64uk-42ks.json",
+        "licence": "NYC Open Data terms of use"
+      },
+      {
+        "what": "Building Footprints (roof height, year)",
+        "url": "https://data.cityofnewyork.us/resource/5zhs-2jue.json",
+        "licence": "NYC Open Data terms of use"
+      }
+    ]
+  },
+  {
+    "id": "cinderwick-court",
+    "name": "Cinderwick Court",
+    "kind": "avenue",
+    "district": "Cinderwick Court",
+    "blurb": "A lone six-storey 1892 apartment house set back from the avenue behind a forecourt, plain brick with a heavy cornice.",
+    "lots": [
+      "3018370053"
+    ],
+    "site": {
+      "ax": -773.4,
+      "az": 923.5,
+      "fx": 0.0012,
+      "fz": 1,
+      "nx": -1,
+      "nz": 0.0012,
+      "w": 18.3,
+      "d": 24,
+      "block": 896
+    },
+    "look": {
+      "run": "18.3:6:0",
+      "shops": "Cinderwick Court",
+      "awn": "#2f6b4f",
+      "wall": "#94503c",
+      "tints": "#94503c",
+      "shed": 9
+    },
+    "sources": [
+      {
+        "what": "MapPLUTO tax lot facts (class, floors, year, frontage)",
+        "url": "https://data.cityofnewyork.us/resource/64uk-42ks.json",
+        "licence": "NYC Open Data terms of use"
+      },
+      {
+        "what": "Building Footprints (roof height, year)",
+        "url": "https://data.cityofnewyork.us/resource/5zhs-2jue.json",
+        "licence": "NYC Open Data terms of use"
+      }
+    ]
+  },
+  {
+    "id": "gantry-station",
+    "name": "Gantry Junction Station",
+    "kind": "elstation",
+    "district": "Gantry Junction Station",
+    "blurb": "The street entrance of an elevated station on the diagonal avenue: a brick fare booth, green globe lamps and a covered steel stair up to the platform.",
+    "lots": [],
+    "site": {
+      "ax": 1221.1,
+      "az": 14.6,
+      "fx": -0.7071,
+      "fz": -0.7071,
+      "nx": 0.7071,
+      "nz": -0.7071,
+      "w": 18,
+      "d": 5,
+      "block": -1
+    },
+    "look": {
+      "station": "Gantry Junction",
+      "rise": 9.6,
+      "colour": "#3fae5c",
+      "wall": "#94503c"
+    },
+    "sources": [
+      {
+        "what": "elevated line path, stations and platform height of the real-map el (the repository, WP10)",
+        "url": "https://data.cityofnewyork.us/resource/s4kf-3yrf.json",
+        "licence": "NYC Open Data terms of use (street centreline); platform height is the game's own"
+      }
+    ]
   }
 ];

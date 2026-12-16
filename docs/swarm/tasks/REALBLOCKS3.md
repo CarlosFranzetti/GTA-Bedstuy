@@ -8,3 +8,8 @@ Done by the first seat before the restart (already in the tree): Kit `color` on 
 buildAvenue: glazed doors with frames, fascia name boards, plain awnings.
 ## Log
 - (nothing else yet)
+
+## Progress (16 Dec, first hour)
+- Fixes: avenue shopfront doors are glazed (glass in a thin frame) not dark slabs; shop names on a fascia board with big lettering (awning is plain fabric, 2 colours); per-building wall colour (`Kit` box `color` becomes the vertex `aTint`, `tone.ts` reads it; `look.tints` in avenue and housing rows); Hawkridge and Plumtree use the brownstone colour family (`family: brownstone`, paint 0.9); Fernleigh and Pennard slabs each get their own tint and a lighter trim.
+- New code: `buildElStation.ts` (kind `elstation`), `scripts/dev/realblocks-shoot.mjs` (copy of landmarks-game.mjs that hides canvases from creation, takes `--cams` per id and `--cost` per-site hide/show).
+- New rows (11, appended to `landmarks4.ts`): see section "New places" below.
