@@ -61,7 +61,8 @@ https://github.com/CarlosFranzetti/GTA-Bedstuy.
   live site" once the release check is clean. VOICES: "You pick for me": the lead chooses the retakes and accents
   closest to his notes, records them and switches them on (by measurement only: say so). SCREEN ARTIFACTS: "Not sure,
   check them all": a lane renders every quality setting on both maps and shows what it finds. NEXT JOB FIRST: more real
-  places (a second batch after REALBLOCKS2). Also: "do what we can about the single file build size" (see Builds).
+  places (a second batch after REALBLOCKS2). CAR DAMAGE NEXT: "Smoke, fire and an explosion" (lane CARFIRE).
+  PEOPLE SIZE: keep people at 100 percent beside the 0.95 cars. Also: "do what we can about the single file build size" (see Builds).
 
 - 15 Dec (his words): "let's run up the swarm and get as much as we can done; let me know what's done and what remains;
   make sure the audio plays with the announcer; and do more work recreating the actual streets and locations as
