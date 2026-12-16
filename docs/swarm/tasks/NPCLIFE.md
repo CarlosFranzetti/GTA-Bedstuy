@@ -46,10 +46,37 @@ else if (!player.inVehicle && traffic.npc) { const t = traffic.npc.talkTo(fpos, 
    when on foot and nothing within `player.tryEnter` reach (the person must be within 2.6 m and in front).
 2. When the player's car mounts a kerb: `traffic.npc?.carOnSidewalk(player.body.pos);`. When the player's car has its radio on
    and passes people: `traffic.npc?.loudRadio(player.body.pos);` (throttle to once a few seconds).
-3. Rain: `traffic.npc?.setRain(weather.state === 'rain')`.
+3. FIX FIRST on the real map: `rt ? undefined : makePed` in the `new TrafficSystem(...)` call (see FOUND).
+4. Rain: `traffic.npc?.setRain(weather.state === 'rain')`.
 
-## Numbers
-See the report in the lane's final message: sim per-tick cost, people updated, sim folder results off and on.
+## FOUND: on the real map NO pedestrian walks (also on the live site)
+`makePed` in `src/main.ts` builds each `Pedestrian` against `grid.sidewalks` (the grid map's 1,080 nodes) while `TrafficSystem` hands
+it nodes of the real map's graph (35,795): `adjacency[start.id]` is undefined, `targetId` stays null and the person never moves.
+Measured in the hosted build on `?map=real`: 0 of 35 pedestrians had a target and 0 moved 2 m in 600 steps. With
+`rt ? undefined : makePed` in the `new TrafficSystem(...)` call (line 339) 35 of 35 have a target and 33 moved. Same line is in the live
+commit `8c32323`, so the live real map has standing people. NOT applied (main.ts is the lead's, and it changes the real map's traffic
+tests): the lead must decide. NPCLIFE needs it on the real map (nobody walks to a place otherwise).
+
+## Fixes this seat made after the first draft
+- People going to a place were only run within 70 m of the player, and places lie up to 90 m away: they froze. Now people with an
+  objective are run out to 175 m and dropped beyond.
+- A gathering's clock started at planning, so groups ended before anyone arrived. It now starts when the first member stands
+  (`Gathering.started`); the search range for groups is 20 to 70 m.
+
+## Numbers (measured)
+- Per tick (every 0.25 s) with the system on: 0.09 to 0.23 ms average, 5 to 10 people in the radius, 19 to 21 people known
+  (hosted real map, software browser; the sim on the grid world 0.08 ms). Off: no code in the build.
+- Single-file build with the switch off: 10,984,817 bytes of 12,000,000 (current tree, other lanes' work included); no npc text in it.
+  The lead's earlier figure was 10,966,768 before today's lanes; the delta is not from this lane (the lazy import is removed
+  by the constant, grep finds none of its strings).
+- Sim folder `tests/unit/sim` with `VITE_NPCLIFE=0` and `=1`: 270 passed, 2 failed both times, both `combat-scenario` (COMBAT3's lane: the
+  gunshot test), not this lane. `tests/unit/game`: 651 passed off and on. `tests/unit/entities` with the switch on was
+  cut off by a container restart and NOT re-run.
+- Picture: `docs/swarm/teams/sheets/npclife-street.jpg` (left: a stoop group of two standing and talking; right: a walker with a dog).
+  No queue was caught standing in the picture run (a queue formed, nobody had reached the front in time); not seen.
+  The group and the dog were seeded by hand through the same planner (`scripts/dev/npclife-shoot.mjs`), the clock alone formed
+  3 to 4 groups in 100 s but the pictures needed them near the camera. Scratch build used the one-line makePed fix above.
+
 
 ## Not done
 - Objectives still short of the brief: none missing among the six; `phoneLook` and `wander` are the floor. Not checked on the

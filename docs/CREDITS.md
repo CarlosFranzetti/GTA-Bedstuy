@@ -486,3 +486,6 @@ item's own page on 24 Nov 2026; each folder has a `SOURCE.md` (page, author, lic
 | `awning-canvas` | surface | CC0 | ambientCG (ambientcg.com), CC0 | `src/assets/open/ambientcg/awning-canvas/` |
 | `awning-navy` | surface | CC0 | ambientCG (ambientcg.com), CC0 | `src/assets/open/ambientcg/awning-navy/` |
 | `grate-storm` | surface | CC0 | ambientCG (ambientcg.com), CC0 | `src/assets/open/ambientcg/grate-storm/` |
+
+### REALBLOCKS3 (16 Dec 2026): 11 more places in `landmarks4.ts` (avenue runs, Cinderwick Court, Gantry Junction Station)
+Same sources as the fourth set above (NYC Open Data MapPLUTO and Building Footprints, terms of use); no photograph or image used; shop and place names invented.

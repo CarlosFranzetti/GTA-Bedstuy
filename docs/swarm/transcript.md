@@ -4040,3 +4040,6 @@ Sweep done for phone/low/medium/high real map; one fault isolated (medium haze b
 
 ### 2026-12-16T06:25:59Z · Quinn (GFXFIX)
 start: fault 1 band (FxPass haze vs AO proxy reach), then fault 2 shade; touching scripts/dev/gfx-toggle.mjs, src/render
+
+### 2026-12-16T07:09:18Z · Iris (REALBLOCKS3)
+Done: 7 unseen places photographed, shed black-blob fixed, street feel (hydrants, poles) added, world tests 1045 green, notes in docs/swarm/tasks/REALBLOCKS3.md
