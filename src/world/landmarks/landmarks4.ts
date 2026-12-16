@@ -305,7 +305,9 @@ export const LANDMARKS4: readonly LandmarkRow[] = [
       "floors": 6,
       "slabs": 9,
       "trees": 70,
-      "wall": "#8f5440"
+      "wall": "#8f5440",
+      "tints": "#8f5440|#b07a56|#7d4a3c|#c19a72|#9a5f48|#a88a6a",
+      "trim": "#d9cfba"
     },
     "sources": [
       {
@@ -419,7 +421,9 @@ export const LANDMARKS4: readonly LandmarkRow[] = [
       "slabs": 9,
       "trees": 70,
       "brick": "tanBrick",
-      "wall": "#b08a5e"
+      "wall": "#b08a5e",
+      "tints": "#b08a5e|#c4a478|#a77a58|#b8704c|#c9b088|#9c7a5c",
+      "trim": "#e0d6bf"
     },
     "sources": [
       {
@@ -569,9 +573,11 @@ export const LANDMARKS4: readonly LandmarkRow[] = [
     },
     "look": {
       "style": "brownstone",
+      "family": "brownstone",
+      "paint": 0.9,
       "bay": 5.7,
       "floors": 2,
-      "wall": "#9c6446",
+      "wall": "#7a4a36",
       "cornice": "#5a3a2c",
       "trim": "#b09a7c"
     },
@@ -626,9 +632,11 @@ export const LANDMARKS4: readonly LandmarkRow[] = [
     },
     "look": {
       "style": "brownstone",
+      "family": "brownstone",
+      "paint": 0.9,
       "bay": 5.3,
       "floors": 3,
-      "wall": "#b88b5e",
+      "wall": "#8a5a40",
       "cornice": "#6b4a38",
       "trim": "#c0b090"
     },

@@ -8,7 +8,7 @@
  * street faces [0, -1].
  */
 import type { BuildCtx } from './buildPark';
-import { band, bench, lampPost, tree, windowBand } from './parts';
+import { band, bench, lampPost, signBoard, tree, windowBand } from './parts';
 
 interface Seg { w: number; floors: number; shop: boolean }
 
@@ -29,7 +29,7 @@ export function* buildShopRun(c: BuildCtx): Generator<void> {
   const names = String(look.shops ?? 'Corner Market|Fresh Fade Barbers|Moonrise Laundromat').split('|');
   const awnCols = String(look.awn ?? '#2f6b4f|#a63d2f|#2c4a7a').split('|');
   const brick = k.m('brickRed', 0), painted = k.m('brickPainted', 0), cornice = k.m('cornice'), roof = k.m('tarRoof', 1);
-  const glass = k.m('storefrontGlass'), gate = k.m('rollGate'), dark = k.m('metalDark');
+  const glass = k.m('storefrontGlass'), glass2 = k.m('storefrontGlass', 1), gate = k.m('rollGate'), dark = k.m('metalDark');
   const GH = 4.2, FH = 3.2;
   yield;
   const shedAt = Number(look.shed ?? 2);
@@ -54,20 +54,31 @@ export function* buildShopRun(c: BuildCtx): Generator<void> {
     if (closed && s.shop) {
       k.quad(gate, [sx0, 0, -0.06], [sx1, 0, -0.06], [sx1, 3.1, -0.06], [sx0, 3.1, -0.06], { hint: [0, 0, -1], ru: (sx1 - sx0) / 2, rv: 1.3 });
     } else if (s.shop) {
-      k.quad(glass, [sx0, 0.55, -0.06], [sx1, 0.55, -0.06], [sx1, 3.1, -0.06], [sx0, 3.1, -0.06], { hint: [0, 0, -1], ru: (sx1 - sx0) / 3, rv: 1 });
+      // glazed shopfront: a low dark kick plate, a big window and a GLAZED door (glass in a thin metal frame), not a solid slab
+      k.quad(glass, [sx0, 0.55, -0.06], [sx1, 0.55, -0.06], [sx1, 2.7, -0.06], [sx0, 2.7, -0.06], { hint: [0, 0, -1], ru: (sx1 - sx0) / 3, rv: 1 });
       k.quad(dark, [sx0, 0, -0.07], [sx1, 0, -0.07], [sx1, 0.55, -0.07], [sx0, 0.55, -0.07], { hint: [0, 0, -1] });
-      const dx = i % 2 ? sx1 - 1.5 : sx0 + 0.2;
-      k.quad(dark, [dx, 0, -0.08], [dx + 1.3, 0, -0.08], [dx + 1.3, 2.5, -0.08], [dx, 2.5, -0.08], { hint: [0, 0, -1] });
+      const dx = i % 2 ? sx1 - 1.7 : sx0 + 0.25, dw = 1.3, dh = 2.5, fr = 0.07;
+      k.quad(glass2, [dx, 0, -0.1], [dx + dw, 0, -0.1], [dx + dw, dh, -0.1], [dx, dh, -0.1], { hint: [0, 0, -1], ru: 0.5, rv: 1 });
+      for (const [a0, a1, b0, b1] of [[dx, dx + fr, 0, dh], [dx + dw - fr, dx + dw, 0, dh], [dx, dx + dw, dh - fr, dh], [dx, dx + dw, 1.0, 1.0 + fr], [dx + dw / 2 - fr / 2, dx + dw / 2 + fr / 2, 0, dh]])
+        k.quad(dark, [a0, b0, -0.11], [a1, b0, -0.11], [a1, b1, -0.11], [a0, b1, -0.11], { hint: [0, 0, -1] });
     } else {
-      // a plain residential ground floor: stoop-less door and a window
-      k.quad(dark, [x0 + bw * 0.2, 0, -0.06], [x0 + bw * 0.2 + 1.2, 0, -0.06], [x0 + bw * 0.2 + 1.2, 2.4, -0.06], [x0 + bw * 0.2, 2.4, -0.06], { hint: [0, 0, -1] });
+      // a plain residential ground floor: a framed glazed door and a window beside it
+      const dx = x0 + bw * 0.2, dw = 1.2, dh = 2.4, fr = 0.08;
+      k.quad(glass2, [dx, 0, -0.06], [dx + dw, 0, -0.06], [dx + dw, dh, -0.06], [dx, dh, -0.06], { hint: [0, 0, -1], ru: 0.5, rv: 1 });
+      for (const [a0, a1, b0, b1] of [[dx, dx + fr, 0, dh], [dx + dw - fr, dx + dw, 0, dh], [dx, dx + dw, dh - fr, dh]])
+        k.quad(dark, [a0, b0, -0.07], [a1, b0, -0.07], [a1, b1, -0.07], [a0, b1, -0.07], { hint: [0, 0, -1] });
     }
-    // awning over a shop: one of three, valance carries an invented shop name
-    if (s.shop && detail >= 0 && !k.far) {
-      const ai = i % 3;
-      const mat = k.lib.awning(awnCols[ai % awnCols.length], names[ai % names.length].toUpperCase());
+    // shop name: a fascia board over the awning-less top of the shopfront, big simple lettering (legible at street distance)
+    if (s.shop && !closed && !k.far) {
+      const nm = names[i % names.length].toUpperCase();
+      const w = Math.max(2.6, Math.min(4.4, bw - 0.8));
+      signBoard(k, nm, (x0 + x1) / 2, 3.1, -0.06, [0, -1], w, awnCols[i % awnCols.length], '#fff6dc', 0.1);
+    }
+    // awning over a shop: a short plain fabric canopy under the fascia board (the name is on the board, not on the fabric)
+    if (s.shop && !closed && detail >= 0 && !k.far) {
+      const mat = k.lib.awning(awnCols[i % awnCols.length], '');
       const ax0 = sx0 + 0.1, ax1 = sx1 - 0.1;
-      k.quad(mat, [ax0, 3.55, -0.05], [ax1, 3.55, -0.05], [ax1, 3.0, -1.35], [ax0, 3.0, -1.35], { hint: [0, 0.5, -0.8], ru: 1, rv: 1 });
+      k.quad(mat, [ax0, 3.05, -0.1], [ax1, 3.05, -0.1], [ax1, 2.65, -1.25], [ax0, 2.65, -1.25], { hint: [0, 0.6, -0.8], ru: 1, rv: 1 });
     }
     if (i % 3 === 2) yield;
   }

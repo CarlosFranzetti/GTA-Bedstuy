@@ -45,6 +45,17 @@ export function applyTone(meshes: readonly THREE.Mesh[], cw: Colourway, pale?: s
     const n = m.geometry.getAttribute('position').count;
     const tone = new Uint8Array(n * 4), style = new Uint8Array(n * 4);
     for (let i = 0; i < n; i++) { tone.set(t.tone, i * 4); style.set(t.style, i * 4); }
+    // REALBLOCKS3: per-building colour (Kit `color` on a wall box): the tint replaces the colourway's front colour for those vertices
+    const tint = m.geometry.getAttribute('aTint');
+    if (tint && /^(brickRed|brickPainted|brownstone):/.test(mat.name)) {
+      const c = new THREE.Color();
+      for (let i = 0; i < n; i++) {
+        if (tint.getX(i) > 0.999 && tint.getY(i) > 0.999 && tint.getZ(i) > 0.999) continue;
+        c.setRGB(tint.getX(i), tint.getY(i), tint.getZ(i), THREE.LinearSRGBColorSpace);
+        const hx = c.getHex();
+        tone[i * 4] = (hx >> 16) & 255; tone[i * 4 + 1] = (hx >> 8) & 255; tone[i * 4 + 2] = hx & 255;
+      }
+    }
     if (WALL_NAME.test(mat.name)) {
       // the wall shader places soot and streaks from the roof-line height (alpha of `color`); without it every wall counts as 64 m tall
       const pos = m.geometry.getAttribute('position');

@@ -337,6 +337,11 @@ export class Kit {
         nor[i * 3] = f.fx * nx + f.nx * nz; nor[i * 3 + 1] = ny; nor[i * 3 + 2] = f.fz * nx + f.nz * nz;
       }
       const uv = new Float32Array(r.uv);
+      // REALBLOCKS3: a wall box built with a `color` carries that colour as `aTint`; tone.ts uses it as the wall's own colour (one campus, many buildings)
+      let tint: Float32Array | null = null;
+      if (!this.far && mat !== this.flatM && !(mat as THREE.MeshStandardMaterial).vertexColors && /^(brickRed|brickPainted|brownstone|limestone):/.test(mat.name)) {
+        for (let i = 0; i < r.c.length; i++) if (r.c[i] < 0.999) { tint = new Float32Array(r.c); break; }
+      }
       const colr = mat === this.flatM || (mat as THREE.MeshStandardMaterial).vertexColors ? new Float32Array(r.c) : null; // the leaf material carries a per-card grey (parts.ts addGeo)
       if (flip) {
         // mirrored frame: swap the 2nd and 3rd vertex of every triangle so the winding follows the (transformed) normal
@@ -345,6 +350,7 @@ export class Kit {
             const a = (t + 1) * 3 + k, b = (t + 2) * 3 + k;
             [pos[a], pos[b]] = [pos[b], pos[a]]; [nor[a], nor[b]] = [nor[b], nor[a]];
             if (colr) [colr[a], colr[b]] = [colr[b], colr[a]];
+            if (tint) [tint[a], tint[b]] = [tint[b], tint[a]];
           }
           const ua = (t + 1) * 2, ub = (t + 2) * 2;
           [uv[ua], uv[ub]] = [uv[ub], uv[ua]]; [uv[ua + 1], uv[ub + 1]] = [uv[ub + 1], uv[ua + 1]];
@@ -355,6 +361,7 @@ export class Kit {
       g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
       g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
       if (colr) g.setAttribute('color', new THREE.BufferAttribute(colr, 3));
+      if (tint) g.setAttribute('aTint', new THREE.BufferAttribute(tint, 3));
       g.computeBoundingSphere();
       const m = new THREE.Mesh(g, mat);
       m.name = `lm:${this.id}:${this.far ? 'far' : mat.name || 'mat'}`;

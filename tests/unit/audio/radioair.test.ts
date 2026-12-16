@@ -138,7 +138,7 @@ describe('the duck', () => {
     const played: ResolvedLine[][] = [];
     const hub = {
       canSpeak: true,
-      player: { busy: false, play: (l: ResolvedLine[], c: PlayCallbacks): PlayHandle => { played.push(l); cb = c; return { cancel: () => undefined, mode: 'neural' }; } },
+      player: { busy: true, play: (l: ResolvedLine[], c: PlayCallbacks): PlayHandle => { played.push(l); cb = c; return { cancel: () => undefined, mode: 'neural' }; } },
     } as unknown as VoiceHub;
     const r = rig({ hub });
     r.a.tuneIn(house);
@@ -155,6 +155,21 @@ describe('the duck', () => {
     run(r.a, 1, 0.05);
     expect(r.a.duckLevel).toBe(1);
   });
+
+  it('lets go of the duck when another voice cancels the shared player and our end callback never comes', () => {
+    const hubState = { busy: true };
+    const hub = { canSpeak: true, player: { get busy() { return hubState.busy; }, play: (_l: ResolvedLine[], c: PlayCallbacks): PlayHandle => { setTimeout(() => c.onStart?.(), 0); return { cancel: () => undefined, mode: 'neural' }; } } } as unknown as VoiceHub;
+    const r = rig({ hub });
+    r.a.tuneIn(house);
+    run(r.a, 2.5);
+    run(r.a, 0.5, 0.05);
+    hubState.busy = false; // someone else's play() cancelled ours silently
+    run(r.a, 4, 0.5);
+    expect(r.a.speaking).toBe(false);
+    run(r.a, 1, 0.05);
+    expect(r.a.duckLevel).toBe(1);
+  });
+
 });
 
 describe('the live-stream host', () => {

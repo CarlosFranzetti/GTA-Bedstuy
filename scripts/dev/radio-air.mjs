@@ -110,10 +110,10 @@ try {
         }
         if (started && !ended) {
           if (!p) allPlaying = false;
-          if (!volAsked && dk < 0.99 && sc && sc.widget?.getVolume) { volAsked = true; sc.widget.getVolume((v) => { o.widgetVolMid = v; }); }
+          if (!volAsked && dk < 0.99) { volAsked = true; if (sc && sc.widget?.getVolume) sc.widget.getVolume((v) => { o.widgetVolMid = v; }); else if (live?.audio) o.widgetVolMid = Math.round(live.audio.volume * 100); }
           if (!sp) { ended = true; o.lineEnd = (performance.now() - t0) / 1000; o.posAtEnd = pos(); }
         }
-        if (ended && dk >= 1) { o.releasedTo = dk; break; }
+        if (ended && dk >= 1) { o.releasedTo = dk; await sleep(400); o.volAfter = await new Promise((res) => { if (sc && sc.widget?.getVolume) { const to = setTimeout(() => res(null), 2000); sc.widget.getVolume((v) => { clearTimeout(to); res(v); }); } else res(live?.audio ? Math.round(live.audio.volume * 100) : null); }); break; }
         if (!started && o.tPlaying === null && performance.now() - t0 > waitPlay * 1000) { o.notes.push('never reached playing in ' + waitPlay + ' s'); break; }
         if (!started && o.tPlaying !== null && (performance.now() - t0) / 1000 - o.tPlaying > waitLine) { o.notes.push('no announcer line within ' + waitLine + ' s of playing'); break; }
         if (ended && performance.now() - t0 > limit - 1000) break;
@@ -141,7 +141,7 @@ try {
     results.push(r);
     console.log(JSON.stringify(r));
     // let the sim clock pass the 20 s tune cooldown before the next station
-    await page.waitForTimeout(1500);
+    await page.waitForTimeout(Number(arg('gap', 20)) * 1000);
   }
   const summary = { errors: [...new Set(errors)].slice(0, 8), blockedHosts: [...blocked].slice(0, 20), failedHosts: [...failed].slice(0, 10) };
   console.log(JSON.stringify({ summary }));

@@ -261,6 +261,8 @@ export class Announcer {
     switch (this.phase) {
       case 'speaking':
         this.elapsed += dt;
+        // RADIOAIR: another voice took the shared player (its cancel() never calls our onEnd): let go at once, or the music stays ducked until the stall timeout
+        if (this.env.hub && this.handle && this.elapsed > 3 && !this.env.hub.player.busy) { this.handle = null; this.finish(); break; }
         if (this.elapsed > Math.max(this.env.hub ? 120 : 25, estimateSeconds(this.text) * 2.5 + 10)) { // speech stalled
           // RADIOAIR: also cancel the player, or it stays "busy" and every later line waits for a voice that never ends
           if (this.handle) { this.handle.cancel(); this.handle = null; }

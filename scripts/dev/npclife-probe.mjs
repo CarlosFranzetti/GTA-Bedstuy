@@ -21,8 +21,8 @@ try {
   await page.waitForTimeout(8000);
   console.log('npc loaded', await page.evaluate(() => !!window.__gtaDebug.traffic.npc));
   await page.evaluate(({ off }) => { const d = window.__gtaDebug; d.stopLoop(); d.setHour(16); if (off) { d.traffic.npc?.dispose(); d.traffic.npc = null; } }, { off });
-  for (let i = 0; i < 12; i++) {
-    const r = await page.evaluate(() => { const d = window.__gtaDebug; d.step(60); const n = d.traffic.npc; return { heap: Math.round(performance.memory.usedJSHeapSize / 1048576), st: n?.stats }; });
+  for (let i = 0; i < 40; i++) {
+    const r = await page.evaluate(() => { const d = window.__gtaDebug; d.step(10); const n = d.traffic.npc; return { heap: Math.round(performance.memory.usedJSHeapSize / 1048576), st: n?.stats }; });
     console.log(i, JSON.stringify(r));
   }
 } catch (e) { console.log('fatal', String(e).slice(0, 200)); }
