@@ -8,7 +8,8 @@ import { SpeechPlayer, type ResolvedLine, expand } from '@/audio/voice/SpeechPla
 import { ClipCache } from '@/audio/voice/ClipCache';
 import { BAKED_HOSTS, BAKED_HOSTS_ON, isBakedHost, packVoiceFor } from '@/audio/voice/bakedHosts';
 import { approxSeconds, planHostClips } from '@/audio/voice/hostPlan';
-import { CAST_MAP } from '@/audio/voice/cast';
+import { CAST_MAP, registerShowCast } from '@/audio/voice/cast';
+import { parseExtraShows } from '@/audio/voice/shows/extra';
 import { clipKey } from '@/audio/voice/script';
 import { tuneFor } from '@/audio/voice/tune';
 import { MERCER_IN_THE_MORNING } from '@/audio/voice/shows/callin';
@@ -20,7 +21,10 @@ import { buildFx, compressorMakeup, radioChain, radioPolishOn, RADIO_LEVEL } fro
 import type { Clip } from '@/audio/voice/types';
 import type { SpeechLike, UtteranceLike } from '@/audio/talk/TalkPlayer';
 
-const SHOWS = [...TALK_SHOWS, ...ADS];
+// Marisol and Rico live in TALK3's extra shows, whose cast is registered at run time
+const EXTRA = parseExtraShows(JSON.parse(readFileSync(resolve('src/audio/voice/shows/extra-shows.json'), 'utf8')));
+registerShowCast(EXTRA.cast);
+const SHOWS = [...TALK_SHOWS, ...ADS, ...EXTRA.shows, ...EXTRA.ads];
 
 class FakeSpeech implements SpeechLike {
   spoken: string[] = [];
@@ -146,7 +150,7 @@ describe('recorded hosts: playback without a live engine (phone, slow machine)',
     expect(ended).toBe(true);
     expect(pack.ensured).toBe(1);
     const heard = speech!.spoken.join(' ');
-    expect(heard).toContain('Maybe just say the topic'); // Boards: no clip, browser voice
+    expect(heard).toContain('The shed in front of my store'); // Hakim (a caller): no clip, browser voice
     for (const t of hostLines) { const firstWords = t.replace(/\[[^\]]*\]/g, '').trim().split(/\s+/).slice(0, 3).join(' '); expect(heard.includes(firstWords), `Buck's "${firstWords}" was spoken by the browser voice`).toBe(false); }
     expect(pack.asked.filter((k) => k.includes(':vp:buck:')).length).toBeGreaterThan(2);
   });
@@ -300,7 +304,7 @@ describe('radio polish chain (the "radio voice" the owner chose)', () => {
     (globalThis as { location?: unknown }).location = { search: '?voicefx=off' };
     expect(radioPolishOn()).toBe(false);
     (globalThis as { location?: unknown }).location = { search: '?map=real' };
-    expect(radioPolishOn()).toBe(false); // CARFINISH: off by default (loudness not settled, see fx.ts)
+    expect(radioPolishOn()).toBe(true); // VOICEPICK: on by default (limiter, see fx.ts)
     (globalThis as { location?: unknown }).location = { search: '?voicefx=on' };
     expect(radioPolishOn()).toBe(true);
     (globalThis as { location?: unknown }).location = keep;

@@ -58,13 +58,10 @@ export const BAKED_HOSTS: Readonly<Record<string, BakedHost>> = !HOSTED ? {} : {
 };
 
 /**
- * CARFINISH (30 Nov): THE SWITCH. The owner listened to the three recorded hosts and asked for all three voices to be changed; he has not
- * picked from the retakes yet. While this is false the game behaves for Buck, Abernathy and Candace exactly as before VOICEBAKE: no talk
- * manifest and no talk bank is ever fetched, their sentences are split and keyed as everyone else's, tuneFor gives them their old pitch
- * offset, and a segment with a line the pack lacks is spoken whole by one browser voice. Turn it on only when he has picked, the hosts are
- * re-recorded and he has said yes. The bake scripts and their plan (hostPlan.ts) ignore the switch.
+ * THE SWITCH. On since VOICEPICK (15 Dec 2026): the owner said "You pick for me" and the picks are recorded. Off brings back the Kokoro presets of cast.ts
+ * and the browser voice for these hosts (no talk manifest is fetched). The bake scripts and their plan (hostPlan.ts) ignore the switch.
  */
-export const BAKED_HOSTS_ON = false;
+export const BAKED_HOSTS_ON = true;
 
 const ACTIVE = HOSTED && BAKED_HOSTS_ON;
 export const isBakedHost = (id: string): boolean => ACTIVE && Object.prototype.hasOwnProperty.call(BAKED_HOSTS, id);

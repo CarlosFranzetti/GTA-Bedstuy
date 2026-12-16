@@ -21,7 +21,17 @@ try {
   await page.waitForTimeout(8000);
   console.log('npc loaded', await page.evaluate(() => !!window.__gtaDebug.traffic.npc));
   await page.evaluate(({ off }) => { const d = window.__gtaDebug; d.stopLoop(); d.setHour(16); if (off) { d.traffic.npc?.dispose(); d.traffic.npc = null; } }, { off });
-  for (let i = 0; i < 40; i++) {
+  console.log('diag', JSON.stringify(await page.evaluate(() => {
+    const n = window.__gtaDebug.traffic.npc, out = { places: n.places.count, per: [] };
+    for (const m of [...n.npcs.values()].slice(0, 6)) {
+      const p = m.ped, from = p.targetNodeId, kinds = ['shop', 'stoop'];
+      const c = n.places.near(p.body.pos, 20, 100, kinds), anchors = c.map((pl) => n.places.anchorOf(pl)).filter(Boolean);
+      const paths = anchors.filter((a) => n.pathTo(from, a.a, a.b)).length;
+      out.per.push({ aff: m.aff, phase: m.phase, from: String(from), near: c.length, anchors: anchors.length, paths });
+    }
+    return out;
+  })));
+  for (let i = 0; i < 2; i++) {
     const r = await page.evaluate(() => { const d = window.__gtaDebug; d.step(10); const n = d.traffic.npc; return { heap: Math.round(performance.memory.usedJSHeapSize / 1048576), st: n?.stats }; });
     console.log(i, JSON.stringify(r));
   }

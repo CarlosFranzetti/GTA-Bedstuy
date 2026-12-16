@@ -47,12 +47,12 @@ function chain(ctx: AudioContext, nodes: AudioNode[], out: AudioNode): AudioNode
 }
 
 /**
- * CARFINISH (30 Nov): the radio polish is OFF by default. The owner has not answered on loudness: the polish plays 2.2 to 2.5 dB quieter
- * than the old studio chain against the dry clip (6 clips, BS.1770: dry -17.7 to -16.6 LUFS, old chain -14.0 to -12.9, polish -16.4 to -15.4),
- * and matching the old level needs a trim of about 1.32, which pushes the loudest polished clip (abernathy-01, -1.7 dBFS) to +0.7 dBFS, over
- * full scale. So `RADIO_TRIM` stays 1 and the polish is opt-in: `?voicefx=on` in the address turns it on for listening.
+ * VOICEPICK (15 Dec): the radio polish is ON by default in the hosted and native builds. The 30 Nov problem (matching the old studio chain's level
+ * clipped) is solved by the limiter at the end of the chain (`RADIO_LEVEL`): measured offline in Chromium on 123 shipped clips (talk hosts and the
+ * DJ and ad pack), level against the old studio chain on the same clip: mean -0.13 LU, range -0.82 to +0.40; loudest sample peak -1.52 dBFS
+ * (sample peak, not true peak). `?voicefx=off` turns it off. Not measurable here: the browser's own speech voice.
  */
-export const RADIO_POLISH_DEFAULT = false;
+export const RADIO_POLISH_DEFAULT = true;
 export function radioPolishOn(): boolean {
   try {
     if (typeof location !== 'undefined') {
@@ -113,7 +113,7 @@ export function radioChain(ctx: BaseAudioContext, dest: AudioNode): AudioNode {
   verb.normalize = false;
   verb.buffer = radioRoom(ctx);
   const wet = gain(0.1);
-  // VOICEPICK: a fast limiter last, so the level can sit with the old chain's without the loudest clip going over (see RADIO_LIMIT)
+  // VOICEPICK: a fast limiter last, so the level can sit with the old chain's without the loudest clip going over (see RADIO_LEVEL)
   const lim = comp(RADIO_LEVEL.threshold, RADIO_LEVEL.ratio, RADIO_LEVEL.attack, RADIO_LEVEL.release, 0);
   const out = gain(RADIO_LEVEL.ceiling);
   trim.connect(dry); dry.connect(lim);
@@ -127,7 +127,7 @@ export function radioChain(ctx: BaseAudioContext, dest: AudioNode): AudioNode {
  * and clipped), then a fast compressor used as a limiter and a ceiling gain. Settled by measurement in Chromium (docs/swarm/tasks/VOICEPICK.md).
  * Mutable only so the offline tools can try values.
  */
-export const RADIO_LEVEL = { trim: 1, threshold: -6, ratio: 20, attack: 0.001, release: 0.06, ceiling: 1 };
+export const RADIO_LEVEL = { trim: 1, threshold: -6, ratio: 20, attack: 0.001, release: 0.06, ceiling: 0.94 };
 
 /** 0.28 s of decaying noise (time constant 70 ms), low-passed at 4.5 kHz, 4 ms fade-in, unit energy: built in code, no bytes. */
 export function radioRoom(ctx: BaseAudioContext): AudioBuffer {
