@@ -31,6 +31,14 @@ try {
   // run a few minutes of play; the player stays put, so everyone near the start street gets objectives
   await page.evaluate(() => { window.__gtaDebug.stopLoop(); });
   for (let i = 0; i < 240; i++) { await page.evaluate(() => window.__gtaDebug.step(15)); report.chunk = i; }
+  // the street is quiet in a minute of play: seed one stoop group and one queue by hand through the same planner the clock uses
+  report.forced = await page.evaluate(() => {
+    const n = window.__gtaDebug.traffic.npc, out = [];
+    const idle = [...n.npcs.values()].filter((m) => m.phase === 'idle' && !m.ped.isMinor && !m.dog);
+    for (const [obj, k] of [['stoopGroup', 0], ['queue', 3]]) { const m = idle[k]; if (!m) continue; m.obj = obj; try { out.push(obj + ':' + n.planGroup(m, obj)); } catch (e) { out.push(obj + ' err ' + e); } }
+    return out;
+  });
+  for (let i = 0; i < 120; i++) { await page.evaluate(() => window.__gtaDebug.step(15)); }
   const found = await page.evaluate(({ hour }) => {
     const d = window.__gtaDebug; d.stopLoop(); d.setHour(hour);
     const n = d.traffic.npc;
