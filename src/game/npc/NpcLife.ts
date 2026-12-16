@@ -46,6 +46,8 @@ export interface NpcOptions {
 type Phase = 'idle' | 'going' | 'standing';
 interface Gathering {
   id: number; kind: 'stoopGroup' | 'cornerGroup' | 'queue'; place: Place; members: Npc[]; cap: number; endAt: number; nextTalk: number; nextAdvance: number;
+  /** the clock of the first arrival: the group's time on the pavement counts from there, not from the plan */
+  started: boolean;
 }
 interface Npc {
   ped: Pedestrian; aff: AffId; rng: Rng; block: string; mood: Mood;
@@ -287,10 +289,10 @@ export class NpcLife {
       this.join(g, n, f);
       return true;
     }
-    const f = this.findPlace(n, this.kindsFor(n, obj), 20, 90);
+    const f = this.findPlace(n, this.kindsFor(n, obj), 20, 70);
     if (!f) return false;
     const cap = obj === 'queue' ? 4 : 3;
-    const g: Gathering = { id: this.gSeq++, kind: obj, place: f.place, members: [], cap, endAt: this.clock + n.rng.range(55, 110), nextTalk: this.clock + n.rng.range(5, 10), nextAdvance: this.clock + n.rng.range(14, 22) };
+    const g: Gathering = { id: this.gSeq++, kind: obj, place: f.place, members: [], cap, endAt: this.clock + 190, started: false, nextTalk: this.clock + n.rng.range(5, 10), nextAdvance: this.clock + n.rng.range(14, 22) };
     this.gatherings.push(g);
     this.join(g, n, f);
     // bring friendly neighbours who are free and near: that is what makes a group a group
@@ -338,6 +340,7 @@ export class NpcLife {
 
   private issueStand(n: Npc): boolean {
     const pl = n.place!, spot = this.places.spotOf(pl, n.slotK);
+    if (n.gather && !n.gather.started) { n.gather.started = true; n.gather.endAt = this.clock + n.rng.range(55, 110); n.gather.nextAdvance = this.clock + n.rng.range(14, 22); }
     const hold = n.gather ? Math.max(6, n.gather.endAt - this.clock) : n.hold;
     const ok = n.ped.npcStand({ pos: spot, outward: pl.outward, kind: pl.kind === 'stoop' ? 'stoop' : 'door', hold, heading: this.facing(n, spot), phone: n.phone, sit: false });
     if (ok) { n.phase = 'standing'; n.standAt = this.clock; n.hold = hold; }
