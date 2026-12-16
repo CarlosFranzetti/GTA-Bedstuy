@@ -60,6 +60,39 @@ export const SSR_TIERS: Record<Quality, SsrTier> = {
 export const HAZE_TRUST_START = 45;
 export const HAZE_TRUST_END = 70;
 
+/**
+ * The same limit for the AO blend: GTAOPass multiplies the scene by its AO texture, and beyond the proxy reach that texture is computed from
+ * far ground depth (coarse at distance, and the far facade is missing), which left a faint darker tone and a hard line over far facade bases.
+ * Replaces the blend material's fragment shader so the AO factor fades to 1 (no occlusion) between HAZE_TRUST_START and HAZE_TRUST_END.
+ * Returns the uniforms to feed each frame (camera near / far), or null when the three.js material no longer has the expected shape.
+ */
+export const AO_BLEND_FADE_SHADER = /* glsl */ `
+  uniform float intensity;
+  uniform sampler2D tDiffuse;
+  uniform sampler2D tDepth;
+  uniform float cameraNear;
+  uniform float cameraFar;
+  varying vec2 vUv;
+  float viewDist(float d) {
+    float z = d * 2.0 - 1.0;
+    return 2.0 * cameraNear * cameraFar / (cameraFar + cameraNear - z * (cameraFar - cameraNear));
+  }
+  void main() {
+    vec4 texel = texture2D( tDiffuse, vUv );
+    float fade = 1.0 - smoothstep(${HAZE_TRUST_START.toFixed(1)}, ${HAZE_TRUST_END.toFixed(1)}, viewDist(texture2D(tDepth, vUv).x));
+    gl_FragColor = vec4(mix(vec3(1.), texel.rgb, intensity * fade), texel.a);
+  }`;
+
+export function fadeAoBlendWithDistance(blend: THREE.ShaderMaterial, depth: THREE.Texture): { near: THREE.IUniform; far: THREE.IUniform } | null {
+  if (!blend || !blend.uniforms || !blend.uniforms.intensity || !blend.uniforms.tDiffuse) return null;
+  blend.uniforms.tDepth = { value: depth };
+  blend.uniforms.cameraNear = { value: 0.1 };
+  blend.uniforms.cameraFar = { value: 1000 };
+  blend.fragmentShader = AO_BLEND_FADE_SHADER;
+  blend.needsUpdate = true;
+  return { near: blend.uniforms.cameraNear, far: blend.uniforms.cameraFar };
+}
+
 export const FX_TIERS: Record<Quality, FxTier> = {
   phone: { enabled: false, contactTaps: 0, haze: false },
   low: { enabled: false, contactTaps: 0, haze: false },
