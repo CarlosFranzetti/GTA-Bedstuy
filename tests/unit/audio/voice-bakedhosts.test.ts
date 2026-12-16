@@ -206,7 +206,6 @@ describe('the shipped pack (public/voice/manifest-talk.json)', () => {
     }
   });
 });
-});
 
 describe('talk manifest loading', () => {
   it('merges manifest-talk.json after the main manifest, once, and never before it is asked for', async () => {

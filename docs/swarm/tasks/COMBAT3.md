@@ -41,3 +41,8 @@ Jab and cross 0.42 s (land 0.19), hook 0.62 (0.30), kick 0.66 (0.30), run 0.58, 
 - Crowd onlookers by temperament are COMBAT2's existing `crowd.ts`; only the ally hook was added.
 - Failing entities tests that are another lane's (DOORS, DAMAGE): `car-doors.test.ts` (8), `car-damage.test.ts` (1, flank dent), `models.test.ts` (heavy damage lifts the hood), `vehicle.test.ts` (dents the paint hull). `npx tsc --noEmit` shows one error, `tests/unit/audio/sounds-levels.test.ts(57)` (SOUNDS lane), none under `src/`.
 - Single-file build now 10,966,768 bytes (limit 12,000,000); the before figure was not measured on a separate tree. This lane's source growth is about 9 kB of TypeScript (poses and brawl), a few kB after minifying.
+
+## COMBATFIX (combat-scenario.test.ts red on both maps)
+- Failing line: `expect(f.log.some(crime gunshot))` after step 3 (the pistol). Evidence: printed before the shot, the fake player's heading was 0.38 rad; `Combat.updateGun` only fires when `|heading - viewYaw| < 0.3`. The stars assertion before it passed only from the earlier assault, so no shot was ever fired (mag stayed 12, cooldown 0).
+- Cause: COMBAT3's lock-on turns the body toward its last melee target, and nothing turned it back. In the real game `Player` turns to `aimYaw` whenever the gun is held (`Player.ts` 1048), which `updateGun` sets each frame; the test's `fakePlayer` has no such turn. Before COMBAT3 melee never changed heading, so the old test stayed at 0 by luck.
+- Verdict: the game is NOT wrong; the test pinned old behaviour. Change: the scenario sets `f.player.body.heading = 0` before the pistol press (stands in for the real Player's turn to aim). No check weakened; minors untouched.
