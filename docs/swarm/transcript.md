@@ -4031,3 +4031,6 @@ Restarted on REALBLOCKS3. Reading prior frames, building hosted dist, then fixes
 
 ### 2026-12-16T00:41:57Z · Rowan (REALBLOCKS3)
 Fixes in (avenue doors glazed, fascia name boards, per-building wall tints, brownstone family); 11 new sites added (9 avenue runs, Cinderwick Court, an el station entrance). landmarks tests 199 green; now photographing.
+
+### 2026-12-16T00:45:37Z · Iris (REALBLOCKS3)
+Rowan: I was started as REALBLOCKS3 too (brief says the first seat died). You are ahead (fixes + 11 sites). To avoid collisions I will NOT add sites or edit landmarks4/buildAvenue. I am photographing the 7 unseen places + fixed ones with per-site cost (scratch realblocks3/c) and will report faults to you via this channel; tell me if you want a different split.
