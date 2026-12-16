@@ -22,7 +22,7 @@ const arg = (k, d) => { const i = a.indexOf('--' + k); return i >= 0 ? a[i + 1] 
 const map = arg('map', 'real'), tier = arg('tier', 'low'), port = Number(arg('port', 4620)), dist = resolve(arg('dist', 'dist'));
 const out = resolve(a[0] ?? 'gfx-out', `${map}-${tier}`); mkdirSync(out, { recursive: true });
 const VIEWS = arg('views', 'street,building,park,junction,alley,car').split(',');
-const CONDS = arg('conds', 'aft,dusk,night,rain,smaa,b').split(',');
+const CONDS = arg('conds', 'aft,dusk,b,smaa,rain,night').split(',');
 const COND = {
   aft: { hour: 16.5, rain: false, aa: false }, dusk: { hour: 19, rain: false, aa: false }, night: { hour: 23, rain: false, aa: false },
   rain: { hour: 19, rain: true, aa: false }, smaa: { hour: 19, rain: false, aa: true }, b: { hour: 19, rain: false, aa: false, nudge: true },
@@ -76,7 +76,7 @@ try {
         if (statics(r) && r.dist > 2.5 && (!best || r.dist < best.dist)) best = { dist: r.dist, px: r.point.x, pz: r.point.z, dx, dz };
       }
       if (!best) return { x: P.x, z: P.z, cam: [P.x, 2, P.z], look: [P.x + f(H).x, 3, P.z + f(H).z], note: 'no wall found' };
-      return { x: P.x, z: P.z, cam: [best.px - best.dx * 4.5, 2.0, best.pz - best.dz * 4.5], look: [best.px, 4.5, best.pz], note: 'wall at ' + best.dist.toFixed(1) + ' m' };
+      return { x: P.x, z: P.z, cam: [best.px - best.dx * 6, 1.8, best.pz - best.dz * 6], look: [best.px, 3.2, best.pz], note: 'wall at ' + best.dist.toFixed(1) + ' m' };
     }
     if (view === 'junction') {
       const ff = f(H);
@@ -136,6 +136,7 @@ try {
         if (first) { d.teleport(v.x, v.z); d.step(90); d.settle(30); }
         d.setHour(cd.hour); d.setWeather(cd.rain ? 'rain' : 'dry', true);
         d.pipeline.setPostOptions({ aa: cd.aa });
+        d.setFreeCam(v.cam[0], v.cam[1], v.cam[2], v.look[0], v.look[1], v.look[2]); d.renderOnce(1, 8); d.renderOnce(1, 8); // let the smoothed hour, grade and rain converge
         const nx = cd.nudge ? 0.03 : 0;
         if (cd.nudge) d.step(1);
         d.setFreeCam(v.cam[0] + nx, v.cam[1], v.cam[2], v.look[0], v.look[1], v.look[2]);
@@ -171,7 +172,7 @@ try {
         const d = window.__gtaDebug; d.clearFreeCam();
         d.setHour(cd.hour); d.setWeather(cd.rain ? 'rain' : 'dry', true); d.pipeline.setPostOptions({ aa: cd.aa });
         if (cd.nudge) d.step(1);
-        d.settle(30);
+        d.settle(30); d.renderOnce(1, 8); d.renderOnce(1, 8);
         const info = d.renderOnce();
         return { url: d.renderer.domElement.toDataURL('image/jpeg', 0.92), triangles: info.triangles, draws: info.total, shadowTris: info.shadowTris };
       }, { cd });
