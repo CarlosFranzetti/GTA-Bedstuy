@@ -28,7 +28,7 @@ try {
       const p = m.ped, from = p.targetNodeId, kinds = ['shop', 'stoop'];
       const c = n.places.near(p.body.pos, 20, 100, kinds), anchors = c.map((pl) => n.places.anchorOf(pl)).filter(Boolean);
       const paths = anchors.filter((a) => n.pathTo(from, a.a, a.b)).length;
-      out.per.push({ aff: m.aff, phase: m.phase, from: String(from), near: c.length, anchors: anchors.length, paths });
+      out.per.push({ st: p.state, pos: [Math.round(p.body.pos.x), Math.round(p.body.pos.z)], prev: String(p.previousNodeId), aff: m.aff, phase: m.phase, from: String(from), near: c.length, anchors: anchors.length, paths });
     }
     return out;
   })));
