@@ -1,0 +1,29 @@
+// NPCLIFE probe: steps the hosted game in small chunks and prints heap and npc counters (use --off to detach the system).
+import { createRequire } from 'node:module';
+import { spawn } from 'node:child_process';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+const { chromium } = createRequire(import.meta.url)('playwright');
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const a = process.argv.slice(2); const arg = (k, d) => { const i = a.indexOf('--' + k); return i >= 0 ? a[i + 1] : d; };
+const dist = resolve(arg('dist', 'dist')), port = 4479, map = arg('map', 'grid'), off = a.includes('--off');
+const srv = spawn('node', ['node_modules/vite/bin/vite.js', 'preview', '--outDir', dist, '--port', String(port), '--strictPort'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
+for (let i = 0; i < 120; i++) { try { if ((await fetch(`http://localhost:${port}/`)).ok) break; } catch { /* wait */ } await new Promise((r) => setTimeout(r, 250)); }
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-precise-memory-info'] });
+try {
+  const page = await (await browser.newContext({ viewport: { width: 960, height: 540 } })).newPage();
+  await page.route('**/*', (r) => { const h = new URL(r.request().url()).hostname; return h === 'localhost' ? r.continue() : r.abort(); });
+  page.on('pageerror', (e) => console.log('pageerror', String(e).slice(0, 200)));
+  await page.goto(`http://localhost:${port}/?perf=0&q=low&map=${map}`, { waitUntil: 'load', timeout: 180_000 });
+  await page.waitForFunction(() => window.__gtaReady === true, null, { timeout: 900_000 });
+  await page.evaluate(() => { window.__gtaDebug.renderer.domElement.style.visibility = 'hidden'; });
+  await page.waitForTimeout(2500); await page.keyboard.press('Space'); await page.waitForTimeout(1500);
+  await page.waitForTimeout(8000);
+  console.log('npc loaded', await page.evaluate(() => !!window.__gtaDebug.traffic.npc));
+  await page.evaluate(({ off }) => { const d = window.__gtaDebug; d.stopLoop(); d.setHour(16); if (off) { d.traffic.npc?.dispose(); d.traffic.npc = null; } }, { off });
+  for (let i = 0; i < 12; i++) {
+    const r = await page.evaluate(() => { const d = window.__gtaDebug; d.step(60); const n = d.traffic.npc; return { heap: Math.round(performance.memory.usedJSHeapSize / 1048576), st: n?.stats }; });
+    console.log(i, JSON.stringify(r));
+  }
+} catch (e) { console.log('fatal', String(e).slice(0, 200)); }
+await browser.close(); srv.kill();
