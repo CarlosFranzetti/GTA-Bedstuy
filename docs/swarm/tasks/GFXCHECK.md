@@ -1,6 +1,6 @@
 # GFXCHECK: screen artifacts, light and shadow faults (15 Dec 2026)
 
-Status line (updated as I go): STARTED. Sweep script `scripts/dev/gfx-sweep.mjs` being written; nothing measured yet.
+Status line: sweep done for real map low and phone (frames in scratchpad gfx/out); medium, high and grid running. See findings below once written.
 
 Owner (27 Nov): "there are screen artifacts in some graphics modes and lighting and shadow issues." On 15 Dec, which setting?
 "Not sure, check them all."

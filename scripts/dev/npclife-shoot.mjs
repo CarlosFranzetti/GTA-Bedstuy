@@ -30,7 +30,7 @@ try {
   await page.waitForFunction(() => !!window.__gtaDebug.traffic.npc, null, { timeout: 240_000 });
   // run a few minutes of play; the player stays put, so everyone near the start street gets objectives
   await page.evaluate(() => { window.__gtaDebug.stopLoop(); });
-  for (let i = 0; i < 12; i++) { await page.evaluate(() => window.__gtaDebug.step(300)); report.chunk = i; }
+  for (let i = 0; i < 240; i++) { await page.evaluate(() => window.__gtaDebug.step(15)); report.chunk = i; }
   const found = await page.evaluate(({ hour }) => {
     const d = window.__gtaDebug; d.stopLoop(); d.setHour(hour);
     const n = d.traffic.npc;
