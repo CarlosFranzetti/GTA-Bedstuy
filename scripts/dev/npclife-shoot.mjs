@@ -64,6 +64,7 @@ try {
   const got = new Set();
   for (let i = 0; i < 400 && got.size < 3; i++) {
     await page.evaluate(() => window.__gtaDebug.step(15));
+    if (i % 20 === 0 && i < 200) (report.trace ??= []).push(await page.evaluate(() => { const n = window.__gtaDebug.traffic.npc; return n.gatherings.map((g) => g.kind + ' ' + g.members.map((m) => m.phase + '/' + (m.ped.state) + '/' + Math.round(Math.hypot(m.ped.body.pos.x - g.place.centre.x, m.ped.body.pos.z - g.place.centre.z))).join(',') + ' end' + Math.round(g.endAt - n.clock)).join(' | '); }));
     for (const [name, pick] of Object.entries(picks)) if (!got.has(name) && i % 4 === 0 && await shot(name, pick)) got.add(name);
   }
   report.missing = Object.keys(picks).filter((k) => !got.has(k));

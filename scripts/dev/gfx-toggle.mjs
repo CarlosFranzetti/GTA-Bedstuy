@@ -15,7 +15,7 @@ const out = resolve(a[0] ?? 'gfx-toggle-out'); mkdirSync(out, { recursive: true 
 const tier = arg('tier', 'medium'), map = arg('map', 'real'), port = Number(arg('port', 4650)), dist = resolve(arg('dist', 'dist'));
 const view = JSON.parse(readFileSync(resolve(arg('report')), 'utf8')).views[arg('view', 'park')];
 const hour = Number(arg('hour', 19));
-const VAR = { all: {}, noDof: { dof: false }, noAo: { ao: false }, noBloom: { bloom: false }, noGrade: { vignette: false, grain: false }, noAA: { aa: false } };
+const VAR = { all: {}, noDof: { dof: false }, noAo: { ao: false }, noBloom: { bloom: false }, noGrade: { vignette: false, grain: false }, noAA: { aa: false }, noPost: { ao: false, bloom: false, dof: false, vignette: false, grain: false } };
 // GFXFIX: pass-internal switches (FxPass whole, its haze define, its contact taps), reset before each variant.
 const FXV = { noFx: (fx) => { fx.enabled = false; }, noHaze: (fx) => { delete fx.comp.defines.HAZE; fx.comp.needsUpdate = true; }, noContact: (fx) => { fx.comp.defines.CONTACT_TAPS = '0'; fx.comp.needsUpdate = true; } };
 const names = arg('variants', 'all,noDof,noAo,noBloom,noGrade').split(',');

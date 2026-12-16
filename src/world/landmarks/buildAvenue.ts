@@ -105,6 +105,15 @@ export function* buildShopRun(c: BuildCtx): Generator<void> {
     }
     if (detail > 0) for (let tx = 6; tx < W - 9; tx += 15) tree(k, tx, -3.4, rng, 0.55, false);
     lampPost(k, 1.2, -3.8, 5);
+    // REALBLOCKS3 street feel: a hydrant every ~35 m at the kerb, a parking-rule pole between them and a bus-stop pole at the shelter
+    if (detail > 0) {
+      for (let hx = 9; hx < W - 4; hx += 35) { k.cyl(k.flatM, hx, -4.0, 0.17, 0, 0.75, 6, { color: 0xb3262a }); k.cyl(k.flatM, hx, -4.0, 0.13, 0.75, 0.95, 6, { color: 0xb3262a }); }
+      const px = Math.min(W - 3, 17);
+      k.bar(dark, [px, 0.05, -4.1], [px, 2.9, -4.1], 0.05);
+      signBoard(k, 'NO PARKING', px, 2.3, -4.1, [0, -1], 0.8, '#1d5a3a', '#ffffff', 0.04);
+      signBoard(k, 'BUS STOP', bx + 3.2, 2.3, -3.6, [0, -1], 0.8, '#1f4f8f', '#ffffff', 0.04);
+      k.bar(dark, [bx + 3.2, 0.05, -3.6], [bx + 3.2, 2.9, -3.6], 0.05);
+    }
   }
   yield;
 }
