@@ -50,6 +50,16 @@ export const SSR_TIERS: Record<Quality, SsrTier> = {
   high: { enabled: true, scale: 0.5, steps: 32, maxDist: 120, blurTaps: 8 },
 };
 
+/**
+ * GFXFIX: the G-buffer (AoProxy.ts) holds static cell proxies only within AO_REACH (70 m) of the camera, but the ground keeps its depth
+ * out to the far plane. Beyond the reach a far building is therefore missing from the depth while the ground behind it is not, and the
+ * haze took that ground's distance for the building: a pale band with hard edges over the bases of far buildings (medium and high).
+ * Every depth-driven effect of this pass fades to zero between these two distances (m), so nothing reads depth the buffer cannot vouch
+ * for. `HAZE_TRUST_END` must not exceed AO_REACH + PROXY_REACH_HYSTERESIS (a test pins it); beyond it the scene fog does the distance haze.
+ */
+export const HAZE_TRUST_START = 45;
+export const HAZE_TRUST_END = 70;
+
 export const FX_TIERS: Record<Quality, FxTier> = {
   phone: { enabled: false, contactTaps: 0, haze: false },
   low: { enabled: false, contactTaps: 0, haze: false },
@@ -306,7 +316,8 @@ export const FX_COMPOSITE_SHADER = {
     #ifdef HAZE
     if (uHazeAmount > 0.001) {
       vec3 vdir = normalize(mat3(uCamWorld) * vp);
-      float f = (1.0 - exp(-dist * uHazeK)) * uHazeAmount * exp(-max(wp.y, 0.0) * 0.012);
+      float trust = 1.0 - smoothstep(${HAZE_TRUST_START.toFixed(1)}, ${HAZE_TRUST_END.toFixed(1)}, dist);
+      float f = (1.0 - exp(-dist * uHazeK)) * uHazeAmount * exp(-max(wp.y, 0.0) * 0.012) * trust;
       float sunAmt = pow(max(dot(vdir, uSunDir), 0.0), 5.0) * uSunGlow;
       vec3 hz = uHazeColor + uSunColor * sunAmt * 0.6;
       c = mix(c, hz, clamp(f * (1.0 + sunAmt), 0.0, 0.85));
@@ -369,6 +380,7 @@ export interface FxFrame {
 
 /** Per-metre extinction of the aerial haze. */
 export const HAZE_K = 0.0028;
+
 
 export class FxPass extends Pass {
   readonly frame: FxFrame = {

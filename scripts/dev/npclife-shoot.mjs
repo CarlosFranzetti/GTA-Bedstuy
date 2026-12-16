@@ -38,36 +38,37 @@ try {
     for (const [obj, k] of [['stoopGroup', 0], ['queue', 3]]) { const m = idle[k]; if (!m) continue; m.obj = obj; try { out.push(obj + ':' + n.planGroup(m, obj)); } catch (e) { out.push(obj + ' err ' + e); } }
     return out;
   });
-  for (let i = 0; i < 120; i++) { await page.evaluate(() => window.__gtaDebug.step(15)); }
-  const found = await page.evaluate(({ hour }) => {
-    const d = window.__gtaDebug; d.stopLoop(); d.setHour(hour);
-    const n = d.traffic.npc;
-    const info = { ticks: n.stats.ticks, count: n.count, updated: n.stats.updated, avgMs: +(n.stats.totalMs / Math.max(1, n.stats.ticks)).toFixed(3), groups: n.gatherings.length, queues: n.stats.queues, dogs: n.stats.dogs, standing: n.stats.standing };
-    return info;
-  }, { hour });
-  report.sim = found;
   const shot = async (name, pick) => {
     const target = await page.evaluate(pick);
-    if (!target) { report.frames.push(`${name}: none found`); return; }
+    if (!target) return false;
     const url = await page.evaluate((t) => {
       const d = window.__gtaDebug;
-      d.teleport(t.px, t.pz); d.step(2);
-      d.setFreeCam(t.cx, t.cy, t.cz, t.lx, 1.1, t.lz); d.renderOnce();
-      const u = d.renderer.domElement.toDataURL('image/jpeg', 0.9);
-      return u;
+      d.teleport(t.px, t.pz); d.setFreeCam(t.cx, t.cy, t.cz, t.lx, 1.1, t.lz); d.renderOnce();
+      return d.renderer.domElement.toDataURL('image/jpeg', 0.9);
     }, target);
     const f = `${out}/${name}.jpg`; writeFileSync(f, Buffer.from(url.split(',')[1], 'base64')); report.frames.push(`${f} ${target.info}`);
+    return true;
   };
   const cam = `
-    const view = (members, info) => { const ps = members.map((m) => m.ped); const cx = ps.reduce((s, p) => s + p.body.pos.x, 0) / ps.length, cz = ps.reduce((s, p) => s + p.body.pos.z, 0) / ps.length; const p0 = ps[0]; const h = p0.body.heading ?? 0; const fx = Math.sin(h), fz = Math.cos(h); return { px: cx + 8, pz: cz, cx: cx + fx * 4.5 + fz * 1.2, cy: 1.7, cz: cz + fz * 4.5 - fx * 1.2, lx: cx, lz: cz, info }; };`;
-  await shot('npclife-group', new Function(`const d = window.__gtaDebug, n = d.traffic.npc; ${cam}
-    const g = n.gatherings.filter((g) => g.kind !== 'queue').map((g) => ({ g, k: g.members.filter((m) => m.phase === 'standing').length })).sort((x, y) => y.k - x.k)[0];
-    if (!g || !g.k) return null; return view(g.g.members.filter((m) => m.phase === 'standing'), g.g.kind + ' standing ' + g.k);`));
-  await shot('npclife-queue', new Function(`const d = window.__gtaDebug, n = d.traffic.npc; ${cam}
-    const g = n.gatherings.filter((g) => g.kind === 'queue').map((g) => ({ g, k: g.members.filter((m) => m.phase === 'standing').length })).sort((x, y) => y.k - x.k)[0];
-    if (!g || !g.k) return null; return view(g.g.members.filter((m) => m.phase === 'standing'), 'queue standing ' + g.k);`));
-  await shot('npclife-dog', new Function(`const d = window.__gtaDebug, n = d.traffic.npc; ${cam}
-    const m = [...n.npcs.values()].find((m) => m.dog); if (!m) return null; return view([m], 'dog walker');`));
+    const view = (members, info) => { const ps = members.map((m) => m.ped); const cx = ps.reduce((s, p) => s + p.body.pos.x, 0) / ps.length, cz = ps.reduce((s, p) => s + p.body.pos.z, 0) / ps.length; const h = ps[0].body.heading ?? 0; const fx = Math.sin(h), fz = Math.cos(h); return { px: cx + 9, pz: cz, cx: cx + fx * 4.5 + fz * 1.2, cy: 1.7, cz: cz + fz * 4.5 - fx * 1.2, lx: cx, lz: cz, info }; };`;
+  const picks = {
+    'npclife-group': new Function(`const d = window.__gtaDebug, n = d.traffic.npc; ${cam}
+      const g = n.gatherings.filter((g) => g.kind !== 'queue').map((g) => ({ g, k: g.members.filter((m) => m.phase === 'standing' && m.ped.npcHolding).length })).sort((x, y) => y.k - x.k)[0];
+      if (!g || g.k < 2) return null; return view(g.g.members.filter((m) => m.phase === 'standing'), g.g.kind + ' standing ' + g.k);`),
+    'npclife-queue': new Function(`const d = window.__gtaDebug, n = d.traffic.npc; ${cam}
+      const g = n.gatherings.filter((g) => g.kind === 'queue').map((g) => ({ g, k: g.members.filter((m) => m.phase === 'standing' && m.ped.npcHolding).length })).sort((x, y) => y.k - x.k)[0];
+      if (!g || g.k < 1) return null; return view(g.g.members.filter((m) => m.phase === 'standing'), 'queue standing ' + g.k);`),
+    'npclife-dog': new Function(`const d = window.__gtaDebug, n = d.traffic.npc; ${cam}
+      const m = [...n.npcs.values()].find((m) => m.dog); if (!m) return null; return view([m], 'dog walker');`),
+  };
+  const got = new Set();
+  for (let i = 0; i < 400 && got.size < 3; i++) {
+    await page.evaluate(() => window.__gtaDebug.step(15));
+    for (const [name, pick] of Object.entries(picks)) if (!got.has(name) && i % 4 === 0 && await shot(name, pick)) got.add(name);
+  }
+  report.missing = Object.keys(picks).filter((k) => !got.has(k));
+  const found = await page.evaluate(() => { const n = window.__gtaDebug.traffic.npc; return { ticks: n.stats.ticks, count: n.count, updated: n.stats.updated, avgMs: +(n.stats.totalMs / Math.max(1, n.stats.ticks)).toFixed(3), groups: n.gatherings.length, queues: n.stats.queues, dogs: n.stats.dogs, standing: n.stats.standing }; });
+  report.sim = found;
   report.errors = errors;
   console.log(JSON.stringify(report, null, 1));
 } catch (e) { console.log(JSON.stringify({ ...report, fatal: String(e).slice(0, 400), errors })); }
