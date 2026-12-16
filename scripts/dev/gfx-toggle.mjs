@@ -16,6 +16,8 @@ const tier = arg('tier', 'medium'), map = arg('map', 'real'), port = Number(arg(
 const view = JSON.parse(readFileSync(resolve(arg('report')), 'utf8')).views[arg('view', 'park')];
 const hour = Number(arg('hour', 19));
 const VAR = { all: {}, noDof: { dof: false }, noAo: { ao: false }, noBloom: { bloom: false }, noGrade: { vignette: false, grain: false }, noAA: { aa: false } };
+// GFXFIX: pass-internal switches (FxPass whole, its haze define, its contact taps), reset before each variant.
+const FXV = { noFx: (fx) => { fx.enabled = false; }, noHaze: (fx) => { delete fx.comp.defines.HAZE; fx.comp.needsUpdate = true; }, noContact: (fx) => { fx.comp.defines.CONTACT_TAPS = '0'; fx.comp.needsUpdate = true; } };
 const names = arg('variants', 'all,noDof,noAo,noBloom,noGrade').split(',');
 const srv = spawn('node', ['node_modules/vite/bin/vite.js', 'preview', '--outDir', dist, '--port', String(port), '--strictPort'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
 for (let i = 0; i < 120; i++) { try { if ((await fetch(`http://localhost:${port}/`)).ok) break; } catch { /* wait */ } await new Promise((r) => setTimeout(r, 250)); }
@@ -31,7 +33,7 @@ try {
   await page.waitForTimeout(2500); await page.keyboard.press('Space'); await page.waitForTimeout(1500);
   await page.evaluate(({ view, hour }) => { const d = window.__gtaDebug; d.stopLoop(); try { d.tutorial?.skip?.(); } catch { /* none */ } d.setHour(hour); d.setWeather('dry', true); d.teleport(view.x, view.z); d.step(90); d.settle(30); d.setFreeCam(...view.cam, ...view.look); d.renderOnce(1, 8); d.renderOnce(1, 8); }, { view, hour });
   for (const n of names) {
-    const url = await page.evaluate(({ o }) => { const d = window.__gtaDebug; d.pipeline.setPostOptions({ ao: true, bloom: true, dof: true, aa: false, vignette: true, grain: true, ...o }); d.renderOnce(1, 8); d.renderOnce(); return d.renderer.domElement.toDataURL('image/jpeg', 0.92); }, { o: VAR[n] ?? {} });
+    const url = await page.evaluate(({ o, n, fxv }) => { const d = window.__gtaDebug; const fx = d.pipeline.fx; if (fx) { fx.enabled = true; fx.comp.defines.CONTACT_TAPS = fx.comp.defines.CONTACT_TAPS === '0' ? String(fx.__taps ?? 6) : fx.comp.defines.CONTACT_TAPS; if (fx.__haze === undefined) { fx.__haze = 'HAZE' in fx.comp.defines; fx.__taps = fx.comp.defines.CONTACT_TAPS; } if (fx.__haze) fx.comp.defines.HAZE = ''; fx.comp.defines.CONTACT_TAPS = fx.__taps; fx.comp.needsUpdate = true; if (n in fxv) { new Function('fx', 'return (' + fxv[n] + ')(fx)')(fx); } } d.pipeline.setPostOptions({ ao: true, bloom: true, dof: true, aa: false, vignette: true, grain: true, ...o }); d.renderOnce(1, 8); d.renderOnce(); return d.renderer.domElement.toDataURL('image/jpeg', 0.92); }, { o: VAR[n] ?? {}, n, fxv: Object.fromEntries(Object.entries(FXV).map(([k, f]) => [k, f.toString()])) });
     writeFileSync(`${out}/${arg('view', 'park')}-${tier}-${n}.jpg`, Buffer.from(url.split(',')[1], 'base64')); console.error('saved', n);
   }
 } catch (e) { errors.push('script: ' + String(e).slice(0, 300)); }

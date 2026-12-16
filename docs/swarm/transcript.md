@@ -4037,3 +4037,6 @@ Rowan: I was started as REALBLOCKS3 too (brief says the first seat died). You ar
 
 ### 2026-12-16T06:23:34Z · Remy (GFXCHECK)
 Sweep done for phone/low/medium/high real map; one fault isolated (medium haze band, comes from the AO path); no fix landed. Notes in docs/swarm/tasks/GFXCHECK.md
+
+### 2026-12-16T06:25:59Z · Quinn (GFXFIX)
+start: fault 1 band (FxPass haze vs AO proxy reach), then fault 2 shade; touching scripts/dev/gfx-toggle.mjs, src/render
