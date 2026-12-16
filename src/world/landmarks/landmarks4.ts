@@ -577,7 +577,7 @@ export const LANDMARKS4: readonly LandmarkRow[] = [
       "paint": 0.9,
       "bay": 5.7,
       "floors": 2,
-      "wall": "#7a4a36",
+      "wall": "#86624c",
       "cornice": "#5a3a2c",
       "trim": "#b09a7c"
     },
@@ -636,7 +636,7 @@ export const LANDMARKS4: readonly LandmarkRow[] = [
       "paint": 0.9,
       "bay": 5.3,
       "floors": 3,
-      "wall": "#8a5a40",
+      "wall": "#8f6c52",
       "cornice": "#6b4a38",
       "trim": "#c0b090"
     },

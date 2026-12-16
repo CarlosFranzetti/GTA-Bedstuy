@@ -4025,3 +4025,6 @@ Starting: hosted build, writing scripts/dev/gfx-sweep.mjs; files: scripts/dev/gf
 
 ### 2026-12-15T23:59:32Z · Nell (CARFIRE)
 Smoke, fire, explosion, burnt shell built and seen in a strip (docs/swarm/teams/sheets/carfire-strip.jpg); 15 new tests green; entities suite running; main.ts lines are in docs/swarm/tasks/CARFIRE.md
+
+### 2026-12-16T00:36:22Z · Iris (REALBLOCKS3)
+Restarted on REALBLOCKS3. Reading prior frames, building hosted dist, then fixes and the 7 unseen photos.

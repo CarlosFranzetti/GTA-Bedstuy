@@ -69,7 +69,7 @@ try {
         if (costOn) {
           let g = null; d.scene.traverse((o) => { if (o.name === `landmark:${row.id}`) g = o; });
           const wasFar = []; d.scene.traverse((o) => { if (o.name === `landmark-far:${row.id}`) wasFar.push(o); });
-          if (g) { g.visible = false; for (const f of wasFar) f.visible = false; const i2 = d.renderOnce(1, 1 / 60); g.visible = true; for (const f of wasFar) f.visible = true; cost = { tris: info.triangles - i2.triangles, calls: info.total - i2.total, trisHidden: i2.triangles, callsHidden: i2.total }; }
+          if (g) { const mv = (o, y) => { o.position.y += y; o.updateMatrixWorld(true); }; mv(g, -5000); for (const f of wasFar) mv(f, -5000); const i2 = d.renderOnce(1, 1 / 60); mv(g, 5000); for (const f of wasFar) mv(f, 5000); cost = { tris: info.triangles - i2.triangles, calls: info.total - i2.total, trisHidden: i2.triangles, callsHidden: i2.total }; }
         }
         return { url, info, cost, lm: rw.landmarks.stats() };
       }, { row, v, cams2: cams, costOn: a.includes('--cost') }); } catch (e) { console.error('frame failed', row.id, v, String(e).slice(0, 120)); report.push({ id: row.id, view: v, failed: String(e).slice(0, 120) }); writeFileSync(`${out}/report.json`, JSON.stringify({ report, errors }, null, 1)); throw e; }
