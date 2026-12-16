@@ -92,7 +92,8 @@ export function* buildShopRun(c: BuildCtx): Generator<void> {
     for (let i = 0; i < Math.min(shedAt, segs.length - 1); i++) sx += segs[i].w * scale;
     const sw = Math.min(14, segs[shedAt].w * scale + segs[Math.min(segs.length - 1, shedAt + 1)].w * scale);
     const sm = k.m('scaffold');
-    k.quad(sm, [sx, 3.7, -3.6], [sx + sw, 3.7, -3.6], [sx + sw, 3.7, 0], [sx, 3.7, 0], { hint: [0, 1, 0], ru: sw / 2, rv: 1.5 });
+    // REALBLOCKS3: the deck was a one-sided scaffold quad that showed as a black blob from the street: a thin closed slab of dark metal with a lighter underside rail instead
+    void sm; k.box(dark, sx, 3.62, -3.6, sx + sw, 3.78, 0, { bottom: true });
     for (let px = 0; px <= sw + 0.01; px += sw / Math.max(2, Math.round(sw / 3))) k.bar(dark, [sx + px, 0.05, -3.6], [sx + px, 3.7, -3.6], 0.07);
   }
   // street furniture: a bus shelter near one end, tree pits between, a lamp
