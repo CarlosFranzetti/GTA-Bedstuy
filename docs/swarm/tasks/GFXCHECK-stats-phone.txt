@@ -1,0 +1,33 @@
+== real phone: start {'x': -8.364462132153763, 'z': -97.05179571239452, 'h': 1.57322350649457, 'triangles': 25
+view      cond   black%  blown%  mean  speckles | diff>40%  diff>12%
+street    dusk     0.09    0.00    78      161
+street    night    6.95    0.00    20       45
+street    rain     0.08    0.00    87      192
+street    smaa     0.09    0.00    79      166
+street    b        0.10    0.00    79      164 |    1.81     6.21
+building  dusk     0.14    0.00    72        9
+building  night    9.01    0.00    14       43
+building  rain     0.35    0.00    73       15
+building  smaa     0.35    0.00    72       15
+building  b        0.33    0.00    70       16 |    1.94     5.15
+park      dusk     0.01    0.00   115        5
+park      night    0.43    0.00    40      296
+park      rain    16.06    0.09    82      421
+park      smaa    16.06    0.00    76      411
+park      b       13.70    0.00    80      710 |   29.33    35.72
+junction  dusk     0.38    0.00    39       41
+junction  night    5.97    0.00    29       26
+junction  rain     1.17    0.00    35        2
+junction  smaa     1.19    0.00    39        2
+junction  b        1.20    0.00    39        0 |    6.86    36.17
+alley     dusk     1.12    0.00    40        0
+alley     night    6.06    0.00    29       22
+alley     rain     1.14    0.00    36        2
+alley     smaa     1.14    0.00    39        1
+alley     b        1.19    0.00    39        0 |    1.11    10.03
+car       dusk     1.54    0.00    49      680
+car       night    4.68    0.00    20      334
+car       rain     2.39    0.00    58      884
+car       smaa     2.36    0.00    50      847
+car       b        1.53    0.00    50      673 |    0.94     3.07
+triangles / draws at dusk: street 302975/101, building 298904/97, park 224155/65, junction 239987/80, alley 31

@@ -1,0 +1,39 @@
+== real high: start {'x': -8.322344354088253, 'z': -97.22779226686256, 'h': 1.57322350649457, 'triangles': 798
+view      cond   black%  blown%  mean  speckles | diff>40%  diff>12%
+street    dusk     0.05    0.00    51       74
+street    night   12.75    0.00    19       32
+street    rain     0.02    0.00    60       98
+street    smaa     0.04    0.00    51       12
+street    b        0.05    0.00    51       68 |    1.28    10.14
+building  dusk     0.03    0.00    44        0
+building  night    2.89    0.00    28        0
+building  rain     0.01    0.00    45        0
+building  smaa     0.03    0.00    44        0
+building  b        0.03    0.00    43        0 |    4.42    20.76
+park      dusk     0.03    0.00    55        4
+park      night    4.16    0.00    29       31
+park      rain     0.01    0.00    59        6
+park      smaa     0.03    0.00    55        1
+park      b        0.02    0.00    56        5 |    1.32     7.14
+junction  dusk     0.01    0.00    58        0
+junction  night    3.27    0.00    34        0
+junction  rain     0.01    0.00    59        0
+junction  smaa     0.01    0.00    57        0
+junction  b        0.01    0.00    58        0 |    1.20     6.50
+alley     dusk    14.72    0.00    15        0
+alley     night   66.87    0.00     4        0
+alley     rain    10.69    0.00    16       15
+alley     smaa    14.20    0.00    15        0
+alley     b       14.33    0.00    15        0 |    0.05     0.19
+car       dusk     0.16    0.00    32        7
+car       night   29.91    0.00    16       39
+car       rain     0.08    0.00    36       10
+car       smaa     0.14    0.00    32        0
+car       b        0.14    0.00    32        0 |    0.54     4.06
+triangles / draws at dusk: street 838084/456, building 787409/291, park 590055/342, junction 606813/356, alley
+== real low: start {'x': -8.322344354088253, 'z': -97.22779226686256, 'h': 1.57322350649457, 'triangles': 4387
+view      cond   black%  blown%  mean  speckles | diff>40%  diff>12%
+street    aft      0.49    0.00    57      634
+street    dusk     1.78    0.00    48      495
+street    night   17.53    0.00    20      302
+street    rain     1.77    0.00    57      568
