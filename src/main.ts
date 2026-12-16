@@ -102,6 +102,8 @@ import { ShopUi } from '@/ui/ShopUi';
 import { Interiors, FadeOverlay, WebAmbient } from '@/world/interiors';
 import { Phone, savePhoneData, loadPhoneData, clearPhoneData } from '@/game/Phone';
 import { PhoneHud } from '@/ui/PhoneHud';
+import { CarFireSim } from '@/entities/vehicleFire';
+import { VehicleFireView } from '@/render/fx/vehicleFireView';
 import type { MissionHudState } from '@/game/missions/types';
 
 startAnalytics(); // live site only: counts page views (no cookies); off in the single-file and desktop builds and on localhost
@@ -586,6 +588,18 @@ const allVehicles = (): IVehicle[] => {
   for (const v of cops.cops) vehicleScratch.push(v);
   return vehicleScratch;
 };
+// CARFIRE (15 Dec): smoke, fire, explosion and burnt shells for wrecked cars. The view's particle caps follow the tier at boot.
+const blastVictims: unknown[] = [];
+const fireView = new VehicleFireView(scene, quality);
+const carFire = new CarFireSim({
+  events, fx: fireView, tier: quality,
+  vehicles: () => allVehicles() as never,
+  peds: () => { blastVictims.length = 0; for (const p of traffic.peds) blastVictims.push(p); for (const o of police.officers) blastVictims.push(o); return blastVictims as never; },
+  hurt: (p, from, dmg) => combat.hurt(p as never, 'blast' as never, 'shot', from, false, dmg),
+  player: { get body() { return player.body; }, get inVehicle() { return player.inVehicle; }, get vehicle() { return player.vehicle as never; } },
+  vitals, nudge: (a) => cam.addShake(a),
+  wind: () => weather.windVector(),
+});
 const entityById = new Map<string, Entity>();
 let fps = 60, frames = 0, fpsClock = 0;
 let lastNight = dayNight.isNight;
@@ -892,6 +906,7 @@ game.add({
     wanted.update(dt);
     police.update(dt); // after player.control, before player.update: a held player's velocity is zeroed here
     combat.update(dt, { viewYaw: cam.yaw, blocked: blocked || away || phoneHud.isOpen || map.isOpen, input });
+    carFire.update(dt, player.body.pos); fireView.update(dt, weather.windVector());
     {
       const pv = player.vehicle; const mb = (pv ?? player).body;
       missions.update(uiOpen() ? 0 : dt, mb.pos, player.inVehicle, wanted.stars, pv ? Math.abs(pv.speed) : Math.hypot(mb.vel.x, mb.vel.z), dayNight.timeOfDay, pv?.spec.type ?? '');

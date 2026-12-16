@@ -1,4 +1,6 @@
-// RADIOAIR (15 Dec): does the announcer play TOGETHER with each station's audio, in the running game, with the network open?
+// RADIOAIR (15 Dec): does the announcer play TOGETHER with each station's audio, in a real browser with the network open?
+// It drives the /radio page of the hosted build: the page runs the game's own RadioDirector, Announcer, LiveHost, ScStation and LiveStation
+// (the same classes the game uses), without the 3D game. (The full game page is killed by this box's memory limit when other lanes run.)
 // NOBODY HEARS ANYTHING here: "playing" = the station's own state / media clock; "announcer line" = the game's own announcer state;
 // "duck" = the level the game pushed to the station (and, for SoundCloud, the level the widget reports back).
 //   VITE_HOSTED=1 npx vite build --outDir <dist> --emptyOutDir
@@ -32,78 +34,64 @@ const proxy = process.env.HTTPS_PROXY || process.env.https_proxy;
 const browser = await chromium.launch({ proxy: proxy ? { server: proxy, bypass: 'localhost,127.0.0.1' } : undefined, args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
 const errors = [], blocked = new Set(), failed = new Set(), results = [];
 try {
-  const ctx = await browser.newContext({ viewport: { width: 960, height: 540 }, ignoreHTTPSErrors: true });
+  const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, ignoreHTTPSErrors: true });
   await ctx.route('**/*', (r) => { const h = new URL(r.request().url()).hostname; if (h === 'localhost' || h === '127.0.0.1' || ALLOW.test(h)) return r.continue(); blocked.add(h); return r.abort(); });
   async function boot() {
-  const page = await ctx.newPage();
-  page.on('console', (m) => { const t = m.text().slice(0, 240); if (m.type() === 'error' && !/net::ERR_|Failed to load resource/.test(t)) errors.push(t); });
-  page.on('pageerror', (e) => errors.push('pageerror: ' + String(e).slice(0, 240)));
-  page.on('requestfailed', (r) => { const h = new URL(r.url()).hostname; if (ALLOW.test(h)) failed.add(h + ' ' + (r.failure()?.errorText ?? '')); });
-  await page.addInitScript(() => { const st = document.createElement('style'); st.textContent = 'canvas{visibility:hidden !important}'; (document.head || document.documentElement).appendChild(st); });
-  await page.addInitScript((fake) => {
-    window.__spoken = [];
-    if (!fake) return;
-    // A simulated speech engine: one voice; an utterance "plays" for ~70 ms per character, firing start then end. Nothing is audible.
-    const voices = [{ name: 'Simulated', lang: 'en-US', localService: true, default: true, voiceURI: 'sim' }];
-    let cur = null, timer = 0, paused = false;
-    const fin = (u, err) => { cur = null; clearTimeout(timer); if (err) u.onerror?.({ error: err }); else u.onend?.({}); };
-    const fakeSynth = {
-      speaking: false, pending: false, paused: false,
-      getVoices: () => voices,
-      speak(u) {
-        const go = () => {
+    const page = await ctx.newPage();
+    page.on('console', (m) => { const t = m.text().slice(0, 240); if (m.type() === 'error' && !/net::ERR_|Failed to load resource/.test(t)) errors.push(t); });
+    page.on('pageerror', (e) => errors.push('pageerror: ' + String(e).slice(0, 240)));
+    page.on('requestfailed', (r) => { const h = new URL(r.url()).hostname; if (ALLOW.test(h)) failed.add(h + ' ' + (r.failure()?.errorText ?? '')); });
+    await page.addInitScript((fake) => {
+      window.__spoken = [];
+      if (!fake) return;
+      // A simulated speech engine: one voice; an utterance "plays" for ~70 ms per character, firing start then end. Nothing is audible.
+      const voices = [{ name: 'Simulated', lang: 'en-US', localService: true, default: true, voiceURI: 'sim' }];
+      let cur = null, timer = 0;
+      const fakeSynth = {
+        speaking: false, pending: false, paused: false,
+        getVoices: () => voices,
+        speak(u) {
+          if (cur) { const prev = cur; clearTimeout(timer); cur = null; prev.onerror?.({ error: 'interrupted' }); }
           cur = u; this.speaking = true;
           window.__spoken.push({ t: performance.now(), text: String(u.text).slice(0, 80) });
           u.onstart?.({});
-          timer = setTimeout(() => { this.speaking = false; fin(u); }, Math.max(600, String(u.text).length * 70));
-        };
-        if (cur) { const prev = cur; clearTimeout(timer); cur = null; prev.onerror?.({ error: 'interrupted' }); }
-        go();
-      },
-      cancel() { if (cur) { const u = cur; clearTimeout(timer); cur = null; this.speaking = false; u.onerror?.({ error: 'canceled' }); } },
-      pause() { paused = true; }, resume() { paused = false; },
-      addEventListener() {}, removeEventListener() {},
-    };
-    Object.defineProperty(window, 'speechSynthesis', { value: fakeSynth, configurable: true });
-  }, fakeSpeech);
-  await page.goto(`http://localhost:${port}/?perf=0&q=low&map=${arg('map', 'grid')}`, { waitUntil: 'load', timeout: 180_000 });
-  await page.waitForFunction(() => window.__gtaReady === true, null, { timeout: 15 * 60_000 });
-  await page.evaluate(() => { window.__gtaDebug.renderer.domElement.style.visibility = 'hidden'; });
-  await page.waitForTimeout(2000);
-  await page.keyboard.press('Space');
-  await page.waitForTimeout(1500);
-  // step the simulation in real time (the radio director updates inside the sim step): steps = elapsed time / (1/60 s), capped
-  await page.evaluate(() => {
-    const d = window.__gtaDebug; d.stopLoop(); d.setHour(18); d.step(60); d.settle(10);
-    let last = performance.now();
-    window.__stepTimer = setInterval(() => { const n = performance.now(); const k = Math.min(30, Math.max(1, Math.round((n - last) / 16.667))); last = n; d.step(k); }, 100);
-  });
-  await page.evaluate(() => window.__gtaDebug.audio.setRadioOn(true));
-  await page.waitForTimeout(500);
-  const env = await page.evaluate(() => ({ voices: (speechSynthesis.getVoices?.() ?? []).length, speechType: typeof speechSynthesis, pack: window.__gtaDebug.audio.voicePackLabel }));
-  console.log(JSON.stringify({ env, fakeSpeech }));
+          timer = setTimeout(() => { this.speaking = false; cur = null; u.onend?.({}); }, Math.max(600, String(u.text).length * 70));
+        },
+        cancel() { if (cur) { const u = cur; clearTimeout(timer); cur = null; this.speaking = false; u.onerror?.({ error: 'canceled' }); } },
+        pause() {}, resume() {}, addEventListener() {}, removeEventListener() {},
+      };
+      Object.defineProperty(window, 'speechSynthesis', { value: fakeSynth, configurable: true });
+      // the real utterance class refuses a made-up voice object, so it is replaced by a plain one
+      window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; this.voice = null; this.pitch = 1; this.rate = 1; this.volume = 1; this.lang = ''; this.onend = null; this.onerror = null; this.onstart = null; } };
+    }, fakeSpeech);
+    await page.goto(`http://localhost:${port}/radio/`, { waitUntil: 'load', timeout: 120_000 });
+    await page.waitForFunction(() => !!window.__radioPage, null, { timeout: 60_000 });
+    await page.mouse.click(640, 300);
+    await page.evaluate(() => window.__radioPage.unlockAudio());
+    const env = await page.evaluate(() => ({ voices: (speechSynthesis.getVoices?.() ?? []).length, speechType: typeof speechSynthesis }));
+    console.log(JSON.stringify({ env, fakeSpeech }));
     return { page, env };
   }
   let page, env;
   for (let tryN = 0; tryN < 4 && !page; tryN++) { try { ({ page, env } = await boot()); } catch (e) { console.log(JSON.stringify({ bootCrash: tryN, why: String(e).slice(0, 100) })); } }
-  if (!page) throw new Error('could not boot the game 4 times (memory?)');
+  if (!page) throw new Error('could not open the radio page 4 times');
   for (const id of stations) {
     let r;
     try { r = await page.evaluate(async ({ id, waitPlay, waitLine }) => {
-      const d = window.__gtaDebug, au = d.audio, rad = au.radio, sleep = (ms) => new Promise((r2) => setTimeout(r2, ms));
+      const rp = window.__radioPage, rad = rp.director, sleep = (ms) => new Promise((r2) => setTimeout(r2, ms));
       const sc = rad.scStations.find((s) => s.id === id) ?? null;
       const live = sc ? null : (rad.liveStations.get(id) ?? null);
       const t0 = performance.now();
       const spokenBefore = window.__spoken.length;
       const histA = rad.announcer.history.length, histL = rad.liveHost.history.length;
-      const ok = au.selectRadioStation(id);
+      const ok = rp.tune(id);
       const kind = sc ? 'sc' : live ? 'live' : 'talk';
       const host = kind === 'sc' ? rad.announcer : rad.liveHost;
       const dbOf = (x) => (x > 0 ? Math.round(20 * Math.log10(x) * 10) / 10 : -99);
       const duckNow = () => Math.min(...rad.scStations.map((s) => s.duckLevel), ...[...rad.liveStations.values()].map((l) => l.duck));
       const playing = () => (sc ? sc.status === 'ready' && sc.playState === 'playing' : live ? live.playState === 'playing' : false);
       const pos = () => (sc ? sc.position : live?.audio?.currentTime ?? null);
-      const o = { id, kind, selected: ok, name: au.stationName, tPlaying: null, lineStart: null, lineKind: '', lineText: '', lineEnd: null, startedAfterPlaying: null, playingThroughout: null,
+      const o = { id, kind, selected: ok, name: rad.current.name, tPlaying: null, lineStart: null, lineKind: '', lineText: '', lineEnd: null, startedAfterPlaying: null, playingThroughout: null,
         posAtStart: null, posAtEnd: null, minDuck: 1, minDuckDb: 0, releasedTo: null, widgetVolMid: null, rampSteps: 0, histNew: [], spokenCalls: 0, notes: [] };
       let started = false, ended = false, wasPlayingAtStart = false, allPlaying = true, lastDuck = 1, volAsked = false;
       const steps = new Set();

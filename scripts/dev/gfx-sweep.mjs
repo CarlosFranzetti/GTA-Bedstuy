@@ -31,7 +31,7 @@ const srv = spawn('node', ['node_modules/vite/bin/vite.js', 'preview', '--outDir
 for (let i = 0; i < 120; i++) { try { if ((await fetch(`http://localhost:${port}/`)).ok) break; } catch { /* wait */ } await new Promise((r) => setTimeout(r, 250)); }
 const hard = setTimeout(() => { console.log(JSON.stringify({ fatal: 'timed out after 25 minutes' })); srv.kill(); process.exit(2); }, 25 * 60_000);
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-precise-memory-info'] });
-const errors = [], report = { map, tier, views: {}, frames: [] };
+let errors = [], report = { map, tier, views: {}, frames: [] };
 const jsonFile = `${out}/report.json`;
 if (existsSync(jsonFile)) { try { const old = JSON.parse(readFileSync(jsonFile, 'utf8')); report.views = old.views ?? {}; report.frames = old.frames ?? []; } catch { /* fresh */ } }
 try {
@@ -124,8 +124,10 @@ try {
     const v = view === 'park' ? await findPark() : await find(view);
     report.views[view] = v;
     if (!v || !v.cam) { errors.push(`view ${view}: ${v?.note ?? 'not found'}`); continue; }
+    let first = true;
     for (const c of CONDS) {
       const cd = COND[c]; if (!cd) continue;
+      if (existsSync(`${out}/${view}-${c}.jpg`) && !a.includes('--redo')) continue;
       report.lastStep = `${view}-${c}`;
       const r = await page.evaluate(({ v, cd, first }) => {
         const d = window.__gtaDebug;
@@ -137,8 +139,10 @@ try {
         d.setFreeCam(v.cam[0] + nx, v.cam[1], v.cam[2], v.look[0], v.look[1], v.look[2]);
         const info = d.renderOnce();
         return { url: d.renderer.domElement.toDataURL('image/jpeg', 0.92), triangles: info.triangles, draws: info.total, shadowTris: info.shadowTris };
-      }, { v, cd, first: c === CONDS[0] });
+      }, { v, cd, first });
+      first = false; writeFileSync(jsonFile, JSON.stringify(report, null, 1));
       writeFileSync(`${out}/${view}-${c}.jpg`, Buffer.from(r.url.split(',')[1], 'base64'));
+      report.frames = report.frames.filter((f) => !(f.view === view && f.cond === c));
       report.frames.push({ view, cond: c, triangles: r.triangles, draws: r.draws, shadowTris: r.shadowTris });
     }
     await page.evaluate(() => { const d = window.__gtaDebug; d.setWeather('dry', true); d.pipeline.setPostOptions({ aa: false }); });
@@ -158,6 +162,7 @@ try {
     report.views.car = { note: ok + ', hood view (game camera)' };
     for (const c of CONDS) {
       const cd = COND[c]; if (!cd) continue;
+      if (existsSync(`${out}/car-${c}.jpg`) && !a.includes('--redo')) continue;
       report.lastStep = `car-${c}`;
       const r = await page.evaluate(({ cd }) => {
         const d = window.__gtaDebug; d.clearFreeCam();
@@ -174,6 +179,7 @@ try {
   report.heapMB = await page.evaluate(() => Math.round((performance.memory?.usedJSHeapSize ?? 0) / 1048576));
 } catch (e) { errors.push('script: ' + String(e).slice(0, 400)); }
 report.errors = errors;
+report.crashed = errors.some((e) => /crashed|closed/i.test(e));
 writeFileSync(jsonFile, JSON.stringify(report, null, 1));
 console.log(JSON.stringify({ map, tier, out, start: report.start, views: Object.fromEntries(Object.entries(report.views).map(([k, v]) => [k, v?.note])), frames: report.frames.length, errors }, null, 1));
-clearTimeout(hard); await browser.close(); srv.kill(); process.exit(errors.length ? 1 : 0);
+clearTimeout(hard); await browser.close(); srv.kill(); process.exit(report.crashed ? 3 : errors.some((e) => !/^warn:/.test(e)) ? 1 : 0);
