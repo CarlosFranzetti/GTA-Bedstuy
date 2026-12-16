@@ -143,6 +143,16 @@ export class NpcLife {
       if (n.phase === 'standing') standing++; else if (n.phase === 'going') going++;
       if (n.dog) dogs++;
     }
+    // people on their way to a place or standing at one keep being run when they walk past the radius (places lie up to 90 m away)
+    if (this.npcs.size > near.length) {
+      const inNear = new Set<string>(); for (const p of near) inNear.add(p.id);
+      for (const [id, n] of this.npcs) {
+        if (inNear.has(id) || n.phase === 'idle') continue;
+        if (hyp(n.ped.body.pos.x - player.x, n.ped.body.pos.z - player.z) > RADIUS * 2.5) { this.drop(n, 20); continue; }
+        this.step(n);
+        if (n.phase === 'standing') standing++; else if (n.phase === 'going') going++;
+      }
+    }
     this.stepGatherings();
     this.greetings();
     this.ambient();
