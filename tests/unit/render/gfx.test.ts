@@ -163,3 +163,13 @@ describe('pipeline builds per tier', () => {
     expect(fakeRenderer().getPixelRatio()).toBe(1);
   });
 });
+
+describe('GFXFIX: the haze never reads depth the AO G-buffer does not hold', () => {
+  it('fades to zero inside the proxy reach (AoProxy AO_REACH plus its hysteresis)', async () => {
+    const { HAZE_TRUST_START, HAZE_TRUST_END } = await import('@/render/ssr');
+    const { AO_REACH, PROXY_REACH_HYSTERESIS } = await import('@/render/AoProxy');
+    expect(HAZE_TRUST_START).toBeLessThan(HAZE_TRUST_END);
+    expect(HAZE_TRUST_END).toBeLessThanOrEqual(AO_REACH + PROXY_REACH_HYSTERESIS);
+    expect(FX_COMPOSITE_SHADER.fragmentShader).toContain('smoothstep(' + HAZE_TRUST_START.toFixed(1) + ', ' + HAZE_TRUST_END.toFixed(1) + ', dist)');
+  });
+});

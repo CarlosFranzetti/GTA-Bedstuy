@@ -34,3 +34,22 @@ Rendered in software (swiftshader): looks only, never fps. Findings and fixes be
 
 ## Budgets (start view, this run; unchanged because nothing in src was changed)
 phone 252,881 triangles / 86 draws; low 394,019 / 247 (over the 220 draw budget, as before); medium and high in the stats files.
+
+
+## GFXFIX (16 Dec 2026, seat Quinn): the band and the shaded faces
+
+Status (updated as I go): FAULT 1 CAUSE FOUND AND FIXED in `src/render/ssr.ts` (see below). FAULT 2 in progress: levers being measured with `scripts/dev/gfx-shade.mjs`.
+
+### Fault 1: the pale band at the horizon (medium, high)
+Evidence, one toggle at a time on the park view at dusk (medium, `scripts/dev/gfx-toggle.mjs`, crops in `docs/swarm/teams/sheets/gfx-fix-band.jpg`):
+- all passes on: band. noAo: gone (as GFXCHECK found). noContact (FxPass contact taps off): band stays. noHaze (FxPass HAZE define removed): GONE.
+  So the band is FxPass's aerial haze, not GTAO and not DoF. (AO off also removes it only because FxPass reads the AO pass's depth, which is then not drawn.)
+- G-buffer picture (GTAOPass output = Normal, `park-medium-normal.png`): from the horizon down, the frame holds ONLY ground normals; the far
+  facade is not in the G-buffer at all (static cell proxies are drawn only within `AO_REACH` = 70 m of the camera, `AoProxy.ts`), but the ground keeps
+  its depth out to the far plane. The haze shader took the far ground's distance for the building, so the facade rows between the horizon and the
+  last row with a proxy got the full far haze: a pale band with hard top and bottom edges.
+- GFXCHECK's first try (haze for pixels with no depth) could not work: the band pixels HAVE depth (the ground's).
+Fix: `ssr.ts` fades the haze to zero between `HAZE_TRUST_START` = 45 m and `HAZE_TRUST_END` = 70 m of depth (the reach of the proxies), so the pass never
+trusts depth the buffer cannot vouch for. Beyond that the scene fog already does the distance haze. AO stays on. Contact taps already stop at 45 m.
+Not changed: DoF reads the same depth and would blur far facade rows by the ground's distance; not visible in the crops, left alone.
+Tool change: `gfx-toggle.mjs` got variants noFx (does not work: setPostOptions re-enables the pass), noHaze, noContact, noPost.

@@ -35,7 +35,8 @@ try {
   report.forced = await page.evaluate(() => {
     const n = window.__gtaDebug.traffic.npc, out = [];
     const idle = [...n.npcs.values()].filter((m) => m.phase === 'idle' && !m.ped.isMinor && !m.dog);
-    for (const [obj, k] of [['stoopGroup', 0], ['queue', 3]]) { const m = idle[k]; if (!m) continue; m.obj = obj; try { out.push(obj + ':' + n.planGroup(m, obj)); } catch (e) { out.push(obj + ' err ' + e); } }
+    const dm = idle[7]; if (dm) { dm.dog = n.giveDog(dm); dm.aff = 'dogwalker'; out.push('dog ' + !!dm.dog); }
+    for (const [obj, k] of [['stoopGroup', 0], ['queue', 3], ['queue', 4], ['cornerGroup', 5]]) { const m = idle[k]; if (!m) continue; m.obj = obj; try { out.push(obj + ':' + n.planGroup(m, obj)); } catch (e) { out.push(obj + ' err ' + e); } }
     return out;
   });
   const shot = async (name, pick) => {
@@ -64,7 +65,7 @@ try {
   const got = new Set();
   for (let i = 0; i < 400 && got.size < 3; i++) {
     await page.evaluate(() => window.__gtaDebug.step(15));
-    if (i % 20 === 0 && i < 200) (report.trace ??= []).push(await page.evaluate(() => { const n = window.__gtaDebug.traffic.npc; return n.gatherings.map((g) => g.kind + ' ' + g.members.map((m) => m.phase + '/' + (m.ped.state) + '/' + Math.round(Math.hypot(m.ped.body.pos.x - g.place.centre.x, m.ped.body.pos.z - g.place.centre.z))).join(',') + ' end' + Math.round(g.endAt - n.clock)).join(' | '); }));
+    if (false) (report.trace ??= []).push(await page.evaluate(() => { const n = window.__gtaDebug.traffic.npc; return n.gatherings.map((g) => g.kind + ' ' + g.members.map((m) => m.phase + '/' + (m.ped.state) + '/' + Math.round(Math.hypot(m.ped.body.pos.x - g.place.centre.x, m.ped.body.pos.z - g.place.centre.z))).join(',') + ' end' + Math.round(g.endAt - n.clock)).join(' | '); }));
     for (const [name, pick] of Object.entries(picks)) if (!got.has(name) && i % 4 === 0 && await shot(name, pick)) got.add(name);
   }
   report.missing = Object.keys(picks).filter((k) => !got.has(k));
