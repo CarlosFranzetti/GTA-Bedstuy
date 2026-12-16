@@ -66,7 +66,7 @@ try {
     };
     Object.defineProperty(window, 'speechSynthesis', { value: fakeSynth, configurable: true });
   }, fakeSpeech);
-  await page.goto(`http://localhost:${port}/?perf=0&q=low`, { waitUntil: 'load', timeout: 180_000 });
+  await page.goto(`http://localhost:${port}/?perf=0&q=low&map=${arg('map', 'grid')}`, { waitUntil: 'load', timeout: 180_000 });
   await page.waitForFunction(() => window.__gtaReady === true, null, { timeout: 15 * 60_000 });
   await page.evaluate(() => { window.__gtaDebug.renderer.domElement.style.visibility = 'hidden'; });
   await page.waitForTimeout(2000);
@@ -84,7 +84,9 @@ try {
   console.log(JSON.stringify({ env, fakeSpeech }));
     return { page, env };
   }
-  let { page, env } = await boot();
+  let page, env;
+  for (let tryN = 0; tryN < 4 && !page; tryN++) { try { ({ page, env } = await boot()); } catch (e) { console.log(JSON.stringify({ bootCrash: tryN, why: String(e).slice(0, 100) })); } }
+  if (!page) throw new Error('could not boot the game 4 times (memory?)');
   for (const id of stations) {
     let r;
     try { r = await page.evaluate(async ({ id, waitPlay, waitLine }) => {
@@ -142,7 +144,9 @@ try {
       console.log(JSON.stringify(r));
       results.push(r);
       try { await page.close(); } catch { /* gone */ }
-      ({ page, env } = await boot());
+      page = undefined;
+      for (let tryN = 0; tryN < 4 && !page; tryN++) { try { ({ page, env } = await boot()); } catch (e2) { console.log(JSON.stringify({ bootCrash: tryN })); } }
+      if (!page) break;
       continue;
     }
     r.failedHosts = [...failed].slice(0, 4);

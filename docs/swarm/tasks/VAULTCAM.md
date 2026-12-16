@@ -20,3 +20,9 @@ entities 1,210 passed / 3 skipped; physics 118 / 1 skipped; sim 272 / 7 skipped 
 single-file bytes 11,960,503 of 12,000,000
 Folders also green: game 622, world 924, core 256, render 346, textures 427, transit 30, mods 51, assets 117 (no test needed a new size number).
 Boots (hosted build, --noframes, all clean, no errors): desktop real 432,107 tri / 234 draws; desktop grid 423,743 / 237; phone real 249,177 / 75; phone grid 166,248 / 102.
+
+## Third seat (16 Dec): re-check at the final size
+Camfix green (153 inside entities). Folders: entities 1,219 pass, 4 red (other lanes: ped-hitby x3 = Pedestrian.ts, COMBAT3/NPCLIFE; vehicle dent test = carDamage.ts, DAMAGE); sim 270 pass, 2 red (combat-scenario, COMBAT3); physics 118, game 651, world 990, core 256, render 346, ui 474, textures 427, transit 30, mods 51, assets 117 all green.
+tsc errors are only carDamage.ts(542) and tests/unit/audio/sounds-levels.test.ts (other lanes).
+Soak 2,000 cars: grid pinned 1593 hard 0 overlap 0 tunnel 0 (600 walkers hard 0); real pinned 1190 hard 0 overlap 1 tunnel 0 (walkers hard 0). carentry tests pass (in entities).
+Sheets: docs/swarm/teams/sheets/vaultcam-final-{street,family,people}.png.

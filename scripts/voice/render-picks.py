@@ -3,7 +3,7 @@
 Reads <work>/jobs.json and <work>/hosts.json (written by `bake-hosts.mjs plan`); writes <work>/raw/<key>.wav; skips clips that exist (resumable).
 Recipe per host (bakedHosts.ts): Kokoro style blend, speed (scaled by the prosody speed over the host's cast speed), speech-sound language,
 optionally a phoneme rule set (accents) and a pitch lift with formants kept (ffmpeg rubberband). Nothing is sent anywhere; text stays on this machine.
-Env: VOICE_MODELS (default <work>/../../voices/models), LEVELS='boards=2,marisol=1' overrides accent levels (used by pick-accent-levels)."""
+Env: SHARD='i/n' renders every n-th job (run several processes on a shared box); VOICE_MODELS (default <work>/../../voices/models), LEVELS='boards=2,marisol=1' overrides accent levels (used by pick-accent-levels)."""
 import sys, os, json, re, time, subprocess
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, soundfile as sf
@@ -15,6 +15,8 @@ jobs = [j for j in json.load(open(os.path.join(work, 'jobs.json'))) if j['who'] 
 rawdir = os.environ.get('RAW', os.path.join(work, 'raw')); os.makedirs(rawdir, exist_ok=True)
 rp = lambda k: os.path.join(rawdir, re.sub(r'[^a-zA-Z0-9_.-]', '_', k) + '.wav')
 todo = [j for j in jobs if not os.path.exists(rp(j['key']))]
+if os.environ.get('SHARD'):
+    si, sn = map(int, os.environ['SHARD'].split('/')); todo = [j for n, j in enumerate(todo) if n % sn == si]
 if os.environ.get('LIMIT'): todo = todo[:int(os.environ['LIMIT'])]
 print(f'{len(jobs)} jobs, {len(todo)} to render', flush=True)
 models = os.environ.get('VOICE_MODELS', os.path.join(work, '..', '..', 'voices', 'models')) + '/kokoro'

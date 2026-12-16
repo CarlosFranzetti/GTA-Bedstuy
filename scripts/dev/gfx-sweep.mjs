@@ -49,7 +49,11 @@ try {
   report.start = await page.evaluate(() => { const d = window.__gtaDebug; d.stopLoop(); try { d.tutorial?.skip?.(); } catch { /* none */ } d.setHour(17); d.step(120); d.settle(30); const r = d.renderOnce(); const p = d.player.body.pos; return { x: p.x, z: p.z, h: d.player.body.heading, triangles: r.triangles, draws: r.total, shadowTris: r.shadowTris, quality: String(d.perf?.quality ?? '') }; });
 
   // ---- viewpoint finders (run in the page) -----------------------------------------------------------------------------
-  report.lastStep = 'booted';
+  report.memLog = [];
+  for (let i = 0; i < 4; i++) { // the hosted build swaps bigger texture tiers in after the first paint: let it finish before the frames
+    report.memLog.push(await page.evaluate(() => ({ heapMB: Math.round((performance.memory?.usedJSHeapSize ?? 0) / 1048576), tex: window.__gtaDebug.renderer.info.memory.textures, tiersDone: window.__gtaDebug.hostedTextures })));
+    console.error('mem', JSON.stringify(report.memLog.at(-1))); await page.waitForTimeout(3000);
+  }
   const find = (view) => page.evaluate((view) => {
     const d = window.__gtaDebug, P = d.player.body.pos, H = d.player.body.heading;
     const f = (h) => ({ x: Math.sin(h), z: Math.cos(h) });
