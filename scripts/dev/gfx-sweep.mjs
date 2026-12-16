@@ -35,7 +35,7 @@ const errors = [], report = { map, tier, views: {}, frames: [] };
 const jsonFile = `${out}/report.json`;
 if (existsSync(jsonFile)) { try { const old = JSON.parse(readFileSync(jsonFile, 'utf8')); report.views = old.views ?? {}; report.frames = old.frames ?? []; } catch { /* fresh */ } }
 try {
-  const ctx = await browser.newContext(tier === 'phone' ? { ...devices['iPhone 13'] } : { viewport: { width: 960, height: 540 } });
+  const ctx = await browser.newContext(tier === 'phone' ? { ...devices['iPhone 13'] } : { viewport: { width: Number(arg('w', 640)), height: Number(arg('h', 360)) } });
   const page = await ctx.newPage();
   await page.route('**/*', (r) => { const h = new URL(r.request().url()).hostname; return h === 'localhost' || h === '127.0.0.1' ? r.continue() : r.abort(); });
   page.on('console', (m) => { const t = m.text().slice(0, 240); if (m.type() === 'error' && !/net::ERR_FAILED|Failed to load resource/.test(t)) errors.push(t); else if (m.type() === 'warning' && /NaN|non-finite|computed min\/max|shader|GL_/i.test(t)) errors.push('warn: ' + t); });
@@ -49,6 +49,7 @@ try {
   report.start = await page.evaluate(() => { const d = window.__gtaDebug; d.stopLoop(); try { d.tutorial?.skip?.(); } catch { /* none */ } d.setHour(17); d.step(120); d.settle(30); const r = d.renderOnce(); const p = d.player.body.pos; return { x: p.x, z: p.z, h: d.player.body.heading, triangles: r.triangles, draws: r.total, shadowTris: r.shadowTris, quality: String(d.perf?.quality ?? '') }; });
 
   // ---- viewpoint finders (run in the page) -----------------------------------------------------------------------------
+  report.lastStep = 'booted';
   const find = (view) => page.evaluate((view) => {
     const d = window.__gtaDebug, P = d.player.body.pos, H = d.player.body.heading;
     const f = (h) => ({ x: Math.sin(h), z: Math.cos(h) });

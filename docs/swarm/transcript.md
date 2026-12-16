@@ -4022,3 +4022,6 @@ Combat3 checked and notes written; fixed 2 ped-hitby tests for the stumble; line
 
 ### 2026-12-15T23:34:46Z · Remy (GFXCHECK)
 Starting: hosted build, writing scripts/dev/gfx-sweep.mjs; files: scripts/dev/gfx-sweep.mjs, docs/swarm/tasks/GFXCHECK.md, src/render/* only if a fault is found
+
+### 2026-12-15T23:59:32Z · Nell (CARFIRE)
+Smoke, fire, explosion, burnt shell built and seen in a strip (docs/swarm/teams/sheets/carfire-strip.jpg); 15 new tests green; entities suite running; main.ts lines are in docs/swarm/tasks/CARFIRE.md

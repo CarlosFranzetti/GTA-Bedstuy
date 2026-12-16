@@ -1,4 +1,4 @@
-/** VOICEBAKE: the three recorded hosts play from the pack on every device, and the radio polish chain is what the owner heard. */
+/** VOICEBAKE and VOICEPICK: the recorded hosts play from the pack on every device, and the radio polish chain is what the owner heard. */
 import { readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
@@ -16,7 +16,7 @@ import { FLIP_THAT_BROWNSTONE } from '@/audio/voice/shows/realestate';
 import { BOARD_LIVE } from '@/audio/voice/shows/board';
 import { TALK_SHOWS, ADS } from '@/audio/voice/shows';
 import { BakedPackSource, type PackLookup, type PackState } from '@/audio/voice/pack';
-import { buildFx, compressorMakeup, radioChain, radioPolishOn } from '@/audio/voice/fx';
+import { buildFx, compressorMakeup, radioChain, radioPolishOn, RADIO_LEVEL } from '@/audio/voice/fx';
 import type { Clip } from '@/audio/voice/types';
 import type { SpeechLike, UtteranceLike } from '@/audio/talk/TalkPlayer';
 
@@ -77,18 +77,26 @@ const until = async (f: () => boolean, ms = 4000) => { for (let i = 0; i < ms / 
 const line = (who: string, n = 0): ResolvedLine => ({ who, text: SHOWS.flatMap((s) => s.lines).filter((l) => l.who === who && !/\{/.test(l.text))[n].text });
 
 describe('recorded hosts: the plan', () => {
-  it('names three hosts that exist in the cast, each with a distinct pack voice', () => {
-    expect(Object.keys(BAKED_HOSTS).sort()).toEqual(['abernathy', 'buck', 'candace']);
+  it('names thirteen hosts that exist in the cast, each with a distinct pack voice and bank', () => {
+    expect(Object.keys(BAKED_HOSTS).sort()).toEqual(['abernathy', 'boards', 'buck', 'candace', 'dana', 'declan', 'garrett', 'juniper', 'lorraine', 'marisol', 'noelle', 'rico', 'trent']);
     for (const id of Object.keys(BAKED_HOSTS)) expect(CAST_MAP.has(id)).toBe(true);
-    expect(new Set(Object.values(BAKED_HOSTS).map((h) => h.pack)).size).toBe(3);
-    expect(BAKED_HOSTS.buck.engine).toBe('chatterbox');
-    expect(BAKED_HOSTS.abernathy.blend).toEqual([['bm_fable', 0.6], ['bm_lewis', 0.4]]);
-    expect(BAKED_HOSTS.candace.kokoroVoice).toBe('af_alloy');
+    expect(new Set(Object.values(BAKED_HOSTS).map((h) => h.pack)).size).toBe(13);
+    expect(new Set(Object.values(BAKED_HOSTS).map((h) => h.bank)).size).toBe(13);
+    // the picks (docs/swarm/tasks/VOICEPICK.md): Buck the deepest preset, Candace the warm bright blend lifted half a semitone, Abernathy the mostly American blend
+    expect(BAKED_HOSTS.buck.blend).toEqual([['am_onyx', 1]]);
+    expect(BAKED_HOSTS.candace.blend).toEqual([['af_bella', 0.4], ['af_heart', 0.4], ['af_sarah', 0.2]]);
+    expect(BAKED_HOSTS.candace.liftSemitones).toBe(0.5);
+    expect(BAKED_HOSTS.abernathy.blend).toEqual([['am_onyx', 0.45], ['am_adam', 0.4], ['bm_lewis', 0.15]]);
+    // the accent hosts: the strongest rule level whose word error stayed at or under 0.30
+    expect(BAKED_HOSTS.boards.phon).toEqual({ rule: 'ru', level: 2 });
+    expect(BAKED_HOSTS.marisol.phon?.rule).toBe('es-pr');
+    expect(BAKED_HOSTS.rico.phon?.rule).toBe('es-spain');
+    for (const h of Object.values(BAKED_HOSTS)) { expect(h.engine).toBe('kokoro'); expect(Math.abs(h.blend!.reduce((n, [, w]) => n + w, 0) - 1)).toBeLessThan(1e-9); }
   });
   it('plans every non-open sentence of their lines in the bundled shows, whole, under their own voice name', () => {
     const plan = planHostClips(SHOWS);
     expect(plan.clips.length).toBeGreaterThan(50);
-    expect(new Set(plan.clips.map((c) => c.who))).toEqual(new Set(['buck', 'abernathy', 'candace']));
+    expect(new Set(plan.clips.map((c) => c.who))).toEqual(new Set(Object.keys(BAKED_HOSTS)));
     const keys = new Set(plan.clips.map((c) => c.key));
     expect(keys.size).toBe(plan.clips.length);
     for (const c of plan.clips) { expect(c.key.startsWith(`k1:${BAKED_HOSTS[c.who].pack}:`)).toBe(true); expect(c.text.length).toBeGreaterThan(1); }
@@ -111,9 +119,9 @@ describe('recorded hosts: the plan', () => {
 });
 
 describe('recorded hosts: playback without a live engine (phone, slow machine)', () => {
-  it.skipIf(!BAKED_HOSTS_ON)('Buck, Abernathy and Candace come from the pack, not from speech synthesis', async () => {
+  it.skipIf(!BAKED_HOSTS_ON)('every recorded host comes from the pack, not from speech synthesis', async () => {
     const pack = new FakePack(hostKeys());
-    for (const who of ['buck', 'abernathy', 'candace']) {
+    for (const who of Object.keys(BAKED_HOSTS)) {
       const { player, speech, stop } = rig(pack);
       const lines = [line(who, 0), line(who, 1)];
       let ended = false;
@@ -140,7 +148,7 @@ describe('recorded hosts: playback without a live engine (phone, slow machine)',
     const heard = speech!.spoken.join(' ');
     expect(heard).toContain('Maybe just say the topic'); // Boards: no clip, browser voice
     for (const t of hostLines) { const firstWords = t.replace(/\[[^\]]*\]/g, '').trim().split(/\s+/).slice(0, 3).join(' '); expect(heard.includes(firstWords), `Buck's "${firstWords}" was spoken by the browser voice`).toBe(false); }
-    expect(pack.asked.filter((k) => k.includes(':cb:buck:')).length).toBeGreaterThan(2);
+    expect(pack.asked.filter((k) => k.includes(':vp:buck:')).length).toBeGreaterThan(2);
   });
   it.skipIf(!BAKED_HOSTS_ON)('asks for the talk manifest only when a host line is about to play', async () => {
     const pack = new FakePack(hostKeys());
@@ -183,20 +191,21 @@ describe('the shipped pack (public/voice/manifest-talk.json)', () => {
     const sizes = new Map<string, number>();
     for (const [k, e] of Object.entries(man.entries)) {
       // clips of TALK3's extra shows are planned by the bake script from extra-shows.json, so only the key shape is checked here
-      expect(k.startsWith('k1:') && /^k1:(cb:buck|blend:abernathy|af_alloy):/.test(k), k).toBe(true);
+      expect(k.startsWith('k1:') && /^k1:vp:[a-z]+:/.test(k), k).toBe(true);
       if (!sizes.has(e.file)) sizes.set(e.file, statSync(resolve('public/voice', e.file)).size);
       expect(e.off + e.len).toBeLessThanOrEqual(sizes.get(e.file)!);
       expect(e.lufs).toBeGreaterThan(-17); expect(e.lufs).toBeLessThan(-15.4);
       expect(e.peak).toBeLessThanOrEqual(-1.5);
     }
   });
-  it('Candace and Abernathy are complete: every one of their planned sentences has a clip, so they never use the browser voice', () => {
-    for (const who of ['candace', 'abernathy']) {
+  it('every recorded host is complete: every one of their planned sentences has a clip, so they never use the browser voice', () => {
+    for (const who of Object.keys(BAKED_HOSTS)) {
       const mine = plan.clips.filter((c) => c.who === who);
-      expect(mine.length).toBeGreaterThan(10);
+      expect(mine.length, who).toBeGreaterThan(10);
       expect(mine.filter((c) => !man.entries[c.key]).map((c) => c.text), who).toEqual([]);
     }
   });
+});
 });
 
 describe('talk manifest loading', () => {
@@ -264,7 +273,7 @@ describe('radio polish chain (the "radio voice" the owner chose)', () => {
     expect(by('highshelf', 9000)).toBeUndefined(); // the old 9 kHz shelf that boosted codec hiss is gone
     expect(by('highpass', 5500)).toBeTruthy(); // the de-esser's sibilance band
     const comps = c.nodes.filter((n) => n.kind === 'comp');
-    expect(comps.map((n) => [val(n, 'threshold'), val(n, 'ratio')])).toEqual([[-32, 6], [-24, 3]]);
+    expect(comps.map((n) => [val(n, 'threshold'), val(n, 'ratio')])).toEqual([[-32, 6], [-24, 3], [RADIO_LEVEL.threshold, RADIO_LEVEL.ratio]]); // the last one is the limiter (VOICEPICK)
     const main = comps[1];
     expect(val(main, 'attack')).toBeCloseTo(0.008); expect(val(main, 'release')).toBeCloseTo(0.12);
     const conv = c.nodes.find((n) => n.kind === 'conv') as unknown as { buffer: { length: number; sampleRate: number }; normalize: boolean };
