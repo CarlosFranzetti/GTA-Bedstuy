@@ -920,6 +920,8 @@ export class ScStation {
 
   private markPlaying(): void {
     this.play_ = 'playing';
+    // RADIOAIR: a new sound may start at the widget's own level; say again what level it should have (the duck included)
+    this.pushVolume();
     this.watchStall();
     this.errStreak = 0;
     this.clearTimers();
@@ -1002,6 +1004,8 @@ export class ScStation {
       const boot = this.bootId;
       w.setVolume(0);
       w.skip(sounds.length - 1);
+      // RADIOAIR: the mute is always lifted, even when the page list never answers (a station left at volume 0 plays in silence under the announcer)
+      setTimeout(() => { if (boot === this.bootId) this.pushVolume(); }, 6000);
       setTimeout(() => {
         if (boot !== this.bootId || !this.widget) return;
         w.getSounds!((s2) => { this.pushVolume(); this.autoPick(w, s2 as ScSound[], true); });

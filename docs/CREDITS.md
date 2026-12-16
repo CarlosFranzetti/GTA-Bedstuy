@@ -249,6 +249,15 @@ Photos were looked at (and measured by eye) only; nothing is cut from them. No t
 | File:Decatur_Stuyvesant_Heights_HD_1.JPG | Smallbones | CC BY-SA 3.0 | colour, arches and bay of the Stuyvesant Heights house row |
 | MapPLUTO, Building Footprints | NYC Open Data | NYC Open Data terms of use | lot sites, floors, years |
 
+## Landmarks, fourth set (REALBLOCKS2, 15 Dec 2026; `src/world/landmarks/landmarks4.ts`, `buildAvenue.ts`)
+
+No photograph was looked at or used for this set (the Commons API refused this machine). Places are built from NYC Open Data lot facts and written facts only.
+
+| Source | Author | Licence | Used for |
+|---|---|---|---|
+| MapPLUTO (64uk-42ks), Building Footprints (5zhs-2jue), Parks Properties (enfh-gkve) | NYC Open Data | NYC Open Data terms of use | lot sites, frontage widths, floors, years, building classes |
+| Wikipedia articles on a 1907 branch library, an 1889 church and a historic district | Wikipedia contributors | CC BY-SA 4.0 | facts only (year, style); no text or image used |
+
 ## People base mesh (HUMAN)
 
 | Asset | Source | Licence | Where |
