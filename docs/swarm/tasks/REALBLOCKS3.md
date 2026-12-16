@@ -13,3 +13,8 @@ buildAvenue: glazed doors with frames, fascia name boards, plain awnings.
 - Fixes: avenue shopfront doors are glazed (glass in a thin frame) not dark slabs; shop names on a fascia board with big lettering (awning is plain fabric, 2 colours); per-building wall colour (`Kit` box `color` becomes the vertex `aTint`, `tone.ts` reads it; `look.tints` in avenue and housing rows); Hawkridge and Plumtree use the brownstone colour family (`family: brownstone`, paint 0.9); Fernleigh and Pennard slabs each get their own tint and a lighter trim.
 - New code: `buildElStation.ts` (kind `elstation`), `scripts/dev/realblocks-shoot.mjs` (copy of landmarks-game.mjs that hides canvases from creation, takes `--cams` per id and `--cost` per-site hide/show).
 - New rows (11, appended to `landmarks4.ts`): see section "New places" below.
+
+## Iris (second seat, same lane) 16 Dec
+- Seen in the running game (hosted build, real map, low): Tolliver (U plan, tower, columned entrance: reads as a 1920s brick school), Pennard (tan slabs on lawn), Saltmarsh (lawns, paths, courts, trees), Plumtree (aerial: brownstone row, flat dark roof). Sheet `docs/swarm/teams/sheets/realblocks3-sheet-1.jpg`. Fairhollow and Wickersham first frames were blocked by a neighbouring building in the foreground: retaken with `--cams`.
+- Added per-house tint to brownstone rows (`buildStreet2.ts`) and a warmer, less red brownstone colour for Hawkridge (#86624c) and Plumtree (#8f6c52).
+- Per-site cost: `scripts/dev/realblocks-shoot.mjs --cost` now reports `siteTris` (the site's own geometry) and the draw-call delta (group moved away). The whole-frame triangle subtraction is unreliable (culling changes), use `siteTris` and `calls`.
