@@ -23,7 +23,7 @@ try {
   await page.evaluate(({ off }) => { const d = window.__gtaDebug; d.stopLoop(); d.setHour(16); if (off) { d.traffic.npc?.dispose(); d.traffic.npc = null; } }, { off });
   await page.evaluate(() => { window.__gtaDebug.stopLoop(); window.__gtaDebug.step(30); for (let i = 0; i < 40; i++) window.__gtaDebug.step(15); });
   console.log('diag', JSON.stringify(await page.evaluate(() => {
-    const n = window.__gtaDebug.traffic.npc, out = { places: n.places.count, per: [] };
+    const n = window.__gtaDebug.traffic.npc, ps = window.__gtaDebug.traffic.peds, pl = window.__gtaDebug.player.body.pos, out = { places: n.places.count, per: [], total: ps.length, withTarget: ps.filter((p) => p.targetNodeId).length, nearWithTarget: ps.filter((p) => p.targetNodeId && Math.hypot(p.body.pos.x - pl.x, p.body.pos.z - pl.z) < 70).length, player: [Math.round(pl.x), Math.round(pl.z)] };
     for (const m of [...n.npcs.values()].slice(0, 6)) {
       const p = m.ped, from = p.targetNodeId, kinds = ['shop', 'stoop'];
       const c = n.places.near(p.body.pos, 20, 100, kinds), anchors = c.map((pl) => n.places.anchorOf(pl)).filter(Boolean);
