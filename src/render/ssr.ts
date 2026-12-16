@@ -249,7 +249,6 @@ export const FX_COMPOSITE_SHADER = {
   #ifndef CONTACT_TAPS
   #define CONTACT_TAPS 6
   #endif
-  #define HAZE_REACH_M 75.0 // just past AO_REACH (70 m): where the G-buffer depth ends
 
   vec3 worldAt(vec2 uv, float d) {
     vec4 w = uInvViewProj * vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0);
@@ -284,22 +283,7 @@ export const FX_COMPOSITE_SHADER = {
     vec4 tex = texture2D(tDiffuse, vUv);
     vec3 c = hdrSafe(tex.rgb, ${HDR_CAP.toFixed(1)});
     float d = texture2D(tDepth, vUv).x;
-    if (d >= 0.99999) {
-      // No G-buffer depth: sky, or anything beyond the AO proxies' reach (AO_REACH 70 m, AoProxy.ts). Without this the haze stopped
-      // dead at that distance and showed as a pale band with a hard top edge across the street (GFXCHECK, medium and high).
-      // Rays at or below the horizon, and up to a few degrees above it, get the haze the nearest pixels at the reach have.
-      #ifdef HAZE
-      if (uHazeAmount > 0.001) {
-        vec3 fdir = normalize(mat3(uCamWorld) * viewPosAt(vUv, 0.99999));
-        float reachW = 1.0 - smoothstep(0.0, 0.12, fdir.y);
-        float f = (1.0 - exp(-HAZE_REACH_M * uHazeK)) * uHazeAmount * reachW;
-        float sunF = pow(max(dot(fdir, uSunDir), 0.0), 5.0) * uSunGlow * reachW;
-        vec3 hzF = uHazeColor + uSunColor * sunF * 0.6;
-        tex.rgb = mix(hdrSafe(tex.rgb, ${HDR_CAP.toFixed(1)}), hzF, clamp(f * (1.0 + sunF), 0.0, 0.85));
-      }
-      #endif
-      gl_FragColor = tex; return;
-    }
+    if (d >= 0.99999) { gl_FragColor = tex; return; }
     vec3 vp = viewPosAt(vUv, d);
     float dist = length(vp);
     vec3 wp = (uCamWorld * vec4(vp, 1.0)).xyz;

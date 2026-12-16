@@ -22,6 +22,7 @@ try {
   console.log('npc loaded', await page.evaluate(() => !!window.__gtaDebug.traffic.npc));
   await page.evaluate(({ off }) => { const d = window.__gtaDebug; d.stopLoop(); d.setHour(16); if (off) { d.traffic.npc?.dispose(); d.traffic.npc = null; } }, { off });
   await page.evaluate(() => { window.__gtaDebug.stopLoop(); window.__gtaDebug.step(30); for (let i = 0; i < 40; i++) window.__gtaDebug.step(15); });
+  console.log('moved', JSON.stringify(await page.evaluate(() => { const d = window.__gtaDebug, ps = d.traffic.peds, a = ps.map((p) => [p.body.pos.x, p.body.pos.z]); for (let i = 0; i < 20; i++) d.step(30); return { moved: ps.filter((p, i) => Math.hypot(p.body.pos.x - a[i][0], p.body.pos.z - a[i][1]) > 2).length, of: ps.length, sameGraph: d.traffic.grid?.sidewalks === d.grid.sidewalks, nodesTraffic: Object.keys(d.traffic.grid.sidewalks.nodes).length, nodesGrid: Object.keys(d.grid.sidewalks.nodes).length }; })));
   console.log('diag', JSON.stringify(await page.evaluate(() => {
     const n = window.__gtaDebug.traffic.npc, ps = window.__gtaDebug.traffic.peds, pl = window.__gtaDebug.player.body.pos, out = { places: n.places.count, per: [], total: ps.length, withTarget: ps.filter((p) => p.targetNodeId).length, nearWithTarget: ps.filter((p) => p.targetNodeId && Math.hypot(p.body.pos.x - pl.x, p.body.pos.z - pl.z) < 70).length, player: [Math.round(pl.x), Math.round(pl.z)] };
     for (const m of [...n.npcs.values()].slice(0, 6)) {
