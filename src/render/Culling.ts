@@ -459,6 +459,26 @@ export function triangleCount(geo: THREE.BufferGeometry): number {
 
 export interface SplitStats { meshesBefore: number; meshesAfter: number; trianglesAfter: number; }
 
+/** STOPS3: true when every triangle of a plain geometry falls in the same cell (the cell arithmetic of `splitGeometryByCell`), so a split would give one part and
+ * the mesh stays whole anyway. A streamed lot is always in one cell; a big apartment house (over the split threshold) was binned, copied and thrown away: 42 percent of
+ * the worst lot frame in the probe. */
+export function inOneCell(geo: THREE.BufferGeometry, cellX: number, cellZ: number, originX = 0, originZ = 0): boolean {
+  const pos = geo.getAttribute('position');
+  if (!pos || (pos as THREE.InterleavedBufferAttribute).isInterleavedBufferAttribute) return false;
+  const index = geo.index, triCount = index ? index.count / 3 : pos.count / 3;
+  if (!Number.isInteger(triCount)) return false;
+  const px = pos.array as AnyArray, ps = pos.itemSize, ia = index ? (index.array as AnyArray) : null;
+  let kx = 0, kz = 0;
+  for (let t = 0; t < triCount; t++) {
+    const a = ia ? ia[t * 3] : t * 3, b = ia ? ia[t * 3 + 1] : t * 3 + 1, c = ia ? ia[t * 3 + 2] : t * 3 + 2;
+    const cx = (px[a * ps] + px[b * ps] + px[c * ps]) / 3;
+    const cz = (px[a * ps + 2] + px[b * ps + 2] + px[c * ps + 2]) / 3;
+    const x = Math.floor((cx - originX) / cellX), z = Math.floor((cz - originZ) / cellZ);
+    if (t === 0) { kx = x; kz = z; } else if (!(x === kx && z === kz)) return false;
+  }
+  return true;
+}
+
 /**
  * Replaces every Mesh directly under `group` by one mesh per grid cell. Mesh names, materials, shadow flags and
  * userData are kept (names must stay identical: e.g. setLampsLit finds the lamp heads by name). `userData.cell`
@@ -473,7 +493,7 @@ export function splitMeshesIntoCells(group: THREE.Object3D, cellX: number, cellZ
     // A mesh under `minTris` stays whole (one always-drawn city-wide draw) unless it is sparse: at most `sparseMaxCells` occupied cells
     // (the one-off shop signs, graffiti, roll gates). Split, only the cells in view are drawn instead of every such mesh of the city.
     const small = triangleCount(mesh.geometry) < minTris;
-    let parts = Array.isArray(mesh.material) || (small && sparseMaxCells <= 0) ? null : splitGeometryByCell(mesh.geometry, cellX, cellZ, originX, originZ);
+    let parts = Array.isArray(mesh.material) || (small && sparseMaxCells <= 0) || inOneCell(mesh.geometry, cellX, cellZ, originX, originZ) ? null : splitGeometryByCell(mesh.geometry, cellX, cellZ, originX, originZ);
     if (parts && small && parts.size > sparseMaxCells) { for (const g of parts.values()) g.dispose(); parts = null; }
     if (!parts || parts.size <= 1) { result.push(mesh); if (stats) { stats.meshesAfter++; } continue; }
     for (const [key, g] of parts) {

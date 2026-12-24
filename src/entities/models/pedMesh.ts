@@ -1111,6 +1111,7 @@ function* skinMaterialSteps(materials: IMaterialLibrary, s: MhShape, variant: nu
       const L = dressedFor(s, variant, 'hi');
       yield;
       const eyes = eyePatchFor(s, spec, L), p0 = L.faceDelta ? L.position.map((v, i) => (i < L.faceDelta!.length ? v - L.faceDelta![i] : v)) : L.position; // the leg tubes are appended after the face delta: without the guard their bake positions were NaN and painted black wedges under every hem
+      yield;      // STOPS3: the eye patch and the rasteriser were one slice (5.6 medians in the probe)
       const canvas = yield* bakeSkinSteps({ ...(eyes ? bakeWithEyes(L, p0, eyes) : { position: p0, normal: L.normal, uv: L.uv, index: L.index, joints: L.joints, weights: L.weights }), eyePatch: !!eyes, landmarks: s.landmarks, rig: peopleRig(s, spec), headRings: s.headRings as number[][], topHem: topHemY(s, spec), seatY: L.tube ? L.tube.ySeat - 0.02 : undefined, spec }, phone || textureTier() === 'phone' ? 256 : 512, chunk);
       const made = byV.get(key);
       if (made) return made; // a bake in slices was overtaken by the street asking for the same person at once

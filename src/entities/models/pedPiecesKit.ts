@@ -182,15 +182,17 @@ export function tube(mb: MeshBuilder, path: V3[], rad: (i: number, t: number) =>
 export class RayMesh {
   private t: Float64Array; readonly n: number;
   constructor(L: MhLod, y0: number, y1: number, keep?: (vertex: number) => boolean) {
-    const p = L.position, out: number[] = [];
+    const p = L.position, out = new Float64Array(L.index.length * 3);      // STOPS3: filled in place (it was a list of numbers copied at the end: a collection's worth of garbage a person)
+    let w = 0;
     for (let t = 0; t < L.index.length; t += 3) {
       const a = L.index[t], b = L.index[t + 1], c = L.index[t + 2];
       const ya = p[a * 3 + 1], yb = p[b * 3 + 1], yc = p[c * 3 + 1];
       if (Math.max(ya, yb, yc) < y0 || Math.min(ya, yb, yc) > y1) continue;
       if (keep && !(keep(a) && keep(b) && keep(c))) continue;
-      out.push(p[a * 3], p[a * 3 + 1], p[a * 3 + 2], p[b * 3] - p[a * 3], p[b * 3 + 1] - p[a * 3 + 1], p[b * 3 + 2] - p[a * 3 + 2], p[c * 3] - p[a * 3], p[c * 3 + 1] - p[a * 3 + 1], p[c * 3 + 2] - p[a * 3 + 2]);
+      out[w] = p[a * 3]; out[w + 1] = p[a * 3 + 1]; out[w + 2] = p[a * 3 + 2]; out[w + 3] = p[b * 3] - p[a * 3]; out[w + 4] = p[b * 3 + 1] - p[a * 3 + 1]; out[w + 5] = p[b * 3 + 2] - p[a * 3 + 2]; out[w + 6] = p[c * 3] - p[a * 3]; out[w + 7] = p[c * 3 + 1] - p[a * 3 + 1]; out[w + 8] = p[c * 3 + 2] - p[a * 3 + 2];
+      w += 9;
     }
-    this.t = Float64Array.from(out); this.n = out.length / 9;
+    this.t = out.subarray(0, w); this.n = w / 9;
     this.index();
   }
   // STOPS3: a tree of boxes over the triangles. A ray visits only the boxes it passes through and tests their triangles with the arithmetic of the plain loop, so the

@@ -4400,3 +4400,6 @@ Done: docs/reference/apple-silicon-webgl-dec24.md (8 ranked). Top: better ?debug
 
 ### 2026-12-24T23:08:12Z · Tomas (STOPS3)
 Hair: rays against the head now go through a tree of boxes (pedPiecesKit RayMesh). Same bytes: 200 of 200 piece fingerprints equal, 163,712 rays equal bit for bit. Pieces of a person at the close level, node: median 94 -> 4.8 ms. Next: the police spawn.
+
+### 2026-12-24T23:48:47Z · Tomas (STOPS3)
+Police arrival: resync asked all 84,131 lane nodes three times a car (25 ms each in node); now 40 m cells, same node chosen (2,002 poses equal). Lots: a streamed big house was binned and copied for a split that never happens; skipped, same output. Probe pair 1 (drawing stubbed): worst frame 40.5 -> 18.6 medians, forge slice 16.2 -> 6.3, cops 6.4 -> 1.9. Worst stop left: the dent rebuild. entities 1304, render 385, world 1156, game 684, sim 272 green. Second probe pair running.
