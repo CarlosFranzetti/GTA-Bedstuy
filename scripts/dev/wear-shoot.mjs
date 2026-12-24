@@ -36,17 +36,18 @@ try {
   // shots: [name, px, py, pz, lx, ly, lz, hour, fov?]; world metres, y above the pavement
   for (const [name, px, py, pz, lx, ly, lz, hour, fov] of JSON.parse(readFileSync(arg('--shots'), 'utf8'))) {
     await dismiss();
-    const r = await page.evaluate(({ px, py, pz, lx, ly, lz, hour, fov }) => {
+    const r = await page.evaluate(({ px, py, pz, lx, ly, lz, hour, fov, stat }) => {
       const d = window.__gtaDebug, rw = window.__gtaRealWorld();
       if (hour !== undefined && hour !== null) d.setHour(hour);
       if (!window.__at || Math.hypot(window.__at[0] - px, window.__at[1] - pz) > 40) { d.teleport(px, pz); d.step(4); window.__at = [px, pz]; }
       d.setFreeCam(px, py, pz, lx, ly, lz);
       if (fov && d.camera?.isPerspectiveCamera) { d.camera.fov = fov; d.camera.updateProjectionMatrix(); }
       rw.streamer.settle(px, pz, py); rw.landmarks.settle(px, pz, py); d.settle(30);
+      if (stat) for (const a of [...d.traffic.vehicles, ...d.traffic.peds]) if (a.object3D) a.object3D.visible = false;
       let info; for (let i = 0; i < 2; i++) info = d.renderOnce(1, 1 / 60);
       const sites = {}; for (const row of rw.landmarks.rows) if (row.kind === 'kosc') { const g = rw.landmarks.nearOf(row.id); if (g) { let t = 0, n = 0; g.traverse((o) => { if (o.isMesh) { n++; t += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; } }); sites[row.id] = [t, n]; } }
       return { url: d.renderer.domElement.toDataURL('image/jpeg', 0.92), info, sites };
-    }, { px, py, pz, lx, ly, lz, hour, fov });
+    }, { px, py, pz, lx, ly, lz, hour, fov, stat: process.argv.includes('--static') });
     writeFileSync(`${out}/${name}.jpg`, Buffer.from(r.url.split(',')[1], 'base64'));
     report.push({ name, tris: r.info.triangles, calls: r.info.total, sites: r.sites }); console.log(name, r.info.triangles, r.info.total, JSON.stringify(r.sites));
   }

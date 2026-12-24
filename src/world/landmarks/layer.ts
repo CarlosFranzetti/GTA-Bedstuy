@@ -54,8 +54,8 @@ export interface LandmarkRanges { near: number; far: number }
 /** distance (m, to the site's edge) per tier; the far range grows with camera height like the building streamer's */
 export const LANDMARK_RANGES: Record<Quality, LandmarkRanges> = {
   phone: { near: 90, far: 150 },
-  low: { near: 170, far: 400 },
-  medium: { near: 260, far: 520 },
+  low: { near: 130, far: 400 }, // SPEED: was 170; full builds that far off are a few pixels tall on this tier
+  medium: { near: 220, far: 520 },
   high: { near: 330, far: 520 },
 };
 export const LANDMARK_MARGIN = 30;

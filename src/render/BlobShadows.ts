@@ -12,6 +12,7 @@
  * Slots past the capacity are dropped (counted in `droppedCars` / `droppedPeds`), never an error.
  */
 import * as THREE from 'three';
+import { shadowOnlyMeshes } from './ShadowOnly';
 import { phoneSunCasters } from './Shadows';
 import { splitGeometryByCell } from './Culling';
 import { browserTier } from './StartTier';
@@ -146,7 +147,7 @@ function casterBox(width: number, height: number, depth: number, sx: number, sz:
 }
 
 /** Cell size (m) of the building shadow-caster prisms. */
-const CASTER_CELL_M = 100;
+const CASTER_CELL_M = 200; // SPEED: each cell is a shadow-pass draw of a few hundred triangles; 100 m made 14 to 17 of them
 /**
  * Phone: the building prisms stay ONE mesh (3 shadow draws) while they are few. The real-street map has thousands of lots in its first rings
  * (about 120 k triangles), and one mesh is drawn whole in every shadow pass, so above this size the phone splits them into cells like the other
@@ -255,7 +256,8 @@ export class BlobShadows {
       const all = this.sunCasters;
       this.casterGroup.visible = all || (this.farBuildings && !!this.buildingCaster);
       for (const s of [this.cars, this.peds]) if (s.caster) s.caster.visible = all && s.n > 0;
-      try { orig.apply(renderer.shadowMap, a); } finally { this.casterGroup.visible = false; }
+      for (const m of shadowOnlyMeshes) m.visible = true; // SPEED: merged casters of the landmarks and streamed building chunks
+      try { orig.apply(renderer.shadowMap, a); } finally { this.casterGroup.visible = false; for (const m of shadowOnlyMeshes) m.visible = false; }
     }) as never;
     return () => { renderer.shadowMap.render = orig; };
   }

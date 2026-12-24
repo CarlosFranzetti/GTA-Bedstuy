@@ -9,6 +9,7 @@
  * per frame, and a cell whose batch no longer matches is dropped at once (its sites draw themselves until it is rebuilt).
  */
 import * as THREE from 'three';
+import { disposeShadowOnly, shadowOnlyMesh } from '@/render/ShadowOnly';
 
 export interface BatchItem {
   /** stable id of what is shown, e.g. "bobbin-lofts:near" */
@@ -26,10 +27,15 @@ interface Bucket { material: THREE.Material; sheet: boolean; cast: boolean; mesh
 
 const U8_ONE = 255;
 
+/**
+ * Roof variants are folded onto their shared material as the generic buildings do. Walls and windows are NOT: the buildings fold
+ * tan and painted brick onto other photo layers to save draws, and on a landmark that changed its colour (seen on the residence).
+ */
+const canonOf = (m: THREE.Material): THREE.Material => (m.name.startsWith('tarRoof:') ? ((m.userData.sharedAs as THREE.Material | undefined) ?? m) : m);
+
 export class LandmarkBatch {
   readonly root = new THREE.Group();
   private readonly cells = new Map<string, Cell>();
-  private readonly casters: Record<number, THREE.MeshBasicMaterial> = {};
 
   /** `proxyShadows`: cast through one merged position-only mesh per cell (not on the phone tier, which has no sun shadow map) */
   constructor(private readonly proxyShadows: boolean) { this.root.name = 'landmark-batch'; }
@@ -63,7 +69,7 @@ export class LandmarkBatch {
     const c = this.cells.get(key);
     if (!c) return;
     for (const m of c.hidden) m.visible = true;
-    for (const o of c.group.children) (o as THREE.Mesh).geometry.dispose();
+    for (const o of [...c.group.children] as THREE.Mesh[]) if (o.userData.shadowOnly) disposeShadowOnly(o); else o.geometry.dispose();
     this.root.remove(c.group);
     this.cells.delete(key);
   }
@@ -75,7 +81,7 @@ export class LandmarkBatch {
       for (const m of it.meshes) {
         const own = m.material;
         if (Array.isArray(own) || m.geometry.index || !m.geometry.getAttribute('position')) continue;
-        const canon = (own.userData.sharedAs as THREE.Material | undefined) ?? own;
+        const canon = canonOf(own);
         const layer = canon.userData.sheetLayer as number | undefined;
         const sheetMat = layer === undefined ? undefined : (canon.userData.sheetMat as THREE.Material | undefined);
         const material = sheetMat ?? own;
@@ -102,15 +108,8 @@ export class LandmarkBatch {
       group.add(mesh);
     }
     for (const [side, meshes] of shadow) {
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', concat(meshes, 'position'));
-      g.computeBoundingSphere();
-      // writes neither colour nor depth: it exists for the sun's shadow map only
-      const mat = (this.casters[side] ??= new THREE.MeshBasicMaterial({ side, colorWrite: false, depthWrite: false, name: `lm-caster-${side}` }));
-      const p = new THREE.Mesh(g, mat);
+      const p = shadowOnlyMesh(meshes.map((m) => m.geometry), side);
       p.name = 'lm:batch:caster';
-      p.castShadow = true;
-      p.matrixAutoUpdate = false;
       group.add(p);
     }
     for (const m of hidden) m.visible = false;
@@ -120,7 +119,6 @@ export class LandmarkBatch {
 
   dispose(): void {
     for (const key of [...this.cells.keys()]) this.drop(key);
-    for (const m of Object.values(this.casters)) m.dispose();
     this.root.removeFromParent();
   }
 }
@@ -154,9 +152,7 @@ function mergeSheet(meshes: readonly THREE.Mesh[]): THREE.BufferGeometry {
   let at = 0;
   for (const m of meshes) {
     const a = m.geometry.attributes, c = vertices(m);
-    const own = m.material as THREE.Material;
-    const canon = (own.userData.sharedAs as THREE.Material | undefined) ?? own;
-    layers.fill(canon.userData.sheetLayer as number, at, at + c);
+    layers.fill(canonOf(m.material as THREE.Material).userData.sheetLayer as number, at, at + c);
     if (a.color && a.color.itemSize === 4 && a.color.array instanceof Uint8Array) color.set(a.color.array, at * 4);
     if (a.aTone) tone.set(a.aTone.array as Uint8Array, at * 4);
     if (a.aStyle) style.set(a.aStyle.array as Uint8Array, at * 4);

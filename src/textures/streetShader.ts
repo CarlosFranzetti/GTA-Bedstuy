@@ -24,7 +24,7 @@ void gdPothole( vec2 q, float r, vec2 w, inout vec3 col, inout float m ) {
   vec3 pit = vec3( 0.075, 0.064, 0.052 ) * ( 0.6 + 0.9 * gdNoise( w * 17.0 ) ) * ( 1.0 + lip * 0.45 );
   pit *= 1.0 - 0.45 * smoothstep( 0.35, 1.0, d / r ) * step( lip, 0.0 );
   col = mix( col, pit, hole );
-  col = mix( col, vec3( 0.2, 0.188, 0.17 ) * ( 0.7 + 0.6 * gdNoise( w * 9.0 ) ), rim * 0.85 );
+  col = mix( col, vec3( 0.31, 0.29, 0.255 ) * ( 0.7 + 0.6 * gdNoise( w * 9.0 ) ), rim * 0.9 );
   m = max( m, max( hole, rim * 0.8 ) );
 }
 `;
@@ -145,7 +145,7 @@ if ( gdRoad ) {
       // in a wheel path, or breaking up along the gutter
       float plat = gdHash( vec2( oi2, 183.0 ) ) > 0.3 ? ( laneC > 0.0 ? side * laneC : 0.0 ) + ( gdHash( vec2( oi2, 184.0 ) ) > 0.5 ? 0.85 : -0.85 ) : side * ( rhw - 0.75 );
       vec2 pq2 = vec2( fract( oc2 ) * 9.0 - 2.0 - 5.0 * gdHash( vec2( oi2, 185.0 ) ), rc - plat );
-      float prad = 0.17 + 0.3 * gdHash( vec2( oi2, 186.0 ) ) * gdHash( vec2( oi2, 187.0 ) ) + 0.07;
+      float prad = 0.22 + 0.34 * gdHash( vec2( oi2, 186.0 ) ) * gdHash( vec2( oi2, 187.0 ) ) + 0.08;
       if ( gdHash( vec2( oi2, 188.0 ) ) > 0.72 ) {
         // already filled: a lumpy blob of fresh cold patch
         float fd = length( pq2 ) + ( gdNoise( gw * 3.0 ) - 0.5 ) * 0.3;

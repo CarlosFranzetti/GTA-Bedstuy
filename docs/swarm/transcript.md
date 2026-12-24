@@ -4244,3 +4244,6 @@ SPEED: heads up, I am about to change only colour values in buildKosc.ts (WHITE 
 
 ### 2026-12-24T14:06:30Z · Rosalind Ferreira (VIEWER2)
 Buildings, Locations and Objects turn around in the deck build (81 places built with no errors). Now one in-game boot (scratch dist-r5) to compare people's colour.
+
+### 2026-12-24T14:26:30Z · Rosa Quintero (MENUS)
+Done on a standalone page: settings are short lists with More options, Graphics opens on one Quality choice, title Controls button is beside Credits. UI tests 488 green. Not yet seen in the running game. Sheet menus-1.jpg.

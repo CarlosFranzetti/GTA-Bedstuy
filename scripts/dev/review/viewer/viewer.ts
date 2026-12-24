@@ -154,7 +154,7 @@ function makeUi() {
   function light(night: boolean): void {
     const kind = model?.light, r = radius;
     const [tone, exposure, sunC, sunI, sky, ground, hemiI, envI] =
-      kind === 'sheet' ? [night ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping, 1, night ? 0xcfd6e6 : 0xfff2dc, night ? 0.3 : 2.2, 0xbfd8ff, 0x6a5a48, night ? 0.35 : 0.6, night ? 0.12 : 0.55]
+      kind === 'sheet' ? [night ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping, 1, night ? 0xcfd6e6 : 0xfff2dc, night ? 0.3 : 2.0, 0xbfd8ff, 0x6a5a48, night ? 0.35 : 0.6, night ? 0.12 : 0.55]
       : kind === 'street' ? [THREE.ACESFilmicToneMapping, night ? 1.1 : 1.05, night ? 0xcfd6e6 : 0xffedde, night ? 1.2 : 3, night ? 0x4a5a82 : 0xbccedd, night ? 0x73583c : 0x7b7268, night ? 2 : 0.9, night ? 0.12 : 0.35]
       : [THREE.ACESFilmicToneMapping, 1, 0xfff0d8, night ? 0.18 : 2.2, 0xbfd8ff, 0x6a5a48, night ? 0.28 : 0.8, night ? 0.12 : 0.5];
     renderer.toneMapping = tone as THREE.ToneMapping; renderer.toneMappingExposure = exposure;

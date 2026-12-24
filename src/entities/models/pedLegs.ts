@@ -214,7 +214,7 @@ export function legTubes(s: MhShape, spec: PedSpec, L: MhLod, pos: Float32Array,
       const [a, b] = thighZ[side < 0 ? '-1' : '1'];
       const m = y < thighSt[1] ? b : a && b ? { zF: lerp(b.zF, a.zF, sstep(thighSt[1], thighSt[0], y)), zB: lerp(b.zB, a.zB, sstep(thighSt[1], thighSt[0], y)) } : b;
       if (m) {
-        const w = y >= thighSt[1] ? lerp(0.6, 0.85, sstep(thighSt[1], ySt, y)) : 0.6 * sstep(kneeY, thighSt[1], y);
+        const w = y >= thighSt[1] ? lerp(0.35, 0.6, sstep(thighSt[1], ySt, y)) : 0.35 * sstep(kneeY, thighSt[1], y);
         const f = r.cz - r.rz, bk = r.cz + r.rz, nb = Math.max(bk, lerp(bk, m.zB + 0.006 + grow, w)), nf = Math.min(f, lerp(f, m.zF - 0.004 - grow, w * 0.6));
         r.rz = (nb - nf) / 2; r.cz = (nb + nf) / 2;
       }
