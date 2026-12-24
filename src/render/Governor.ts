@@ -56,6 +56,11 @@ export const HOLD_S = 20;
 export const HOLD_MAX_S = 640;
 /** a step up that is taken back within this many seconds counts as failed */
 export const PROBE_S = 15;
+/** a browser or display held at 30 (a power saving mode) gives steady frames in this range whatever is drawn (ms) */
+export const LOCK_MIN_MS = 31;
+export const LOCK_MAX_MS = 35.5;
+/** windows in that range at the bottom rung before it is taken for such a hold: the picture goes back up and 30 becomes the yardstick */
+export const LOCK_WINDOWS = 5;
 /** frames longer than this are not frames (the tab was hidden, the machine slept): the window starts again */
 export const GAP_MS = 1000;
 
@@ -82,6 +87,12 @@ export class FrameGovernor {
   private slowMs = SLOW_MS;
   private verySlowMs = VERY_SLOW_MS;
   private on: boolean;
+  /** true while every window since full quality sat in the 30 range: nothing the ladder did changed the frame time */
+  private lockLike = true;
+  private lockRun = 0;
+  /** the frame rate was found to be held at 30 from outside */
+  heldAt30 = false;
+  private capMs = 0;
   index = 0;
   /** median frame time of the last full window (ms) */
   lastMedian = 0;
@@ -108,7 +119,11 @@ export class FrameGovernor {
 
   /** a frame cap in Settings moves the yardstick: under a 30 cap a 33 ms frame is on time */
   setFrameCap(fps: number): void {
-    const base = fps > 0 ? 1000 / fps : 0;
+    this.capMs = fps > 0 ? 1000 / fps : 0;
+    this.yardstick();
+  }
+  private yardstick(): void {
+    const base = this.heldAt30 ? Math.max(this.capMs, 1000 / 30) : this.capMs;
     this.slowMs = Math.max(SLOW_MS, base * 1.3);
     this.verySlowMs = Math.max(VERY_SLOW_MS, base * 2.1);
   }
@@ -133,6 +148,16 @@ export class FrameGovernor {
     this.n = 0; this.sum = 0;
     this.sinceUp += windowS;
     if (median > this.slowMs) {
+      if (this.index === 0) this.lockLike = true;
+      const inLock = median >= LOCK_MIN_MS && median <= LOCK_MAX_MS;
+      if (!inLock) { this.lockLike = false; this.lockRun = 0; }
+      if (this.lockLike && !this.heldAt30 && this.index === this.levels.length - 1 && ++this.lockRun >= LOCK_WINDOWS) {
+        this.heldAt30 = true;
+        this.yardstick();
+        this.goodS = 0; this.holdS = HOLD_S; this.sinceUp = Infinity;
+        this.change(0, 'the browser holds 30 frames a second: full picture again');
+        return;
+      }
       this.goodS = 0;
       this.slowRun++;
       const very = median > this.verySlowMs;
@@ -140,6 +165,10 @@ export class FrameGovernor {
       return;
     }
     this.slowRun = 0;
+    if (median < LOCK_MIN_MS) {
+      this.lockLike = false; this.lockRun = 0;
+      if (this.heldAt30 && median < SLOW_MS) { this.heldAt30 = false; this.yardstick(); } // the hold is gone (plugged in again): the old yardstick
+    }
     if (this.sinceUp !== Infinity && this.sinceUp >= PROBE_S) { this.sinceUp = Infinity; this.holdS = HOLD_S; } // the last step up held
     this.goodS += windowS;
     if (this.index > 0 && this.goodS >= this.holdS) this.up(median);

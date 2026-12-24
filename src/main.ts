@@ -59,6 +59,9 @@ import { classifyGpu, readGpuInfo, profilePixelRatio } from '@/render/GpuProfile
 import { BlinkProbe } from '@/render/BlinkProbe';
 import { ContextGuard } from '@/render/ContextGuard';
 import { gfxDebugRequested, mountGfxDebug, flagToggle } from '@/render/GfxDebug';
+import { FrameGovernor, GOVERNOR_LEVELS, type GovernorLevel } from '@/render/Governor';
+import { PerfRecorder, mountPerfOverlay, perfDebugRequested } from '@/render/PerfRecord';
+import { storefrontSheetStats } from '@/world/buildings/mixeduse';
 import { setNormalMaps, setAnisotropy } from '@/render/TierDetail';
 import { setPhoneDetailHidden } from '@/render/TierGeometry';
 import { Menu, missionLogOf } from '@/ui/Menu';
@@ -89,7 +92,7 @@ import { saveMissionData, loadMissionData, clearMissionData } from '@/game/missi
 import { MissionHud } from '@/ui/MissionHud';
 import { DistanceCuller, InstanceCuller, ChunkCuller, chunkRangeFor } from '@/render/Culling';
 import { CarLod, applyCarShadowFlags } from '@/render/CarLod';
-import { RenderProxies } from '@/render/AoProxy';
+import { RenderProxies, personProxy } from '@/render/AoProxy';
 import { installMobileViewportFixes } from '@/render/MobileViewport';
 import { buildCarModel } from '@/entities/models/carModel';
 import { applyClutterState } from '@/world/PropsGen';
@@ -134,7 +137,9 @@ const tier0 = tierConfig(quality);
 const graphicsStore = new GraphicsStore();
 const deriveNow = (q: Quality) => deriveGraphics(q, graphicsStore.effective(q), { devicePixelRatio: window.devicePixelRatio, cssWidth: window.innerWidth });
 let gfx = deriveNow(quality);
-const ratioFor = (q: Quality): number => profilePixelRatio(deriveNow(q).pixelRatio, gpu, window.innerWidth);
+// SLOWDOWN: the frame governor's current rung (Governor.ts); the pixel ratio never goes under 0.75 because of it
+let govLevel: GovernorLevel = GOVERNOR_LEVELS[0];
+const ratioFor = (q: Quality): number => { const base = profilePixelRatio(deriveNow(q).pixelRatio, gpu, window.innerWidth); return Math.max(Math.min(base, 0.75), base * govLevel.pixelScale); };
 renderer.setPixelRatio(ratioFor(quality));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -279,7 +284,7 @@ scene.add(carLod.group);
 const HULL_TYPES = ['sedan', 'suv', 'boxtruck', 'cargovan', 'hatch', 'beater', 'bus', 'pickup', 'crossover', 'minivan', 'luxury', 'towncar', 'pony', 'garbage', 'ambulance', 'dollarvan', 'coupe911', 'exotic', 'jdmcoupe', 'hothatch', 'muscle', 'wedgetruck', 'evsedan'];
 function registerHulls(): void {
   for (const t of HULL_TYPES) { const g = carLod.hullFor(t); if (g) proxies.addHull(t, g, true); }
-  proxies.addHull('capsule', new THREE.CapsuleGeometry(0.28, 1.1, 2, 6).translate(0, 0.83, 0), false);
+  proxies.addHull('capsule', personProxy(), false);
 }
 carLodReady = true;
 if (useProxies) registerHulls();
@@ -563,12 +568,33 @@ function applyDetail(t = tierConfig(quality)): void {
 function applyGraphics(): void {
   gfx = deriveNow(quality);
   renderer.setPixelRatio(ratioFor(quality)); renderer.setSize(window.innerWidth, window.innerHeight); pipeline.setSize(window.innerWidth, window.innerHeight);
-  culler.setMaxDist(gfx.cullDistance); chunkCuller.setMaxDist(chunkRangeFor(quality) * gfx.chunkScale); instanceCuller?.setRange(gfx.instanceDistance);
-  traffic.setDensity(rt ? rt.density(gfx.traffic) : gfx.traffic); cops.setPatrolCount(gfx.traffic.cops); blobs.setEnabled(gfx.blobs);
+  applyGovernorRanges();
+  cops.setPatrolCount(gfx.traffic.cops); blobs.setEnabled(gfx.blobs);
   if (gfx.shadowMap) setupShadows(renderer, dayNight.sun, gfx.shadowMap); else { renderer.shadowMap.enabled = false; dayNight.sun.castShadow = false; }
   setNormalMaps(scene, gfx.normalMaps); setAnisotropy(scene, Math.min(gfx.anisotropy, renderer.capabilities.getMaxAnisotropy()));
-  pipeline.setPostOptions(gfx.post); cam.fovOffset = gfx.fovOffset; game.maxFps = gfx.maxFps;
+  pipeline.setPostOptions({ ...gfx.post, ao: gfx.post.ao && govLevel.ao, dof: gfx.post.dof && govLevel.dof, bloom: gfx.post.bloom && govLevel.bloom }); cam.fovOffset = gfx.fovOffset; game.maxFps = gfx.maxFps;
+  governor.setFrameCap(gfx.maxFps);
 }
+/** SLOWDOWN: view distance and crowd of the current settings, times the governor's rung */
+function applyGovernorRanges(): void {
+  const v = govLevel.view, c = govLevel.crowd;
+  culler.setMaxDist(gfx.cullDistance * v); chunkCuller.setMaxDist(chunkRangeFor(quality) * gfx.chunkScale * v); instanceCuller?.setRange(gfx.instanceDistance * v);
+  const tr = c === 1 ? gfx.traffic : { ...gfx.traffic, maxMoving: Math.round(gfx.traffic.maxMoving * c), peds: Math.round(gfx.traffic.peds * c) };
+  traffic.setDensity(rt ? rt.density(tr) : tr);
+}
+/** SLOWDOWN: the governor moved a rung. Only what changed is touched; none of it rebuilds a shader. */
+function applyGovernor(l: GovernorLevel): void {
+  const prev = govLevel;
+  govLevel = l;
+  if (l.pixelScale !== prev.pixelScale) { renderer.setPixelRatio(ratioFor(quality)); renderer.setSize(window.innerWidth, window.innerHeight); pipeline.setSize(window.innerWidth, window.innerHeight); }
+  if (l.ao !== prev.ao || l.dof !== prev.dof || l.bloom !== prev.bloom) pipeline.setPostOptions({ ao: gfx.post.ao && l.ao, dof: gfx.post.dof && l.dof, bloom: gfx.post.bloom && l.bloom });
+  if (l.view !== prev.view || l.crowd !== prev.crowd) applyGovernorRanges();
+  if (l.shadowEvery === 1) renderer.shadowMap.autoUpdate = true;
+}
+// on unless a tier was asked for in the URL (review scripts) or ?perf=0; ?governor=1 forces it on, ?governor=0 off
+const governor = new FrameGovernor({ apply: applyGovernor, enabled: params.get('governor') === '1' || (!params.has('q') && params.get('perf') !== '0' && params.get('governor') !== '0'), log: (m) => console.info(m) });
+let shadowTick = 0, lastFrameAt = 0;
+let perfRec: PerfRecorder | null = null;
 /** Runs a settings change that alters the shaders behind a card: the canvas keeps its last picture while the new set compiles. */
 async function withApplyingCard(change: () => void): Promise<void> {
   if (recompiling || !window.__gtaReady) { change(); return; } // while loading, the warm-up compiles whatever is set by then
@@ -589,7 +615,7 @@ async function withApplyingCard(change: () => void): Promise<void> {
     pipeline.render();
   } catch (e) { console.warn('settings warm-up failed', e); renderer.setRenderTarget(null); } finally { target.dispose(); card.remove(); recompiling = false; }
 }
-const setTier = (q: Quality): void => { if (blinkProbe) blinkProbe.tierSwitches++; applyQuality(q); applyGraphics(); };
+const setTier = (q: Quality): void => { if (blinkProbe) blinkProbe.tierSwitches++; applyQuality(q); applyGraphics(); governor.restartWindow(3000); };
 // Explicit ?q= (review scripts, bug reports) or ?perf=0 keeps the requested quality for the whole session.
 const perf = new PerfMonitor({
   getQuality: () => quality,
@@ -666,7 +692,7 @@ function placeInterpolated(e: Entity, alpha: number): BlendedPose {
   return blended;
 }
 function interpolateAll(alpha: number, refX: number, refY: number, refZ: number): void {
-  const pedRange = gfx.pedDistance;
+  const pedRange = gfx.pedDistance * govLevel.view;
   const veh = player.vehicle;
   const camVeh = player.camVehicle;
   carLod.setView(cam.camera);
@@ -744,6 +770,8 @@ function drawFrame(alpha: number, frameDt: number): void {
     renderer.info.reset();
     passes.gbufferIndex = quality === 'low' || quality === 'phone' ? -1 : 1;
     passes.beginFrame();
+    // SLOWDOWN: on the governor's lower rungs the sun shadow map is redrawn every n-th frame (the map and its matrix stay a pair)
+    if (govLevel.shadowEvery > 1) { renderer.shadowMap.autoUpdate = false; if (++shadowTick % govLevel.shadowEvery === 0) renderer.shadowMap.needsUpdate = true; }
     if (!contextGuard.isLost) {
       if (gfxBypassPost) renderer.render(scene, cam.camera); else pipeline.render();
       // ?debug=gfx: read a few pixels of the finished frame to count whole-screen blinks (see BlinkProbe)
@@ -758,6 +786,11 @@ const game = new Game(
     frames++; fpsClock += frameDt;
     if (fpsClock >= 0.5) { fps = Math.round(frames / fpsClock); frames = 0; fpsClock = 0; }
     perf.frame(frameDt);
+    { // SLOWDOWN: real time between frames (frameDt is clamped at 50 ms) for the governor and the ?debug=perf record
+      const nowMs = performance.now(), realMs = lastFrameAt ? nowMs - lastFrameAt : 0;
+      lastFrameAt = nowMs;
+      if (window.__gtaReady && !splashUp && !recompiling && !document.hidden) { governor.frame(realMs); perfRec?.frame(realMs); } else governor.restartWindow();
+    }
     const nowPad = performance.now(); // gamepad polling runs while paused too (Start / menu navigation)
     gamepad.inVehicle = player.inVehicle; gamepad.update(Math.min(0.1, (nowPad - lastPad) / 1000)); lastPad = nowPad;
 
@@ -831,7 +864,7 @@ panels.register({ id: 'radio', isOpen: () => radioUi.isOpen, close: () => radioU
 const menu = new Menu(overlay, {
   onPause: (p) => { game.paused = p || document.hidden; gamepad.paused = p; audio.setPaused(p); if (!p) input.endFrame(); }, // the PanelManager gives the pointer back to the game from the Resume click or key
   onQuality: (q) => { void withApplyingCard(() => setTier(q)); },
-  onAuto: (a) => perf.setAutoDrop(a),
+  onAuto: (a) => { perf.setAutoDrop(a); if (params.get('governor') !== '1') governor.setEnabled(a && !params.has('q') && params.get('perf') !== '0' && params.get('governor') !== '0'); },
   onGraphics: (_g, changed) => { if (changed.includes('shadows') || changed.includes('textures')) void withApplyingCard(applyGraphics); else applyGraphics(); },
   onCredits: () => credits.open(),
   onMasterVolume: (v) => audio.setMasterVolume(v),
@@ -1023,6 +1056,16 @@ const contextGuard = new ContextGuard(renderer.domElement, { onRestored: applyRe
 installMobileViewportFixes(applyResize);
 // moving the window between displays changes devicePixelRatio without a resize event
 { let mq: MediaQueryList | null = null; const watchDpr = (): void => { mq?.removeEventListener('change', onDpr); mq = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`); mq.addEventListener('change', onDpr); }; const onDpr = (): void => { applyResize(); watchDpr(); }; if (typeof window.matchMedia === 'function') watchDpr(); }
+// ?debug=perf: a short text the player can copy and send back (PerfRecord.ts). Nothing leaves the page.
+perfRec = perfDebugRequested(location.search) ? new PerfRecorder(() => ({
+  draws: stats.drawCalls, triangles: stats.triangles, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries, programs: renderer.info.programs?.length ?? 0,
+  heapMB: ((performance as unknown as { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? -1048576) / 1048576,
+  extra: { level: governor.index, ratio: renderer.getPixelRatio(), people: traffic.peds.length, cars: traffic.vehicles.length, sheets: storefrontSheetStats().live },
+})) : null;
+if (perfRec) { const rec = perfRec; mountPerfOverlay(() => rec.text(
+  [`tier ${quality} (device profile: ${gpu.tier}, ${gpu.reason}) on the ${mapName} map`, `pixel ratio ${renderer.getPixelRatio().toFixed(2)} of the screen's ${window.devicePixelRatio}, picture ${renderer.domElement.width} x ${renderer.domElement.height}`, `graphics: ${gpuInfo.renderer || '(not told)'}`],
+  [`governor ${governor.enabled ? 'on' : 'off'}: rung ${governor.index} of ${GOVERNOR_LEVELS.length - 1}, stepped down ${governor.downs} times and up ${governor.ups}, last median ${governor.lastMedian.toFixed(1)} ms`, ...governor.history],
+)); }
 // ?debug=gfx: overlay with the renderer string, tier, DPR, active passes and switches to turn each effect off (for bug reports)
 if (gfxDebugRequested(location.search)) {
   const po = (k: 'ao' | 'bloom' | 'dof' | 'aa' | 'vignette' | 'grain', label: string) => flagToggle(k, label, () => pipeline.postState[k], (on) => pipeline.setPostOptions({ [k]: on }));

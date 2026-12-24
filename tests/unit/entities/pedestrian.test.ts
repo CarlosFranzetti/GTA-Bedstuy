@@ -558,3 +558,17 @@ describe('Pedestrian stoops and groups', () => {
     expect(zMax, 'walking east, its right is +z').toBeGreaterThan(0.5);
   });
 });
+
+describe('Pedestrian.dispose', () => {
+  it('frees the bone texture that belongs to this person alone', () => {
+    const { ped } = setup();
+    const bones = [new THREE.Bone()], skeleton = new THREE.Skeleton(bones);
+    const m = new THREE.SkinnedMesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial());
+    m.add(bones[0]); m.bind(skeleton); ped.object3D.add(m);
+    skeleton.computeBoneTexture();
+    let freed = 0;
+    skeleton.boneTexture!.addEventListener('dispose', () => freed++);
+    ped.dispose();
+    expect(freed).toBe(1);
+  });
+});

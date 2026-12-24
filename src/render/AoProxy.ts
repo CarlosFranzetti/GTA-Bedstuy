@@ -273,6 +273,16 @@ export function buildStaticProxies(roots: THREE.Object3D[], cellX: number, cellZ
 export const SHADOW_PROXY_CLUSTER_M = 0.3;
 const CAP = 512;
 
+/**
+ * A person in the AO depth buffer: shoulders and head at full width, tapering to a thin stem at the feet. The old capsule (28 cm
+ * radius down to the ground) covered the pavement beside the legs, which then missed the shading round it: a pale box at everyone's feet.
+ */
+export function personProxy(): THREE.BufferGeometry {
+  const g = new THREE.LatheGeometry([[0, 0.04], [0.05, 0.04], [0.07, 0.45], [0.11, 0.85], [0.17, 1.0], [0.2, 1.35], [0.09, 1.5], [0.1, 1.68], [0, 1.74]].map(([r, y]) => new THREE.Vector2(r, y)), 7);
+  g.deleteAttribute('uv');
+  return g;
+}
+
 interface HullSet { mesh: THREE.InstancedMesh; shadow: THREE.InstancedMesh; n: number; }
 
 const _sphere = new THREE.Sphere();

@@ -119,4 +119,25 @@ describe('FrameGovernor', () => {
     expect(gov.history.length).toBeGreaterThan(0);
     expect(gov.history.length).toBeLessThanOrEqual(24);
   });
+
+  it('a browser that holds 30 frames a second whatever is drawn gets its full picture back and keeps it', () => {
+    const { gov, applied } = make();
+    run(gov, 40, () => 1000 / 30);
+    expect(gov.index).toBe(0);
+    expect(gov.heldAt30).toBe(true);
+    const n = applied.length;
+    run(gov, 300, () => 1000 / 30);
+    expect(applied.length).toBe(n);
+    run(gov, 10, () => 1000 / 60);
+    expect(gov.heldAt30).toBe(false);
+    run(gov, 5, () => 30); // slowness is seen again
+    expect(gov.index).toBeGreaterThan(0);
+  });
+
+  it('a machine that the ladder does help is never taken for a held one', () => {
+    const { gov } = make();
+    run(gov, 120, (i) => (i < 3 ? 1000 / 30 : 1000 / 60));
+    expect(gov.heldAt30).toBe(false);
+    expect(gov.index).toBeGreaterThan(0);
+  });
 });

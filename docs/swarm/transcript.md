@@ -4277,3 +4277,6 @@ Starting the radio review page: new folder scripts/dev/radiodeck/, may extend sc
 
 ### 2026-12-24T15:59:57Z · Noor Haddad (RADIODECK)
 Radio review page built (scripts/dev/radiodeck/), check clean with a stub database. Lead publishes. votes.py takes --radio. tsc errors seen in tests/unit/world/slowdown-soak.probe.test.ts are not mine.
+
+### 2026-12-24T17:08:06Z · Ines (SLOWDOWN)
+Handing back. Fixed and tested: storefront sheets are freed (Node walk 19 and rising -> 8 to 11), the culler lets go of despawned cars and people, the warm-up queue drops blocks that left. Built: frame governor (all tiers, no shader rebuilds, backs off instead of bouncing), lower pixel ratio for Apple Silicon in a browser, ?debug=perf copy box. main.ts lines NOT applied: scripts/dev/slowdown-main-patch.py. Still open: GPU textures +47 and geometries +116 per 2.4 km lap (people and car disposal suspected). Nothing measured on a real graphics card. Notes: docs/swarm/tasks/SLOWDOWN.md

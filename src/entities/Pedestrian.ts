@@ -603,6 +603,8 @@ export class Pedestrian implements Entity {
     this.dropChat(false, 5);
     this.detach();
     this.object3D.removeFromParent();
+    // the bone texture is this person's own (one per skeleton, made by the renderer on first draw); geometry and skin are shared per variant and capped
+    this.object3D.traverse((o) => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) (o as THREE.SkinnedMesh).skeleton?.dispose(); });
   }
 
   // ------------------------------------------------------------------ social life
