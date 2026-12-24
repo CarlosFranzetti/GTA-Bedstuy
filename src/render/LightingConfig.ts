@@ -41,9 +41,10 @@ export interface TimeCycleKey {
   bloomStrength: number;
 }
 
-// GFXFIX (16 Dec): the night and blue-hour fill (hemisphere light) is about 1.6 times its old luminance (sky a touch lighter, the street bounce warmer
-// as if from the sodium lamps, intensity 3.5), because faces turned from the moon were flat black slabs (a quarter of the park frame at night was
-// under 3/255; now a few percent) with the brick pattern gone. The moon, the sun and every daytime key are unchanged; dusk (19:00) gets +17 percent.
+// GFXFIX (16 and 24 Dec): the night fill (hemisphere light) puts about twice the old light on a wall turned from the moon (fill luminance 0.18 -> 0.37:
+// sky a touch lighter, the street bounce warmer as if from the sodium lamps, intensity 3.5), because such walls crushed to flat black with the brick
+// pattern gone. The moon, the sun and every key from 06:00 to 18:00 are unchanged; 19:00 gets about +20 percent. 19:30 has neither sun nor moon, so
+// its fill sits between its neighbours: lower, and the street would darken at sunset and brighten again as night falls. Pinned by lighting.test.ts.
 export const TIME_CYCLE: readonly TimeCycleKey[] = [
   { hour: 0, sunI: 0, sunColor: 0xff9b3d, moonI: 1.2, hemiSky: 0x4a5a82, hemiGround: 0x73583c, hemiI: 3.5, env: 1.15, exposure: 1.1, fogNear: 90, fogFar: 900, bloomThreshold: 1.1, bloomStrength: 0.34 },
   { hour: 3, sunI: 0, sunColor: 0xff9b3d, moonI: 1.2, hemiSky: 0x4a5a82, hemiGround: 0x73583c, hemiI: 3.5, env: 1.15, exposure: 1.1, fogNear: 90, fogFar: 900, bloomThreshold: 1.1, bloomStrength: 0.34 },
@@ -56,7 +57,7 @@ export const TIME_CYCLE: readonly TimeCycleKey[] = [
   { hour: 17, sunI: 2.9, sunColor: 0xffc796, moonI: 0, hemiSky: 0xb0bccf, hemiGround: 0x85705c, hemiI: 1.3, env: 0.35, exposure: 1.18, fogNear: 80, fogFar: 1000, bloomThreshold: 1.8, bloomStrength: 0.12 },
   { hour: 18, sunI: 2.4, sunColor: 0xffb070, moonI: 0, hemiSky: 0x9aa6c2, hemiGround: 0x6c5a42, hemiI: 1.9, env: 0.5, exposure: 1.2, fogNear: 70, fogFar: 850, bloomThreshold: 1.4, bloomStrength: 0.2 },
   { hour: 19, sunI: 1.1, sunColor: 0xff9b3d, moonI: 0, hemiSky: 0x66709a, hemiGround: 0x5e4a3a, hemiI: 2.8, env: 0.75, exposure: 1.15, fogNear: 70, fogFar: 900, bloomThreshold: 1.2, bloomStrength: 0.3 },
-  { hour: 19.5, sunI: 0, sunColor: 0xff9b3d, moonI: 0, hemiSky: 0x516190, hemiGround: 0x5a4636, hemiI: 3.0, env: 0.9, exposure: 1.15, fogNear: 80, fogFar: 900, bloomThreshold: 1.15, bloomStrength: 0.3 },
+  { hour: 19.5, sunI: 0, sunColor: 0xff9b3d, moonI: 0, hemiSky: 0x516190, hemiGround: 0x5a4636, hemiI: 3.7, env: 0.9, exposure: 1.15, fogNear: 80, fogFar: 900, bloomThreshold: 1.15, bloomStrength: 0.3 },
   { hour: 20, sunI: 0, sunColor: 0xff9b3d, moonI: 1.2, hemiSky: 0x4a5a82, hemiGround: 0x73583c, hemiI: 3.5, env: 1.2, exposure: 1.1, fogNear: 90, fogFar: 900, bloomThreshold: 1.1, bloomStrength: 0.34 },
   { hour: 22, sunI: 0, sunColor: 0xff9b3d, moonI: 1.2, hemiSky: 0x4a5a82, hemiGround: 0x73583c, hemiI: 3.5, env: 1.2, exposure: 1.1, fogNear: 100, fogFar: 900, bloomThreshold: 1.1, bloomStrength: 0.34 },
   { hour: 24, sunI: 0, sunColor: 0xff9b3d, moonI: 1.2, hemiSky: 0x4a5a82, hemiGround: 0x73583c, hemiI: 3.5, env: 1.15, exposure: 1.1, fogNear: 90, fogFar: 900, bloomThreshold: 1.1, bloomStrength: 0.34 },
