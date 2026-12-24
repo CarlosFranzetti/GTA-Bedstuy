@@ -93,3 +93,5 @@ Bodies next round: BODY4 needs a stronger trouser taper than the limits in the `
 
 OWNER, 24 Dec about 13:05 UTC (his words): "Let's have the 3d objects vehicle and players buildings etc be rotatable and textures etc zoomanle haracyees voiced associated to players etc and textures to buildings bjects etc and switchable on and off".
 Lead's reading: in the review deck, people, vehicles, buildings and objects are 3D models he can turn and zoom; textures can be switched on and off, and looked at up close; each character has its own voice clips on its card, and voices can be switched on and off. Seat VIEWER. It also covers his 24 Nov ask for a model viewer with alternate textures.
+
+LEAD, 13:53 UTC, after the usage reset: round 2 started. Seats SPEED (draws on Kosciuszko and DeKalb, view distance, long frames), BODY5 (trousers, waists, shoulders), WEAR (less red brick, patched roads, dirt and dents), MENUS (calmer menus, title label), VIEWER2 (3D buildings and objects in the deck). Waiting for him: Story notes before the rewrite; title track pick. Later: cutscenes, the phone, recordings.
