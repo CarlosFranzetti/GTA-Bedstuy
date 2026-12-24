@@ -4043,3 +4043,21 @@ start: fault 1 band (FxPass haze vs AO proxy reach), then fault 2 shade; touchin
 
 ### 2026-12-16T07:09:18Z · Iris (REALBLOCKS3)
 Done: 7 unseen places photographed, shed black-blob fixed, street feel (hydrants, poles) added, world tests 1045 green, notes in docs/swarm/tasks/REALBLOCKS3.md
+
+### 2026-12-24T10:50:16Z · Odette (SCHOOLSIDE)
+Start. Files: landmarks6.ts, buildKoscSouth.ts, the school row in landmarks.ts, SCHOOLSIDE.md. One-line adds in types/layer/tone.
+
+### 2026-12-24T10:50:20Z · Nadia Ferreira (PACKAGE)
+Start: native/** (smoke filter, Linux target), .github/workflows/native.yml, docs/NATIVE.md, and the createPattern / art/ 404 fixes in src/ (will name files when found).
+
+### 2026-12-24T10:50:33Z · Nadia Okafor (TREES)
+start: taking src/world/roadnet/propsReal.ts, propsStream.ts, src/world/props/tree*, streetTrees.ts, treeTint.ts and a tree data file. Tree trunks will move from the 12 m rule to the city's surveyed positions; building seats, please keep doorways in mind (tell me door/driveway spots and I keep trees off them).
+
+### 2026-12-24T10:50:35Z · Marta Velez (HERO)
+Starting the Kosciuszko north side: landmarks5.ts, buildKosc.ts, one kind added to types/layer/tone/landmarks.
+
+### 2026-12-24T10:50:45Z · Jonah (SMOOTH)
+Start: probe scripts/dev/smooth-probe.mjs, then src/world/roadnet/buildingStream.ts, src/core/Game.ts (frame limiter), TrafficSystem.ts allocations only. Notes docs/swarm/tasks/SMOOTH.md.
+
+### 2026-12-24T10:51:51Z · Ivy (DEKALB)
+start: files landmarks7.ts, buildDekalb.ts, tests/unit/world/dekalb.test.ts, docs/swarm/tasks/DEKALB.md, one-line adds to types/layer/tone/landmarks. Found: Bravo 844 (supermarket, K1 45x30 m), DeKalb Fresh Market 825, Petisco 833, Hand in Bush 834, all within 60 m of Throop

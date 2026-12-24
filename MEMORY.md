@@ -62,6 +62,8 @@ https://github.com/CarlosFranzetti/GTA-Bedstuy.
   buildings the colors the textures window placement"; the pipe shop and the school across the street get parody names, and part of the school can be entered;
   trees accurate and better looking; the corner buildings and the church; "make the buildings geometry yourself"; car and street sizes checked against the
   pictures. Brief and seats: `docs/swarm/teams/KOSCIUSZKO-TEAM.md`.
+  VOICES, his answer the same day: "Free voices first". Open, offline engines only; ElevenLabs stays off (rule 8). Lane CASTING starts when WRITERS hands over
+  its delivery notes, and makes samples for him to hear before any recording is switched on.
 
 - 15 Dec, HIS ANSWERS to the lead's questions, asked one at a time as he wanted ("ask me regarding everything else one by
   one"): LOUDNESS: keep the full cut (engine bus 0.33, ambience about 7 dB down). FIGHT FEEL: quick, as built.

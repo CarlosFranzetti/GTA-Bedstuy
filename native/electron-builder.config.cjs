@@ -28,6 +28,21 @@ module.exports = {
     target: [{ target: 'nsis', arch: ['x64'] }, { target: 'portable', arch: ['x64'] }],
     icon: 'build/icon.png',
   },
+  // Linux x64: an AppImage (one file, any distribution) and a .deb (Debian, Ubuntu, Mint). The maintainer address is a placeholder
+  // that receives no mail: the package format requires one and the owner's address must never be in it.
+  linux: {
+    target: [{ target: 'AppImage', arch: ['x64'] }, { target: 'deb', arch: ['x64'] }],
+    category: 'Game',
+    icon: 'build/icon.png',
+    executableName: 'gta-bedstuy',
+    synopsis: 'Non-commercial fan tribute driving game',
+    maintainer: 'GTA Bed-Stuy fan tribute <noreply@gta-bedstuy.vercel.app>',
+    vendor: 'GTA Bed-Stuy fan tribute',
+  },
+  // The static AppImage runtime: the older default one needs libfuse2, which current distributions no longer install.
+  toolsets: { appimage: '1.0.3' },
+  appImage: { artifactName: 'GTA-Bed-Stuy-${version}' + id + '-linux-x64.${ext}' },
+  deb: { packageName: 'gta-bedstuy', artifactName: 'GTA-Bed-Stuy-${version}' + id + '-linux-x64.${ext}' },
   nsis: { oneClick: false, allowToChangeInstallationDirectory: true, perMachine: false, artifactName: 'GTA-Bed-Stuy-Setup-${version}' + id + '-win-${arch}.${ext}' },
   portable: { artifactName: 'GTA-Bed-Stuy-Portable-${version}' + id + '-win-${arch}.${ext}' },
   artifactName: 'GTA-Bed-Stuy-${version}' + id + '-mac-${arch}.${ext}',

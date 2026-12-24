@@ -201,7 +201,7 @@ function createWindow() {
   w.webContents.on('will-attach-webview', (e) => e.preventDefault());
   // A crashed or killed renderer (driver reset, out of memory) comes back by itself instead of leaving a dead black window.
   w.webContents.on('render-process-gone', (_e, d) => { console.error('render-process-gone', d.reason); if (d.reason !== 'clean-exit' && !smoke && !w.isDestroyed()) w.webContents.reload(); });
-  if (logConsole) w.webContents.on('console-message', (e) => console.log(`[page ${e.level}] ${e.message}`));
+  if (logConsole) w.webContents.on('console-message', (e) => console.log(`[page ${e.level}] ${e.message}${e.level === 'error' && e.sourceId ? ` (${e.sourceId}:${e.lineNumber})` : ''}`));
   const extra = smoke && /^[\w=&.\-]+$/.test(process.env.GTA_SMOKE_QUERY ?? '') ? process.env.GTA_SMOKE_QUERY! : '';
   const q = appQueryFromArgs(process.argv); // --debug-gfx, --q=<tier> (docs/PLATFORM-CHECK.md)
   void w.loadURL(`${APP_ORIGIN}/index.html${extra ? `${q ? `${q}&` : '?'}${extra}` : q}`);

@@ -7,11 +7,13 @@
 //   Needs native/web (npm --prefix native run prep) and native/out (npm --prefix native run compile).
 //
 // Exit code 0 = title screen up, start works, one frame drawn, no console errors, no failed app:// requests, no policy blocks on allowed hosts.
+// An outside server that is down (a radio station) is listed under "outside" and does not fail the test: see smokeFilter.mjs.
 import { spawn } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { outsideException, outsideLogEntry } from './smokeFilter.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const nativeDir = join(here, '..');
@@ -49,12 +51,15 @@ function cdp(url) {
 const page = await target(PORT, 'page');
 if (!page) bail('no page target (the app did not start)');
 const c = cdp(page.webSocketDebuggerUrl); await c.ready;
-const consoleErrors = [], logErrors = [], failedApp = [], offline = [], reqs = new Map(), violations = [];
+const consoleErrors = [], logErrors = [], failedApp = [], offline = [], reqs = new Map(), violations = [], outside = [];
 c.on((d) => {
   const m = d.method, q = d.params;
-  if (m === 'Runtime.exceptionThrown') consoleErrors.push(q.exceptionDetails.exception?.description ?? q.exceptionDetails.text);
+  if (m === 'Runtime.exceptionThrown') {
+    const x = q.exceptionDetails;
+    (outsideException(x) ? outside : consoleErrors).push(x.exception?.description ?? x.text);
+  }
   else if (m === 'Runtime.consoleAPICalled' && (q.type === 'error' || q.type === 'assert')) consoleErrors.push(q.args.map((a) => a.value ?? a.description).join(' '));
-  else if (m === 'Log.entryAdded' && q.entry.level === 'error') logErrors.push(`${q.entry.source}: ${q.entry.text} ${q.entry.url ?? ''}`);
+  else if (m === 'Log.entryAdded' && q.entry.level === 'error') (outsideLogEntry(q.entry) ? outside : logErrors).push(`${q.entry.source}: ${q.entry.text} ${q.entry.url ?? ''}`);
   else if (m === 'Network.requestWillBeSent') reqs.set(q.requestId, { url: q.request.url, status: 0 });
   else if (m === 'Network.responseReceived') { const r = reqs.get(q.requestId); if (r) r.status = q.response.status; if (q.response.url.startsWith('app://') && q.response.status >= 400) failedApp.push(`${q.response.status} ${q.response.url}`); }
   else if (m === 'Network.loadingFailed') {
@@ -125,7 +130,6 @@ const feat = await ev(`(async () => {
   out.overview = await head('./data/brooklyn-overview.json');
   out.furniture = await head('./data/realmap-furniture.json');
   out.fontFile = await head('./fonts/Anton-Regular.woff2');
-  out.artDir = await head('./art/');
   await document.fonts.ready;
   out.fonts = [...document.fonts].map((f) => f.family.replace(/"/g, '') + ' ' + f.weight + ' ' + f.status);
   out.antonUsable = document.fonts.check('20px Anton');
@@ -159,7 +163,7 @@ const csp = await ev(`(async () => {
   res.push(await hit('now-playing kexp', () => fetch('https://api.kexp.org/v2/plays/?limit=1'), true));
   res.push(await hit('now-playing somafm', () => fetch('https://api.somafm.com/channels.json'), true));
   res.push(await hit('soundcloud api.js', () => { const s = document.createElement('script'); s.src = 'https://w.soundcloud.com/player/api.js'; document.head.appendChild(s); }, true));
-  res.push(await hit('soundcloud widget iframe', () => { const f = document.createElement('iframe'); f.setAttribute('allow', 'autoplay; encrypted-media'); f.style.cssText = 'width:1px;height:1px;position:fixed;left:0;top:0;opacity:0'; f.src = 'https://w.soundcloud.com/player/?url=' + encodeURIComponent('https://soundcloud.com/platform/tracks') + '&auto_play=false'; document.body.appendChild(f); }, true));
+  res.push(await hit('soundcloud widget iframe', () => { const f = document.createElement('iframe'); f.setAttribute('allow', 'autoplay; encrypted-media'); f.style.cssText = 'width:320px;height:120px;position:fixed;left:0;bottom:0;border:0;opacity:0.01'; // the game's own hidden player size (ScStation HIDDEN_CSS): at 1x1 SoundCloud's waveform code throws inside their frame f.src = 'https://w.soundcloud.com/player/?url=' + encodeURIComponent('https://soundcloud.com/platform/tracks') + '&auto_play=false'; document.body.appendChild(f); }, true));
   res.push(await hit('voice model host', () => fetch('https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main/config.json'), true));
   res.push(await hit('voice library from jsdelivr (blob worker)', () => new Promise((resolve) => {
     const src = "self.addEventListener('securitypolicyviolation', (e) => postMessage('violation ' + e.effectiveDirective)); import('https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/dist/kokoro.web.js').then(() => postMessage('ok'), () => postMessage('failed'));";
@@ -186,7 +190,7 @@ if (ins) {
 
 const real = !/map=(grid|classic)/.test(QUERY) ? await ev(`(() => { const d = window.__gtaDebug; return { realWorld: !/map=(grid|classic)/.test(location.search), buildings: d.scene.children.length }; })()`) : null;
 
-const out = { query: QUERY, bootMs, boot, titleOk, started, frame, feat, csp, real, offline: offline.slice(0, 12), consoleErrors, logErrors, failedApp, violations: await ev('window.__violations'), report };
+const out = { query: QUERY, bootMs, boot, titleOk, started, frame, feat, csp, real, offline: offline.slice(0, 12), outside: outside.slice(0, 12), consoleErrors, logErrors, failedApp, violations: await ev('window.__violations'), report };
 const problems = [];
 if (!titleOk) problems.push(`title screen text: ${JSON.stringify(boot.title)}`);
 if (!started) problems.push('the title screen did not respond to a click');
@@ -201,9 +205,9 @@ if (!feat.overlay) problems.push('--debug-gfx did not open the graphics overlay'
 if (!feat.antonUsable) problems.push('Anton font not usable');
 for (const x of csp) if (!x.pass) problems.push(`policy: ${x.label} was ${x.blocked ? 'blocked' : 'allowed'}, expected ${x.expected}`);
 for (const e of consoleErrors) problems.push(`console error: ${String(e).slice(0, 300)}`);
-for (const e of logErrors) if (!/ERR_(NAME_NOT_RESOLVED|INTERNET_DISCONNECTED|CONNECTION|TUNNEL|PROXY|CERT)/.test(e) && !/evil\.example|unpkg\.com|Executing inline script|art\/loading\/poster-|app:\/\/bedstuy\/art\/$/.test(e)) problems.push(`log error: ${e.slice(0, 300)}`);
-// the illustrated loading posters are optional until the pictures exist (src/ui/backdrops.ts falls back to the in-engine shots); the 'art/' request is this script's own directory probe
-for (const e of failedApp) if (!/art\/loading\/poster-|app:\/\/bedstuy\/art\/$/.test(e)) problems.push(`failed app:// request: ${e}`);
+for (const e of logErrors) if (!/ERR_(NAME_NOT_RESOLVED|INTERNET_DISCONNECTED|CONNECTION|TUNNEL|PROXY|CERT)/.test(e) && !/evil\.example|unpkg\.com|Executing inline script|art\/loading\/poster-/.test(e)) problems.push(`log error: ${e.slice(0, 300)}`);
+// the illustrated loading posters are optional until the pictures exist (src/ui/backdrops.ts falls back to the in-engine shots)
+for (const e of failedApp) if (!/art\/loading\/poster-/.test(e)) problems.push(`failed app:// request: ${e}`);
 if (!/webgl renderer/.test(report)) problems.push('graphics report has no renderer line');
 out.problems = problems;
 if (JSON_OUT) writeFileSync(JSON_OUT, JSON.stringify(out, null, 1));
