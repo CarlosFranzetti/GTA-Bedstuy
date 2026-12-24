@@ -439,7 +439,7 @@ export class Menu {
     this.mapHost = this.el('div', 'gp-maphost');
     this.panes.get('map')!.appendChild(this.mapHost);
     if (opts.saves) {
-      this.savePanel = new SavePanel(null, opts.saves, { canSave: opts.canSave, newGame: true, onDone: () => this.close() });
+      this.savePanel = new SavePanel(null, opts.saves, { canSave: opts.canSave, newGame: true, onDone: () => this.close(), shown: () => this.opened && this.tabId === 'save' });
       const host = this.el('div', 'gp-savehost');
       host.appendChild(this.savePanel.root);
       this.panes.get('save')!.appendChild(host);

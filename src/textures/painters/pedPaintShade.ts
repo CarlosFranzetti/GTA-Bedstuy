@@ -34,6 +34,9 @@ export function makeShader(b: BakeInput): Shader {
     // BODY7: the armhole of a vest or a sleeveless top is a clean line set by place, not by bone weight (the weights run piecewise over big triangles: a torn edge at the shoulder)
     if (K.k === 'vest' || K.k === 'apron' || K.top.sleeves === 'none') { const m = sst(K.shY - 0.1, K.shY - 0.045, y); if (m > 0) T.wa = wa + (Math.min(1, Math.max(0, 0.5 + (Math.abs(x) - K.shX * 0.93) / 0.05)) - wa) * m; }
     if (b.seatY !== undefined && wa < 0.5 && y < K.hipY + 0.2) { T.wl = y >= b.seatY ? 0 : 1; T.seat = y >= b.seatY ? sst(b.seatY, b.seatY + 0.075, y) : undefined; } else T.seat = undefined;      // BODY8
+    // BODY9: and the edge itself is soft over a texel or two: a yes or no per texel showed as saw teeth
+    const cut = (K.k === 'vest' || K.k === 'apron' || K.top.sleeves === 'none') && Math.abs(T.wa - 0.5) < 0.12 && T.wl < 0.5 ? sst(0.38, 0.62, T.wa) : -1;
+    if (cut >= 0) { T.wa = 0; paintBody(K, T, o); T.wa = 1; paintBody(K, T, B); o.mixP(B, cut); } else
     paintBody(K, T, o);
     // FACES: the join of face and neck is positional, a wide soft band under the jaw (the old one followed the bone weights, which are piecewise linear over big triangles and
     // left a ragged lighter patch at the ear, cheek and jaw). The weights only nudge the band; the face painter is skin-tone compatible with the neck's.

@@ -4,7 +4,7 @@
  * on (their straps follow the shoulder ridge), the hand pieces take the wrist of the shifted rig.
  */
 import { necklineY } from '@/textures/painters/pedPaintBody';
-import { BONE, MeshBuilder, NEUTRAL, SWATCH, rnd, add, blend, clearAny, cross, done, relax, hexLin, lieOn, lerp, loftY, mul, norm, one, outerX, ribbon, ringDist, ringPoint, sstep, sub, surfPt, topY, tube, type Ctx, type Piece, type V3, type Wfn } from './pedPiecesKit';
+import { BONE, MeshBuilder, NEUTRAL, SWATCH, rnd, add, blend, clearAny, clearUnder, cross, done, followSkin, relax, hexLin, lieOn, lerp, loftY, mul, norm, one, outerX, ribbon, ringDist, ringPoint, sstep, sub, surfPt, topY, tube, type Ctx, type Piece, type V3, type Wfn } from './pedPiecesKit';
 
 export const ACCESSORY_IDS = ['glasses', 'sunglasses', 'headphones', 'earbuds', 'backpack', 'tote', 'messenger', 'shoppingBag', 'handbag', 'cane', 'scarf', 'chain', 'collar'] as const;
 export type AccessoryId = typeof ACCESSORY_IDS[number];
@@ -70,16 +70,17 @@ function backpack(ctx: Ctx, mb: MeshBuilder): void {
   // the front pocket on the back of the pack
   const r1 = rings[1], r2 = rings[2];
   loftY(mb, [{ y: r1.y, rx: r1.rx * 0.78, rz: 0.03, cx: 0, cz: r1.cz + r1.rz * 0.9, e: 3 }, { y: lerp(r1.y, r2.y, 0.85), rx: r2.rx * 0.78, rz: 0.032, cx: 0, cz: r2.cz + r2.rz * 0.92, e: 3 }], 8, { rect: GEAR, capTop: true, capBottom: true, W: torsoW, lift: 0.0, liftBottom: 0.0, shade: () => 0.92, uv: () => [0.5, 0.45] });
-  // straps over the shoulders
+  // straps over the shoulders. BODY9: laid on the body by rays fanned round the shoulder, down the chest and back under the arm to the pack (five points a hand apart showed as broken scraps), and it moves as the cloth under it
+  const hi = ctx.detail === 'hi';
   for (const sx of [-1, 1]) {
-    const x = sx * 0.075, pts: V3[] = [], nrm: V3[] = [];
-    const ridge = topY(ctx, x, ctx.C[2] + 0.015, 0.01);
-    pts.push(surfPt(ctx, x, yTop - 0.03, 'back', 0.01)); nrm.push([0, 0, 1]);
-    pts.push(surfPt(ctx, x, lerp(yTop - 0.03, ridge, 0.7), 'back', 0.01)); nrm.push([0, 0.4, 0.9]);
-    pts.push([x, ridge, ctx.C[2] + 0.012]); nrm.push([0, 1, 0]);
-    pts.push(surfPt(ctx, x * 1.1, ridge - 0.05, 'front', 0.01)); nrm.push([0, 0.4, -0.9]);
-    pts.push(surfPt(ctx, x * 1.4, ridge - 0.16, 'front', 0.01)); nrm.push([0, 0, -1]);
-    ribbon(mb, pts, widthsAlong(pts, nrm), 0.0125, { rect: GEAR, centre: [0, ridge - 0.1, ctx.C[2]], W: torsoW, shade: 0.7, uvt: [0.5, 0.2] });
+    const x = sx * 0.08 * K, pts: V3[] = [], nrm: V3[] = [], ridge = topY(ctx, x, ctx.C[2] + 0.015, 0), c: V3 = [x, ridge - 0.13 * K, ctx.C[2] + 0.02], fan = hi ? [1.6, 1.25, 0.9, 0.55, 0.25, -0.05, -0.4, -0.8, -1.2] : [1.5, 0.6, 0, -0.9];
+    for (const a of fan) { const d: V3 = [0, Math.cos(a), Math.sin(a)], t = ctx.torso.hit(c, d, 0.5); pts.push(add(c, mul(d, (isFinite(t) ? t : 0.13) + 0.011))); nrm.push(d); }
+    const yf = c[1], low = yBot + 0.1 * K;
+    for (const [f, be] of hi ? [[0.3, 0.75], [0.62, 1.15], [0.85, 1.65], [1, 2.2]] : [[1, 1.7]]) { const b = sx > 0 ? be : Math.PI * 2 - be; pts.push(ringPoint(ctx, lerp(yf, low, f), b, 0.011)); nrm.push([Math.sin(b), 0, -Math.cos(b)]); }
+    const from = mb.pos.length / 3;
+    ribbon(mb, pts, widthsAlong(pts, nrm), 0.0145 * K, { rect: GEAR, centre: [0, ridge - 0.14, ctx.C[2]], W: torsoW, shade: 0.7, uvt: [0.5, 0.2] });
+    clearUnder(ctx, mb, 0.006, Infinity, from);
+    followSkin(ctx, mb, { from });
   }
 }
 
@@ -116,7 +117,9 @@ function messenger(ctx: Ctx, mb: MeshBuilder): void {
   // BODY7: the strap goes over the shoulder on three points that lie on it (one point left the ends buried in the shoulder's slope)
   const over = [-0.045, 0.005, 0.05].map((dz): V3 => [-0.085, topY(ctx, -0.085, ctx.C[2] + dz, 0.012), ctx.C[2] + dz]);
   const pts = [...fp, ...over, ...bp], nrm: V3[] = [...fp.map((_p, i): V3 => (i < 1 ? [0.5, 0, -0.86] : [0, 0, -1])), [0, 0.7, -0.7], [0, 1, 0], [0, 0.7, 0.7], ...bp.map((_p, i): V3 => (i >= bp.length - 2 ? [0.5, 0, 0.86] : [0, 0, 1]))];
+  const from = mb.pos.length / 3;
   ribbon(mb, pts, widthsAlong(pts, nrm), 0.014, { rect: GEAR, centre: [0, hy + 0.3, ctx.C[2]], W: blend(BONE.torso, BONE.hips, (p) => sstep(sh - 0.2, hy, p[1])), shade: 0.72, uvt: [0.5, 0.2] });
+  followSkin(ctx, mb, { from: from + 2, to: mb.pos.length / 3 - 2 });      // BODY9: the ends stay with the bag
 }
 
 function shoppingBag(ctx: Ctx, mb: MeshBuilder): void {
@@ -158,6 +161,9 @@ function scarf(ctx: Ctx, mb: MeshBuilder): void {
   // a short tail hanging down the chest beside the middle
   const tx = 0.045, pts = [0, 1, 2].map((k) => surfPt(ctx, tx + 0.004 * k, y0 + 0.012 - 0.06 * k, 'front', 0.03 - 0.004 * k)), nrm = pts.map((): V3 => [0, 0, -1]);
   ribbon(mb, pts, widthsAlong(pts, nrm), 0.014, { rect: NEUTRAL, tint, centre: [0, y0 - 0.1, ctx.C[2] + 0.2], W: torsoW, shade: 0.9, uvt: [0.5, 0.5] });
+  // BODY9: over the collar's ring, and moving as the neck and shoulders under it (it followed the chest alone: the neck and the cloth came through when the head turned)
+  clearUnder(ctx, mb, 0.008, Infinity, 0, 6, 0.012);
+  followSkin(ctx, mb);
 }
 
 /** collar shapes by garment style: stand height, how far it flares out, the half angle of the front opening (rad), the points / lapels hanging down the chest (length, 0 = none), fur */
@@ -193,6 +199,7 @@ function collar(ctx: Ctx, mb: MeshBuilder): void {
       ribbon(mb, pts, widthsAlong(pts, nrm), c.pt > 0.1 ? 0.017 : 0.012, { rect: rectC, centre: [0, y0 - 0.1, ctx.C[2] + 0.2], W: torsoW, tint, shade: 0.96, uvt: [0.5, 0.5] });
     }
   }
+  followSkin(ctx, mb);      // BODY9: points, lapels and fur move with the cloth they lie on
 }
 
 function chain(ctx: Ctx, mb: MeshBuilder): void {

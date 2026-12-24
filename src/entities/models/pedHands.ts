@@ -35,7 +35,7 @@ const THUMB_ROOT = [-0.004, -0.028, -0.03] as const;
 const sstep = (a: number, b: number, x: number): number => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 /** One hand of a mesh level: which vertices, how large, and how much of each belongs to the thumb, the fingers and the index finger. */
-export interface HandMap { ids: Uint32Array; wrist: readonly number[]; side: 1 | -1; k: number; thumb: Float32Array; root: Float32Array; index: Float32Array; tris: Uint32Array; tip: number[] }
+export interface HandMap { ids: Uint32Array; wrist: readonly number[]; side: 1 | -1; k: number; thumb: Float32Array; root: Float32Array; index: Float32Array; tris: Uint32Array; tip: number[]; /** BODY9: the coarse hand, folded as one mitten */ mitten?: boolean }
 
 interface HandLod { position: Float32Array; index: Uint32Array; joints: ArrayLike<number>; weights: ArrayLike<number> }
 
@@ -81,6 +81,24 @@ export function mapHand(L: HandLod, wrist: readonly number[], bone: number, side
   return m;
 }
 
+/** BODY9: the hand of the mid level (about 35 vertices, no separate thumb): the same knuckles, thumb and fingers folding together into a closed mitten. Null when there is nothing to fold (the far level). */
+export function mapMitten(L: HandLod, wrist: readonly number[], bone: number, side: 1 | -1): HandMap | null {
+  const n = L.position.length / 3, at = new Int32Array(n).fill(-1), ids: number[] = [];
+  let low = 0;
+  for (let i = 0; i < n; i++) {
+    const y = L.position[i * 3 + 1] - wrist[1];
+    if (y > 0.03) continue;
+    let w = 0; for (let q = 0; q < 4; q++) if (L.joints[i * 4 + q] === bone) w += L.weights[i * 4 + q];
+    if (w < 0.6) continue;
+    at[i] = ids.length; ids.push(i); low = Math.min(low, y);
+  }
+  if (ids.length < 12) return null;
+  const tris: number[] = [];
+  for (let t = 0; t < L.index.length; t += 3) { const a = at[L.index[t]], b = at[L.index[t + 1]], c = at[L.index[t + 2]]; if (a >= 0 && b >= 0 && c >= 0) tris.push(a, b, c); }
+  const zero = (): Float32Array => new Float32Array(ids.length);
+  return { ids: Uint32Array.from(ids), wrist, side, k: -low / HAND_REF, thumb: zero(), root: zero(), index: zero(), tris: Uint32Array.from(tris), tip: [0, 0, 0], mitten: true };
+}
+
 const V = (a: readonly number[]): THREE.Vector3 => new THREE.Vector3(a[0], a[1], a[2]);
 /** hinge order from the tip back, so each knuckle carries what is beyond it */
 function bendFingers(q: THREE.Vector3, w: number, idx: number, f: readonly number[], i: readonly number[]): void {
@@ -98,13 +116,17 @@ function bendFingers(q: THREE.Vector3, w: number, idx: number, f: readonly numbe
 export function poseHand(pos: Float32Array, m: HandMap, pose: HandPose): void {
   if (pose === 'open') return;
   const P = POSE[pose];
-  turnThumb(pos, m, P.thumb, P.end);
+  if (!m.mitten) turnThumb(pos, m, P.thumb, P.end);
   const q = new THREE.Vector3();
   for (let j = 0; j < m.ids.length; j++) {
     if (m.thumb[j]) continue;
     const o = m.ids[j] * 3;
     q.set((pos[o] - m.wrist[0]) * m.side / m.k, (pos[o + 1] - m.wrist[1]) / m.k, (pos[o + 2] - m.wrist[2]) / m.k);
-    if (q.y > -0.085) continue;
+    if (m.mitten) {      // the few long fingertip triangles are spikes when bent: shorter fingers, and nothing sticks out past the sides of the palm
+      const far = sstep(-0.055, -0.1, q.y), lim = 0.034;
+      if (q.y < -0.1) q.y = -0.1 + (q.y + 0.1) * 0.72;
+      q.z += (Math.max(-lim, Math.min(lim, q.z)) - q.z) * far;
+    } else if (q.y > -0.085) continue;
     bendFingers(q, 1, m.index[j], P.f, P.i);
     pos[o] = m.wrist[0] + q.x * m.k * m.side; pos[o + 1] = m.wrist[1] + q.y * m.k; pos[o + 2] = m.wrist[2] + q.z * m.k;
   }
@@ -181,6 +203,8 @@ function handNormals(pos: Float32Array, nrm: Float32Array, m: HandMap): void {
 /** One person's hands: which pose each is in now, where a handle sits in each (in its forearm bone's space), and how large they are. */
 export class Hands {
   private key = 'open:open';
+  /** BODY9: the coarser levels of the same person that can close their hands too */
+  readonly also: Array<{ mesh: THREE.Mesh; shapes: HandShapes }> = [];
   /** the pose of the thing in the right hand (set by whoever puts it there), and of the left hand when it helps */
   held: HandPose | null = null;
   heldOff: HandPose = 'open';
@@ -193,6 +217,7 @@ export class Hands {
     if (key === this.key) return;
     this.key = key;
     if (this.shapes) this.mesh.geometry = this.shapes.get(left, right);
+    for (const o of this.also) o.mesh.geometry = o.shapes.get(left, right);
   }
 }
 /** the hands of a built person (any object with the person's group), or null for the figures without skin */

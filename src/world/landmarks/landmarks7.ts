@@ -51,6 +51,8 @@ export interface Building {
   shops: Shop[];
   /** the shop's name is also shown on the side street wall at this end: 'x0' or 'x1' */
   corner?: 'x0' | 'x1';
+  /** a further shop whose whole front stands in the side street wall at x0, from z0 to z1 (m from the avenue's building line) */
+  side?: { shop: Shop; z0: number; z1: number };
 }
 
 const SRC = [
@@ -122,7 +124,9 @@ const DEFS: Def[] = [
     id: 'bravado-market', name: 'Bravado', side: 's', west: 10.7, east: 78.6, d: 30, block: 405,
     blurb: 'The neighbourhood supermarket: one long storey, produce on the pavement, carts everywhere and enormous confidence.',
     b: [
-      { bbl: '3017820007', w: 10.7, e: 33.0, floors: 5, depth: 29, style: 'modern', tint: '#8a5a46', corner: 'x0', shops: [s('cornerm', 'Corner the Market', 'TEMPORARY SINCE FOREVER', 'deli', '#1d3f7a', '#ffe9a8', { blade: true })] },
+      { bbl: '3017820007', w: 10.7, e: 33.0, floors: 5, depth: 29, style: 'modern', tint: '#8a5a46', corner: 'x0', shops: [s('cornerm', 'Corner the Market', 'TEMPORARY SINCE FOREVER', 'deli', '#1d3f7a', '#ffe9a8', { blade: true })],
+        // FRONTS: Troop Deli, the first mission's door. Its spot on the pavement is z = -55.9 on Throop (places-real-r4.json, 'troop-deli'), 15.9 m down this wall
+        side: { shop: s('troop', 'Troop Deli & Grocery', 'OPEN 25 HRS', 'deli', '#c22a26', '#fff1cf', { blade: true }), z0: 10.6, z1: 20.6 } },
       { bbl: '3017820010', w: 33.0, e: 78.6, floors: 1, depth: 29, style: 'painted', tint: '#d8d0bc', shops: [s('bravado', 'Bravado Market', 'FRESH-ISH. ALWAYS CONFIDENT.', 'grocery', '#b3121c', '#ffffff', { blade: true })] },
     ],
   },

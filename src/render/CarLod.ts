@@ -427,6 +427,14 @@ export class CarLod {
     };
   }
 
+  /** STOPS2: true when the far model under `key` (a type, or `type:style` for coupes and cabs) is made, or known not to exist. */
+  has(key: string): boolean { return this.types.has(key); }
+  /**
+   * STOPS2: makes the far model under `key` now instead of in the frame that first draws such a car (`src/render/carWarm.ts`).
+   * `buildStyled` as a car of that style would give it (`userData.buildLodModel`); null for the type's plain model.
+   */
+  warm(key: string, type: string = key, buildStyled: (() => CarModel) | null = null): void { this.typeFor(key, type, buildStyled); }
+
   /** Hull geometry of a car type (built on first use), or null when the type has no LOD model. */
   hullFor(type: string): THREE.BufferGeometry | null {
     return this.typeFor(type)?.hull ?? null;
@@ -475,6 +483,6 @@ function slimGeometry(src: THREE.BufferGeometry, m: THREE.Matrix4): THREE.Buffer
 }
 
 /** Geometries are cached and shared by carModel (never disposed here); only the per-car materials are. */
-function disposeModel(model: CarModel): void {
+export function disposeModel(model: CarModel): void {
   for (const mat of model.ownMaterials) mat.dispose();
 }

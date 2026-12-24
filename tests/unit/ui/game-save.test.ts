@@ -249,6 +249,26 @@ describe('Save panel, menu and phone', () => {
     expect(mgr.slot('slot1').empty).toBe(false);
   });
 
+  it('STOPS2: while not on screen a save only marks the rows stale; showing the panel redraws them', () => {
+    const w = world();
+    const mgr = new SaveManager(new SaveStore(memStore())); mgr.bind(w.parts);
+    let shown = false;
+    const panel = new SavePanel(root, mgr, { shown: () => shown });
+    const first = root.querySelector('.sv-slot[data-slot="slot1"]')!;
+    expect(first.textContent).toContain('Empty');
+    mgr.save('slot1', 1); mgr.save('slot2', 1); // as an autosave does: the saves change with the panel closed
+    expect(root.querySelector('.sv-slot[data-slot="slot1"]')).toBe(first); // the same row: nothing was rebuilt
+    expect(panel.stale).toBe(true);
+    panel.refresh(); // what the menu and the phone do when they show it
+    expect(panel.stale).toBe(false);
+    expect(root.querySelector('.sv-slot[data-slot="slot1"]')!.textContent).toContain('Day 3 Wed');
+    shown = true;
+    const before = root.querySelector('.sv-slot[data-slot="slot3"]')!;
+    mgr.save('slot3', 1); // on screen: redrawn at once, as before
+    expect(root.querySelector('.sv-slot[data-slot="slot3"]')).not.toBe(before);
+    expect(root.querySelector('.sv-slot[data-slot="slot3"]')!.textContent).toContain('Day 3 Wed');
+  });
+
   it('pasted import validates and confirms before replacing', () => {
     const w = world();
     const mgr = new SaveManager(new SaveStore(memStore())); mgr.bind(w.parts);

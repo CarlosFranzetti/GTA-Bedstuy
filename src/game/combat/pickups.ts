@@ -22,6 +22,8 @@ const FOOT = 0.35;
 /** one bottle by the kerb at every Nth ordinary frontage ("trash areas") */
 const TRASH_EVERY = 9;
 const MAX_TRASH_BOTTLES = 36;
+/** The home pistol lies outside a house at most this far (m) from the spawn. */
+const PISTOL_REACH = 70;
 
 type Blocked = (p: Vec2, r: number) => boolean;
 
@@ -67,22 +69,21 @@ export function placePickups(lots: readonly Lot[], home: Vec2, blocked?: Blocked
     if (p) { add(`bottle:trash:${l.id}`, 'bottle', p); trash++; }
   }
 
-  // the pistol with two magazines near home: on the pavement in front of the nearest brownstone 5 to 40 m away. It used to sit in
+  // the pistol with two magazines near home: on the pavement in front of the nearest brownstone 5 to 70 m away with a free spot. It used to sit in
   // that house's areaway, which is fenced: the playtest of 18 Nov could not walk to it (it stopped 3.4 m short at the railing)
-  let bestHome: Lot | null = null, bestD = Infinity;
-  for (const l of lots) {
-    if (l.type !== 'brownstone' && l.type !== 'rowhouse') continue;
-    const d = dist(mid(l), home);
-    if (d >= 5 && d <= 40 && d < bestD) { bestD = d; bestHome = l; }
+  const houses = lots.filter((l) => (l.type === 'brownstone' || l.type === 'rowhouse') && dist(mid(l), home) >= 5 && dist(mid(l), home) <= PISTOL_REACH)
+    .sort((a, b) => dist(mid(a), home) - dist(mid(b), home));
+  for (const l of houses) {
+    const p = findFree(l, mid(l), [1.7, 2.2, 2.7], [0, 1, -1, 2, -2], blocked);
+    if (p) { add('pistol:home', 'pistol', p); break; } // the next house when the nearest has no free spot
   }
-  if (bestHome) add('pistol:home', 'pistol', findFree(bestHome, mid(bestHome), [1.7, 2.2, 2.7], [0, 1, -1, 2, -2], blocked));
 
   // a few more around the map: at the auto repair, the liquor store and the dollar store, a few metres along the frontage from the bottle
   for (const arch of ['autorepair', 'liquor', 'dollar'] as const) {
     const l = lots.find((x) => x.poi?.archetype === arch);
     if (l) add(`pistol:${arch}`, 'pistol', findFree(l, mid(l), [1.6, 2.1, 2.6], [-l.width * 0.3, l.width * 0.3, 0], blocked));
   }
-  placeArsenal(lots, home, add, blocked);
+  placeArsenal(lots, home, add, () => out.length, blocked);
   return out;
 }
 
@@ -91,7 +92,7 @@ export function placePickups(lots: readonly Lot[], home: Vec2, blocked?: Blocked
  * the bodega (the nearest thing to a fish counter the shop types have), a revolver at the liquor store, a pump shotgun in the car repair
  * yard, an ammo box by the dollar store and one near home. Same rules as the rest: deterministic, nudged off solids by `blocked`.
  */
-function placeArsenal(lots: readonly Lot[], home: Vec2, add: (id: string, kind: PickupKind, p: Vec2 | null) => void, blocked?: Blocked): void {
+function placeArsenal(lots: readonly Lot[], home: Vec2, add: (id: string, kind: PickupKind, p: Vec2 | null) => void, have: () => number, blocked?: Blocked): void {
   const near = (arch: string, from: Vec2 | null, nth = 0): Lot | undefined => {
     const list = lots.filter((x) => x.poi?.archetype === arch);
     if (!from) return list[nth];
@@ -105,7 +106,7 @@ function placeArsenal(lots: readonly Lot[], home: Vec2, add: (id: string, kind: 
   put('revolver:liquor', 'revolver', near('liquor', home, 1), -1);
   put('shotgun:auto', 'shotgun', near('auto', home) ?? near('autorepair', home, 0), -1);
   put('ammo:dollar', 'ammo', near('dollar', home), 1);
-  put('ammo:home', 'ammo', near('bodega', home), -1);
+  for (let i = 0, n0 = have(); i < 8 && have() === n0; i++) put('ammo:home', 'ammo', near('bodega', home, i), -1); // the next bodega when the nearest has no free spot
   let n = 0;
   for (const l of lots) if (l.type === 'scaffold' && n++ % 2 === 1) add(`pipe:${l.id}`, 'pipe', findFree(l, mid(l), [1.9, 2.4, 2.9], [0.8, -0.8], blocked));
 }
@@ -116,7 +117,8 @@ function placeArsenal(lots: readonly Lot[], home: Vec2, add: (id: string, kind: 
  * `poiSpot`, as the map's blips carry them: `mapPlaces` with kind 'shop') and `home` is the player's spawn.
  */
 export interface RealPickupData {
-  home: Vec2;
+  /** the player's spawn; with a `heading` (radians, 0 = north) nothing is left lying in the opening view either */
+  home: Vec2 & { heading?: number };
   shops: ReadonlyArray<{ id: string; x: number; z: number }>;
   lots?: readonly Lot[];
 }
@@ -127,17 +129,35 @@ const SHOP_SPACING = 6;
 const HOME_MIN = 5;
 const HOME_MAX = 60;
 
+/** FRONTS: no glowing marks round the start or in its first view (a wedge along the heading), nor behind the two mission scenes at these shop doors. */
+const QUIET_HOME = 22, QUIET_VIEW = 60, QUIET_VIEW_COS = Math.cos(0.62);
+const QUIET_SHOPS: Readonly<Record<string, number>> = { 'troop-deli': 24, komat: 30 };
+
+/** True where the real map keeps the pavement clear of pickups. Without a heading (plain data in tests) home has no quiet zone. */
+export function quietSpots(data: RealPickupData): (p: Vec2) => boolean {
+  const h = data.home, hd = h.heading;
+  const shops = data.shops.filter((s) => QUIET_SHOPS[s.id]).map((s) => ({ x: s.x, z: s.z, r: QUIET_SHOPS[s.id] }));
+  return (p) => {
+    if (shops.some((s) => Math.hypot(p.x - s.x, p.z - s.z) < s.r)) return true;
+    if (hd === undefined) return false;
+    const dx = p.x - h.x, dz = p.z - h.z, d = Math.hypot(dx, dz);
+    return d < QUIET_HOME || (d < QUIET_VIEW && dx * Math.sin(hd) - dz * Math.cos(hd) > d * QUIET_VIEW_COS);
+  };
+}
+
 /**
  * Pickups for the real map: everything the lots give (a bottle by each shop, bricks at scaffold fences, bottles by the kerb, the
  * pistols) plus a bottle at every shop door the lots did not cover, and a pistol near home when no lot gave one. Deterministic.
  */
-export function placeRealPickups(data: RealPickupData, blocked?: Blocked): PickupDef[] {
+export function placeRealPickups(data: RealPickupData, solid?: Blocked): PickupDef[] {
+  const quiet = quietSpots(data);
+  const blocked: Blocked = (p, r) => quiet(p) || !!solid?.(p, r);
   const out: PickupDef[] = data.lots ? placePickups(data.lots, data.home, blocked) : [];
   const near = (p: Vec2, kind: PickupKind | null, r: number): boolean => out.some((o) => (kind === null || o.kind === kind) && Math.hypot(o.x - p.x, o.z - p.z) < r);
   const free = (p: Vec2): Vec2 | null => {
     for (const [dx, dz] of [[0, 0], [1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]] as const) {
       const q = { x: p.x + dx, z: p.z + dz };
-      if (!blocked || !blocked(q, FOOT)) return q;
+      if (!blocked(q, FOOT)) return q;
     }
     return null;
   };
@@ -149,7 +169,7 @@ export function placeRealPickups(data: RealPickupData, blocked?: Blocked): Picku
   // COMBAT2: the arsenal at shop doors, spread by the order of the shops: a bat, a fish, a revolver, a shotgun and ammo within reach of home
   const byHome = [...data.shops].sort((a, b) => Math.hypot(a.x - data.home.x, a.z - data.home.z) - Math.hypot(b.x - data.home.x, b.z - data.home.z));
   const arms: PickupKind[] = ['bat', 'fish', 'ammo', 'pipe', 'revolver', 'fish', 'shotgun', 'bat', 'ammo', 'pipe', 'revolver', 'ammo'];
-  byHome.filter((sh) => Math.hypot(sh.x - data.home.x, sh.z - data.home.z) >= HOME_MIN).slice(0, arms.length * 3).forEach((sh, i) => {
+  byHome.filter((sh) => !quiet(sh) && Math.hypot(sh.x - data.home.x, sh.z - data.home.z) >= HOME_MIN).slice(0, arms.length * 3).forEach((sh, i) => {
     if (i % 3 !== 1 || out.some((o) => o.kind !== 'bottle' && Math.hypot(o.x - sh.x, o.z - sh.z) < 3)) return;
     add(`arms:real:${sh.id}`, arms[Math.floor(i / 3) % arms.length], free({ x: sh.x - 1.4, z: sh.z + 0.6 }) ?? free(sh));
   });
@@ -157,7 +177,7 @@ export function placeRealPickups(data: RealPickupData, blocked?: Blocked): Picku
     let best: { x: number; z: number } | null = null, bestD = Infinity;
     for (const sh of data.shops) {
       const d = Math.hypot(sh.x - data.home.x, sh.z - data.home.z);
-      if (d >= HOME_MIN && d <= HOME_MAX && d < bestD) { bestD = d; best = sh; }
+      if (d >= HOME_MIN && d <= HOME_MAX && d < bestD && !quiet(sh)) { bestD = d; best = sh; }
     }
     if (best) add('pistol:home', 'pistol', free({ x: best.x + 1.6, z: best.z }) ?? free(best));
   }

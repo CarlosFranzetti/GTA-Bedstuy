@@ -74,7 +74,7 @@ export class PhoneHud {
   constructor(root: HTMLElement, private readonly phone: Phone, opts: PhoneHudOptions = {}) {
     this.doc = root.ownerDocument;
     this.apps = opts.apps ?? {};
-    if (opts.saves) this.savePanel = new SavePanel(null, opts.saves, { canSave: opts.canSave });
+    if (opts.saves) this.savePanel = new SavePanel(null, opts.saves, { canSave: opts.canSave, shown: () => this.phone.isOpen && this.app === 'save' });
     this.button = this.doc.createElement('button');
     this.button.type = 'button';
     this.button.className = 'ph-button';

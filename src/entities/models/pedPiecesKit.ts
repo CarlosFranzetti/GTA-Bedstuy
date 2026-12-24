@@ -527,3 +527,91 @@ export function relax(ctx: Ctx, mb: MeshBuilder): number {
   }
   return moved;
 }
+
+/**
+ * BODY9: what hangs on the body moves as the body under it. Long hair, scarves and straps took their weights from the height alone (head above, chest below), while the skin of the neck and shoulders
+ * shares itself between head, chest and arms: they sank into the cloth in every pose but the bind pose (the collar's fault again, see NAPE).
+ * `soft` 0: the weights of the nearest point of the skin (a strap, a scarf: it lies on it). `soft` 1: the mean of the skin round it, by distance (hair that hangs free of the neck: no jump from jaw to shoulder).
+ * `from`: the first vertex to change; `keep(p)`: the share of the piece's own weights that stays at a point.
+ */
+export function followSkin(ctx: Ctx, mb: MeshBuilder, o: { soft?: 0 | 1; from?: number; to?: number; keep?: (p: V3) => number } = {}): void {
+  const L = ctx.skin, P = L.position, i0 = o.from ?? 0, i1 = o.to ?? mb.pos.length / 3;
+  let y0 = Infinity, y1 = -Infinity;
+  for (let i = i0; i < i1; i++) { y0 = Math.min(y0, mb.pos[i * 3 + 1]); y1 = Math.max(y1, mb.pos[i * 3 + 1]); }
+  y0 -= 0.1; y1 += 0.1;
+  const near: number[] = [];
+  if (o.soft) { for (let v = 0; v < P.length / 3; v++) if (P[v * 3 + 1] > y0 && P[v * 3 + 1] < y1) near.push(v); }
+  else for (let t = 0; t < L.index.length; t += 3) { const a = L.index[t], y = P[a * 3 + 1]; if (y > y0 && y < y1) near.push(a, L.index[t + 1], L.index[t + 2]); }
+  if (!near.length) return;
+  const sum = new Float64Array(16), seen = new Map<string, number>();
+  for (let i = i0; i < i1; i++) {
+    const p: V3 = [mb.pos[i * 3], mb.pos[i * 3 + 1], mb.pos[i * 3 + 2]], k = o.keep ? clamp(o.keep(p)) : 0;
+    if (k >= 1) continue;
+    const key = `${p[0].toFixed(5)},${p[1].toFixed(5)},${p[2].toFixed(5)}`, twin = seen.get(key);      // the seam of a closed ring: both sides alike
+    if (twin !== undefined) { for (let b = 0; b < 4; b++) { mb.si[i * 4 + b] = mb.si[twin * 4 + b]; mb.sw[i * 4 + b] = mb.sw[twin * 4 + b]; } continue; }
+    seen.set(key, i);
+    sum.fill(0);
+    const take = (v: number, w: number): void => { for (let b = 0; b < 4; b++) sum[L.joints[v * 4 + b]] += L.weights[v * 4 + b] * w; };
+    if (o.soft) {
+      for (const v of near) { const dx = P[v * 3] - p[0], dy = P[v * 3 + 1] - p[1], dz = P[v * 3 + 2] - p[2], d2 = dx * dx + dy * dy + dz * dz + 1e-6; if (d2 < 0.04) take(v, 1 / (d2 * d2)); }
+    } else {
+      let best = Infinity, bt = 0, bu = 0, bw = 0;
+      for (let t = 0; t < near.length; t += 3) {
+        const a = near[t] * 3, b = near[t + 1] * 3, c = near[t + 2] * 3, rx = p[0] - P[a], ry = p[1] - P[a + 1], rz = p[2] - P[a + 2];
+        if (rx * rx + ry * ry + rz * rz > 0.03) continue;
+        const e1x = P[b] - P[a], e1y = P[b + 1] - P[a + 1], e1z = P[b + 2] - P[a + 2], e2x = P[c] - P[a], e2y = P[c + 1] - P[a + 1], e2z = P[c + 2] - P[a + 2];
+        const d1 = e1x * rx + e1y * ry + e1z * rz, d2 = e2x * rx + e2y * ry + e2z * rz, e11 = e1x * e1x + e1y * e1y + e1z * e1z, e22 = e2x * e2x + e2y * e2y + e2z * e2z, e12 = e1x * e2x + e1y * e2y + e1z * e2z, den = e11 * e22 - e12 * e12;
+        if (den < 1e-16) continue;
+        let u = Math.max(0, (e22 * d1 - e12 * d2) / den), w = Math.max(0, (e11 * d2 - e12 * d1) / den); const q = u + w; if (q > 1) { u /= q; w /= q; }
+        const qx = rx - e1x * u - e2x * w, qy = ry - e1y * u - e2y * w, qz = rz - e1z * u - e2z * w, dd = qx * qx + qy * qy + qz * qz;
+        if (dd < best) { best = dd; bt = t; bu = u; bw = w; }
+      }
+      if (best === Infinity) continue;
+      take(near[bt], 1 - bu - bw); take(near[bt + 1], bu); take(near[bt + 2], bw);
+    }
+    let all = 0; for (let b = 0; b < 16; b++) all += sum[b];
+    if (all <= 0) continue;
+    for (let b = 0; b < 16; b++) sum[b] *= (1 - k) / all;
+    if (k > 0) for (let b = 0; b < 4; b++) sum[mb.si[i * 4 + b]] += mb.sw[i * 4 + b] * k;
+    const four = [...sum].map((w, b): [number, number] => [b, w]).sort((a, b) => b[1] - a[1]).slice(0, 4), tot = four.reduce((s, q) => s + q[1], 0) || 1;
+    for (let b = 0; b < 4; b++) { mb.si[i * 4 + b] = four[b][1] > 0 ? four[b][0] : 0; mb.sw[i * 4 + b] = four[b][1] / tot; }
+  }
+}
+
+/**
+ * BODY9: hair and straps have coarser cells than the body, so a shoulder blade or a collar came through the middle of a cell whose corners all stood clear. Every body vertex with a piece in front of it
+ * (along its own normal) must lie `margin` under it (`collar` more round the neck, where the collar's own ring stands on the skin): the corners of the cell above it are moved out until it does, 30 mm at most.
+ */
+export function clearUnder(ctx: Ctx, mb: MeshBuilder, margin: number, yMax: number, from = 0, passes = 6, collar = 0): void {
+  const P = ctx.skin.position, N = ctx.skin.normal, Q = mb.pos, n = Q.length / 3;
+  const twin = new Map<string, number[]>(), keyOf = (i: number): string => `${Q[i * 3].toFixed(5)},${Q[i * 3 + 1].toFixed(5)},${Q[i * 3 + 2].toFixed(5)}`, group: number[][] = [];
+  const lo: V3 = [Infinity, Infinity, Infinity], hi: V3 = [-Infinity, -Infinity, -Infinity];
+  for (let i = from; i < n; i++) { const k = keyOf(i), g = twin.get(k) ?? []; g.push(i); twin.set(k, g); group[i] = g; for (let c = 0; c < 3; c++) { lo[c] = Math.min(lo[c], Q[i * 3 + c] - 0.03); hi[c] = Math.max(hi[c], Q[i * 3 + c] + 0.03); } }
+  const vs: number[] = [], tr: number[] = [];
+  for (let v = 0; v < P.length / 3; v++) if (P[v * 3 + 1] < yMax && wsumAt(ctx.skin, v, W_ARMS) < 0.6 && [0, 1, 2].every((c) => P[v * 3 + c] > lo[c] && P[v * 3 + c] < hi[c])) vs.push(v);
+  for (let t = 0; t < mb.idx.length; t += 3) if (mb.idx[t] >= from && Math.min(Q[mb.idx[t] * 3 + 1], Q[mb.idx[t + 1] * 3 + 1], Q[mb.idx[t + 2] * 3 + 1]) < yMax) tr.push(t);
+  const BACK = 0.022, spent = new Float32Array(n), need = vs.map((v) => margin + collar * (1 - sstep(0.09, 0.14, Math.hypot(P[v * 3], P[v * 3 + 2] - ctx.C[2]))));
+  for (let pass = 0; pass < passes; pass++) {
+    let moved = 0;
+    for (let q = 0; q < vs.length; q++) {
+      const v = vs[q], nx = N[v * 3], ny = N[v * 3 + 1], nz = N[v * 3 + 2], ox = P[v * 3] - nx * BACK, oy = P[v * 3 + 1] - ny * BACK, oz = P[v * 3 + 2] - nz * BACK;
+      let worst = need[q] - 1e-4, wt = -1, wu = 0, ww = 0;
+      for (const t of tr) {
+        const a = mb.idx[t] * 3, b = mb.idx[t + 1] * 3, c = mb.idx[t + 2] * 3, tx = ox - Q[a], ty = oy - Q[a + 1], tz = oz - Q[a + 2];
+        if (tx * tx + ty * ty + tz * tz > 0.04) continue;
+        const e1x = Q[b] - Q[a], e1y = Q[b + 1] - Q[a + 1], e1z = Q[b + 2] - Q[a + 2], e2x = Q[c] - Q[a], e2y = Q[c + 1] - Q[a + 1], e2z = Q[c + 2] - Q[a + 2];
+        const px = ny * e2z - nz * e2y, py = nz * e2x - nx * e2z, pz = nx * e2y - ny * e2x, det = e1x * px + e1y * py + e1z * pz;
+        if (det > -1e-10) continue;      // the piece's outer face, seen from inside
+        const u = (tx * px + ty * py + tz * pz) / det; if (u < 0 || u > 1) continue;
+        const qx = ty * e1z - tz * e1y, qy = tz * e1x - tx * e1z, qz = tx * e1y - ty * e1x, w = (nx * qx + ny * qy + nz * qz) / det; if (w < 0 || u + w > 1) continue;
+        const d = (e2x * qx + e2y * qy + e2z * qz) / det - BACK;
+        if (d > -BACK && d < worst) { worst = d; wt = t; wu = u; ww = w; }
+      }
+      if (wt < 0) continue;
+      const sh = [1 - wu - ww, wu, ww], k = (need[q] - worst) / (sh[0] * sh[0] + sh[1] * sh[1] + sh[2] * sh[2]);
+      for (let c = 0; c < 3; c++) for (const i of group[mb.idx[wt + c]]) { const m = Math.min(0.03 - spent[i], sh[c] * k); spent[i] += m; Q[i * 3] += nx * m; Q[i * 3 + 1] += ny * m; Q[i * 3 + 2] += nz * m; }
+      moved++;
+    }
+    if (!moved) break;
+  }
+}

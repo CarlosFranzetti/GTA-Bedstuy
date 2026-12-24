@@ -9,6 +9,11 @@ export interface SavePanelOptions {
   onDone?: (kind: 'load' | 'new') => void;
   /** Show the "New game" button (the pause menu does; the phone does not need it). */
   newGame?: boolean;
+  /**
+   * STOPS2: true while the panel is on screen. When given, a change of the saves (every autosave) only marks the rows stale while
+   * it is false; the owner of the panel calls `refresh()` when it shows it, as both do. Without it the rows are rebuilt at every change.
+   */
+  shown?: () => boolean;
 }
 
 type Pending = { kind: 'save'; slot: SlotId } | { kind: 'new' } | { kind: 'import'; slot: SlotId; text: string };
@@ -31,6 +36,8 @@ export class SavePanel {
   private readonly file: HTMLInputElement;
   private pending: Pending | null = null;
   private readonly off: () => void;
+  /** the saves changed while the panel was not on screen: the rows are older than the slots (`refresh` clears it) */
+  stale = false;
 
   constructor(parent: HTMLElement | null, private readonly mgr: SaveManager, private readonly opts: SavePanelOptions = {}) {
     this.doc = (parent ?? document.body).ownerDocument;
@@ -63,7 +70,7 @@ export class SavePanel {
 
     this.root.append(this.warn, this.confirmEl, this.list, tools, this.pasteBox, this.msg);
     parent?.appendChild(this.root);
-    this.off = mgr.onChange(() => this.refresh());
+    this.off = mgr.onChange(() => { if (!opts.shown || opts.shown()) this.refresh(); else this.stale = true; });
     this.refresh();
   }
 
@@ -71,6 +78,7 @@ export class SavePanel {
 
   /** Re-reads all slots and redraws. */
   refresh(): void {
+    this.stale = false;
     this.warn.hidden = this.mgr.storageOk;
     this.list.textContent = '';
     for (const info of this.mgr.slots()) this.list.appendChild(this.row(info));

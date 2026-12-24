@@ -9,8 +9,8 @@
 import * as THREE from 'three';
 import type { IMaterialLibrary } from '@/world/types';
 import type { BuildCtx } from './buildPark';
-import type { Kit, V3 } from './kit';
-import { colorOf } from './kit';
+import type { V3 } from './kit';
+import { Kit, colorOf } from './kit';
 import { band, windowBand } from './parts';
 import { DEKALB_BUILDINGS, type Building, type Shop, type Trade } from './landmarks7';
 
@@ -30,12 +30,13 @@ const EXTRAS: Record<string, [string, string, string]> = {
   poster2: ['MILK! IT EXISTS $3.99', '#ffffff', '#b3121c'],
   poster3: ['KALE $2 A BUNCH, NO REFUNDS', '#eaf6d8', '#1f5a26'],
   chalk: ['TODAY: CHEESE BREAD TOMORROW: SAME', '#22262a', '#f2f2ea'],
-  open: ['OPEN LATE', '#111111', '#ff5ad0'],
+  open25: ['OPEN 25 HOURS', '#111111', '#ff6a4a'],
+  chopped: ['CHOPPED CHEESE $7. HAS A PULSE.', '#fff1cf', '#a81f1c'],
 };
 
 function layout(): { rects: Map<string, Rect>; shops: Shop[] } {
   const shops: Shop[] = [];
-  for (const list of DEKALB_BUILDINGS.values()) for (const b of list) shops.push(...b.shops);
+  for (const list of DEKALB_BUILDINGS.values()) for (const b of list) shops.push(...b.shops, ...(b.side ? [b.side.shop] : []));
   const rects = new Map<string, Rect>();
   let x = 0, y = 0, rowH = 0;
   const put = (key: string, w: number, h: number): void => {
@@ -440,6 +441,43 @@ function outside(c: BuildCtx, atlas: THREE.Material, sh: Shop, x0: number, x1: n
   }
 }
 
+/**
+ * A kit turned a quarter: what is built in it stands on the side wall x = 0, facing -x, with its own x running from `z1` up toward the
+ * avenue. Triangles and colliders go into `base`, so the side front adds no material and no draw of its own.
+ */
+class SideKit extends Kit {
+  constructor(private readonly base: Kit, private readonly wallX: number, private readonly z1: number) { super(base.lib, base.frame, base.id, base.far); }
+  private at(p: V3): V3 { return [this.wallX + p[2], p[1], this.z1 - p[0]]; }
+  override tri(mat: THREE.Material, a: V3, b: V3, c: V3, o?: { hint?: V3; color?: number; uv?: [number, number][] }): void {
+    this.base.tri(mat, this.at(a), this.at(b), this.at(c), { ...o, hint: o?.hint && [o.hint[2], o.hint[1], -o.hint[0]] });
+  }
+  override solidPoly(pts: ReadonlyArray<readonly [number, number]>): void { this.base.solidPoly(pts.map(([x, z]): [number, number] => [this.wallX + z, this.z1 - x])); }
+  override solidCircle(x: number, z: number, r: number): void { this.base.solidCircle(this.wallX + z, this.z1 - x, r); }
+}
+
+/** the corner deli's pavement: ice, crates of fruit, a stack of milk crates and two boards in the window. The middle, where the mission is given, stays clear. */
+function troopOutside(k: Kit, atlas: THREE.Material, w: number, detail: number): void {
+  if (k.far) return;
+  panel(k, atlas, 'x:open25', w - 1.62, w - 0.42, 2.16, 2.4, -0.1);
+  panel(k, atlas, 'x:chopped', 0.6, 2.9, 2.2, 2.62, -0.1);
+  // the ice freezer: white chest, blue band, dark lid seam
+  k.box(k.flatM, 0.45, 0.08, -0.95, 1.95, 1.28, -0.22, { color: 0xe4eaee });
+  k.box(k.flatM, 0.43, 0.62, -0.97, 1.97, 1.0, -0.21, { color: 0x2a5fa8 });
+  k.box(k.flatM, 0.45, 0, -0.9, 1.95, 0.08, -0.25, { color: 0x2b2c2e, noTop: true });
+  k.solidRect(0.45, -0.95, 1.95, -0.22);
+  // fruit on two crates
+  const cols = [0xf08c1e, 0xd9b52a];
+  for (let i = 0; i < 2; i++) {
+    const a = 2.25 + i * 0.95, b = a + 0.85;
+    k.box(k.flatM, a, 0, -0.95, b, 0.55, -0.24, { color: 0x8a6236, noTop: true });
+    k.quad(k.flatM, [a, 0.52, -0.95], [b, 0.52, -0.95], [b, 0.74, -0.24], [a, 0.74, -0.24], { hint: [0, 1, -0.4], color: 0x6b4a28 });
+    const per = detail > 0 ? 4 : 3;
+    for (let r = 0; r < 2; r++) for (let j = 0; j < per; j++) ball(k, a + 0.12 + (j * 0.61) / (per - 1), 0.62 + r * 0.1, -0.78 + r * 0.32, 0.1, cols[i]);
+  }
+  k.solidRect(2.25, -0.95, 4.05, -0.24);
+  if (detail > 0) for (let i = 0; i < 3; i++) k.box(k.flatM, w - 0.2, i * 0.29, -0.55, w + 0.15, i * 0.29 + 0.27, -0.15, { color: [0x2455a4, 0xb3261a, 0x2455a4][i] });
+}
+
 /** what stands proud of the front or breaks the roof line, and the small things that are never quite straight */
 function dress(c: BuildCtx, b: Building, H: number, GH: number, FH: number, depth: number, wall: THREE.Material, tint: number): void {
   const { k, detail, rng } = c;
@@ -565,6 +603,11 @@ export function* buildDekalb(c: BuildCtx): Generator<void> {
       sidePanel(k, atlas, `w:${sh.trade}`, at, dir, 0.7, 3.4, 0.45, 2.72);
       sidePanel(k, atlas, `w:${sh.trade}`, at, dir, 3.5, 6.2, 0.45, 2.72);
       if (b.floors > 1) windowBand(k, { x0: sx, z0: 0, dx: 0, dz: 1, len: depth, out: [dir, 0], y0: GH + 0.75, floors: b.floors - 1, floorH: FH, w: 1.2, h: 1.85, pitch: 3, margin: 1, trim: null, detail, variant: () => 0 });
+    }
+    if (b.side) {
+      const w = b.side.z1 - b.side.z0, sk = new SideKit(k, b.x0, b.side.z1);
+      front({ ...c, k: sk }, atlas, b.side.shop, 0, w);
+      troopOutside(sk, atlas, w, detail);
     }
     yield;
   }

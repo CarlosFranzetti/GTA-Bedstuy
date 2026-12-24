@@ -153,14 +153,32 @@ describe('H7: WAX DELI bins prompt and HOME visibility', () => {
       expect(t.actions.at(-1)).toEqual({ kind: 'shop', interior: 'deli' });
     }
   });
-  it('HOME gets a large lit board, awning lettering and a blade sign on both street sides', () => {
+  it('FRONTS: HOME is one door with one small sign, and no two of its faces that look out share a plane and overlap', () => {
     const scene = new THREE.Group();
     new Interiors({ scene, world: new World2D(), materials, inventory: new Inventory(PROCEDURAL_RECORDS, null), getHour: () => 12, teleport: () => undefined } as never);
-    const names: Record<string, THREE.Mesh[]> = {};
-    scene.traverse((o) => { if (o.name.startsWith('home-')) (names[o.name] ??= []).push(o as THREE.Mesh); });
-    const board = names['home-board'][0].geometry as THREE.PlaneGeometry;
-    expect(board.parameters.width).toBeGreaterThanOrEqual(3);
-    expect(names['home-valance']).toHaveLength(1);
-    expect(names['home-blade']).toHaveLength(2);
+    const g = scene.getObjectByName('door-home')!;
+    const meshes: THREE.Mesh[] = [];
+    g.traverse((o) => { if ((o as THREE.Mesh).isMesh) meshes.push(o as THREE.Mesh); });
+    expect(meshes.map((m) => m.name).sort()).toEqual(['home-front', 'home-sign']);
+    const door = INTERIORS.home.door, tx = -door.outZ, tz = door.outX;
+    const faces = (m: THREE.Mesh): Array<{ v: number; u0: number; u1: number; y0: number; y1: number }> => {
+      const p = m.geometry.getAttribute('position'), ix = m.geometry.index!, out = [];
+      for (let i = 0; i < ix.count; i += 6) { // every piece is made of quads
+        const q = [0, 1, 2, 3, 4, 5].map((k) => { const j = ix.getX(i + k), x = p.getX(j) - door.x, z = p.getZ(j) - door.z; return { v: x * door.outX + z * door.outZ, u: x * tx + z * tz, y: p.getY(j) }; });
+        const v = q.map((c) => c.v); if (Math.max(...v) - Math.min(...v) > 1e-4) continue;
+        const u = q.map((c) => c.u), y = q.map((c) => c.y);
+        out.push({ v: v[0], u0: Math.min(...u), u1: Math.max(...u), y0: Math.min(...y), y1: Math.max(...y) });
+      }
+      return out;
+    };
+    const all = meshes.flatMap(faces);
+    expect(all.length).toBeGreaterThan(30);
+    const clash: string[] = [];
+    all.forEach((a, i) => all.slice(i + 1).forEach((b) => {
+      if (Math.abs(a.v - b.v) < 0.003 && Math.min(a.u1, b.u1) - Math.max(a.u0, b.u0) > 0.005 && Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0) > 0.005 && a.v > 0.06) clash.push(`${a.v.toFixed(3)} ${b.v.toFixed(3)} y ${a.y0.toFixed(2)}..${a.y1.toFixed(2)} / ${b.y0.toFixed(2)}..${b.y1.toFixed(2)}`);
+    }));
+    expect(clash).toEqual([]);
+    const sign = faces(meshes.find((m) => m.name === 'home-sign')!)[0];
+    expect(sign.u1 - sign.u0).toBeLessThanOrEqual(1);
   });
 });

@@ -283,7 +283,7 @@ const exmL = (xm: number): number => xm - 0.029;
 /** beard, moustache and stubble: a texture with an edge, not a box (its own function: it reaches further round the head than the front-of-face features) */
 function beardPass(K: Look, t: Tex, o: Px, xm: number, ym: number, sx: number, fz: number): void {
   const { face } = K, old = K.old, expr = K.expr, tired = expr === 'tired', amused = expr === 'amused';
-  const edm = K.edm, yN = -0.32 * edm, yM = -0.59 * edm, yChin = -edm, sfade = sst(-0.75, -0.05, fz);
+  const edm = K.edm, yN = -0.32 * edm, yM = -0.59 * edm, yChin = -edm, sfade = sst(-0.3, -0.06, fz);      // BODY9: it ends at the ear (it ran on behind it, down the side of the neck, and left dark islands there)
   const mx = xm / K.mouthMw, gm = face.mouth, cornerLift = (gm === 'grin' ? 0.0032 : amused ? 0.0014 : 0.0002);   // FACES3: no painted droop (the geometry carries each person's resting expression)
   const my = ym - yM - cornerLift * mx * mx;
   const upH = 0.0066 * (1 - 0.45 * mx * mx) * (old ? 0.75 : 1), loH = 0.0094 * (1 - 0.7 * mx * mx) * (old ? 0.8 : 1);
@@ -293,7 +293,7 @@ function beardPass(K: Look, t: Tex, o: Px, xm: number, ym: number, sx: number, f
   const hairy = !!(face.beard || face.mustache || face.stubble) || shadow5;
   if (hairy) {
     const topEdge = yM + 0.007 + 0.034 * sst(0.02, 0.078, xm);                          // the cheek line, high by the ear, low by the mouth
-    const botEdge = yChin - 0.03 - 0.01 * sst(0.0, 0.06, xm);
+    const botEdge = yChin - 0.03 - 0.01 * sst(0.0, 0.06, xm) + 0.05 * sst(0.4, -0.1, fz);      // BODY9: along the jaw up to the ear
     const inJaw = sst(topEdge + 0.004, topEdge - 0.004 - 0.008 * (face.beard ? 0 : 1), ym) * sst(botEdge, botEdge + 0.012, ym) * sst(0.084, 0.07, xm);
     const lipHole = 1 - 0.9 * sst(1.0, 0.8, mx) * band(-loH, upH, my, 0.0012);
     const stache = (face.mustache || face.beard) ? sst(0.036, 0.02, xm) * band(yM + 0.004 - 0.2 * xm, yN - 0.0025 - 0.12 * Math.max(0, xm - 0.008), ym, 0.0038) : 0;

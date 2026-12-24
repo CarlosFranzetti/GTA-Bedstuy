@@ -4355,3 +4355,24 @@ Handing back. Sidewalk dots fixed (a wobbling per-block seed in the ground shade
 
 ### 2026-12-24T20:48:59Z · Ines (NAPE)
 Torn collar fixed at its cause (the collar followed the wrong bones), seen clean in the game on look me-2. Entities 1,281 and textures 427 green.
+
+### 2026-12-24T21:07:11Z · Nadia Voss (BODY9)
+Starting: long hair, scarves, armholes, bag straps, ear paint, mitten fists. Files: pedHairPieces, pedGear, pedPieces(Kit), pedCuts, pedHands, small paint edits. Small edits, re-read first.
+
+### 2026-12-24T21:07:17Z · Nora Quill (RESEARCH4)
+Starting: first ten minutes of open-world games, web and touch. Read-only on src/. Writing docs/reference/first-ten-minutes-dec24.md and docs/swarm/tasks/RESEARCH4.md.
+
+### 2026-12-24T21:07:18Z · Marek (STOPS2)
+Starting: the stops left after PICFIX. Files: facade.ts (bakeVertexAo only), CarLod/prewarm for cars, propsStream, a sliced skin bake beside pedPrewarm (pedSkin bake entry only; no garment or hair code), SavePanel.refresh. Notes in docs/swarm/tasks/STOPS2.md.
+
+### 2026-12-24T21:07:19Z · Imani Castellanos (FRONTS)
+Starting: home door and HOME signs (Interiors.ts), real-map pickups near home (pickups.ts), a front for Troop Deli on the real map.
+
+### 2026-12-24T21:08:29Z · Nora Quill (RESEARCH4)
+Sources gathered; our flow read from code. Writing the report now.
+
+### 2026-12-24T21:09:03Z · Nora Quill (RESEARCH4)
+Done: docs/reference/first-ten-minutes-dec24.md (13 findings, 8 ranked suggestions). No src changes, nothing rendered or tested.
+
+### 2026-12-24T21:17:24Z · Marek (STOPS2)
+Nadia (BODY9): I made three small edits in pedMesh.ts, none in garment or hair code: skinMaterial is now skinMaterialSteps (a generator; skinMaterial runs it to the end), one line in buildMhPedModel before 'const spec' (lookDefer), and a new block above buildPerson (lookReady, lookSteps). pedSkinPaint.ts: bakeSkinInner became the generator bakeSkinSteps, same pixels (tested). Re-read before editing near those.

@@ -292,7 +292,8 @@ export function vertexAo(x: number, y: number, z: number, nx: number, ny: number
   return ao < AO_MIN ? AO_MIN : ao > 1 ? 1 : ao;
 }
 
-function bakeVertexAo(p: number[], n: number[], openings: readonly AoOpening[], overhangs: readonly AoOverhang[]): Uint8Array {
+/** STOPS2: the plain bake, one call of `vertexAo` per vertex against every opening and overhang. Kept as the reference the fast bake is tested against. */
+export function bakeVertexAoSlow(p: ArrayLike<number>, n: ArrayLike<number>, openings: readonly AoOpening[], overhangs: readonly AoOverhang[]): Uint8Array {
   const count = p.length / 3;
   const out = new Uint8Array(count * 4);
   for (let i = 0; i < count; i++) {
@@ -301,6 +302,120 @@ function bakeVertexAo(p: number[], n: number[], openings: readonly AoOpening[], 
   }
   return out;
 }
+
+/** side of the AO index's cells (m), and the slack round each box so that no vertex the test would accept falls outside it */
+const AO_CELL = 0.75;
+const AO_PAD = 1e-3;
+/** below this many vertex-by-box tests the index costs more than it saves */
+const AO_INDEX_MIN_WORK = 4000;
+
+/**
+ * STOPS2: where each opening and each overhang can reach, as lists per cell of a grid over the lot. A vertex only meets the boxes
+ * of its own cell, in their original order, so the product is the same number, bit for bit, as `vertexAo` over the whole list
+ * (a box that cannot reach a vertex multiplies by nothing there). One lot's flush was the longest frame left in a drive and
+ * 83 percent of it was this bake (`docs/swarm/tasks/PICFIX.md`, section 2): every vertex against every opening and overhang.
+ */
+export class AoIndex {
+  private readonly cells = new Map<number, number[]>();
+  private ox = 0; private oy = 0; private oz = 0;
+  private nx = 1; private ny = 1; private nz = 1;
+  private static readonly NONE: readonly number[] = [];
+
+  /** `openings` first, then `overhangs`: an entry `k` under the opening count is opening `k`, above it overhang `k - count`. */
+  constructor(readonly openings: readonly AoOpening[], readonly overhangs: readonly AoOverhang[]) {
+    let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
+    const boxes: number[] = [];
+    for (const o of openings) {
+      const lat = o.ax === 0 ? 2 : 0;
+      const a = o.plane - o.sign * (o.depth + 0.06), b = o.plane + o.sign * 0.06;
+      const lo = [0, o.lo[1] - 0.36 - AO_PAD, 0], hi = [0, o.hi[1] + 0.36 + AO_PAD, 0];
+      lo[o.ax] = Math.min(a, b) - AO_PAD; hi[o.ax] = Math.max(a, b) + AO_PAD;
+      lo[lat] = o.lo[lat] - 0.36 - AO_PAD; hi[lat] = o.hi[lat] + 0.36 + AO_PAD;
+      boxes.push(lo[0], lo[1], lo[2], hi[0], hi[1], hi[2]);
+    }
+    for (const h of overhangs) boxes.push(h.x0 - 0.1 - AO_PAD, h.y - 0.9 - AO_PAD, h.z0 - 0.1 - AO_PAD, h.x1 + 0.1 + AO_PAD, h.y + 0.01 + AO_PAD, h.z1 + 0.1 + AO_PAD);
+    for (let i = 0; i < boxes.length; i += 6) {
+      if (boxes[i] < x0) x0 = boxes[i]; if (boxes[i + 1] < y0) y0 = boxes[i + 1]; if (boxes[i + 2] < z0) z0 = boxes[i + 2];
+      if (boxes[i + 3] > x1) x1 = boxes[i + 3]; if (boxes[i + 4] > y1) y1 = boxes[i + 4]; if (boxes[i + 5] > z1) z1 = boxes[i + 5];
+    }
+    if (!boxes.length) return;
+    this.ox = x0; this.oy = y0; this.oz = z0;
+    this.nx = Math.floor((x1 - x0) / AO_CELL) + 1; this.ny = Math.floor((y1 - y0) / AO_CELL) + 1; this.nz = Math.floor((z1 - z0) / AO_CELL) + 1;
+    for (let k = 0, i = 0; i < boxes.length; k++, i += 6) {
+      const ix0 = this.ci(boxes[i], x0, this.nx), ix1 = this.ci(boxes[i + 3], x0, this.nx);
+      const iy0 = this.ci(boxes[i + 1], y0, this.ny), iy1 = this.ci(boxes[i + 4], y0, this.ny);
+      const iz0 = this.ci(boxes[i + 2], z0, this.nz), iz1 = this.ci(boxes[i + 5], z0, this.nz);
+      for (let iy = iy0; iy <= iy1; iy++) for (let iz = iz0; iz <= iz1; iz++) for (let ix = ix0; ix <= ix1; ix++) {
+        const key = (iy * this.nz + iz) * this.nx + ix;
+        const list = this.cells.get(key);
+        if (list) list.push(k); else this.cells.set(key, [k]);
+      }
+    }
+  }
+
+  private ci(v: number, o: number, n: number): number { const i = Math.floor((v - o) / AO_CELL); return i < 0 ? 0 : i >= n ? n - 1 : i; }
+
+  /** Boxes that can reach (x, y, z), in ascending order; empty outside the grid. */
+  at(x: number, y: number, z: number): readonly number[] {
+    const fx = (x - this.ox) / AO_CELL, fy = (y - this.oy) / AO_CELL, fz = (z - this.oz) / AO_CELL;
+    if (!(fx >= 0 && fy >= 0 && fz >= 0)) return AoIndex.NONE;
+    const ix = Math.floor(fx), iy = Math.floor(fy), iz = Math.floor(fz);
+    if (ix >= this.nx || iy >= this.ny || iz >= this.nz) return AoIndex.NONE;
+    return this.cells.get((iy * this.nz + iz) * this.nx + ix) ?? AoIndex.NONE;
+  }
+}
+
+/** `vertexAo` for one vertex against the boxes of its cell only. The arithmetic and its order are `vertexAo`'s own: keep the two in step. */
+function vertexAoAt(x: number, y: number, z: number, nx: number, ny: number, nz: number, index: AoIndex): number {
+  let ao = 1;
+  const vertical = Math.abs(ny) < 0.35;
+  if (vertical) ao *= 1 - AO_BASE * (1 - aoSmooth(0, 0.9, y));
+  if (ny < -0.8) ao *= 1 - AO_UNDERSIDE;
+  const near = index.at(x, y, z);
+  const openings = index.openings, overhangs = index.overhangs, no = openings.length;
+  let k = 0;
+  for (; k < near.length && near[k] < no; k++) {
+    const o = openings[near[k]];
+    const pa = o.ax === 0 ? x : z, pl = o.ax === 0 ? z : x, lat0 = o.ax === 0 ? 2 : 0;
+    const t = o.sign * (o.plane - pa);
+    if (t < -0.06 || t > o.depth + 0.06) continue;
+    const dx = Math.max(o.lo[lat0] - pl, 0, pl - o.hi[lat0]);
+    const dy = Math.max(o.lo[1] - y, 0, y - o.hi[1]);
+    if (dx > 0.37 || dy > 0.37) continue; // cannot pass the test below; saves the root
+    const dist = Math.hypot(dx, dy);
+    if (dist > 0.36) continue;
+    if (dist < 0.02) ao *= 1 - AO_REVEAL * aoSmooth(0, o.depth, Math.max(0, t));
+    if (t < 0.03 && (o.ax === 0 ? Math.abs(nx) : Math.abs(nz)) > 0.5) ao *= 1 - AO_HALO * (1 - dist / 0.36) ** 1.5;
+  }
+  if (vertical) {
+    for (; k < near.length; k++) {
+      const h = overhangs[near[k] - no];
+      const d = h.y - y;
+      if (d < -0.01 || d > 0.9) continue;
+      if (x < h.x0 - 0.1 || x > h.x1 + 0.1 || z < h.z0 - 0.1 || z > h.z1 + 0.1) continue;
+      ao *= 1 - AO_OVERHANG * (1 - Math.max(0, d) / 0.9) ** 2;
+    }
+  }
+  return ao < AO_MIN ? AO_MIN : ao > 1 ? 1 : ao;
+}
+
+/** The baked AO of one material's vertices (RGBA bytes). `index` is the lot's `AoIndex`, shared by every material of the flush. */
+export function bakeVertexAo(p: ArrayLike<number>, n: ArrayLike<number>, openings: readonly AoOpening[], overhangs: readonly AoOverhang[], index?: AoIndex | null): Uint8Array {
+  const count = p.length / 3;
+  if (!index && count * (openings.length + overhangs.length) < AO_INDEX_MIN_WORK) return bakeVertexAoSlow(p, n, openings, overhangs);
+  const ix = index ?? new AoIndex(openings, overhangs);
+  const out = new Uint8Array(count * 4);
+  for (let i = 0; i < count; i++) {
+    const v = Math.round(vertexAoAt(p[i * 3], p[i * 3 + 1], p[i * 3 + 2], n[i * 3], n[i * 3 + 1], n[i * 3 + 2], ix) * 255);
+    out[i * 4] = v; out[i * 4 + 1] = v; out[i * 4 + 2] = v; out[i * 4 + 3] = 255;
+  }
+  if (aoTap) aoTap(p, n, openings, overhangs, out);
+  return out;
+}
+
+/** Tests only: called with the inputs and the result of every indexed bake. */
+let aoTap: ((p: ArrayLike<number>, n: ArrayLike<number>, openings: readonly AoOpening[], overhangs: readonly AoOverhang[], out: Uint8Array) => void) | null = null;
+export function setAoBakeTap(fn: typeof aoTap): void { aoTap = fn; }
 
 /** Building materials read the baked AO from the `color` attribute; geometry without one (shared materials) reads white. */
 function enableVertexAo(m: THREE.Material): void {
@@ -528,12 +643,15 @@ export class LotBatch {
   /** Close the current lot: bake the collected geometry into per-material BufferGeometries moved by `m`. */
   flush(m: THREE.Matrix4): void {
     const overhangs = collectOverhangs(this.raw);
+    let verts = 0;
+    for (const r of this.raw.values()) verts += r.p.length / 3;
+    const aoIndex = verts * (this.openings.length + overhangs.length) >= AO_INDEX_MIN_WORK ? new AoIndex(this.openings, overhangs) : null; // STOPS2: one index for the whole lot
     const info = this.lotInfo();
     for (const [mat, r] of this.raw) {
       if (!r.p.length) continue;
       if (batchSkip && batchSkip(((mat.userData.sharedAs as THREE.Material | undefined) ?? mat).name)) { r.p = []; r.n = []; r.uv = []; continue; }
       const g = new THREE.BufferGeometry();
-      const ao = bakeVertexAo(r.p, r.n, this.openings, overhangs);
+      const ao = bakeVertexAo(r.p, r.n, this.openings, overhangs, aoIndex);
       const tint = mat.userData.flatTint as THREE.Color | undefined; // flat shop colours share one material: the colour rides in the vertex colour
       if (tint) for (let i = 0; i < ao.length; i += 4) { ao[i] = Math.round(ao[i] * tint.r); ao[i + 1] = Math.round(ao[i + 1] * tint.g); ao[i + 2] = Math.round(ao[i + 2] * tint.b); }
       g.setAttribute('color', new THREE.BufferAttribute(ao, 4, true));

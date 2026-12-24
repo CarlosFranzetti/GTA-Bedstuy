@@ -5,7 +5,7 @@
  * the same shell on down the back and over the shoulders to a curved hem, so they are one continuous surface from crown to hem. Ponytail
  * and bun add one tapered tube / one round volume. Ids are the names in `HAIR_IDS`.
  */
-import { cross, dot, norm, sub, topY, BONE, MeshBuilder, penetration, SWATCH, blend, clamp, clearAny, done, relax, headRingAt, lerp, loftY, one, patch, rimAtHeight, rnd, sstep, skullR, dirOf, add, mul, tube, ringDist, type Ctx, type Piece, type V3, type Wfn } from './pedPiecesKit';
+import { cross, dot, norm, sub, topY, BONE, MeshBuilder, penetration, SWATCH, blend, clamp, clearAny, clearUnder, done, followSkin, relax, headRingAt, lerp, loftY, one, patch, rimAtHeight, rnd, sstep, skullR, dirOf, add, mul, tube, ringDist, type Ctx, type Piece, type V3, type Wfn } from './pedPiecesKit';
 
 export const HAIR_IDS = ['lowFade', 'highTop', 'crop', 'short', 'curls', 'afro', 'afroLarge', 'puff', 'bun', 'ponytail', 'locsShort', 'locs', 'boxBraids', 'cornrows', 'twists', 'bob', 'long', 'wavy', 'receding', 'baldFringe', 'peyos'] as const;
 export type HairId = typeof HAIR_IDS[number];
@@ -160,11 +160,17 @@ function shell(ctx: Ctx, mb: MeshBuilder, o: ShellOpts): void {
     for (let i = Ns; i < Rn; i++) for (let j = 0; j < n; j++) if (!free[j]) P[i][j] = clearAny(ctx, P[i][j], P[i][j][1] < ctx.lm.chinY - 0.03 ? 0.016 : i === Rn - 1 ? 0.002 : 0.004);      // BODY7: over the shoulders the cells are coarse: the back of a coat came through long hair in patches
   }
   const ax = o.uvAxis ? norm(o.uvAxis) : undefined, bu = ax ? norm(cross(ax, [1, 0, 0])) : ([0, 0, 0] as V3), bv = ax ? cross(ax, bu) : ([0, 0, 0] as V3);
+  const i0 = mb.idx.length, v0 = mb.pos.length / 3;
   mb.grid(P, { rect: SWATCH.hair, wrap: true, center: ctx.C, W: o.W, uv: (i, j, R, C) => {
     if (!ax) return [j / (C - 1), lerp(0.85, 0.2, i / (R - 1))];
     const d = norm(sub(P[i][j % n], ctx.C)), psi = Math.acos(clamp(dot(d, ax), -1, 1)), chi = Math.atan2(dot(d, bv), dot(d, bu));
     return [Math.abs(chi) / Math.PI, lerp(0.85, 0.2, clamp(psi / 2.2))];
   }, shade: (i, j) => S[i][j] });
+  // BODY9: the inside of the curtain behind the neck (close level): from the front the hair was two thin blades with the street showing between them
+  if (hang && ctx.detail === 'hi' && hang.rows > 3) for (let t = i0, e = mb.idx.length; t < e; t += 3) {
+    const v = [mb.idx[t], mb.idx[t + 1], mb.idx[t + 2]], rows = v.map((q) => Math.floor((q - v0) / (n + 1))), cols = v.map((q) => ((q - v0) % (n + 1)) % n);
+    if (Math.min(...rows) >= Ns - 1 && Math.max(...rows) <= Ns + 1 && cols.some((c) => !free[c])) mb.idx.push(v[0], v[2], v[1]);
+  }
 }
 
 /** the skull cap of most styles; `line` is a hairline (knots, or a ready rim function) */
@@ -373,7 +379,7 @@ const STYLES: Record<HairId, (ctx: Ctx, mb: MeshBuilder) => void> = {
       be: unif(n), rim: rimFn(ctx, L_LONG, { wander: 0.3, baby: 0.012 }), rows: rowsOf(ctx, 5, 4), W: WNECK(ctx),
       thick: (be, u) => rise(u, 0.28) * (0.007 + 0.008 * sstep(0.3, 1, u)) + 0.005 * front(be) * sstep(0.5, 1, u) - 0.004 * groove(be, part) * sstep(0.15, 0.6, u),
       shade: (be, u, s) => (s > 0 ? 0.92 - 0.14 * s : (0.8 + 0.2 * sstep(0, 0.45, u)) * (1 - 0.45 * groove(be, part) * sstep(0.1, 0.5, u))),
-      hang: hangOf(ctx, 1.4, 1.85, (az) => lerp(sh - 0.04, sh - 0.22, sstep(1.5, 3.14, az)), rowsOf(ctx, 4, 3), (be, s) => bulge(s, 0.008, 0.02, -0.002) + 0.011 * ridge(be, 11) * sstep(0.05, 0.3, s), { az: gatherBack(0.22), tuck: 0.5, irr: 0.03 }),
+      hang: hangOf(ctx, 1.4, 1.85, (az) => lerp(sh - 0.04, sh - 0.22, sstep(1.5, 3.14, az)), rowsOf(ctx, 4, 3), (be, s) => bulge(s, 0.008, 0.02, -0.002) + 0.011 * ridge(be, 11) * sstep(0.05, 0.3, s), { az: gatherBack(0.3) /* BODY9: was 0.22, over the points of the shoulders */, tuck: 0.5, irr: 0.03 }),
     });
   },
   wavy: (ctx, mb) => {
@@ -383,7 +389,7 @@ const STYLES: Record<HairId, (ctx: Ctx, mb: MeshBuilder) => void> = {
       thick: (be, u) => rise(u, 0.28) * (0.008 + 0.008 * sstep(0.3, 1, u)) + 0.005 * Math.sin(be * 5 + u * 7) * sstep(0.1, 0.5, u) + 0.006 * front(be) * sstep(0.5, 1, u) - 0.004 * groove(be, part) * sstep(0.15, 0.6, u),
       shade: (be, u, s) => (s > 0 ? 0.92 - 0.14 * s + 0.08 * Math.sin(s * 11 + be * 3) : (0.8 + 0.2 * sstep(0, 0.45, u)) * (1 - 0.45 * groove(be, part) * sstep(0.1, 0.5, u))),
       // an S-curve down the length: the mass sways one way then the other, and swells at each bend
-      hang: hangOf(ctx, 1.4, 1.85, (az) => lerp(sh - 0.02, sh - 0.14, sstep(1.5, 3.14, az)), rowsOf(ctx, 5, 4), (be, s) => bulge(s, 0.008, 0.019, -0.002) + 0.011 * Math.sin(s * 9 + be * 2) * sstep(0.05, 0.3, s) * (1 - sstep(0.85, 1, s)), { az: (be, s) => gatherBack(0.15)(be, s) + 0.3 * Math.sin(s * 6.3 + 0.3) * sstep(0.05, 0.4, s), tuck: 0.4, irr: 0.03 }),
+      hang: hangOf(ctx, 1.4, 1.85, (az) => lerp(sh - 0.02, sh - 0.14, sstep(1.5, 3.14, az)), rowsOf(ctx, 5, 4), (be, s) => bulge(s, 0.008, 0.019, -0.002) + 0.011 * Math.sin(s * 9 + be * 2) * sstep(0.05, 0.3, s) * (1 - sstep(0.85, 1, s)), { az: (be, s) => gatherBack(0.24)(be, s) + 0.3 * Math.sin(s * 6.3 + 0.3) * sstep(0.05, 0.4, s), tuck: 0.4, irr: 0.03 }),
     });
   },
   receding: (ctx, mb) => {
@@ -404,10 +410,16 @@ const STYLES: Record<HairId, (ctx: Ctx, mb: MeshBuilder) => void> = {
 const angDist = (a: number, b: number): number => Math.abs((((a - b + Math.PI) % TAU) + TAU) % TAU - Math.PI);
 
 
+/** the styles that reach the shoulders */
+const HANGS: ReadonlySet<HairId> = new Set<HairId>(['long', 'wavy', 'locs', 'boxBraids', 'ponytail']);
 export function buildHair(id: HairId, ctx: Ctx): Piece {
   const mb = new MeshBuilder(headW);
   STYLES[id](ctx, mb);
   const lifted = relax(ctx, mb);
+  if (HANGS.has(id)) {      // BODY9: it moves with the shoulders it lies on
+    if (id === 'long' || id === 'wavy') clearUnder(ctx, mb, 0.013, ctx.lm.chinY - 0.02, 0, 6, 0.018);
+    followSkin(ctx, mb, { soft: 1, keep: (p) => sstep(ctx.lm.chinY - 0.03, ctx.lm.chinY + 0.05, p[1]) });
+  }
   return done('hair:' + id, 'hair', mb, lifted);
 }
 

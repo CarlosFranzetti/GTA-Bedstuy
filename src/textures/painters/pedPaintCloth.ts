@@ -558,7 +558,8 @@ export function paintTop(K: Look, t: Tex, c: Px, arm: boolean, leg: boolean, nec
     c.mul(1 - 0.3 * g2(y - elY + 0.006 * Math.sin(phi * 2.2), 0.0065) * sst(1.6, 0.3, Math.abs(phi)) * stiff).mul(1 - 0.18 * g2(y - elY - 0.03, 0.006) * sst(1.3, 0.2, Math.abs(phi)) * stiff);
     c.mul(1 - 0.16 * g2(y - elY + 0.03 + 0.4 * Math.abs(phi) * 0.045, 0.0055) * sst(2.0, 0.6, Math.abs(phi)) * stiff).mul(1 - 0.12 * g2(y - elY + 0.01, 0.007) * sst(2.3, 3.0, Math.abs(phi)) * stiff);
     // under the arm: ambient shade down the inside of the sleeve and the armpit
-    c.mul(1 - 0.3 * sst(0.0, -1.55, phi) * sst(shY - 0.2, shY - 0.04, y) - 0.1 * sst(-0.4, -1.6, phi));
+    // BODY9: not over the top of the shoulder, where the angle round the arm has no meaning: it left dark flecks there
+    c.mul(1 - (0.3 * sst(0.0, -1.55, phi) * sst(shY - 0.2, shY - 0.04, y) + 0.1 * sst(-0.4, -1.6, phi)) * sst(shY - 0.012, shY - 0.05, y));
   } else if (leg) {
     c.mul(1 - 0.04 * Math.min(1, jointsLeg) * stiff);
   } else {

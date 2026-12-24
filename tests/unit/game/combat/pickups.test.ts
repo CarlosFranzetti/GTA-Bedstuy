@@ -136,6 +136,20 @@ describe('placeRealPickups (plain data from the real map)', () => {
     expect(Math.hypot(nudged[0].x - 110, nudged[0].z - 100)).toBeGreaterThan(0.5);
     expect(placeRealPickups({ home, shops: [shops[0]] }, () => true)).toEqual([]);
   });
+  it('FRONTS: with a heading, nothing lies in the opening view, round the start or by the two mission scenes; the pistol moves, it is not lost', () => {
+    const at = { ...home, heading: 0 }; // looking north (-z)
+    const many = [{ id: 'troop-deli', x: 100, z: 160 }, { id: 'komat', x: 190, z: 100 }, { id: 'a', x: 101, z: 112 }, { id: 'ahead', x: 98, z: 55 }, { id: 'behind', x: 60, z: 130 }, { id: 'b', x: 60, z: 140 }, { id: 'c', x: 55, z: 150 }];
+    const out = placeRealPickups({ home: at, shops: many });
+    const pistol = out.find((d) => d.id === 'pistol:home')!;
+    expect(Math.hypot(pistol.x - 60, pistol.z - 130)).toBeLessThan(3);
+    for (const d of out) {
+      const dx = d.x - 100, dz = d.z - 100, r = Math.hypot(dx, dz);
+      expect(r).toBeGreaterThan(20);
+      expect(r < 55 && -dz > r * 0.85, d.id).toBe(false);
+      expect(Math.hypot(d.x - 100, d.z - 160), d.id).toBeGreaterThan(20);
+      expect(Math.hypot(d.x - 190, d.z - 100), d.id).toBeGreaterThan(25);
+    }
+  });
   it('adds nothing for shops that the lots already cover', () => {
     const lots = [] as never[];
     expect(placeRealPickups({ home, shops: [], lots }).length).toBe(0);

@@ -10,7 +10,7 @@ import type { IMaterialLibrary } from '@/world/types';
 import { decodeLotTile } from '@/world/roadnet/lotTiles';
 import { fileLotSource } from './helpers/lotSource';
 
-const shops = [...DEKALB_BUILDINGS.values()].flat().flatMap((b) => b.shops);
+const shops = [...DEKALB_BUILDINGS.values()].flat().flatMap((b) => [...b.shops, ...(b.side ? [b.side.shop] : [])]);
 
 describe('DeKalb Avenue shops', () => {
   it('has the four the owner named', () => {
@@ -18,6 +18,15 @@ describe('DeKalb Avenue shops', () => {
   });
   it('the dispensary says it is for adults', () => {
     expect(shops.find((s) => s.trade === 'dispensary')!.tag).toContain('21+');
+  });
+  it('FRONTS: Troop Deli has its front on Throop where the first mission is given', () => {
+    const b = [...DEKALB_BUILDINGS.values()].flat().find((x) => x.side)!, row = LANDMARKS7.find((r) => r.lots.includes(b.bbl))!;
+    const spot = -55.9 - row.site.az; // along the side wall from the avenue
+    expect(b.side!.shop.name).toContain('Troop Deli');
+    expect(row.site.ax + b.x0).toBeCloseTo(10.7, 1); // the wall behind the spot (x = 8.4)
+    expect(b.x0).toBe(0);
+    expect(spot).toBeGreaterThan(b.side!.z0 + 2); expect(spot).toBeLessThan(b.side!.z1 - 2);
+    expect(b.side!.z1).toBeLessThan(b.depth);
   });
   it('the sign atlas fits its canvas and every shop has a board', () => {
     expect(atlasHeightUsed()).toBeLessThanOrEqual(2048);

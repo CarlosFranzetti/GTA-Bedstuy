@@ -105,11 +105,30 @@ export const bakeStats = { ms: 0, count: 0, last: 0 };
 /** bake the whole colour map of a person */
 export function bakeSkin(b: BakeInput, size = SK_ATLAS): HTMLCanvasElement {
   const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
-  try { return bakeSkinInner(b, size); } finally { if (t0) { bakeStats.last = performance.now() - t0; bakeStats.ms += bakeStats.last; bakeStats.count++; } }
+  try {
+    const it = bakeSkinSteps(b, size, Infinity);
+    for (;;) { const r = it.next(); if (r.done) return r.value; }
+  } finally { if (t0) { bakeStats.last = performance.now() - t0; bakeStats.ms += bakeStats.last; bakeStats.count++; } }
 }
-function bakeSkinInner(b: BakeInput, size: number): HTMLCanvasElement {
+/** STOPS2: counts the bakes started. The rasterised maps above are shared, so a bake that finds another one started while it was paused starts again. */
+let bakeSerial = 0;
+/** texels shaded between two pauses of a bake made in slices (about a millisecond of work on a desktop) */
+export const BAKE_SLICE_TEXELS = 1024;
+/**
+ * STOPS2: the same bake as `bakeSkin`, in slices: it pauses (yields) after the rasteriser, every `chunk` shaded texels, after each
+ * padding pass and before the canvas is filled, so a caller can spend a millisecond or two a frame on it. The pixels are the ones
+ * `bakeSkin` makes (which is this generator run to its end). If another bake runs while this one is paused it starts over.
+ */
+export function* bakeSkinSteps(b: BakeInput, size = SK_ATLAS, chunk = BAKE_SLICE_TEXELS): Generator<void, HTMLCanvasElement, void> {
+  for (;;) {
+    const canvas = yield* bakeSkinOnce(b, size, chunk, ++bakeSerial);
+    if (canvas) return canvas;
+  }
+}
+function* bakeSkinOnce(b: BakeInput, size: number, chunk: number, mine: number): Generator<void, HTMLCanvasElement | null, void> {
   (globalThis as { __pedBakeHook?: (b: BakeInput) => void }).__pedBakeHook?.(b);
   rasterise(b, size);
+  yield; if (bakeSerial !== mine) return null;
   const { K, shade } = makeShader(b), px = new Px();
   locateEyes(K, size, cover, posMap, wMap);
   if (b.eyePatch) K.eyeRect = EYE_RECTS.map((r) => {
@@ -118,10 +137,21 @@ function bakeSkinInner(b: BakeInput, size: number): HTMLCanvasElement {
   });
   const img = new Uint8ClampedArray(size * size * 4), filled = new Uint8Array(size * size), sk = K.skin;
   for (let q = 0; q < size * size; q++) { img[q * 4] = sk[0]; img[q * 4 + 1] = sk[1]; img[q * 4 + 2] = sk[2]; img[q * 4 + 3] = 255; }
-  for (let q = 0; q < size * size; q++) {
-    if (!cover[q]) continue;
-    shade(posMap[q * 3], posMap[q * 3 + 1], posMap[q * 3 + 2], nrmMap[q * 3], nrmMap[q * 3 + 1], nrmMap[q * 3 + 2], wMap[q * 4], wMap[q * 4 + 1], wMap[q * 4 + 2], wMap[q * 4 + 3], q, px);
-    img[q * 4] = px.r; img[q * 4 + 1] = px.g; img[q * 4 + 2] = px.b; img[q * 4 + 3] = 255; filled[q] = 1;
+  yield; if (bakeSerial !== mine) return null;
+  /** shades up to `max` covered texels from `q0` on; returns where it stopped */
+  const shadeFrom = (q0: number, max: number): number => {
+    let q = q0;
+    for (let done = 0; q < size * size && done < max; q++) {
+      if (!cover[q]) continue;
+      shade(posMap[q * 3], posMap[q * 3 + 1], posMap[q * 3 + 2], nrmMap[q * 3], nrmMap[q * 3 + 1], nrmMap[q * 3 + 2], wMap[q * 4], wMap[q * 4 + 1], wMap[q * 4 + 2], wMap[q * 4 + 3], q, px);
+      img[q * 4] = px.r; img[q * 4 + 1] = px.g; img[q * 4 + 2] = px.b; img[q * 4 + 3] = 255; filled[q] = 1;
+      done++;
+    }
+    return q;
+  };
+  for (let q = 0; q < size * size;) {
+    q = shadeFrom(q, chunk);
+    if (q < size * size) { yield; if (bakeSerial !== mine) return null; }
   }
   // pad the charts outward so filtering and mip levels never pull in the background
   for (let pass = 0; pass < 9; pass++) {      // BODY7: 3 to 9: seen at a slant the top of a shoulder takes a coarse mip, and skin colour from beyond the chart glowed through the cloth beside the neck
@@ -138,6 +168,7 @@ function bakeSkinInner(b: BakeInput, size: number): HTMLCanvasElement {
       if (n) add.push(q, r / n, g / n, bl / n);
     }
     for (let i = 0; i < add.length; i += 4) { const q = add[i]; img[q * 4] = add[i + 1]; img[q * 4 + 1] = add[i + 2]; img[q * 4 + 2] = add[i + 3]; img[q * 4 + 3] = 255; filled[q] = 1; }
+    yield;
   }
   // whatever is still empty (the holes the pole triangles leave, the unused corners) takes the colour of the nearest painted texel along its row, then its column,
   // so a coarser LOD that lands there never samples a stray colour
@@ -153,7 +184,9 @@ function bakeSkinInner(b: BakeInput, size: number): HTMLCanvasElement {
     for (let k = 0; k < todo.length; k += 2) filled[todo[k]] = 1;
   };
   for (let y = 0; y < size; y++) nearest(size, (x) => y * size + x);
+  yield;
   for (let x = 0; x < size; x++) nearest(size, (y) => y * size + x);
+  yield;
   paintSwatches(img, size, K, SK_RECTS);
   const canvas = createCanvas(size, size) as HTMLCanvasElement, ctx = canvas.getContext('2d')!;
   ctx.putImageData(new ImageData(img, size, size), 0, 0);

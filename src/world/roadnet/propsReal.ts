@@ -310,7 +310,19 @@ export function updateRealSignals(group: THREE.Object3D, lights: RealSignalSourc
 
 // ---------------------------------------------------------------- main
 
+/** The whole furniture build at once (boot, tests): `buildRealPropsSteps` run to its end. */
 export function buildRealProps(opts: RealPropsOptions): RealProps {
+  const it = buildRealPropsSteps(opts);
+  for (;;) { const r = it.next(); if (r.done) return r.value; }
+}
+/**
+ * STOPS2: the same build with pauses: it yields whenever `sliceMs` have passed since it was last resumed (checked once per
+ * junction, street, corner, pole and 128 m bucket), so a streamed tile can be made over several frames instead of in one
+ * (a tile was 220 ms in one frame of the drive probe). Same order, same random draws, same result.
+ */
+export function* buildRealPropsSteps(opts: RealPropsOptions, sliceMs = Infinity): Generator<void, RealProps, void> {
+  let sliceT = performance.now();
+  const due = (): boolean => sliceMs !== Infinity && performance.now() - sliceT >= sliceMs;
   const t0 = performance.now();
   const { net, derived: d, sidewalks: sw, materials, layout } = opts;
   const rng = opts.rng;
@@ -337,6 +349,7 @@ export function buildRealProps(opts: RealPropsOptions): RealProps {
     return false;
   };
   const cwHash = new Hash<[Vec2, Vec2]>();
+  if (due()) { yield; sliceT = performance.now(); }
   for (const cw of sw.crosswalks) {
     const [x0, x1, z0, z1] = bbox([cw.a, cw.b]);
     cwHash.insertBox([cw.a, cw.b], x0 - 2, x1 + 2, z0 - 2, z1 + 2);
@@ -368,6 +381,7 @@ export function buildRealProps(opts: RealPropsOptions): RealProps {
   const rigLegs = new Map<number, { cluster: string; group: number }>();
   const stopLegs = new Set<number>();
   for (const c of clusters) {
+    if (due()) { yield; sliceT = performance.now(); }
     if (clusterIsSignal(net, d, c, controls)) {
       const id = clusterId(c);
       signalGroups(net, d, c).forEach((g, gi) => g.forEach((leg) => rigLegs.set(leg, { cluster: id, group: gi })));
@@ -381,10 +395,12 @@ export function buildRealProps(opts: RealPropsOptions): RealProps {
   const nrmAt = (dir: Vec2): Vec2 => ({ x: -dir.z, z: dir.x });
   const surveyed = opts.surveyed ? assignTrees(net, d, opts.surveyed) : null;
   const pending: Array<{ e: number; t: SurveyTree }> = [];
-  net.edges.forEach((E, e) => {
-    if (E.level !== 0 || E.cls === 'highway' || E.cls === 'ramp' || E.cls === 'ped' || E.a === E.b) return;
-    if (isRibbonless(net, d, e)) return;
-    if (!inRegion(net.pointAt(e, net.lengths[e] / 2).p)) return;
+  for (let e = 0; e < net.edges.length; e++) {
+    const E = net.edges[e];
+    if (due()) { yield; sliceT = performance.now(); }
+    if (E.level !== 0 || E.cls === 'highway' || E.cls === 'ramp' || E.cls === 'ped' || E.a === E.b) continue;
+    if (isRibbonless(net, d, e)) continue;
+    if (!inRegion(net.pointAt(e, net.lengths[e] / 2).p)) continue;
     const L = net.lengths[e];
     const cutA = d.cuts[e].cutA, cutB = d.cuts[e].cutB;
     const lo = cutA + 6, hi = L - cutB - 6;
@@ -433,10 +449,11 @@ export function buildRealProps(opts: RealPropsOptions): RealProps {
         }
       }
     }
-  });
+  }
 
   // ---- corners: one lamp pole with one name blade per street at every filleted or sharp kerb return
   for (const r of d.returns) {
+    if (due()) { yield; sliceT = performance.now(); }
     if (r.kind === 'bevel' || r.pts.length === 0) continue;
     const A = d.legs[r.legA], B = d.legs[r.legB];
     if (!inRegion(net.nodes[A.node].p)) continue; // MAP4: corners follow the region too (they stood on the whole map before)
@@ -480,6 +497,7 @@ export function buildRealProps(opts: RealPropsOptions): RealProps {
     return { p: { x: p.x + right.x * off, z: p.z + right.z * off }, out, roadSide: { x: -right.x, z: -right.z }, hw };
   };
   for (const [legId, info] of rigLegs) {
+    if (due()) { yield; sliceT = performance.now(); }
     if (!inRegion(net.nodes[d.legs[legId].node].p)) continue;
     for (const extra of [0, 1.5, 3]) {
       const a = approachSpot(legId, SIGNAL_POLE_S + extra);
@@ -490,6 +508,7 @@ export function buildRealProps(opts: RealPropsOptions): RealProps {
     }
   }
   for (const legId of stopLegs) {
+    if (due()) { yield; sliceT = performance.now(); }
     if (!inRegion(net.nodes[d.legs[legId].node].p)) continue;
     const a = approachSpot(legId, STOP_SIGN_S);
     if (!ok(a.p, 2)) continue;
@@ -509,6 +528,7 @@ export function buildRealProps(opts: RealPropsOptions): RealProps {
     for (const t of list) pending.push({ e, t });
   });
   for (const { e, t } of pending) {
+    if (due()) { yield; sliceT = performance.now(); }
     // the Kosciuszko blocks (Tompkins to Lewis round the origin) keep every tree on every tier: the owner knows them one by one
     const x = opts.surveyed!.x[t.i], z = opts.surveyed!.z[t.i];
     if (drop && t.i % drop === drop - 1 && !(x > -250 && x < 500 && Math.abs(z) < 90)) continue;
@@ -567,6 +587,7 @@ export function buildRealProps(opts: RealPropsOptions): RealProps {
   const sc = new THREE.Vector3(), id4 = new THREE.Quaternion();
 
   for (const [key, b] of [...buckets].sort((x, y) => (x[0] < y[0] ? -1 : 1))) {
+    if (due()) { yield; sliceT = performance.now(); }
     const meshes: THREE.Mesh[] = [];
     let chunkTris = 0;
     const add = (m: THREE.Mesh, name: string, tris: number): void => {

@@ -40,6 +40,11 @@ export interface PropsStreamOptions {
   tileM?: number;
   /** tiles built per update call at most */
   perUpdate?: number;
+  /**
+   * STOPS2: the same generator with pauses (`buildRealPropsSteps` with a slice length). When given, a tile is made over several
+   * `update` calls, one resume a call, instead of in the frame that asks for it; `settle` still builds at once with `build`.
+   */
+  buildSteps?: (inTile: (p: Vec2) => boolean, key: string) => Generator<void, RealProps, void>;
 }
 
 interface Tile {
@@ -126,14 +131,41 @@ export class RingPropsStreamer {
     return Math.hypot(Math.max(b[0] - x, 0, x - b[2]), Math.max(b[1] - z, 0, z - b[3]));
   }
 
-  private load(ix: number, iz: number): void {
+  /** STOPS2: the tile being made in slices (one at a time) */
+  private job: { tile: Tile; it: Generator<void, RealProps, void> } | null = null;
+  /** true while a tile is being made over several calls */
+  get building(): boolean { return this.job !== null; }
+
+  private load(ix: number, iz: number, atOnce = false): void {
     const key = `${ix}_${iz}`;
     const b = this.box(ix, iz);
     const tile: Tile = { key, props: null, ids: [], meshes: [], empty: true };
     this.tiles.set(key, tile);
     const inTile = (p: Vec2): boolean => p.x >= b[0] && p.x < b[2] && p.z >= b[1] && p.z < b[3] && !this.o.covered(p);
+    if (this.o.buildSteps && !atOnce) {
+      try { this.job = { tile, it: this.o.buildSteps(inTile, key) }; } catch { /* stays empty */ }
+      return;
+    }
     let props: RealProps;
     try { props = this.o.build(inTile, key); } catch { return; } // a failed tile stays empty and is not retried
+    this.install(tile, props);
+  }
+
+  /** One resume of the tile in the making; puts it into the world when it is done. `toEnd`: no more pauses. */
+  private advance(toEnd = false): void {
+    const j = this.job;
+    if (!j) return;
+    try {
+      for (;;) {
+        const r = j.it.next();
+        if (r.done) { this.job = null; if (this.tiles.get(j.tile.key) === j.tile) this.install(j.tile, r.value); return; }
+        if (!toEnd) return;
+      }
+    } catch { this.job = null; } // a failed tile stays empty and is not retried
+  }
+
+  private install(tile: Tile, props: RealProps): void {
+    const key = tile.key;
     this.built++;
     if (!props.chunkMeshes.length && !props.colliders.length) return;
     tile.props = props;
@@ -154,6 +186,7 @@ export class RingPropsStreamer {
 
   private drop(t: Tile): void {
     this.tiles.delete(t.key);
+    if (this.job?.tile === t) this.job = null; // left before it was done: nothing of it is in the world yet
     if (!t.props) return;
     this.o.colliders.remove(t.ids);
     this.o.parent.remove(t.props.group);
@@ -168,6 +201,7 @@ export class RingPropsStreamer {
 
   /** Call every frame with the player position: loads the nearest missing tile(s), drops far ones, hides far meshes. */
   update(px: number, pz: number): void {
+    this.advance(this.atOnce);
     const bd = this.o.bounds;
     const moved = !(Math.abs(px - this.lastX) < 8 && Math.abs(pz - this.lastZ) < 8);
     if (moved) {
@@ -187,13 +221,21 @@ export class RingPropsStreamer {
         if (d <= this.o.load) want.push({ ix, iz, d });
       }
       want.sort((a, b) => a.d - b.d);
-      for (const w of want) { if (todo-- <= 0) { this.lastX = NaN; break; } this.load(w.ix, w.iz); } // more to do: look again next frame
+      for (const w of want) {
+        if (todo-- <= 0 || this.job) { this.lastX = NaN; break; } // more to do, or one in the making: look again next frame
+        this.load(w.ix, w.iz, this.atOnce);
+      }
     }
     if ((this.cull++ & 7) === 0) this.cullMeshes(px, pz);
   }
 
   /** Builds everything within `load` of the point now (headless renders, tests). */
   settle(px: number, pz: number): void {
+    this.atOnce = true;
+    try { this.settleNow(px, pz); } finally { this.atOnce = false; }
+  }
+  private atOnce = false;
+  private settleNow(px: number, pz: number): void {
     for (let k = 0; k < 64; k++) {
       const before = this.tiles.size;
       this.lastX = NaN;

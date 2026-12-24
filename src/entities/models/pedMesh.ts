@@ -12,7 +12,8 @@
  * Feature flag: VITE_PEOPLE=mh (default) uses these bodies once `loadPeople()` has finished; VITE_PEOPLE=hi, or any failure to
  * load, keeps PEDHI's procedural people (buildPedModel of pedBodyHi.ts) as the fallback.
  */
-import { HandShapes, Hands, HOLD, mapHand, settleThumb } from './pedHands';
+import { healHeadUv } from './pedUvFix';
+import { HandShapes, Hands, HOLD, mapHand, mapMitten, settleThumb } from './pedHands';
 import * as THREE from 'three';
 import { normalizeShape } from './pedProportions';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -21,7 +22,7 @@ import { Rng } from '@/core/Rng';
 import type { IMaterialLibrary } from '@/world/types';
 import { createGltfLoader, warnOnce } from './gltf/loader';
 import type { HiTile } from '@/textures/painters/pedHi';
-import { SK_RECTS, SK_TILES, bakeSkin, type BakeInput } from '@/textures/painters/pedSkinPaint';
+import { SK_RECTS, SK_TILES, bakeSkinSteps, type BakeInput } from '@/textures/painters/pedSkinPaint';
 import { releasesCanvases, textureTier } from '@/textures/texTier';
 import { faceDebug, faceTraits, morphHead } from './pedHead';
 import { eyePatchFor, patchColor, type EyePatch } from './pedEyes';
@@ -141,6 +142,7 @@ function shapeFromGltf(gltf: GLTF): MhShape {
       const at = (meta as { rig?: Record<string, number[]> }).rig?.[w], hand = at && mapHand({ position, index, joints, weights }, at, bone, side);
       if (hand) settleThumb(position, hand, normal0);
     }
+    { const lm = (meta as { landmarks?: MhShape['landmarks'] }).landmarks; if (lm) healHeadUv(uv, position, index, lm.chinY, lm.eyeY); }      // BODY9: scraps of beard behind the ears
     lods[o.name as PedDetail] = { position, normal: weldedNormals(position, index), uv, joints, weights, index, normal0, grid };
   });
   if (!lods.hi || !lods.mid || !lods.far) throw new Error('people glb needs meshes hi, mid and far');
@@ -1059,9 +1061,9 @@ function geometryFor(s: MhShape, variant: number, detail: PedDetail): { geo: THR
   followAnkles(geo, peopleRig(s, spec));
   geo.computeBoundingBox(); geo.computeBoundingSphere();
   c = { geo, triangles: geo.index!.count / 3 };
-  if (detail === 'hi') {      // GRIP: fists and grips, built when first needed
-    const R = peopleRig(s, spec);
-    c.hands = new HandShapes(geo, L0, [mapHand(L0, R.wristL, 5, -1), mapHand(L0, R.wristR, 7, 1)], (p, n) => leanGeometry(p, n, L0.joints, L0.weights, bt, pivot));
+  if (detail !== 'far') {      // GRIP: fists and grips, built when first needed (BODY9: a mitten at the mid level, which is all a phone ever shows)
+    const R = peopleRig(s, spec), map = detail === 'hi' ? mapHand : mapMitten;
+    c.hands = new HandShapes(geo, L0, [map(L0, R.wristL, 5, -1), map(L0, R.wristR, 7, 1)], (p, n) => leanGeometry(p, n, L0.joints, L0.weights, bt, pivot));
   }
   geoCache.set(key, c);
   return c;
@@ -1071,6 +1073,11 @@ function geometryFor(s: MhShape, variant: number, detail: PedDetail): { geo: THR
 
 const matCache = new WeakMap<object, Map<string, THREE.Material>>();
 function skinMaterial(materials: IMaterialLibrary, s: MhShape, variant: number, phone: boolean): THREE.Material {
+  const it = skinMaterialSteps(materials, s, variant, phone, Infinity);
+  for (;;) { const r = it.next(); if (r.done) return r.value; }
+}
+/** STOPS2: `skinMaterial` with pauses (after the dressed mesh, then wherever the bake pauses); run to its end it is `skinMaterial`. `chunk`: texels shaded between two pauses. */
+function* skinMaterialSteps(materials: IMaterialLibrary, s: MhShape, variant: number, phone: boolean, chunk?: number): Generator<void, THREE.Material, void> {
   let byV = matCache.get(materials);
   if (!byV) { byV = new Map(); matCache.set(materials, byV); }
   const key = `${variant}:${phone ? 'p' : 'n'}`;
@@ -1081,8 +1088,11 @@ function skinMaterial(materials: IMaterialLibrary, s: MhShape, variant: number, 
   if (typeof document !== 'undefined') {
     try {
       const L = dressedFor(s, variant, 'hi');
+      yield;
       const eyes = eyePatchFor(s, spec, L), p0 = L.faceDelta ? L.position.map((v, i) => (i < L.faceDelta!.length ? v - L.faceDelta![i] : v)) : L.position; // the leg tubes are appended after the face delta: without the guard their bake positions were NaN and painted black wedges under every hem
-      const canvas = bakeSkin({ ...(eyes ? bakeWithEyes(L, p0, eyes) : { position: p0, normal: L.normal, uv: L.uv, index: L.index, joints: L.joints, weights: L.weights }), eyePatch: !!eyes, landmarks: s.landmarks, rig: peopleRig(s, spec), headRings: s.headRings as number[][], topHem: topHemY(s, spec), seatY: L.tube ? L.tube.ySeat - 0.02 : undefined, spec }, phone || textureTier() === 'phone' ? 256 : 512);
+      const canvas = yield* bakeSkinSteps({ ...(eyes ? bakeWithEyes(L, p0, eyes) : { position: p0, normal: L.normal, uv: L.uv, index: L.index, joints: L.joints, weights: L.weights }), eyePatch: !!eyes, landmarks: s.landmarks, rig: peopleRig(s, spec), headRings: s.headRings as number[][], topHem: topHemY(s, spec), seatY: L.tube ? L.tube.ySeat - 0.02 : undefined, spec }, phone || textureTier() === 'phone' ? 256 : 512, chunk);
+      const made = byV.get(key);
+      if (made) return made; // a bake in slices was overtaken by the street asking for the same person at once
       const tex = new THREE.CanvasTexture(canvas);
       tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; tex.name = `ped:${spec.id}`;
       // phone: the baked canvas is only needed for the upload; free its backing store right after (no per-person canvas kept alive)
@@ -1154,6 +1164,7 @@ export function buildMhPedModel(materials: IMaterialLibrary, rng: Rng, opts: Ped
   if (opts.variant === undefined) variant = pickWardrobeVariant(rng, pickPedVariant(rng), pedPhone());      // PEOPLE6: the street mix picks who, the wardrobe dresses them from the pedestrian's own stream
   else if (typeof opts.variant === 'string') variant = pedVariantIndex(opts.variant);
   else variant = ((Math.floor(opts.variant) % PED_SPECS.length) + PED_SPECS.length) % PED_SPECS.length;
+  if (lookDefer && opts.variant === undefined) variant = lookDefer(materials, variant);      // STOPS2: a look that is not made yet is queued and somebody who exists stands in
   const spec = PED_SPECS[variant];
   const shape = shapes.get(shapeFor(spec)) ?? shapes.values().next().value as MhShape;
   const phone = pedPhone();
@@ -1206,7 +1217,7 @@ export function buildMhPedModel(materials: IMaterialLibrary, rng: Rng, opts: Ped
       };
       const hands = new Hands(m, g.hands ?? null, hold('L', -1, 5), hold('R', 1, 7), k);
       group.userData.hands = hands; elbows[1].userData.hands = hands;
-    }
+    } else if (g.hands) (group.userData.hands as Hands | undefined)?.also.push({ mesh: m, shapes: g.hands });
   }
   group.add(lod);
   group.updateMatrixWorld(true);
@@ -1238,6 +1249,39 @@ export function buildMhPedModel(materials: IMaterialLibrary, rng: Rng, opts: Ped
     torso.scale.set(1 + rng.range(-0.015, 0.015), 1, 1 + rng.range(-0.02, 0.02));
   }
   return { group, legs, arms, head, knees, elbows, torso, rig, hips, ankles, spec, variant, triangles };
+}
+
+// ---------------------------------------------------------------- STOPS2: a look made ahead, in slices (src/entities/models/pedForge.ts drives these)
+
+/** Set by the forge during play: given the look the street picked, returns the look to build now (the same one when it is ready). */
+let lookDefer: ((materials: IMaterialLibrary, variant: number) => number) | null = null;
+export function setLookDefer(fn: ((materials: IMaterialLibrary, variant: number) => number) | null): void { lookDefer = fn; }
+const lookLevels = (phone: boolean): PedDetail[] => (phone ? ['mid', 'far'] : ['hi', 'mid', 'far']);
+const lookShape = (variant: number): MhShape | undefined => (PED_SPECS[variant] ? shapes.get(shapeFor(PED_SPECS[variant])) ?? (shapes.values().next().value as MhShape | undefined) : undefined);
+/** True when a person of this look can be built without painting or meshing anything: the map and every level are cached. */
+export function lookReady(materials: IMaterialLibrary, variant: number): boolean {
+  const shape = lookShape(variant), phone = pedPhone();
+  if (!shape || !matCache.get(materials)?.has(`${variant}:${phone ? 'p' : 'n'}`)) return false;
+  for (const d of lookLevels(phone)) if (!geoCache.has(`${shape.name}:${variant}:${d}`)) return false;
+  return true;
+}
+/** The looks whose painted map exists for this tier (ascending). */
+export function madeLooks(materials: IMaterialLibrary): number[] {
+  const out: number[] = [], suffix = pedPhone() ? ':p' : ':n';
+  for (const k of matCache.get(materials)?.keys() ?? []) if (k.endsWith(suffix)) out.push(Number(k.slice(0, -2)));
+  return out.sort((a, b) => a - b);
+}
+/** The street's own pick of a person (who, then how dressed); registers the look with the wardrobe. Two draws of `rng` plus the mix's. */
+export function pickStreetLook(rng: Rng): number { return pickWardrobeVariant(rng, pickPedVariant(rng), pedPhone()); }
+/**
+ * Everything the first person of a look costs, with pauses: the dressed mesh, the painted map (pausing every `chunk` texels), then
+ * one detail level per step. Afterwards `lookReady` is true and `buildMhPedModel` of that look only assembles bones and meshes.
+ */
+export function* lookSteps(materials: IMaterialLibrary, variant: number, chunk?: number): Generator<void, void, void> {
+  const shape = lookShape(variant), phone = pedPhone();
+  if (!peopleReady() || !shape) return;
+  yield* skinMaterialSteps(materials, shape, variant, phone, chunk);
+  for (const d of lookLevels(phone)) { yield; geometryFor(shape, variant, d); }
 }
 
 /** Drop-in for pedBodyHi.buildPedModel: the MakeHuman people when loaded, else PEDHI's procedural ones. */
