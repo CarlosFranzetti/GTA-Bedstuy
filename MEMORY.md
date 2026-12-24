@@ -54,6 +54,15 @@ https://github.com/CarlosFranzetti/GTA-Bedstuy.
 
 ## What the owner wants (his words, newest first)
 
+- 24 Dec, with twenty Street View and satellite pictures (look-only, rule 2; never in the repository): "lets start doing our multi agent super dev team
+  wonderwork"; "get the voice actors to have more personality"; "upgrade our writing team. the humor should be on par with GTA 5"; "better graphics smoother
+  gameplay for the native versions and look into how i can package this into an executable for mac pc and linux"; "the streets and stores to actually resemble
+  the real ones and use parody names": the DeKalb supermarket "Bravado Market or Encore Market", DeKalb's market "DeKale Market", the Brazilian place "Petiski
+  Brasiski", the dispensary at Throop and DeKalb "Handy Kush Tush"; the 329 Kosciuszko apartments "looking legit", "and the whole surrounding area", "the
+  buildings the colors the textures window placement"; the pipe shop and the school across the street get parody names, and part of the school can be entered;
+  trees accurate and better looking; the corner buildings and the church; "make the buildings geometry yourself"; car and street sizes checked against the
+  pictures. Brief and seats: `docs/swarm/teams/KOSCIUSZKO-TEAM.md`.
+
 - 15 Dec, HIS ANSWERS to the lead's questions, asked one at a time as he wanted ("ask me regarding everything else one by
   one"): LOUDNESS: keep the full cut (engine bus 0.33, ambience about 7 dB down). FIGHT FEEL: quick, as built.
   ANNOUNCER: the fault he hears is "Music is missing when he talks" (the announcer plays, the station's music does
