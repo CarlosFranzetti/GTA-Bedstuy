@@ -278,3 +278,23 @@ describe.skipIf(!out)('walk numbers', () => {
     expect(rows.length).toBe(8);
   }, 3_000_000);
 });
+
+describe('far boxes over frames', () => {
+  it('a per-frame call spreads the far boxes (nearest first) and gets them all in the end; an explicit budget builds them at once', () => {
+    let t = 0;
+    const s = new RealBuildingStreamer({ lots: r1, materials: mats, rng: new Rng(7), layout, tier: 'medium', ranges: { detail: 0, trim: 0, near: 1, far: 5000 }, now: () => (t += 1) });
+    const c = centreOf(chunkList[0][0]);
+    s.update(c.x, c.z, 2);
+    const first = s.stats().far;
+    expect(first).toBeGreaterThanOrEqual(1);
+    expect(first).toBeLessThan(10);
+    for (let i = 0; i < 2000; i++) s.update(c.x, c.z, 2);
+    const all = make('medium');
+    all.settle(c.x, c.z, 2);
+    expect(s.stats().far).toBeGreaterThanOrEqual(all.stats().far);
+    const at = new RealBuildingStreamer({ lots: r1, materials: mats, rng: new Rng(7), layout, tier: 'medium', ranges: { detail: 0, trim: 0, near: 1, far: 5000 } });
+    at.update(c.x, c.z, 2, 0);
+    expect(at.stats().far).toBe(s.stats().far);
+    s.dispose(); all.dispose(); at.dispose();
+  }, 300000);
+});

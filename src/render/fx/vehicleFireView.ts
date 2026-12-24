@@ -169,6 +169,8 @@ export class VehicleFireView implements FireFx {
       this.markMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       this.root.add(this.markMesh);
     } else { this.markMesh = null; this.markAlpha = null; }
+    // Lit from the start at intensity 0: adding a light later changes the light count, and every lit material's shader is then rebuilt at once.
+    if (this.caps.light) { this.lamp = new THREE.PointLight(0xff7a2a, 0, 16, 2); this.lamp.name = 'fireLight'; this.root.add(this.lamp); }
     scene.add(this.root);
   }
 
@@ -235,8 +237,7 @@ export class VehicleFireView implements FireFx {
     this.kick = 1;
   }
   light(x: number, y: number, z: number, k: number): void {
-    if (!this.caps.light) return;
-    if (!this.lamp) { this.lamp = new THREE.PointLight(0xff7a2a, 0, 16, 2); this.lamp.name = 'fireLight'; this.root.add(this.lamp); }
+    if (!this.lamp) return;
     this.lamp.position.set(x, y + 0.5, z);
     this.lightTarget = k;
   }
