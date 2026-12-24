@@ -2,7 +2,7 @@
 
 Read this first. It is the project's standing memory: the owner's rules, how we work, where things are, and what is open.
 Update it when a rule changes or a decision is made. Keep it short; history lives in `docs/swarm/transcript.md` and the PRD.
-Last full update: 27 Nov 2026 (see "State on 27 Nov 2026").
+Last full update: 27 Nov 2026; newest state: "State on 24 Dec 2026".
 
 ## The project in one paragraph
 
@@ -418,6 +418,20 @@ The full list with dates is in `docs/swarm/PRD.md` (Stage 13 onwards).
   brownstone, limestone, stoop, cornice, roof) are layers of ONE material, `brickSheet:0` (`src/textures/facadeSheet.ts`,
   `docs/swarm/tasks/SURFACES2.md`); low home 269 -> 223 draws. New wall classes join as sheet layers, not as materials.
 - Free image generators reachable from here refuse without a token; a keyless one stamps a watermark. Not used.
+
+## State on 24 Dec 2026 (newest; where it disagrees with the sections below, this one is right)
+
+- LIVE is still `8c32323` (27 Nov), read from the live site's own script. Nothing since is deployed; he wants to see what is ready first.
+- The container was reset after 16 Dec; nothing was lost. This session works on branch `claude/laughing-volta-47hi3v`; its autosave pushes there, not to
+  `master`. `master` is at `558a9e9`: merge the branch before any deploy.
+- GFXFIX (`docs/swarm/tasks/GFXCHECK.md`): fault 2 (night walls crushed to black) fixed, checked on all four tiers of the real map. Fault 1 (haze band) mostly
+  fixed; a faint step stays because buildings streamed in after boot never enter the AO depth buffer (`ensureProxies` in `src/main.ts` runs once).
+- NOBODY WALKS ON THE REAL MAP, live site included: 0 of 34 pedestrians moved 2 m in 600 steps (measured 24 Dec, desktop low). `makePed` in `src/main.ts` gives
+  people the grid map's sidewalks. NPCLIFE's one-line cure (`rt ? undefined : makePed`) is NOT applied: ask him, then re-run the real-map traffic sims.
+- Applied since the lanes' notes were written, whatever those notes say: car fire and the punch camera shake are in `src/main.ts`; the recorded hosts and the
+  radio polish are ON (`BAKED_HOSTS_ON`, `RADIO_POLISH_DEFAULT`). Still off: NPCLIFE, venues, Pedro's story.
+- `release-check.sh` runs boots 2 and test folders 3 at a time; `bench-sim` (a timing test) runs alone, and it now covers `harness`, `math2` and `rng`.
+- `gfx-sweep.mjs` and `gfx-toggle.mjs` photograph before the detailed blocks are built; `gfx-shade.mjs` waits for them.
 
 ## PAUSED AGAIN on 30 Nov 2026 by the owner ("Pause for now"); read this first, then the 29 Nov section below
 

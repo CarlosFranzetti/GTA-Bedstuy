@@ -39,11 +39,16 @@ TESTS="core ui audio radio render physics game transit world textures entities s
 for d in entities sim world game textures audio ui render core physics radio transit mods assets; do # longest first
   [ -d "tests/unit/$d" ] || continue
   throttle 3
-  bg "t-$d" sh -c "npx vitest run tests/unit/$d --maxWorkers=1 --testTimeout=900000 > $OUT/t-$d.log 2>&1"
+  skip=""; [ "$d" = sim ] && skip="--exclude '**/bench-sim.test.ts'" # a timing test: it runs alone below
+  bg "t-$d" sh -c "npx vitest run tests/unit/$d $skip --maxWorkers=1 --testTimeout=900000 > $OUT/t-$d.log 2>&1"
 done
 wait
-for d in $TESTS; do
-  [ -d "tests/unit/$d" ] || continue
+for t in "bench tests/unit/sim/bench-sim.test.ts" "rest tests/unit/harness tests/unit/math2.test.ts tests/unit/rng.test.ts"; do
+  k=${t%% *}
+  sh -c "npx vitest run ${t#* } --maxWorkers=1 --testTimeout=900000 > $OUT/t-$k.log 2>&1"; echo $? > "$OUT/t-$k.rc"
+done
+for d in $TESTS bench rest; do
+  [ -d "tests/unit/$d" ] || [ -f "$OUT/t-$d.rc" ] || continue
   collect "tests $d" "t-$d"
   echo "   $(grep -E '^\s+Tests ' "$OUT/t-$d.log" | tr -s ' ')" >> "$R"
 done
