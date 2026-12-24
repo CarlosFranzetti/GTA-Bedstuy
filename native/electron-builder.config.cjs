@@ -38,6 +38,8 @@ module.exports = {
     synopsis: 'Non-commercial fan tribute driving game',
     maintainer: 'GTA Bed-Stuy fan tribute <noreply@gta-bedstuy.vercel.app>',
     vendor: 'GTA Bed-Stuy fan tribute',
+    syncDesktopName: true, // the running window is matched to its menu entry (package.json desktopName)
+    publish: null, // no auto-update: without this the Linux build fails writing update files where it cannot tell the repository
   },
   // The static AppImage runtime: the older default one needs libfuse2, which current distributions no longer install.
   toolsets: { appimage: '1.0.3' },

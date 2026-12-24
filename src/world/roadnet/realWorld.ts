@@ -461,7 +461,8 @@ export async function buildRealWorld(opts: RealWorldOptions): Promise<RealWorld>
     const { buildRealProps } = await import('./propsReal');
     const { nodeControl } = await import('./signalPhases');
     const controlsJson = (await import('@/world/data/roadnet-controls-r4.json')).default as unknown;
-    props = buildRealProps({ net, derived, sidewalks, materials: mats, rng: rng.fork('props'), layout: chunks, tier, controls: nodeControl(net, controlsJson), avoid: elSpots.map((s) => s.p), region: offsetRing(R1R2_EXTENT, PROPS_REACH, 1.5) });
+    const surveyed = await (await import('./treeData')).loadTreeData(); // TREES3: null (no file, tests) keeps the rule
+    props = buildRealProps({ surveyed, net, derived, sidewalks, materials: mats, rng: rng.fork('props'), layout: chunks, tier, controls: nodeControl(net, controlsJson), avoid: elSpots.map((s) => s.p), region: offsetRing(R1R2_EXTENT, PROPS_REACH, 1.5) });
     group.add(props.group);
     colliders.push(...props.colliders);
     chunkMeshes.push(...props.chunkMeshes);
@@ -470,7 +471,7 @@ export async function buildRealWorld(opts: RealWorldOptions): Promise<RealWorld>
     const { RingPropsStreamer: Ring } = await import('./propsStream');
     const range = chunkRangeFor(tier);
     ringProps = new Ring({
-      build: (inTile, key) => buildRealProps({ net, derived, sidewalks, materials: mats, rng: rng.fork(`props-ring:${key}`), layout: chunks, tier, controls: nodeControl(net, controlsJson), avoid: elSpots.map((s) => s.p), regionFn: inTile }),
+      build: (inTile, key) => buildRealProps({ surveyed, net, derived, sidewalks, materials: mats, rng: rng.fork(`props-ring:${key}`), layout: chunks, tier, controls: nodeControl(net, controlsJson), avoid: elSpots.map((s) => s.p), regionFn: inTile }),
       parent: group, colliders: proxyHost, bounds: net.bounds, covered: (p) => pointInPolygon(p, baseRegion), load: range, drop: range + 500, range,
     });
   } catch (e) { standIns.push(`props: ${(e as Error).message}`); props = null; }

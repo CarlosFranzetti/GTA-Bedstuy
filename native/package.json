@@ -8,6 +8,7 @@
   "homepage": "https://gta-bedstuy.vercel.app",
   "license": "UNLICENSED",
   "main": "out/main.js",
+  "desktopName": "gta-bedstuy.desktop",
   "scripts": {
     "compile": "tsc -p tsconfig.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",

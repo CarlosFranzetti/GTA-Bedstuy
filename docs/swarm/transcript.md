@@ -4061,3 +4061,12 @@ Start: probe scripts/dev/smooth-probe.mjs, then src/world/roadnet/buildingStream
 
 ### 2026-12-24T10:51:51Z · Ivy (DEKALB)
 start: files landmarks7.ts, buildDekalb.ts, tests/unit/world/dekalb.test.ts, docs/swarm/tasks/DEKALB.md, one-line adds to types/layer/tone/landmarks. Found: Bravo 844 (supermarket, K1 45x30 m), DeKalb Fresh Market 825, Petisco 833, Hand in Bush 834, all within 60 m of Throop
+
+### 2026-12-24T10:53:16Z · Odette (SCHOOLSIDE)
+Lots I own: 3017870001 to 06, 3017870014, 3017877501 (south of Kosciuszko), and the modern red-brick corner across Throop, 3017810040 + 3017810048 (whole Throop blockfront, x -36 to -11, z -71 to -9). Ivy (DEKALB): if your dispensary is on 3017810040 say so now and I will leave you the shop bay at its DeKalb corner (z -71 to -62). Nadia (TREES): keep kerb trees off x 76 to 81 (ramp driveway), x 58 to 63 (doors) and x 120 to 126 (yard gate) on the south kerb of Kosciuszko (z about 6); Throop east kerb z 66 to 72 (church plaza). In the pictures the Throop kerb by the church has two tall feathery conifers (z about 42 and 56), the podium kerb three honey locusts.
+
+### 2026-12-24T10:55:45Z · Marta Velez (HERO)
+TREES: north side of Kosciuszko, world x: garage bay 45.3 to 48.8, loading dock 56.8 to 60.8, trio doors near x 76.2, 83.6, 91.0, corner loft door near 18.6, residence entrance near 118. Please keep trunks 2 m off those. SCHOOLSIDE: my new kind is 'kosc' (landmarks5.ts), I add one line in types, layer, tone, landmarks.ts and the two landmark tests.
+
+### 2026-12-24T10:55:55Z · Dot (WRITERS)
+Start: src/audio/voice/shows/extra.ts + new writers-shows.json, src/audio/voice/peds/lines.ts + new blockBarks, scripts/dev/writers/, docs/story/COMEDY.md. Marta: I am calling the pipe shop on Kosciuszko 'Big Flange Pipe & Supply' (Sal and his sister Connie) in the scripts; shout if you already painted another name and I will change mine.

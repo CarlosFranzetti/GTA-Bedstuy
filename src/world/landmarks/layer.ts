@@ -33,13 +33,14 @@ import { buildBrewery, buildClinicCorner, buildMarket, buildPostOffice, buildRom
 import { buildEatery, buildMuralWalls, buildRowhouses } from './buildStreet2';
 import { buildElStation } from './buildElStation';
 import { buildShopRun } from './buildAvenue';
+import { buildDekalb } from './buildDekalb';
 import { buildGothicGable, buildGothicSchool, buildMoorish } from './buildCivic3';
 
 /** the builder of a kind of site */
 const BUILDERS: Partial<Record<LandmarkRow['kind'], (c: BuildCtx) => Generator<void>>> = {
   park: buildPark, pool: buildPool, playground: buildPlayground, garden: buildGarden, housing: (c) => (c.row.look.plan === 'moorish' ? buildMoorish(c) : buildHousing(c)),
   church: (c) => (c.row.look.plan === 'gothicgable' ? buildGothicGable(c) : c.row.look.plan === 'twin' ? buildTwinChurch(c) : c.row.look.plan === 'romanesque' ? buildRomanesqueChurch(c) : buildChurch(c)),
-  theatre: buildTheatre, brewery: buildBrewery, market: buildMarket, rowhouses: buildRowhouses, eatery: buildEatery, mural: buildMuralWalls, avenue: buildShopRun, elstation: buildElStation,
+  theatre: buildTheatre, brewery: buildBrewery, market: buildMarket, rowhouses: buildRowhouses, eatery: buildEatery, mural: buildMuralWalls, avenue: (c) => (c.row.look.style === 'dekalb' ? buildDekalb(c) : buildShopRun(c)), elstation: buildElStation,
   armory: buildArmory, school: (c) => (c.row.look.plan === 'gothic' ? buildGothicSchool(c) : buildSchool(c)), hospital: (c) => (c.row.look.style === 'corner' ? buildClinicCorner(c) : buildHospital(c)), library: (c) => (c.row.look.style === 'post' ? buildPostOffice(c) : buildLibrary(c)), stationhouse: buildStationHouse,
   firehouse: buildFirehouse, depot: buildDepot, subway: buildSubway,
 };
