@@ -443,9 +443,11 @@ The full list with dates is in `docs/swarm/PRD.md` (Stage 13 onwards).
 
 ### Saved at the owner's cut-off, 24 Dec about 13:00 UTC (read this first)
 
+- LIVE since 15:44 UTC, 24 Dec: `aaf6996a`, PR 5 merged by the owner before the release check (round 2: menus, wear, bodies, speed part 1). Check started after the merge: result in `docs/swarm/teams/WAVE-DEC24.md`. Last fully checked version: `a3c303ec`.
+
 - LIVE since 13:08 UTC, 24 Dec: `a3c303ec`, "The Christmas update" (everything below plus the speed fixes). Release check CLEAN on that commit: every test folder, four boots (desktop real 427k triangles,
   272 draws, 34 of 34 walk; phone real 245k, 105), single file 11,051,102 bytes. The live files were booted headless too: clean. Not checked: anything heard, a real phone or graphics card, hands on keys.
-- Zips: the `backup` workflow (every 6 hours, newest four kept) puts them on the GitHub prerelease `backups`; run by hand after the deploy. `audio-only` now holds the live version. `preview-now` and `release-links`: deletion asked, no answer yet.
+- Zips: the `backup` workflow (every 6 hours, newest four kept) puts them on the GitHub prerelease `backups`; run by hand after the deploy. `audio-only` now holds the live version. `preview-now` (a49d14af) and `release-links` (62e25b1d): the owner said delete (24 Dec); this session may not delete branches (HTTP 403 by API and by push), so he does it on GitHub's Branches page. Nothing on them is needed: the link-in-bio page is in the main line (`public/links/`, live at /links/).
 - NEW ASK, about 13:05 UTC: 3D models in the review deck (turn, zoom, textures on and off, each character's voices): seat VIEWER, `docs/swarm/tasks/VIEWER.md`.
 - `traffic-5min` has its own 600 s limit in the test: on a loaded box it times out and the release check fails with no real fault. Run no seats with heavy renders beside a release check.
 - HIS LIST of 24 Dec 12:05 UTC, numbered, with the lead's readings: `docs/swarm/teams/WAVE-DEC24.md`. After the cut-off "we will startup again tackling piece by piece".
@@ -849,6 +851,6 @@ The full list with dates is in `docs/swarm/PRD.md` (Stage 13 onwards).
   (`src/world/landmarks/landmarks2.ts`, `landmarks3.ts`), 7 from open-licence Commons photos (looked at, nothing
   sampled; credited). Seven invented names still need a one-by-one web check (`docs/swarm/tasks/LANDMARKS3.md`).
 - Not started: medium and high tier performance.
-- Waiting on the owner: promoting the link-in-bio page (branch `release-links`); a Hugging Face token or his own
+- Waiting on the owner: a Hugging Face token or his own
   pictures for the loading posters; a test on a real iPhone (`?debug=mem` shows memory numbers); one story voice clip
   re-bake; deleting old Vercel deployments.
