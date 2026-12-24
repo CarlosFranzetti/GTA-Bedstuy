@@ -10,6 +10,6 @@ STATUS: in progress (see the bottom for what is measured). The owner's pictures 
 | Church | 3017870001 | 10.9 to 43.9 | 34.6 to 72 | lot 36.6 x 38.1 m, building 22.9 x 30.5, roof 13.0 m |
 | Podium and tower | 3017877501 | 43.7 to 81 | 9.2 to 72 | 37.5 m wide, 14 floors, 2008 |
 | School and yard | 3017870014 | 81 to 204 | 9.2 to 72 | lot 123 x 61 m, building 89.6 m wide (so about 33 m of open yard at Lafayette, about 45 m at Kosciuszko in the pictures), 4 fl, 21.2 m |
-| Modern corner across Throop | 3017810040, 48 | -35.5 to -11 | -71.4 to -9.2 | 5 fl, 2013, 16.2 m; the whole Throop blockfront |
+| Modern corner across Throop | 3017810048 (lot 40 behind it is DEKALB seat s) | -35.6 to -11 | -41.4 to -9.2 | 5 fl, 2013, 16.2 m; the south half of the Throop blockfront |
 
 The old school row stood on Lafayette from x 54.8 to 203.2: it ran THROUGH the tower's lot and hid the yard. Replaced.

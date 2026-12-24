@@ -1,0 +1,192 @@
+# WRITERS: source of src/audio/voice/peds/blockBarks.ts. "= kind" starts a table; "(personas) text" narrows who may say it; a plain line is for adults only.
+# In "= chat" a line is "first person / second person". "x " lines were written and CUT. At most fourteen words: they are said walking past.
+= greeting
+Hey! Somebody's got my ladder. Is it you?
+Walk me past the broker. Act like we're fighting.
+If anybody asks, you've lived here nine years.
+x Don't go in Bravado. They moved the beans.
+Tell me you're here about the boiler.
+You're not the locksmith. Are you the locksmith?
+x Stand there. Block the wind. Thank you.
+x Here for brunch? The line starts in Queens.
+x You look like you're about to ask about parking.
+x You're late. For what, I don't know yet.
+x Hold this. I'll be right back.
+(young, messenger, rider) You coming up? Bring ice. And a chair. And a table.
+(kid) Connie at Big Flange let me hold a wrench. I'm hired.
+= stoop
+I told the broker it floods. He wrote down, waterfront.
+My landlord fixed the bell so he could ring it.
+x I'm not late on the rent. I'm early on next month's excuse.
+My neighbor's moving out. I've already measured.
+I left a note on his windshield. He wrote back. We're engaged.
+x Somebody parked so close I had to meet his mother.
+I know it's Thursday because I'm crying in a hatchback.
+My husband's circling. I see him every nine minutes. I wave.
+He proposed on the J. It stalled. I had to sit with it.
+x The G's only got five cars. I've had longer relationships in it.
+I missed the G by one car and a hip.
+x A man at brunch told me his name was a verb.
+I asked for salt at brunch. They sent somebody to talk to me.
+x The baby at table four had a reservation.
+x Octavio won't sell me the good melon. He says I'm not ready.
+Connie sold me one washer and made me say what for.
+I showed Connie a picture of my sink. She showed her brother.
+There's a wine bar in my old bedroom.
+I went to a party in my old apartment. They gave me a tour.
+They made the laundromat a gallery. I still brought my socks.
+x The new people waved. I waved. Now what?
+The cat at Bravado's got a name tag. He's a manager.
+x I'm on my fourth super. This one's scared of stairs.
+I've been in line at Bravado since that chicken was an egg.
+Octavio at Bravado looked at my avocado and said, not yet.
+Connie at Big Flange looked at my pipe and just sighed.
+x I told Connie, it leaks. She said, who touched it?
+I went in Petiski for one cheese bread. I'm somebody's godfather now.
+x Tell Neide I'm sick. She'll send soup. Tell her I moved.
+Cornell works inside Kush Tush now. He's got a lanyard. I saluted.
+x I paid nineteen dollars at DeKale and ate it over a trash can.
+x That lady at DeKale's still holding that chair for her husband.
+x I met a man at DeKale. We were fighting over a stool.
+They raised my rent and sent me a tote bag.
+He slid the lease under my door and ran. I heard him run.
+The landlord sent a fruit basket. Something's coming.
+x My lease says quiet enjoyment. I've been enjoying it loudly.
+My super finally came. He was looking for his own keys.
+They gave us a gym and took the washing machines.
+x I'm paying for a doorman. I've never met him. He's remote.
+(uncle, stoop, auntie) I named the leak Kevin. Kevin's getting worse.
+Me and the mouse have an arrangement. He does nights.
+They're showing Two B. Quick, somebody start on the trombone.
+Every time they show that apartment, I fry fish.
+x Somebody's viewing the building. Go cough in the hallway.
+I can't move the car. I've got seniority.
+x I've been sitting in this car since the weekend. I've got mail here.
+I moved the car for nothing. Suspended! For a saint!
+x Whose car is that? No. Whose car is that?
+Bev got the spot. Bev always gets the spot.
+The sweeper came by. Now it's my dirt.
+x I got a ticket while I was getting the ticket.
+I dated a man on the G. It was long distance.
+I ran for the G in church shoes. The whole platform clapped.
+x The G stopped halfway down the platform, like it saw somebody.
+The J got stuck right by my window. I made them all coffee.
+x I know my conductor's divorce. That's how slow the J is.
+Two hours for brunch. I've buried people quicker.
+My eggs came on a shovel. I'm not being funny. A shovel.
+x She had four mimosas and bought a loom.
+They clapped at brunch. Somebody got a lease.
+x I waited so long for pancakes, I got jury duty and came back.
+(kid) I can see my house from the J. Hi, house!
+(kid) My mom's parking. She's been parking since yesterday.
+(kid) The egg place gave me one crayon.
+= complaint
+x You buzz me one more time, I'm letting you in!
+x Yes, it's loud. It's a wake. He loved horns.
+That's not a crowd, that's brunch. Go around.
+I'm saving this spot. With my body. Keep moving.
+x Don't touch that chair. That chair's holding a spot for my son.
+x I won't take a survey about my own block.
+If you're the broker, I've got nineteen dogs.
+Please don't buzz me. I'm not letting in another podcast.
+x Sir, that's a hydrant. I know. I know it's tempting.
+You want the G? So do I. Get behind me.
+x Are you filming? Get my good side. It's in Two B.
+x I've got one cart that rolls straight. You're not having it.
+Who took my laundry out? It was damp! It was private!
+x Is that your music or is that the boiler?
+x Don't lean on the car. It's the only thing holding it.
+= carClose
+Not the cone! I raised that cone!
+x That's my husband's spot! He's been circling since March!
+Don't you dare! I've been circling since lunch!
+You hit that chair, you answer to my aunt!
+I'm carrying a cake! A cake!
+Go on, park. I'm watching. I've got all day.
+x You've got six inches! No, the other six!
+x Cut the wheel! Other way! Oh, honey. No.
+x Back up! Back up! Not into Big Flange!
+x That's forty dollars of plantains, sir!
+= horn
+He's parallel parking! Give the man his moment!
+My baby's asleep! He's forty, but still!
+Honk all you want. I've got this spot till Thursday.
+x That's not for me. It's never for me.
+x Blow it again, I'm teaching my parrot.
+= nearMiss
+You almost killed me for that spot? That spot?
+x Those were the twelve-dollar eggs!
+x I put down a deposit on this body!
+= knockedDown
+Leave me! I'm saving the spot!
+Check the bread. Is the bread all right?
+x Tell Neide I can't come in today.
+= wanted
+Everybody act like brunch.
+If this is about the grill, it was Raymond's.
+x Stand up straight. Look like you've got a permit.
+Ooh. Turn the beans down low, I'm going outside.
+x Is it Gerald? Please say it's Gerald.
+x Ask them about my bicycle. I'll wait.
+= rain
+Everybody under the scaffolding! Finally! It has a purpose!
+It's raining in Three A. Not outside. Just Three A.
+x The basement's doing its thing. Get the pasta pot.
+x My rent includes water. I didn't ask which water.
+x Good. It'll wash the sweeper.
+Kevin's going to love this.
+= playerRunning
+It's the G! Run to the middle! The middle!
+x If Bravado put the chickens out, say so!
+x He's running like somebody said free parking.
+Is it the sweeper? Is it the sweeper?
+= seller
+x (seller) Folding chairs! Hold your spot like a king!
+(seller) Umbrellas! Five dollars! Ten when it starts!
+(seller, deli) Cheese bread! Quick, before she makes you sit down!
+x (seller) Chargers! Fits everything but yours!
+= chat
+Is that your husband driving by? / That's his fourth lap.
+Who lives in your old place? / A candle shop.
+x What are they calling the basement? / Garden level.
+x Have you met the new super? / I heard him say no.
+Is the boiler fixed? / It's been spoken to.
+Did you see my package? / I did. It's a nice coat. I'm wearing it.
+x That bar card you? / They asked if I needed a chair.
+Who moved into the new building? / Nobody. It's sold out.
+Who's that up on the roof? / Don't wave. He pays for that.
+x Are you in this line? / I was born in this line.
+x Do you take the G? / I chase it.
+Did you move the car? / I moved it to Tuesday.
+How long have you been circling? / My daughter was in second grade.
+x Is that spot legal? / It's Brooklyn legal.
+x It says no parking Thursdays. / Which one of the five signs?
+Can you watch my spot? / How long, and what's her name?
+How was brunch? / I'm not ready to talk about the potatoes.
+x She waited two hours for an egg. / Did the egg apologize?
+Did you sit down at DeKale? / Nobody's ever sat down at DeKale.
+The G's not running this weekend. / Then what was I on?
+x How's the G? / Which end of the platform are you asking?
+x You hear the J last night? / That's how I know I'm alive.
+Connie yelled at me in Big Flange. / That means she likes your pipe.
+Cornell carded me at Kush Tush. / He was at your christening.
+x What did you get at Bravado? / An avocado and a warning.
+x Bravado's got one good cart. / It's in my kitchen.
+My rent went up two hundred. / What did you do, clean?
+x He says it's market rate. / I want to see this market. I want to see the fish.
+The broker wants fifteen percent. / For what? He opened a door.
+They fixed the elevator. / Who died?
+They're showing your apartment. / I'm in it!
+Who fries fish at nine in the morning? / They're showing Two B again.
+Miss Nettie interviewed my boyfriend. / And? Did he get the apartment?
+Did you get any heat? / I got some. It's at my sister's.
+What's the wifi called now? / Gerald Fix The Boiler.
+x The new guy said good morning. / What does he want?
+Whose chair is that in the street? / Don't look at it.
+I only went to Petiski for a soda. / Then whose baby is that?
+x Neide packed me a little something. / That's a suitcase.
+There's a man measuring your stoop. / Good. My cousin's measuring his car.
+x You still dating? / He lives off the G. I'm tired.
+x You got my text? / I got it. I'm letting it rest.
+x They want to rename the block. / Do we get a vote, or a tote bag?
+x Did the sweeper come? / It came, it saw, it left a couch.

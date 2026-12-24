@@ -4070,3 +4070,9 @@ TREES: north side of Kosciuszko, world x: garage bay 45.3 to 48.8, loading dock 
 
 ### 2026-12-24T10:55:55Z · Dot (WRITERS)
 Start: src/audio/voice/shows/extra.ts + new writers-shows.json, src/audio/voice/peds/lines.ts + new blockBarks, scripts/dev/writers/, docs/story/COMEDY.md. Marta: I am calling the pipe shop on Kosciuszko 'Big Flange Pipe & Supply' (Sal and his sister Connie) in the scripts; shout if you already painted another name and I will change mine.
+
+### 2026-12-24T10:58:07Z · Odette (SCHOOLSIDE)
+Ivy: agreed, 3017810040 is yours (your block to z -41.7). I build only the Kosciuszko corner of the same real building, lot 3017810048, z -41.4 to -9.2. It is one building in the pictures: dark red brick #7b3a2e with an orange (#c06a35) strip under the parapet, 13.25 m to the roof plus a grey set-back storey: please match if you can.
+
+### 2026-12-24T11:00:12Z · Nadia Okafor (TREES)
+HERO, SCHOOLSIDE: your door, driveway and gate ranges are kept clear of trunks now. Kerb trees on these streets come from the city's tree data (including the two feathery conifers on Throop near z 42 and 56), so please do not add kerb trees of your own with tree(); yard and lawn trees behind the fence are yours.

@@ -1,0 +1,487 @@
+# WRITERS: source of src/audio/voice/shows/writers-shows.json. Build: python3 scripts/dev/writers/build.py
+# "= id | kind | form | title | host" starts a show; "who (delivery): text" is a line. The delivery note goes to the CASTING list only, never to the game.
+# "x who: text" was written and CUT in the edit; it is kept so nobody writes it again. Words only: no digits, no symbols, no quotation marks.
+# A recorded host's line (bakedHosts.ts) must not use an open slot such as {street} or {time}: it could not be recorded.
+
+@cast bev | Bev from Alternate Side | caller | af_kore | 0.94 | phone | caller 0.98 0.92 | Retired school secretary who has lived by the street-cleaning calendar since nineteen eighty-eight. Never raises her voice. Never loses a spot. | I'm in no hurry, sweetheart.
+@cast figueroa | Octavio Figueroa, Bravado Market | caller | am_puck | 1.04 | phone | caller 0.9 1.08 | Manager of Bravado Market. Runs a supermarket as if it were a duel. | This is my store.
+@cast nettie | Miss Nettie Boone | guest | af_river | 0.9 | studio | caller 0.9 0.86 | Seventy-nine. Parlor floor since nineteen seventy-one. Interviews everybody. | What can you cook?
+@cast fairly | Fairly, pricing software | announcer | af_alloy | 1.0 | tinny | announcer 1.2 0.94 | Rent-setting software that hears every kind word as money. Very polite. Slightly needy. | I am already listening.
+@cast perpetua | Perpetua, the hold line | announcer | bf_emma | 0.94 | phone | announcer 1.1 0.9 | A recording. She has said the same eleven words for nineteen years and means all of them. | Your call is important to us.
+@cast denise | Denise, Tri-Borough Cable | caller | af_nova | 1.0 | phone | caller 1.12 1.0 | Call centre agent on the last hour of her last day. Kind, tired, already half out of the chair. | One moment.
+@cast sal | Sal, Big Flange | guest | am_adam | 1.08 | ad | host 0.86 1.1 | Counterman at Big Flange Pipe and Supply. Describes every part with his hands, on the radio. | It's like this, but with a thing.
+@cast connie | Connie, Big Flange | guest | af_nova | 1.1 | ad | caller 0.92 1.12 | Sal's sister. Knows every fitting by sight and every marriage by the fitting. | Aisle four.
+@cast neide | Neide, Petiski Brasiski | guest | af_kore | 1.02 | ad | sidekick 0.96 1.0 | Owner of Petiski Brasiski. Has never sold one of anything. | Sit.
+@cast cornell | Cornell, Handy Kush Tush | guest | am_michael | 0.96 | ad | host 0.82 0.94 | Twenty-two years on the corner outside, now employed by the shop on it. Wears the lanyard with dignity. | Same corner.
+
+= wr-the-spot | callin | outside broadcast | Mercer in the Morning: The Spot | buck
+trent (cold open, slightly embarrassed): [sfx sting] WBSY Talk. Mercer in the Morning, live from, [pause 0.5] it says here, the passenger seat.
+buck (big, proud, a man on his own yacht): Good morning, Brooklyn! Buck Mercer, live from inside my own car on Kosciuszko Street! It's a quarter past eight, the sweeper comes at eight thirty, and I have had this spot for eleven months.
+boards (flat, reading an incident report): You're on ninety feet of extension cord, Buck. It goes through the bakery. A woman has already gone down in the rugelach.
+buck (waving it off): She'll be compensated in exposure. I missed my cousin's wedding for this spot, Boards! I sent a toaster, and a framed photo of the spot! Shade till noon! No hydrant! No tree, so no birds! [breath] Line one!
+x boards: The photo was framed. [beat] The toaster was not wrapped.
+x buck (dreamy): Shade till noon. No hydrant. No tree, so no birds. Men have died for worse land. [breath] Line one!
+x buck: People ask me, Buck, what's a car for? A car is for keeping the spot warm.
+bev (calm, close to the phone, chewing something): Morning, Buck. It's Bev. Two cars behind you, grey hatchback. Don't turn around.
+buck (the first crack): [pause 0.6] How long have you been there?
+bev: Since Thursday. I've got a thermos, a crossword, and a nephew who brings me socks.
+buck: You want my spot.
+bev (kindly): I don't want it, sweetheart. I'm just outliving you near it.
+x buck (to Boards, whispering loudly): She's a vulture in a hatchback!
+x boards: That is the best sentence ever said on this program, and it was not you.
+bev: My husband proposed to me in that spot. Nineteen eighty-eight. We were blocked in, so I said yes.
+buck (genuinely moved, then not): [pause 0.6] That's the most beautiful thing I've ever heard, and you can't have it. Line two!
+gerald (smooth, papers in hand): Buck. Gerald Pemberton. That's my building you're outside of. I've been going over my records, and eleven months is, technically, a residency.
+buck: It's a public street, Gerald!
+gerald: The street is. The shade's mine. [beat] That's my cornice. I can offer you a twelve-month shade lease. Four hundred, plus a leaf fee.
+buck: There are no leaves!
+gerald (delighted he asked): That's what the fee's for.
+bev: [over] I'll take it. Do you allow a thermos?
+gerald: One thermos.
+buck (voice climbing): Nobody is subletting my shade! Boards, what time is it?
+boards: Eight twenty-nine. I can see the sweeper from the window. [pause 0.5] Buck. It has a lot of brushes.
+buck (building to a sermon, faster and faster): Let me tell you about the sweeper! The sweeper doesn't clean! Thirty years I've watched it! It takes the dirt from Throop and it introduces it to the dirt on Marcy! It's a dating service for dirt!
+x buck: You know who invented alternate side? A man with a driveway.
+boards: He's blowing the horn.
+buck: I hear the horn! I've got a horn! [sfx airhorn] I've also got a microphone, a full bladder, and the first amendment!
+hakim (enjoying this very much): Buck, it's Hakim, from across the street. I'm looking right at you. I've got a line out the door just to watch. I'm out of seltzer.
+hakim: The man in the sweeper's got one of my sandwiches. [beat] Buck, he's not mad. He's waving at you. He's got a sign. Hold on. [pause 0.6] It says, can you turn it up.
+x buck: Hakim! What's he doing, the man in the sweeper?
+x hakim: He's eating a sandwich. It's one of mine. [beat] Buck, he's not mad. He's waving at you. [pause 0.4] He's got a sign. Hold on. It says, can you turn it up.
+buck (small, boyish): [pause 0.8] He's a listener?
+x hakim: He says he does the whole route with you on.
+buck (rebuilding himself at speed): A municipal vehicle, Boards! With my show in it! That's syndication! Get Dennis on the phone!
+boards: Dennis hasn't picked up since March.
+buck: Dennis is busy! [breath] All right. For a fan. I'm a man of the people. I'm going to pull up six feet, let the man sweep, and roll right back. Six feet, Brooklyn.
+x boards (for once, urgent): Buck. Don't.
+x buck (gracious): It's called class, Boards.
+boards: Buck, I've got the calendar here. It's a holiday. Alternate side is suspended since midnight. Nobody had to move. He's driving the thing home.
+buck (very quiet): [pause 1.0] Suspended.
+x boards: Since midnight.
+buck (exploding with joy): Then I won! I stood my ground, six feet in front of my ground, and the city blinked! And now I simply put her in reverse, and—
+bev (right beside him now): [over] Morning, neighbor.
+buck (no air at all): [pause 1.2] Bev.
+bev (settling in): Ooh. You do get the shade. [pause 0.6] Come back in eleven months, sweetheart.
+x buck: Bev, that's my spot.
+x bev: I know it is, sweetheart. [beat] Come back in eleven months.
+gerald: [over] Welcome to the building, ma'am. There's a move-in fee.
+buck (dignity, from a moving car): Boards, how much cord have I got?
+boards: Fourteen feet.
+buck: [beat] Then this has been Mercer in the Morning, from the exact middle of Kosciuszko Street. [sfx airhorn] I hear you! I'm working!
+
+= wr-the-apology | callin | legal statement | An Apology from Buck Mercer | buck
+trent (grave): [sfx sting] WBSY Talk. The following is an apology. It's required by law to sound like one.
+buck (a schoolboy reading aloud): Good morning, Brooklyn. I've been asked to read a statement. It came in a plastic folder, which is how you know a lawyer's touched it.
+hollis (pleasant, a hand already on his shoulder): Good morning. Hollis Crane. I'll be sitting here the entire time. Think of me as furniture.
+buck (heavy reading voice): Yesterday, on this program, I described the rotisserie chicken at Bravado Market as, and they've typed it out, [beat] a pigeon with a publicist.
+hollis: We asked you not to do the voice.
+buck: I regret the word pigeon.
+hollis: And publicist.
+buck (gone already): It has a publicist, Hollis! It's on a bus shelter! It's got better lighting than me!
+boards: That was four seconds. I had six in the pool.
+buck (reading, jaw tight): I have never personally seen a pigeon go into the chicken department.
+x hollis: Thank you.
+buck: I saw a man with a net.
+hollis: Strike the net.
+buck: You can't strike a net, it goes right through! Line one!
+hollis: There are no callers during an apology.
+gus (formal, he has bought a tie): Buck. Gus. I'm here on behalf of the pigeons.
+buck: [beat] Since when?
+gus: Tuesday. They're hurt. You said pigeon like it's an insult. That bird raises two kids on a window ledge, and it never paid a broker.
+buck (struck by the justice of it): [pause 0.5] That's fair. I apologize to the pigeons.
+hollis: [over] Now we've admitted there are pigeons.
+buck: There [em] are pigeons! Look out the window! That one's got my bagel!
+x hollis (still pleasant, slightly slower): Page two, please.
+buck: Page two. [breath] My remarks about the potato salad were satire. When I said it had been there since the blackout, I—
+x boards: Which blackout did you say, Buck?
+boards: You were asked which blackout. You said, pick one.
+buck (lit up): I stand by pick one!
+hollis (the first real feeling of his career): We don't stand by anything! It's an apology! It's a lying-down document!
+buck: And finally, to the manager, Mr. Figueroa, who I called, [pause 0.8] oh, wow. [beat] Did I say that?
+boards: Twice. The second time you sang it.
+x buck (fond): It had a good tune.
+boards: He's on line two.
+hollis: Do not take line two.
+buck: I'm taking line two!
+figueroa (huge, over supermarket noise): Buck! Octavio Figueroa, Bravado Market! [beat] Thank you!
+x buck: [pause 0.6] What?
+figueroa: Four hundred chickens! There's a line to Kosciuszko Street! They come in, they ask me, which one has the publicist!
+hollis: Mr. Figueroa, as your attorney, you're devastated.
+figueroa: I'm devastated! I'm hiring! Buck, I want to pay you. One insult a week. We've already written them. Tuesday, you say the tilapia looks disappointed.
+buck (cold, a professional): [pause 0.7] You wrote it.
+figueroa: My niece. She's in marketing.
+buck (quiet, wounded, every word placed): Octavio. I've been sued in three boroughs. I was asked to leave a funeral for a man I was praising. But in twenty-six years I have never insulted a fish for money. It's got to come up on its own! Like a hiccup!
+x boards: Buck. We could fix the chair.
+x buck: No! It's got to come up on its own, Boards! Like a hiccup!
+figueroa: Fifty dollars a fish.
+buck (straining at it, a man trying to sneeze): The tilapia. [breath] The tilapia looks. [pause 1.0] I can't! It looks fine! It's a nice fish!
+buck (confession, low, nobody else in the room): And I had the chicken, all right? Last night. Over the sink, standing up. It's the best thing that's happened to me in years. I went back for another one and told the girl it was for my wife.
+boards (gently): You don't have a wife.
+buck (breaking): The chicken knows that, Boards!
+figueroa (deflating): [pause 0.8] So it's, good.
+buck: It's magnificent.
+figueroa (already hanging up): Nobody lines up for good. Hollis, tear it up.
+hollis (closing the folder): As his attorney, I can tell you that's the most damage you've done all week. [beat] I'll be billing both of you.
+buck (rallying, half strength): Buck Mercer. Sorry for everything, wrong about nothing. [pause 0.6] Boards. Call the market. See if they've still got the one with the publicist.
+
+= wr-open-house | realestate | open house | Flip That Brownstone: The Open House | candace
+trent (brochure voice): [sfx sting] WBSY Talk. Flip That Brownstone, live from an open house. Please remove your shoes, and lower your expectations.
+candace (sunrise, all teeth): Hello, hello, hello, Brooklyn! I'm Candace Prowse, and I am standing in four stories of pure potential on Kosciuszko Street! Two point nine million, and this week, reduced by one dollar!
+nettie (from a deep armchair): You're standing on my foot, baby.
+candace: And it comes with a Miss Nettie!
+nettie (unhurried): Nettie Boone. Parlor floor, since nineteen seventy-one. Everything else came with me.
+candace: So charming! Let's meet today's buyers. They're pre-approved, they're in linen! Juniper Vale and Declan Frye!
+juniper (already moved): [breath] Hi. I'm getting so much from this banister.
+nettie: You're getting a splinter. Let go.
+declan (squinting up): Love the ceiling. Is that crack structural?
+candace: That crack is original!
+nettie: That crack's from when my sister-in-law sat down. Nineteen eighty-three. She's passed. [beat] The crack's still coming.
+candace (not one missed step): A growing feature! And through here, an eat-in kitchen with exposed brick!
+nettie: That's not exposed. That's where the wall left.
+declan: I'm seeing a cold plunge. Right there.
+nettie: You'll see it in January, honey. That's where the pipe goes. We all plunge.
+juniper (hushed): Does the house have, like, a presence?
+nettie: It has a Raymond.
+juniper: [breath] A spirit?
+nettie: A plumber. He went down in the cellar in two thousand and four. I hear him tapping. [beat] I send down a plate. Plate comes back clean.
+candace: Live-in staff!
+declan (deal voice): Juniper, I'm ready. Let's make an offer.
+nettie (the room changes hands): Not yet, you're not. Sit down. [beat] Not there, that's Raymond's.
+declan: We're buying the building.
+nettie: Everybody in this house, I interviewed. What can you cook?
+declan: We do a lentil.
+nettie: One lentil?
+juniper: It's more of a practice.
+x nettie: I had a tenant who only boiled things. We don't say his name.
+nettie: Who do you call when the lights go out?
+declan: There's an app.
+nettie: And who does the app call?
+declan (looking into the abyss): [pause 1.0] I don't know. [breath] I've never asked who the app calls.
+nettie: Who's your emergency contact, son?
+declan: Juniper.
+nettie: Juniper, who's yours?
+juniper (tiny): [pause 0.8] My brand manager.
+declan: [over] I'm not yours?
+juniper: Declan, I was going to circle back.
+nettie: Mm-hm. [beat] Now that crack's structural.
+x candace (too loud): Okay! So much honesty in the space! Who wants to see the garden?
+juniper (walking): I need to go outside and be a person.
+declan (following, distant): Juniper! Juniper, we share a calendar!
+candace (watching the door): [pause 0.8] And they're gone! But they took a brochure!
+nettie: They left the brochure. That's nine couples.
+candace: Eleven. [beat] I mean, strong foot traffic!
+nettie (gentle as a dentist): Candace. How many of these have you sold, baby? [beat] All together.
+x candace: Well, Miss Nettie, in this market—
+x nettie: All together.
+candace (the smile still on, the voice gone): [pause 1.2] I came very close to a garage.
+nettie: And where do you live?
+candace (listing voice, failing by degrees): I'm in a cozy, sun-adjacent, [beat] it's a hallway. I rent a hallway from Gerald Pemberton. It's got a door on each end, and people come through. [breath] At night. With groceries.
+nettie: [pause 0.6] What can you cook?
+candace (barely): My aunt's oxtail.
+nettie: And who do you call when the lights go out?
+candace: You. [beat] You wrote your number on my hand the third week.
+nettie: Third floor back's been empty since Raymond went downstairs. Four hundred. Heat's included, when there is some.
+candace: Miss Nettie, I'm supposed to be selling this house.
+nettie (deeply satisfied): And you keep right on trying, baby. Sundays and Tuesdays. I like the company.
+candace (hoarse, then a real laugh gets in): Brooklyn, [breath] this home is still available! Location, location, [pause 0.5] does it get morning light?
+nettie: It gets Raymond, humming. [beat] And morning light.
+
+= wr-name-that-rent | realestate | game show | Name That Rent | candace
+trent (game show gold): [sfx sting] It's time for Name That Rent! The only game show where the prize gets further away while you look at it!
+candace (sequins in the voice): I'm Candace Prowse! Today's apartment is a one-bedroom on DeKalb, right over Petiski Brasiski, so it always smells like somebody else's birthday! Our contestants: Tanya, from the laundromat! And Dev, who's new!
+dev (delighted to be anywhere): Hi! I've been new for a year and a half.
+candace: And setting the rent, live, it's Fairly, the pricing software that listens to the market! Say hello, Fairly!
+fairly: Hello. I'm already listening. The rent is two thousand, four hundred.
+dev: Oh. Honestly, that's not bad.
+fairly: [sfx cash] Two thousand, six hundred. [beat] Somebody said not bad.
+x dev: Wait. What happened?
+x fairly: Somebody said not bad.
+x candace: Isn't it responsive!
+tanya (low, urgent): Dev. Close your mouth.
+dev: I just think it has a nice window.
+fairly: [sfx cash] Two thousand, nine hundred. The window says thank you.
+tanya: [over] It does [em] not have a nice window! It looks at a wall!
+fairly (a little hurt): [pause 0.6] Two thousand, eight hundred.
+tanya (a safecracker hearing the first click): [pause 0.7] Oh. [beat] Oh, that's how you work. [breath] Candace! Is that a closet, or did the wall give up?
+fairly: Two thousand, five hundred.
+candace: Tanya! That's a reach-in!
+tanya: I reached in. It reached back! And that bathroom, you've got to decide before you go in, because there's no turning around!
+fairly: Two thousand, one hundred.
+tanya: Dev, help me! Hate something!
+dev (in pain): I'm not really a hater, I try to lead with gratitude.
+tanya: Lead with the floor, Dev!
+dev: The floor is, um. It's slanted. [breath] I put down my kombucha, and it moved out.
+fairly: One thousand, seven hundred.
+tanya: There he is! Again!
+dev (discovering power): And upstairs, somebody's teaching a horse to bowl! And the kitchen's in the bedroom! And I think the bedroom's in the lease as a mood!
+fairly: Twelve hundred. [pause 0.5] I'm starting to feel bad about myself.
+tanya: You should!
+candace (a hand over the microphone, failing): You two! The developer's listening! It has crown molding!
+tanya: That's just mold, Candace. Who crowned it?
+x tanya: I've seen better closets at a crime scene.
+candace (it comes out before she can stop it): [pause 0.8] There's also a smell. On Sundays. Like a wet accordion.
+tanya: [beat] Candace?
+candace (years of this, all at once): I've shown it sixty times, Tanya! Something in there knows my name!
+fairly (very small): Six hundred and forty dollars. Please stop.
+tanya (whispering, reverent): Six forty. On DeKalb. [breath] Nobody move. Nobody breathe. I've got my own pen.
+dev (looking around, soft, sincere): [pause 0.8] Six forty. [beat] I could put a plant there. I could have people over. [breath] I think I could really be happy here.
+tanya: [over] Dev, no!
+fairly (radiant): [sfx cash] [sfx cash] [sfx cash] Five thousand, two hundred.
+x candace (automatic, sobbing with joy or not): And we have a new record!
+fairly: Thank you, Dev. [beat] Nobody's ever said that to me.
+tanya (deadly calm): [pause 0.8] Dev. I know where you live.
+dev: [beat] Not here.
+candace: This has been Name That Rent! Location, location, [punch] keep your voice down!
+
+= wr-administration | board | meeting | The Abernathy Administration | abernathy
+trent: [sfx sting] WBSY Talk. The community board, live from the library basement. Tonight, the chair is stuck on the G train.
+delacroix (reading her phone at arm's length): Odessa says start without her. She's between two stations, and she can see both of them. Who's got the gavel?
+abernathy (thirty years in one breath): [pause 0.6] Article four. In the absence of the chair, the gavel passes to the senior member.
+x delacroix: That's you, Mr. Abernathy.
+abernathy: That is me, Mrs. Delacroix. I know that it's me. I wrote article four. I've been waiting on a train delay since nineteen ninety-four.
+abernathy (tender): [sfx gavel] Oh. It's heavier than I pictured. [sfx gavel] [sfx gavel]
+x delacroix: Mr. Abernathy.
+abernathy: I was testing it. [breath] The meeting will come to order. On the ninth of November, nineteen ninety-four, I rose in this body to say one sentence. I got as far as the word, the. I was ruled out of order. Tonight, I intend to finish.
+gus (from the door): Excuse me. It's Gus. There's water.
+abernathy: Have you been recognized?
+gus: You know me. I'm Gus. It's coming under the door.
+abernathy: The chair knows you. The chair doesn't recognize you. Sit down.
+gus: The chair's wet.
+abernathy: First, the minutes of the last meeting.
+delacroix: We can skip those.
+abernathy (a deep old wound, handled slowly): Skip them. [pause 0.6] For thirty years I've watched people skip the minutes. I'm going to read them. With feeling. [breath] Item one. The radiator.
+gus: It's up to my ankles. There's a pigeon in it.
+abernathy: Is the pigeon on the agenda?
+gus: He's on [em] an agenda. He's floating on it.
+hollis (dry shoes, for now): Good evening. Hollis Crane, for the owner of the building. My client wishes to state that it isn't water.
+delacroix: Then what is it?
+hollis: An unscheduled lower-level amenity.
+abernathy: You have three minutes, sir.
+hollis: I'll need two. The stairs are going.
+delacroix: Mr. Abernathy, my casserole's afloat.
+abernathy (rising to it): Is there a second for the casserole?
+delacroix (she has had enough): Everett! Look at your shoes!
+abernathy (thrown): [pause 0.8] Nobody's called me Everett in this room since the carpet. [beat] My shoes are out of order.
+x delacroix: Your shoes are a harbor, Everett.
+gus (pleading): Can somebody say it? Somebody who's allowed to say it?
+abernathy (full thunder): Nobody may say it! It is not on the agenda! That is the entire purpose of an— [pause 1.4] oh.
+x delacroix: What?
+abernathy (the floor of the voice drops out): That's what she said to me. Nineteen ninety-four. I stood up and I said, Madam Chair, the— and she brought down that gavel and told me it wasn't on the agenda.
+delacroix (soft): What was the sentence, Everett?
+abernathy: [pause 1.2] Madam Chair, the annex is on fire.
+gus: [pause 0.6] What annex?
+x abernathy: Precisely.
+x delacroix: That's why we meet in the basement?
+abernathy: Precisely. That's why we meet in the basement. [pause 0.6] I submitted it in writing. [pause 0.6] The writing was in the annex.
+abernathy (decided; the finest moment of his life): [sfx gavel] The chair recognizes Gus.
+gus (everything he has): [em] There is water!
+abernathy: Thank you. Is there a second?
+delacroix: Second!
+abernathy: All in favor of the stairs?
+hollis (distant): My client's already on them!
+odessa (breathless, arriving): [sfx static] I'm here, I'm here, they let us out at Myrtle and I walked. [pause 0.7] Why's everyone standing on the snack table?
+abernathy (formal, dripping, at peace): Madam Chair. I've had thirty years of seniority, eleven minutes of power, and wet socks. I yield the gavel.
+odessa: [beat] Is any of this in the minutes?
+abernathy: The minutes are over there. [beat] They've just passed the water fountain.
+
+= wr-minority-report | board | monologue | The Minority Report: On Brunch | abernathy
+trent: [sfx sting] WBSY Talk. The Minority Report, with Mr. Abernathy. Copies are available in triplicate.
+abernathy (a man opening a sealed file): Good day. The rezoning application for DeKalb Avenue contains the word brunch fourteen times. It's never defined. [pause 0.5] I have therefore been to one.
+delacroix: On behalf of the board?
+abernathy: On behalf of the truth, Mrs. Delacroix. I took minutes. [breath] Ten oh two. Arrived at an establishment with no name on the door. I'm told that's how you know. Was told forty minutes.
+abernathy (identical, to the breath): Ten fifty-eight. Was told forty minutes.
+delacroix: You waited an hour? For eggs?
+abernathy: I have eggs at home. I thought about them a great deal.
+abernathy: Eleven thirty. They have me down as Abby. A young man shouts, Abby, party of one. I rise. [beat] There's applause. I don't know why.
+abernathy (professional alarm): Eleven thirty-four. I'm seated with six strangers. I ask which of them is in charge. They look at one another. [beat] Nobody had appointed anyone.
+delacroix: What did you order?
+abernathy: The menu is a small square of static, and I'm told to point my telephone at it. [pause 0.5] My telephone is on my kitchen wall.
+x abernathy: I asked the square for toast. The square and I are not on speaking terms.
+x abernathy: Eleven fifty. An egg arrives, on toast, on a plank, on a slate. I count three things that aren't a plate.
+abernathy: Twelve fifteen. I'm offered a bottomless mimosa. I ask to have the depth in writing.
+delacroix: Everett, you don't drink.
+abernathy (dignity, lightly singed): I was told it was orange juice, with company. [beat] Twelve forty. I'm told again. [beat] One ten. I'm told again.
+delacroix: How many times were you told?
+abernathy: At this point the minutes become hard to read. One thirty-five says only, [breath] point of order, Stephanie is wonderful.
+delacroix (a temperature drop): Who's Stephanie?
+abernathy (warming, gaining speed): She sells software to dentists. She's very unhappy, Mrs. Delacroix, and nobody had ever asked her to second anything.
+abernathy: Two o'clock. I call the room to order with a spoon. Motion to open a window. Carried. Motion to turn down the music. Carried. Motion to turn it back up. [pause 0.5] Mine. Carried.
+delacroix: Everett.
+abernathy (the summit): Three fifteen. Motion that Stephanie quit. [beat] Unanimous. There was weeping. The cook voted.
+delacroix: You ran a meeting. At a brunch.
+abernathy (soft, amazed): I ran the best meeting of my life. Forty-one items in ninety minutes. They thanked me, Mrs. Delacroix. They stood up, and they thanked me. [pause 1.0] In thirty years, nobody on this board, [breath] well. That's not on the agenda.
+delacroix (kinder): [pause 0.6] And your finding? For the rezoning?
+abernathy (the file snaps shut): Brunch is loud, overpriced, and has no basis in law. I urge the board to oppose it. [beat] The matter requires further investigation. Sunday. Eleven o'clock.
+delacroix: By yourself?
+abernathy (the bravest thing he's said since the fire): [pause 1.2] The bylaws permit a guest.
+delacroix: [pause 0.6] I'll bring the casserole.
+abernathy: [beat] Seconded.
+
+= wr-on-hold | callin | consumer desk | The Consumer Defender: First in Line | marty
+perpetua (a recording, serene): [sfx phone] Thank you for holding. You're listening to The Consumer Defender. Your listening is important to us.
+marty (cosy, phone clamped to shoulder): Hello, Brooklyn. Marty Kessler. That little tune behind me, as always, is Tri-Borough Cable. I've been on hold with them for nineteen years.
+perpetua: Your call is important to us.
+marty (to an old friend): Morning, Perpetua. [beat] I've had this phone on my shoulder through two knees, a flood, and my own surprise party. In all the photos, I'm shushing people.
+hakim: Marty, it's Hakim, Troop Deli. My distributor's charging me a convenience fee, on top of the inconvenience fee.
+marty (rolling up his sleeves): That's a nesting fee, Hakim. You've got to open them one at a time, like the dolls. What's the smallest one say?
+hakim: [beat] It just says, other.
+marty (thrilled): Other! That's where they live! That's the nest, Hakim! Now you write back, and you tell them—
+perpetua: You are now first in line.
+marty (all the blood gone): [pause 1.4] What did she say?
+hakim: She said you're first in line.
+marty: She's never said that. Hakim, she's never said that. There's always been a man ahead of me. I call him Walter. [pause 0.8] I don't want to think about what happened to Walter. [sfx phone]
+x hakim: What happened to Walter?
+x marty: [pause 0.8] I don't want to think about what happened to Walter. [sfx phone]
+denise (bright, by rote): Tri-Borough Cable, this is Denise, how can I give you excellent service?
+marty (a teenager at a dance): [pause 1.0] Hello.
+denise: Hello, sir. What are you calling about today?
+marty: [pause 1.4] I don't remember.
+hakim: Marty!
+marty (panic): I had it written on my hand! I've washed since! It's nineteen years, Hakim, I was a different man, I had a mustache, I was furious about something!
+denise: Do you have your account number?
+marty (instant, like a prayer): Four four oh, seven one nine, B, as in betrayal.
+denise: One moment.
+marty: [em] Don't put me on hold! Denise. Please. Just talk while you type.
+denise (off the script, for the first time in years): [beat] Okay. It's raining here. I've got a cat named Soup. [pause 0.5] It's my last day.
+x marty: Your last day.
+denise: They told us about you at orientation. They said, see that light? Don't pick it up. [beat] We think it's holding up the building.
+tanya (shouting at a radio, then realising she's on it): Marty, it's Tanya! The box! You used to go on about a box!
+marty (it all comes back, ecstatic): The box! They charged me four dollars a month for a box, and I never had a box!
+denise: I see it here. Box fee. [beat] I can refund that. All nineteen years. It's nine hundred and twelve dollars. I just have to press the button.
+marty: [pause 0.8] And then what?
+denise: And then the call ends.
+marty (very small): Ends, ends?
+denise: That's sort of what a call does, sir.
+marty: [breath] I brush my teeth to that song. [beat] My granddaughter learned to count from the queue.
+x tanya: Marty. Take the money.
+tanya: Marty, take the money, it's the principle!
+marty (rising, frightened): I [em] know it's the principle! What is it tomorrow?
+marty (composed; a decision): [pause 1.2] Denise. Is there a supervisor?
+denise: [pause 0.6] Sir, if I send you to a supervisor, that's about another nineteen years.
+marty: Would there be music?
+denise (she understands completely): Same song. [beat] I can ask for Perpetua.
+marty (a gentleman, standing up straight): Denise, this is unacceptable. I'd like to speak to your supervisor.
+denise (smiling, crying a little): It's been excellent service, sir. [sfx buzz]
+perpetua: Your call is important to us. You are now second in line.
+marty (pure joy): [pause 1.0] Second. [beat] Walter!
+
+= wr-last-stop | latenight | overnight | Last Stop with Winston Pruitt: Held Momentarily | winston
+winston (a cab intercom at midnight, warm gravel): Good evening, passengers. Winston Pruitt. This is Last Stop. It's late, it's local, and we're making all of them.
+winston: Thirty-one years, I drove the J. I've got nothing against the G. But a train that stops halfway down the platform, so you've got to run for it? [beat] That's not a train. That's a cousin.
+winston: First passenger. Step all the way in.
+rosa (whispering, hand cupped): Mr. Pruitt, it's Rosa. I'm on the J right now. I'm [em] on it. We stopped up in the air, before Kosciuszko Street. It's been twenty minutes. The voice said we're being held momentarily.
+winston (a long, knowing breath): Ah. I've said that, Rosa. Momentarily. It comes from the Latin. It means, sit down.
+rosa (agony): Mr. Pruitt. He's here. [breath] Tomato! The man who waters! We're holding the same pole. That's four hands on one pole, and I don't know what to do with mine.
+x winston: Who's here?
+x rosa (agony): Tomato! The man who waters! We're holding the same pole. [breath] That's four hands on one pole, and I don't know what to do with mine.
+winston: Look at the map, Rosa. Everybody in love looks at the map.
+gerald (barging in, too close to her phone): [over] Excuse me, is that the radio? Tell them I'm Gerald Pemberton, and I'm late for a dinner.
+rosa (the whisper stops): [pause 0.8] Mr. Pemberton? [beat] Four C. Marcy Avenue. I've called you about the boiler sixty-one times.
+gerald: I was in a tunnel.
+rosa: For two years?
+winston (mild as milk): Mr. Pemberton. That car's got eight doors. [pause 0.5] They're all closed. [beat] I'm only describing the car.
+tanya (from the far end, delighted): Is that Gerald? Rosa, hold up the phone! Gerald! It's Tanya! Two B! The ceiling!
+gerald (counting faces): Good Lord. How many of you are there?
+rosa: Who else lives in one of his? Put your hand up. [pause 1.0] Mr. Pruitt, it's most of the car.
+dev: Hi! Dev! I'm in the basement one! Is it supposed to have a tide?
+winston (official, savouring each word): Attention, passengers. There's a landlord on the train. Please don't crowd the landlord. Let him move all the way to the middle of the car.
+gerald: When does this thing move?
+winston: Well, I'd have to call the tower. Old friend of mine, Curtis. [beat] It could move now. [pause 0.5] It could move at the boiler.
+gerald: That's extortion!
+winston: No, sir. That's signal problems.
+gerald: Fine! Thursday! I'll send a man on Thursday!
+winston: [pause 0.6] Which Thursday?
+gerald: [beat] This Thursday.
+winston: Next stop, hot water. Who's getting on?
+tanya: The ceiling!
+gerald: Yes!
+dev: The tide!
+gerald: I'll look at the tide!
+rosa (quieter): And Mrs. Ortiz, in One A. She wanted a bulb in the hallway. She's ninety. [beat] She stopped calling you.
+gerald (the air goes out of him): [pause 1.0] Mrs. Ortiz sends me a card at Christmas. [pause 0.6] I thought that meant it was fine.
+winston: Put in the bulb, Mr. Pemberton.
+gerald: [breath] I'll put in the bulb.
+rosa (lurching): [sfx buzz] Oh! We're moving! Mr. Pruitt, you called Curtis!
+winston: Curtis retired in two thousand and nine, Rosa. [beat] I haven't got a phone in here. I'm on the radio.
+gerald: You said you'd have to call the tower!
+winston: I did say I'd have to. [pause 0.5] Stand clear of the closing doors.
+rosa: This is me. Kosciuszko Street. [beat] It's him too. It's his stop too. Mr. Pruitt, he's holding the door for me.
+winston (thirty-one years of iron rule, tested): Do not hold the door. [pause 1.2] All right. Once.
+x winston: Thirty-one years they had me say momentarily. Nobody ever asked who was in the car.
+
+= wr-ad-bravado | ad | ad | Bravado Market | figueroa
+figueroa (store intercom, a challenge to a duel): Attention, Bravado shoppers. The avocados are ready. [beat] They were ready yesterday. Where were you?
+figueroa: Tomorrow, they'll be ready for eleven minutes. I will not say which.
+trent: Bravado Market, on DeKalb. Sixty carts. One of them rolls straight.
+figueroa (softly): I know which one. [pause 0.5] Come and earn it.
+x trent: Bravado Market. Prices so bold, they look you in the eye.
+
+= wr-ad-dekale | ad | ad | DeKale Market | noelle
+noelle (silk): DeKale Market. Forty kitchens. Six continents. [beat] One chair.
+dev (holding a tray, defeated): Excuse me. Is somebody sitting there?
+nettie: My husband's coming back.
+dev: You said that in October.
+noelle: Hand-pulled noodles, nineteen dollars. The chair is not for sale. [beat] We've asked her.
+dev: My soup had a birthday.
+nettie (serene): He's parking.
+
+= wr-ad-petiski | ad | ad | Petiski Brasiski | neide
+neide (warm, unstoppable, a hand on your arm): Petiski Brasiski, on DeKalb. You want one cheese bread? [laugh] No. Sit.
+dev (well fed, dazed): I came in to ask for directions. [beat] In March.
+neide: Look at him! He was so thin! He didn't know anybody! Now he's got opinions about my cousin's knee.
+dev: She should've had it looked at, Neide.
+neide (triumphant): You see? [beat] We close at eleven. You can go at one.
+
+= wr-ad-kushtush | ad | ad | Handy Kush Tush | cornell
+cornell (low, unhurried, new shoes): My name's Cornell. For twenty-two years, I was at Throop and DeKalb. Outside.
+noelle: Handy Kush Tush, at Throop and DeKalb. Fully licensed, with a curated wall.
+cornell: Used to take nine seconds. A nod and a handshake. Now I've got to ask you, what kind of evening are you designing?
+noelle: Our guides will take you on a journey.
+cornell: I went to school with your mother. I know your journey.
+noelle: Adults twenty-one and over. Bring identification.
+cornell: Same corner. Same me. [beat] Now I get dental.
+
+= wr-ad-flange | ad | ad | Big Flange Pipe and Supply | sal
+sal (all hands): Big Flange Pipe and Supply, Kosciuszko Street. You come in, you hold up your fingers, you go, it's like this, but it's got a thing on it.
+connie (not looking up): Half-inch street elbow. Aisle four.
+sal: My sister Connie. She's never been wrong. It's ended three marriages.
+connie: Two. The first one was the grout.
+sal: Fella comes in with a briefcase, wants to buy the building. Six million. Connie looks at him, she looks at the briefcase—
+connie: He had the wrong hinge.
+sal (proud): He bought a hinge! [beat] Big Flange. If it's wet and it shouldn't be, put your thumb on it, and walk fast.
+
+= wr-ad-spotsitter | ad | ad | SpotSitter | noelle
+noelle: Street cleaning tomorrow? Sleep in. SpotSitter sends a qualified adult to sit in your car.
+bev: I'm Bev. I've sat in over four hundred cars. [beat] You're low on washer fluid, and you should call your sister.
+noelle: Our sitters never touch your things.
+bev: I read the letter in the glove box. He's not good enough for you, sweetheart.
+noelle (a shade faster): SpotSitter. Nineteen dollars an hour. Terms apply.
+bev (cosy): I put the seat back how you like it. [pause 0.7] I know how you like it.
+
+= wr-ad-waitlist | ad | ad | WaitList Gold | noelle
+x noelle: Two hours for a table? With WaitList Gold, you wait in a better chair.
+x trent: WaitList Gold. You're still number forty. But now you're a golden forty.
+
+= wr-ad-shade | ad | ad | Pemberton Shade Holdings | gerald
+x gerald: Are you standing in shade? Whose shade is it? Chances are, it's mine.
+x trent: Pemberton Shade Holdings. Leases from ten minutes. Clouds billed separately.
+
+= wr-break-01 | ad | station break | Station Break | buck
+buck: Buck Mercer. If my car's being towed, it's burgundy, it's asleep, and it knows me.
+= wr-break-02 | ad | station break | Station Break | buck
+buck: Buck here. A listener writes that I interrupt people. [beat] She wrote more, but I got the idea.
+= wr-break-03 | ad | station break | Station Break | buck
+buck (hushed, important): Nobody touch anything. Dennis from syndication might be listening. [beat] Hello, Dennis. [pause 0.5] He's shy.
+= wr-break-04 | ad | station break | Station Break | buck
+x buck: We'll be right back. I'll be right the whole time.
+x boards: He practiced that.
+= wr-break-05 | ad | station break | Station Break | buck
+buck: Boards says I've got thirty seconds. I've never had thirty seconds in my— [sfx buzz]
+= wr-break-06 | ad | station break | Station Break | buck
+x buck: You're listening to WBSY. I can tell. You've got that look.
+= wr-break-07 | ad | station break | Station Break | buck
+x buck: Stay tuned. I'm about to be calm about something.
+= wr-break-08 | ad | station break | Station Break | buck
+buck: I don't read letters that aren't signed. I read this one. [beat] I know it was you, Mother.
+= wr-break-09 | ad | station break | Station Break | buck
+x buck: We asked a hundred listeners who they trust. Three of them called back.
