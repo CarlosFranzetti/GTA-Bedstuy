@@ -86,3 +86,7 @@ OWNER asked about more agents after the usage reset at 8:50 a.m. his time: answe
 LEAD, 12:25 UTC check-in: CREDITS2, RADIO5 (Dekmantel back, 15 stations), RADIOLAB in the tree; `credits.isOpen` pauses drawing. Title music A, B, C in the deck: he picks. The owner has started voting (saving works).
 Speed-only release `f5e78c6` is in the release check. Cut-off work at 12:46 UTC (scheduled).
 LEAD, 12:46 UTC: owner's note on the title music: "No vocals on any of them". Instrumentals ordered. HERO done (north side of Kosciuszko, back yard; no way into the yard on foot yet). SMOOTH done; graphics options are now hidden per tier (`supports()`): AA from medium up, native resolution and High shadows only on High. View distance per tier: SMOOTH's table, needs pictures first.
+
+LEAD, 12:54 UTC, CUT-OFF: all seats handed over. Frozen joined commit `a3c303ec` (branch and draft PR 5), release check running; the speed-only commit `f5e78c61` is in its last tests.
+Branches: `release-links`, `preview-now` and `audio-only` hold nothing that is not on master in a newer form. Deleting them waits for his yes; `audio-only` is brought up to the live version once the deploy is done.
+Bodies next round: BODY4 needs a stronger trouser taper than the limits in the `pedround4` test allow (8 percent to the knee, 12 percent knee to hem). The lead allows new limits, with a picture first.
