@@ -15,26 +15,32 @@
  *    from a random stream of its own (no simulation stream is read), so the wardrobe fills in the first minutes of play.
  *
  * The longest single slice is one detail level of clothes and hair (not cut here: that code belongs to the garment seats).
- * Memory: the number of looks is the wardrobe's cap as before; on the phone tier the canvas is emptied after its upload as before.
+ * Memory: the number of looks is the wardrobe's cap as before. With `upload` set the finished map is sent to the graphics card at once,
+ * so on the phone tier its canvas is emptied then (as after any upload) and no canvas waits for a first wearer.
  */
 import { Rng } from '@/core/Rng';
 import type { IMaterialLibrary } from '@/world/types';
 import { PED_SPECS } from '@/textures/painters/ped';
-import { lookReady, lookSteps, madeLooks, peopleReady, pickStreetLook, setLookDefer } from '@/entities/models/pedMesh';
+import { lookMap, lookReady, lookSteps, peopleReady, pickStreetLook, setLookDefer } from '@/entities/models/pedMesh';
 import { pedPhone } from '@/entities/models/pedBodyHi';
-import { wardrobeRoom } from '@/textures/painters/pedWardrobe';
+import { wardrobeLooks, wardrobeRoom } from '@/textures/painters/pedWardrobe';
 
 export interface PeopleForgeOptions {
   now?: () => number;
   /** the slices of one look (tests); default `lookSteps` */
   steps?: (variant: number) => Generator<void, void, void>;
   ready?: (variant: number) => boolean;
-  /** looks that exist, ascending (tests); default the made maps that are also ready */
+  /** looks that may stand in, ascending (tests); default the street's own looks that are ready */
   made?: () => number[];
   /** thinks of a new person and returns the look (tests); default the street's pick from the forge's own stream */
   think?: (rng: Rng) => number;
   room?: () => number;
   peopleReady?: () => boolean;
+  /**
+   * Called with the painted map of each look the forge finishes: give it `(t) => renderer.initTexture(t)` so the map goes to the
+   * graphics card then, not in the frame of its first wearer (and on the phone tier its canvas is emptied at once, as after any upload).
+   */
+  upload?: (map: import('three').Texture) => void;
   /** group, sex, age and role of a look (tests); default from PED_SPECS */
   who?: (variant: number) => { group: string; sex: string; age: string; role: string } | null;
 }
@@ -68,12 +74,13 @@ export class PeopleForge {
   private readonly who: NonNullable<PeopleForgeOptions['who']>;
   private on = false;
 
-  constructor(private readonly materials: IMaterialLibrary | null, o: PeopleForgeOptions = {}) {
+  constructor(private readonly materials: IMaterialLibrary | null, private readonly o: PeopleForgeOptions = {}) {
     const m = materials as IMaterialLibrary;
     this.now = o.now ?? ((): number => performance.now());
     this.stepsOf = o.steps ?? ((v): Generator<void, void, void> => lookSteps(m, v));
     this.ready = o.ready ?? ((v): boolean => lookReady(m, v));
-    this.made = o.made ?? ((): number[] => madeLooks(m).filter((v) => lookReady(m, v)));
+    // only people of the street (the wardrobe's own list): never the player's look or a story character's, whose maps are made too
+    this.made = o.made ?? ((): number[] => wardrobeLooks().filter((v) => lookReady(m, v)).sort((x, y) => x - y));
     this.think = o.think ?? pickStreetLook;
     this.room = o.room ?? ((): number => wardrobeRoom(pedPhone()));
     this.pplReady = o.peopleReady ?? peopleReady;
@@ -129,7 +136,11 @@ export class PeopleForge {
       const t1 = this.now();
       if (t1 - t > this.worstSliceMs) this.worstSliceMs = t1 - t;
       t = t1;
-      if (done) { this.job = null; this.jobLook = -1; this.built++; }
+      if (done) {
+        const look = this.jobLook;
+        this.job = null; this.jobLook = -1; this.built++;
+        if (this.o.upload && this.materials) { try { const map = lookMap(this.materials, look); if (map) this.o.upload(map); } catch { /* uploaded at first sight instead */ } }
+      }
       if (t - t0 >= budgetMs) break;
     }
     return t - t0;

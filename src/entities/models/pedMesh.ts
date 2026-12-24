@@ -1027,12 +1027,19 @@ function softFaceNormals(s: MhShape, p: Float32Array, n: Float32Array): void {
     n[i] = nx / l; n[i + 1] = ny / l; n[i + 2] = nz / l;
   }
 }
-function geometryFor(s: MhShape, variant: number, detail: PedDetail): { geo: THREE.BufferGeometry; triangles: number; hands?: HandShapes } {
+type LevelGeo = { geo: THREE.BufferGeometry; triangles: number; hands?: HandShapes };
+function geometryFor(s: MhShape, variant: number, detail: PedDetail): LevelGeo {
+  const it = geometryForSteps(s, variant, detail);
+  for (;;) { const r = it.next(); if (r.done) return r.value; }
+}
+/** STOPS2: `geometryFor` with a pause after each stage (the dressed mesh, hair and hats, body parts, cloth extras, the merge); run to its end it is `geometryFor`. */
+function* geometryForSteps(s: MhShape, variant: number, detail: PedDetail): Generator<void, LevelGeo, void> {
   const key = `${s.name}:${variant}:${detail}`;
   let c = geoCache.get(key);
   if (c) return c;
   const spec = PED_SPECS[variant];
   const L0 = detail === 'far' ? farNeck(s, spec, dressedFor(s, variant, detail)) : dressedFor(s, variant, detail), bt = bodyTypeOf(spec), pivot = s.rig.torso;
+  yield;
   const L = { ...L0, position: new Float32Array(L0.position), normal: new Float32Array(L0.normal) };
   if (detail !== 'hi') softFaceNormals(s, L0.position, L.normal);
   leanGeometry(L.position, L.normal, L.joints, L.weights, bt, pivot);
@@ -1050,7 +1057,17 @@ function geometryFor(s: MhShape, variant: number, detail: PedDetail): { geo: THR
   if (eyes) for (const v of eyes.sink) for (let k = 0; k < 3; k++) L.position[v * 3 + k] -= L0.normal[v * 3 + k] * 0.0045;      // BODY6
   const hide = eyes ? new Set<number>([...(veil?.hide ?? []), ...eyes.hide]) : veil?.hide;
   base.setIndex(new THREE.BufferAttribute(noFoot(s, L, hide, cut, detail === 'far'), 1));
-  const parts = detail === 'far' ? farSkirt(s, spec, L0) : [...separatePieces(s, spec, bt, L0, detail, !!veil), ...bodyParts(s, spec, detail === 'hi', L0), ...skinExtras(s, spec, detail === 'hi', L0), ...clothExtras(s, spec, L0, detail === 'hi')];
+  let parts: THREE.BufferGeometry[];
+  if (detail === 'far') parts = farSkirt(s, spec, L0);
+  else {      // STOPS2: the same four lists in the same order, with a pause between them
+    yield;
+    parts = [...separatePieces(s, spec, bt, L0, detail, !!veil)];
+    yield;
+    parts.push(...bodyParts(s, spec, detail === 'hi', L0), ...skinExtras(s, spec, detail === 'hi', L0));
+    yield;
+    parts.push(...clothExtras(s, spec, L0, detail === 'hi'));
+    yield;
+  }
   if (eyes) parts.push(eyePatchGeometry(eyes, ao));
   if (detail === 'hi' && veil) parts.push(...veil.shell);
   for (const g of parts) leanGeometry(g.getAttribute('position').array as Float32Array, (g.getAttribute('normal')?.array as Float32Array) ?? null, g.getAttribute('skinIndex').array, g.getAttribute('skinWeight').array, bt, pivot);
@@ -1058,6 +1075,8 @@ function geometryFor(s: MhShape, variant: number, detail: PedDetail): { geo: THR
   for (const g of parts) if (!g.getAttribute('color')) g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(g.getAttribute('position').count * 3).fill(1), 3));
   const geo = parts.length ? mergeGeometries([base, ...parts], false) : base;
   if (!geo) throw new Error('pedMesh: merge failed');
+  yield;
+  { const made = geoCache.get(key); if (made) { geo.dispose(); return made; } }      // made at once by the street while this one was paused
   followAnkles(geo, peopleRig(s, spec));
   geo.computeBoundingBox(); geo.computeBoundingSphere();
   c = { geo, triangles: geo.index!.count / 3 };
@@ -1122,7 +1141,7 @@ function bakeWithEyes(L: MhLod, p0: Float32Array, e: EyePatch): Pick<BakeInput, 
   const idx = new Uint32Array(L.index.length + e.index.length); idx.set(L.index, 0); for (let i = 0; i < e.index.length; i++) idx[L.index.length + i] = e.index[i] + n;
   return { position: cat(Float32Array.from(p0), e.position0), normal: cat(Float32Array.from(L.normal), e.normal0), uv: cat(Float32Array.from(L.uv), e.uv), index: idx, joints: cat(Uint16Array.from(L.joints), e.joints), weights: cat(Float32Array.from(L.weights), e.weights) };
 }
-function peopleRig(s: MhShape, spec: PedSpec): Record<string, number[]> {
+export function peopleRig(s: MhShape, spec: PedSpec): Record<string, number[]> {
   const bt = bodyTypeOf(spec), R: Record<string, number[]> = {};
   for (const [k, v] of Object.entries(s.rig)) { const g = gridJoint(s, spec, k); R[k] = jointFor(k, Array.isArray(v) ? v.map((x, j) => x + g[j]) : v, bt); }
   return R;
@@ -1265,6 +1284,11 @@ export function lookReady(materials: IMaterialLibrary, variant: number): boolean
   for (const d of lookLevels(phone)) if (!geoCache.has(`${shape.name}:${variant}:${d}`)) return false;
   return true;
 }
+/** The painted map of a look that is made (null when it is not, or was painted flat). */
+export function lookMap(materials: IMaterialLibrary, variant: number): THREE.Texture | null {
+  const m = matCache.get(materials)?.get(`${variant}:${pedPhone() ? 'p' : 'n'}`) as THREE.MeshStandardMaterial | undefined;
+  return m?.map ?? null;
+}
 /** The looks whose painted map exists for this tier (ascending). */
 export function madeLooks(materials: IMaterialLibrary): number[] {
   const out: number[] = [], suffix = pedPhone() ? ':p' : ':n';
@@ -1281,7 +1305,7 @@ export function* lookSteps(materials: IMaterialLibrary, variant: number, chunk?:
   const shape = lookShape(variant), phone = pedPhone();
   if (!peopleReady() || !shape) return;
   yield* skinMaterialSteps(materials, shape, variant, phone, chunk);
-  for (const d of lookLevels(phone)) { yield; geometryFor(shape, variant, d); }
+  for (const d of lookLevels(phone)) { yield; yield* geometryForSteps(shape, variant, d); }
 }
 
 /** Drop-in for pedBodyHi.buildPedModel: the MakeHuman people when loaded, else PEDHI's procedural ones. */

@@ -191,7 +191,8 @@ describe('looks in slices on the people pack', () => {
     expect(made0).toBeGreaterThan(10);
     // the same street stream with and without the forge
     const plain = new Rng('street'), with_ = new Rng('street');
-    const forge = new PeopleForge(mats);
+    const uploaded: THREE.Texture[] = [];
+    const forge = new PeopleForge(mats, { upload: (t) => uploaded.push(t) });
     const bakes0 = bakeStats.count;
     forge.enable(true);
     const got: number[] = [];
@@ -212,6 +213,8 @@ describe('looks in slices on the people pack', () => {
     for (let i = 0; i < 200000 && forge.pending > 0; i++) forge.step(1);
     expect(forge.pending).toBe(0);
     expect(forge.built).toBeGreaterThanOrEqual(pending);
+    expect(uploaded.length).toBe(forge.built);            // each finished map is handed over for its upload, once
+    expect(new Set(uploaded).size).toBe(uploaded.length);
     expect(madeLooks(mats).length).toBeGreaterThanOrEqual(made0 + pending);
     console.log(`[forge] 25 newcomers: ${forge.deferred} stand-ins, ${forge.direct} built at once; ${forge.built} looks made in slices, longest slice ${forge.worstSliceMs.toFixed(0)} ms`);
   }, 900000);

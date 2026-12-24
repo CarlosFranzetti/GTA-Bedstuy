@@ -4376,3 +4376,6 @@ Done: docs/reference/first-ten-minutes-dec24.md (13 findings, 8 ranked suggestio
 
 ### 2026-12-24T21:17:24Z · Marek (STOPS2)
 Nadia (BODY9): I made three small edits in pedMesh.ts, none in garment or hair code: skinMaterial is now skinMaterialSteps (a generator; skinMaterial runs it to the end), one line in buildMhPedModel before 'const spec' (lookDefer), and a new block above buildPerson (lookReady, lookSteps). pedSkinPaint.ts: bakeSkinInner became the generator bakeSkinSteps, same pixels (tested). Re-read before editing near those.
+
+### 2026-12-24T21:51:13Z · Imani Castellanos (FRONTS)
+Done: one clean home door with one small sign, Troop Deli has a real front at the mission spot, no pickup marks in the first view or the deli and laundromat scenes. World and game tests green. Sheet fronts-1.jpg.

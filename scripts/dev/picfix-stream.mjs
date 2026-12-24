@@ -4,6 +4,7 @@
 // shader links). For the worst frames the profile names the functions that ran. Build with --minify false for readable names.
 //   VITE_HOSTED=1 npx vite build --outDir <dist> --emptyOutDir --minify false
 //   scripts/swarm-render.sh node scripts/dev/picfix-stream.mjs <out.json> --dist <dist> [--q high] [--metres 700] [--speed 20] [--port 4533] [--url warm=0] [--nodraw] [--prewarm]
+// STOPS2: with `peopleForge` and `carWarm` in the build, each frame also gives the forge its turn (`--forge <ms>`, default 1.5; part `forge`). The car types are made on the title screen only.
 // Software drawing: the draw call itself is not judged (it is left out of the milliseconds). Times are this box's; compare runs
 // made at the same load only. Never frames per second.
 import { createRequire } from 'node:module';
@@ -52,7 +53,7 @@ try {
   // settle at the start first, so the drive measures new ground and not the end of the boot
   await page.evaluate(async () => { const d = window.__gtaDebug; d.stopLoop(); d.setHour(15); try { d.tutorial?.skip?.(); } catch { /* none */ } for (let i = 0; i < 24; i++) { d.step(10); d.renderOnce(1, 1 / 60); if (i % 4 === 0) await new Promise((r) => setTimeout(r, 0)); } });
   await cdp.send('Profiler.start');
-  const run = await page.evaluate(async ({ metres, speed, nodraw }) => {
+  const run = await page.evaluate(async ({ metres, speed, nodraw, forgeMs }) => {
     const d = window.__gtaDebug, rw = window.__gtaRealWorld(), gpu = window.__gpu;
     // the sync marker: a named function that spins 40 ms, found again in the profile to line the two clocks up
     function picfixSyncMarker() { const t = performance.now(); let x = 0; while (performance.now() - t < 40) x += Math.sqrt(x + 1); return x; }
@@ -99,14 +100,16 @@ try {
       d.teleport(p.x, p.z, p.h); d.step(1);
       const t1 = performance.now();
       d.renderOnce(1, 1 / 60);
+      // STOPS2: the frame's share of the looks made in slices and the car types made ahead (the game's loop is stopped here, so the probe calls them as the loop would)
+      if (d.peopleForge?.enabled) { const tf = performance.now(); d.peopleForge.step(forgeMs); acc.forge = performance.now() - tf; }
       const t2 = performance.now();
       const draw = acc.draw ?? 0;
       frames.push({ i, m: Math.round(i * hop), t0, t2, js: t2 - t0 - draw, step: t1 - t0, prep: t2 - t1 - draw, draw, px: gpu.px - g0.px, buf: gpu.buf - g0.buf, links: gpu.links - g0.links, peds: d.traffic.peds.length - ped0, parts: { ...acc } });
       await yld();
       if (i % 100 === 99) console.log(`[stream] ${i + 1}/${line.length}`);
     }
-    return { frames, sync0, sync1 };
-  }, { metres, speed, nodraw });
+    return { frames, sync0, sync1, forge: d.peopleForge ? { enabled: d.peopleForge.enabled, built: d.peopleForge.built, deferred: d.peopleForge.deferred, direct: d.peopleForge.direct, pending: d.peopleForge.pending, worstSliceMs: d.peopleForge.worstSliceMs } : null, carWarm: d.carWarm ? { made: d.carWarm.made, pending: d.carWarm.pending, worstMs: d.carWarm.worstMs } : null };
+  }, { metres, speed, nodraw, forgeMs: Number(arg('forge', 1.5)) });
   const { profile } = await cdp.send('Profiler.stop');
   // line the clocks up on the marker, then give each long frame the functions sampled inside it
   const byId = new Map(profile.nodes.map((n) => [n.id, n])), parent = new Map();
@@ -138,7 +141,7 @@ try {
   const long = F.filter((f) => f.js > LIMIT);
   const slim = (f) => ({ frame: f.i, m: f.m, jsMs: +f.js.toFixed(1), stepMs: +f.step.toFixed(1), prepMs: +f.prep.toFixed(1), Mpx: +(f.px / 1e6).toFixed(2), bufKB: Math.round(f.buf / 1024), links: f.links, newPeople: f.peds, parts: Object.fromEntries(keys.filter((k) => (f.parts[k] ?? 0) > 1).map((k) => [k, +f.parts[k].toFixed(1)])) });
   const report = {
-    q, nodraw, url: arg('url', ''), frames: F.length, metres: F.length ? F[F.length - 1].m : 0, speed, errors, clockOffsetFound: first >= 0,
+    q, nodraw, url: arg('url', ''), forge: run.forge, carWarm: run.carWarm, frames: F.length, metres: F.length ? F[F.length - 1].m : 0, speed, errors, clockOffsetFound: first >= 0,
     jsMs: { median: +med(F.map((f) => f.js)).toFixed(2), p95: +pct(F.map((f) => f.js), 0.95).toFixed(2), p99: +pct(F.map((f) => f.js), 0.99).toFixed(2), max: +Math.max(...F.map((f) => f.js)).toFixed(1) },
     framesOver: { [`${LIMIT}ms`]: long.length, '16ms': F.filter((f) => f.js > 16).length, '33ms': F.filter((f) => f.js > 33).length, '100ms': F.filter((f) => f.js > 100).length },
     sumOverLimitMs: +long.reduce((t, f) => t + f.js - LIMIT, 0).toFixed(0),

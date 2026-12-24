@@ -569,6 +569,7 @@ export function followSkin(ctx: Ctx, mb: MeshBuilder, o: { soft?: 0 | 1; from?: 
       if (best === Infinity) continue;
       take(near[bt], 1 - bu - bw); take(near[bt + 1], bu); take(near[bt + 2], bw);
     }
+    for (let b = 0; b < 16; b++) if (b !== BONE.head && b !== BONE.torso) { sum[BONE.torso] += sum[b]; sum[b] = 0; }      // a piece bends between head and chest only: the arm's share of the shoulder goes to the chest
     let all = 0; for (let b = 0; b < 16; b++) all += sum[b];
     if (all <= 0) continue;
     for (let b = 0; b < 16; b++) sum[b] *= (1 - k) / all;

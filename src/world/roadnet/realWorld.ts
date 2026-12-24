@@ -452,13 +452,15 @@ export async function buildRealWorld(opts: RealWorldOptions): Promise<RealWorld>
   let trains: RealTrains | null = null;
   try { trains = new RealTrains(el.paths, el.stations); group.add(trains.group); } catch (e) { standIns.push(`trains: ${(e as Error).message}`); }
   // street furniture (June): lamps, signals, signs, trees, hydrants, bins
+  /** STOPS2: work per frame on a streamed furniture tile (ms) */
+  const PROPS_SLICE_MS = 2;
   let props: RealProps | null = null;
   let ringProps: RingPropsStreamer | null = null;
   const furnitureGroup = new THREE.Group();
   t0 = performance.now();
   try {
     if (opts.forceStandIns) throw new Error('forced');
-    const { buildRealProps } = await import('./propsReal');
+    const { buildRealProps, buildRealPropsSteps } = await import('./propsReal');
     const { nodeControl } = await import('./signalPhases');
     const controlsJson = (await import('@/world/data/roadnet-controls-r4.json')).default as unknown;
     const surveyed = await (await import('./treeData')).loadTreeData(); // TREES3: null (no file, tests) keeps the rule
@@ -472,6 +474,9 @@ export async function buildRealWorld(opts: RealWorldOptions): Promise<RealWorld>
     const range = chunkRangeFor(tier);
     ringProps = new Ring({
       build: (inTile, key) => buildRealProps({ surveyed, net, derived, sidewalks, materials: mats, rng: rng.fork(`props-ring:${key}`), layout: chunks, tier, controls: nodeControl(net, controlsJson), avoid: elSpots.map((s) => s.p), regionFn: inTile }),
+      // STOPS2: in play a tile is made over several frames (the same build, pausing every PROPS_SLICE_MS); ?propslice=0 keeps the one-frame build
+      buildSteps: typeof location !== 'undefined' && /[?&]propslice=0\b/.test(location.search) ? undefined
+        : (inTile, key) => buildRealPropsSteps({ surveyed, net, derived, sidewalks, materials: mats, rng: rng.fork(`props-ring:${key}`), layout: chunks, tier, controls: nodeControl(net, controlsJson), avoid: elSpots.map((s) => s.p), regionFn: inTile }, PROPS_SLICE_MS),
       parent: group, colliders: proxyHost, bounds: net.bounds, covered: (p) => pointInPolygon(p, baseRegion), load: range, drop: range + 500, range,
     });
   } catch (e) { standIns.push(`props: ${(e as Error).message}`); props = null; }
