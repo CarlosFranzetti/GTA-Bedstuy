@@ -1,6 +1,6 @@
-# Native desktop apps (macOS Apple Silicon, Windows x64)
+# Native desktop apps (macOS Apple Silicon, Windows x64, Linux x64)
 
-Status: current (checked 21 Nov 2026; release and audio notes added 29 Nov 2026)
+Status: current (checked 21 Nov 2026; release and audio notes added 29 Nov 2026; Linux, per-system downloads and signing costs 24 Dec 2026)
 
 GTA Bed-Stuy is a non-commercial fan tribute. The desktop apps are a thin Electron shell (`native/`) around the same hosted web build the browser version uses, so the browser and the app draw the same game with the same Chromium WebGL2 engine. The web build and the 12 MB single-file artifact are untouched.
 
@@ -13,22 +13,59 @@ GTA Bed-Stuy is a non-commercial fan tribute. The desktop apps are a thin Electr
 - An app contains the game as it was when it was built. The audio fixes of 22 and 27 Nov (the engine pitch glide, longer environment loops, the silent
   loading screen) and the car-entry work are in the web game; they reach an app only in a build made after them. A build downloaded earlier does not have
   them. Nobody has heard the fixes on a real Mac or PC, so whether the stutter is gone in the apps is still unconfirmed.
-- Recorded talk-host voices (`public/voice/banks/talk-*.mp3`) are in the source tree but not in any build yet.
+- Recorded talk-host voices (`public/voice/banks/talk-*.mp3`) are part of builds made from the current source.
+- **Linux is new (24 Dec 2026)**: built and boot-tested once on the studio's Linux machine; the workflow has not run its Linux build job yet.
 
-## Get it running in under two minutes (owner)
+## Download and open, per system (owner)
 
-1. On GitHub open the repository, **Actions**, the workflow **native**, and the newest run with a green tick. (Builds start by themselves when game or app files change on `master`; **Run workflow** starts one by hand.)
-2. Scroll to **Artifacts** at the bottom of the run page. Download `gta-bedstuy-mac-arm64-<commit>` (your M4 Mac) or `gta-bedstuy-win-x64-<commit>` (Windows). Downloads need a GitHub login; they are kept 30 days. The file names carry the commit, so you can tell which build you have.
-3. Unzip.
-   - **Mac**: open `GTA-Bed-Stuy-<version>-<commit>-mac-arm64.dmg`, drag the game to Applications. The app is not signed by Apple (we have no paid developer account yet), so the first start needs one extra step:
-     - Double-click it. macOS says it cannot verify it. Click **Done**.
-     - **Apple menu, System Settings, Privacy & Security**, scroll down to the line about "GTA Bed-Stuy was blocked", click **Open Anyway**, then **Open** and your password or Touch ID. macOS 14 and older also allow the old shortcut: right-click the app, **Open**, **Open**. Apple removed that shortcut in macOS 15.
-     - Or one line in Terminal, no clicking: `xattr -dr com.apple.quarantine "/Applications/GTA Bed-Stuy.app"`.
-     - You do this once per downloaded build.
-   - **Windows**: run `GTA-Bed-Stuy-Setup-...exe` (installer) or `GTA-Bed-Stuy-Portable-...exe` (no install). Windows shows "Windows protected your PC": click **More info**, then **Run anyway**.
-4. The game starts in real full screen. `F11` (Windows) or `Ctrl+Cmd+F` (Mac) switches to a window and back; `Alt+Enter` also works on Windows.
+Where the files are: on GitHub open the repository, **Actions**, the workflow **native**, the newest run, then **Artifacts** at the bottom of the run
+page (needs a GitHub login; kept 30 days). Builds start by themselves when game or app files change on `master`; **Run workflow** starts one by
+hand. Each system is its own job, so one can be there even if another failed. Once a release has been published, the same files are under
+**Releases** without a time limit. File names carry the commit, so you can tell which build you have. Unzip what you download.
 
-If something looks wrong: menu **Game, Copy Graphics Report** (`Ctrl/Cmd+Shift+G`, the menu bar shows when you press Alt on Windows or is at the top of the Mac screen), paste the text to us, and add what you saw. Steps for a proper check are in `docs/PLATFORM-CHECK.md`.
+### Mac (Apple Silicon: M1 or newer)
+- **Download** `gta-bedstuy-mac-arm64-<commit>`. Open the `.dmg` and drag the game to Applications.
+- **Open it the first time.** The app is not signed by Apple, so:
+  1. Double-click it. macOS says it cannot check it. Click **Done**.
+  2. **Apple menu, System Settings, Privacy & Security**, scroll to the line saying "GTA Bed-Stuy" was blocked, click **Open Anyway**, then **Open**, and give your password or Touch ID.
+  3. macOS 14 and older also allow: right-click the app, **Open**, **Open**. macOS 15 removed that shortcut.
+  - Or one line in Terminal: `xattr -dr com.apple.quarantine "/Applications/GTA Bed-Stuy.app"`
+- You do this once for each downloaded build.
+- **Intel Macs are not built.** See "Intel Macs" below.
+
+### Windows (64-bit)
+- **Download** `gta-bedstuy-win-x64-<commit>`. Run `GTA-Bed-Stuy-Setup-...exe` to install, or `GTA-Bed-Stuy-Portable-...exe` to play without installing.
+- **Open it the first time.** Windows shows "Windows protected your PC". Click **More info**, then **Run anyway**.
+- On Windows 11 with **Smart App Control** turned on, an unsigned app is blocked and there is no "Run anyway".
+
+### Linux (64-bit Intel or AMD)
+- **Download** `gta-bedstuy-linux-x64-<commit>`. Pick one of the two files.
+- **AppImage** (any distribution, nothing to install): `chmod +x GTA-Bed-Stuy-*.AppImage` then `./GTA-Bed-Stuy-*.AppImage`. Or in the file manager: Properties, allow running as a program, double-click.
+  - If your system does not allow the browser sandbox (some do not since Ubuntu 23.10), the AppImage starts itself without it.
+  - If it will not mount (no FUSE), add `--appimage-extract-and-run`.
+- **deb** (Debian, Ubuntu, Mint): `sudo apt install ./GTA-Bed-Stuy-*.deb`, then "GTA Bed-Stuy" is in the applications menu. Remove with `sudo apt remove gta-bedstuy`.
+- There is no signing warning on Linux.
+- Saves are in `~/.config/GTA Bed-Stuy/`.
+
+The game starts in real full screen. `F11` (Windows, Linux) or `Ctrl+Cmd+F` (Mac) switches to a window and back; `Alt+Enter` also works on Windows.
+
+If something looks wrong: menu **Game, Copy Graphics Report** (`Ctrl/Cmd+Shift+G`, the menu bar shows when you press Alt on Windows and Linux, or is at the top of the Mac screen), paste the text to us, and add what you saw. Steps for a proper check are in `docs/PLATFORM-CHECK.md`.
+
+### What signing would cost, and what it needs
+Signing is optional. Without it the apps work; the player just gets the warning above.
+
+| System | Cost | What you need | Effect |
+|---|---|---|---|
+| Mac | 99 USD a year (Apple Developer Program; checked 24 Dec 2026, developer.apple.com/help/account/membership/program-enrollment/) | An Apple account enrolled in the programme, a "Developer ID Application" certificate, and the secrets listed under "Signing" below. The workflow is ready for it. | Signed and notarized: no "Open Anyway" step. |
+| Windows | From 9.99 USD a month (Azure Artifact Signing, Basic; checked 24 Dec 2026, azure.microsoft.com/pricing/details/artifact-signing/) | A paid Azure subscription and identity checks. Microsoft's Q&A pages say individuals only in the USA or Canada, organisations in the USA, Canada, EU or UK: confirm that before paying. The workflow is **not** wired for it yet. | Shows your name as publisher. The warning still appears until the download builds a reputation, which Microsoft says can take weeks and hundreds of installs. |
+| Windows, other way | Certificate from a certificate seller: price not checked | The same; the extra-cost "EV" kind no longer skips the warning (learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation). Publishing in the Microsoft Store avoids the warning altogether. | As above. |
+| Linux | Nothing | Nothing | No warning to remove. |
+
+### Intel Macs
+Not built today. Two ways, both possible from the same Mac job (the shell has no native modules):
+- **A second download for Intel** (`arch: ['arm64', 'x64']` in `native/electron-builder.config.cjs`): each file stays about the size of today's (Electron 45's own download is 125 MB for Intel against 121 MB for Apple Silicon). The run takes longer and the run artifact about doubles (about 350 MB today, about 700 MB with both).
+- **One "universal" download** (`arch: ['universal']`): one file for every Mac, but it carries both copies of Electron, so roughly 100 MB more than today's (an estimate, not built).
+The separate build is the recommendation. Neither would be tested: nobody here has any Mac.
 
 ## Why Electron (not Tauri)
 - Same engine everywhere: bundled Chromium (the engine the game is tuned and tested on). Tauri would use WKWebView on Mac and WebView2 on Windows, so WebGL2, WebAudio, workers and the SoundCloud widget iframe would behave differently on Mac.
@@ -36,6 +73,8 @@ If something looks wrong: menu **Game, Copy Graphics Report** (`Ctrl/Cmd+Shift+G
 - Cost: download about 100 MB instead of about 10 MB. Accepted for a 3D game.
 
 ## What the shell does
+(Linux uses the same shell; `--angle` and the GPU notes below name the Mac and Windows backends.)
+
 - Serves the web build from a secure `app://bedstuy` protocol. Relative fetches (`anim/street.bin`, `voice/`, `data/*.json`, `fonts/`, `art/`, the lazy real-street map chunks) all resolve there; `/ra-api/*` is forwarded to `https://ra-nyc.vercel.app/api/*` in the main process (12 s timeout, no CORS).
 - Strict content security policy and navigation rules. One list of remote hosts: `REMOTE_ALLOWLIST` in `native/src/policy.ts`. Radio streams may come from any https host (media elements cannot run code; stations redirect between CDNs). `contextIsolation` on, `nodeIntegration` off, `sandbox` on, no camera or microphone permission.
 - **Launch**: true full screen by default (menu **Game, Start in Full Screen** turns it off; `--windowed` and `--fullscreen` override once). The window is black and hidden until the first frame is ready, so there is no white flash. Window size and place are remembered for the windowed mode. One instance only. The display is kept awake while the app runs (a gamepad does not count as activity to the OS).
@@ -96,12 +135,19 @@ npm ci; npm --prefix native ci
 $env:VITE_HOSTED='1'; npm run build; Remove-Item Env:VITE_HOSTED
 npm --prefix native run dist:win      # -> native/release/*.exe (installer and portable)
 ```
+Linux (x64):
+```
+npm ci && npm --prefix native ci
+VITE_HOSTED=1 npm run build
+npm --prefix native run dist:linux    # -> native/release/*.AppImage and *.deb (the deb step takes a few minutes)
+```
 `GTA_WEB_DIR=<folder>` makes the packaging step take the web build from another folder; `GTA_BUILD_ID=<text>` adds text to the installer file names (CI uses the short commit).
 
 ## The CI workflow (`.github/workflows/native.yml`)
 - Starts on a push to `master` that touches `native/**`, the workflow, or anything the hosted web build is made from (`src/**`, `public/**`, `index.html`, `vite.config.ts`, `package*.json`, `tsconfig*.json`), on a `v*` tag, and by hand. A newer push cancels a build still running for the same branch.
 - Job **smoke** (Linux, virtual display): builds the web bundle, runs the shell's unit tests, boots the real Electron app and checks the title screen, start, one frame, fonts, street animation pack, voice pack, map data, the radio and voice hosts in the policy, and the graphics report (`native/scripts/smoke.mjs`). Software rendering only: it proves the app boots, not how it looks or runs on a GPU.
-- Job **build** (macOS arm64, Windows x64): hosted web build, shell tests, packaging, then `verify-package.mjs` looks inside the finished app and fails if the web build is missing, is the single-file artifact, lacks fonts, voice pack, `street.bin` or map data, or contains the phonemizer. Artifacts are named with the commit: `gta-bedstuy-mac-arm64-<commit>` and `gta-bedstuy-win-x64-<commit>`; the installers inside carry it too. A missing installer fails the upload step.
+- Job **build** (macOS arm64, Windows x64, Linux x64): hosted web build, shell tests, packaging, then `verify-package.mjs` looks inside the finished app and fails if the web build is missing, is the single-file artifact, lacks fonts, voice pack, `street.bin` or map data, or contains the phonemizer. Artifacts are named with the commit: `gta-bedstuy-mac-arm64-<commit>`, `gta-bedstuy-win-x64-<commit>` and `gta-bedstuy-linux-x64-<commit>`; the installers inside carry it too. A missing installer fails the upload step.
+- An outside server that is down (a radio stream answering 502, say) is listed in the smoke report under `outside` and does not fail the run; errors in our own files, uncaught errors of our code and blocks by our own security policy do (`native/scripts/smokeFilter.mjs`).
 - A tag such as `v0.1.0` also attaches the installers to a GitHub Release.
 - What the runners have shown (GitHub Actions run list read on 21 Nov 2026): the workflow has run 56 times, 35 cancelled by a newer push, 20 failed, 1 fully green (11 Nov). In the latest runs the macOS and Windows **build** jobs succeed and upload the installers; the Linux **smoke** job fails at the step "Boot smoke test (title screen, start, one frame)", and its cause has not been investigated here. No GitHub Release exists yet (no `v*` tag has been pushed), so the installers are only available as run artifacts, which expire after 30 days.
 - Nobody on the studio side has run the built apps on a real Mac or Windows machine.

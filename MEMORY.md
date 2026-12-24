@@ -441,7 +441,11 @@ The full list with dates is in `docs/swarm/PRD.md` (Stage 13 onwards).
 
 ## State on 24 Dec 2026 (newest; where it disagrees with the sections below, this one is right)
 
-- LIVE: `cf6d6bd` (24 Dec, owner: "Deploy to live site"). On the live files, booted headless on desktop low: 35 of 35 people walk, no page errors. It carries everything built since 27 Nov except NPCLIFE, the venues and Pedro's story.
+- OWNER'S REPORT, 24 Dec about 11:45 UTC, M4 Mac, tier high: a stop every 3 s or so, and the page frozen 5 to 22 s round loading. Causes of the first found in
+  code: the sky's reflection map rebuilt every 3.0 s at dusk as a NEW texture, which sent every lit material back through program lookup (`SkyDome.ts`, now redrawn
+  in place), and the sidewalk scan in `TrafficSystem.ts` (SMOOTH). The freeze is still open. Real numbers can only come from him.
+- LIVE since 11:29 UTC: `6fcabb0`, PR 4 merged by the owner: unfinished work, no release check. Last fully checked version: `cf6d6bd`.
+- BEFORE THAT, live: `cf6d6bd` (24 Dec, owner: "Deploy to live site"). On the live files, booted headless on desktop low: 35 of 35 people walk, no page errors. It carries everything built since 27 Nov except NPCLIFE, the venues and Pedro's story.
   Release check clean on `cd833d0`: 5,833 tests, four boots (desktop real 434k triangles, 250 draw calls; phone real 247k, 72), single file 10,985,848 bytes.
   NOT checked: anything heard, a real phone or graphics card, hands on keys, car fire in the running game, the new night light on the grid map.
 - The container was reset after 16 Dec; nothing was lost. This session works on branch `claude/laughing-volta-47hi3v`; its autosave pushes there, not to

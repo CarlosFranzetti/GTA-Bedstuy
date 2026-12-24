@@ -63,13 +63,16 @@ try {
       await new Promise((r) => setTimeout(r, 100));
     }
   }, { seconds, force });
-  await run(natural, false);
-  const atNatural = await page.evaluate(() => window.__said.length);
-  await run(forced, true);
-  const res = await page.evaluate(async () => {
-    const { __said: said, __gtaDebug: d } = window;
-    const ages = {}; for (const p of d.traffic.peds) ages[p.person?.age ?? '?'] = (ages[p.person?.age ?? '?'] ?? 0) + 1;
-    return { said, spoken: window.__spoken, ages };
-  });
-  console.log(JSON.stringify({ map, errors, pedsByAge: res.ages, spokenByBrowserVoice: res.spoken.length, lines: res.said.length, linesNatural: atNatural, said: res.said }));
+  // in chunks, so a page killed for memory still leaves what was said up to then
+  const kept = { map, errors, crashed: false, pedsByAge: {}, spokenByBrowserVoice: 0, linesNatural: 0, said: [] };
+  const collect = async () => Object.assign(kept, await page.evaluate(() => {
+    const d = window.__gtaDebug, ages = {}; for (const p of d.traffic.peds) ages[p.person?.age ?? '?'] = (ages[p.person?.age ?? '?'] ?? 0) + 1;
+    return { said: window.__said, spokenByBrowserVoice: window.__spoken.length, pedsByAge: ages };
+  }));
+  try {
+    for (let t = 0; t < natural; t += 30) { await run(30, false); await collect(); }
+    kept.linesNatural = kept.said.length;
+    for (let t = 0; t < forced; t += 30) { await run(30, true); await collect(); console.error(`forced ${t + 30}s, ${kept.said.length} lines`); }
+  } catch (e) { kept.crashed = String(e).slice(0, 200); }
+  console.log(JSON.stringify(kept));
 } finally { await browser.close(); srv.kill(); }

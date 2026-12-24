@@ -19,6 +19,7 @@ const page = new RadioPage({
   makeUtterance: (text) => new SpeechSynthesisUtterance(text) as unknown as UtteranceLike,
   createContext: () => { try { return new AudioContext(); } catch { return null; } },
   packBase: '../voice/',
+  crateBase: '../records/',
   lastStore: localLastStation('gta-bedstuy.radiopage.last.v1'),
   widgetHost: { el: widgetHost, css: 'display:block;width:100%;max-width:640px;height:166px;border:0;border-radius:6px;' },
 });

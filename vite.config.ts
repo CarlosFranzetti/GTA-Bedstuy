@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 import path from 'node:path';
 import { readFile } from 'node:fs/promises';
+import { STORY_POSTERS } from './src/ui/posterList.ts';
 
 /**
  * Two builds from one codebase (docs/swarm/PRD.md section 2.3):
@@ -25,6 +26,28 @@ const webAppTags = {
     { tag: 'link', attrs: { rel: 'apple-touch-icon', href: './icons/apple-touch-icon.png' }, injectTo: 'head' as const },
     { tag: 'link', attrs: { rel: 'icon', type: 'image/svg+xml', href: './icons/icon.svg' }, injectTo: 'head' as const },
   ],
+};
+
+/**
+ * The first story poster, in the page itself (SCREENS, 24 Dec): it is on screen while the script is still loading, and the loading
+ * screen (src/render/Loading.ts) takes it over without a jump. Same markup and classes as src/ui/posters.ts. Hosted build only.
+ */
+const bootPoster = {
+  name: 'gta-bedstuy-boot-poster',
+  transformIndexHtml: (_html: string, ctx: { path?: string }) => {
+    const p = STORY_POSTERS[0];
+    if (!p || (ctx?.path ?? '').startsWith('/radio/')) return [];
+    const u = (layer: string): string => `./art/posters/${p.id}-${layer}.webp`;
+    return [
+      { tag: 'link', attrs: { rel: 'preload', as: 'image', href: u('bg'), media: '(min-aspect-ratio: 1/1)', fetchpriority: 'high' }, injectTo: 'head-prepend' as const },
+      { tag: 'link', attrs: { rel: 'preload', as: 'image', href: u('bg-p'), media: '(max-aspect-ratio: 1/1)', fetchpriority: 'high' }, injectTo: 'head-prepend' as const },
+      { tag: 'link', attrs: { rel: 'preload', as: 'image', href: u('fig'), fetchpriority: 'high' }, injectTo: 'head-prepend' as const },
+      {
+        tag: 'div', attrs: { id: 'ld-boot', 'aria-hidden': 'true' }, injectTo: 'body-prepend' as const,
+        children: `<div class="po-stage"><div class="po on first" style="--x:${p.x};--h:${p.h};--xp:${p.xp};--hp:${p.hp}"><div class="po-frame"><picture><source media="(max-aspect-ratio: 1/1)" srcset="${u('bg-p')}"><img class="po-bg" alt="" src="${u('bg')}"></picture></div><div class="po-clip"><img class="po-fig" alt="" src="${u('fig')}"></div></div></div>`,
+      },
+    ];
+  },
 };
 
 /**
@@ -62,7 +85,7 @@ export default defineConfig({
   preview: { proxy: { '/ra-api': { target: 'https://ra-nyc.vercel.app', changeOrigin: true, rewrite: (p: string) => p.replace(/^\/ra-api/, '/api') } } },
   base: './',
   resolve: { alias: { '@': path.resolve(import.meta.dirname, 'src') } },
-  plugins: hosted ? [webAppTags] : [liteArtifactTextures, viteSingleFile()],
+  plugins: hosted ? [webAppTags, bootPoster] : [liteArtifactTextures, viteSingleFile()],
   build: hosted
     ? {
         target: 'es2022',

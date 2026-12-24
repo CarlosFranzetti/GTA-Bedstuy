@@ -309,7 +309,7 @@ describe('TALK3: a host on every station', () => {
         expect(t.replace('{station}', ''), t).not.toMatch(/[{}[\]0-9]/);
       }
     }
-    expect(STATION_HOSTS.length).toBe(CATALOG.filter((e) => !PERSONAS.some((p) => p.stationId === e.id)).length);
+    expect(STATION_HOSTS.filter((h) => h.stationId !== 'beat' && h.stationId !== 'groupchat' /* retired (RADIO5): data kept */).length).toBe(CATALOG.filter((e) => !PERSONAS.some((p) => p.stationId === e.id)).length);
   });
 
   const mk = (opts: { busy?: () => boolean } = {}) => {

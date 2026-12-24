@@ -1,5 +1,5 @@
 // TREES3: the Kosciuszko block's trees from fixed cameras on the real map, with triangles, draws and trees counted per street.
-//   scripts/swarm-render.sh node scripts/dev/trees-shoot.mjs <outDir> --dist <hosted dist> [--tier low|medium|high] [--port 4671] [--views hero,yard,street,throop,trunk]
+//   scripts/swarm-render.sh node scripts/dev/trees-shoot.mjs <outDir> --dist <hosted dist> [--tier low|medium|high] [--port 4671] [--views hero,yard,street,throop,plane]
 // Software rendering, canvas hidden, loop stopped: looks and counts only.
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
@@ -17,7 +17,7 @@ const VIEWS = {
   yard: { cam: [62, 2.1, -4.5], look: [92, 4.2, 11] },
   street: { cam: [14, 3.6, 0.6], look: [90, 3.4, -0.4] },
   throop: { cam: [-3.5, 2.6, 24], look: [9, 4.6, 62] },
-  trunk: { cam: [97, 2.0, 2.5], look: [106, 4.4, 8] },
+  plane: { cam: [-146, 2.2, 3.5], look: [-159.5, 4.6, -5] },
 };
 const names = arg('views', Object.keys(VIEWS).join(',')).split(',');
 const srv = spawn('node', ['node_modules/vite/bin/vite.js', 'preview', '--outDir', dist, '--port', String(port), '--strictPort'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });

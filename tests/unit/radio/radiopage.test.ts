@@ -60,7 +60,7 @@ describe('the page lists exactly the game catalog', () => {
   it('the dial, in order, is the catalog; so is the page list', () => {
     const { page } = setup();
     const ids = CATALOG.map((e) => e.id);
-    expect(ids.length).toBe(17);
+    expect(ids.length).toBe(14);
     expect(page.stations.map((s) => s.id)).toEqual(ids);
     expect(page.director.stations.map((s) => s.id)).toEqual(ids);
     expect(allStations().map((s) => s.name)).toEqual(CATALOG.map((e) => e.name));
@@ -77,14 +77,14 @@ describe('the page lists exactly the game catalog', () => {
     }
     expect(LIVE_ENTRIES.length).toBe(allStations().filter((s) => s.kind === 'live-stream').length);
   });
-  it('frequencies come only from the game: nine SoundCloud stations, WNYC, The Group Chat', () => {
+  it('frequencies come only from the game: eight SoundCloud stations and WNYC', () => {
     expect(spokenFreq('ninety point nine')).toBe('90.9');
     expect(spokenFreq('ninety-nine point one')).toBe('99.1');
     expect(spokenFreq('one hundred and two point three')).toBe('102.3');
     expect(spokenFreq('one hundred point one')).toBe('100.1');
     expect(spokenFreq('nonsense')).toBe('');
     const withFreq = CATALOG.filter((e) => freqOf(e) !== '').map((e) => e.id);
-    expect(withFreq.sort()).toEqual(['bkhouse', 'boogie', 'dublab', 'flashback', 'groupchat', 'hiphop', 'latin', 'sc', 'weird', 'wnyc', 'yard']);
+    expect(withFreq.sort()).toEqual(['bkhouse', 'boogie', 'flashback', 'hiphop', 'latin', 'sc', 'weird', 'wnyc', 'yard']);
   });
 });
 
@@ -126,7 +126,7 @@ describe('tuning every kind builds the right source', () => {
     expect(page.view().stationName).toBe('WBSY Talk');
     expect(page.status().level).toBe('ok');
     page.tune('groupchat');
-    expect(page.view().stationName).toBe('The Group Chat 99.9');
+    expect(page.view().stationName).toBe('WBSY Talk'); // RADIO5: one talk station, the Group Chat is one of its shows
     expect(page.chat.isActive).toBe(true);
     expect(page.talk.isActive).toBe(false);
     expect(page.status().level).toBe('ok');
@@ -164,12 +164,12 @@ describe('plain status with the reason', () => {
   });
   it('a live station that cannot connect says so and is not skipped (autoSkip is off)', async () => {
     const { page } = setup({}, { canLoad: false });
-    page.tune('beat');
+    page.tune('u80s');
     await tick();
     expect(page.status().level).toBe('fail');
     expect(page.status().text).toBe(LIVE_NO_STREAM);
     page.tick(1);
-    expect(page.currentId).toBe('beat');
+    expect(page.currentId).toBe('u80s');
     page.dispose();
   });
   it('talk stations say when the device has no speech voice', () => {
@@ -181,10 +181,11 @@ describe('plain status with the reason', () => {
     expect(page.status().level).toBe('fail');
     page.dispose();
   });
-  it('the Group Chat with no script says the script did not load', () => {
+  it('the talk station with no Group Chat script stays on air with its own shows', () => {
     const { page } = setup({ groupChatScript: [] });
     page.tune('groupchat');
-    expect(page.status().text).toMatch(/script/i);
+    expect(page.talk.isActive).toBe(true);
+    expect(page.status().level).toBe('ok');
     page.dispose();
   });
   it('radio off returns to idle', () => {
@@ -256,9 +257,9 @@ describe('BOOMBOX: emblems', () => {
     const ids = CATALOG.map((e) => e.id);
     expect(Object.keys(EMBLEMS).sort()).toEqual(ids.slice().sort());
     const svgs = ids.map((id) => emblemSvg(id, { name: true }));
-    expect(new Set(svgs).size).toBe(17);
-    expect(new Set(ids.map((id) => `${EMBLEMS[id].shape}|${EMBLEMS[id].glyph}`)).size).toBe(17);
-    expect(new Set(ids.map((id) => EMBLEMS[id].glyph)).size).toBe(17);
+    expect(new Set(svgs).size).toBe(14);
+    expect(new Set(ids.map((id) => `${EMBLEMS[id].shape}|${EMBLEMS[id].glyph}`)).size).toBe(14);
+    expect(new Set(ids.map((id) => EMBLEMS[id].glyph)).size).toBe(14);
     for (const s of svgs) expect(s.startsWith('<svg')).toBe(true);
     expect(emblemSvg('nope')).toBe('');
   });
@@ -277,13 +278,13 @@ describe('BOOMBOX: the tuning strip', () => {
     const fm = marks.filter((m) => m.freq).sort((a, b) => a.pos - b.pos).map((m) => Number(m.freq));
     expect(fm).toEqual(fm.slice().sort((a, b) => a - b));
     expect(Math.max(...marks.filter((m) => m.freq).map((m) => m.pos))).toBeLessThan(Math.min(...marks.filter((m) => !m.freq).map((m) => m.pos)));
-    expect(new Set(marks.map((m) => m.pos.toFixed(3))).size).toBe(17);
+    expect(new Set(marks.map((m) => m.pos.toFixed(3))).size).toBe(14);
   });
   it('snaps to the nearest station and steps along the strip with wrap', () => {
     for (const m of marks) expect(nearestMark(m.pos + 0.001, marks).id).toBe(m.id);
     const o = stripOrder(marks);
-    expect(stepAlong(o[0], -1, marks)).toBe(o[16]);
-    expect(stepAlong(o[16], 1, marks)).toBe(o[0]);
+    expect(stepAlong(o[0], -1, marks)).toBe(o[13]);
+    expect(stepAlong(o[13], 1, marks)).toBe(o[0]);
     expect(stepAlong(o[3], 1, marks)).toBe(o[4]);
   });
   it('the mounted needle moves to the tuned station and the arrow keys tune along the strip', () => {
@@ -295,7 +296,7 @@ describe('BOOMBOX: the tuning strip', () => {
       (root.querySelector(`button.preset[data-id="${m.id}"]`) as HTMLButtonElement).click();
       expect(parseFloat(needle.style.left)).toBeCloseTo(m.pos * 100, 1);
     }
-    expect(root.querySelectorAll('.mk').length).toBe(17);
+    expect(root.querySelectorAll('.mk').length).toBe(14);
     off(); page.dispose();
   });
 });
@@ -437,13 +438,13 @@ describe('RADIOUX: phone layout', () => {
     expect(more.querySelector('.more-n')!.textContent).toBe(`${failed.length} off the air`);
     const main = Array.from(root.querySelectorAll('.stations > .dial .preset')).map((b) => (b as HTMLElement).dataset.id);
     expect(main).not.toContain('wfmu');
-    expect(main.length + failed.length).toBe(17);
+    expect(main.length + failed.length).toBe(14);
     off(); s.page.dispose();
   });
   it('the strip marks are decoration: no buttons, no tab stops, no focus; swiping steps one station', async () => {
     const { page, root, off } = mountPhone();
     const marks = Array.from(root.querySelectorAll('.mk'));
-    expect(marks.length).toBe(17);
+    expect(marks.length).toBe(14);
     for (const m of marks) { expect(m.tagName).not.toBe('BUTTON'); expect(m.hasAttribute('tabindex')).toBe(false); expect(m.getAttribute('aria-hidden')).toBe('true'); }
     expect(root.querySelectorAll('.scale button, .scale [tabindex]').length).toBe(0);
     page.tune('bkhouse');

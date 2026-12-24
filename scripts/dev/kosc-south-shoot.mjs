@@ -45,23 +45,6 @@ try {
   await page.waitForFunction(() => window.__gtaReady === true, null, { timeout: 600_000 });
   await page.evaluate(() => { const d = window.__gtaDebug; d.stopLoop(); d.renderer.domElement.style.visibility = 'hidden'; });
   await page.keyboard.press('Space'); await page.waitForTimeout(1500);
-  if (a.includes('--walk')) {
-    // street -> open gate -> round the island -> avenue gate, by real key input, steering the camera at each waypoint
-    const w = await page.evaluate(() => {
-      const d = window.__gtaDebug, rw = window.__gtaRealWorld(), pts = [[122, 14], [116, 34], [104, 36], [96, 62], [96.1, 76], [96, 62], [104, 36], [116, 34], [122, 14], [122, 6]];
-      d.teleport(122.1, 6, Math.PI); rw.landmarks.settle(122, 6, 0); d.step(30);
-      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW', key: 'w' }));
-      const log = [];
-      for (const [x, z] of pts) {
-        let n = 0; const p = d.player.body.pos;
-        while (Math.hypot(p.x - x, p.z - z) > 1.0 && n < 1500) { d.cam.yaw = Math.atan2(-(x - p.x), -(z - p.z)); d.step(1); n++; }
-        log.push({ to: [x, z], steps: n, at: [+p.x.toFixed(1), +p.z.toFixed(1)] });
-      }
-      window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW', key: 'w' }));
-      return log;
-    }).catch((e) => ({ failed: String(e).slice(0, 300) }));
-    report.push({ walk: w }); console.log('walk', JSON.stringify(w));
-  }
   for (const hour of hours) {
     await page.evaluate((h) => { const d = window.__gtaDebug; d.setHour(h); d.step(5); }, hour);
     for (const [id, cam] of Object.entries(CAMS)) {
@@ -85,6 +68,22 @@ try {
       writeFileSync(f, Buffer.from(r.url.split(',')[1], 'base64')); delete r.url;
       report.push({ id, hour, q, ...r }); console.log(f, r.tris, r.draws, JSON.stringify(r.cost));
     }
+  }
+  if (a.includes('--walk')) {
+    // street -> open gate -> round the island -> avenue gate, by real key input, steering the camera at each waypoint
+    const pts = [[122, 14], [116, 34], [104, 36], [96, 62], [96.1, 76], [96, 62], [104, 36], [116, 34], [122, 14], [122, 6]], w = [];
+    await page.evaluate(() => { const d = window.__gtaDebug, rw = window.__gtaRealWorld(); d.setFreeCam(122, 30, 30, 110, 0, 36); d.teleport(122.1, 6, Math.PI); rw.landmarks.settle(122, 6, 0); d.step(30); });
+    await page.keyboard.down('KeyW');
+    for (const [x, z] of pts) {
+      let r; // short bursts, so the page can breathe between them
+      for (let b = 0; b < 30; b++) {
+        r = await page.evaluate(({ x, z }) => { const d = window.__gtaDebug, p = d.player.body.pos; let n = 0; while (n < 50 && Math.hypot(p.x - x, p.z - z) > 1) { d.cam.yaw = Math.atan2(-(x - p.x), -(z - p.z)); d.step(1); n++; } return { left: Math.hypot(p.x - x, p.z - z), at: [+p.x.toFixed(1), +p.z.toFixed(1)], ped: d.traffic.peds?.length }; }, { x, z });
+        if (r.left <= 1) { r.steps = b * 50; break; }
+      }
+      w.push({ to: [x, z], ...r, left: +r.left.toFixed(2) });
+    }
+    await page.keyboard.up('KeyW');
+    report.push({ walk: w }); console.log('walk', JSON.stringify(w));
   }
 } finally { writeFileSync(`${out}/report-${q}.json`, JSON.stringify({ report, errors }, null, 1)); await browser.close(); preview.kill(); }
 console.log('errors', errors.length, errors.slice(0, 5));

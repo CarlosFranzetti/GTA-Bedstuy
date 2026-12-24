@@ -49,7 +49,7 @@ const house = scStationDef('bkhouse')!;
 
 describe('scripts', () => {
   it('every station has a persona with 2-3 lines, and 20+ idents plus ID, intro, outro and hour templates', () => {
-    expect(PERSONAS.map((p) => p.stationId)).toEqual(SC_STATIONS.map((s) => s.id));
+    expect(PERSONAS.map((p) => p.stationId).filter((id) => id !== 'dublab' /* retired (RADIO5): data kept */)).toEqual(SC_STATIONS.map((s) => s.id));
     for (const def of SC_STATIONS) {
       const p = personaFor(def.id)!;
       expect(p.name.length).toBeGreaterThan(3);
@@ -165,7 +165,7 @@ describe('cadence', () => {
     r.a.tuneIn(house);
     speakOut(r);
     const n = r.speech.spoken.length;
-    r.a.tuneIn(scStationDef('dublab')!);
+    r.a.tuneIn(scStationDef('flashback')!);
     run(r.a, 3);
     expect(r.speech.spoken).toHaveLength(n);
     run(r.a, ANNOUNCER_TUNE_COOLDOWN_S);
@@ -283,7 +283,7 @@ describe('ducking', () => {
 });
 
 describe('voices', () => {
-  it('uses the persona pitch and rate and a voice picked like WBSY Talk, all nine told apart', () => {
+  it('uses the persona pitch and rate and a voice picked like WBSY Talk, all eight told apart', () => {
     const seen = new Set<string>();
     for (const def of SC_STATIONS) {
       const r = rig();
@@ -297,7 +297,7 @@ describe('voices', () => {
       expect(u.voice).not.toBeNull();
       seen.add(`${u.voice!.name}|${u.pitch}|${u.rate}`);
     }
-    expect(seen.size).toBe(9);
+    expect(seen.size).toBe(8);
   });
 
   it('with a single voice every announcer still shares it, told apart by pitch and rate', () => {

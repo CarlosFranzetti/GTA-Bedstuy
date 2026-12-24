@@ -70,6 +70,8 @@ export const HURRY_NEAR_MS = 12;
 export const HURRY_MID_M = 90;
 export const HURRY_MID_MS = 6;
 export const DEFAULT_BUDGET_MS = 3;
+/** Time a per-frame call gives the far boxes beyond the near range (ms); calls with an explicit budget build them all. */
+export const FAR_BUDGET_MS = 2;
 
 export interface ColliderHost {
   add(colliders: StaticCollider[]): void;
@@ -332,8 +334,18 @@ export class RealBuildingStreamer {
       if (!c.farWanted && c.far) this.disposeFar(c);
       if (c.nearWanted && !c.near && c.dist <= r.near) queue.push(c);
     }
-    // work: far boxes are nearly free, near chunks are built nearest-first
-    for (const c of this.all) if (c.farWanted && !c.far && !c.farTried) this.buildFar(c);
+    // work: far boxes are cheap one by one but arrive a row at a time, so the per-frame call spreads them (nearest first; one that
+    // stands inside the near range is never left as a hole); near chunks are built nearest-first
+    const missing = this.all.filter((c) => c.farWanted && !c.far && !c.farTried);
+    if (missing.length) {
+      if (budgetArg === undefined) missing.sort((a, b) => a.dist - b.dist);
+      let done = 0;
+      for (const c of missing) {
+        if (budgetArg === undefined && done > 0 && c.dist > r.near && this.now() - t0 >= FAR_BUDGET_MS) break;
+        this.buildFar(c);
+        done++;
+      }
+    }
     const rank = (c: Chunk): number => {
       if (!fx && !fz) return c.dist;
       const mx = (c.minX + c.maxX) / 2 - px, mz = (c.minZ + c.maxZ) / 2 - pz;

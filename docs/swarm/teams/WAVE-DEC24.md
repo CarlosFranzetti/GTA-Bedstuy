@@ -38,3 +38,14 @@ Renders only through scripts/swarm-render.sh. Scoped tests only, --maxWorkers=1.
 | RENDER | light, materials, open HD textures; dusk haze line | HERO, SCHOOLSIDE, DEKALB, RESEARCH |
 | STORYBUILD | first five missions playable | STORY, INSIDE1 |
 | AUDIT | code review, security, reuse; first about 12 hours in | first release |
+
+## Decided after RESEARCH (lead)
+- WEB LOOKUPS: use WebSearch, WebFetch or curl only. Firecrawl, Higgsfield and ElevenLabs are metered on the owner's accounts: do not call them.
+- The lobby, stairs and roof belong to Pistachio Arms (the 2006 to 07 apartments), not the corner loft. The Throop church is low tan block with a folded shingle roof: its inside follows that, not "small brick".
+- Rooms need their own camera: Classic sits 3.4 m up, above most ceilings. INSIDE1 settles this first and INSIDE2 reuses it.
+- No DJ mix has clearance for the tracks inside it, so offline mixes are mixed by the game from cleared tracks.
+- Pages: docs/reference/interiors-dec24.md, open-assets-dec24.md, open-music-dec24.md. Room sizes there are design guesses unless a link is given.
+- 24 Dec, 11:29 UTC: the OWNER merged PR 4 himself, so production is `6fcabb0`: the seats' half-finished work, released WITHOUT the release check. The last fully checked version is `cf6d6bd`.
+- RESEARCH2 pages: docs/reference/menus-dec24.md, crowd-dec24.md, playfeel-dec24.md. MENUS starts from the eight-setting page (Quality, Draw distance, Resolution, Shadows, Street life, Effects, Smoothing, Screen), wires `AudioSystem.playUi` (menus are silent today), and gives iPhones an "Add to Home Screen" card (Safari there has no fullscreen for a canvas).
+- Do not change the in-between steering the owner chose without him trying it.
+- STORY is written (docs/story/ARC.md second draft, REVIEW.md, Act 3, POSTERS.md; build order in docs/swarm/tasks/STORY2.md). Lead's calls until the owner says otherwise: the invented venues spread across the map; the real DeKalb shops stay where they really are; the finale stays free of violence, and armed enemies get built for the two gunfights (he said on 24 Nov that people are shot in missions). ASKED: whether Pedro may live in Pistachio Arms. Nothing is coded on that until he answers.

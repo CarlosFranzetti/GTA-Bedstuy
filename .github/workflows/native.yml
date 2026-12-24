@@ -1,6 +1,6 @@
 name: native
 
-# Desktop apps: macOS Apple Silicon (dmg + zip) and Windows x64 (installer + portable exe).
+# Desktop apps: macOS Apple Silicon (dmg + zip), Windows x64 (installer + portable exe) and Linux x64 (AppImage + deb).
 # Runs on a push to master that touches the shell (native/**), this file, or anything the hosted web build is made from, and by hand
 # (Actions, "native", Run workflow). A v* tag also attaches the installers to a GitHub Release, and so does a run by hand with a
 # release tag typed in (that makes the tag and the public Release from the commit that was built). See docs/NATIVE.md.
@@ -87,6 +87,12 @@ jobs:
             name: win-x64
             paths: |
               native/release/*.exe
+          - os: ubuntu-latest
+            script: dist:linux
+            name: linux-x64
+            paths: |
+              native/release/*.AppImage
+              native/release/*.deb
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     defaults:
@@ -167,6 +173,7 @@ jobs:
 
             - macOS (Apple Silicon): open the .dmg and drag the app to Applications.
             - Windows (64-bit): run the Setup .exe, or use the portable .exe without installing.
+            - Linux (64-bit): make the .AppImage executable and run it, or install the .deb (Debian, Ubuntu, Mint).
 
-            These builds are not signed, so macOS and Windows warn on the first start. The steps to get past the warning are in
+            The builds are not signed, so macOS and Windows warn on the first start. The steps to get past the warning are in
             docs/NATIVE.md in the repository.

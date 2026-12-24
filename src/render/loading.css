@@ -1,4 +1,5 @@
 @import '../ui/type.css';
+@import '../ui/tokens.css';
 /* Boot loading screen: full-bleed in-engine shots cycling with a slow crossfade, a soft dark gradient, the logo lockup top left,
    one tip, a slim load bar. Type from type.css (Anton, Barlow Condensed, Barlow; fallbacks carry the single-file build).
    With no art files the graded dark backdrop below stands in. */
@@ -93,6 +94,28 @@
 .ld-mark.done { background: var(--gold); }
 #loading.ld-spray .ld-track { height: 16px; overflow: visible; background: transparent; }
 #loading.ld-spray .ld-fill { background: var(--ld-bar, var(--gold)) left center / calc(100vw - max(10vw, 36px)) 100% no-repeat; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.6)); }
+/* story posters (src/ui/posters.ts, hosted and native): a framed picture on black. Colours from src/ui/tokens.css. */
+#loading.ld-posters { --gold: var(--c-gold); background: var(--c-black); color: var(--c-paper); }
+#loading.ld-posters:not([data-poster]) { background: transparent; } /* #ld-boot shows through until the first poster is ready */
+#loading.ld-posters .ld-shot, #loading.ld-posters .ld-shade, #loading.ld-posters .ld-marks { display: none; }
+#loading.ld-posters .ld-logo { top: max(3.2vh, env(safe-area-inset-top, 0px)); flex-flow: row wrap; align-items: baseline; gap: 0 0.5em; }
+#loading.ld-posters :is(.ld-logo-a, .ld-logo-b) { font-size: clamp(24px, 6.4vh, 60px); letter-spacing: 0.02em; line-height: 1; text-shadow: none; }
+#loading.ld-posters :is(.ld-logo-rule, .ld-logo-c) { display: none; }
+#loading.ld-posters .ld-bottom { gap: 1.1vh; bottom: max(2.4vh, env(safe-area-inset-bottom, 0px)); }
+#loading.ld-posters .ld-tip { min-height: 1.35em; text-shadow: none; }
+#loading.ld-posters .ld-tip.ld-story { font: 400 clamp(20px, 3.6vh, 34px)/1.1 var(--font-display); letter-spacing: 0.01em; color: var(--c-white); }
+#loading.ld-posters .ld-tip.ld-story::before { content: none; }
+#loading.ld-posters .ld-row { font-size: 12px; color: var(--c-paper-dim); text-shadow: none; }
+#loading.ld-posters .ld-pct { font-size: 14px; }
+#loading.ld-posters .ld-sound { min-height: 32px; border-color: var(--c-hair); background: transparent; color: var(--c-paper); font-size: 11px; letter-spacing: 0.16em; }
+#loading.ld-posters .ld-track { height: 2px; background: var(--c-hair); }
+#loading.ld-posters .ld-disclaimer { font-size: 10px; color: var(--c-paper-dim); }
+@media (max-aspect-ratio: 1/1) {
+  #loading.ld-posters .ld-logo { justify-content: center; top: max(7vh, env(safe-area-inset-top, 0px)); }
+  #loading.ld-posters :is(.ld-logo-a, .ld-logo-b) { font-size: clamp(34px, 11.5vw, 64px); }
+  #loading.ld-posters .ld-tip { min-height: 2.8em; }
+  #loading.ld-posters .ld-sound { min-height: 44px; }
+}
 @media (prefers-reduced-motion: reduce) {
   .ld-shot.on { animation: none; }
   .ld-shot { transition-duration: 1ms; }

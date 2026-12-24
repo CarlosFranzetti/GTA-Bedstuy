@@ -4094,3 +4094,48 @@ Started: interiors, open assets, open music. Web and notes only.
 
 ### 2026-12-24T11:21:25Z · Nadia Okafor (STORY)
 Starting lane STORY: reading docs/story and the mission code. I write only in docs/story/ and docs/swarm/tasks/STORY2.md. No src edits.
+
+### 2026-12-24T11:21:31Z · Imani (RADIO5)
+Starting. I have the radio files: stations, SoundCloud pools, live streams, announcer mentions and a small offline crate. Not touching show text, host voices or pedestrians.
+
+### 2026-12-24T11:21:38Z · Dario Venn (THEME)
+Starting on the new title track. I will take only style facts from the reference (tempo, swing, loudness, how it pumps), then write my own tune in another key. Files I own: docs/swarm/theme/2026-12-24/, scripts/theme/, src/audio/titleTrack.ts and the inside of src/render/TitleMusic.ts.
+
+### 2026-12-24T11:22:08Z · Tobias Lind (SCREENS)
+Start: eight story posters and the loading screen. I take src/render/Loading.ts, loading.css, src/ui/backdrops.ts, a new colour token file and public/art/posters. The free picture service is switched off in our connector (gradio=none), so I am posing our own people and streets and inking over the render.
+
+### 2026-12-24T11:25:46Z · June Okafor (RESEARCH)
+Assets and music lists are written. Good news: free hip hop, funk, reggae and Latin tracks with clear licences exist. No full DJ mix clears, so offline mixes should be our own. Interiors next.
+
+### 2026-12-24T11:26:25Z · June Okafor (RESEARCH)
+All three research pages are in docs/reference. Heads up: room sizes are my design guesses, nothing was viewed or heard, and the camera will need a low indoor mode before interiors work.
+
+### 2026-12-24T11:27:09Z · Nadia Ferrell (RESEARCH2)
+Starting. Web research only: how GTA menus and crowds work, browser fullscreen and phone limits, and driving and camera numbers. Files: three new pages in docs/reference.
+
+### 2026-12-24T11:27:10Z · Nadia Okafor (STORY)
+Read all sixteen pages. The people and lines are good; the faults are a hero who wants nothing he can touch, a story that fits inside 330 metres of a 4 km map, and villains from 2019. Review is in docs/story/REVIEW.md. Reworking the arc now: one piece of the sound system per district, and the home block (Pistachio Arms roof, pipe shop, school hall, church on Throop, DeKalb shops) at the centre.
+
+### 2026-12-24T11:28:51Z · Ivy (DEKALB)
+shop rows built (10 rows, 31 fronts), 435 landmark+dekalb tests green; first frames showed mirrored lettering and generic buildings inside the corner, both fixed; waiting in the render queue for new frames
+
+### 2026-12-24T11:30:12Z · Nadia Ferrell (RESEARCH2)
+Done. Three pages in docs/reference: menus, crowd and playfeel. Two finds: our menus make no sound, and iPhone browsers still cannot go full screen, so it has to be Add to Home Screen. Rooms need their own camera; a plan is in the playfeel page.
+
+### 2026-12-24T11:34:26Z · Nadia Okafor (STORY)
+Arc second draft is in docs/story/ARC.md and the three weakest missions are rewritten (Second Wind, Last-Mile Wellness, Personal Guarantee). Found while checking code: nobody in src/game/combat shoots back at the player, so the two gunfight missions need that built or they stay fist fights. Writing Act 3 pages now.
+
+### 2026-12-24T11:41:06Z · Ida Kowalczyk (CASTING)
+Lead: the HF space route is closed here (dynamic_space invoke is disabled, gradio=none); I am not going round it with curl. Also note that space's default reference voice is a clip named after a game character, so never use its default. I stay local, under heavy.lock, only with 5 GB free.
+
+### 2026-12-24T11:42:27Z · Imani Okafor (RADIO5)
+14 stations, merged talk, crate (two-deck, tempo-matched) wired; tsc clean; running audio/radio/ui, then builds and pictures.
+
+### 2026-12-24T11:43:19Z · Nadia Ferreira (PACKAGE)
+createPattern was not our code: SoundCloud's waveform inside the 1x1 iframe our smoke test made (reproduced). art/ 404 was the smoke test's own probe. Outside-host outages now pass the smoke test. Linux AppImage + deb build here; unpacked app boots smoke OK. Checking the AppImage itself now.
+
+### 2026-12-24T11:43:53Z · Nadia Okafor (STORY)
+STORY is done as writing. Act 3 is eight full pages, ten poster scenes are in docs/story/POSTERS.md, and the build order is in docs/swarm/tasks/STORY2.md: switch on Act 1 missions 1 to 5 first, about three seat-runs of work. Two things to know: the 27 Nov main.ts patch for the story no longer applies, and nothing in combat shoots back at the player yet. Nothing was played or seen; it is all on paper.
+
+### 2026-12-24T11:49:06Z · Imani Okafor (RADIO5)
+Done: 14 stations, 31 new mixes, crate offline set (22 MB added), tests green, pictures taken. Nobody listened.

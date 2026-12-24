@@ -231,7 +231,7 @@ describe('RadioUi Advanced: paste a link', () => {
     const f = await dirFixture();
     f.ui.open();
     const sel = q<HTMLSelectElement>(f.ui.root, '.rl-pick');
-    expect(Array.from(sel.options).map((o) => o.value)).toEqual(['bkhouse', 'hiphop', 'dublab', 'boogie', 'weird', 'yard', 'flashback', 'latin', 'sc']);
+    expect(Array.from(sel.options).map((o) => o.value)).toEqual(['bkhouse', 'hiphop', 'boogie', 'weird', 'yard', 'flashback', 'latin', 'sc']);
     sel.value = 'weird';
     sel.dispatchEvent(new Event('change'));
     const input = q<HTMLInputElement>(f.ui.root, '.rl-sc-input');
@@ -291,11 +291,11 @@ describe('RadioUi the radio screen (three groups)', () => {
     expect(q(ui.root, '.rl-now-name').textContent).toBe('Boiler Room');
     expect(q(ui.root, '.rl-now-title').textContent).toContain('Rico | Boiler Room: Osaka');
     const items = qa(ui.root, '.rl-dial-list')[0].querySelectorAll('.rl-dial-item');
-    expect(items).toHaveLength(16);
+    expect(items).toHaveLength(14);
     const badges = Array.from(items).map((li) => q(li, '.rl-badge').textContent);
-    expect(badges.filter((b) => b === 'SC')).toHaveLength(8);
+    expect(badges.filter((b) => b === 'SC')).toHaveLength(7);
     expect(badges.filter((b) => b === 'RA')).toHaveLength(1);
-    expect(badges.filter((b) => b === 'LIVE')).toHaveLength(6);
+    expect(badges.filter((b) => b === 'LIVE')).toHaveLength(5);
     expect(badges.filter((b) => b === 'TALK')).toHaveLength(1);
     // a tag always says what it means
     for (const li of Array.from(items)) { const b = q(li, '.rl-badge'); expect(b.getAttribute('aria-label')).toBeTruthy(); expect(b.getAttribute('title')).toBeTruthy(); }
@@ -329,11 +329,11 @@ describe('RadioUi the radio screen (three groups)', () => {
     expect(q(more, '.rl-more-count').textContent).toBe('2 off the air');
     const ids = qa(more, '.rl-dial-item').map((li) => (li as HTMLElement).dataset.station);
     expect(ids.sort()).toEqual(['kexp', 'wfmu']);
-    expect(qa(f.ui.root, '.rl-dial-list')[0].querySelectorAll('.rl-dial-item')).toHaveLength(14);
+    expect(qa(f.ui.root, '.rl-dial-list')[0].querySelectorAll('.rl-dial-item')).toHaveLength(12);
     f.setFailed(() => false);
     f.dir.selectById('bkhouse');
     expect(more.hidden).toBe(true);
-    expect(qa(f.ui.root, '.rl-dial-list')[0].querySelectorAll('.rl-dial-item')).toHaveLength(16);
+    expect(qa(f.ui.root, '.rl-dial-list')[0].querySelectorAll('.rl-dial-item')).toHaveLength(14);
   });
 
   it('the tuned station stays in the main list even when it is failing, and the now line says so', async () => {

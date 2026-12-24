@@ -224,7 +224,7 @@ export function* buildPipeShop(c: BuildCtx): Generator<void> {
   k.solidRect(W - db, z0 - 1.2, W - da, z0);
   for (const a of [da + 0.05, (da + db) / 2, db - 0.05]) f.sbox(a - 0.05, a + 0.05, 0, 1.0, 1.2, 1.3, YEL);
   f.bar(da - 1.05, 0.02, 0.9, da - 1.05, 0.95, 0.9, 0.07, YEL); f.bar(da - 1.05, 0.95, 0.9, da - 0.1, 1.45, 0.9, 0.07, YEL); f.bar(da - 0.8, 0.75, 0.9, da - 0.1, 1.12, 0.9, 0.05, YEL);
-  f.pic('board', A + 5.55, A + 6.85, 2.15, 4.75, 0.05); f.pic('notice', A + 5.5, A + 5.95, 1.35, 1.65, 0.03, { far: false }); f.pic('notice', A + 6.3, A + 6.75, 1.0, 1.3, 0.03, { far: false }); f.sbox(A + 5.2, A + 5.45, 4.6, 4.85, 0, 0.12, 0xb3281e);
+  f.pic('board', A + 5.55, A + 6.85, 1.5, 3.66, 0.05); f.pic('notice', A + 5.5, A + 5.95, 0.95, 1.25, 0.03, { far: false }); f.pic('notice', A + 6.3, A + 6.75, 0.7, 1.0, 0.03, { far: false }); f.sbox(A + 5.2, A + 5.45, 4.6, 4.85, 0, 0.12, 0xb3281e);
   // ---- the platform on its steel posts, with the faded board on the rail
   landing(f, A - 0.65, W - 0.02, PY, PO, detail, { l: true }); f.sbox(A - 0.65, W - 0.02, PY - 0.3, PY - 0.02, PO - 0.08, PO + 0.02, 0x4a3a30); f.pic('faded', A + 1.1, A + 4.0, PY + 0.12, PY + 0.98, PO + 0.02);
   for (const a of [A + 1.0, W - 0.25]) { f.sbox(a - 0.09, a + 0.09, 0, PY - 0.2, PO - 0.22, PO - 0.04, 0x4b3c33); f.sbox(a - 0.1, a + 0.1, 0, 1.4, PO - 0.23, PO - 0.03, a < W - 1 ? 0xe2cf7c : 0x6b3a2c); k.solidCircle(W - a, z0 - PO + 0.13, 0.12); }

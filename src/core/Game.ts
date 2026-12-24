@@ -83,7 +83,28 @@ export class PoseSnapshots {
   }
 }
 
+/** Slack (ms) on the frame limiter: rAF stamps jitter around the vsync. */
+export const LIMIT_SLACK_MS = 1.5;
+
+/**
+ * Frame limiter that keeps a schedule of due times. Comparing with the last drawn frame instead rounds every frame up to the
+ * next vsync: a 60 cap then draws 48 frames a second on a 144 Hz screen and 45 on a 90 Hz one.
+ */
+export class FrameLimiter {
+  private due = 0;
+  /** True when the display frame stamped `now` (ms) should be drawn under a cap of `fps` (0 = no cap). */
+  accept(now: number, fps: number): boolean {
+    if (!(fps > 0)) return true;
+    const interval = 1000 / fps;
+    if (now < this.due - LIMIT_SLACK_MS && this.due - now <= interval + LIMIT_SLACK_MS) return false; // a due time further off than one interval is stale (the cap changed)
+    this.due += interval;
+    if (this.due <= now || this.due - now > interval * 2) this.due = now + interval; // first frame, or fell behind: no burst to catch up
+    return true;
+  }
+}
+
 export class Game {
+  private readonly limiter = new FrameLimiter();
   readonly step = FIXED_STEP;
   private readonly stepper = new FixedStepper(FIXED_STEP);
   private last = 0;
@@ -107,7 +128,7 @@ export class Game {
     this.last = performance.now();
     const tick = (now: number) => {
       this.raf = requestAnimationFrame(tick);
-      if (this.maxFps > 0 && now - this.last < 1000 / this.maxFps - 1.5) return; // 1.5 ms slack: rAF stamps jitter around the vsync
+      if (!this.limiter.accept(now, this.maxFps)) return;
       const frame = Math.min(MAX_FRAME, Math.max(0, (now - this.last) / 1000));
       this.last = now;
       let n = 0;

@@ -67,7 +67,7 @@ describe('mixes.json loading', () => {
     expect(parseMix({ url: 'https://soundcloud.com/a/b' })?.checked).toBe('search-result-only');
   });
   it('the shipped file gives every station at least two usable mixes and hip hop at least seven by different DJs', () => {
-    for (const id of ['bkhouse', 'dublab', 'sc', 'flashback', 'boogie', 'yard', 'latin', 'weird']) expect(mixesFor(id).length, id).toBeGreaterThanOrEqual(2);
+    for (const id of ['bkhouse', 'sc', 'flashback', 'boogie', 'yard', 'latin', 'weird']) expect(mixesFor(id).length, id).toBeGreaterThanOrEqual(2);
     expect(mixesFor('hiphop').length).toBeGreaterThanOrEqual(7);
     expect(new Set(mixesFor('hiphop').map((m) => m.dj)).size).toBeGreaterThanOrEqual(7);
     for (const id of ['bkhouse', 'weird', 'hiphop']) expect(new Set(mixesFor(id).map((m) => m.url)).size).toBe(mixesFor(id).length);

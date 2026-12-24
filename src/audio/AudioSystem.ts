@@ -34,6 +34,7 @@ import { AudioDebug, audioDebugWanted, patchAudioForDebug } from './ambient/Audi
 import { Mixer, engineBusGain, ambienceBusGain, type MixKey } from './Mixer';
 import type { Surface } from './vehicle/fx';
 import type { Listener, TrafficCar } from './vehicle/nodes';
+import { Crate } from './crate';
 import { loadBundledScript, loadGroupChatScript, GROUPCHAT_NAME, type TalkSegment } from './talk/script';
 import { loadGroupChatRotation } from './talk/rotation';
 import { loadExtraShows } from './voice/shows/extra';
@@ -259,6 +260,7 @@ export class AudioSystem {
     }
     this.radio = new RadioDirector(library, talk, undefined, opts.sc, {
       talk2: chat,
+      crate: hostedBuild() ? new Crate() : null,
       shuffleStart: opts.shuffleStart === undefined ? opts.lastStore === undefined : opts.shuffleStart,
       random: Math.random,
       feed: opts.feed,
@@ -484,6 +486,8 @@ export class AudioSystem {
 
   /** All eight SoundCloud stations in dial order (for the Radio library panel). */
   get scStations(): readonly ScStation[] { return this.radio.scStations; }
+  /** Tunes by the station name a game save holds (retired stations go to their new home). */
+  setStation(name: string): boolean { return this.radio.selectByName(name); }
 
   /** Hour (0..24), weather ('dry' | 'rain' | 'wet' | 'drying'), rain 0..1 and street name for the announcers' time and weather lines. */
   /** VOICE14: say a line in a character's voice at a place (story walk-ons, scripted beats). Returns false when that speaker has no voice (subtitle only). */

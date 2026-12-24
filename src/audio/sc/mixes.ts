@@ -17,7 +17,7 @@ export interface CuratedMix {
 }
 
 /** Station ids whose pool also takes entries filed under an older id (the 2-track UHH account was folded into hip hop). */
-export const MIX_ALIASES: Readonly<Record<string, readonly string[]>> = { hiphop: ['stoop'] };
+export const MIX_ALIASES: Readonly<Record<string, readonly string[]>> = { hiphop: ['stoop'], sc: ['dublab'] };
 /** A usable pool has at least this many mixes; fewer and the station plays its account as before. */
 export const MIN_POOL = 2;
 

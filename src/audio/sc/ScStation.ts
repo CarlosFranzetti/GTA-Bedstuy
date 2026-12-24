@@ -302,6 +302,8 @@ export class ScStation {
   /** The SoundCloud page of the mix that is on (the credit link), or ''. */
   get mixUrl(): string { return this.currentUrl() ?? ''; }
   private duck = 1;
+  /** RADIO5: cross-fade with the crate (1 = the set alone). */
+  private fade = 1;
   /** Called when the game hour is fed in (the director shares it with the announcers). */
   onGameHour: ((h: number | null) => void) | null = null;
 
@@ -534,6 +536,7 @@ export class ScStation {
     this.pushVolume();
   }
   get duckLevel(): number { return this.duck; }
+  setFade(level: number): void { const f = Math.max(0, Math.min(1, level)); if (f !== this.fade) { this.fade = f; this.pushVolume(); } }
 
   private later(ms: number, fn: () => void): void {
     this.timers.push(setTimeout(fn, ms));
@@ -606,7 +609,7 @@ export class ScStation {
   }
 
   private pushVolume(): void {
-    if (this.widget && this.state === 'ready') this.widget.setVolume(Math.round(this.volume * this.duck * 100));
+    if (this.widget && this.state === 'ready') this.widget.setVolume(Math.round(this.volume * this.duck * this.fade * 100));
   }
 
   /** Advances the virtual clock (game time). */

@@ -210,7 +210,7 @@ export function mount(root: HTMLElement, page: RadioPage, opts: MountOptions = {
       d.appendChild(ul);
     }
     if (s.djLines) d.appendChild(h('p', 'note', `Announcer lines naming the DJ: ${s.djLines.intro} opening, ${s.djLines.mid} mid-set, ${s.djLines.thanks} thank-you.`));
-    if (s.kind === 'scripted') d.appendChild(h('p', 'note', s.id === 'groupchat' ? 'The station plays its own script on a loop, spoken by on-device voices.' : 'Seven invented shows and ad breaks in rotation, spoken by the game\'s cast of voices.'));
+    if (s.kind === 'scripted') d.appendChild(h('p', 'note', 'Two shows take turns: invented shows and ad breaks spoken by the game\'s cast of voices, and The Group Chat. They change on each tune-in and every quarter hour.'));
     details.set(s.id, d);
     allSec.body.appendChild(d);
   }

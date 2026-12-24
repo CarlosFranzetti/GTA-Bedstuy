@@ -841,7 +841,7 @@ saves.bind({
   getBusts: () => police.busts, setBusts: (n) => police.setBusts(n),
   getWanted: () => wanted.stars, setWanted: (n) => { wanted.stars = n; events.emit('wantedChanged', { stars: n }); },
   getWeather: () => weather.state, setWeather: (w) => weather.setState(w as 'dry' | 'rain' | 'wet' | 'drying', true),
-  getStation: () => audio.stationName, setStation: (st) => { for (let i = 0; i < 12 && audio.stationName !== st; i++) audio.nextStation(); },
+  getStation: () => audio.stationName, setStation: (st) => { audio.setStation(st); },
   getLook: () => ({ seed: 0, ...(pendingLook ?? bootLook) }),
   setLook: (l) => { const r = l as unknown as Partial<RosterLook> | null; if (r && typeof r.group === 'string' && typeof r.variant === 'number' && (r.group !== bootLook.group || r.variant !== bootLook.variant)) pendingLook = r as RosterLook; },
   getStreet: () => streetName,
@@ -1068,18 +1068,35 @@ else loading.done('textures');
 loading.begin('shaders');
 await nextPaint();
 applyDetail(); // strips normal maps / lowers anisotropy for the phone tier before the first compile
+applyGraphics(); // saved graphics settings, BEFORE the compile: shadows and post switches are part of every shader's variant
 updateCamera();
+// Shader variants depend on where the scene is drawn: into the composer's float buffer it is linear and not tone mapped, straight to
+// the screen it is neither. Compiling with no target bound built the wrong set, and the first frame then built the right one in one block.
+const warmTarget = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
 try {
-  if (renderer.extensions.has('KHR_parallel_shader_compile')) await withTimeout(renderer.compileAsync(scene, cam.camera), 20_000, undefined);
-  else renderer.compile(scene, cam.camera);
-  pipeline.render(); // builds the post-processing targets/programs once
-} catch (e) { console.warn('shader warm-up failed', e); }
+  renderer.setRenderTarget(warmTarget);
+  const compiled = renderer.extensions.has('KHR_parallel_shader_compile') ? renderer.compileAsync(scene, cam.camera) : void renderer.compile(scene, cam.camera);
+  renderer.setRenderTarget(null); // compile() has read the target by now; only the waiting is asynchronous
+  if (compiled) await withTimeout(compiled, 30_000, undefined);
+  await nextPaint();
+  // upload the textures in slices; otherwise they all go up at the first turn of the head
+  const textures = new Set<THREE.Texture>();
+  scene.traverse((o) => {
+    const mat = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
+    for (const m of mat ? (Array.isArray(mat) ? mat : [mat]) : []) {
+      for (const k of ['map', 'normalMap', 'roughnessMap', 'emissiveMap', 'alphaMap'] as const) { const t = (m as THREE.MeshStandardMaterial)[k]; if (t?.image) textures.add(t); }
+    }
+  });
+  let sliceStart = performance.now();
+  for (const t of textures) { renderer.initTexture(t); if (performance.now() - sliceStart > 50) { await nextPaint(); sliceStart = performance.now(); } }
+  pipeline.render(); // builds the post-processing, shadow and AO targets/programs once
+} catch (e) { console.warn('shader warm-up failed', e); renderer.setRenderTarget(null); }
+warmTarget.dispose();
 renderer.info.reset();
 loading.done('shaders');
 
 loadMusic.stop(0.8);
 hud.showSplash(); // starts the title theme (hud.onSplash)
-applyGraphics(); // saved advanced graphics settings take effect from the first frame
 void loading.hide();
 window.__gtaReady = true;
 game.start();

@@ -84,8 +84,8 @@ try {
     const acc = {};
     const wrap = (obj, name, key) => { if (!obj || typeof obj[name] !== 'function') return; const f = obj[name]; obj[name] = function (...args) { const t = performance.now(); try { return f.apply(this, args); } finally { acc[key] = (acc[key] ?? 0) + performance.now() - t; } }; };
     wrap(rw.streamer, 'update', 'buildings'); wrap(rw.ringProps, 'update', 'furniture'); wrap(rw.landmarks, 'update', 'landmarks'); wrap(rw.lotTiles, 'update', 'lotTiles');
-    wrap(d.traffic, 'update', 'traffic'); wrap(d.cops, 'update', 'cops'); wrap(d.physics, 'step', 'physics'); wrap(d.traffic, 'stepPeds', 'traffic.peds'); wrap(d.traffic, 'spawnTraffic', 'traffic.spawn');
-    wrap(d.nightLights, 'update', 'nightLights'); wrap(d.weather, 'update', 'weather');
+    wrap(d.traffic, 'update', 'traffic'); wrap(d.cops, 'update', 'cops'); wrap(d.physics, 'step', 'physics'); wrap(d.traffic, 'stepPeds', 'traffic.peds'); wrap(d.traffic, 'spawnTraffic', 'traffic.spawn'); wrap(d.traffic, 'pickRingNode', 'peds.pickNode'); wrap(d.traffic, 'addPed', 'peds.add'); wrap(d.traffic, 'makePed', 'peds.make'); wrap(d.traffic, 'makeVehicle', 'spawn.makeCar');
+    wrap(rw.streamer, 'step', 'bld.step'); wrap(rw.streamer, 'buildFar', 'bld.far'); wrap(d.nightLights, 'update', 'nightLights'); wrap(d.weather, 'update', 'weather');
     const realRender = d.pipeline.render;
     const stub = () => { d.scene.updateMatrixWorld(); };
     d.pipeline.render = stub;
@@ -96,6 +96,7 @@ try {
     const frames = [], views = [];
     let si = 0, so = 0, travelled = 0, nextView = 100, bytes = 0, missing = 0, samples = 0;
     const programs0 = d.renderer.info.programs.length;
+    const prog0 = new Set(d.renderer.info.programs);
     const per = speed / 60;
     while (travelled < total - per) {
       so += per; travelled += per;
@@ -127,7 +128,8 @@ try {
     }
     d.pipeline.render = realRender;
     const st = rw.streamer.stats();
-    return { frames, views, bytesPerFrame: Math.round(bytes / frames.length), programsAdded: d.renderer.info.programs.length - programs0, missingNearShare: +(missing / Math.max(1, samples)).toFixed(2), stream: st, t0mark };
+    const newPrograms = d.renderer.info.programs.filter((p) => !prog0.has(p)).map((p) => `${p.name} ${String(p.cacheKey).slice(0, 60)}`);
+    return { newPrograms, frames, views, bytesPerFrame: Math.round(bytes / frames.length), programsAdded: d.renderer.info.programs.length - programs0, missingNearShare: +(missing / Math.max(1, samples)).toFixed(2), stream: st, t0mark };
   }, { speed, profile });
 
   const pct = (xs, p) => { const s = [...xs].sort((u, v) => u - v); return +s[Math.min(s.length - 1, Math.floor(s.length * p))].toFixed(2); };
@@ -136,7 +138,7 @@ try {
   const report = {
     q, frames: run.frames.length, start, total: stat('total'), step: stat('step'), prep: stat('prep'),
     over16ms: run.frames.filter((f) => f.total > 16.7).length, over33ms: run.frames.filter((f) => f.total > 33.3).length, over100ms: run.frames.filter((f) => f.total > 100).length,
-    bytesPerFrame: run.bytesPerFrame, programsAdded: run.programsAdded, missingNearShare: run.missingNearShare, stream: run.stream,
+    bytesPerFrame: run.bytesPerFrame, programsAdded: run.programsAdded, newPrograms: run.newPrograms, missingNearShare: run.missingNearShare, stream: run.stream,
     viewDrawsMedian: pct(run.views.map((v) => v.draws), 0.5), viewDrawsWorst: pct(run.views.map((v) => v.draws), 1), views: run.views,
     worst: worst.map((f) => ({ m: f.m, total: +f.total.toFixed(1), step: +f.step.toFixed(1), prep: +f.prep.toFixed(1), parts: f.parts })), errors,
   };

@@ -7,7 +7,7 @@ import { Rng } from '@/core/Rng';
 import type {
   GraphNode, GridModel, IMaterialLibrary, IVehicle, IWorld2D, LaneNode, Lot, VehicleType,
 } from '@/world/types';
-import { PedSpawnScheduler, LOCAL_RADIUS, NEAR_SHARE, RECYCLE_DIST, RECYCLE_DIST_DEFICIT, REMOVE_CLEAR, SPAWN_RING_MIN, spawnAllowed } from '@/entities/PedestrianSpawn';
+import { PedSpawnScheduler, LOCAL_RADIUS, NEAR_SHARE, RECYCLE_DIST, RECYCLE_DIST_DEFICIT, REMOVE_CLEAR, SPAWN_RING_MIN, SPAWN_RING_MAX, spawnAllowed } from '@/entities/PedestrianSpawn';
 import { PedSocial } from '@/game/PedSocial';
 import { Pedestrian, type PedCrossing, type PedEnvironment, type StoopSpot } from '@/entities/Pedestrian';
 import { TrafficAgent } from '@/entities/TrafficAgent';
@@ -226,6 +226,37 @@ const CROSSWALK_MATCH = 0.6;
 
 interface Active { agent: TrafficAgent; vehicle: IVehicle; }
 
+/**
+ * Static points filed in square cells. `near` returns, in ASCENDING index order, every point whose cell touches the square of half
+ * side `r` round (x, z): a superset of the circle, in the same order as a scan of the whole list, so a caller that re-applies its
+ * own distance test gets exactly what the full scan gave. The real map holds 36 k sidewalk and 84 k lane nodes; scanning them all
+ * cost tens to hundreds of milliseconds in one step.
+ */
+class PointCells {
+  private readonly cells = new Map<number, number[]>();
+  private readonly out: number[] = [];
+  constructor(points: ReadonlyArray<{ pos: Vec2 }>, private readonly size = 64) {
+    for (let i = 0; i < points.length; i++) {
+      const k = this.key(Math.floor(points[i].pos.x / size), Math.floor(points[i].pos.z / size));
+      const l = this.cells.get(k);
+      if (l) l.push(i); else this.cells.set(k, [i]);
+    }
+  }
+  private key(ix: number, iz: number): number { return (ix + 4096) * 8192 + (iz + 4096); }
+  /** The array is reused: read it before the next call. */
+  near(x: number, z: number, r: number): readonly number[] {
+    const out = this.out, s = this.size;
+    out.length = 0;
+    for (let ix = Math.floor((x - r) / s); ix <= Math.floor((x + r) / s); ix++) {
+      for (let iz = Math.floor((z - r) / s); iz <= Math.floor((z + r) / s); iz++) {
+        const l = this.cells.get(this.key(ix, iz));
+        if (l) for (let j = 0; j < l.length; j++) out.push(l[j]);
+      }
+    }
+    return out.sort((a, b) => a - b);
+  }
+}
+
 /** How busy the streets are (quality tier: the phone tier runs ~10 cars / 14 peds). Defaults are the full-density numbers. */
 export interface TrafficDensity {
   /** moving cars near the player */
@@ -250,6 +281,9 @@ export class TrafficSystem {
 
   private readonly active: Active[] = [];
   private readonly laneNodes: LaneNode[];
+  private readonly laneCells: PointCells;
+  /** sidewalk node ids, nodes and their cells: built once (the graph never changes; listing 36 k keys every pedestrian tick cost 10 ms and 300 kB) */
+  private walkCache: { nodes: unknown; ids: string[]; list: GraphNode[]; cells: PointCells } | null = null;
   /** lane key (`ln:<segment>:<dir>`) -> length of that block's lane, from its first to its last node */
   private readonly laneLength = new Map<string, number>();
   private readonly speedCache = new Map<string, number>();
@@ -298,6 +332,7 @@ export class TrafficSystem {
     this.parkedShare = this.density.parkOccupancy;
     this.lights = lights ?? new TrafficLights(grid);
     this.laneNodes = Object.values(grid.lanes.nodes);
+    this.laneCells = new PointCells(this.laneNodes);
     const ends = new Map<string, { lo: number; hi: number; a: Vec2; b: Vec2 }>();
     for (const n of this.laneNodes) {
       const k = laneKey(n.id);
@@ -393,13 +428,23 @@ export class TrafficSystem {
     return node;
   }
 
+  private walk(): { nodes: unknown; ids: string[]; list: GraphNode[]; cells: PointCells } {
+    const nodes = this.grid.sidewalks.nodes;
+    if (this.walkCache?.nodes !== nodes) {
+      const ids = Object.keys(nodes);
+      const list = ids.map((id) => nodes[id]);
+      this.walkCache = { nodes, ids, list, cells: new PointCells(list) };
+    }
+    return this.walkCache;
+  }
+
   /** Unit vector the player is moving along (the chase camera looks that way); null until they have moved. */
   private facing: Vec2 | null = null;
 
   /** A pedestrian must not appear on a crosswalk or beside a moving / stopped car (it would stop traffic or be hit). */
-  private pedSpawnUnsafe(node: GraphNode): boolean {
+  private pedSpawnUnsafe(node: GraphNode, vehicles: readonly IVehicle[] = this.vehicles): boolean {
     if (this.crosswalkNodeIds().has(node.id)) return true;
-    for (const v of this.vehicles) if (dist(v.body.pos, node.pos) < 14) return true;
+    for (let i = 0; i < vehicles.length; i++) if (dist(vehicles[i].body.pos, node.pos) < 14) return true;
     return false;
   }
 
@@ -423,9 +468,14 @@ export class TrafficSystem {
     // crowd used to stay spread over the whole map and the pavement by the player was empty. Search the ring itself before giving up.
     // Real-street map only (its lane graph carries signalLookAheadM): the grid map keeps its old picks, which its seeded traffic runs depend on.
     const ring: GraphNode[] = [];
-    if (this.grid.lanes.signalLookAheadM !== undefined) for (const id of ids) {
-      const n = nodes[id];
-      if (spawnAllowed(this.playerAt, this.facing, n.pos, () => this.lineBlocked(n.pos)) && !this.pedSpawnUnsafe(n)) ring.push(n);
+    if (this.grid.lanes.signalLookAheadM !== undefined) {
+      const { list, cells } = this.walk();
+      // only the cars that could be within 14 m of a ring node: the map holds about a thousand
+      const cars = this.vehicles.filter((v) => dist(v.body.pos, this.playerAt) < SPAWN_RING_MAX + 15);
+      for (const i of cells.near(this.playerAt.x, this.playerAt.z, SPAWN_RING_MAX + 1)) {
+        const n = list[i];
+        if (spawnAllowed(this.playerAt, this.facing, n.pos, () => this.lineBlocked(n.pos)) && !this.pedSpawnUnsafe(n, cars)) ring.push(n);
+      }
     }
     if (ring.length > 0) return ring[Math.min(ring.length - 1, Math.floor(this.pedRng.next() * ring.length))];
     return this.pickPedNode(ids, PED_SWAP_CLEAR, false);
@@ -454,7 +504,7 @@ export class TrafficSystem {
    * or relocates a loner who wandered beyond RECYCLE_DIST into the ring, so the crowd near the player holds steady.
    */
   private stepPeds(dt: number): void {
-    const ids = Object.keys(this.grid.sidewalks.nodes);
+    const ids = this.walk().ids;
     if (ids.length === 0) return;
     const far = this.farthestLoner(), farWalker = this.farthestLoner(true); // sitters and door loiterers are never relocated
     let near = 0;
@@ -470,7 +520,7 @@ export class TrafficSystem {
   private fitPeds(all: boolean): void {
     const target = this.pedTarget;
     const cross = this.peds.length < target ? this.crosswalkNodeIds() : null;
-    const ids = Object.keys(this.grid.sidewalks.nodes);
+    const ids = this.walk().ids;
     for (let guard = 0; this.peds.length !== target && guard < 512; guard++) {
       if (this.peds.length > target) {
         // remove the farthest loner (a group leader or follower would orphan its group)
@@ -614,7 +664,7 @@ export class TrafficSystem {
 
   private spawnPeds(): void {
     const cross = this.crosswalkNodeIds();
-    const ids = Object.keys(this.grid.sidewalks.nodes);
+    const ids = this.walk().ids;
     if (ids.length === 0) return;
     // The opening crowd is spread evenly; hour changes bias new arrivals toward the player. On the real-street map (its lane graph
     // carries signalLookAheadM) "evenly" would be 40 people over 15 km2, so the opening crowd is spread over the streets within
@@ -662,11 +712,9 @@ export class TrafficSystem {
   private crosswalkNodeIds(): Set<string> {
     if (this.crosswalkIdCache) return this.crosswalkIdCache;
     const set = new Set<string>();
-    for (const id in this.grid.sidewalks.nodes) {
-      const n = this.grid.sidewalks.nodes[id];
-      for (const cw of this.grid.crosswalks) {
-        if (dist(n.pos, cw.a) < 1.5 || dist(n.pos, cw.b) < 1.5) { set.add(id); break; }
-      }
+    const { ids, list, cells } = this.walk();
+    for (const cw of this.grid.crosswalks) {
+      for (const end of [cw.a, cw.b]) for (const i of cells.near(end.x, end.z, 1.5)) if (dist(list[i].pos, end) < 1.5) set.add(ids[i]);
     }
     this.crosswalkIdCache = set;
     return set;
@@ -689,8 +737,12 @@ export class TrafficSystem {
     // owed budget: the street stayed empty). Scan from a random start for nodes inside the ring instead.
     const start = Math.floor(this.rng.next() * list.length) % list.length;
     let tried = 0;
-    for (let k = 0; k < list.length; k++) {
-      const n = list[(start + k) % list.length];
+    // the same order a scan of the whole list from `start` would meet them in, over the ring's cells only
+    const near = this.laneCells.near(player.x, player.z, SPAWN_MAX + 1);
+    let from = 0;
+    while (from < near.length && near[from] < start) from++;
+    for (let k = 0; k < near.length; k++) {
+      const n = list[near[(from + k) % near.length]];
       if (n.stopLine) continue;
       const d = dist(n.pos, player);
       if (d < SPAWN_MIN || d > SPAWN_MAX) continue;

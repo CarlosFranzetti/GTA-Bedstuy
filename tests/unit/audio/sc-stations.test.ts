@@ -14,13 +14,12 @@ const poolSet = (i: number, title: string, dj = `DJ ${i}`) => ({ url: `https://s
 const cache = (sets: Array<ReturnType<typeof poolSet>>) => mem({ [RA_CACHE_KEY]: JSON.stringify({ v: 1, fetchedAt: NOW, sets, played: [] }) });
 
 const house = scStationDef('bkhouse')!;
-const dub = scStationDef('dublab')!;
 const stoop = scStationDef('hiphop')!;
 
 describe('station table', () => {
-  it('has the eight stations in dial order, Radio SC last', () => {
-    expect(SC_STATIONS.map((s) => s.name)).toEqual(['Boiler Room', 'Stoop Hip Hop Radio', 'Dekmantel Podcast', 'Soulection', 'The Lot Radio', 'SilverStarSound', 'Rinse FM', 'DJ RubyTunes Latin', 'Resident Advisor']);
-    expect(SC_STATIONS.map((s) => s.id)).toEqual(['bkhouse', 'hiphop', 'dublab', 'boogie', 'weird', 'yard', 'flashback', 'latin', 'sc']);
+  it('has the eight SoundCloud stations in dial order (RADIO5: Dekmantel folded into Resident Advisor), Radio SC last', () => {
+    expect(SC_STATIONS.map((s) => s.name)).toEqual(['Boiler Room', 'Stoop Hip Hop Radio', 'Soulection', 'The Lot Radio', 'SilverStarSound', 'Rinse FM', 'DJ RubyTunes Latin', 'Resident Advisor']);
+    expect(SC_STATIONS.map((s) => s.id)).toEqual(['bkhouse', 'hiphop', 'boogie', 'weird', 'yard', 'flashback', 'latin', 'sc']);
   });
 
   it('filters by keywords in the set title or the DJ name, case-insensitively', () => {
@@ -28,8 +27,6 @@ describe('station table', () => {
     expect(acc('bkhouse', 'DEEP Sunday Session')).toBe(true);
     expect(acc('bkhouse', 'Late set', 'The Garage Collective')).toBe(true);
     expect(acc('bkhouse', 'Peak time techno')).toBe(false);
-    expect(acc('dublab', 'Dub Techno Hour')).toBe(true);
-    expect(acc('dublab', 'Brostep and Dubstep mix')).toBe(true);
     expect(acc('hiphop', 'Boom Bap Tuesdays')).toBe(true);
     expect(acc('hiphop', 'Trap Dreams')).toBe(true);
     expect(acc('hiphop', 'Hip Hop Vault')).toBe(true);
@@ -265,7 +262,7 @@ describe('virtual clock per station', () => {
     expect(dir.scStation('hiphop')!.position).toBeCloseTo(50, 5); // starts when first tuned in
     dir.selectById('bkhouse');
     expect(dir.scStation('bkhouse')!.position).toBeCloseTo(150, 5); // resumes where the set would be
-    expect(dir.scStations).toHaveLength(9);
+    expect(dir.scStations).toHaveLength(8);
     expect(dir.sc.id).toBe('sc');
   });
 });

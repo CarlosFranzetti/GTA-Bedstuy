@@ -154,11 +154,11 @@ function bubble(g: G, r: R, word: string, fill: string, line: string, tilt: numb
   let px = r.h * 0.86; g.font = `900 ${px}px "Arial Rounded MT Bold", "Barlow Condensed", Arial, sans-serif`;
   const wd = g.measureText(word).width; px *= Math.min(1, (r.w * 0.84) / wd); g.font = `900 ${px}px "Arial Rounded MT Bold", "Barlow Condensed", Arial, sans-serif`;
   const n = word.length, step = (r.w * 0.84) / n;
-  for (const pass of halo ? [0, 1, 2] : [1, 2]) for (let i = 0; i < n; i++) {
+  for (const [pass, i] of [...(halo ? Array.from({ length: n }, (_, j) => [0, j]) : []), ...Array.from({ length: n * 2 }, (_, j) => [1 + (j % 2), j >> 1])]) { // letter over letter, or the outlines drown in the next fill
     g.save(); g.translate(-r.w * 0.42 + step * (i + 0.5), Math.sin(i * 2.3) * r.h * 0.05); g.rotate(Math.sin(i * 1.7 + 1) * 0.13); g.scale(1.12, 1);
     if (pass === 0) { g.strokeStyle = halo!; g.lineWidth = px * 0.42; g.strokeText(word[i], 0, 0); }
-    if (pass === 1) { g.strokeStyle = line; g.lineWidth = px * 0.27; g.strokeText(word[i], 0, 0); }
-    if (pass === 2) { g.strokeStyle = fill; g.lineWidth = px * 0.14; g.strokeText(word[i], 0, 0); g.fillStyle = fill; g.fillText(word[i], 0, 0); }
+    if (pass === 1) { g.strokeStyle = line; g.lineWidth = px * 0.24; g.strokeText(word[i], 0, 0); }
+    if (pass === 2) { g.strokeStyle = fill; g.lineWidth = px * 0.05; g.strokeText(word[i], 0, 0); g.fillStyle = fill; g.fillText(word[i], 0, 0); }
     g.restore();
   }
   g.restore();
@@ -315,6 +315,11 @@ function paintGlow(cv: HTMLCanvasElement, size: number): void {
     g.fillStyle = '#000'; const f = Math.max(9, r.w * 0.055); g.fillRect(r.x, r.y, r.w, f); g.fillRect(r.x, r.y + r.h - f, r.w, f); g.fillRect(r.x, r.y, f, r.h); g.fillRect(r.x + r.w - f, r.y, f, r.h);
     if (/^(trio|wide|grid)/.test(id)) { const n = id.startsWith('trio') ? 2 : 3; g.fillRect(r.x, r.y + r.h * 0.31 - f / 2, r.w, f); for (let i = 1; i < n; i++) g.fillRect(r.x + (r.w * i) / n - f * 0.7, r.y + r.h * 0.31, f * 1.4, r.h); } else if (/^(hung|scroll)/.test(id)) g.fillRect(r.x, r.y + r.h / 2 - f / 2, r.w, f);
     if (id.startsWith('scroll')) scrolls(g, r);
+    // glazed doors: only the panes glow
+    const b = (x: number, y: number, w: number, h: number): void => g.fillRect(r.x + x, r.y + y, w, h);
+    if (id === 'entry') { b(0, 78, r.w, 16); b(0, r.h - 60, r.w, 60); b(r.w * 0.24, 78, 14, r.h); b(r.w * 0.6, 94, 12, r.h); for (let j = 1; j < 4; j++) b(r.w * 0.24, 94 + j * 66, r.w, 12); g.fillStyle = 'rgba(0,0,0,0.72)'; b(0, 94, r.w, r.h); }
+    if (id === 'loftDoor') { b(0, 58, r.w, 18); b(0, r.h - 60, r.w, 60); g.fillStyle = 'rgba(0,0,0,0.75)'; b(0, 76, r.w, r.h); }
+    if (id === 'resDoor') { for (const x of [0.25, 0.5, 0.75]) b(r.w * x, 0, 14, r.h); b(0, 90, r.w, 16); b(0, r.h - 44, r.w, 44); g.fillStyle = 'rgba(0,0,0,0.45)'; b(0, 106, r.w, r.h); }
     g.restore();
   }
 }
@@ -338,7 +343,7 @@ export function koscMats(lib: IMaterialLibrary): KoscMats {
   const mk = (s: number): HTMLCanvasElement => { const c = document.createElement('canvas'); c.width = c.height = s; return c; };
   const sc = mk(S); paintStucco(sc, S); const st = new THREE.CanvasTexture(sc); st.colorSpace = THREE.SRGBColorSpace; st.wrapS = st.wrapT = THREE.RepeatWrapping; st.anisotropy = 4; stucco.map = st; releaseCanvasAfterUpload(st, true);
   const ac = mk(size); paintAtlas(ac, size); const at = new THREE.CanvasTexture(ac); at.colorSpace = THREE.SRGBColorSpace; at.anisotropy = 8; atlas.map = at;
-  const gc = mk(512); paintGlow(gc, 512); const gt = new THREE.CanvasTexture(gc); gt.colorSpace = THREE.SRGBColorSpace; atlas.emissiveMap = gt; atlas.emissive.setHex(0xffffff); releaseCanvasAfterUpload(gt, true);
+  const gc = mk(1024); paintGlow(gc, 1024); const gt = new THREE.CanvasTexture(gc); gt.colorSpace = THREE.SRGBColorSpace; atlas.emissiveMap = gt; atlas.emissive.setHex(0xffffff); releaseCanvasAfterUpload(gt, true);
   // the lit rooms follow the library's own windows (setNight): no second switch to forget
   const win = lib.get('window', 0) as THREE.MeshStandardMaterial;
   Object.defineProperty(atlas, 'emissiveIntensity', { configurable: true, get: () => win.emissiveIntensity ?? 0, set: () => undefined });

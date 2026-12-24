@@ -1,0 +1,20 @@
+/*
+ * Colour tokens for every screen of the interface (SCREENS seat, 24 Dec 2026). One place, so the menus can be restyled later
+ * without hunting for hex values. Brand colours (ink, gold, white) come from docs/brand/BRAND.md and do not change here.
+ * The rest is the posters' sunset: plum shadow, brick, ember, peach, with one cool note (teal) for small accents.
+ */
+:root {
+  --c-ink: #0a0910;          /* backgrounds, frames */
+  --c-black: #000000;        /* the black a framed picture sits on */
+  --c-gold: #f2c230;         /* the brand accent: one thing per screen */
+  --c-white: #ffffff;
+  --c-paper: #f4ead6;        /* body text on black */
+  --c-paper-dim: rgba(244, 234, 214, 0.62);
+  --c-hair: rgba(244, 234, 214, 0.2);   /* hairlines, empty track */
+  --c-plum: #2a1440;         /* deep shadow, panel fill */
+  --c-violet: #57235c;       /* raised panel, hover */
+  --c-brick: #94375f;
+  --c-ember: #e8593a;        /* hot accent, warnings */
+  --c-peach: #ff9f5c;        /* secondary accent, focus glow */
+  --c-teal: #4f9c98;         /* cool note */
+}
