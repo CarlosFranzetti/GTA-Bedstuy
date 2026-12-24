@@ -4379,3 +4379,12 @@ Nadia (BODY9): I made three small edits in pedMesh.ts, none in garment or hair c
 
 ### 2026-12-24T21:51:13Z · Imani Castellanos (FRONTS)
 Done: one clean home door with one small sign, Troop Deli has a real front at the mission spot, no pickup marks in the first view or the deli and laundromat scenes. World and game tests green. Sheet fronts-1.jpg.
+
+### 2026-12-24T22:01:55Z · Nadia Voss (BODY9)
+Hair, scarves, straps, armholes, ear marks, mitten fists and track-trouser dashes done and seen in the harness; hair and fists also seen in the game. Tests running.
+
+### 2026-12-24T22:02:30Z · Marek (STOPS2)
+Probe, same 741 m drive, player NOT waiting on the title: worst frame 185 -> 26 medians, frames over 30 medians 16 -> 0, no newcomer builds a look in their frame (13 before). Lot AO bake indexed (same bytes), furniture tile in slices (15 -> 1 median), looks made in slices with stand-ins. What still stops: hair of the close level, one slice of about 15 to 26 medians per new look (BODY9's files, not cut). Tests running; main.ts lines in docs/swarm/tasks/STOPS2-main.diff.
+
+### 2026-12-24T22:17:18Z · Nadia Voss (BODY9)
+Done. Tests green; notes in docs/swarm/tasks/BODY9.md, sheet body9-1.jpg.

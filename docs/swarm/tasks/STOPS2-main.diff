@@ -1,5 +1,5 @@
---- /home/user/GTA-Bedstuy/src/main.ts	2026-12-24 20:31:01.966922959 +0000
-+++ src/main.ts	2026-12-24 21:52:00.073919106 +0000
+--- a/src/main.ts
++++ b/src/main.ts
 @@ -98,6 +98,8 @@
  import { CarLod, applyCarShadowFlags } from '@/render/CarLod';
  import { RenderProxies, personProxy } from '@/render/AoProxy';

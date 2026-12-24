@@ -1,6 +1,6 @@
 # STOPS2 (seat Marek), 24 Dec 2026: the short stops left after PICFIX
 
-Status, 21:35 UTC: all five items built and tested in node; the browser probe (after) is running; `src/main.ts` lines NOT applied. This file is kept current; read the "State of each item" list first.
+Status, 22:05 UTC: HANDING BACK. All five items built and tested in node; two probe runs in the browser (below); `src/main.ts` lines NOT applied (`STOPS2-main.diff`). This file is kept current; read the "State of each item" list first.
 Brief: owner on an M4 Mac, browser, tier high, complains of short stops. PICFIX (section 2 of `PICFIX.md`) found them with
 `scripts/dev/picfix-stream.mjs` and cured the people stops for a player who waits on the title. Left for this seat, items 1 to 5 below.
 Nothing here is measured on a real graphics card. Milliseconds are this box's (software drawing, loaded): read ratios.
@@ -78,10 +78,70 @@ RUN 1 (21:31 UTC; forge on; car types made one every 45 frames IN PLAY): `docs/s
   It did not happen in PICFIX's runs (no crash on the way). Worth a seat: rebuild over frames or at a lower subdivision.
 - `cops` part: 16 medians once (PICFIX saw 25 and 10): not attributed.
 
+RUN 2 (21:52 UTC; forge on, each detail level cut into stages; car types on the title only): `docs/swarm/tasks/stops2/stream-run2-forge.json`
+The box was quiet in this run (median 16.1 ms, load average 2 to 4), close to PICFIX's "after" run (14.3 ms).
+
+| same 741 m, 2,224 frames, medium | PICFIX before (no wait) | PICFIX after (waited on the title) | STOPS2 run 2 (NO wait) |
+|---|---|---|---|
+| median frame outside the draw | 21.4 ms | 14.3 ms | 16.1 ms |
+| worst frame | 185 medians | 49 medians | 26 medians |
+| frames over 50 medians | 13 | 0 | 0 |
+| frames over 30 medians | 16 | 3 | 0 |
+| frames over 10 medians | 38 | 26 | 14 |
+| frames in which a new look was built for a newcomer | 13 | 0 | 0 |
+| worst `buildings` step | 40 medians | 38 medians | 12.8 medians |
+| worst `furniture` step | 9.4 medians | 15.4 medians | 1.1 medians |
+| worst `traffic` step (people and cars spawn there) | 180 medians | 17 medians | 7.4 medians |
+| time over 5 medians, summed | over 1,547 medians (top 24 frames only) | 304 (top 24 only) | 225 (all frames) |
+(The two PICFIX columns come from its saved files, which keep only the 24 worst frames; its own table is the source of the counts.)
+What is at the top now, run 2:
+1. Hair of the close level, made by the forge in one slice: 26, 17, 17, 14 medians (`buildHair > shell > hit / fieldOf / skullR`,
+   75 to 82 percent of those frames). 14 looks were made in the drive, so about one such frame per look. NOT CUT (garment seat's code).
+2. A building lot: 12.8 medians (no single function over 9 percent; the AO bake is no longer in it).
+3. A police car arriving: 13.4 and 11.4 medians (`cops.spawn > spawnAt > resync > TrafficAgent / CopAgent.setPursuing`). Not a
+   model build. Not touched; another seat's.
+4. Forge slices of 137 to 169 ms (9 to 10 medians) in two frames where the profile shows little of the bake (shade 4 to 5 percent):
+   NOT ATTRIBUTED (a GC, or the first slices: rasteriser and the dressed mesh, `dressLod` was 24 percent of a 66 ms slice once).
+Car types: 3 of 46 were made in the 1.5 s the probe spends on the title; worst job there 34 ms (2 medians).
+NOT MEASURED: tier high (crashes the page in this probe on this box, as PICFIX found), a real graphics card, the grid map, the
+phone tier, texture uploads (the probe replaces the draw), a waited run with these changes, the same run twice (one run each: the
+difference between runs at equal code is not known; run 1 and run 2 differ in load by a factor of two).
+
 ## Lines for src/main.ts
-`docs/swarm/tasks/STOPS2-main.diff` (42 lines of diff, made against the tree at 21:25 UTC; applied only in a scratch copy for the probe):
-two imports, `peopleForge` and `carWarm` after `peoplePrewarm`, four lines in the frame callback after the `peoplePrewarm.step` line,
-and both names in the `__gtaDebug` object. Switches: `?forge=0`, `?carwarm=0`, `?propslice=0`.
+`docs/swarm/tasks/STOPS2-main.diff` (made against the tree at 21:52 UTC; applied only in a scratch copy for the probe; `npx tsc` clean there):
+- two imports (`PeopleForge`, `CarWarm`);
+- after `const peoplePrewarm`: `peopleForge` (with `upload: (map) => renderer.initTexture(map)`: NOT exercised by the probe, which
+  draws nothing; if it misbehaves on a real card, drop the option), `forgeOn`, `carWarmOn` (off on the phone tier: far models of
+  types never seen would cost about 130 kB each), the type order and `carWarm`;
+- in the frame callback after the `peoplePrewarm.step` line: car types one per frame while the title or the pause menu is up; the
+  forge enabled and stepped (1.5 ms, 3 ms during a cutscene) while the game runs;
+- both names in `__gtaDebug` (the probe reads them).
+Switches: `?forge=0`, `?carwarm=0`, `?propslice=0`. Option for the lead: `while (carWarm.step()) {}` behind the loading screen
+instead of on the title would cover the player who presses Space at once (46 jobs; the worst was 16 medians here, most far less).
 
 ## Tests
-world 1,156 passed, 5 skipped (57 files, 21:30 UTC). Others: see the end of this file when run.
+world 1,156 passed, 5 skipped (57 files, 21:30 UTC, before the last pedMesh and pedForge edits, which world does not import).
+New: `tests/unit/world/facade-ao-index.test.ts` (3), `tests/unit/world/roadnet-props-slices.test.ts` (2),
+`tests/unit/entities/people-forge.test.ts` (11), `tests/unit/render/car-warm.test.ts` (4), one case in `tests/unit/ui/game-save.test.ts`.
+No pinned number was changed. No behaviour test was loosened. Build sizes NOT measured (about 20 kB of new source).
+After the last edits (22:05 to 22:25 UTC, one worker): render 378 (38 files), textures 427 (23), ui 498 (48): green.
+entities: 1,300 passed, 3 skipped, 1 FAILED in the folder run: `clothes-defects.test.ts` ("no bake captured"). That test replaces
+`bakeSkin` with a recorder, and the game now calls `bakeSkinSteps`; while the folder ran, another seat added `bakeSkinSteps` to the
+test's recorder (not my edit, no check loosened), and the file alone then passed (2 of 2). The whole entities folder was NOT run
+again after that. sim, game and core were NOT run. `npx tsc --noEmit` clean at 22:15 UTC.
+
+## Files touched
+`src/world/buildings/facade.ts` (AO index), `src/ui/SavePanel.ts`, `src/ui/Menu.ts` and `src/ui/PhoneHud.ts` (one option each),
+`src/textures/painters/pedSkinPaint.ts` (bake as a generator), `src/textures/painters/pedWardrobe.ts` (`wardrobeLooks`),
+`src/entities/models/pedMesh.ts` (`skinMaterialSteps`, `geometryForSteps`, one line in `buildMhPedModel`, the block above `buildPerson`),
+`src/entities/models/pedForge.ts` (new), `src/render/carWarm.ts` (new), `src/render/CarLod.ts` (`has`, `warm`, `disposeModel` exported),
+`src/world/roadnet/propsReal.ts` (build as a generator), `propsStream.ts` (`buildSteps`), `realWorld.ts` (passes it),
+`scripts/dev/picfix-stream.mjs` (the forge's turn per frame; forge and carWarm counts in the report), `scripts/dev/stops2-compare.py` (new).
+
+## Not done
+- Hair in slices or cached (the top stop left for a player who does not wait): in `pedHairPieces` and friends, the garment seats' files.
+- A worker for the map: not built. The slices make the map cheap per frame (a 1,024-texel slice was 0.2 medians); a worker would
+  not help the meshes, which are what still stops.
+- The title screen still makes whole people (`PeoplePrewarm`), not slices; it could call `peopleForge.step(8)` instead for a smoother title.
+- A car's dent rebuild after a crash (47 medians in run 1) and the police spawn (13 medians): found, not touched.
+- A lot build is still one piece when it is big (12.8 medians at worst here).

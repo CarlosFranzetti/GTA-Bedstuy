@@ -73,7 +73,7 @@ function backpack(ctx: Ctx, mb: MeshBuilder): void {
   // straps over the shoulders. BODY9: laid on the body by rays fanned round the shoulder, down the chest and back under the arm to the pack (five points a hand apart showed as broken scraps), and it moves as the cloth under it
   const hi = ctx.detail === 'hi';
   for (const sx of [-1, 1]) {
-    const x = sx * 0.08 * K, pts: V3[] = [], nrm: V3[] = [], ridge = topY(ctx, x, ctx.C[2] + 0.015, 0), c: V3 = [x, ridge - 0.13 * K, ctx.C[2] + 0.02], fan = hi ? [1.6, 1.25, 0.9, 0.55, 0.25, -0.05, -0.4, -0.8, -1.2] : [1.5, 0.6, 0, -0.9];
+    const x = sx * 0.08 * K, pts: V3[] = [], nrm: V3[] = [], ridge = topY(ctx, x, ctx.C[2] + 0.015, 0), c: V3 = [x, ridge - 0.13 * K, ctx.C[2] + 0.02], fan = hi ? [1.6, 1.25, 0.9, 0.5, 0.1, -0.35, -0.8, -1.2] : [1.5, 0.6, 0, -0.9];
     for (const a of fan) { const d: V3 = [0, Math.cos(a), Math.sin(a)], t = ctx.torso.hit(c, d, 0.5); pts.push(add(c, mul(d, (isFinite(t) ? t : 0.13) + 0.011))); nrm.push(d); }
     const yf = c[1], low = yBot + 0.1 * K;
     for (const [f, be] of hi ? [[0.3, 0.75], [0.62, 1.15], [0.85, 1.65], [1, 2.2]] : [[1, 1.7]]) { const b = sx > 0 ? be : Math.PI * 2 - be; pts.push(ringPoint(ctx, lerp(yf, low, f), b, 0.011)); nrm.push([Math.sin(b), 0, -Math.cos(b)]); }
@@ -119,7 +119,7 @@ function messenger(ctx: Ctx, mb: MeshBuilder): void {
   const pts = [...fp, ...over, ...bp], nrm: V3[] = [...fp.map((_p, i): V3 => (i < 1 ? [0.5, 0, -0.86] : [0, 0, -1])), [0, 0.7, -0.7], [0, 1, 0], [0, 0.7, 0.7], ...bp.map((_p, i): V3 => (i >= bp.length - 2 ? [0.5, 0, 0.86] : [0, 0, 1]))];
   const from = mb.pos.length / 3;
   ribbon(mb, pts, widthsAlong(pts, nrm), 0.014, { rect: GEAR, centre: [0, hy + 0.3, ctx.C[2]], W: blend(BONE.torso, BONE.hips, (p) => sstep(sh - 0.2, hy, p[1])), shade: 0.72, uvt: [0.5, 0.2] });
-  followSkin(ctx, mb, { from: from + 2, to: mb.pos.length / 3 - 2 });      // BODY9: the ends stay with the bag
+  followSkin(ctx, mb, { from: from + 2, to: mb.pos.length / 3 - 2, end: BONE.hips });      // BODY9: the ends stay with the bag
 }
 
 function shoppingBag(ctx: Ctx, mb: MeshBuilder): void {

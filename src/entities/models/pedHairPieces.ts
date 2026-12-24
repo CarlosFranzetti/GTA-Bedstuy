@@ -169,7 +169,7 @@ function shell(ctx: Ctx, mb: MeshBuilder, o: ShellOpts): void {
   // BODY9: the inside of the curtain behind the neck (close level): from the front the hair was two thin blades with the street showing between them
   if (hang && ctx.detail === 'hi' && hang.rows > 3) for (let t = i0, e = mb.idx.length; t < e; t += 3) {
     const v = [mb.idx[t], mb.idx[t + 1], mb.idx[t + 2]], rows = v.map((q) => Math.floor((q - v0) / (n + 1))), cols = v.map((q) => ((q - v0) % (n + 1)) % n);
-    if (Math.min(...rows) >= Ns - 1 && Math.max(...rows) <= Ns + 1 && cols.some((c) => !free[c])) mb.idx.push(v[0], v[2], v[1]);
+    if (mb.idx.length < 380 * 3 && Math.min(...rows) >= Ns - 1 && Math.max(...rows) <= Ns + 1 && cols.some((c) => !free[c])) mb.idx.push(v[0], v[2], v[1]);      // 380: a hair piece's allowance
   }
 }
 
@@ -417,7 +417,10 @@ export function buildHair(id: HairId, ctx: Ctx): Piece {
   STYLES[id](ctx, mb);
   const lifted = relax(ctx, mb);
   if (HANGS.has(id)) {      // BODY9: it moves with the shoulders it lies on
-    if (id === 'long' || id === 'wavy') clearUnder(ctx, mb, 0.013, ctx.lm.chinY - 0.02, 0, 6, 0.018);
+    if (id === 'long' || id === 'wavy') {
+      clearUnder(ctx, mb, 0.018, ctx.lm.chinY - 0.02, 0, 8, 0.018);
+      for (let i = 0; i < mb.pos.length; i += 3) if (mb.pos[i + 1] < ctx.lm.chinY - 0.02) { const q = clearAny(ctx, [mb.pos[i], mb.pos[i + 1], mb.pos[i + 2]], 0.004); for (let c = 0; c < 3; c++) mb.pos[i + c] = q[c]; }      // a corner moved off the back may have gone into a shoulder
+    }
     followSkin(ctx, mb, { soft: 1, keep: (p) => sstep(ctx.lm.chinY - 0.03, ctx.lm.chinY + 0.05, p[1]) });
   }
   return done('hair:' + id, 'hair', mb, lifted);

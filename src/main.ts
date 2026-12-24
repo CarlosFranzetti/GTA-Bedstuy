@@ -98,6 +98,8 @@ import { DistanceCuller, InstanceCuller, ChunkCuller, chunkRangeFor } from '@/re
 import { CarLod, applyCarShadowFlags } from '@/render/CarLod';
 import { RenderProxies, personProxy } from '@/render/AoProxy';
 import { PeoplePrewarm, PREWARM_REST_SHARE, PREWARM_REST_SHARE_MENU } from '@/entities/models/pedPrewarm';
+import { PeopleForge, FORGE_BUDGET_MS, FORGE_BUDGET_SCENE_MS } from '@/entities/models/pedForge';
+import { CarWarm } from '@/render/carWarm';
 import { installMobileViewportFixes } from '@/render/MobileViewport';
 import { buildCarModel } from '@/entities/models/carModel';
 import { applyClutterState } from '@/world/PropsGen';
@@ -804,11 +806,21 @@ function drawFrame(alpha: number, frameDt: number): void {
 }
 
 const peoplePrewarm = new PeoplePrewarm(materials);
+// STOPS2: looks made in slices during play (a newcomer whose look is not made yet is somebody who exists), and car types made ahead. ?forge=0 and ?carwarm=0 switch them off.
+const peopleForge = new PeopleForge(materials, { upload: (map) => renderer.initTexture(map) }); // the finished map goes to the graphics card at once (phone: its canvas is emptied then)
+const forgeOn = params.get('forge') !== '0', carWarmOn = params.get('carwarm') !== '0' && quality !== 'phone'; // phone: far models only for types that are seen (memory)
+const CAR_WARM_FIRST: VehicleType[] = ['sedan', 'suv', 'cab', 'hatch', 'crossover', 'pickup', 'minivan', 'cargovan', 'boxtruck', 'cop', 'bus'];
+const carWarm = new CarWarm(carLod, materials, { types: [...CAR_WARM_FIRST, ...(Object.keys(VEHICLE_SPECS) as VehicleType[]).filter((t) => !CAR_WARM_FIRST.includes(t))], specs: VEHICLE_SPECS, skip: (t) => !!Vehicle.sources[t] });
 const game = new Game(
   (alpha, frameDt) => {
     const pos = player.body.pos;
     drawFrame(alpha, frameDt);
     if (window.__gtaReady && (splashUp || game.paused)) peoplePrewarm.step(splashUp ? PREWARM_REST_SHARE : PREWARM_REST_SHARE_MENU); // PICFIX: the first person of a look costs a long frame; make them while nobody plays
+    if (window.__gtaReady) {
+      const idle = splashUp || game.paused;
+      if (carWarmOn && idle) carWarm.step(); // one type a frame while nobody plays; in play a type would be a hitch of its own (measured), so the rest is made at first sight as before
+      if (forgeOn) { peopleForge.enable(!idle); if (!idle) peopleForge.step(cutscene.active ? FORGE_BUDGET_SCENE_MS : FORGE_BUDGET_MS); }
+    }
     frames++; fpsClock += frameDt;
     if (fpsClock >= 0.5) { fps = Math.round(frames / fpsClock); frames = 0; fpsClock = 0; }
     perf.frame(frameDt);
@@ -1150,7 +1162,7 @@ document.addEventListener('visibilitychange', () => { game.paused = document.hid
     for (let i = 0; i < n; i++) updateCamera();
   },
   cutscene, panels, menu, input, interiors, inventory, phone, combat, vitals, blood, tutorial, get dj() { return dj; }, get shopUi() { return shopUi; }, get djUi() { return djUi; }, ensureAudio, missions,
-  peoplePrewarm, player, cops, police, bustCard, traffic, wanted, physics, grid, events, scene, sky, pipeline, blobs, nightLights, dayNight, renderer, materials, perf, culler, carLod, proxies, weather,
+  peoplePrewarm, peopleForge, carWarm, player, cops, police, bustCard, traffic, wanted, physics, grid, events, scene, sky, pipeline, blobs, nightLights, dayNight, renderer, materials, perf, culler, carLod, proxies, weather,
   nearby(r: number) { const p = player.body.pos; const out: unknown[] = []; for (const b of physics.bodies()) { const d = Math.hypot(b.pos.x - p.x, b.pos.z - p.z); if (b.shape.kind === 'circle' && d < r) out.push({ id: b.id, kind: b.kind, d: +d.toFixed(2) }); } return out; },
 };
 

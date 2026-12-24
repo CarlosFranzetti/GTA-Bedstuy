@@ -16,7 +16,8 @@ import type { IMaterialLibrary } from '@/world/types';
 const baked: Array<{ id: string; position: Float32Array; normal: Float32Array }> = [];
 vi.mock('@/textures/painters/pedSkinPaint', async (orig) => {
   const m = await orig<typeof import('@/textures/painters/pedSkinPaint')>();
-  return { ...m, bakeSkin: (b: { position: Float32Array; normal: Float32Array; spec: { id: string } }) => { baked.push({ id: b.spec.id, position: b.position, normal: b.normal }); return { width: 1, height: 1 }; } };
+  const take = (b: { position: Float32Array; normal: Float32Array; spec: { id: string } }): { width: number; height: number } => { baked.push({ id: b.spec.id, position: b.position, normal: b.normal }); return { width: 1, height: 1 }; };
+  return { ...m, bakeSkin: take, bakeSkinSteps: function* (b: Parameters<typeof take>[0]) { return take(b); } };      // the game bakes in slices since STOPS2
 });
 const DIR = 'src/assets/models/people/';
 const shapes = new Map<string, MhShape>();

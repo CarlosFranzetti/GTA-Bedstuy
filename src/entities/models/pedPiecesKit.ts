@@ -534,7 +534,8 @@ export function relax(ctx: Ctx, mb: MeshBuilder): number {
  * `soft` 0: the weights of the nearest point of the skin (a strap, a scarf: it lies on it). `soft` 1: the mean of the skin round it, by distance (hair that hangs free of the neck: no jump from jaw to shoulder).
  * `from`: the first vertex to change; `keep(p)`: the share of the piece's own weights that stays at a point.
  */
-export function followSkin(ctx: Ctx, mb: MeshBuilder, o: { soft?: 0 | 1; from?: number; to?: number; keep?: (p: V3) => number } = {}): void {
+export function followSkin(ctx: Ctx, mb: MeshBuilder, o: { soft?: 0 | 1; from?: number; to?: number; keep?: (p: V3) => number; end?: number } = {}): void {
+  const end = o.end ?? BONE.head;
   const L = ctx.skin, P = L.position, i0 = o.from ?? 0, i1 = o.to ?? mb.pos.length / 3;
   let y0 = Infinity, y1 = -Infinity;
   for (let i = i0; i < i1; i++) { y0 = Math.min(y0, mb.pos[i * 3 + 1]); y1 = Math.max(y1, mb.pos[i * 3 + 1]); }
@@ -569,7 +570,7 @@ export function followSkin(ctx: Ctx, mb: MeshBuilder, o: { soft?: 0 | 1; from?: 
       if (best === Infinity) continue;
       take(near[bt], 1 - bu - bw); take(near[bt + 1], bu); take(near[bt + 2], bw);
     }
-    for (let b = 0; b < 16; b++) if (b !== BONE.head && b !== BONE.torso) { sum[BONE.torso] += sum[b]; sum[b] = 0; }      // a piece bends between head and chest only: the arm's share of the shoulder goes to the chest
+    for (let b = 0; b < 16; b++) if (b !== end && b !== BONE.torso) { sum[BONE.torso] += sum[b]; sum[b] = 0; }      // a piece bends between two bones, the chest and `end` (the head, or the hips for a strap): the arm's share of the shoulder goes to the chest
     let all = 0; for (let b = 0; b < 16; b++) all += sum[b];
     if (all <= 0) continue;
     for (let b = 0; b < 16; b++) sum[b] *= (1 - k) / all;

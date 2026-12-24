@@ -24,7 +24,7 @@ beforeAll(async () => {
 afterAll(() => clearPeople());
 
 describe('hair, scarves and straps follow the clothes under them', () => {
-  // [person, piece]: how far a point near the body (within 3 cm at rest) may drift from the nearest corner of the skin: was 44 to 144 mm, now up to 13
+  // [person, piece]: how far a point near the body (within 4.5 cm at rest) may drift from the nearest corner of the skin: was 44 to 144 mm, now up to 13
   for (const [id, want] of [['player-wh-1', 'hair'], ['player-ea-2', 'hair'], ['ba-hoodie-fade', 'scarf'], ['ba-work', 'scarf'], ['ba-denim-open', 'scarf'], ['la-delivery', 'backpack'], ['wh-flannel', 'backpack']] as const) {
     it(`${id}: ${want}`, () => {
       const m = buildMhPedModel(materials, new Rng('player'), { variant: id as never, heightScale: 1 })!, spec = PED_SPECS.find((s) => s.id === id)!;
@@ -43,7 +43,7 @@ describe('hair, scarves and straps follow the clothes under them', () => {
       const pairs: Array<{ i: number; b: number; d: number }> = [];
       for (let i = 0; i < P.count; i++) {
         const c = rest(i); if (c.y > low) continue;
-        let d = 0.03, b = -1;
+        let d = 0.045, b = -1;
         for (let v = 0; v < L.position.length / 3; v++) { const e = Math.hypot(L.position[v * 3] - c.x, L.position[v * 3 + 1] - c.y, L.position[v * 3 + 2] - c.z); if (e < d) { d = e; b = v; } }
         if (b >= 0) pairs.push({ i, b, d });
       }

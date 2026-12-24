@@ -184,7 +184,7 @@ export function paintBottom(K: Look, t: Tex, c: Px, leg: boolean): void {
       if (kind !== 'shorts') c.mul(1 - 0.12 * Math.max(0, Math.sin(d * 240 + phi * 2)) * sst(0.07, 0.0, d));                // a little bunching above the shoe
     }
     if (kind === 'shorts' && d < 0.05) c.mul(1 - 0.12 * ln(d - 0.025, 0.004));
-    if ((kind === 'sweats' && cut !== 'cuffed') || sports) c.mix(K.botTrim, Math.min(0.92, ln(outer * 0.075, 0.0105) + 0.8 * ln(outer * 0.075 - 0.019, 0.0028)));          // a side stripe, two fingers wide, with a thin line beside it
+    if ((kind === 'sweats' && cut !== 'cuffed') || sports) c.mix(K.botTrim, Math.min(0.92, ln(outer * 0.075, 0.0105) + 0.7 * ln(outer * 0.075 - 0.023, 0.0062)));          // a side stripe, two fingers wide, with a thin line beside it (BODY9: a texel and a half wide; it was thinner than a texel and showed as pale dashes)
     if (cut === 'patch') {
       // work trousers: a double-stitched patch over each knee
       const kp = band(K.knY - 0.07, K.knY + 0.09, y, 0.004) * sst(1.05, 0.9, Math.abs(phi)), edge = Math.min(y - (K.knY - 0.07), K.knY + 0.09 - y, (1.0 - Math.abs(phi)) * 0.075);
@@ -325,7 +325,7 @@ export function paintTop(K: Look, t: Tex, c: Px, arm: boolean, leg: boolean, nec
   if (k === 'tracksuit') {
     // a side stripe (two fingers wide) along the outside of each sleeve, with a thin second line beside it. NAPE: only there: the ones on the inside of the sleeve and down the body under the arm showed as pale flecks in the gap between the two
     const dd = tor ? 1 : Math.abs(phi - 1.5708) * 0.045;
-    const stripe = ln(dd, 0.0105) + 0.8 * ln(dd - 0.019, 0.0028), fade = tor ? sst(shY - 0.02, shY - 0.07, y) : arm ? sst(shY - 0.01, shY - 0.05, y) : 0;
+    const stripe = ln(dd, 0.0105) + 0.7 * ln(dd - 0.022, 0.0058), fade = tor ? sst(shY - 0.02, shY - 0.07, y) : arm ? sst(shY - 0.01, shY - 0.05, y) : 0;
     c.mix(trimC, Math.min(0.94, stripe) * fade);
   }
   if (k === 'vest' && tor) {
