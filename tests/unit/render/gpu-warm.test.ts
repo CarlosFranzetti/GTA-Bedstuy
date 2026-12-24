@@ -1,7 +1,7 @@
 /** SPEED2: streamed work is uploaded and compiled a slice per frame before its owner shows it. */
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { gpuWarmActive, gpuWarmPending, requestWarm, stepGpuWarm, WARM_PIXELS } from '@/render/GpuWarm';
+import { cancelWarm, gpuWarmActive, gpuWarmPending, requestWarm, stepGpuWarm, WARM_PIXELS } from '@/render/GpuWarm';
 
 function stubRenderer(parallel: boolean): { r: THREE.WebGLRenderer; uploads: THREE.Texture[]; compiles: THREE.Object3D[] } {
   const uploads: THREE.Texture[] = [], compiles: THREE.Object3D[] = [];
@@ -52,5 +52,22 @@ describe('gpu warm-up queue', () => {
     expect(done).toBe(false);
     await Promise.resolve();
     expect(done).toBe(true);
+  });
+  it('SLOWDOWN: a block dropped before its turn leaves the queue: nothing is uploaded or built for it, and its meshes are let go', () => {
+    const { r, uploads, compiles } = stubRenderer(false);
+    const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera();
+    stepGpuWarm(r, scene, cam);
+    const before = gpuWarmPending();
+    const dropped: THREE.Mesh[] = [];
+    let done = 0;
+    // a fast drive: 50 blocks are built and left behind before the queue reaches them
+    for (let i = 0; i < 50; i++) { const m = meshWith(new THREE.MeshStandardMaterial({ map: big() })); dropped.push(m); requestWarm({ object: m, done: () => done++ }); }
+    expect(gpuWarmPending()).toBe(before + 50);
+    for (const m of dropped) cancelWarm(m);
+    expect(gpuWarmPending()).toBe(before);
+    for (let i = 0; i < 10; i++) stepGpuWarm(r, scene, cam);
+    expect(uploads.length).toBe(0);
+    expect(compiles.length).toBe(0);
+    expect(done).toBe(0);
   });
 });

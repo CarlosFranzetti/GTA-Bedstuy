@@ -24,7 +24,7 @@ import { CHUNK_RANGE_PER_M_HEIGHT } from '@/render/Culling';
 import { Kit, type Frame } from './kit';
 import { applyTone, landmarkColourway } from './tone';
 import { LandmarkBatch, type BatchItem } from './batch';
-import { gpuWarmActive, gpuWarmOff, requestWarm } from '@/render/GpuWarm';
+import { cancelWarm, gpuWarmActive, gpuWarmOff, requestWarm } from '@/render/GpuWarm';
 import { koscMats } from './koscArt';
 import { LANDMARKS, OWNED_BBLS } from './landmarks';
 import type { Entrance, LandmarkRow } from './types';
@@ -245,6 +245,7 @@ export class LandmarkLayer {
     e.warming = false;
     if (e.job) { e.job = null; }
     if (e.near) {
+      cancelWarm(e.near);
       e.near.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.geometry.dispose(); });
       this.root.remove(e.near);
       e.near = null;

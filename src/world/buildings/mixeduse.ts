@@ -993,6 +993,13 @@ export function setStorefrontHour(hour: number): void {
 }
 
 /** Drop every kit (tests, world rebuild). */
+/** SLOWDOWN: live storefront sheets over every kit, and how many were given back (probes, `?debug=perf`) */
+export function storefrontSheetStats(): { live: number; freed: number; pinned: number } {
+  const out = { live: 0, freed: 0, pinned: 0 };
+  for (const k of KITS) { const s = k.sheetStats; out.live += s.live; out.freed += s.freed; out.pinned += s.pinned; }
+  return out;
+}
+
 export function disposeStorefrontKits(): void {
   for (const k of [...KITS]) k.dispose();
 }

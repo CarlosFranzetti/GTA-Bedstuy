@@ -26,7 +26,7 @@
  */
 import * as THREE from 'three';
 import { disposeShadowOnly, shadowOnlyMesh } from '@/render/ShadowOnly';
-import { gpuWarmActive, gpuWarmOff, requestWarm } from '@/render/GpuWarm';
+import { cancelWarm, gpuWarmActive, gpuWarmOff, requestWarm } from '@/render/GpuWarm';
 import { flushSheetUploads, holdSheetUploads, keepStorefrontCanvases, releaseStorefrontUse, storefrontStreaming } from '@/world/buildings/mixeduse';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Vec2 } from '@/core/Math2';
@@ -548,6 +548,7 @@ export class RealBuildingStreamer {
       c.job = null;
     }
     if (c.near) {
+      cancelWarm(c.near);
       for (const o of [...c.near.children] as THREE.Mesh[]) if (o.userData.shadowOnly) disposeShadowOnly(o); else if (o.isMesh) this.forget(o.geometry);
       this.root.remove(c.near);
       c.near = null;

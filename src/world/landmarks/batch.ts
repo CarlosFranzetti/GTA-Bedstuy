@@ -10,7 +10,7 @@
  */
 import * as THREE from 'three';
 import { disposeShadowOnly, shadowOnlyMesh } from '@/render/ShadowOnly';
-import { requestWarm } from '@/render/GpuWarm';
+import { cancelWarm, requestWarm } from '@/render/GpuWarm';
 
 export interface BatchItem {
   /** stable id of what is shown, e.g. "bobbin-lofts:near" */
@@ -98,6 +98,7 @@ export class LandmarkBatch {
     const c = this.cells.get(key);
     if (!c) return;
     for (const m of c.hidden) m.visible = true;
+    cancelWarm(c.group);
     for (const o of [...c.group.children] as THREE.Mesh[]) if (o.userData.shadowOnly) disposeShadowOnly(o); else o.geometry.dispose();
     this.root.remove(c.group);
     this.cells.delete(key);

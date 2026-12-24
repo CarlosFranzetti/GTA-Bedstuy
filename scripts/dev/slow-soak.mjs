@@ -4,6 +4,10 @@
 // Each iteration moves 1 m (3 fixed steps, one frame of render preparation with the GPU draw stubbed). A real draw is made at
 // every sample (every --every metres). Times are this box's and are only compared with the same run's first segment.
 // Anything that is larger back at the start than it was at the start, and stays larger, is a suspect.
+// The stubbed draw never steps the GPU warm-up queue (GpuWarm.ts), so with the queue on every block built on the way would wait in
+// it for ever and look like a leak (it did, on 24 Dec: +1 GB that was the probe's own doing). The page is therefore opened with
+// warm=0 unless --warm is given. --alloc lists live JS objects by allocation site; --arrays follows typed arrays of 16 kB or more
+// (it cannot see arrays three.js makes through `new array.constructor`); heapSplitStart/End is V8's own split.
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
@@ -15,7 +19,7 @@ const a = process.argv.slice(2);
 const arg = (k, d) => { const i = a.indexOf('--' + k); return i >= 0 ? a[i + 1] : d; };
 const out = resolve(a[0] ?? 'slow-soak.json');
 const port = Number(arg('port', 4491)), q = arg('q', 'high'), dist = resolve(arg('dist', 'dist'));
-const metres = Number(arg('metres', 1200)), laps = Number(arg('laps', 1)), every = Number(arg('every', 300)), extra = arg('url', '');
+const metres = Number(arg('metres', 1200)), laps = Number(arg('laps', 1)), every = Number(arg('every', 300)), extra = [arg('url', ''), a.includes('--warm') ? '' : 'warm=0'].filter(Boolean).join('&');
 const srv = spawn('node', ['node_modules/vite/bin/vite.js', 'preview', '--outDir', dist, '--port', String(port), '--strictPort'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
 for (let i = 0; i < 120; i++) { try { if ((await fetch(`http://localhost:${port}/`)).ok) break; } catch { /* wait */ } await new Promise((r) => setTimeout(r, 250)); }
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-precise-memory-info', '--js-flags=--expose-gc'] });
@@ -45,7 +49,15 @@ try {
     Storage.prototype.setItem = function (k, v) { c.storageWrites++; c.storageBytes += String(v).length; return set.call(this, k, v); };
   });
   // --arrays: every typed array of 16 kB or more is followed to its death; what is alive at the end is listed by the code that made it
-  if (a.includes('--arrays')) await page.addInitScript(() => {
+  await page.goto(`http://localhost:${port}/?perf=0&q=${q}&map=real${extra ? '&' + extra : ''}`, { waitUntil: 'load', timeout: 180_000 });
+  await page.waitForFunction(() => window.__gtaReady === true, null, { timeout: 12 * 60_000 });
+  note('booted');
+  await page.evaluate(() => { window.__gtaDebug.renderer.domElement.style.visibility = 'hidden'; });
+  await page.waitForTimeout(1500);
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(1000);
+  // (installed after boot: the game's start-up does not like its typed arrays wrapped)
+  if (a.includes('--arrays')) await page.evaluate(() => {
     const live = new Map(); let seq = 0;
     const reg = new FinalizationRegistry((id) => live.delete(id));
     window.__arrays = { live, on: false };
@@ -59,17 +71,13 @@ try {
       window[name] = P;
     }
   });
-  await page.goto(`http://localhost:${port}/?perf=0&q=${q}&map=real${extra ? '&' + extra : ''}`, { waitUntil: 'load', timeout: 180_000 });
-  await page.waitForFunction(() => window.__gtaReady === true, null, { timeout: 12 * 60_000 });
-  note('booted');
-  await page.evaluate(() => { window.__gtaDebug.renderer.domElement.style.visibility = 'hidden'; });
-  await page.waitForTimeout(1500);
-  await page.keyboard.press('Space');
-  await page.waitForTimeout(1000);
   const alloc = a.includes('--alloc');
   const cdp = await page.context().newCDPSession(page);
   // --alloc: allocation sampling WITHOUT the collected objects: what is listed at the end is still alive, by the site that made it
   if (alloc) { await cdp.send('HeapProfiler.enable'); await cdp.send('HeapProfiler.startSampling', { samplingInterval: 32768 }); }
+  // V8's own split: JS objects, typed-array storage (backingStorage) and the embedder's share
+  const heapSplit = async () => { await cdp.send('HeapProfiler.collectGarbage').catch(() => {}); const u = await cdp.send('Runtime.getHeapUsage'); return { jsObjectsMB: +(u.usedSize / 1048576).toFixed(1), typedArraysMB: +((u.backingStorageSize ?? 0) / 1048576).toFixed(1), embedderMB: +((u.embedderHeapUsedSize ?? 0) / 1048576).toFixed(1) }; };
+  const split0 = await heapSplit();
   const run = await page.evaluate(async ({ metres, laps, every }) => {
     const d = window.__gtaDebug, rw = window.__gtaRealWorld(), soak = window.__soak;
     d.stopLoop(); d.setHour(15); d.step(120); d.settle(30); d.renderOnce(); d.renderOnce();
@@ -173,9 +181,10 @@ try {
     }
     return { routeM: line.length, samples, segs, arrays };
   }, { metres, laps, every });
+  const split1 = await heapSplit();
   const first = run.samples[0], last = run.samples[run.samples.length - 1], growth = {};
   for (const k of Object.keys(first)) if (typeof first[k] === 'number' && first[k] !== last[k]) growth[k] = `${first[k]} -> ${last[k]}`;
-  const report = { q, routeM: run.routeM, laps, growth, samples: run.samples, segs: run.segs, arraysAliveMadeDuringTheDrive: run.arrays, errors };
+  const report = { q, routeM: run.routeM, laps, heapSplitStart: split0, heapSplitEnd: split1, growth, samples: run.samples, segs: run.segs, arraysAliveMadeDuringTheDrive: run.arrays, errors };
   if (alloc) {
     const { profile: heap } = await cdp.send('HeapProfiler.stopSampling');
     const sites = {}, stacks = {};
@@ -190,7 +199,7 @@ try {
     report.liveAllocSites = top(sites, 40); report.liveAllocStacks = top(stacks, 30);
   }
   writeFileSync(out, JSON.stringify(report, null, 1));
-  console.log(JSON.stringify({ q, routeM: run.routeM, growth, firstSeg: run.segs[0], lastSeg: run.segs[run.segs.length - 1], errors }, null, 1));
+  console.log(JSON.stringify({ q, routeM: run.routeM, heapSplitStart: split0, heapSplitEnd: split1, growth, firstSeg: run.segs[0], lastSeg: run.segs[run.segs.length - 1], errors }, null, 1));
 } catch (e) { console.log(JSON.stringify({ fatal: String(e).slice(0, 600) })); code = 1; }
 clearTimeout(hard);
 await browser.close(); srv.kill(); process.exit(code);

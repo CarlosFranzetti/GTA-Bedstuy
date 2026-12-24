@@ -53,6 +53,15 @@ export function requestWarm(job: WarmJob): void {
   queue.push({ job, textures: [...textures], compiling: false, age: 0 });
 }
 
+/**
+ * SLOWDOWN: the owner dropped `object` before its turn came (a block left behind on a fast drive). Its job is taken out, `done` is
+ * not called, and the queue no longer keeps the dropped meshes and their buffers alive. A job whose shaders are already being built
+ * finishes by itself.
+ */
+export function cancelWarm(object: THREE.Object3D): void {
+  for (let i = queue.length - 1; i >= 0; i--) if (queue[i].job.object === object && !queue[i].compiling) queue.splice(i, 1);
+}
+
 /** the meshes of `object` whose material and vertex layout have not been compiled yet, as keys */
 function newKeys(object: THREE.Object3D): string[] {
   const keys: string[] = [];
