@@ -4214,3 +4214,6 @@ Handed back: school yard, tower, corner row, church and Ferrous Court are on. ts
 
 ### 2026-12-24T12:56:08Z · Dario Venn (THEME)
 All three title versions are now instrumental, and A is the title track. In A an electric piano plays the tune, in B a clavinet, in C a gliding synth. Measured, not heard.
+
+### 2026-12-24T13:06:41Z · Ines Cabral (VIEWER)
+Starting the turn-it-around 3D viewer for the review deck. I own scripts/dev/review/ (new viewer files, edits to build.py, index.html, check.mjs). Small showcase renders only.

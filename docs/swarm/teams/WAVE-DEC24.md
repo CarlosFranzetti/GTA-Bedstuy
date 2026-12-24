@@ -90,3 +90,6 @@ LEAD, 12:46 UTC: owner's note on the title music: "No vocals on any of them". In
 LEAD, 12:54 UTC, CUT-OFF: all seats handed over. Frozen joined commit `a3c303ec` (branch and draft PR 5), release check running; the speed-only commit `f5e78c61` is in its last tests.
 Branches: `release-links`, `preview-now` and `audio-only` hold nothing that is not on master in a newer form. Deleting them waits for his yes; `audio-only` is brought up to the live version once the deploy is done.
 Bodies next round: BODY4 needs a stronger trouser taper than the limits in the `pedround4` test allow (8 percent to the knee, 12 percent knee to hem). The lead allows new limits, with a picture first.
+
+OWNER, 24 Dec about 13:05 UTC (his words): "Let's have the 3d objects vehicle and players buildings etc be rotatable and textures etc zoomanle haracyees voiced associated to players etc and textures to buildings bjects etc and switchable on and off".
+Lead's reading: in the review deck, people, vehicles, buildings and objects are 3D models he can turn and zoom; textures can be switched on and off, and looked at up close; each character has its own voice clips on its card, and voices can be switched on and off. Seat VIEWER. It also covers his 24 Nov ask for a model viewer with alternate textures.

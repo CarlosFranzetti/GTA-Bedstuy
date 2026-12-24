@@ -153,6 +153,15 @@ if os.path.exists(th):
 POST = dict(horn=("Pedro sleeps on his cousin's couch. His uncle's horn sleeps on the roof.", 'It does not work. Yet.'), crate=('He moves sofas for a living. Then he passes a record shop.', 'The envelope said RENT.'), church=('Lana sells coats under a church, and can price anything.', 'The zip is from 2017. The store is a liar.'), el=('Stavros has a club, and a promise for everybody.', 'Maybe soon is a direction.'), laundromat=('Adele works while the city sleeps. Tuesday is wash day.', 'Nobody leaves before their clothes do.'), pipe=('Akira has a boxing gym, late rent and a plan.', 'Hit me twice. Properly. Then stop.'), corner=('Clem had this corner before the club did.', 'Watch your car: $0. Tell me a joke: $0.'), booth=('Pedro says he wants a residency. He wants one Sunday, on his own street.', 'He will not say so. He owes rent.'))
 for n, (t, big) in POST.items():
     im = Image.open(f'{SH}posters/{n}.jpg'); add('poster:' + n, 'Loading screens', big, img=pic(im, (0, 0, *im.size), f'poster-{n}.jpg'), sub='Shown while the game loads. In order they tell the start of the story.', lines=[{'t': t}])
+# ---- cards with a 3D model: what the viewer builds for each (scripts/dev/review/viewer/models.ts)
+CAST = 'pedro lana adele stavros akira clem kyle margo remy hollis'.split()
+NAMES = ['Pedro Martinez', 'Lana Porskaia', 'Adele Labos', 'Stavros Yanos', 'Akira Tonaka', 'Clem Ashby', 'Kyle Strand', 'Margo Ellison', 'Remy Okonkwo-Hale', 'Hollis Greer']
+for i in items:
+    k, _, v = i['id'].partition(':')
+    if k == 'car': i['model'] = {'t': 'car', 'v': {'towcar': 'towncar'}.get(v, v)}
+    if k == 'person' and v.isdigit():
+        n = int(v) - 1; i['model'] = {'t': 'cast', 'v': CAST[n]}; i['sub'] = f'{NAMES[n]}, a story character. No voice yet. Cast sheet, 23 November.'
+    if i['id'] == 'person:street60': i['model'] = {'t': 'street', 'v': 'mix'}; i['sub'] += ' Turn it around to meet eight of them and hear the voice each would get.'
 order = ['Title music', 'Loading screens', 'New writing', 'Story', 'Maps', 'Locations', 'Skits', 'Ads', 'Stations', 'Radio voices', 'Street voices', 'Story voices', 'People', 'Vehicles', 'Buildings']
 items.sort(key=lambda i: (order.index(i['kind']), i['kind'] == 'Skits' and not i['sub'].startswith('All of it'))); assert len({i['id'] for i in items}) == len(items)
 # one pack per kind, so a republish names a dozen files and not two hundred: sound joined end to end, pictures as base64 records
@@ -169,5 +178,6 @@ for i in items:
 for k, r in pics.items(): open(f'{out}/pack-{k}.json', 'w').write('[\n' + ',\n'.join(r) + '\n]\n')
 open(out + '/items.json', 'w').write('[\n' + ',\n'.join(json.dumps(i, ensure_ascii=False) for i in items) + '\n]\n')
 shutil.copy('scripts/dev/review/index.html', out + '/index.html')
+subprocess.run(['node', 'scripts/dev/review/viewer/build.mjs', out], check=True)
 shutil.rmtree(out + '/a'); shutil.rmtree(out + '/i')
 print(collections.Counter(i['kind'] for i in items)); print({f: os.path.getsize(f'{out}/{f}') // 1000 for f in sorted(os.listdir(out))})
