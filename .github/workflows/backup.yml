@@ -1,0 +1,39 @@
+name: backup
+
+# A zip of the source every 6 hours, kept as files on one GitHub prerelease ("backups") instead of in the git history,
+# which would grow by over 200 MB each time. The newest 4 zips are kept. Runs from the default branch.
+on:
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: backup
+
+jobs:
+  zip:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Zip the most recently changed branch
+        run: |
+          ref=$(git for-each-ref --sort=-committerdate --format='%(refname:short)' refs/remotes/origin | grep -v -E '^origin(/HEAD)?$' | head -1)
+          name="source-$(date -u +%Y%m%d-%H%M)-$(git rev-parse --short "$ref").zip"
+          git archive --format=zip -o "$name" "$ref"
+          unzip -tq "$name"
+          echo "name=$name" >> "$GITHUB_ENV"
+      - name: Upload it and keep the newest four
+        run: |
+          gh release view backups >/dev/null 2>&1 || gh release create backups --prerelease --title 'Source backups' --notes 'Automatic zips of the source, every 6 hours. The newest four are kept.'
+          gh release upload backups "$name" --clobber
+          gh release view backups --json assets --jq '.assets | map(select(.name | startswith("source-"))) | sort_by(.name) | reverse | .[4:][].name' \
+            | while read -r old; do gh release delete-asset backups "$old" --yes; done

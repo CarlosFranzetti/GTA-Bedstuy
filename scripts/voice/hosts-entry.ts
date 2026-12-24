@@ -10,7 +10,9 @@ import { BAKED_HOSTS } from '../../src/audio/voice/bakedHosts';
 export function buildHostPlan(root: string) {
   const extra = parseExtraShows(JSON.parse(readFileSync(join(root, 'src/audio/voice/shows/extra-shows.json'), 'utf8')));
   registerShowCast(extra.cast);
-  const shows = [...TALK_SHOWS, ...ADS, ...extra.shows, ...extra.ads];
+  const writers = parseExtraShows(JSON.parse(readFileSync(join(root, 'src/audio/voice/shows/writers-shows.json'), 'utf8')));
+  registerShowCast(writers.cast);
+  const shows = [...TALK_SHOWS, ...ADS, ...extra.shows, ...extra.ads, ...writers.shows, ...writers.ads];
   const plan = planHostClips(shows);
   const per: Record<string, { clips: number; sec: number; chars: number }> = {};
   for (const id of Object.keys(BAKED_HOSTS)) {

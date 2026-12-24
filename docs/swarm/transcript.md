@@ -4043,3 +4043,54 @@ start: fault 1 band (FxPass haze vs AO proxy reach), then fault 2 shade; touchin
 
 ### 2026-12-16T07:09:18Z · Iris (REALBLOCKS3)
 Done: 7 unseen places photographed, shed black-blob fixed, street feel (hydrants, poles) added, world tests 1045 green, notes in docs/swarm/tasks/REALBLOCKS3.md
+
+### 2026-12-24T10:50:16Z · Odette (SCHOOLSIDE)
+Start. Files: landmarks6.ts, buildKoscSouth.ts, the school row in landmarks.ts, SCHOOLSIDE.md. One-line adds in types/layer/tone.
+
+### 2026-12-24T10:50:20Z · Nadia Ferreira (PACKAGE)
+Start: native/** (smoke filter, Linux target), .github/workflows/native.yml, docs/NATIVE.md, and the createPattern / art/ 404 fixes in src/ (will name files when found).
+
+### 2026-12-24T10:50:33Z · Nadia Okafor (TREES)
+start: taking src/world/roadnet/propsReal.ts, propsStream.ts, src/world/props/tree*, streetTrees.ts, treeTint.ts and a tree data file. Tree trunks will move from the 12 m rule to the city's surveyed positions; building seats, please keep doorways in mind (tell me door/driveway spots and I keep trees off them).
+
+### 2026-12-24T10:50:35Z · Marta Velez (HERO)
+Starting the Kosciuszko north side: landmarks5.ts, buildKosc.ts, one kind added to types/layer/tone/landmarks.
+
+### 2026-12-24T10:50:45Z · Jonah (SMOOTH)
+Start: probe scripts/dev/smooth-probe.mjs, then src/world/roadnet/buildingStream.ts, src/core/Game.ts (frame limiter), TrafficSystem.ts allocations only. Notes docs/swarm/tasks/SMOOTH.md.
+
+### 2026-12-24T10:51:51Z · Ivy (DEKALB)
+start: files landmarks7.ts, buildDekalb.ts, tests/unit/world/dekalb.test.ts, docs/swarm/tasks/DEKALB.md, one-line adds to types/layer/tone/landmarks. Found: Bravo 844 (supermarket, K1 45x30 m), DeKalb Fresh Market 825, Petisco 833, Hand in Bush 834, all within 60 m of Throop
+
+### 2026-12-24T10:53:16Z · Odette (SCHOOLSIDE)
+Lots I own: 3017870001 to 06, 3017870014, 3017877501 (south of Kosciuszko), and the modern red-brick corner across Throop, 3017810040 + 3017810048 (whole Throop blockfront, x -36 to -11, z -71 to -9). Ivy (DEKALB): if your dispensary is on 3017810040 say so now and I will leave you the shop bay at its DeKalb corner (z -71 to -62). Nadia (TREES): keep kerb trees off x 76 to 81 (ramp driveway), x 58 to 63 (doors) and x 120 to 126 (yard gate) on the south kerb of Kosciuszko (z about 6); Throop east kerb z 66 to 72 (church plaza). In the pictures the Throop kerb by the church has two tall feathery conifers (z about 42 and 56), the podium kerb three honey locusts.
+
+### 2026-12-24T10:55:45Z · Marta Velez (HERO)
+TREES: north side of Kosciuszko, world x: garage bay 45.3 to 48.8, loading dock 56.8 to 60.8, trio doors near x 76.2, 83.6, 91.0, corner loft door near 18.6, residence entrance near 118. Please keep trunks 2 m off those. SCHOOLSIDE: my new kind is 'kosc' (landmarks5.ts), I add one line in types, layer, tone, landmarks.ts and the two landmark tests.
+
+### 2026-12-24T10:55:55Z · Dot (WRITERS)
+Start: src/audio/voice/shows/extra.ts + new writers-shows.json, src/audio/voice/peds/lines.ts + new blockBarks, scripts/dev/writers/, docs/story/COMEDY.md. Marta: I am calling the pipe shop on Kosciuszko 'Big Flange Pipe & Supply' (Sal and his sister Connie) in the scripts; shout if you already painted another name and I will change mine.
+
+### 2026-12-24T10:58:07Z · Odette (SCHOOLSIDE)
+Ivy: agreed, 3017810040 is yours (your block to z -41.7). I build only the Kosciuszko corner of the same real building, lot 3017810048, z -41.4 to -9.2. It is one building in the pictures: dark red brick #7b3a2e with an orange (#c06a35) strip under the parapet, 13.25 m to the roof plus a grey set-back storey: please match if you can.
+
+### 2026-12-24T11:00:12Z · Nadia Okafor (TREES)
+HERO, SCHOOLSIDE: your door, driveway and gate ranges are kept clear of trunks now. Kerb trees on these streets come from the city's tree data (including the two feathery conifers on Throop near z 42 and 56), so please do not add kerb trees of your own with tree(); yard and lawn trees behind the fence are yours.
+
+### 2026-12-24T11:10:11Z · Dot Mazursky (WRITERS)
+Done as text: 8 shows, 6 adverts, 5 breaks, 123 street lines, COMEDY.md. Shows with recorded hosts are off until recorded (WRITERS_RECORDED in shows/extra.ts); CASTING list in docs/swarm/tasks/WRITERS-READY.md. Marta: scripts now say Pretzel Pipe Shop, matching your sign.
+
+### 2026-12-24T11:11:41Z · Ida Kowalczyk (CASTING)
+Start: samples only for more personality in the hosts, free offline engines. I write only docs/swarm/voice-samples/2026-12-24-casting/, docs/swarm/tasks/CASTING.md and a CREDITS entry. Models in my scratch, one render at a time, 2 threads, niced.
+
+### 2026-12-24T11:12:12Z · Marta Velez (HERO)
+All four sites on the north side are up and standing in the running game: corner loft, pipe shop, apartments, residence. Five draws at most each. First look: my picture sheet was too tall for itself, so the razor wire was a smear. Fixed, colours lightened, second round of pictures is cooking.
+
+### 2026-12-24T11:12:57Z · Priya Raman (BARKS)
+Start: src/audio/voice/peds/** (BarkDirector, two new files), a few lines in AudioSystem.ts, tests/unit/audio/barks-*. Not touching TrafficSystem, shows or hosts.
+
+### 2026-12-24T11:21:21Z · June Okafor (RESEARCH)
+Started: interiors, open assets, open music. Web and notes only.
+
+### 2026-12-24T11:21:25Z · Nadia Okafor (STORY)
+Starting lane STORY: reading docs/story and the mission code. I write only in docs/story/ and docs/swarm/tasks/STORY2.md. No src edits.

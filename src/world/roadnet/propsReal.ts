@@ -33,8 +33,9 @@ import { Rng } from '@/core/Rng';
 import type { IMaterialLibrary, StaticCollider } from '@/world/types';
 import { chunkKeyOf, type ChunkLayout } from '@/render/Culling';
 import type { Quality } from '@/render/Shadows';
-import { treePartsFor, treeStyleFor } from '@/world/data/streetTrees';
-import { buildCloudGeometry, buildTreeTrunkGeometry, LITE_CARDS } from '@/world/props/treeCloud';
+import { treeStyleFor } from '@/world/data/streetTrees';
+import { buildRealCloud, buildRealTrunk, realPartsFor, realScaleForDbh, treeMaterials } from '@/world/props/treeReal';
+import type { TreeData } from './treeData';
 import { LAMP_HEAD_NAME, placeMatrix, type LampSpot } from '@/world/FurnitureGen';
 import { SIGN_LAYOUT } from '@/world/signBlades';
 import { alignYaw, box, cyl, frameMatrix, xform } from '@/world/props/common';
@@ -72,12 +73,21 @@ const CELL = 32;
 
 /** Street trees kept per tier: 1 in `n` along each side of an edge (phone 1 in 3, low 1 in 2; medium and high keep every tree). */
 export const TREE_THIN: Record<Quality, number> = { phone: 3, low: 2, medium: 1, high: 1 };
+/** Surveyed trees (TREES3) are sparser than the rule's rows: share left out per tier, as 1 in `n` (0 = keep all). */
+export const SURVEY_DROP: Record<Quality, number> = { phone: 2, low: 4, medium: 0, high: 0 };
+/** farthest a surveyed trunk may stand behind the game's building line (it is brought in to the sidewalk); beyond: a yard tree, left out */
+const SURVEY_BACK = 1.5;
+/** doors, driveways and yard gates of the Kosciuszko block's built landmarks (world x0, x1, z0, z1; trunks stay out) */
+export const TREE_KEEP_OFF: ReadonlyArray<readonly [number, number, number, number]> = [
+  [16.6, 20.6, -9, -3], [45.3, 48.8, -9, -3], [56.8, 60.8, -9, -3], [74.2, 78.2, -9, -3], [81.6, 85.6, -9, -3], [89, 93, -9, -3], [116, 120, -9, -3],
+  [58, 63, 3, 9], [76, 81, 3, 9], [120, 126, 3, 9], [4, 11, 66, 72],
+];
 
 const SIGN_BG = '#0a5a2f';
 const SIGN_FG = '#ffffff';
 
 type Kind = 'tree' | 'lamp' | 'hydrant' | 'trash' | 'sign' | 'stop';
-interface Item { kind: Kind; x: number; y: number; z: number; yaw: number; text?: string; streetId?: string; dir?: Vec2; out?: Vec2 }
+interface Item { kind: Kind; x: number; y: number; z: number; yaw: number; text?: string; streetId?: string; dir?: Vec2; out?: Vec2; dbh?: number; species?: number }
 
 export interface RealPropsOptions {
   net: RoadNet;
@@ -91,6 +101,8 @@ export interface RealPropsOptions {
   controls?: ControlTruth[];
   /** 'phone' leaves out hydrants and bins (two draws per chunk less; the default path hides them there too) */
   tier?: Quality;
+  /** TREES3: the city's surveyed tree positions (treeData.ts); absent: the every-12-metres rule */
+  surveyed?: TreeData | null;
   /** points to keep 1.5 m clear of (the el columns: allColumnSpots(...).map(s => s.p)) */
   avoid?: ReadonlyArray<Vec2>;
   /** MAP7: furniture only on edges and junctions inside this polygon (the whole R3 map would be 5,600 meshes and 2.6 M triangles at boot); default: everywhere */
@@ -152,6 +164,50 @@ function segDist(p: Vec2, a: Vec2, b: Vec2): number {
   return Math.hypot(p.x - (a.x + dx * t), p.z - (a.z + dz * t));
 }
 
+// ---------------------------------------------------------------- TREES3: surveyed trees by street
+
+interface SurveyTree { i: number; s: number; side: 1 | -1; off: number }
+const assigned = new WeakMap<TreeData, Map<number, SurveyTree[]>>();
+
+/** Each surveyed trunk goes to the nearest street that carries furniture: arc length along it, side and distance from its centreline. Once per data set. */
+function assignTrees(net: RoadNet, d: Derived, trees: TreeData): Map<number, SurveyTree[]> {
+  const hit = assigned.get(trees);
+  if (hit) return hit;
+  const segs = new Hash<{ e: number; a: Vec2; b: Vec2; s: number; len: number }>();
+  net.edges.forEach((E, e) => {
+    if (E.level !== 0 || E.cls === 'highway' || E.cls === 'ramp' || E.cls === 'ped' || E.a === E.b || isRibbonless(net, d, e)) return;
+    const L = net.lengths[e];
+    const n = Math.max(1, Math.ceil(L / 10));
+    let a = net.pointAt(e, 0).p;
+    for (let k = 1; k <= n; k++) {
+      const b = net.pointAt(e, (L * k) / n).p;
+      const r = E.width / 2 + E.sidewalk + SURVEY_BACK + 1;
+      segs.insertBox({ e, a, b, s: (L * (k - 1)) / n, len: L / n }, Math.min(a.x, b.x) - r, Math.max(a.x, b.x) + r, Math.min(a.z, b.z) - r, Math.max(a.z, b.z) + r);
+      a = b;
+    }
+  });
+  const out = new Map<number, SurveyTree[]>();
+  for (let i = 0; i < trees.count; i++) {
+    const p = { x: trees.x[i], z: trees.z[i] };
+    let best: { e: number; s: number; side: 1 | -1; off: number } | null = null;
+    let score = Infinity;
+    for (const g of segs.at(p.x, p.z)) {
+      const dx = g.b.x - g.a.x, dz = g.b.z - g.a.z, l2 = dx * dx + dz * dz;
+      const u = l2 > 0 ? Math.max(0, Math.min(1, ((p.x - g.a.x) * dx + (p.z - g.a.z) * dz) / l2)) : 0;
+      const off = Math.hypot(p.x - g.a.x - dx * u, p.z - g.a.z - dz * u);
+      // nearest kerb, not nearest centreline: a corner tree belongs to the street whose kerb it lines
+      const sc = Math.abs(off - (net.edges[g.e].width / 2 + 1)) + (u === 0 || u === 1 ? 2 : 0);
+      if (sc < score) { score = sc; best = { e: g.e, s: g.s + u * g.len, side: dx * (p.z - g.a.z) - dz * (p.x - g.a.x) >= 0 ? 1 : -1, off }; }
+    }
+    if (!best) continue;
+    const list = out.get(best.e);
+    const t = { i, s: best.s, side: best.side, off: best.off };
+    if (list) list.push(t); else out.set(best.e, [t]);
+  }
+  assigned.set(trees, out);
+  return out;
+}
+
 // ---------------------------------------------------------------- shared geometries (built once, shared by every chunk)
 
 function buildGeometries(tier?: Quality): Record<'trunk' | 'leaves' | 'lamp' | 'lampHead' | 'hydrant' | 'trash' | 'signLampDisc' | 'stopPole', THREE.BufferGeometry> {
@@ -162,8 +218,8 @@ function buildGeometries(tier?: Quality): Record<'trunk' | 'leaves' | 'lamp' | '
     return g;
   };
   const lite = tier === 'phone' || tier === 'low';
-  const trunk = buildTreeTrunkGeometry(lite); // root flare plus four limbs, shared with the grid map and the parks (props/treeCloud.ts)
-  const leaves = buildCloudGeometry(lite ? LITE_CARDS : undefined); // 32 triangles of leaf cards per cloud (24 on the phone and low tiers), shared with FurnitureGen
+  const trunk = buildRealTrunk(lite); // TREES3: the real map's own forking trunk and ragged leaf cloud (props/treeReal.ts)
+  const leaves = buildRealCloud(lite);
   return {
     trunk, leaves,
     lamp: merge([cyl(0.07, 0.09, LAMP_HEIGHT, 6).translate(0, LAMP_HEIGHT / 2, 0), box(LAMP_ARM, 0.08, 0.1).translate(LAMP_ARM / 2, 7.9, 0)]),
@@ -323,6 +379,8 @@ export function buildRealProps(opts: RealPropsOptions): RealProps {
 
   // ---- along edges: lamps, trees, hydrants, bins
   const nrmAt = (dir: Vec2): Vec2 => ({ x: -dir.z, z: dir.x });
+  const surveyed = opts.surveyed ? assignTrees(net, d, opts.surveyed) : null;
+  const pending: Array<{ e: number; t: SurveyTree }> = [];
   net.edges.forEach((E, e) => {
     if (E.level !== 0 || E.cls === 'highway' || E.cls === 'ramp' || E.cls === 'ped' || E.a === E.b) return;
     if (isRibbonless(net, d, e)) return;
@@ -352,7 +410,7 @@ export function buildRealProps(opts: RealPropsOptions): RealProps {
         }
       }
       // trees
-      if (E.sidewalk >= 2.8) {
+      if (!surveyed && E.sidewalk >= 2.8) {
         for (const side of [1, -1] as const) {
           let ti = 0;
           for (let s = lo; s <= hi + 1e-6; s += TREE_SPACING) {
@@ -441,10 +499,39 @@ export function buildRealProps(opts: RealPropsOptions): RealProps {
   }
   counts.signalPoles = poles.length;
 
+  // ---- TREES3: surveyed trees last, so no pole, signal or stop sign moves for them; a tree that is in the way of one (or of a
+  // crosswalk) is slid along its kerb, and dropped if that does not clear it
+  const drop = SURVEY_DROP[opts.tier ?? 'high'] ?? 0;
+  net.edges.forEach((E, e) => {
+    if (!surveyed || E.level !== 0 || E.sidewalk < 1.8) return;
+    const list = surveyed.get(e);
+    if (!list || !inRegion(net.pointAt(e, net.lengths[e] / 2).p)) return;
+    for (const t of list) pending.push({ e, t });
+  });
+  for (const { e, t } of pending) {
+    // the Kosciuszko blocks (Tompkins to Lewis round the origin) keep every tree on every tier: the owner knows them one by one
+    const x = opts.surveyed!.x[t.i], z = opts.surveyed!.z[t.i];
+    if (drop && t.i % drop === drop - 1 && !(x > -250 && x < 500 && Math.abs(z) < 90)) continue;
+    const E = net.edges[e];
+    const hw = E.width / 2;
+    if (t.off > hw + E.sidewalk + SURVEY_BACK) continue;
+    const off = Math.min(hw + E.sidewalk - 0.6, Math.max(hw + TREE_CURB_INSET * 0.8, t.off));
+    for (const slide of [0, -1.6, 1.6, -3.2, 3.2]) {
+      const s = Math.min(net.lengths[e], Math.max(0, t.s + slide));
+      const { p, dir } = net.pointAt(e, s);
+      const n = nrmAt(dir);
+      const q = { x: p.x + n.x * t.side * off, z: p.z + n.z * t.side * off };
+      if (!ok(q, TREE_CLEARANCE - 0.2, 1.5) || TREE_KEEP_OFF.some(([x0, x1, z0, z1]) => q.x > x0 && q.x < x1 && q.z > z0 && q.z < z1)) continue;
+      claim(q);
+      items.push({ kind: 'tree', x: q.x, y: 0, z: q.z, yaw: (t.i * 2.399) % (Math.PI * 2), streetId: net.streetIdOf(e), dbh: opts.surveyed!.dbhIn[t.i], species: opts.surveyed!.species[t.i] });
+      break;
+    }
+  }
+
   // ---- bucket by 128 m chunk and build the meshes
   const geo = buildGeometries(opts.tier);
   const M = {
-    trunk: materials.get('treeTrunk'), leaves: materials.get('treeLeaves'), metal: materials.get('metalDark'),
+    ...treeMaterials(materials, opts.tier === 'phone'), metal: materials.get('metalDark'),
     hydrant: materials.get('hydrant'), trash: materials.get('trash'),
     lampHead: new THREE.MeshStandardMaterial({ name: LAMP_HEAD_NAME, color: '#3b3b3b', roughness: 0.5, metalness: 0.2, emissive: '#ffd9a0', emissiveIntensity: 0 }),
     signalLamp: new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }),
@@ -506,10 +593,14 @@ export function buildRealProps(opts: RealPropsOptions): RealProps {
     const trunkM: number[] = [], leafM: number[] = [];
     for (const t of b.tree) {
       const tr = new Rng(Rng.hash(`tree:${t.streetId}:${t.x.toFixed(1)}:${t.z.toFixed(1)}`));
-      const style = treeStyleFor(t.streetId ?? '', tr.next(), tr.next(), tr.next());
-      const R = (1.2 + 0.4 * tr.next()) * style.canopy;
-      placeMatrix(mat, t.x, 0, t.z, t.yaw, [(tr.next() - 0.5) * 0.1, (tr.next() - 0.5) * 0.1]).scale(sc.set(style.scale, style.scale, style.scale));
-      const parts = treePartsFor(style, R, tr.next(), tr.next());
+      let species = t.species, dbhIn = t.dbh;
+      if (species === undefined || dbhIn === undefined) {
+        const style = treeStyleFor(t.streetId ?? '', tr.next(), tr.next(), tr.next());
+        species = style.species; dbhIn = style.dbhIn;
+      }
+      const scale = realScaleForDbh(dbhIn);
+      placeMatrix(mat, t.x, 0, t.z, t.yaw, [(tr.next() - 0.5) * 0.08, (tr.next() - 0.5) * 0.08]).scale(sc.set(scale, scale, scale));
+      const parts = realPartsFor(species, scale, tr.next(), opts.tier === 'phone' || opts.tier === 'low');
       push(trunkM, tmp.makeScale(parts.trunk[0], parts.trunk[1], parts.trunk[2]).premultiply(mat));
       for (const [ox, oy, oz, r, sq] of parts.clouds) {
         tmp.compose(new THREE.Vector3(ox, oy, oz), id4, sc.set(r, r * sq, r));
@@ -517,8 +608,8 @@ export function buildRealProps(opts: RealPropsOptions): RealProps {
       }
       circle(t.x, t.z, TREE_COLLIDER_R, 'tree');
     }
-    instanced('furniture:treeTrunk', geo.trunk, M.trunk, trunkM);
-    instanced('furniture:treeLeaves', geo.leaves, M.leaves, leafM);
+    // shade on the pavement (the sun map alpha-tests the leaf cards); main.ts turns casting off again on the phone tier
+    for (const im of [instanced('furniture:treeTrunk', geo.trunk, M.trunk, trunkM), instanced('furniture:treeLeaves', geo.leaves, M.leaves, leafM)]) if (im) { im.castShadow = true; im.receiveShadow = true; }
 
     // lamps (street and corner)
     const lampM: number[] = [];

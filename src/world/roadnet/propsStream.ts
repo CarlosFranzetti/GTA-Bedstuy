@@ -87,6 +87,8 @@ export function mergeInstancedPerBlock(props: RealProps, blockM = MERGE_BLOCK_M)
     }
     merged.instanceMatrix.needsUpdate = true;
     merged.name = first.name;
+    merged.castShadow = first.castShadow;
+    merged.receiveShadow = first.receiveShadow;
     merged.userData.chunk = first.userData.chunk;
     merged.computeBoundingSphere();
     props.group.add(merged);

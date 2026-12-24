@@ -3,7 +3,8 @@ import { clipKey, hash32 } from '../script';
 import { pedRhythmId, planSpeech } from '../prosody';
 import { rhythmFor } from '../rhythm';
 import { BARKS, BARK_KINDS, CHATS, norm, type BarkKind, type BarkText } from './barks';
-import { GROUP_BY_ID, PED_GROUPS, type PedVoiceGroup } from './groups';
+import { BLOCK_BARKS, BLOCK_CHATS, type BlockLine } from './blockBarks';
+import { GROUP_BY_ID, PED_GROUPS, type Persona, type PedVoiceGroup } from './groups';
 import { EARLY_BARK_RANK, type PlanClip } from '../packPlan';
 
 /** How many voice groups each line is baked for (the size budget decides; see VOICES.md). */
@@ -39,6 +40,25 @@ export function bakedGroups(id: string, personas: readonly string[], k = GROUPS_
     .map((x) => x.g.id);
 }
 
+/** Who says a block line that names nobody: the grown-ups (the two kid voices never get rent, bars or the dispensary). */
+export const ADULTS: readonly Persona[] = ['auntie', 'church', 'stoop', 'deli', 'seller', 'rider', 'messenger', 'dev', 'commuter', 'uncle'];
+const blockText = (l: BlockLine): BarkText => (typeof l === 'string' ? { text: l, personas: ADULTS } : { text: l[0], personas: l.slice(1) as Persona[] });
+
+/** The neighbourhood's own lines (WRITERS, blockBarks.ts), added after the general tables so the old ids and picks stay. */
+function buildBlock(): BarkLine[] {
+  const out: BarkLine[] = [];
+  for (const [kind, list] of Object.entries(BLOCK_BARKS) as [BarkKind, readonly BlockLine[]][]) {
+    for (const raw of list) { const t = blockText(raw); const id = lineId(kind, t.text); out.push({ ...t, id, kind, baked: bakedGroups(id, t.personas) }); }
+  }
+  BLOCK_CHATS.forEach((p, i) => {
+    for (const [side, raw] of [['a', p.a], ['b', p.b]] as const) {
+      const t = blockText(raw); const id = lineId('chat', t.text);
+      out.push({ ...t, id, kind: 'chat', side, pair: `b${i.toString().padStart(2, '0')}`, baked: bakedGroups(id, t.personas, GROUPS_PER_LINE + 1) });
+    }
+  });
+  return out;
+}
+
 function build(): BarkLine[] {
   const out: BarkLine[] = [];
   for (const kind of BARK_KINDS) {
@@ -63,7 +83,7 @@ function build(): BarkLine[] {
   return out;
 }
 
-export const BARK_LINES: readonly BarkLine[] = build();
+export const BARK_LINES: readonly BarkLine[] = [...build(), ...buildBlock()];
 export const BARK_BY_ID: ReadonlyMap<string, BarkLine> = new Map(BARK_LINES.map((l) => [l.id, l]));
 
 /** Lines of a kind (and side) that are baked for this group; the picker prefers these so a bark is ready at once. */

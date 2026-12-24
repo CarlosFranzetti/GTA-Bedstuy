@@ -54,6 +54,26 @@ https://github.com/CarlosFranzetti/GTA-Bedstuy.
 
 ## What the owner wants (his words, newest first)
 
+- 24 Dec, SECOND MESSAGE, with ten style pictures and a track for the title music (neither may enter the repository). Full list and seats:
+  `docs/swarm/teams/WAVE-DEC24.md`. HOW HE WANTS US TO WORK NOW: "deploy all new changes to vercel now and after every incremental update" (the lead's
+  reading: a standing yes to deploy each update once the release check is clean; it replaces asking each time); "ask me things show me updates"; run
+  persistently, semi round the clock, but conservatively; "use lower token agents for the work and use fable ... for the more complex tasks"; always one
+  seat on research; saves every 30 minutes; a zip every 6 hours; code review, security and refactoring about every 12 hours; transcripts as conversation.
+  LEAD'S LIMITS, told to him: the title track is original music in that spirit, no sample and no copied melody; SoundCloud is never cached or recorded
+  (its terms bar copying), so instant offline radio comes from openly licensed tracks; ElevenLabs' free plan needs its credit in the title and bars
+  commercial use, so it stays off.
+
+- 24 Dec, with twenty Street View and satellite pictures (look-only, rule 2; never in the repository): "lets start doing our multi agent super dev team
+  wonderwork"; "get the voice actors to have more personality"; "upgrade our writing team. the humor should be on par with GTA 5"; "better graphics smoother
+  gameplay for the native versions and look into how i can package this into an executable for mac pc and linux"; "the streets and stores to actually resemble
+  the real ones and use parody names": the DeKalb supermarket "Bravado Market or Encore Market", DeKalb's market "DeKale Market", the Brazilian place "Petiski
+  Brasiski", the dispensary at Throop and DeKalb "Handy Kush Tush"; the 329 Kosciuszko apartments "looking legit", "and the whole surrounding area", "the
+  buildings the colors the textures window placement"; the pipe shop and the school across the street get parody names, and part of the school can be entered;
+  trees accurate and better looking; the corner buildings and the church; "make the buildings geometry yourself"; car and street sizes checked against the
+  pictures. Brief and seats: `docs/swarm/teams/KOSCIUSZKO-TEAM.md`.
+  VOICES, his answer the same day: "Free voices first". Open, offline engines only; ElevenLabs stays off (rule 8). Lane CASTING starts when WRITERS hands over
+  its delivery notes, and makes samples for him to hear before any recording is switched on.
+
 - 15 Dec, HIS ANSWERS to the lead's questions, asked one at a time as he wanted ("ask me regarding everything else one by
   one"): LOUDNESS: keep the full cut (engine bus 0.33, ambience about 7 dB down). FIGHT FEEL: quick, as built.
   ANNOUNCER: the fault he hears is "Music is missing when he talks" (the announcer plays, the station's music does
@@ -294,7 +314,7 @@ The full list with dates is in `docs/swarm/PRD.md` (Stage 13 onwards).
 - Two seats may share one file when the lead names the regions: in `src/entities/models/pedMesh.ts` BASE owns the body
   above `if (dress)` in `dressLodBody` (shape parsing, the grid, the rig) and FIT owns the garment code from there down.
   Small Edits only, re-read before each edit, never rewrite the file.
-- AUTOSAVE: while lanes run, a background loop commits and pushes "Lanes' work in progress: autosave" every four minutes
+- AUTOSAVE: while lanes run, a background loop commits and pushes "Lanes' work in progress: autosave" every 30 minutes (owner, 24 Dec; it was four)
   (start it at the top of every session; it dies with the container). Tools worth keeping live in `scripts/dev/`.
 - A stop hook asks for a commit and push after every turn.
 - CLAUDE CODE SETUP (owner: "install all" of the automation recommendations, 1 Dec): `.claude/settings.json` runs two
@@ -390,7 +410,7 @@ The full list with dates is in `docs/swarm/PRD.md` (Stage 13 onwards).
 
 - THE CONTAINER CAN RESTART AT ANY TIME AND WIPES EVERYTHING NOT PUSHED, including the scratch folder (22 Nov, 23:54 UTC:
   a wardrobe of 65 outfits, the owner's reference pictures and every capture script were lost). So: a background loop
-  commits and pushes work in progress every four minutes while lanes run (start it at the top of every session; it dies
+  commits and pushes work in progress every 30 minutes while lanes run (owner, 24 Dec) (start it at the top of every session; it dies
   with the container); tools worth keeping live in `scripts/dev/`, not the scratch folder; after a restart run `npm ci`.
   The owner's reference pictures may not go in the repository (rule 1), so ask him to re-send them after a restart.
 - Bodies: a girth table is not a silhouette. Round 2's limb pass matched the survey numbers and looked worse. Build comes
@@ -421,11 +441,11 @@ The full list with dates is in `docs/swarm/PRD.md` (Stage 13 onwards).
 
 ## State on 24 Dec 2026 (newest; where it disagrees with the sections below, this one is right)
 
-- DEPLOY of 24 Dec (owner: "Deploy to live site"; the commit after `cd833d0`): everything built since 27 Nov except NPCLIFE, the venues and Pedro's story.
+- LIVE: `cf6d6bd` (24 Dec, owner: "Deploy to live site"). On the live files, booted headless on desktop low: 35 of 35 people walk, no page errors. It carries everything built since 27 Nov except NPCLIFE, the venues and Pedro's story.
   Release check clean on `cd833d0`: 5,833 tests, four boots (desktop real 434k triangles, 250 draw calls; phone real 247k, 72), single file 10,985,848 bytes.
   NOT checked: anything heard, a real phone or graphics card, hands on keys, car fire in the running game, the new night light on the grid map.
 - The container was reset after 16 Dec; nothing was lost. This session works on branch `claude/laughing-volta-47hi3v`; its autosave pushes there, not to
-  `master`. `master` is at `558a9e9`: merge the branch before any deploy.
+  `master`. After the 24 Dec deploy `master` and the branch stood level.
 - GFXFIX (`docs/swarm/tasks/GFXCHECK.md`): fault 2 (night walls crushed to black) fixed, checked on all four tiers of the real map. Fault 1 (haze band) mostly
   fixed; a faint step stays because buildings streamed in after boot never enter the AO depth buffer (`ensureProxies` in `src/main.ts` runs once).
 - PEOPLE WALK ON THE REAL MAP again in the tree (owner, 24 Dec: "Fix walking first"); the version of 27 Nov had everyone standing. `src/main.ts` gave them the
