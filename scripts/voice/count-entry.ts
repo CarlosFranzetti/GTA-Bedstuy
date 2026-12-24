@@ -9,7 +9,9 @@ import { bakeableUnits } from '../../src/audio/voice/packPlan';
 export function count(root: string) {
   const extra = parseExtraShows(JSON.parse(readFileSync(join(root, 'src/audio/voice/shows/extra-shows.json'), 'utf8')));
   registerShowCast(extra.cast);
-  const shows = [...TALK_SHOWS, ...ADS, ...extra.shows, ...extra.ads];
+  const writers = parseExtraShows(JSON.parse(readFileSync(join(root, 'src/audio/voice/shows/writers-shows.json'), 'utf8')));
+  registerShowCast(writers.cast);
+  const shows = [...TALK_SHOWS, ...ADS, ...extra.shows, ...extra.ads, ...writers.shows, ...writers.ads];
   const per: Record<string, { lines: number; sentences: number; words: number; voice?: string }> = {};
   for (const s of shows) for (const l of s.lines) {
     const p = (per[l.who] ??= { lines: 0, sentences: 0, words: 0, voice: CAST_MAP.get(l.who)?.voice });

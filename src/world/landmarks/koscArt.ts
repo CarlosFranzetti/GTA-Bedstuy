@@ -25,10 +25,11 @@ const CELLS = {
   // pipe shop
   block: [176, 332], blockMesh: [176, 332], ironDoor: [160, 340], shopWin: [220, 300], redDoor: [140, 300], shutter: [420, 110], dockDoor: [420, 420],
   interior: [440, 440], shopSign: [760, 400], board: [200, 400], faded: [440, 132], tagA: [420, 190], tagB: [420, 190], tagC: [300, 200], tagD: [420, 240], tagE: [220, 200],
-  gate: [260, 430], wire: [512, 100], stain: [420, 90], bell: [56, 56], notice: [90, 60],
+  gate: [260, 430], wire: [512, 100], stain: [420, 90], bell: [56, 56], lamp: [56, 56], notice: [90, 60],
 } as const;
 export type CellId = keyof typeof CELLS;
-export const ATLAS = 2048;
+/** the sheet in its own units: painted into a 2048 (phone 1024) canvas by one scale, so cells can grow without a second sheet */
+export const ATLAS = 2240;
 const GUT = 6;
 
 /** shelf packing, tallest first: the same rectangles in every environment */
@@ -266,6 +267,7 @@ const PAINT: Record<CellId, (g: G, r: R, rnd: () => number) => void> = {
     g.restore();
   },
   stain(g, r, n) { g.fillStyle = '#b3aea1'; g.fillRect(r.x, r.y, r.w, r.h); for (let i = 0; i < 60; i++) { const x = r.x + n() * r.w, h = r.h * (0.2 + n() * 0.8); g.fillStyle = grad(g, 0, r.y, 0, r.y + h, [[0, `rgba(58,56,46,${0.2 + n() * 0.4})`], [1, 'rgba(58,56,46,0)']]); g.fillRect(x, r.y, 4 + n() * 18, h); } },
+  lamp(g, r) { g.fillStyle = '#e9d9ae'; g.fillRect(r.x, r.y, r.w, r.h); g.fillStyle = '#fff6da'; g.fillRect(r.x + 18, r.y + 12, 20, 34); },
   bell(g, r) { const cx = r.x + r.w / 2, cy = r.y + r.h / 2; g.fillStyle = '#7d4a30'; g.beginPath(); g.arc(cx, cy, 27, 0, 7); g.fill(); g.fillStyle = '#d9d6ca'; g.beginPath(); g.arc(cx, cy, 19, 0, 7); g.fill(); g.fillStyle = '#4c463c'; g.beginPath(); g.arc(cx, cy, 5, 0, 7); g.fill(); },
   notice(g, r, n) { g.fillStyle = '#e4e0d4'; g.fillRect(r.x, r.y, r.w, r.h); g.fillStyle = '#b83a2c'; g.fillRect(r.x + 6, r.y + 6, r.w - 12, 12); g.fillStyle = '#6a665e'; for (let j = 0; j < 4; j++) g.fillRect(r.x + 8, r.y + 26 + j * 8, (r.w - 16) * (0.5 + n() * 0.5), 3); },
 };
@@ -285,7 +287,7 @@ function paired(g: G, r: R, n: () => number, look: 'sky' | 'leaf' | 'dark', clot
 /** rooms that are lit at night (warm panes in the emissive sheet), and how strongly */
 const LIT: Partial<Record<CellId, [string, number]>> = {
   trioA: ['#e8b468', 0.9], trioD: ['#d99a52', 0.85], wideA: ['#e8bd78', 0.8], gridB: ['#e3ac60', 0.8], balcB: ['#e0a558', 0.8], entry: ['#f0d08c', 0.95], hungB: ['#e2a860', 0.85], hungD: ['#d98f44', 0.8], glazA: ['#ecca90', 0.8],
-  resB: ['#ead0a0', 0.8], resDoor: ['#f2e2bc', 1], interior: ['#8a6a3c', 0.7], loftDoor: ['#e8c078', 0.7], scrollA: ['#d9a052', 0.6],
+  lamp: ['#ffe0a0', 1], resB: ['#ead0a0', 0.8], resDoor: ['#f2e2bc', 1], interior: ['#8a6a3c', 0.7], loftDoor: ['#e8c078', 0.7], scrollA: ['#d9a052', 0.6],
 };
 
 /** cells with a transparent ground */
@@ -321,7 +323,7 @@ function paintStucco(cv: HTMLCanvasElement, size: number): void {
   g.fillStyle = '#f1f1ef'; g.fillRect(0, 0, size, size);
   const wrap = (x: number, y: number, rx: number, ry: number, c: string): void => { g.fillStyle = c; for (const dx of [-size, 0, size]) for (const dy of [-size, 0, size]) { g.beginPath(); g.ellipse(x + dx, y + dy, rx, ry, 0, 0, 7); g.fill(); } };
   for (let i = 0; i < 90; i++) wrap(n() * size, n() * size, size * (0.02 + n() * 0.09), size * (0.02 + n() * 0.07), n() > 0.5 ? 'rgba(255,255,255,0.06)' : 'rgba(120,122,118,0.05)');
-  for (let i = 0; i < 26; i++) { const x = n() * size, w = size * (0.004 + n() * 0.016), a = 0.03 + n() * 0.05; g.fillStyle = `rgba(92,94,88,${a})`; g.fillRect(x, 0, w, size); } // rain runs (full height, so the tile wraps)
+  for (let i = 0; i < 14; i++) { const x = n() * size, w = size * (0.004 + n() * 0.016), a = 0.015 + n() * 0.025; g.fillStyle = `rgba(92,94,88,${a})`; g.fillRect(x, 0, w, size); } // rain runs (full height, so the tile wraps)
   const im = g.getImageData(0, 0, size, size), d = im.data; for (let i = 0; i < d.length; i += 4) { const k = (n() - 0.5) * 13; d[i] += k; d[i + 1] += k; d[i + 2] += k; } g.putImageData(im, 0, 0);
 }
 

@@ -4076,3 +4076,12 @@ Ivy: agreed, 3017810040 is yours (your block to z -41.7). I build only the Kosci
 
 ### 2026-12-24T11:00:12Z · Nadia Okafor (TREES)
 HERO, SCHOOLSIDE: your door, driveway and gate ranges are kept clear of trunks now. Kerb trees on these streets come from the city's tree data (including the two feathery conifers on Throop near z 42 and 56), so please do not add kerb trees of your own with tree(); yard and lawn trees behind the fence are yours.
+
+### 2026-12-24T11:10:11Z · Dot Mazursky (WRITERS)
+Done as text: 8 shows, 6 adverts, 5 breaks, 123 street lines, COMEDY.md. Shows with recorded hosts are off until recorded (WRITERS_RECORDED in shows/extra.ts); CASTING list in docs/swarm/tasks/WRITERS-READY.md. Marta: scripts now say Pretzel Pipe Shop, matching your sign.
+
+### 2026-12-24T11:11:41Z · Ida Kowalczyk (CASTING)
+Start: samples only for more personality in the hosts, free offline engines. I write only docs/swarm/voice-samples/2026-12-24-casting/, docs/swarm/tasks/CASTING.md and a CREDITS entry. Models in my scratch, one render at a time, 2 threads, niced.
+
+### 2026-12-24T11:12:12Z · Marta Velez (HERO)
+All four sites on the north side are up and standing in the running game: corner loft, pipe shop, apartments, residence. Five draws at most each. First look: my picture sheet was too tall for itself, so the razor wire was a smear. Fixed, colours lightened, second round of pictures is cooking.

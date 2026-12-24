@@ -43,7 +43,7 @@ and on the next line of both add `...writers.shows, ...writers.ads` to the `show
 | 9 | Mama, I am thirty-two. | street chat | Yes. Want against want in five words. Would be better still as: Mama, I'm thirty-two. |
 | 10 | So is my back pain. | street chat | No. The reply only caps the joke; the person is not answering anybody. |
 | 11 | It is a lifestyle with a cap table. | advert | No. The house shape, an X is a Y with a Z, found all over the scripts. Clever, and anyone could say it. |
-| 12 | We contain a sourdough starter in your fridge that pays no rent. | advert | Half. Good specific, bent to reach the word rent, our reflex punchline. |
+| 12 | We contain a sourdough starter in your fridge that pays no rent. | Group Chat | Half. Good specific, bent to reach the word rent, our reflex punchline. |
 | 13 | You would not know pacing. You work the mute button. | Buck | Half. In character, but an insult he had ready; he wants nothing in the scene. |
 | 14 | Do you sell shade? | Buck | Half. The best idea in that show, dropped after one line. The Spot is that idea followed to the end. |
 | 15 | There is a pigeon on my agenda. | Abernathy | Yes. The procedure is his, the pigeon is a real problem, and he follows it (The pigeon has not been sworn in). |

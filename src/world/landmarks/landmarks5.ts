@@ -15,12 +15,12 @@ export const LANDMARKS5: readonly LandmarkRow[] = [
   {
     id: 'bobbin-lofts', name: 'Bobbin & Thimble Lofts', kind: 'kosc', district: 'Bobbin & Thimble Lofts',
     blurb: 'An old brick sewing factory on the corner, now lofts, with a terracotta and grey floor added on top.',
-    lots: ['3017827501'], site: site(10.7, 40.32), look: { plan: 'corner', wall: '#b0654c', paint: 0.55 }, sources: SRC,
+    lots: ['3017827501'], site: site(10.7, 40.32), look: { plan: 'corner', wall: '#c98a72', paint: 0.55 }, sources: SRC,
   },
   {
     id: 'pretzel-pipe', name: 'Pretzel Pipe Shop', kind: 'kosc', district: 'Pretzel Pipe Shop',
     blurb: 'If it is bent, they meant it. A red-painted pipe warehouse with razor wire, an open bay and a loft with a fire escape next door.',
-    lots: ['3017820068', '3017820067'], site: site(40.32, 62.47), look: { plan: 'pipeshop', wall: '#93452f', paint: 0.6, split: 14.76 }, sources: SRC,
+    lots: ['3017820068', '3017820067'], site: site(40.32, 62.47), look: { plan: 'pipeshop', wall: '#b2614b', paint: 0.6, split: 14.76 }, sources: SRC,
   },
   {
     id: 'pistachio-arms', name: 'Pistachio Arms', kind: 'kosc', district: 'Pistachio Arms',
@@ -30,6 +30,6 @@ export const LANDMARKS5: readonly LandmarkRow[] = [
   {
     id: 'honeycomb-residence', name: 'Honeycomb Residence', kind: 'kosc', district: 'Honeycomb Residence',
     blurb: 'A long tan brick residence with cream bands, a corner stair tower and a clipped hedge.',
-    lots: ['3017820055'], site: site(91.99, 139.39), look: { plan: 'residence', wall: '#c9935f', paint: 0.75 }, sources: SRC,
+    lots: ['3017820055'], site: site(91.99, 139.39), look: { plan: 'residence', wall: '#e0bd8c', paint: 0.75 }, sources: SRC,
   },
 ];

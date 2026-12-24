@@ -39,7 +39,7 @@ export function* buildKosc(c: BuildCtx): Generator<void> {
 }
 
 // ------------------------------------------------------------------------------------------------ the apartments
-const WHITE = 0xe6e6e1, SAGE = 0x8ca791, SAGE_D = 0x6f8c77, SAGE_L = 0x9db6a1, PANEL = 0x808287, PFRAME = 0x9b9d9a, PIL = 0xa9aba7, PIL_D = 0x8f918f, JOINT = 0xb9bab5, SLAB = 0xa39e90, RAIL = 0xb0a878, INK = 0x24262a;
+const WHITE = 0xf7f7f3, SAGE = 0xaac2b0, SAGE_D = 0x8aa593, SAGE_L = 0xb8cdbd, PANEL = 0x8f8f8f, PFRAME = 0xb0b0ac, PIL = 0xbdbdb8, PIL_D = 0xa3a39f, JOINT = 0xc4c5c0, SLAB = 0xb5b0a2, RAIL = 0xd2caa4, INK = 0x24262a;
 const F2 = 3.75, F3 = 7.03, TOP = 10.55, COR = 0.8, BAY = 7.38;
 
 /** the stepped sage cornice: three ribs, each standing further out, with dark grooves between */
@@ -77,19 +77,19 @@ function balconyRail(f: Fac, a0: number, a1: number, y: number, o1: number, deta
   const n = detail > 0 ? 13 : 7, S = 0.25, orn = [0.24, 0.5, 0.76].map((s, i) => [a0 + (a1 - a0) * s, y + 0.83 - i * 0.25] as const);
   for (let i = 1; i < n; i++) {
     const a = a0 + ((a1 - a0) * i) / n, hit = orn.find((q) => Math.abs(q[0] - a) < S / 2 - 0.02);
-    if (hit && detail > 0) { f.picket(a, o1, y + 0.08, hit[1] - S / 2, 0.02, RAIL); f.picket(a, o1, hit[1] + S / 2, y + H, 0.02, RAIL); } else f.picket(a, o1, y + 0.08, y + H, 0.02, RAIL);
+    if (hit && detail > 0) { f.picket(a, o1, y + 0.08, hit[1] - S / 2, 0.03, RAIL); f.picket(a, o1, hit[1] + S / 2, y + H, 0.03, RAIL); } else f.picket(a, o1, y + 0.08, y + H, 0.03, RAIL);
   }
-  const m = detail > 0 ? 6 : 3; for (const a of [a0, a1]) for (let i = 1; i < m; i++) f.picket(a, (o1 * i) / m, y + 0.08, y + H, 0.02, RAIL);
+  const m = detail > 0 ? 6 : 3; for (const a of [a0, a1]) for (let i = 1; i < m; i++) f.picket(a, (o1 * i) / m, y + 0.08, y + H, 0.03, RAIL);
   if (detail > 0) for (const [ca, cy] of orn) {
-    const sq = (s: number, w: number): void => { for (const [p, q, r, u] of [[ca - s, cy - s, ca + s, cy - s], [ca - s, cy + s, ca + s, cy + s], [ca - s, cy - s, ca - s, cy + s], [ca + s, cy - s, ca + s, cy + s]]) f.bar(p, q, o1 + 0.005, r, u, o1 + 0.005, w, 0xc0b888); };
+    const sq = (s: number, w: number): void => { for (const [p, q, r, u] of [[ca - s, cy - s, ca + s, cy - s], [ca - s, cy + s, ca + s, cy + s], [ca - s, cy - s, ca - s, cy + s], [ca + s, cy - s, ca + s, cy + s]]) f.bar(p, q, o1 + 0.005, r, u, o1 + 0.005, w, 0xd8d0ac); };
     sq(S / 2, 0.026); sq(0.052, 0.022);
-    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) f.bar(ca + dx * 0.052, cy + dy * 0.052, o1 + 0.005, ca + dx * S * 0.5, cy + dy * S * 0.5, o1 + 0.005, 0.02, 0xc0b888);
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) f.bar(ca + dx * 0.052, cy + dy * 0.052, o1 + 0.005, ca + dx * S * 0.5, cy + dy * S * 0.5, o1 + 0.005, 0.02, 0xd8d0ac);
   }
 }
 function lantern(f: Fac, a: number, y: number): void {
   if (f.k.far) return;
   f.sbox(a - 0.02, a + 0.02, y + 0.18, y + 0.24, 0, 0.14, INK); f.sbox(a - 0.075, a + 0.075, y + 0.14, y + 0.19, 0.04, 0.2, INK);
-  f.sbox(a - 0.055, a + 0.055, y - 0.1, y + 0.14, 0.06, 0.17, 0xd9c79a, 'lrf'); f.sbox(a - 0.065, a + 0.065, y - 0.14, y - 0.1, 0.05, 0.18, INK);
+  f.sbox(a - 0.055, a + 0.055, y - 0.1, y + 0.14, 0.06, 0.17, 0xd9c79a, 'lrf'); f.pic('lamp', a - 0.055, a + 0.055, y - 0.1, y + 0.14, 0.175); f.sbox(a - 0.065, a + 0.065, y - 0.14, y - 0.1, 0.05, 0.18, INK);
 }
 /** a glazed door in a grey plaster surround with a stepped head, two lanterns and an alarm bell */
 function entrance(f: Fac, d0: number, d1: number, detail: number): void {
@@ -243,7 +243,7 @@ export function* buildApts(c: BuildCtx): Generator<void> {
 // ------------------------------------------------------------------------------------------------ the tan residence
 export function* buildResidence(c: BuildCtx): Generator<void> {
   const { k, row, rng, detail } = c, W = row.site.w;
-  const brick = k.m('brickRed', 0), TAN = 0xc9935f, TAN_D = 0xb07a4c, CREAM = 0xd9ceaf, CREAM_D = 0xb9ab88, DEPTH = 14.5, H = 13.1, PAR = 14.1;
+  const brick = k.m('brickRed', 0), TAN = 0xe0bd8c, TAN_D = 0xc79a68, CREAM = 0xe9dfc4, CREAM_D = 0xc9bc9b, DEPTH = 14.5, H = 13.1, PAR = 14.1;
   const secs = [{ a0: 0, a1: 17.6, z: 2.6, n: 5 }, { a0: 17.6, a1: W, z: 1.5, n: 9 }];
   const zB = 2.6 + DEPTH;
   const parapet = (f: Fac, a0: number, a1: number, y: number, h: number): void => {
@@ -296,7 +296,7 @@ export function* buildResidence(c: BuildCtx): Generator<void> {
   deck(k, W, 0, W, 0, 2.6, 0.02, 0x7d7a5e); deck(k, W, d0, d1, 0, 1.6, 0.03, 0xb7b2a6); deck(k, W, 0, W, zB, row.site.d, 0.02, 0x8f8c82);
   if (!k.far) for (const [p, q] of [[0.1, d0], [d1, W - 0.1]]) {
     for (const y of [0.18, 1.25]) g.bar(p, y, 0, q, y, 0, 0.05, INK);
-    const n = Math.round((q - p) / (detail > 0 ? 0.17 : 0.34)); for (let i = 0; i <= n; i++) g.picket(p + ((q - p) * i) / n, 0, 0.04, i % 14 === 0 ? 1.5 : 1.38, i % 14 === 0 ? 0.06 : 0.022, INK);
+    const n = Math.round((q - p) / (detail > 0 ? 0.17 : 0.34)); for (let i = 0; i <= n; i++) g.picket(p + ((q - p) * i) / n, 0, 0.04, i % 14 === 0 ? 1.5 : 1.38, i % 14 === 0 ? 0.06 : 0.03, INK);
     k.solidSeg(W - p, 0.25, W - q, 0.25);
     if (detail > 0) hedge(k, W - q + 0.5, 0.85, W - p - 0.5, 0.85, rng, 1.05);
   }

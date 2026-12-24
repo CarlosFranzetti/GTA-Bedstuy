@@ -23,8 +23,8 @@ The old school row stood on Lafayette from x 54.8 to 203.2: it ran THROUGH the t
 
 ## The cheapest way to add a school interior later (NOT built)
 An interior here is a separate room far off the map with a fade, one `InteriorDef` per door:
-1. `src/world/interiors/defs.ts`: add `'school'` to `InteriorId`, one entry in `INTERIORS` (origin `{x: 3000, z: 3360}`, about 14 x 9 m, 3.4 m high) and to `INTERIOR_IDS`. Door on the real map: the main street door is at world x 144.6, z 11.8, facing north (`outX 0, outZ -1`);
+1. `src/world/interiors/defs.ts`: add `'school'` to `InteriorId`, one entry in `INTERIORS` (origin `{x: 3000, z: 3360}`, about 14 x 9 m, 3.4 m high) and to `INTERIOR_IDS`. Door on the real map: the main street door is at world x 164.4, z 11.8, facing north (`outX 0, outZ -1`);
    the yard doors in the blank gable are at x 126.1, z 18.0 and 22.2, facing west (`outX -1, outZ 0`). The door band reaches 2.6 m out, all inside the site.
 2. `src/world/interiors/rooms.ts`: a `buildSchool(deps)` beside `buildHome` (57 lines is the smallest one there), one case in `buildRoom`. A corridor with lockers, a trophy case and a gym door is enough. No combat inside, adults or empty only.
-3. The grid map has no school: give the def a real-map-only door the way `applyRealDoors` / `applyVenueDoorsFor` do, and leave it out of `INTERIOR_IDS` on the grid.
+3. The grid map has no school: give the def a real-map-only door in `applyRealDoors` (`src/world/roadnet/placesReal.ts`), and leave it out of `INTERIOR_IDS` on the grid.
 No `src/main.ts` change is needed as long as the prompt text comes from the def's name. Roughly one seat, half a budget.

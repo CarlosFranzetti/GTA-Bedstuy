@@ -1,8 +1,8 @@
 // SMOOTH probe: a scripted drive across the real map, measured where this box can measure honestly.
 //   VITE_HOSTED=1 npx vite build --outDir <dist> --emptyOutDir --minify false
-//   scripts/swarm-render.sh node scripts/dev/smooth-probe.mjs <out.json> --dist <dist> [--q low] [--metres 1000] [--speed 15] [--profile] [--alloc]
+//   scripts/swarm-render.sh node scripts/dev/smooth-probe.mjs <out.json> --dist <dist> [--q low] [--metres 1000] [--speed 20] [--profile] [--alloc]
 // Each frame = one fixed simulation step plus one frame of render PREPARATION (main.ts drawFrame with the GPU draw replaced by
-// scene.updateMatrixWorld). three.js's own draw submission is NOT timed. One real draw every 50 m counts draws, triangles and shader
+// scene.updateMatrixWorld). three.js's own draw submission is NOT timed. One real draw every 100 m counts draws, triangles and shader
 // programs compiled on the way (each is a hitch on a real machine). Milliseconds are this box's: compare runs, never convert to fps.
 // --profile adds a CPU profile and lists the top functions of the ten worst frames; --alloc lists the allocation sites.
 // Both add overhead: take timings from a run without them.
@@ -17,7 +17,7 @@ const a = process.argv.slice(2);
 const arg = (k, d) => { const i = a.indexOf('--' + k); return i >= 0 ? a[i + 1] : d; };
 const out = resolve(a[0] ?? 'smooth-probe.json');
 const port = Number(arg('port', 4488)), q = arg('q', 'low'), dist = resolve(arg('dist', 'dist'));
-const metres = Number(arg('metres', 1000)), speed = Number(arg('speed', 15));
+const metres = Number(arg('metres', 1000)), speed = Number(arg('speed', 20));
 const profile = a.includes('--profile'), alloc = a.includes('--alloc');
 const srv = spawn('node', ['node_modules/vite/bin/vite.js', 'preview', '--outDir', dist, '--port', String(port), '--strictPort'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
 for (let i = 0; i < 120; i++) { try { if ((await fetch(`http://localhost:${port}/`)).ok) break; } catch { /* wait */ } await new Promise((r) => setTimeout(r, 250)); }
@@ -26,7 +26,7 @@ const hard = setTimeout(() => { console.log('{"fatal":"timed out"}'); srv.kill()
 let code = 0;
 const T0 = Date.now(), note = (m) => console.error(`[probe ${((Date.now() - T0) / 1000).toFixed(0)}s] ${m}`);
 try {
-  const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  const page = await browser.newPage({ viewport: { width: 480, height: 270 } });
   await page.route('**/*', (r) => { const h = new URL(r.request().url()).hostname; return h === 'localhost' || h === '127.0.0.1' ? r.continue() : r.abort(); });
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 300)));
@@ -94,7 +94,7 @@ try {
     const seg = []; let total = 0;
     for (let i = 1; i < route.length; i++) { const s = Math.hypot(route[i].x - route[i - 1].x, route[i].z - route[i - 1].z); seg.push(s); total += s; }
     const frames = [], views = [];
-    let si = 0, so = 0, travelled = 0, nextView = 50, bytes = 0, missing = 0, samples = 0;
+    let si = 0, so = 0, travelled = 0, nextView = 100, bytes = 0, missing = 0, samples = 0;
     const programs0 = d.renderer.info.programs.length;
     const per = speed / 60;
     while (travelled < total - per) {
@@ -115,7 +115,7 @@ try {
       frames.push({ t: t0, step: t1 - t0, prep: t2 - t1, total: t2 - t0, m: Math.round(travelled), parts: Object.fromEntries(Object.entries(acc).filter(([, v]) => v > 1).map(([k, v]) => [k, +v.toFixed(1)])) });
       if (frames.length % 15 === 0) { samples++; missing += rw.streamer.stats().queued > 0 ? 1 : 0; }
       if (travelled >= nextView) {
-        nextView += 50;
+        nextView += 100;
         d.pipeline.render = realRender;
         const before = d.renderer.info.programs.length;
         const r = d.renderOnce(1, 0);

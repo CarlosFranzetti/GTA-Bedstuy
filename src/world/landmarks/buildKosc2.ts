@@ -12,7 +12,7 @@ import { deck, east, north, south, west } from './buildKosc';
 const STONE = 0xc3beb2, INK = 0x2a2826;
 
 // ------------------------------------------------------------------------------------------------ the corner loft
-const OLD = 0xb0654c, OLD_D = 0x94503c, TERRA = 0xc47b50, TERRA_D = 0x9a5c3a, GREY = 0x87857d, GREY_D = 0x68665f, SLAB = 0x8e8b82, RAILB = 0x4a443c;
+const OLD = 0xc98a72, OLD_D = 0xa8664f, TERRA = 0xcf8a62, TERRA_D = 0xa86c4a, GREY = 0x93918a, GREY_D = 0x68665f, SLAB = 0x8e8b82, RAILB = 0x4a443c;
 const G1 = 3.45, B4 = 10.2, R4 = 13.25;
 
 /** an arched sash with a stone sill and a course of darker brick over the head */
@@ -26,7 +26,7 @@ interface Bay { a0: number; a1: number; kind: 'end' | 'slim' | 'mid' }
 
 /** three storeys of factory brick: a flush base, piers standing out between the bays, corbelled heads */
 function factoryWall(f: Fac, brick: THREE.Material, bays: readonly Bay[], door: number, blank: readonly number[], detail: number): void {
-  const L = bays[bays.length - 1].a1, P = 0.14, up = f.shift(-P), IDS: CellId[] = ['hungA', 'hungB', 'hungC', 'hungD'];
+  const L = bays[bays.length - 1].a1, P = 0.2, up = f.shift(-P), IDS: CellId[] = ['hungA', 'hungB', 'hungC', 'hungD'];
   const low: Hole[] = [], put: Array<[Fac, Hole, CellId, boolean]> = [], hi: Hole[] = [], ac: Array<[number, number, number]> = [], blind: number[][] = [];
   bays.forEach((b, i) => {
     const m = (b.a0 + b.a1) / 2;
@@ -70,7 +70,7 @@ function terracotta(f: Fac, a0: number, a1: number, greys: ReadonlyArray<readonl
 function slabBalcony(f: Fac, a0: number, a1: number, detail: number, clutter: number): void {
   const o = 1.55; f.sbox(a0, a1, B4 - 0.08, B4 + 0.24, 0, o, SLAB); f.pic('stain', a0, a1, B4 - 0.08, B4 + 0.24, o + 0.005, { color: 0xc9c6bd, far: false });
   const y = B4 + 0.24, n = detail > 0 ? 7 : 4, r = o - 0.06;
-  for (let i = 1; i <= n; i++) { const h = y + (1.05 * i) / n, t = i === n ? 0.05 : 0.022; f.bar(a0 + 0.05, h, r, a1 - 0.05, h, r, t, RAILB); for (const a of [a0 + 0.05, a1 - 0.05]) f.bar(a, h, 0, a, h, r, t, RAILB); }
+  for (let i = 1; i <= n; i++) { const h = y + (1.05 * i) / n, t = i === n ? 0.05 : 0.03; f.bar(a0 + 0.05, h, r, a1 - 0.05, h, r, t, RAILB); for (const a of [a0 + 0.05, a1 - 0.05]) f.bar(a, h, 0, a, h, r, t, RAILB); }
   const m = Math.max(1, Math.round((a1 - a0) / 1.4)); for (let i = 0; i <= m; i++) f.picket(a0 + 0.05 + ((a1 - a0 - 0.1) * i) / m, r, y, y + 1.05, 0.05, RAILB);
   if (detail > 0 && clutter) { f.sbox(a0 + 0.4, a0 + 0.9, y, y + 0.75, 0.5, 1.0, 0x33353a); f.sbox(a1 - 1.3, a1 - 0.8, y, y + 0.4, 0.6, 1.1, 0x8b5a3c); f.sbox(a1 - 1.36, a1 - 0.74, y + 0.4, y + 0.85, 0.54, 1.16, 0x587444); if (a1 - a0 > 4) { f.sbox(a0 + 1.6, a0 + 2.6, y + 0.62, y + 0.68, 0.4, 1.1, 0x6b4c34); f.sbox(a0 + 2.9, a0 + 3.4, y, y + 0.44, 0.5, 1.0, 0x2f5f97); } }
 }
@@ -129,7 +129,7 @@ export function* buildCornerLoft(c: BuildCtx): Generator<void> {
   deck(k, W, 0, W, 0, z0, 0.02, 0xaaa598); y.sbox(A0, A1, 0, 0.12, -0.1, 0.06, 0x9b978b); deck(k, W, 0, W, z1, row.site.d, 0.02, 0x8f8c82);
   for (const [p, q] of [[A0, door - 0.75], [door + 0.75, A1]]) {
     for (const h of [0.22, 1.05]) y.bar(p, h, 0, q, h, 0, 0.045, RAILB);
-    const cnt = Math.max(2, Math.round((q - p) / (detail > 0 ? 0.17 : 0.36))); for (let i = 0; i <= cnt; i++) y.picket(p + ((q - p) * i) / cnt, 0, 0.1, 1.05, i % 10 === 0 ? 0.05 : 0.018, RAILB);
+    const cnt = Math.max(2, Math.round((q - p) / (detail > 0 ? 0.17 : 0.36))); for (let i = 0; i <= cnt; i++) y.picket(p + ((q - p) * i) / cnt, 0, 0.1, 1.05, i % 10 === 0 ? 0.05 : 0.026, RAILB);
     k.solidSeg(W - p, 0.15, W - q, 0.15);
   }
   y.bar(A1, 1.05, 0, A1, 1.05, -1.0, 0.045, RAILB); y.bar(A0, 1.05, 0, A0, 1.05, -1.0, 0.045, RAILB); k.solidSeg(W - A1, 0.15, W - A1, z0); k.solidSeg(W - A0, 0.15, W - A0, z0);
@@ -137,7 +137,7 @@ export function* buildCornerLoft(c: BuildCtx): Generator<void> {
 }
 
 // ------------------------------------------------------------------------------------------------ the pipe shop and its loft
-const OXIDE = 0xa5402e, OXIDE_L = 0xb04a36, RAW = 0x93452f, RAW_D = 0x7c3829, STEEL = 0x3a312c, YEL = 0xd9b23a, CEM = 0xb9ad96;
+const OXIDE = 0xc4624a, OXIDE_L = 0xcb6b51, RAW = 0xb2614b, RAW_D = 0x964c39, STEEL = 0x3a312c, YEL = 0xd9b23a, CEM = 0xb9ad96;
 
 /** open risers between two sloping strings, with a handrail */
 function flight(f: Fac, a0: number, y0: number, a1: number, y1: number, o0: number, o1: number, n: number, detail: number): void {
@@ -151,8 +151,8 @@ function landing(f: Fac, a0: number, a1: number, y: number, o: number, detail: n
   f.sbox(a0, a1, y - 0.2, y + 0.02, o - 0.06, o, STEEL); f.sbox(a0, a0 + 0.06, y - 0.16, y, 0, o, STEEL, 'lrb'); f.sbox(a1 - 0.06, a1, y - 0.16, y, 0, o, STEEL, 'lrb');
   const m = Math.max(2, Math.round((a1 - a0) / 1.9)); for (let i = 0; i <= m; i++) { const a = a0 + 0.06 + ((a1 - a0 - 0.12) * i) / m; f.bar(a, y - 0.1, o - 0.1, a, y - 0.1 - Math.min(0.8, o * 0.7), 0.02, 0.05, STEEL); }
   const g = open.gap, runs: Array<[number, number]> = g ? [[a0, g[0]], [g[1], a1]] : [[a0, a1]];
-  for (const [p, q] of runs) { if (q - p < 0.1) continue; f.bar(p, y + 1.0, o - 0.03, q, y + 1.0, o - 0.03, 0.045, STEEL); const c = Math.max(1, Math.round((q - p) / (detail > 0 ? 0.19 : 0.4))); for (let i = 0; i <= c; i++) f.picket(p + ((q - p) * i) / c, o - 0.03, y, y + 1.0, i % 6 === 0 ? 0.045 : 0.018, STEEL); }
-  for (const [a, off] of [[a0 + 0.03, open.l], [a1 - 0.03, open.r]] as Array<[number, boolean | undefined]>) if (!off) { f.bar(a, y + 1.0, 0, a, y + 1.0, o, 0.045, STEEL); const c = Math.round(o / 0.25); for (let i = 1; i < c; i++) f.picket(a, (o * i) / c, y, y + 1.0, 0.018, STEEL); }
+  for (const [p, q] of runs) { if (q - p < 0.1) continue; f.bar(p, y + 1.0, o - 0.03, q, y + 1.0, o - 0.03, 0.045, STEEL); const c = Math.max(1, Math.round((q - p) / (detail > 0 ? 0.19 : 0.4))); for (let i = 0; i <= c; i++) f.picket(p + ((q - p) * i) / c, o - 0.03, y, y + 1.0, i % 6 === 0 ? 0.045 : 0.026, STEEL); }
+  for (const [a, off] of [[a0 + 0.03, open.l], [a1 - 0.03, open.r]] as Array<[number, boolean | undefined]>) if (!off) { f.bar(a, y + 1.0, 0, a, y + 1.0, o, 0.045, STEEL); const c = Math.round(o / 0.25); for (let i = 1; i < c; i++) f.picket(a, (o * i) / c, y, y + 1.0, 0.026, STEEL); }
 }
 function cone(k: Kit, f: Fac, a: number, o: number): void {
   if (k.far) return; const [x, , z] = f.p(a, 0, o), M = f.M.stucco;
