@@ -38,7 +38,7 @@ phone 252,881 triangles / 86 draws; low 394,019 / 247 (over the 220 draw budget,
 
 ## GFXFIX (16 Dec 2026, seat Quinn): the band and the shaded faces
 
-Status (updated as I go): FAULT 1 CAUSE FOUND AND FIXED in `src/render/ssr.ts` (see below). FAULT 2 in progress: levers being measured with `scripts/dev/gfx-shade.mjs`.
+Status (24 Dec): FAULT 1 MOSTLY FIXED, a faint step remains and its deeper cause is known (see "Fault 1, what is left"). FAULT 2 FIXED and checked on all four tiers of the real map. Grid map not looked at.
 
 ### Fault 1: the pale band at the horizon (medium, high)
 Evidence, one toggle at a time on the park view at dusk (medium, `scripts/dev/gfx-toggle.mjs`, crops in `docs/swarm/teams/sheets/gfx-fix-band.jpg`):
@@ -53,3 +53,25 @@ Fix: `ssr.ts` fades the haze to zero between `HAZE_TRUST_START` = 45 m and `HAZE
 trusts depth the buffer cannot vouch for. Beyond that the scene fog already does the distance haze. AO stays on. Contact taps already stop at 45 m.
 Not changed: DoF reads the same depth and would blur far facade rows by the ground's distance; not visible in the crops, left alone.
 Tool change: `gfx-toggle.mjs` got variants noFx (does not work: setPostOptions re-enables the pass), noHaze, noContact, noPost.
+- Later the same night the AO blend got the same distance fade (`fadeAoBlendWithDistance`, `ssr.ts`, wired in `Pipeline.ts`).
+
+### Fault 1, what is left (24 Dec, lead)
+With detailed buildings loaded, a faint step is still visible low on facades across a junction at dusk (`docs/swarm/teams/sheets/gfx-fix-band.jpg`).
+Deeper cause, from the code: `proxies.addStatic([world.group], ...)` runs once at boot (`src/main.ts`, `ensureProxies`), but the real map streams its
+buildings in afterwards, so buildings streamed after boot are NEVER in the AO G-buffer, at any distance. Haze, AO, contact darkening and DoF read the ground behind
+them. The 45 to 70 m fade hides most of it. Real cure: hand each finished near chunk's wall mesh to the AO scene (medium and high only; adds draws there).
+Not done: it needs the owner's yes and a draw-call measurement.
+
+### Fault 2: walls turned from the moon crushed to black (all tiers)
+Cause: at night such a wall gets only the hemisphere fill, and that was too low (fill luminance 0.16 to 0.19 against 0.47 at 18:00).
+Fix, `src/render/LightingConfig.ts` time-cycle keys only: fill 0.33 to 0.37 from 19:30 to 05:30, 19:00 about +20 percent, 06:00 to 18:00 untouched. The first version dipped
+at 19:30 (darker at sunset, then brighter again at 20:00); that key went from 3.0 to 3.7. Three tests in `tests/unit/render/lighting.test.ts`; two of them fail on the old keys.
+Same camera, before and after, share of pixels under 3/255 at 23:00 (software renderer, detailed buildings loaded; the 19:30 change does not touch 23:00):
+- medium: junction 11.0 -> 2.8 percent, alley 3.0 -> 0.4
+- high: close wall 26.9 -> 3.6, street 11.0 -> 4.1
+- low: close wall 21.2 -> 3.0, street 15.5 -> 6.8
+- phone: close wall 31.6 -> 4.3, street 13.4 -> 6.6
+Nothing above 250/255 in any frame. Pictures: `docs/swarm/teams/sheets/gfx-fix-shade.jpg`.
+GFXCHECK's "flat navy" alley frame was partly the TOOL: it drew before the detailed blocks were built, so a plain stand-in building filled the frame.
+`gfx-shade.mjs` now waits for tiles and calls the streamer's `settle()`; `gfx-sweep.mjs` and `gfx-toggle.mjs` still do not.
+Seen on phone, before and after alike, not looked into: the building across the street in the close-wall view was missing (tile not in yet, or finding 3 above).
