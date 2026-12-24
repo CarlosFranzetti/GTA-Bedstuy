@@ -426,8 +426,9 @@ The full list with dates is in `docs/swarm/PRD.md` (Stage 13 onwards).
   `master`. `master` is at `558a9e9`: merge the branch before any deploy.
 - GFXFIX (`docs/swarm/tasks/GFXCHECK.md`): fault 2 (night walls crushed to black) fixed, checked on all four tiers of the real map. Fault 1 (haze band) mostly
   fixed; a faint step stays because buildings streamed in after boot never enter the AO depth buffer (`ensureProxies` in `src/main.ts` runs once).
-- NOBODY WALKS ON THE REAL MAP, live site included: 0 of 34 pedestrians moved 2 m in 600 steps (measured 24 Dec, desktop low). `makePed` in `src/main.ts` gives
-  people the grid map's sidewalks. NPCLIFE's one-line cure (`rt ? undefined : makePed`) is NOT applied: ask him, then re-run the real-map traffic sims.
+- PEOPLE WALK ON THE REAL MAP again in the tree (owner, 24 Dec: "Fix walking first"); the live site still has everyone standing. `src/main.ts` gave them the
+  grid map's sidewalks and stoops; now `TrafficSystem` builds them on the real ones. Moved 2 m in 600 steps, desktop low: 0 of 31 before, 34 of 34 after;
+  emulated phone 12 of 12. `scripts/dev/boot-check.mjs` now fails when nobody walks.
 - Applied since the lanes' notes were written, whatever those notes say: car fire and the punch camera shake are in `src/main.ts`; the recorded hosts and the
   radio polish are ON (`BAKED_HOSTS_ON`, `RADIO_POLISH_DEFAULT`). Still off: NPCLIFE, venues, Pedro's story.
 - `release-check.sh` runs boots 2 and test folders 3 at a time; `bench-sim` (a timing test) runs alone, and it now covers `harness`, `math2` and `rng`.

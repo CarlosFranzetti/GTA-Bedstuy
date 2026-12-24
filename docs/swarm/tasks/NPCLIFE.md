@@ -50,6 +50,7 @@ else if (!player.inVehicle && traffic.npc) { const t = traffic.npc.talkTo(fpos, 
 4. Rain: `traffic.npc?.setRain(weather.state === 'rain')`.
 
 ## FOUND: on the real map NO pedestrian walks (also on the live site)
+APPLIED by the lead on 24 Dec (`src/main.ts`, with the grid's lots withheld too, so NPCLIFE needs the real map's lots passed before it is switched on there).
 `makePed` in `src/main.ts` builds each `Pedestrian` against `grid.sidewalks` (the grid map's 1,080 nodes) while `TrafficSystem` hands
 it nodes of the real map's graph (35,795): `adjacency[start.id]` is undefined, `targetId` stays null and the person never moves.
 Measured in the hosted build on `?map=real`: 0 of 35 pedestrians had a target and 0 moved 2 m in 600 steps. With
