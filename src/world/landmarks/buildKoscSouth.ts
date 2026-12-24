@@ -84,7 +84,7 @@ function slab(k: Kit, m: THREE.Material, f: Face, u0: number, v0: number, u1: nu
   k.quad(m, P(f, u1, v0, o0), P(f, u1, v0, o1), P(f, u1, v1, o1), P(f, u1, v1, o0), { hint: [f.ux, 0, f.uz], color });
 }
 
-interface Win { w: number; h: number; frame?: number; sill?: number | null; head?: number | null; ac?: number; panes?: number }
+interface Win { /** old houses: openings a few centimetres off line and size, the odd one boarded */ off?: boolean; w: number; h: number; frame?: number; sill?: number | null; head?: number | null; ac?: number; panes?: number }
 /** the glass part of the shared window sheet (its painted frame, about 9 percent a side and the sill, is cropped away) */
 const pane = (k: Kit, f: Face, u0: number, v0: number, u1: number, v1: number, off: number, variant: number): void => k.quad(k.m('window', variant), P(f, u0, v0, off), P(f, u1, v0, off), P(f, u1, v1, off), P(f, u0, v1, off), { hint: [f.out[0], 0, f.out[1]], uv: [0.1, 0.18, 0.9, 0.9] });
 const DARKGLASS = 0x2f383d, BLACK = 0x1d1e21, IRON = 0x1a1b1d, CREAM = 0xcfc5ac;
@@ -96,7 +96,7 @@ function win(k: Kit, G: KoscMats, f: Face, u: number, v: number, o: Win, variant
   rect(k, G.grain, f, u0 - t, v - t, u1 + t, v + o.h + t, 0.03, fr);
   const n = o.panes ?? 2;
   pane(k, f, u0, v, u1, v + o.h, 0.055, n === 2 ? variant : 1);
-  rect(k, G.grain, f, u0, v + o.h * 0.525, u1, v + o.h * 0.6, 0.07, fr); // over the pale meeting rail
+  rect(k, G.grain, f, u0, v + o.h * 0.485, u1, v + o.h * 0.565, 0.07, fr); // over the pale meeting rail
   for (let i = 1; i < n; i++) { const m = u0 + (o.w * i) / n; rect(k, G.grain, f, m - 0.035, v, m + 0.035, v + o.h, 0.075, fr); }
   if (o.sill != null) slab(k, G.grain, f, u0 - 0.14, v - 0.2, u1 + 0.14, v - 0.06, 0, 0.12, o.sill);
   if (o.head != null) rect(k, G.grain, f, u0 - 0.16, v + o.h + 0.06, u1 + 0.16, v + o.h + 0.3, 0.06, o.head);
@@ -108,10 +108,32 @@ function winGrid(k: Kit, G: KoscMats, f: Face, us: readonly number[], y0: number
   if (k.far) return;
   for (let fl = 0; fl < floors; fl++) for (let i = 0; i < us.length; i++) {
     const v = rng.int(0, 1), a = rng.next() < (o.ac ?? 0);
-    if (!skip?.(i, fl)) win(k, G, f, us[i], y0 + fl * fh, o, v, a);
+    if (skip?.(i, fl)) continue;
+    if (!o.off) { win(k, G, f, us[i], y0 + fl * fh, o, v, a); continue; }
+    const j = (m: number): number => (rng.next() - 0.5) * 2 * m, u = us[i] + j(0.07), y = y0 + fl * fh + j(0.05), O = { ...o, w: o.w + j(0.08), h: o.h + j(0.07) };
+    if (rng.next() < 0.05) patch(k, G, f, u - O.w / 2, y, O.w, O.h, 0x8c7a5c, rng); // boarded
+    else win(k, G, f, u, y, O, v, a);
   }
 }
 const spread = (a: number, b: number, n: number): number[] => Array.from({ length: n }, (_, i) => a + ((i + 0.5) * (b - a)) / n);
+
+/** rain streaks and soot: thin darker strips hanging from a line, uneven in length (paint on the wall, no texture) */
+function streaks(k: Kit, G: KoscMats, f: Face, u0: number, u1: number, top: number, len: number, n: number, color: number, rng: Rng): void {
+  if (k.far) return;
+  for (let i = 0; i < n; i++) { const u = u0 + rng.next() * (u1 - u0), w = 0.04 + rng.next() * 0.16, l = len * (0.35 + rng.next() * 0.65); k.tri(G.grain, P(f, u, top, 0.024), P(f, u + w, top, 0.024), P(f, u + w * 0.4, top - l, 0.024), { hint: [f.out[0], 0, f.out[1]], color }); }
+}
+/** a repair: a rectangle of render or mismatched paint a little off square */
+function patch(k: Kit, G: KoscMats, f: Face, u: number, v: number, w: number, h: number, color: number, rng: Rng): void {
+  if (k.far) return;
+  const j = (): number => (rng.next() - 0.5) * 0.22;
+  k.quad(G.grain, P(f, u + j(), v + j(), 0.02), P(f, u + w + j(), v + j(), 0.02), P(f, u + w + j(), v + h + j(), 0.02), P(f, u + j(), v + h + j(), 0.02), { hint: [f.out[0], 0, f.out[1]], color });
+}
+/** clapboard siding: level laps with a shadow line under each */
+function siding(k: Kit, G: KoscMats, f: Face, v0: number, v1: number, color: number): void {
+  if (k.far) return;
+  for (let v = v0; v < v1 - 0.05; v += 0.24) k.quad(G.grain, P(f, 0, v, 0.055), P(f, f.len, v, 0.055), P(f, f.len, Math.min(v1, v + 0.24), 0.012), P(f, 0, Math.min(v1, v + 0.24), 0.012), { hint: [f.out[0], 0.2, f.out[1]], color });
+  for (let v = v0; v < v1; v += 0.24) rect(k, G.grain, f, 0, v - 0.012, f.len, v + 0.012, 0.057, new THREE.Color(color).multiplyScalar(0.6).getHex());
+}
 
 /** a horizontal course proud of the wall */
 const course = (k: Kit, G: KoscMats, f: Face, v0: number, v1: number, o: number, color: number, u0 = 0, u1 = f.len): void => { if (!k.far) slab(k, G.grain, f, u0, v0, u1, v1, 0, o, color); };
@@ -183,8 +205,8 @@ function roofUnit(k: Kit, G: KoscMats, x: number, z: number, y: number, w = 2.4,
 }
 
 /** a building box: walls in the brick sheet with a tint, tar roof, parapet with a coping, collider */
-function block(k: Kit, G: KoscMats, x0: number, z0: number, x1: number, z1: number, H: number, tint: number, coping: number, parapet = 0.7, roofColor?: number): void {
-  const b = k.m('brickRed', 0), top = roofColor === undefined ? k.m('tarRoof', 1) : null;
+function block(k: Kit, G: KoscMats, x0: number, z0: number, x1: number, z1: number, H: number, tint: number, coping: number, parapet = 0.7, roofColor?: number, wall?: THREE.Material): void {
+  const b = wall ?? k.m('brickRed', 0), top = roofColor === undefined ? k.m('tarRoof', 1) : null;
   k.box(b, x0, 0, z0, x1, H, z1, { noTop: true, color: tint });
   if (top) flatRoof(k, top, b, x0, z0, x1, z1, H, 0.02);
   else k.floor(G.grain, [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], H + 0.05, { color: roofColor });
@@ -199,7 +221,7 @@ function block(k: Kit, G: KoscMats, x0: number, z0: number, x1: number, z1: numb
 
 // ----------------------------------------------------------------------------------------------- the school and its yard
 
-const COURT = 0x5f94b8, COURT_DEEP = 0x44749c, LOOP = 0x9cc3d6, LOOP_EDGE = 0x4a7ba3, PAINT_RED = 0xa8564a, LINE = 0xe8ebe6, YARD = 0xc4c1b7, BASE_RED = 0x8e312b;
+const COURT = 0x5f94b8, COURT_DEEP = 0x44749c, LOOP = 0x9cc3d6, LOOP_EDGE = 0x4a7ba3, PAINT_RED = 0xa8564a, LINE = 0xe8ebe6, YARD = 0xc4c1b7, BASE_RED = 0x833a34;
 
 function hoop(k: Kit, G: KoscMats, x: number, z: number, dx: number, dz: number): void {
   k.solidCircle(x, z, 0.16);
@@ -261,7 +283,7 @@ function rounded(c: readonly Pt[], r: number, seg: number): Pt[] {
 export function* buildYardSchool(c: BuildCtx): Generator<void> {
   const { k, row, rng, detail } = c;
   const G = mats(k.lib), W = row.site.w, D = row.site.d;
-  const BR = 0x75503f, X0 = 45, X1 = W - 1, fh = 4.0;
+  const BR = 0x6e5145, X0 = 45, X1 = W - 1, fh = 4.0;
   const nz0 = 2.6, nz1 = 19.6, sz0 = 44.5, sz1 = 60.4, sx = 34, lx0 = 78, lx1 = 95, HN = 16.6, HS = 12.8;
   const box = (x0: number, z0: number, x1: number, z1: number, y: number, color: number): void => k.floor(G.grain, [[x0, z0], [x1, z0], [x1, z1], [x0, z1]], y, { color });
   // ground: the whole lot in worn concrete, then paint
@@ -281,6 +303,7 @@ export function* buildYardSchool(c: BuildCtx): Generator<void> {
       course(k, G, f, H - 1.0, H - 0.25, 0.14, CREAM);
       course(k, G, f, H - 0.12, H + 0.06, 0.2, 0xb9ae95);
     }
+    for (const [f, H] of faces.slice(0, 6)) { streaks(k, G, f, 0.5, f.len - 0.5, H - 1.0, 1.4, Math.round(f.len / 5), 0x4d3a33, rng); streaks(k, G, f, 0.5, f.len - 0.5, 2.5, 1.6, Math.round(f.len / 6), 0x6b2f2a, rng); }
     const W1: Win = { w: 2.5, h: 1.95, frame: 0x3c4043, sill: CREAM, panes: 3, ac: 0.12 };
     const nU = spread(1.5, X1 - X0 - 1.5, 17), dN = 8;
     winGrid(k, G, faces[0][0], nU, 1.2, 4, fh, W1, rng, (i, f) => f === 0 && Math.abs(i - dN) < 1);
@@ -328,6 +351,9 @@ export function* buildYardSchool(c: BuildCtx): Generator<void> {
     frame(7.9, 10.9, 35.9, 23.9); line(21.9, 10.9, 21.9, 23.9); frame(7.9, 14, 13, 20.8); frame(30.8, 14, 35.9, 20.8);
     frame(20.6, 48.8, 27.8, 54.2); line(24.2, 48.8, 24.2, 54.2); frame(21.6, 40.6, 28.6, 46); line(25.1, 40.6, 25.1, 46);
     for (const [cx, r0] of [[21.9, 1.8], [13, 1.8], [30.8, 1.8]] as const) strip(k, G.grain, Array.from({ length: 20 }, (_, i): Pt => [cx + Math.cos((i / 20) * 6.2832) * r0, 17.4 + Math.sin((i / 20) * 6.2832) * r0]), -0.07, 0.07, y3 + 0.01, LINE);
+    // cracks and a patch of newer concrete, worn paint at the hoops
+    for (const [cx, cz, a, n] of [[3, 24, 0.5, 9], [40, 28, 2.2, 8], [35, 9, 0.2, 7], [30, 56, 3.3, 6]] as const) for (let i = 0, x = cx as number, z = cz as number, t = a as number; i < n; i++) { const x1 = x + Math.cos(t) * 0.8, z1 = z + Math.sin(t) * 0.8; k.quad(G.grain, [x, y3 + 0.012, z], [x1, y3 + 0.012, z1], [x1 + 0.05, y3 + 0.012, z1 + 0.05], [x + 0.05, y3 + 0.012, z + 0.05], { hint: [0, 1, 0], color: 0x74726b }); x = x1; z = z1; t += (rng.next() - 0.5) * 1.3; }
+    box(38, 25, 41.4, 27.6, y1, 0xa9a69b); box(9.4, 16.2, 11.2, 18.6, y3 + 0.004, 0x5a83a2); box(32.6, 16.4, 34.2, 18.4, y3 + 0.004, 0x5a83a2);
     // the painted words, read from the street
     k.quad(signMaterial(k.lib, 'ONE MORE LAP', '#a8564a', '#f0ece0'), [32.2, y3 + 0.01, 31.6], [24.4, y3 + 0.01, 31.6], [24.4, y3 + 0.01, 33.6], [32.2, y3 + 0.01, 33.6], { hint: [0, 1, 0], uv: [0, 0, 1, 1] });
   }
@@ -412,6 +438,7 @@ export function* buildPodiumTower(c: BuildCtx): Generator<void> {
       for (let i = 0; i < n; i++) { const a = u0 + ((u1 - u0) * i) / n + 0.05, b = u0 + ((u1 - u0) * (i + 1)) / n - 0.05; rect(k, G.grain, f, a, 4.98, b, 5.9, 0.055, (i * 7 + n) % 4 === 0 ? 0x55626a : DARKGLASS); rect(k, G.grain, f, a, 4.63, b, 4.92, 0.055, DARKGLASS); }
     };
     for (let i = 0; i < 5; i++) { const s = PX / 5; ribbon(N, i * s + 0.7, (i + 1) * s - 0.35, 5); }
+    streaks(k, G, N, 0.4, PX - 0.4, PH - 0.05, 1.5, 22, 0xb9b4a6, rng); streaks(k, G, N, 0.8, PX - 0.8, 4.5, 1.1, 12, 0xc0bbad, rng); streaks(k, G, E, 0.4, 26, PH - 0.05, 1.7, 16, 0xb5b0a2, rng); streaks(k, G, E, 0.4, 26, 1.65, 1.2, 10, 0x8f8a7f, rng);
     ribbon(E, 1.0, 6.2, 5); ribbon(E, 7.6, 12, 4); ribbon(E, 13.4, 17.8, 4);
     // street doors: a black steel one near the ramp corner, four glazed leaves under a tan panel further along
     door(k, G, N, PX - 3.6, 1.2, 2.35, 0x17181a, 1);
@@ -503,13 +530,14 @@ export function* buildThroopCorner(c: BuildCtx): Generator<void> {
   k.floor(G.grain, [[0, 0], [W, 0], [W, D], [0, D]], 0.015, { color: 0xa39f95 });
   k.floor(k.grassM, [[11.6, 7], [22, 7], [22, D - 0.4], [11.6, D - 0.4]], 0.04);
   block(k, G, 0, 0, 15.2, 6.1, 10.5, C1, CORN, 0.55, 0xb7bcbd);
-  const lows: Array<[number, number, number, number, number]> = [[6.1, 11.7, 8.6, 0x7a4336, 0xa9adac], [11.7, 17.3, 8.4, 0x8d5744, 0x8f9190], [17.3, 22.9, 8.4, 0x744136, 0xc3c6c4]];
-  for (const [z0, z1, H, t, rc] of lows) block(k, G, 0, z0, 10.7, z1, H, t, CORN, 0.45, rc);
+  const lows: Array<[number, number, number, number, number]> = [[6.1, 11.7, 8.6, 0xb9ad95, 0xa9adac], [11.7, 17.3, 8.3, 0x7f8d86, 0x8f9190], [17.3, 22.9, 8.5, 0x744136, 0xc3c6c4]];
+  // cream-painted render, grey-green clapboard, bare brick: the row is not one material
+  lows.forEach(([z0, z1, H, t, rc], i) => block(k, G, 0, z0, 10.7, z1, H, t, CORN, 0.45, rc, i < 2 ? G.grain : undefined));
   const fx0 = 22.9, fx1 = 32.3, fd = 19.8, FH = 13.6;
   block(k, G, fx0, 0.1, fx1, fd, FH, C4, 0x8a7a64, 0.5, 0xc7a27c);
   yield;
   if (!k.far) {
-    const sash: Win = { w: 1.0, h: 1.85, frame: 0x2b2826, sill: SILL, head: SILL, panes: 1, ac: 0.18 };
+    const sash: Win = { w: 1.0, h: 1.85, frame: 0x2b2826, sill: SILL, head: SILL, panes: 1, ac: 0.18, off: true };
     // the long wall on the side street
     const L = north(0, 15.2, 0);
     winGrid(k, G, L, [1.5, 5.1, 7.5, 9.9, 13.5], 1.35, 3, 3.3, sash, rng, (i, f) => f === 0 && i === 3);
@@ -518,12 +546,16 @@ export function* buildThroopCorner(c: BuildCtx): Generator<void> {
     for (const y of [3.7, 7.0]) course(k, G, L, y, y + 0.12, 0.05, 0x7d4036);
     course(k, G, L, 9.95, 10.5, 0.28, CORN); course(k, G, west(0, 6.1, 0), 9.95, 10.5, 0.28, CORN);
     for (let u = 0.3; u < 15; u += 0.7) slab(k, G.grain, L, u, 9.62, u + 0.2, 9.95, 0, 0.2, CORN);
+    const YG = east(0, 6.1, 15.2); rect(k, G.grain, YG, 0, 5.2, 6.1, 10.5, 0.015, 0xa39a88); streaks(k, G, YG, 0.2, 5.8, 10.5, 4, 8, 0x7e7666, rng);
+    patch(k, G, L, 11.2, 0.9, 1.0, 1.5, 0x7a4a40, rng); patch(k, G, L, 2.4, 3.95, 1.5, 0.7, 0x5c3a33, rng); streaks(k, G, L, 0.5, 14.8, 9.6, 1.6, 10, 0x40211d, rng);
     // the avenue fronts
     winGrid(k, G, west(0, 6.1, 0), [1.6, 4.5], 1.35 + 3.3, 2, 3.3, sash, rng);
     winGrid(k, G, west(0, 6.1, 0), [1.6], 1.0, 1, 3.3, { ...sash, w: 1.8, panes: 2 }, rng); door(k, G, west(0, 6.1, 0), 4.6, 1.2, 2.3, 0x3a3f45, 1);
     lows.forEach(([z0, z1, H], i) => {
       const f = west(z0, z1, 0);
-      winGrid(k, G, f, [1.3, 4.3], 5.1, 1, 3, sash, rng);
+      if (i === 1) siding(k, G, f, 0.5, H - 0.9, 0x7f8d86);
+      if (i === 0) { streaks(k, G, f, 0.2, 5.4, H - 0.9, 2.6, 9, 0x8f866f, rng); patch(k, G, f, 2.4, 3.1, 1.3, 0.8, 0xa79b80, rng); rect(k, G.grain, f, 0, 0, f.len, 0.7, 0.02, 0x7d7564); }
+      winGrid(k, G, f, [1.3, 4.3], 5.1, 1, 3, { ...sash, w: [1.0, 0.92, 1.08][i], h: [1.85, 1.6, 1.8][i], sill: i === 1 ? 0xd6d3c8 : SILL, head: i === 1 ? 0xd6d3c8 : SILL }, rng);
       winGrid(k, G, f, [1.5], 1.3, 1, 3, { ...sash, w: 1.6, panes: 2 }, rng); door(k, G, f, 4.3, 1.05, 2.25, [0x5a2420, 0x31473d, 0x40362f][i], 1);
       course(k, G, f, H - 0.5, H, 0.35, [CORN, 0x51493f, 0x2f3a37][i]);
       for (let u = 0.35; u < z1 - z0 - 0.2; u += 0.8) slab(k, G.grain, f, u, H - 0.85, u + 0.18, H - 0.5, 0, 0.26, CORN);
@@ -537,6 +569,7 @@ export function* buildThroopCorner(c: BuildCtx): Generator<void> {
     winGrid(k, G, east(0.1, fd, fx1), [5, 9.8, 14.6], 1.6, 4, 3.15, sash, rng, (_, f) => f < 2); winGrid(k, G, west(0.1, fd, fx0), [4, 9.8, 15.6], 1.6, 4, 3.15, sash, rng);
     winGrid(k, G, south(fx0, fx1, fd), us, 1.6, 4, 3.15, sash, rng); winGrid(k, G, south(0, 15.2, 6.1), [12.9], 1.35, 3, 3.3, sash, rng); winGrid(k, G, east(0, 6.1, 15.2), [3], 4.65, 2, 3.3, sash, rng);
     winGrid(k, G, east(11.7, 22.9, 10.7), [1.6, 4.2, 7.2, 9.6], 1.3, 2, 3.7, sash, rng);
+    streaks(k, G, F, 0.3, 9.1, FH - 0.55, 1.8, 7, 0x3c2822, rng); rect(k, G.grain, west(0.1, fd, fx0), 0, 0, fd - 0.1, 4.2, 0.015, 0x9b9282); patch(k, G, west(0.1, fd, fx0), 8, 5, 2.2, 1.6, 0x7d6a5b, rng);
     // the yard between them: a board fence with a gate, a tree over it
     k.box(G.grain, 15.2, 0, 0.35, fx0, 2.0, 0.45, { color: 0x5d5347 });
     for (let x = 15.4; x < fx0; x += 0.3) rect(k, G.grain, north(0, fx0, 0.35), x, 0, x + 0.03, 2.0, 0.01, 0x3f382f);
@@ -662,7 +695,7 @@ export function* buildModernCorner(c: BuildCtx): Generator<void> {
     // the balcony stack at the corner, on both streets
     const balcony = (f: Face, a: number, b: number, y: number): void => {
       rect(k, G.grain, f, a, y, b, y + fh - 0.35, 0.03, 0x2b2320);
-      pane(k, f, a + 0.15, y + 0.12, (a + b) / 2 + 0.3, y + 2.35, 0.055, 1); rect(k, G.grain, f, (a * 3 + b) / 4 + 0.2, y + 0.12, (a * 3 + b) / 4 + 0.27, y + 2.35, 0.07, BLACK); rect(k, G.grain, f, a + 0.15, y + 1.29, (a + b) / 2 + 0.3, y + 1.46, 0.07, BLACK);
+      pane(k, f, a + 0.15, y + 0.12, (a + b) / 2 + 0.3, y + 2.35, 0.055, 1); rect(k, G.grain, f, (a * 3 + b) / 4 + 0.2, y + 0.12, (a * 3 + b) / 4 + 0.27, y + 2.35, 0.07, BLACK); rect(k, G.grain, f, a + 0.15, y + 1.2, (a + b) / 2 + 0.3, y + 1.38, 0.07, BLACK);
       rect(k, G.grain, f, (a + b) / 2 + 0.45, y, b, y + fh - 0.35, 0.06, ORG);
       slab(k, G.grain, f, a, y - 0.18, b, y, 0, 1.1, 0x54524e);
       const c2 = { color: 0x26272a };

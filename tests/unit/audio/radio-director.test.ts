@@ -37,10 +37,10 @@ function setup(tracks: ImportedTrack[] = []) {
 }
 
 describe('station list', () => {
-  it('has the 14 dial stations (8 SoundCloud, 4 live music, 1 talk show station, 1 live news) and no My Library while the library is empty', () => {
+  it('has the 15 dial stations (9 SoundCloud, 4 live music, 1 talk show station, 1 live news) and no My Library while the library is empty', () => {
     const { dir } = setup();
-    expect(dir.stations.map((s) => s.kind)).toEqual(['sc', 'sc', 'sc', 'sc', 'sc', 'live', 'sc', 'sc', 'sc', 'live', 'live', 'live', 'talk', 'live']);
-    expect(dir.stations.map((s) => s.name)).toEqual(['Boiler Room', 'Stoop Hip Hop Radio', 'Resident Advisor', 'Rinse FM', 'Soulection', 'Soul & Funk Live', 'SilverStarSound', 'DJ RubyTunes Latin', 'The Lot Radio', 'WFMU Live', 'Indie & Rock Live', 'SomaFM Underground 80s', 'WBSY Talk', 'WNYC 93.9 FM']);
+    expect(dir.stations.map((s) => s.kind)).toEqual(['sc', 'sc', 'sc', 'sc', 'sc', 'sc', 'live', 'sc', 'sc', 'sc', 'live', 'live', 'live', 'talk', 'live']);
+    expect(dir.stations.map((s) => s.name)).toEqual(['Boiler Room', 'Stoop Hip Hop Radio', 'Dekmantel Podcast', 'Resident Advisor', 'Rinse FM', 'Soulection', 'Soul & Funk Live', 'SilverStarSound', 'DJ RubyTunes Latin', 'The Lot Radio', 'WFMU Live', 'Indie & Rock Live', 'SomaFM Underground 80s', 'WBSY Talk', 'WNYC 93.9 FM']);
     expect(dir.libraryOnDial).toBe(false);
   });
 
@@ -48,9 +48,9 @@ describe('station list', () => {
     const { dir, lib } = setup([item('Pop/a.mp3', 100)]);
     expect(dir.libraryOnDial).toBe(true);
     expect(dir.stations.at(-1)).toMatchObject({ id: 'mylib', name: 'My Library', kind: 'library' });
-    expect(dir.stations).toHaveLength(15);
+    expect(dir.stations).toHaveLength(16);
     lib.reset();
-    expect(dir.stations).toHaveLength(14);
+    expect(dir.stations).toHaveLength(15);
     expect(dir.stations.at(-1)!.id).toBe('wnyc');
   });
 
@@ -260,6 +260,6 @@ describe('tune callback', () => {
     dir.onTune = (e) => seen.push(e.id);
     dir.next();
     dir.next();
-    expect(seen).toEqual(['hiphop', 'sc']);
+    expect(seen).toEqual(['hiphop', 'dublab']);
   });
 });

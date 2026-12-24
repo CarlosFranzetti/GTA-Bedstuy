@@ -115,20 +115,6 @@ function stationStorageKey(id: string): string {
   return id === 'sc' ? SC_STORAGE_KEY : `${SC_STORAGE_KEY}.${id}`;
 }
 
-/** RADIO5: links a player pasted under a station that has left the dial move to its new home. */
-export function migrateScLinks(from: string, to: string): void {
-  try {
-    const ls = globalThis.localStorage;
-    const old = ls?.getItem(stationStorageKey(from));
-    if (!ls || !old) return;
-    const read = (raw: string | null): Array<{ url?: string }> => { const j = raw ? JSON.parse(raw) as { mixes?: unknown } : null; return j && Array.isArray(j.mixes) ? j.mixes as Array<{ url?: string }> : []; };
-    const mine = read(ls.getItem(stationStorageKey(to)));
-    const extra = read(old).filter((m) => !mine.some((x) => x.url === m.url));
-    if (extra.length) ls.setItem(stationStorageKey(to), JSON.stringify({ v: 1, mixes: [...mine, ...extra] }));
-    ls.removeItem(stationStorageKey(from));
-  } catch { /* storage blocked or unreadable: nothing to move */ }
-}
-
 export class RadioDirector {
   private dial: RadioStationEntry[] = [];
   private readonly baseDial: RadioStationEntry[];
@@ -220,7 +206,6 @@ export class RadioDirector {
     this.lastStore = opts.lastStore ?? null;
     this.talk2 = opts.talk2 ?? null;
     this.crate = opts.crate ?? null;
-    migrateScLinks('dublab', 'sc');
     this.autoSkip = opts.autoSkip !== false;
     this.phoneTier = opts.phone === true;
     for (const e of CATALOG) {

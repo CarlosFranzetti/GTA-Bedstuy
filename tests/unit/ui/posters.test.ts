@@ -3,7 +3,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { existsSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { PosterStage, POSTERS_ON, POSTER_MS, STORY_POSTERS } from '@/ui/posters';
-import { LoadingScreen, BOOT_STEPS, TIP_MS, LOADING_TIPS } from '@/render/Loading';
+import { LoadingScreen, BOOT_STEPS, TIP_MS } from '@/render/Loading';
 import { Hud } from '@/ui/Hud';
 
 let parent: HTMLElement;
@@ -19,6 +19,7 @@ describe('story posters', () => {
     expect(new Set(P.map((p) => p.id)).size).toBe(8);
     for (const p of P) {
       expect(p.line.length, p.id).toBeLessThan(60);
+      expect(p.lead.length, p.id).toBeLessThan(80);
       for (const l of ['fig', 'bg', 'bg-p']) {
         const f = resolve(__dirname, '../../../public/art/posters', `${p.id}-${l}.webp`);
         expect(existsSync(f), f).toBe(true);
@@ -60,7 +61,7 @@ describe('story posters', () => {
 });
 
 describe('where the posters are used', () => {
-  it('the loading screen shows the story line with the picture, then a tip, and lets go of the files at the end', async () => {
+  it('the loading screen shows the story line with the picture, no tips in between, and lets go of the files at the end', async () => {
     const boot = document.createElement('div'); boot.id = 'ld-boot'; document.body.appendChild(boot);
     const ld = new LoadingScreen(parent, BOOT_STEPS, document, { posters: true });
     expect(ld.root.classList.contains('ld-posters')).toBe(true);
@@ -69,7 +70,9 @@ describe('where the posters are used', () => {
     expect(document.getElementById('ld-boot')).toBeNull();
     expect(ld.tipText).toBe(P[0]!.line);
     vi.advanceTimersByTime(TIP_MS);
-    expect(LOADING_TIPS).toContain(ld.tipText);
+    expect(ld.tipText).toBe(P[0]!.line);
+    fire(P[1]!.id, 'load'); vi.advanceTimersByTime(POSTER_MS);
+    expect(ld.tipText).toBe(P[1]!.line); // the pictures tell the opening of the story in order
     const gone = ld.hide(100); vi.advanceTimersByTime(120); await gone;
     expect(document.querySelector('.po-stage')).toBeNull();
   });

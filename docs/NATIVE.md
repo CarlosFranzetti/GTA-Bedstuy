@@ -14,7 +14,7 @@ GTA Bed-Stuy is a non-commercial fan tribute. The desktop apps are a thin Electr
   loading screen) and the car-entry work are in the web game; they reach an app only in a build made after them. A build downloaded earlier does not have
   them. Nobody has heard the fixes on a real Mac or PC, so whether the stutter is gone in the apps is still unconfirmed.
 - Recorded talk-host voices (`public/voice/banks/talk-*.mp3`) are part of builds made from the current source.
-- **Linux is new (24 Dec 2026)**: built and boot-tested once on the studio's Linux machine; the workflow has not run its Linux build job yet.
+- **Linux is new (24 Dec 2026)**: built on the studio's Linux machine (AppImage 175 MB, deb 158 MB) and the AppImage passed the boot test there with software graphics. The deb was not installed, nothing was tried on a desktop Linux with a real graphics card, and the workflow has not run its Linux build job yet.
 
 ## Download and open, per system (owner)
 

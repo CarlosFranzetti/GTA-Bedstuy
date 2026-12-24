@@ -10,6 +10,8 @@ import type { BarkLine } from './lines';
 
 /** Share of 'chat' barks that become an overheard line; the rest stay with the bark tables (ordinary and neighbourhood). */
 export const OVERHEARD_SHARE = 0.5;
+/** Off until the lines are recorded: the browser's own speech voice sounds robotic (owner, 24 Dec). Turn on with the recordings. */
+export const OVERHEARD_ON = false;
 /** An overheard line is not said again for this long (the tables use 5 minutes). */
 export const OVERHEARD_REPEAT_SEC = 900;
 /** How often an unlocked "after a mission" line is preferred, when the speaker's group has one. */

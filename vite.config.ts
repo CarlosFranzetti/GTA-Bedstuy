@@ -25,6 +25,7 @@ const webAppTags = {
     { tag: 'meta', attrs: { name: 'apple-mobile-web-app-title', content: 'Bed-Stuy' }, injectTo: 'head' as const },
     { tag: 'link', attrs: { rel: 'apple-touch-icon', href: './icons/apple-touch-icon.png' }, injectTo: 'head' as const },
     { tag: 'link', attrs: { rel: 'icon', type: 'image/svg+xml', href: './icons/icon.svg' }, injectTo: 'head' as const },
+    ...bootPosterTags(),
   ],
 };
 
@@ -32,11 +33,9 @@ const webAppTags = {
  * The first story poster, in the page itself (SCREENS, 24 Dec): it is on screen while the script is still loading, and the loading
  * screen (src/render/Loading.ts) takes it over without a jump. Same markup and classes as src/ui/posters.ts. Hosted build only.
  */
-const bootPoster = {
-  name: 'gta-bedstuy-boot-poster',
-  transformIndexHtml: (_html: string, ctx: { path?: string }) => {
+function bootPosterTags() {
     const p = STORY_POSTERS[0];
-    if (!p || (ctx?.path ?? '').startsWith('/radio/')) return [];
+    if (!p) return [];
     const u = (layer: string): string => `./art/posters/${p.id}-${layer}.webp`;
     return [
       { tag: 'link', attrs: { rel: 'preload', as: 'image', href: u('bg'), media: '(min-aspect-ratio: 1/1)', fetchpriority: 'high' }, injectTo: 'head-prepend' as const },
@@ -47,8 +46,7 @@ const bootPoster = {
         children: `<div class="po-stage"><div class="po on first" style="--x:${p.x};--h:${p.h};--xp:${p.xp};--hp:${p.hp}"><div class="po-frame"><picture><source media="(max-aspect-ratio: 1/1)" srcset="${u('bg-p')}"><img class="po-bg" alt="" src="${u('bg')}"></picture></div><div class="po-clip"><img class="po-fig" alt="" src="${u('fig')}"></div></div></div>`,
       },
     ];
-  },
-};
+}
 
 /**
  * Lite single-file artifact (ENGINE, 11 Nov; docs/swarm/plans/stage14.md Phase 0): the world normal maps
@@ -85,7 +83,7 @@ export default defineConfig({
   preview: { proxy: { '/ra-api': { target: 'https://ra-nyc.vercel.app', changeOrigin: true, rewrite: (p: string) => p.replace(/^\/ra-api/, '/api') } } },
   base: './',
   resolve: { alias: { '@': path.resolve(import.meta.dirname, 'src') } },
-  plugins: hosted ? [webAppTags, bootPoster] : [liteArtifactTextures, viteSingleFile()],
+  plugins: hosted ? [webAppTags] : [liteArtifactTextures, viteSingleFile()],
   build: hosted
     ? {
         target: 'es2022',

@@ -11,11 +11,24 @@ def ramp(cols, x):
 def terrace(x, n, soft=0.08):
     y = np.clip(x, 0, 0.9999) * n; b = np.floor(y); f = y - b; return (b + np.clip((f - 1 + soft) / soft, 0, 1)) / (n - 1) if n > 1 else y
 
+def open_sky(col, sky, tol):
+    # leaf cards are solid in the depth pass: a pixel whose colour is the sky's own colour at that spot is sky seen between the leaves
+    H, W = sky.shape
+    if sky.mean() < 0.01: return sky
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); x, y = xx / W - 0.5, yy / H - 0.3
+    B = np.stack([np.ones_like(x), x, y, x * x, x * y, y * y, y * y * y], -1); ii = np.flatnonzero(sky.ravel())[:: max(1, int(sky.sum() // 40000))]
+    c, *_ = np.linalg.lstsq(B.reshape(-1, 7)[ii], col.reshape(-1, 3)[ii], rcond=None); d = np.abs(B @ c - col).max(-1)
+    return sky | ((d < tol) & (yy < H * 0.62) & (blur(sky.astype(np.float32), 60) > 0.02))
+
 def place(d, n, p):
     game = os.path.exists(f'{d}/{n}.frame.png')
-    if game:
+    if 'photo' in p:  # one of our own title pictures, no depth pass: tones and lines come from the picture alone, its sky included
+        im = cv2.imread(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../../public/art', p['photo'])).astype(np.float32)[..., ::-1] / 255; h, w = im.shape[:2]; x0, y0, x1, y1 = p.get('crop', [0, 0, 1, 1])
+        im = im[int(y0 * h):int(y1 * h), int(x0 * w):int(x1 * w)]; col = np.clip(cv2.resize(im, (1920, 1080), interpolation=cv2.INTER_CUBIC), 0, 1); col = col[:, ::-1] if p.get('mirror') else col
+        sky = np.zeros(col.shape[:2], bool); z = np.full(sky.shape, 20.0, np.float32); nor = np.zeros_like(col); game = True; L = blur(col.mean(2), 0.8)
+    elif game:
         col = rd(f'{d}/{n}.frame.png')[..., :3]; dp = rd(f'{d}/{n}.depth.png'); q = np.round(dp[..., 0] * 255) + dp[..., 1]; z = np.exp(q / 255 * 7) - 1; sky = (dp[..., 0] + dp[..., 1]) <= 0.001
-        nor = rd(f'{d}/{n}.normal.png')[..., :3] * 2 - 1; L = blur(col.mean(2), 0.8)
+        nor = rd(f'{d}/{n}.normal.png')[..., :3] * 2 - 1; L = blur(col.mean(2), 0.8); sky = open_sky(col, sky, p.get('skytol', 0.075)); nor[sky] = 0
     else:
         col = rd(f'{d}/{n}.color.png'); sky = col[..., 3] < 0.5; col = col[..., :3]; lit = rd(f'{d}/{n}.lit.png'); idd = rd(f'{d}/{n}.id.png')
         z = 0.5 + (np.round(idd[..., 1] * 255) + idd[..., 2]) / 255 * 150; nor = rd(f'{d}/{n}.normal.png')[..., :3] * 2 - 1
@@ -49,6 +62,8 @@ def place(d, n, p):
     nn = sum(np.abs(cv2.Sobel(blur(nor[..., i], 0.7), cv2.CV_32F, 1, 0)) + np.abs(cv2.Sobel(blur(nor[..., i], 0.7), cv2.CV_32F, 0, 1)) for i in range(3)) / 8; nn = nn * (z < p.get('detail', 60)) > 0.16
     fl = flat.mean(2); fe = np.hypot(cv2.Sobel(blur(fl, 1.0), cv2.CV_32F, 1, 0), cv2.Sobel(blur(fl, 1.0), cv2.CV_32F, 0, 1)) / 8 * (z < p.get('detail', 60)) > p.get('fl', 0.05)
     def ln(e, w): dd = cv2.distanceTransform((~e).astype(np.uint8), cv2.DIST_L2, 5); return 1 - np.clip(dd - w * s, 0, 1.2) / 1.2
+    for x0, y0, x1, y1 in p.get('blank', []):  # no lines here (an unseen helper mesh in the depth pass)
+        for e in (big, nn, fe): e[int(y0 * H):int(y1 * H), int(x0 * W):int(x1 * W)] = False
     lw = p.get('line', 1.0); K = np.maximum.reduce([ln(big, 1.0) * lw, ln(nn, 0.3) * 0.75 * lw, ln(fe, 0.2) * 0.55 * lw]); K = np.clip(blur(K, 0.7), 0, 1)[..., None] * (1 - a * 0.75)
     out = out * (1 - K) + hexc(p['line_c']) * K
     m = blur((~sky).astype(np.float32), 0.8)[..., None]; out = out * m + sk * (1 - m)

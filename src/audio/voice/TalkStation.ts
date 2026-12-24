@@ -4,7 +4,7 @@
  * director can use either. State lives in the schedule, so tuning away and back resumes at the line that was on.
  */
 import { castMember } from './cast';
-import { TalkSchedule } from './Scheduler';
+import { keepRecorded, TalkSchedule } from './Scheduler';
 import type { PlayHandle } from './SpeechPlayer';
 import type { VoiceHub } from './VoiceHub';
 import type { VoiceContext } from './types';
@@ -35,6 +35,11 @@ export interface TalkStationEnv {
   random?: () => number;
   /** TALK3: the first tune-in lands part-way into a show (default true). */
   midStart?: boolean;
+  /**
+   * RADIOLAB: play recorded lines only, never the browser's speech voice. Unrecorded lines are skipped and a show with
+   * too few recordings is not scheduled (Scheduler.keepRecorded). Default false. The /radio page turns it on.
+   */
+  recordedOnly?: boolean;
 }
 
 export class TalkStation implements TalkLike {
@@ -49,6 +54,11 @@ export class TalkStation implements TalkLike {
   private lineCount = 0;
   private peeked = false;
   private gen = 0;
+  /** RADIOLAB: recordedOnly state. */
+  private ready = false;
+  private mute = 0;
+  /** RADIOLAB: true when recordedOnly is on and nothing recorded could be played. */
+  noRecordings = false;
 
   constructor(private readonly env: TalkStationEnv) { this.schedule = new TalkSchedule(env.random ?? Math.random, undefined, undefined, { midStart: env.midStart ?? true }); }
 
@@ -72,7 +82,7 @@ export class TalkStation implements TalkLike {
   setActive(on: boolean): void {
     if (on === this.active) return;
     this.active = on;
-    if (on) { this.env.setBed(BED_OPEN); this.playCurrent(); }
+    if (on) { this.noRecordings = false; this.mute = 0; this.env.setBed(BED_OPEN); this.playCurrent(); }
     else { this.gen++; this.handle?.cancel(); this.handle = null; this.env.hub.player.cancel(); this.env.setBed(0); this.who = ''; this.text = ''; this.parody = ''; }
   }
 
@@ -84,6 +94,20 @@ export class TalkStation implements TalkLike {
 
   private playCurrent(): void {
     if (!this.active) return;
+    const only = !!this.env.recordedOnly;
+    const player = this.env.hub.player;
+    if (only && !this.ready) {
+      const wait = ++this.gen;
+      const done = (ok: boolean): void => {
+        if (wait !== this.gen || !this.active) return;
+        if (!ok) { this.noRecordings = true; return; }
+        this.ready = true;
+        this.schedule.keep = (lines) => keepRecorded(lines, (l) => player.isRecorded(l));
+        this.playCurrent();
+      };
+      void player.loadRecorded().then(done, () => done(false));
+      return;
+    }
     const ctx = this.env.context();
     const block = this.schedule.ensure(ctx);
     const my = ++this.gen;
@@ -91,7 +115,7 @@ export class TalkStation implements TalkLike {
     this.lineCount = 0;
     this.peeked = false;
     const lines = block.lines.slice(this.base);
-    if (lines.length === 0) { this.next(my); return; }
+    if (lines.length === 0) { if (only) this.noRecordings = true; else this.next(my); return; }
     this.handle = this.env.hub.player.play(lines, {
       onStart: () => this.env.setBed(BED_DUCKED),
       onLine: (who, text) => {
@@ -108,8 +132,13 @@ export class TalkStation implements TalkLike {
           this.env.hub.player.prefetch(nxt.lines);
         }
       },
-      onEnd: () => this.next(my),
-    });
+      // RADIOLAB: three blocks in a row with no sound means the clips cannot be fetched: stop instead of spinning.
+      onEnd: () => {
+        this.mute = this.lineCount ? 0 : this.mute + 1;
+        if (only && this.mute >= 3) { this.noRecordings = true; this.who = ''; this.text = ''; return; }
+        this.next(my);
+      },
+    }, { recordedOnly: only });
   }
 
   private next(my: number): void {

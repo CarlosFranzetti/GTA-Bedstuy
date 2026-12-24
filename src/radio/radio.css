@@ -299,3 +299,29 @@ details.sec h3 { font-family: var(--label); font-weight: 600; font-size: 16px; m
 details.sec.more[hidden] { display: none; }
 details.sec.more > summary .more-n { margin-left: auto; margin-right: 12px; color: #e0716c; font-weight: 500; font-size: 14px; letter-spacing: 0; text-transform: none; }
 details.sec.more .dial .preset { opacity: .85; }
+
+/* ---- RADIOLAB: votes, notes and the Voice Lab ---- */
+#app.lab-open > :not(.lab):not(.notesbar) { display: none !important; }
+.labtile { display: flex; gap: 10px; align-items: center; min-height: 56px; padding: 6px 10px 6px 6px; border: 1px dashed var(--amber); }
+.lab-ic { width: 44px; height: 44px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 50%; border: 2px solid var(--amber); color: var(--amber); font-family: var(--display); font-size: 14px; }
+.labtile .n { display: block; font-size: 16px; } .labtile .k { display: block; font-size: 12px; opacity: .7; }
+.c-rate { display: flex; flex-wrap: wrap; gap: 14px; } .c-rate .rate { flex: 1 1 280px; }
+.rate { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.rate[hidden] { display: none; }
+.rate-head { display: flex; gap: 8px; align-items: center; }
+.rate-title { flex: 1; min-width: 0; font-family: var(--label); font-size: 17px; overflow-wrap: anywhere; }
+.thumb { width: 52px; height: 48px; flex: none; display: flex; align-items: center; justify-content: center; padding: 0; }
+.thumb svg { width: 24px; height: 24px; } .thumb.down svg { transform: rotate(180deg); }
+.thumb.up[aria-pressed="true"] { background: var(--green); color: #06210b; } .thumb.down[aria-pressed="true"] { background: var(--red); color: #1d0502; }
+.rate-note, .n-out { width: 100%; min-height: 48px; resize: vertical; font: inherit; font-size: 16px; color: var(--ink); background: var(--glass); border: 1px solid var(--bezel); border-radius: 6px; padding: 8px; }
+.notesbar { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; } .notesbar .note, .notesbar .n-out { flex-basis: 100%; margin: 0; }
+.lab { display: flex; flex-direction: column; gap: 10px; } .lab[hidden] { display: none; }
+.lab-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; } .lab-head h2 { margin: 0; }
+.lab-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px; }
+.lab-tab[aria-pressed="true"] { background: var(--amber); color: #1a1205; }
+.lab-count, .lab-sub, .lab-state, .lab-totals { margin: 0; }
+.card .lab-title { margin: 0; font-size: 26px; overflow-wrap: anywhere; }
+.lab-tag { align-self: flex-start; font-family: var(--label); font-weight: 700; font-size: 13px; letter-spacing: .1em; background: var(--amber); color: #1a1205; border-radius: 4px; padding: 0 6px; } .lab-tag[hidden] { display: none; }
+.lab-nav { display: grid; grid-template-columns: 1fr 1.3fr 1fr; gap: 8px; } .lab-nav button { min-height: 60px; font-size: 20px; text-align: center; }
+.lab-state { color: var(--dim); min-height: 1.35em; }
+.lab-lines li { margin: 4px 0; }

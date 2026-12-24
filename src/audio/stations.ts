@@ -1,5 +1,5 @@
 /**
- * The 14-station dial as data (RADIO5, 24 Dec; GTA V had 17 at release: docs/swarm/tasks/RADIO5.md). Every station has a source rule (a `RadioSource` kind) so the director treats them alike:
+ * The 15-station dial as data (RADIO5, 24 Dec; GTA V had 17 at release: docs/swarm/tasks/RADIO5.md). Every station has a source rule (a `RadioSource` kind) so the director treats them alike:
  *   sc-account   SoundCloud account tracks, played through the official widget (load the account URL, getSounds, skip to a random set)
  *   sc-playlist  SoundCloud playlist, same widget path
  *   ra-pool      the RA NYC event pool (src/audio/sc/RaFeed.ts), optionally blended with an account
@@ -72,8 +72,10 @@ export const CATALOG: readonly CatalogEntry[] = [
   /* hip hop: second on the dial, early because this is Bed-Stuy. 13 DJ mixes from src/audio/sc/mixes.json (the old Universal Hip Hop Radio account holds two tracks from 2017: folded in) */
   { id: 'hiphop', name: 'Stoop Hip Hop Radio', kind: 'sc-account', group: 'hiphop', genre: 'hip hop DJ mixes', dj: 'tayo', site: 'https://soundcloud.com',
     about: 'Hip hop DJ mixes by a dozen different DJs, each from its own SoundCloud page through the official player, shuffled.', scUrls: ['https://soundcloud.com/uhhmradio/tracks'] },
-  { id: 'sc', name: 'Resident Advisor', kind: 'ra-pool', group: 'club', genre: 'RA mixes, RA NYC events, Dekmantel', dj: 'cass', site: 'https://ra.co',
-    about: 'DJ sets by artists playing New York events (RA NYC) plus RA mixes, live recordings and a few Dekmantel sets, through the official SoundCloud player.', scUrls: ['https://soundcloud.com/resident-advisor/tracks'] },
+  { id: 'dublab', name: 'Dekmantel Podcast', kind: 'sc-account', group: 'club', genre: 'techno / house / leftfield', dj: 'odell', site: 'https://www.dekmantel.com',
+    about: 'Dekmantel podcast mixes and festival sets (Amsterdam), from their SoundCloud through the official player.', scUrls: ['https://soundcloud.com/dkmntl/tracks'] },
+  { id: 'sc', name: 'Resident Advisor', kind: 'ra-pool', group: 'club', genre: 'RA mixes and RA NYC events', dj: 'cass', site: 'https://ra.co',
+    about: 'DJ sets by artists playing New York events (RA NYC) plus RA mixes and live recordings, through the official SoundCloud player.', scUrls: ['https://soundcloud.com/resident-advisor/tracks'] },
   { id: 'flashback', name: 'Rinse FM', kind: 'sc-account', group: 'bass', genre: 'UK grime / garage / bass', dj: 'tommy', site: 'https://rinse.fm',
     about: 'Rinse FM shows from the Rinse SoundCloud, through the official player.', scUrls: ['https://soundcloud.com/rinsefm/tracks'] },
   /* soul / funk / disco */
@@ -135,7 +137,6 @@ export const CATALOG: readonly CatalogEntry[] = [
 /** Stations that left the dial (RADIO5) and where their listeners go: by old id and by the old name a game save may hold. */
 export const RETIRED_STATIONS: Readonly<Record<string, string>> = {
   beat: 'hiphop', '181.FM The Beat': 'hiphop',
-  dublab: 'sc', 'Dekmantel Podcast': 'sc',
   groupchat: 'talk', 'The Group Chat 99.9': 'talk',
   stoop: 'hiphop',
 };

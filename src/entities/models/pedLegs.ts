@@ -6,6 +6,7 @@
  * The tube takes its UVs in the thigh and shin tiles of the skin atlas with ONE mapping for every LOD, so the one baked map fits all three.
  * Bare legs (shorts, skirts, dresses) keep the base mesh.
  */
+import { frameOf } from './pedFrame';
 import type { MhLod, MhShape } from './pedMesh';
 import type { PedSpec } from '@/textures/painters/ped';
 import type { BodyType } from './pedBodyTypes';
@@ -160,7 +161,9 @@ export function legTubes(s: MhShape, spec: PedSpec, L: MhLod, pos: Float32Array,
     bx = Math.max(bx, Math.abs(P[i * 3])); bzF = Math.min(bzF, P[i * 3 + 2]); bzB = Math.max(bzB, P[i * 3 + 2]);
   }
   const haveBody = isFinite(bzF) && bzB > bzF;
-  const flareX = haveBody ? Math.min(0.08, Math.max(0, bx - (cx + rxS))) : 0.02;
+  // BODY4: the trousers follow the person's hips (pedFrame): the outer side of each tube moves, the inner edge and the leg joints stay
+  const hipD = (frameOf(spec).hip - 1) * (cx + rxS);
+  const flareX = haveBody ? Math.min(0.08, Math.max(0, bx - (cx + rxS + hipD))) : 0.02;
   const czTop = haveBody ? (bzF + bzB) / 2 : czS, rzTop = haveBody ? Math.min(0.2, Math.max(rzS * 0.9, (bzB - bzF) / 2)) : rzS;
   // rows of the tubes
   const seg = detail === 'hi' ? 12 : detail === 'mid' ? 8 : 5, cuffTop = yh + CUFF_H;
@@ -179,7 +182,8 @@ export function legTubes(s: MhShape, spec: PedSpec, L: MhLod, pos: Float32Array,
     const k = radius(y), e = sstep(ySt, yTop, y), dx = flareX * 0.5 * e, rzB = rzS * k + grow;
     // PEOPLE8: from the seat up the inner edge of each tube also grows toward the middle and meets the other tube there (a crotch seam), so no pouch or slit shows between the legs under the belt
     const inn = Math.max(0, cx - rxS * k - grow - 0.004) * e;
-    const r: Row = { y, rx: rxS * k + grow + dx + inn / 2, rz: lerp(rzB, rzTop + grow, e), cx: side * (cx + dx - inn / 2), cz: lerp(czAt(y), czTop, e), up: 0 };
+    const d = hipD * sstep(kneeY + 0.06, ySt, y) / 2;
+    const r: Row = { y, rx: rxS * k + grow + dx + inn / 2 + d, rz: lerp(rzB, rzTop + grow, e), cx: side * (cx + dx - inn / 2 + d), cz: lerp(czAt(y), czTop, e), up: 0 };
     // FIT-LEGS: the buttock of the built body is deeper than the thigh the tube was sized from: from the seat fold up, the back of the tube follows the body's own back (the front is left alone)
     if (y > ySt - 0.01) { const zb = backAt(y); if (zb !== null) { const w = sstep(ySt - 0.01, ySt + 0.03, y), bk = lerp(r.cz + r.rz, Math.max(r.cz + r.rz, zb + 0.004 + grow), w), f = r.cz - r.rz; r.rz = (bk - f) / 2; r.cz = (bk + f) / 2; } }
     return r;
@@ -220,7 +224,9 @@ export function legTubes(s: MhShape, spec: PedSpec, L: MhLod, pos: Float32Array,
       const top = row(yTop), topOut = Math.abs(top.cx) + top.rx, seatRows: Row[] = [{ ...top, up: 0, pw: 2 }];
       for (const y of seatYs) {
         const m = ringAt2(y);
-        const out2 = Math.max(topOut, (m ? m.x : topOut) + 0.004), inn = 0.004, zF = m ? m.zF - 0.004 : top.cz - top.rz, zB = m ? m.zB + 0.004 : top.cz + top.rz;
+        // BODY4: the waistband sits in above the hips (a woman's more), so trousers do not end in two square corners
+        const tuck = 1 - (spec.sex === 'f' ? 0.07 : 0.035) * sstep(yTop, yW2, y);
+        const out2 = Math.max(topOut, (m ? m.x : topOut) + 0.004) * tuck, inn = 0.004, zF = m ? m.zF - 0.004 : top.cz - top.rz, zB = m ? m.zB + 0.004 : top.cz + top.rz;
         seatRows.push({ y, rx: (out2 - inn) / 2, cx: side * (out2 + inn) / 2, rz: Math.max(top.rz * 0.9, (zB - zF) / 2), cz: (zB + zF) / 2, up: 0, pw: 3.2 });
       }
       const sk2 = (y: number): { j: number[]; w: number[] } => { const k = sstep(yTop, yTop + (yW2 - yTop) * 1.0, y), wh = 0.4 + 0.6 * k; return { j: [b0, 1, 0, 0], w: [1 - wh, wh, 0, 0] }; };

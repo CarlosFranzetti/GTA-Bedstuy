@@ -341,6 +341,7 @@ const rt = realWorld?.traffic ?? null; // real map: lanes, sidewalks, crossings 
 const traffic = new TrafficSystem(rt ? rt.grid : grid, physics, events, rng.fork('traffic'), scene, materials, rt ? rt.fitVehicles(makeVehicle) : makeVehicle, rt ? undefined : makePed, rt ? rt.lights : lights, rt ? undefined : world.lots, rt ? rt.density(tier0.traffic) : tier0.traffic, rt ? { x: HOME.x, z: HOME.z } : undefined);
 const cops = new CopSystem(rt ? rt.grid : grid, physics, events, rng.fork('cops'), scene, makeVehicle, wanted, { lights: rt ? rt.lights : lights, patrolCount: tier0.traffic.cops });
 const audio = new AudioSystem(events);
+audio.setStoryProgress({ isDone: (id) => missions.isCompleted(id), has: (f) => missions.story.has(f) });
 audio.radio.onToast = (m) => hud.showToast(m); // a station that fails to play skips ahead and says so
 const phone = new Phone();
 phone.restore(loadPhoneData());
@@ -522,6 +523,7 @@ let gameDay = 0;
 let prevHour = dayNight.timeOfDay;
 
 // ---- quality switching (debug hook and the automatic drop share this path)
+let recompiling = false; // an "Applying" card is up: drawFrame waits
 function applyQuality(q: Quality): void {
   const prev = quality;
   quality = q;
@@ -566,6 +568,26 @@ function applyGraphics(): void {
   if (gfx.shadowMap) setupShadows(renderer, dayNight.sun, gfx.shadowMap); else { renderer.shadowMap.enabled = false; dayNight.sun.castShadow = false; }
   setNormalMaps(scene, gfx.normalMaps); setAnisotropy(scene, Math.min(gfx.anisotropy, renderer.capabilities.getMaxAnisotropy()));
   pipeline.setPostOptions(gfx.post); cam.fovOffset = gfx.fovOffset; game.maxFps = gfx.maxFps;
+}
+/** Runs a settings change that alters the shaders behind a card: the canvas keeps its last picture while the new set compiles. */
+async function withApplyingCard(change: () => void): Promise<void> {
+  if (recompiling || !window.__gtaReady) { change(); return; } // while loading, the warm-up compiles whatever is set by then
+  recompiling = true;
+  const card = document.createElement('div');
+  card.textContent = 'Applying...';
+  card.setAttribute('role', 'status');
+  card.style.cssText = 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(12,9,7,.82);color:#f4ead8;font:600 28px "Barlow Condensed",sans-serif;z-index:1000';
+  document.body.appendChild(card);
+  const target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
+  try {
+    await nextPaint();
+    change();
+    renderer.setRenderTarget(target);
+    const compiled = renderer.extensions.has('KHR_parallel_shader_compile') ? renderer.compileAsync(scene, cam.camera) : void renderer.compile(scene, cam.camera);
+    renderer.setRenderTarget(null);
+    if (compiled) await withTimeout(compiled, 30_000, undefined);
+    pipeline.render();
+  } catch (e) { console.warn('settings warm-up failed', e); renderer.setRenderTarget(null); } finally { target.dispose(); card.remove(); recompiling = false; }
 }
 const setTier = (q: Quality): void => { if (blinkProbe) blinkProbe.tierSwitches++; applyQuality(q); applyGraphics(); };
 // Explicit ?q= (review scripts, bug reports) or ?perf=0 keeps the requested quality for the whole session.
@@ -694,6 +716,7 @@ window.__gtaStats = stats;
 
 /** Draws one frame (interpolation, camera, culling, shadow box, post chain). Also used by `__gtaDebug.renderOnce`. */
 function drawFrame(alpha: number, frameDt: number): void {
+    if (recompiling || (window.__gtaReady && credits.isOpen)) return; // the credits are opaque: do not draw the city behind them
     // reference for distance culling: the camera, so free-cam review shots are unaffected
     interpolateAll(alpha, cam.camera.position.x, cam.camera.position.y, cam.camera.position.z);
     updateCamera(frameDt);
@@ -807,9 +830,9 @@ const tutorial = new Tutorial({
 panels.register({ id: 'radio', isOpen: () => radioUi.isOpen, close: () => radioUi.close() });
 const menu = new Menu(overlay, {
   onPause: (p) => { game.paused = p || document.hidden; gamepad.paused = p; audio.setPaused(p); if (!p) input.endFrame(); }, // the PanelManager gives the pointer back to the game from the Resume click or key
-  onQuality: (q) => setTier(q),
+  onQuality: (q) => { void withApplyingCard(() => setTier(q)); },
   onAuto: (a) => perf.setAutoDrop(a),
-  onGraphics: () => applyGraphics(),
+  onGraphics: (_g, changed) => { if (changed.includes('shadows') || changed.includes('textures')) void withApplyingCard(applyGraphics); else applyGraphics(); },
   onCredits: () => credits.open(),
   onMasterVolume: (v) => audio.setMasterVolume(v),
   onRadioVolume: (v) => audio.setRadioVolume(v),
@@ -1070,6 +1093,7 @@ await nextPaint();
 applyDetail(); // strips normal maps / lowers anisotropy for the phone tier before the first compile
 applyGraphics(); // saved graphics settings, BEFORE the compile: shadows and post switches are part of every shader's variant
 updateCamera();
+sky.update(dayNight.timeOfDay, sunDir, dayNight.isNight, cam.camera.position); // first environment capture: the environment map is part of every lit shader's variant
 // Shader variants depend on where the scene is drawn: into the composer's float buffer it is linear and not tone mapped, straight to
 // the screen it is neither. Compiling with no target bound built the wrong set, and the first frame then built the right one in one block.
 const warmTarget = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });

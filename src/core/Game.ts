@@ -92,13 +92,15 @@ export const LIMIT_SLACK_MS = 1.5;
  */
 export class FrameLimiter {
   private due = 0;
+  private fps = 0;
   /** True when the display frame stamped `now` (ms) should be drawn under a cap of `fps` (0 = no cap). */
   accept(now: number, fps: number): boolean {
+    if (fps !== this.fps) { this.fps = fps; this.due = 0; } // a new cap starts its own schedule
     if (!(fps > 0)) return true;
     const interval = 1000 / fps;
-    if (now < this.due - LIMIT_SLACK_MS && this.due - now <= interval + LIMIT_SLACK_MS) return false; // a due time further off than one interval is stale (the cap changed)
+    if (now < this.due - LIMIT_SLACK_MS) return false;
     this.due += interval;
-    if (this.due <= now || this.due - now > interval * 2) this.due = now + interval; // first frame, or fell behind: no burst to catch up
+    if (this.due <= now) this.due = now + interval; // first frame, or fell behind: no burst to catch up
     return true;
   }
 }

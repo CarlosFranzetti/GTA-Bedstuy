@@ -440,6 +440,68 @@ function outside(c: BuildCtx, atlas: THREE.Material, sh: Shop, x0: number, x1: n
   }
 }
 
+/** what stands proud of the front or breaks the roof line, and the small things that are never quite straight */
+function dress(c: BuildCtx, b: Building, H: number, GH: number, FH: number, depth: number, wall: THREE.Material, tint: number): void {
+  const { k, detail, rng } = c;
+  if (k.far) return;
+  const dark = k.m('metalDark'), cornice = k.m('cornice');
+  const bw = b.x1 - b.x0, mid = (b.x0 + b.x1) / 2;
+  if (b.style === 'siding') for (let y = GH + 0.3; y < H - 0.4; y += detail > 0 ? 0.42 : 0.84) k.box(k.flatM, b.x0, y, -0.02, b.x1, y + 0.035, 0, { color: 0x6d6a63, noTop: true });
+  if (b.style === 'stone') for (let y = GH + FH; y < H - 0.5; y += FH) band(k, cornice, b.x0, 0, b.x1, 0, y - 0.35, 0.18, 0.08, [0, -1]);
+  if (b.roof === 'stepped') {
+    const n = 5, sw = bw / n;
+    for (let i = 0; i < n; i++) { const h = [0.35, 0.75, 1.25, 0.75, 0.35][i]; k.box(wall, b.x0 + i * sw, H, 0, b.x0 + (i + 1) * sw, H + h, 0.35, { color: tint }); k.box(k.flatM, b.x0 + i * sw, H + h, -0.06, b.x0 + (i + 1) * sw, H + h + 0.09, 0.4, { color: 0xb9b2a0 }); }
+  } else if (b.roof === 'pediment') {
+    const top = H + Math.min(1.5, bw * 0.18);
+    k.tri(wall, [b.x0, H, -0.04], [b.x1, H, -0.04], [mid, top, -0.04], { hint: OUT, color: tint });
+    k.bar(cornice, [b.x0, H, -0.08], [mid, top, -0.08], 0.22);
+    k.bar(cornice, [mid, top, -0.08], [b.x1, H, -0.08], 0.22);
+  }
+  if (b.bay && b.floors > 1) {
+    // a three-sided bay standing out over the shop, a window in each face
+    const a = mid - Math.min(1.5, bw * 0.3), z = mid + Math.min(1.5, bw * 0.3), y0 = GH + 0.15, y1 = H - 0.8;
+    k.prism(wall, [[a, 0], [a + 0.5, -0.65], [z - 0.5, -0.65], [z, 0]], y0, y1, { color: tint });
+    const glass = k.m('window', 0);
+    for (let f = 0; f < b.floors - 1; f++) { const y = GH + 0.7 + f * FH; k.quad(glass, [a + 0.62, y, -0.68], [z - 0.62, y, -0.68], [z - 0.62, y + 1.8, -0.68], [a + 0.62, y + 1.8, -0.68], { hint: OUT, ru: 1, rv: 1 }); }
+    for (const y of [y0 - 0.12, y1]) k.box(k.flatM, a - 0.05, y, -0.75, z + 0.05, y + 0.14, 0, { color: 0x8f8676 });
+  }
+  if (b.escape && b.floors > 2 && detail > 0) {
+    const a = b.x0 + bw * 0.18, z = b.x0 + bw * 0.82;
+    for (let f = 1; f < b.floors; f++) {
+      const y = GH + (f - 1) * FH + 0.55;
+      k.box(dark, a, y, -1.0, z, y + 0.07, -0.05, { bottom: true });
+      for (const ry of [0.55, 1.0]) k.bar(dark, [a, y + ry, -1.0], [z, y + ry, -1.0], 0.04);
+      for (let x = a; x <= z + 0.01; x += (z - a) / 4) k.bar(dark, [x, y, -1.0], [x, y + 1.0, -1.0], 0.035);
+      // the stair down to the landing below, alternating sides
+      if (f > 1) k.bar(dark, [f % 2 ? a + 0.2 : z - 0.2, y, -0.55], [f % 2 ? z - 0.6 : a + 0.6, y - FH, -0.55], 0.12);
+    }
+  }
+  // window units and a sheet of plywood, never two the same
+  if (b.floors > 1 && !b.escape) {
+    const cols = Math.max(1, Math.floor(bw / 2.4));
+    for (let f = 0; f < b.floors - 1; f++) for (let i = 0; i < cols; i++) {
+      const roll = rng.next();
+      if (roll > 0.22) continue;
+      const x = b.x0 + ((i + 0.5) * bw) / cols + rng.range(-0.15, 0.15), y = GH + (b.style === 'modern' ? 0.45 : 0.75) + f * FH;
+      if (roll < 0.035) k.box(k.flatM, x - 0.5, y + 0.05, -0.12, x + 0.5, y + 1.7, -0.07, { color: 0x9c7b4f });
+      else k.box(k.flatM, x - 0.34, y - 0.02, -0.34, x + 0.34, y + 0.4, -0.05, { color: roll < 0.14 ? 0xb8bbb6 : 0x8d8f8a, bottom: true });
+    }
+  }
+  // a downpipe with its rust run, and one patch of newer mortar or paint over an old tag
+  if (detail > 0 && b.floors > 1) {
+    const px = b.x1 - 0.18;
+    k.bar(dark, [px, 3.9, -0.09], [px, H - 0.2, -0.09], 0.09);
+    const x = b.x0 + rng.range(0.3, Math.max(0.4, bw - 1.6)), y = rng.range(GH + 0.1, Math.max(GH + 0.2, H - 2));
+    k.quad(k.flatM, [x, y, -0.012], [x + rng.range(0.5, 1.3), y, -0.012], [x + 1.0, y + rng.range(0.25, 0.55), -0.012], [x + 0.1, y + 0.4, -0.012], { hint: OUT, color: rng.chance(0.5) ? 0x8a8276 : 0x74564a });
+  }
+  if (b.tank && detail > 0) {
+    const x = mid - 1, z = Math.min(depth * 0.55, depth - 2.5);
+    for (const dx of [-1, 1]) for (const dz of [-1, 1]) k.bar(dark, [x + dx * 0.9, H, z + dz * 0.9], [x + dx * 0.9, H + 2.1, z + dz * 0.9], 0.12);
+    k.cyl(k.flatM, x, z, 1.35, H + 2.1, H + 4.6, 10, { color: 0x6e5a46 });
+    k.cone(k.flatM, x, z, 1.5, H + 4.6, H + 5.5, 10, { color: 0x4a423a, rot: 0 });
+  }
+}
+
 /** floors above the shops: windows in the rhythm of the lot's width and age, a cornice or a flat modern parapet */
 function upper(c: BuildCtx, b: Building, H: number, GH: number, FH: number): void {
   const { k, detail } = c;
@@ -472,10 +534,11 @@ export function* buildDekalb(c: BuildCtx): Generator<void> {
   for (const b of buildings) {
     const H = b.floors <= 1 ? 4.7 : GH + (b.floors - 1) * FH + 0.6;
     const depth = Math.min(row.site.d - 0.5, b.depth);
-    const wall = b.style === 'brick' ? brick : painted;
+    const wall = b.style === 'brick' ? brick : b.style === 'stone' ? k.m('limestone') : painted;
     k.box(wall, b.x0, 0, 0, b.x1, H, depth, { top: roof, color: colorOf(b.tint) });
     k.solidRect(b.x0, 0, b.x1, depth);
     upper(c, b, H, GH, FH);
+    dress(c, b, H, GH, FH, depth, wall, colorOf(b.tint));
     // roof furniture: a bulkhead or cooling units
     if (!k.far && detail > 0) {
       const n = b.x1 - b.x0 > 20 ? 4 : 1;

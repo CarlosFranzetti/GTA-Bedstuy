@@ -274,7 +274,7 @@ describe('DjMentionRunner', () => {
 
 describe('the line pools', () => {
   it('cover every SoundCloud station with at least six distinct lines of each kind', () => {
-    expect(Object.keys(DJ_LINES).filter((id) => id !== 'dublab' /* retired (RADIO5): data kept */).sort()).toEqual(SC_STATIONS.map((s) => s.id).sort());
+    expect(Object.keys(DJ_LINES).sort()).toEqual(SC_STATIONS.map((s) => s.id).sort());
     for (const def of SC_STATIONS) for (const kind of ['intro', 'mid', 'thanks'] as const) {
       const pool = djLinePool(def.id, kind);
       expect(pool.length).toBeGreaterThanOrEqual(6);

@@ -1,6 +1,6 @@
 # SMOOTH (Jonah): smoother play, measured causes
 
-Status (24 Dec): probe written; TrafficSystem fix in the tree; buildingStream and frame limiter not yet changed.
+Status (24 Dec): probe written; TrafficSystem, buildingStream (far boxes) and frame limiter changed; before/after runs going.
 
 ## Probe
 `scripts/dev/smooth-probe.mjs` (header says how). Real map, tier low by default; tier HIGH not measured yet. It takes 3 to 10 minutes here
@@ -17,7 +17,23 @@ A frozen copy of the tree is used for before/after, so other lanes' edits do not
   order); crosswalk set built through cells. Two 120 s real-map runs (seeds 7, 4242) give identical output before and after.
   In node: stepPeds total 8,605 -> 575 ms over 900 calls, pickRingNode 691 -> 181 ms. Browser after-numbers not in yet.
 
-## Open
-- M4 report (stop about every 3 s): first suspect is SkyDome's environment re-capture in twilight (0.05 game h = 3.0 real s). Lead is reading it.
-- buildingStream: far boxes are built unbudgeted; a single near step can overshoot the budget.
-- Frame limiter in src/core/Game.ts: a 60 cap on a 144 Hz screen gives 48 (arithmetic, not measured).
+- `src/world/roadnet/buildingStream.ts`: far boxes of the per-frame call are spread (nearest first, FAR_BUDGET_MS 2; a box inside
+  the near range is never delayed; calls with an explicit budget build all). New test in roadnet-stream.
+- `src/core/Game.ts`: `FrameLimiter` keeps due times (before, by arithmetic: a 60 cap drew 48 fps on 144 Hz, 45 on 90 Hz). Test in
+  tests/unit/core/frame-limiter.test.ts. The cap is off by default.
+
+## Boot freeze and stalls (from reading the code; lines sent to the lead; NOT measured)
+- compileAsync with no render target built the wrong shader variants (screen: ACES, sRGB), so the first render rebuilt all of them in
+  one block. Lead applied the fix in src/main.ts (warm render target, applyGraphics first, textures uploaded in slices).
+- The sky's environment map is first captured in drawFrame, after the warm-up, so the first frame changes every lit program again.
+  Line sent: `sky.update(...)` before the compile.
+- The fire's PointLight was added at the first fire (every lit program rebuilt): lead moved it to the constructor.
+- Nightfall, rain, police lights, car entry: no light-count change found. No hosted 2k textures exist, so no map is ever added.
+- Settings changes of tier, shadows, textures: an "Applying" card with a re-warm sent as main.ts lines.
+
+## Open / not done
+- Allocations (about 1.9 MB a frame): sites not attributed (the allocation run did not finish on the loaded box).
+- Draws at the start view (232 to 250 against 220): not reduced.
+- A single near-chunk step (one lot build) can still overshoot the streaming budget.
+- bench-sim: median 6.7 ms against its 5 ms mark with load average 16 on 4 cores. Re-run on a quiet box.
+- Tier HIGH and a real GPU: nothing measured by this lane.

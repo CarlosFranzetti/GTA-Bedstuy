@@ -25,7 +25,7 @@ import type { TtsEngine } from './voice/types';
 import type { PersistentStore } from './voice/ClipCache';
 import { VehicleAudio } from './vehicle/VehicleAudio';
 import { BarkDirector, normalizeBark, type SpeechEventName } from './voice/peds/BarkDirector';
-import type { StoryProgress } from './voice/peds/overheardBarks';
+import { OVERHEARD_ON, type StoryProgress } from './voice/peds/overheardBarks';
 import { PedVoicePlayer } from './voice/peds/PedVoicePlayer';
 import { CityBed } from './ambient/CityBed';
 import { NOISE_LOOP_SECONDS, loopOffset, seamlessWhite } from './ambient/noise';
@@ -217,7 +217,7 @@ export class AudioSystem {
       subtitleMode: () => { try { const v = localStorage.getItem('wbsy.subtitles'); return v === 'story' || v === 'off' ? v : 'all'; } catch { return 'all'; } },
       radioSpeechInCar: () => this.inCar && this.radioOn && this.hub.player.busy,
       idle: () => !this.hub.player.busy,
-      story: () => this.storyProgress ?? this.heardProgress,
+      story: () => this.storyProgress ?? this.heardProgress, overheard: OVERHEARD_ON,
       backend: new PedVoicePlayer({
         ctx: () => this.g?.ctx ?? null, dest: () => this.g?.voiceBus ?? null, pack: () => this.hub.pack, cache: this.hub.cache,
         engine: () => this.hub.engine, speech, makeUtterance: makeUtt, volume: () => this.mixer.level('voices'),
@@ -232,6 +232,7 @@ export class AudioSystem {
         volume: () => this.mixer.level('voices'),
       },
     }, opts.script) : new TalkStation({
+      recordedOnly: import.meta.env.VITE_HOSTED === '1', // no recording, no line: never the browser's own voice (owner, 24 Dec)
       hub: this.hub,
       context: () => this.radio.broadcastContext,
       setBed: (level) => this.setBed(level),

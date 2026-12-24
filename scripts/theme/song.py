@@ -27,8 +27,8 @@ A = dict(name='Stoop Gold', bpm=112, bars=40, swing=.56, key='D major',
         (32, .9, 'stoop', 74), (34, .6, 'me', 71), (35, 1.2, 'me', 74), (38, .7, 'gold', 76), (39, .7, 'gold', 74), (42, 1.6, 'gold', 71), (45, .7, 'stoop', 74), (46, .7, 'stoop', 71),
         (48, 1.6, 'light', 73), (51, .7, 'light', 71), (54, 1.6, 'gold', 69), (57, .7, 'me', 66), (58, .7, 'me', 69), (60, .5, 'gold', 73), (61, .5, 'gold', 73), (62, .5, 'gold', 74), (63, .5, 'gold', 76)],
   # bar: kick clap hats openhat shaker conga bass gtr keys strings hook chop
-  plan=[(0, 'K H G R P'), (4, 'K C H O S G R P'), (8, 'K C H O S G R B V'), (16, 'K C H O S G R B V X T Q'), (24, 'G R T V L'), (28, 'H S G R T P U'), (32, 'K C H O S G R B V P T Q'), (38, 'K H S G R B P')],
-  cut=[(0, 620), (2, 700), (4, 950), (7.5, 5200), (8, 7800), (16, 9500), (23.5, 9000), (24, 2600), (26, 900), (28, 700), (31.6, 7000), (32, 11000), (37, 11000), (39.5, 760)], q=1.7,
+  plan=[(0, 'K H G R P B'), (2, 'K C H S G R P B'), (4, 'K C H O S G R B V'), (12, 'K C H O S X G R B P T'), (16, 'K C H O S G R B V X T Q'), (24, 'G R T V L'), (28, 'H S G R T P U'), (32, 'K C H O S G R B V P T Q'), (38, 'K H S G R B P')],
+  cut=[(0, 640), (1.5, 850), (3.7, 5200), (4, 7800), (12, 5200), (16, 9500), (23.5, 9000), (24, 2600), (26, 900), (28, 700), (31.6, 7000), (32, 11000), (37, 11000), (39.5, 760)], q=1.7,
   mix=dict(kick=.62, clap=.33, hats=.20, ohat=.17, shaker=.16, conga=.22, bass=.40, gtr=.34, keys=.15, strings=.42, hook=.50, chop=.30))
 
 B = dict(name='Nobody Owns The Block', bpm=118, bars=44, swing=.62, key='C minor',
@@ -48,8 +48,8 @@ B = dict(name='Nobody Owns The Block', bpm=118, bars=44, swing=.62, key='C minor
         (16, .8, 'owns', 72), (19, .8, 'owns', 75), (21, .6, 'no', 72), (23, 1.3, 'dy', 77), (26, .7, 'block', 72), (27, .7, 'block', 72), (29, .7, 'block', 70), (31, .6, 'dy', 67),
         (32, .8, 'owns', 68), (35, .8, 'owns', 72), (37, .6, 'no', 68), (39, 1.3, 'dy', 75), (42, .7, 'no', 72), (43, .7, 'no', 72), (45, 1.4, 'bo', 70), (47, .6, 'dy', 67),
         (48, .8, 'owns', 72), (51, 1.2, 'dy', 75), (54, .7, 'no', 72), (56, .45, 'no', 71), (57, .45, 'no', 71), (58, .45, 'no', 74), (59, .45, 'no', 74), (60, .45, 'dy', 77), (61, .45, 'dy', 77), (62, .45, 'dy', 79), (63, .45, 'dy', 83)],
-  plan=[(0, 'K C H X R P'), (4, 'K C H O S X R G P B'), (8, 'K C H O S X R G B V'), (16, 'K C H O S X R G B V P Q'), (24, 'X H S B V'), (26, 'K X H S B P'), (28, 'R G T P U'), (30, 'H S R G T P U'), (32, 'K C H O S X R G B V T Q'), (40, 'K C H O S X R G B P T')],
-  cut=[(0, 850), (3.6, 1500), (4, 2600), (7.6, 6500), (8, 8500), (15.5, 9000), (16, 5000), (18, 10500), (27.9, 9000), (28, 650), (31.7, 8500), (32, 12000), (40, 11000), (43.6, 900)], q=2.1,
+  plan=[(0, 'K C H X R G P B'), (2, 'K C H O S X R G P B'), (4, 'K C H O S X R G B V'), (16, 'K C H O S X R G B V P Q'), (24, 'X H S B V'), (26, 'K X H S B P'), (28, 'R G T P U'), (30, 'H S R G T P U'), (32, 'K C H O S X R G B V T Q'), (40, 'K C H O S X R G B P T')],
+  cut=[(0, 850), (2, 1700), (3.7, 6000), (4, 8500), (15.5, 9000), (16, 5000), (18, 10500), (27.9, 9000), (28, 650), (31.7, 8500), (32, 12000), (40, 11000), (43.6, 900)], q=2.1,
   mix=dict(kick=.68, clap=.38, hats=.23, ohat=.17, shaker=.17, conga=.30, bass=.42, gtr=.32, keys=.24, strings=.34, hook=.50, chop=.27))
 
 C = dict(name='Block By Block', bpm=108, bars=40, swing=.55, key='E major with a borrowed C',
@@ -65,8 +65,8 @@ C = dict(name='Block By Block', bpm=108, bars=40, swing=.55, key='E major with a
         (48, 11, 'home', [(0, 72), (.25, 71), (.45, 69), (.7, 64)]), (60, 1, 'home', 66), (62, 1.4, 'home', 69)],
   chop=[(0, 1.4, 'ooh', 80), (3, .8, 'ooh', 78), (6, 1.8, 'home', 75), (10, .8, 'gold', 78), (11, .8, 'gold', 78), (14, 1.5, 'home', 71), (16, 1.4, 'ooh', 79), (19, .8, 'ooh', 78), (22, 1.8, 'home', 74), (26, .8, 'gold', 76), (27, .8, 'gold', 78), (30, 1.5, 'home', 71),
         (32, 1.4, 'ooh', 80), (35, .8, 'ooh', 76), (38, 1.8, 'home', 73), (42, .8, 'gold', 76), (43, .8, 'gold', 76), (46, 1.5, 'home', 71), (48, 1.4, 'ooh', 78), (51, .8, 'ooh', 76), (54, 1.8, 'home', 72), (58, .8, 'gold', 69), (59, .8, 'gold', 72), (62, .7, 'gold', 76), (63, .7, 'gold', 78)],
-  plan=[(0, 'K R T P H'), (4, 'K C H S R G T P'), (8, 'K C H O S R G B V'), (16, 'K C H O S X R G B V T Q'), (24, 'R T V L'), (28, 'H S R T V U L'), (32, 'K C H O S X R G B V T Q'), (38, 'K H S R G B P T')],
-  cut=[(0, 900), (4, 1300), (7.7, 5000), (8, 7000), (16, 9500), (23.7, 9500), (25, 3000), (28, 1400), (31.7, 6500), (32, 11000), (37, 10500), (39.6, 950)], q=1.2,
+  plan=[(0, 'K R T P H'), (2, 'K C H S R G T P B'), (4, 'K C H O S R G B V'), (16, 'K C H O S X R G B V T Q'), (24, 'R T V L'), (28, 'H S R T V U L'), (32, 'K C H O S X R G B V T Q'), (38, 'K H S R G B P T')],
+  cut=[(0, 900), (2, 1200), (4, 3200), (8, 7000), (16, 9500), (23.7, 9500), (25, 3000), (28, 1400), (31.7, 6500), (32, 11000), (37, 10500), (39.6, 950)], q=1.2,
   mix=dict(kick=.58, clap=.27, hats=.17, ohat=.15, shaker=.15, conga=.16, bass=.42, gtr=.24, keys=.22, strings=.50, hook=.52, chop=.27))
 A['level'] = dict(kick=-19.5, tops=-28, bass=-20, music=-21, vox=-21)
 B['level'] = dict(kick=-18.5, tops=-27, bass=-20, music=-22, vox=-21.5)

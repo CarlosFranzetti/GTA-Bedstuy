@@ -15,6 +15,7 @@ export const EMBLEMS: Record<string, EmblemSpec> = {
   bkhouse:   { shape: 'hex',     bg: '#2a1412', fg: '#ff7a3d', accent: '#f2e3c6', glyph: 'gauge',     word: 'BOILER' },
   hiphop:    { shape: 'square',  bg: '#17130d', fg: '#f2b632', accent: '#c4472f', glyph: 'stoop',     word: 'STOOP' },
   sc:        { shape: 'ticket',  bg: '#10202f', fg: '#f2e3c6', accent: '#e2553d', glyph: 'door',      word: 'NYC DOOR' },
+  dublab:    { shape: 'diamond', bg: '#0e2a2c', fg: '#4fd1c1', accent: '#e8f7ef', glyph: 'speaker',   word: 'DEK' },
   flashback: { shape: 'burst',   bg: '#1f1a05', fg: '#f4d400', accent: '#ff5a2a', glyph: 'crown',     word: 'RINSE' },
   boogie:    { shape: 'circle',  bg: '#2a1840', fg: '#e8b3ff', accent: '#ffe08a', glyph: 'ball',      word: 'SOUL' },
   rnsoul:    { shape: 'octagon', bg: '#3a1d12', fg: '#e8c27a', accent: '#d8553a', glyph: 'disc45',    word: 'SOUL+FUNK' },

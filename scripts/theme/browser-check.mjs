@@ -1,0 +1,24 @@
+// THEME: does the title track start on the first key press, and how loud is it beside the synthesised theme? Real headless Chrome with the autoplay lock on.
+//   SWARM_LIGHT=1 scripts/swarm-render.sh node scripts/theme/browser-check.mjs <outDir>
+import { createRequire } from 'node:module'; import { createServer } from 'node:http'; import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'; import { resolve } from 'node:path'; import { execFileSync, execSync } from 'node:child_process';
+const { chromium } = createRequire('/opt/node-tools/node_modules/')('playwright'); const out = resolve(process.argv[2]); mkdirSync(out, { recursive: true });
+const esbuild = process.env.ESBUILD ?? execSync('ls node_modules/.bin/esbuild /root/.npm/_npx/*/node_modules/.bin/esbuild 2>/dev/null | head -1').toString().trim();
+writeFileSync(`${out}/entry.ts`, `import { createTitleMusic } from '@/render/TitleMusic'; import * as V1 from '@/audio/titleTheme'; import { createTrackLoader } from '@/audio/titleTrack';
+const w = window as any; w.ctxs = []; const C = window.AudioContext; (window as any).AudioContext = class extends C { constructor(o: any) { super(o); w.ctxs.push(this); } };
+const con = AudioNode.prototype.connect as any; (AudioNode.prototype as any).connect = function (d: any, ...r: any[]) { if (d instanceof AudioDestinationNode && !(d.context instanceof OfflineAudioContext) && !w.an) { w.an = d.context.createAnalyser(); w.an.fftSize = 2048; con.call(this, w.an); } return con.call(this, d, ...r); };
+w.music = createTitleMusic({ volume: 0.7 }); w.level = () => { if (!w.an) return 0; const b = new Float32Array(2048); w.an.getFloatTimeDomainData(b); return Math.sqrt(b.reduce((s, v) => s + v * v, 0) / 2048); };
+document.addEventListener('keydown', () => { const t = performance.now(); const f = () => { if (w.level() > 0.01) w.heardMs = performance.now() - t; else if (performance.now() - t < 8000) setTimeout(f, 4); else w.heardMs = -1; }; f(); }, { once: true });
+w.synth = async () => { const sr = 44100, s = 50, c = new OfflineAudioContext(2, sr * s, sr); const t = V1.createTitleTheme(c, c.destination, { manual: true, volume: 0.7 }); t.start(); t.scheduleUntil(s); const b = await c.startRendering(); const l = b.getChannelData(0), r = b.getChannelData(1), o = new Float32Array(l.length * 2); for (let i = 0; i < l.length; i++) { o[2 * i] = l[i]; o[2 * i + 1] = r[i]; } const u = new Uint8Array(o.buffer); let q = ''; for (let i = 0; i < u.length; i += 0x8000) q += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(q); };
+// Playwright's evaluate() counts as a user gesture and would unlock the sound: the page starts the music itself and notes what it saw
+setTimeout(() => w.music.start(), 500); setTimeout(() => { w.before = [w.ctxs[0]?.state, w.music.playing, w.level()]; }, 5500);
+w.decodeMs = async () => { const t = performance.now(); const b = await createTrackLoader().take(); return b ? [Math.round(performance.now() - t), b.duration, b.sampleRate] : null; };`);
+const js = execFileSync(esbuild, [`${out}/entry.ts`, '--bundle', '--format=iife', '--target=es2022', `--alias:@=${resolve('src')}`, '--define:import.meta.env={"VITE_HOSTED":"1","BASE_URL":"/"}', '--log-level=error'], { maxBuffer: 1 << 28 }).toString();
+let block = false; const srv = createServer((q, r) => { if (q.url.startsWith('/theme/')) { if (block) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': 'audio/mpeg' }); return r.end(readFileSync('public' + q.url)); } r.writeHead(200, { 'content-type': 'text/html' }); r.end(q.url === '/' ? '<html><body>x<script src="/e.js"></script></body></html>' : js); }).listen(0); const port = srv.address().port;
+const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome', args: ['--no-sandbox', '--autoplay-policy=document-user-activation-required'] });
+for (const mode of ['track', 'file missing']) {
+  block = mode !== 'track'; const p = await (await b.newContext()).newPage(); p.on('pageerror', (e) => console.log('PAGEERR', e.message)); await p.goto(`http://127.0.0.1:${port}/`);
+  await p.waitForTimeout(6000); await p.keyboard.press('KeyA'); await p.waitForTimeout(4000);
+  console.log(mode, '| before the key:', JSON.stringify(await p.evaluate(() => window.before)), '| after:', JSON.stringify(await p.evaluate(() => [window.ctxs[0].state, window.music.playing, 'ms from key to sound', window.heardMs, 'level', window.level()])));
+  if (mode === 'track') { console.log('fetch and decode', JSON.stringify(await p.evaluate(() => window.decodeMs()))); await p.evaluate(() => window.music.stop(1)); await p.waitForTimeout(1800); console.log('after stop(1):', await p.evaluate(() => window.ctxs[0].state)); writeFileSync(`${out}/synth.f32`, Buffer.from(await p.evaluate(() => window.synth()), 'base64')); }
+}
+await b.close(); srv.close();

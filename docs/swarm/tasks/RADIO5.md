@@ -49,3 +49,10 @@ tsc clean; audio 755 (2 skipped), radio 35, ui 474 (3 pinned counts then re-run,
 11,026,155 bytes of 12,000,000. Page and in-game list photographed with outside hosts blocked (so the crate was seen
 on screen covering failed stations, and every music station read "off the air" there, as expected).
 NOT done: heard by anyone; a real network-off run; the crate in the running game; emblem sheet for the retired ids.
+
+## Later the same day: Dekmantel is back (owner: "wheres our dekmantel radio")
+15 stations. `dublab` "Dekmantel Podcast" has its own place again, host Odell Reverb (recorded clips `dj-odell.mp3`),
+5 hand-checked sets (all over 45 minutes) plus auto-fill from soundcloud.com/dkmntl. `sc` no longer borrows them and
+`migrateScLinks` is removed. No other withdrawn Dekmantel set was found in the file's git history. On 24 Dec the widget
+listed only 1 track for the account, so auto-fill may add little; not tried in the game. Still needed: the `dublab`
+emblem in `src/radio/emblems.ts` (RADIOLAB's folder); one radio test fails until it is there.

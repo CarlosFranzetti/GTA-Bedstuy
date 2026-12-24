@@ -242,9 +242,9 @@ describe('AudioSystem radio', () => {
     const { audio } = setup();
     await audio.start();
     const names = [audio.stationName];
-    for (let i = 0; i < 13; i++) { audio.nextStation(); names.push(audio.stationName); }
+    for (let i = 0; i < 14; i++) { audio.nextStation(); names.push(audio.stationName); }
     expect(names).toEqual([
-      'Boiler Room', 'Stoop Hip Hop Radio', 'Resident Advisor', 'Rinse FM', 'Soulection', 'Soul & Funk Live', 'SilverStarSound', 'DJ RubyTunes Latin', 'The Lot Radio', 'WFMU Live', 'Indie & Rock Live', 'SomaFM Underground 80s',
+      'Boiler Room', 'Stoop Hip Hop Radio', 'Dekmantel Podcast', 'Resident Advisor', 'Rinse FM', 'Soulection', 'Soul & Funk Live', 'SilverStarSound', 'DJ RubyTunes Latin', 'The Lot Radio', 'WFMU Live', 'Indie & Rock Live', 'SomaFM Underground 80s',
       'WBSY Talk (voice unavailable on this device)', 'WNYC 93.9 FM',
     ]);
     audio.nextStation();

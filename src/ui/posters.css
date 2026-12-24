@@ -1,7 +1,7 @@
 @import './tokens.css';
 /* Story posters (src/ui/posters.ts): a framed picture on black, and a figure in front of it that breaks the frame.
    --x / --h: figure centre (% of the frame's width) and height (% of the frame's height); --xp / --hp in portrait. */
-.po-stage { position: absolute; inset: 0; overflow: hidden; pointer-events: none; --fl: 5vw; --fr: 5vw; --ft: 15vh; --fb: 25vh; }
+.po-stage { position: absolute; inset: 0; overflow: hidden; pointer-events: none; --fl: 5vw; --fr: 5vw; --ft: 14vh; --fb: 27vh; }
 .po { position: absolute; inset: 0; opacity: 0; transition: opacity 1400ms ease-in-out; --cx: var(--x); --ch: var(--h); }
 .po.on { opacity: 1; }
 .po.first { transition: none; }
@@ -12,6 +12,10 @@
 /* cut along the frame's lower edge only: the head, an arm or a bass neck may leave the picture on the other three sides */
 .po-clip { clip-path: inset(-100vh -100vw 0 -100vw); }
 .po-fig { position: absolute; left: calc(var(--cx) * 1%); bottom: -3%; height: calc(var(--ch) * 1%); width: auto; max-width: none; translate: -50% 0; }
+/* the DJ's table runs from edge to edge of the frame, whatever its width: the same bands as the drawn front (scripts/dev/posters) */
+.po[data-id="booth"] .po-clip, .po[data-id="booth"] .po-clip::before { clip-path: inset(-100vh 0 0 0); }
+.po[data-id="booth"] .po-clip::before { content: ""; position: absolute; left: 0; right: 0; bottom: -3%; height: calc(var(--ch) * 0.1362%); background: linear-gradient(#110a1c 30%, #3f2f40 30% 73%, #120817 73% 76%, #4a3245 76%); }
+
 /* the drift runs from the moment a poster is shown and goes on while it fades out; the two layers move against each other */
 .po.on .po-bg, .po.out .po-bg { animation: po-bg 16s linear both; }
 .po.on .po-fig, .po.out .po-fig { animation: po-fig 16s linear both; }
@@ -27,12 +31,15 @@
 #ld-boot * { animation-play-state: paused !important; }
 
 @media (max-aspect-ratio: 1/1) {
-  .po-stage { --fl: 18px; --fr: 18px; --ft: 25vh; --fb: 27vh; }
+  .po-stage { --fl: 18px; --fr: 18px; --ft: 21vh; --fb: 37vh; }
   .po { --cx: var(--xp); --ch: calc(var(--hp) * 1.12); }
   .po-bleed { --fl: 0px; --fr: 0px; --ft: 0px; --fb: 0px; }
   .po-bleed .po { --cx: var(--xp); --ch: 74; }
+  /* wide figures on a tall screen: the face, not the prop, is what stays in view */
+  .po-bleed .po[data-id="horn"] { --cx: -5; }
+  .po-bleed .po[data-id="church"] { --cx: 3; }
 }
-@media (max-height: 420px) and (orientation: landscape) { .po-stage:not(.po-bleed) { --ft: 12vh; --fb: 27vh; } }
+@media (max-height: 420px) and (orientation: landscape) { .po-stage:not(.po-bleed) { --ft: 12vh; --fb: 33vh; } }
 @media (prefers-reduced-motion: reduce) {
   .po { transition-duration: 1ms; }
   .po.on .po-bg, .po.out .po-bg, .po.on .po-fig, .po.out .po-fig { animation: none; }

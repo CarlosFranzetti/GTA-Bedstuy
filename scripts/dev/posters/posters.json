@@ -57,31 +57,40 @@
   "figure": "pedro",
   "set": "street",
   "place": {
-   "steps": 6,
-   "own": 0.2,
+   "detail": 60,
+   "air": 0,
    "near": 14,
    "far": 160,
-   "detail": 55,
-   "horizon": 0.5,
-   "foot": 0.35,
+   "steps": 7,
+   "foot": 0.2,
+   "fl": 0.035,
+   "photo": "shot-stoop.webp",
+   "crop": [
+    0,
+    0,
+    0.97,
+    0.97
+   ],
    "ramp": [
     "#241436",
     "#4b2450",
-    "#86405a",
-    "#c4664f",
-    "#efa05e",
-    "#ffe0a0"
+    "#7a3560",
+    "#b8584f",
+    "#e88a52",
+    "#ffbf6e",
+    "#ffe8b0"
    ],
+   "own": 0.42,
+   "gamma": 0.62,
+   "line_c": "#1f1030",
+   "haze": "#e79a78",
    "sky": [
     "#7a5a9a",
-    "#c0708a",
-    "#f29a78",
     "#ffc98a"
-   ],
-   "haze": "#e79a78",
-   "air": 0.7,
-   "line_c": "#1f1030"
-  }
+   ]
+  },
+  "cut": 0.9,
+  "px": 0.42
  },
  {
   "id": "laundromat",
@@ -116,31 +125,40 @@
   "figure": "lana",
   "set": "church",
   "place": {
-   "steps": 6,
-   "own": 0.2,
+   "detail": 60,
+   "air": 0,
    "near": 14,
    "far": 160,
-   "detail": 55,
-   "horizon": 0.5,
-   "foot": 0.35,
+   "steps": 7,
+   "foot": 0.2,
+   "fl": 0.035,
+   "photo": "shot-avenue.webp",
+   "crop": [
+    0.36,
+    0.0,
+    1,
+    0.64
+   ],
+   "mirror": true,
    "ramp": [
     "#1f1838",
-    "#3a2a56",
-    "#7a3f58",
-    "#c0604e",
-    "#f0a86a",
-    "#ffe6b4"
+    "#40295e",
+    "#74426e",
+    "#b0586a",
+    "#e08a62",
+    "#ffbe74",
+    "#fff0c0"
    ],
+   "own": 0.35,
+   "gamma": 1.25,
+   "line_c": "#1a1230",
+   "haze": "#c99aa0",
    "sky": [
     "#3f5a8a",
-    "#7f86a8",
-    "#e0a898",
     "#ffd7a0"
-   ],
-   "haze": "#c99aa0",
-   "air": 0.6,
-   "line_c": "#1a1230"
-  }
+   ]
+  },
+  "px": 0.36
  },
  {
   "id": "pipe",
@@ -148,7 +166,7 @@
   "set": "pipe",
   "place": {
    "steps": 6,
-   "own": 0.2,
+   "own": 0.5,
    "near": 14,
    "far": 160,
    "detail": 55,
@@ -170,39 +188,63 @@
    ],
    "haze": "#a9c0b4",
    "air": 0.55,
-   "line_c": "#121a2c"
-  }
+   "line_c": "#121a2c",
+   "blank": [
+    [
+     0.18,
+     0.85,
+     0.43,
+     1.0
+    ],
+    [
+     0.58,
+     0.94,
+     0.65,
+     1.0
+    ]
+   ]
+  },
+  "cut": 0.84
  },
  {
   "id": "el",
   "figure": "stavros",
   "set": "el",
   "place": {
-   "steps": 6,
-   "own": 0.2,
+   "detail": 60,
+   "air": 0,
    "near": 14,
    "far": 160,
-   "detail": 55,
-   "horizon": 0.5,
-   "foot": 0.35,
+   "steps": 7,
+   "foot": 0.2,
+   "fl": 0.035,
+   "photo": "shot-el.webp",
+   "crop": [
+    0.03,
+    0,
+    1,
+    0.97
+   ],
    "ramp": [
     "#1a1030",
     "#3a1e52",
-    "#6e2f62",
-    "#b84e56",
+    "#7a2f66",
+    "#c4524e",
     "#f0884e",
-    "#ffd07a"
+    "#ffc06a",
+    "#ffe6a8"
    ],
+   "own": 0.42,
+   "gamma": 0.85,
+   "line_c": "#150c26",
+   "haze": "#d8705c",
    "sky": [
     "#3a2260",
-    "#8a3a78",
-    "#e0605a",
     "#ffa85a"
-   ],
-   "haze": "#d8705c",
-   "air": 0.7,
-   "line_c": "#150c26"
-  }
+   ]
+  },
+  "cut": 0.82,
+  "px": 0.45
  },
  {
   "id": "booth",
@@ -283,29 +325,38 @@
   "figure": "clem",
   "set": "corner",
   "place": {
-   "steps": 6,
-   "own": 0.2,
+   "detail": 60,
+   "air": 0,
    "near": 14,
    "far": 160,
-   "detail": 55,
-   "horizon": 0.5,
-   "foot": 0.4,
+   "steps": 7,
+   "foot": 0.2,
+   "fl": 0.035,
+   "photo": "shot-avenue.webp",
+   "crop": [
+    0,
+    0.08,
+    0.72,
+    0.8
+   ],
    "ramp": [
     "#0e1024",
     "#1f2248",
-    "#3f2f6a",
+    "#46307a",
     "#8a3f7a",
-    "#e0785a",
-    "#ffd88a"
+    "#d8607a",
+    "#ffa85c",
+    "#ffe8a0"
    ],
+   "own": 0.45,
+   "gamma": 0.8,
+   "line_c": "#0b0c1c",
+   "haze": "#3a2c60",
    "sky": [
     "#10122a",
-    "#241f4a",
     "#4a2f66"
-   ],
-   "haze": "#3a2c60",
-   "air": 0.5,
-   "line_c": "#0b0c1c"
-  }
+   ]
+  },
+  "px": 0.32
  }
 ]

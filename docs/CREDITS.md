@@ -4,7 +4,7 @@ Status: current (checked 21 Nov 2026). Completeness was checked on 21 Nov agains
 
 ## Studio
 
-**Created and directed by Carlos Franzetti**, the owner and the only human on the project.
+**Created and directed by Los Fiesta Los** (Carlos Franzetti), the owner and the only human on the project.
 Studio lead: **Fable Hart**.
 
 Fable Hart and the studio team are AI agents working under Carlos Franzetti's direction.
@@ -14,10 +14,10 @@ The same list is rolled in the game (Credits on the title screen and in Settings
 
 | Team | People |
 |---|---|
-| Streetscape (map, streets, buildings, environment) | Rafael Stoop, Chidi Okafor, Gus Calloway, Noor, Bea |
-| Inkwell (characters, cars, interface, controls) | Leila Seamstress, Priya Ink, Kenji Okafor-Lyle, Dmitri Volkov, Sam, Zadie Okafor, Ines, Rocco |
-| Airwaves (radio, voices, effects, music) | Jules Okonkwo-Reyes, Andre, Mei Vance, Cal, Otis "Crate" Digger |
-| Foundry (stability, performance, platforms, QA) | Omar Quill, Lena "Hashmark", Hana, Viktor, Ash, Theo Greenwave, June Crosswalk, Wren |
+| Streetscape (map, streets, buildings, environment) | Rafael Stoop, Chidi Okafor, Gus Calloway, Noor, Bea, Ivy, Marta Velez, Odette, Iris, Rowan |
+| Inkwell (characters, cars, interface, controls) | Leila Seamstress, Priya Ink, Kenji Okafor-Lyle, Dmitri Volkov, Sam, Zadie Okafor, Ines, Rocco, Nadia Okafor, Tobias Lind, Nell, Ward, Lou Marchbank |
+| Airwaves (radio, voices, effects, music) | Jules Okonkwo-Reyes, Andre, Mei Vance, Cal, Otis "Crate" Digger, Ada, Dario Venn, Dot Mazursky, Ida Kowalczyk, Imani Okafor, Ines Baptiste, Priya Raman |
+| Foundry (stability, performance, platforms, QA) | Omar Quill, Lena "Hashmark", Hana, Viktor, Ash, Theo Greenwave, June Crosswalk, Wren, Jonah, Nadia Ferreira, Quinn, Remy, June Okafor, Nadia Ferrell |
 
 A fan tribute, not affiliated with Rockstar Games or Take-Two. Third-party sources are listed below.
 
@@ -418,6 +418,14 @@ built by `scripts/anim/build-clips.mjs` from the trials listed in `scripts/anim/
 ## Title and loading pictures (SHOTS2; added 21 Nov)
 
 `public/art/shot-*.webp` (five files) are screenshots taken from the game's own renderer with a free camera, then graded. They contain nothing from outside the project. The six illustrated loading posters described in `docs/swarm/art/loading-prompts.md` were never made, so no generated image is in the repository.
+
+### Story posters (SCREENS, added 24 Dec 2026; hosted and native builds)
+
+`public/art/posters/*.webp` (24 files: a cut-out figure, a landscape and a portrait background for each of eight pictures) are original
+to this project. The figures are the game's own cast models, posed and rendered by `scripts/dev/posters/figure.html`; five backgrounds
+are pictures of the game's own streets (four of them the title pictures `public/art/shot-*.webp`) and three are small sets built in `scripts/dev/posters/props.js`; all are turned into ink and flat
+colour by our own filters (`ink.py`, `place.py`). No picture generator was used, and nothing was traced or sampled from any other
+picture. What the models and streets are themselves made of is credited in the sections above.
 
 ## Build and test tooling (added 21 Nov)
 

@@ -1,6 +1,6 @@
 # BARKS (24 Dec 2026)
 
-Status: code and tests done; in-game check `scripts/dev/barks-check.mjs` running. Nothing deployed, nothing heard.
+Status: DONE. Code and tests done. Nothing deployed, nothing heard.
 
 ## What a player gets for an unrecorded line
 The browser's own speech voice (quieter with distance). NO caption: the director emits `speech:subtitle`, but nothing in `src/ui` or `src/main.ts` listens.
@@ -25,3 +25,8 @@ A chat partner of unknown age gets a child-safe half (nothing emits `with` today
 ## Not done
 - Adults' solo `chat` can still be a reply half from the old tables (older behaviour, not changed).
 - Some general lines still sound grown-up in a child's mouth ("I have a family!"); only the asked topics and a few obvious ones are blocked.
+
+## In the running game (hosted build, grid map, software rendering, speech voice replaced by a recorder)
+15 street lines logged, 5 of them overheard lines, 11 texts handed to the speech voice, none of the 10 lines from the 6 child or teen speakers touched a blocked topic.
+All came from the scripted trigger (the player stood at the start; the 90 s untriggered phase logged nothing). The page was killed for memory after
+about 4 of the 5.5 minutes, with other lanes' browsers running. The long run that checks ages is the simulated one in the unit test.

@@ -101,7 +101,6 @@ export class LoadingScreen {
   private artAt = 0;
   /** Story posters (hosted and native builds); null where their files do not ship. */
   private posters: PosterStage | null = null;
-  private storyLine = '';
   private readonly marks: HTMLElement[] = [];
   private swaps = 0;
   private tip = 0;
@@ -217,11 +216,11 @@ export class LoadingScreen {
     this.posters = new PosterStage(this.doc, stage, { onShow: (p) => this.onPoster(p) });
   }
 
-  /** Each poster opens with its own story line; the tip clock then swaps in one tip before the next picture. */
+  /** Each poster brings its own lead (small, above) and line (large): in order they tell the opening of the story. */
   private onPoster(p: StoryPoster): void {
     this.doc.getElementById('ld-boot')?.remove(); // the page's own copy of the first poster, shown while the script loaded
-    this.storyLine = p.line;
     this.tipEl.textContent = p.line;
+    this.tipEl.dataset.lead = p.lead;
     this.tipEl.classList.add('ld-story');
     this.root.dataset.poster = p.id;
   }
@@ -309,9 +308,7 @@ export class LoadingScreen {
   }
 
   private nextTip(): void {
-    // with posters: story line, tip, story line... so there is only ever one short line on the screen
-    if (this.posters?.poster && !this.tipEl.classList.contains('ld-story')) { this.tipEl.textContent = this.storyLine; this.tipEl.classList.add('ld-story'); return; }
-    this.tipEl.classList.remove('ld-story');
+    if (this.posters?.poster) return; // the pictures tell the opening of the story: no tips in between
     this.tip = (this.tip + 1) % LOADING_TIPS.length;
     this.tipEl.textContent = LOADING_TIPS[this.tip] ?? '';
   }

@@ -145,6 +145,8 @@ export interface DirectorEnv {
   idle(): boolean;
   /** Missions done and story flags, for the overheard lines that wait for them. Absent: none of those is said. */
   story?(): StoryProgress;
+  /** false: the overheard lines stay unsaid (they have no recordings yet). Absent means on. */
+  overheard?: boolean;
   /** Cache check, so a predicted line already rendered is not rendered twice. */
   isReady?(job: SpeakJob): boolean;
 }
@@ -215,7 +217,7 @@ export class BarkDirector {
     const own = (BARK_KINDS as readonly string[]).includes(ev.kind);
     const minor = minorFor(ev.minor, ev.age, voice);
     let line: BarkLine | null = null;
-    if (ev.kind === 'chat' && this.env.random() < OVERHEARD_SHARE) {
+    if (ev.kind === 'chat' && this.env.overheard !== false && this.env.random() < OVERHEARD_SHARE) {
       line = pickOverheardLine(ev.pedId, voice.group, minor, this.env.story?.() ?? NOTHING_DONE, () => this.env.random(), (id) => this.fresh(id, now, OVERHEARD_REPEAT_SEC));
     }
     // words from the emitter: a child's are still checked

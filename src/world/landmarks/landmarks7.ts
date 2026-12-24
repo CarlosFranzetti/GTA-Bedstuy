@@ -40,8 +40,12 @@ export interface Building {
   floors: number;
   /** building depth (m) */
   depth: number;
-  /** wall: brick, painted brick or a modern panel front */
-  style: 'brick' | 'painted' | 'modern';
+  /** wall: brick, painted brick, smooth stone, clapboard siding or a modern panel front (DRESS below turns most of them off brick) */
+  style: 'brick' | 'painted' | 'modern' | 'stone' | 'siding';
+  /** the top of the front: flat cornice, a stepped parapet or a low pediment */
+  roof?: 'flat' | 'stepped' | 'pediment';
+  /** an iron fire escape, a projecting bay, a wooden water tank on the roof */
+  escape?: boolean; bay?: boolean; tank?: boolean;
   /** wall colour */
   tint: string;
   shops: Shop[];
@@ -58,6 +62,31 @@ const SRC = [
 const s = (id: string, name: string, tag: string, trade: Trade, bg: string, fg: string, o: Partial<Shop> = {}): Shop => ({ id, name, tag, trade, bg, fg, awning: true, ...o });
 
 interface Def { id: string; name: string; blurb: string; side: 'n' | 's'; west: number; east: number; d: number; block: number; b: Array<Omit<Building, 'x0' | 'x1'> & { w: number; e: number }> }
+
+/** what makes neighbours differ (not from a record: the game's own variety, so the avenue is not one wall of brick) */
+const DRESS: Record<string, Partial<Pick<Building, 'style' | 'tint' | 'roof' | 'escape' | 'bay' | 'tank'>>> = {
+  '3017767504': { tank: true },
+  '3017760047': { roof: 'pediment' },
+  '3017760046': { escape: true },
+  '3017810030': { roof: 'stepped' },
+  '3017820007': { style: 'stone', tint: '#b9ad97' },
+  '3017820010': { roof: 'stepped' },
+  '3017750046': { style: 'siding', tint: '#8fa3a8', roof: 'pediment' },
+  '3017750045': { style: 'stone', tint: '#a9a08c' },
+  '3017750044': { escape: true, roof: 'flat' },
+  '3017770064': { bay: true, style: 'painted', tint: '#6f8a78' },
+  '3017770061': { style: 'siding', tint: '#c9bfa6', roof: 'stepped' },
+  '3017770045': { escape: true, style: 'stone', tint: '#9d8f80' },
+  '3017770041': { style: 'siding', tint: '#7e93ad', bay: true },
+  '3017770040': { escape: true },
+  '3017770039': { style: 'stone', tint: '#b3a795', roof: 'pediment', tank: true },
+  '3017827502': { style: 'stone', tint: '#a79c88', escape: true, tank: true },
+  '3017820026': { style: 'siding', tint: '#c7c2b4', bay: true },
+  '3017820030': { style: 'painted', tint: '#5f7d8c', roof: 'stepped' },
+  '3017820035': { style: 'siding', tint: '#a7b59a', roof: 'pediment' },
+  '3017820036': { bay: true },
+  '3016010002': { style: 'painted', tint: '#b8a27c', escape: true },
+};
 
 /** world x of the west and east ends of each building; converted to site-local below */
 const DEFS: Def[] = [
@@ -152,7 +181,7 @@ export const DEKALB_SOUTH_Z = -71.8;
 
 export const DEKALB_BUILDINGS: ReadonlyMap<string, readonly Building[]> = new Map(DEFS.map((def) => {
   const ax = def.side === 'n' ? def.east : def.west;
-  const list: Building[] = def.b.map(({ w, e, ...b }) => ({ ...b, x0: def.side === 'n' ? ax - e : w - ax, x1: def.side === 'n' ? ax - w : e - ax }));
+  const list: Building[] = def.b.map(({ w, e, ...b }) => ({ ...b, ...DRESS[b.bbl], x0: def.side === 'n' ? ax - e : w - ax, x1: def.side === 'n' ? ax - w : e - ax }));
   return [def.id, list.sort((a, b) => a.x0 - b.x0)];
 }));
 

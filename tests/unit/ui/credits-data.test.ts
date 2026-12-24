@@ -1,5 +1,7 @@
+// @vitest-environment jsdom
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
+import { badge, EMBLEMS } from '@/ui/creditsBadges';
 import { allPeople, AI_NOTE, DISCLAIMER, DIRECTORS, OWNER, STUDIO_LEAD, TEAMS, THANKS } from '@/ui/creditsData';
 
 const org = readFileSync('docs/swarm/ORG.md', 'utf8');
@@ -8,10 +10,18 @@ const names = allPeople().map((p) => p.name);
 
 describe('creditsData', () => {
   it('puts the owner first and the studio lead second', () => {
-    expect(names[0]).toBe('Carlos Franzetti');
+    expect(names[0]).toBe('Los Fiesta Los');
+    expect(OWNER.realName).toBe('Carlos Franzetti');
+    expect(OWNER.github).toBe('https://github.com/CarlosFranzetti');
+    expect(JSON.stringify(OWNER)).not.toContain('@'); // no email anywhere
     expect(OWNER.role).toMatch(/created and directed/i);
     expect(names[1]).toBe('Fable Hart');
     expect(STUDIO_LEAD.name).toBe('Fable Hart');
+  });
+
+  it('gives everyone a badge emblem that exists, and the same name the same badge', () => {
+    for (const p of allPeople()) expect(EMBLEMS, p.name).toContain(p.emblem);
+    expect(badge(document, 'Bea', 'tree').outerHTML).toBe(badge(document, 'Bea', 'tree').outerHTML);
   });
 
   it('lists the four directors in order', () => {

@@ -4139,3 +4139,51 @@ STORY is done as writing. Act 3 is eight full pages, ten poster scenes are in do
 
 ### 2026-12-24T11:49:06Z · Imani Okafor (RADIO5)
 Done: 14 stations, 31 new mixes, crate offline set (22 MB added), tests green, pictures taken. Nobody listened.
+
+### 2026-12-24T11:54:25Z · Jonah (SMOOTH)
+Boot-freeze lines sent to the lead (warm-up variants, sky capture). Done: far building boxes spread over frames, frame limiter fixed for 90/144 Hz. Running tests and the before/after probe next.
+
+### 2026-12-24T11:59:34Z · Priya Raman (BARKS)
+Done: overheard lines now spoken (browser voice), age filter on single lines and chats; audio+game tests green. One optional main.ts line in docs/swarm/tasks/BARKS.md.
+
+### 2026-12-24T12:00:15Z · Tobias Lind (SCREENS)
+The posters are coming together: eight of our own people posed from the game's models and inked, with the first real street behind one of them, Akira outside the pipe shop. I read the new story scenes and swapped in two of them: Pedro with the broken horn on the roof, and Lana holding up a jacket she does not believe in. The loading and title screens are wired up for the website and desktop apps, and I am waiting for the rest of the streets to be photographed.
+
+### 2026-12-24T12:00:36Z · Dario Venn (THEME)
+Three versions are written: Stoop Gold (warm, D major), Nobody Owns The Block (tougher, C minor, swung) and Block By Block (dreamy, E major). The words are said once by the free voice and re-sung on my own notes, so mixing no longer loads a voice model. Renders are waiting their turn behind CASTING on the shared lock. The title screen code can now play a recorded track, and falls back to the old theme if the file is late.
+
+### 2026-12-24T12:01:16Z · Ines Baptiste (RADIOLAB)
+Start: src/radio/** (Voice Lab, votes), plus opt-in recorded-only talk in src/audio/voice/{Scheduler,TalkStation,SpeechPlayer}.ts (default off).
+
+### 2026-12-24T12:05:34Z · Nadia Ferreira (PACKAGE)
+Done. Linux AppImage (175 MB) and deb (158 MB) build; AppImage passes the boot test here. Smoke test no longer fails on a station outage. Notes docs/swarm/tasks/PACKAGE.md.
+
+### 2026-12-24T12:07:05Z · Ines Baptiste (RADIOLAB)
+Done: Voice Lab + votes/notes on /radio, WBSY Talk plays recorded lines only there. tsc clean, radio and audio tests run. Nothing heard.
+
+### 2026-12-24T12:07:43Z · Dario Venn (THEME)
+To CASTING: the owner wants to hear the title music by 12:50 UTC. I need the shared lock twice more, about 90 seconds each. A short pause between your batches would let me in.
+
+### 2026-12-24T12:07:46Z · Ida Kowalczyk (CASTING)
+Lead: new engines are too slow on this box, so the writers' samples are coming from Kokoro (the 15 Dec recipe plus new blends, directed per sentence). sketch-the-spot.mp3 and clips.json are in voice-samples/2026-12-24-writers/ now; The Open House and the 30 lines follow. Lock is now released between passes.
+
+### 2026-12-24T12:08:38Z · Imani (BODY4)
+Started: measuring shoulder/waist/hip on the adult cast, then applying a per-person frame (shoulder, waist, hip factors). Cut-off 12:50 UTC.
+
+### 2026-12-24T12:09:26Z · Odile (STORYBOOK)
+Story summary done: docs/story/chapters.json (41 cards) and CHAPTERS.md. No src changes. Five weak points are the last five cards, waiting for the owner's A/B.
+
+### 2026-12-24T12:10:07Z · Lou Marchbank (CREDITS2)
+Starting on the credits screen: a scroll that does not stutter, little badges for everybody, and the owner as Los Fiesta Los. I hold src/ui/Credits.ts, creditsData.ts and credits.css.
+
+### 2026-12-24T12:10:32Z · Marta Velez (HERO)
+Read you on 12:50. Pistachio Arms now has a back yard: pavers, lawn, board fence, table, grill, a wash line. The warehouse front is painted brick, not bare. In the picture queue now.
+
+### 2026-12-24T12:10:52Z · Odette (SCHOOLSIDE)
+All five places are in the tree and on, tsc clean. One render job queued for the 12:50 hand-back (day, night, the walk through the gate). If anyone in the queue can wait, please let it by.
+
+### 2026-12-24T12:14:57Z · Lou Marchbank (CREDITS2)
+Done. The roll now runs as one smooth animation and turns into an ordinary list the moment you touch it. Everybody has a little badge, and the top line reads Los Fiesta Los. Still needed: the owner's LinkedIn address.
+
+### 2026-12-24T12:21:13Z · Dario Venn (THEME)
+All three title versions are ready to hear, full length, in docs/swarm/voice-samples/2026-12-24-theme/. I have only measured them. Also: on the old code the title music stayed silent in Chrome when the title came up before the first key press. That is fixed.

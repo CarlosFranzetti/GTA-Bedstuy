@@ -18,7 +18,7 @@ if 'bg' in sys.argv[4:] or len(sys.argv) < 5:
 if 'fig' in sys.argv[4:] or len(sys.argv) < 5:
     f = cv2.imread(f"{fd}/{P['figure']}.ink.png", cv2.IMREAD_UNCHANGED); a = f[..., 3] > 8
     n, lab, st, _ = cv2.connectedComponentsWithStats(a.astype(np.uint8)); keep = np.isin(lab, [k for k in range(1, n) if st[k, 4] > 0.004 * a.sum()]); f[~keep, 3] = 0
-    ys, xs = np.where(keep); f = f[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+    ys, xs = np.where(keep); f = f[ys.min():ys.min() + int((ys.max() + 1 - ys.min()) * P.get('cut', 1)), xs.min():xs.max() + 1]
     k = min(1, 1300 / f.shape[0]); al = f[..., 3:].astype(np.float32) / 255; pre = np.concatenate([f[..., :3] * al, al * 255], 2).astype(np.float32)
     r = cv2.resize(pre, None, fx=k, fy=k, interpolation=cv2.INTER_AREA); al = r[..., 3:] / 255; r[..., :3] = np.where(al > 0.004, r[..., :3] / np.maximum(al, 0.004), 0)
     save(i + '-fig', np.clip(r, 0, 255).astype(np.uint8))

@@ -37,7 +37,7 @@ export const PROPS = {
   },
   decks(T, p) { // two turntables and a mixer on a bench
     const { g, add } = mk(T);
-    add(new T.BoxGeometry(1.9, 0.09, 0.62), '#2a2030', [0, -0.05, 0]); add(new T.BoxGeometry(1.9, 0.9, 0.04), '#3a2438', [0, -0.52, -0.29]);
+    add(new T.BoxGeometry(4.6, 0.09, 0.62), '#2a2030', [0, -0.05, 0]); add(new T.BoxGeometry(4.6, 0.9, 0.04), '#3a2438', [0, -0.52, -0.29]);
     for (const s of [-1, 1]) { add(new T.BoxGeometry(0.47, 0.06, 0.38), '#a9adb8', [s * 0.44, 0.03, 0]); add(new T.CylinderGeometry(0.168, 0.168, 0.02, 48), '#15131a', [s * 0.44 - 0.03, 0.07, 0]); add(new T.CylinderGeometry(0.052, 0.052, 0.024, 32), s > 0 ? '#e2a52e' : '#d8572a', [s * 0.44 - 0.03, 0.072, 0]);
       add(new T.CylinderGeometry(0.007, 0.007, 0.24, 8), '#e8e8ee', [s * 0.44 + 0.17, 0.095, 0.0], [Math.PI / 2, 0, 0.35]); add(new T.CylinderGeometry(0.025, 0.025, 0.04, 16), '#e8e8ee', [s * 0.44 + 0.185, 0.08, 0.12]); }
     add(new T.BoxGeometry(0.27, 0.08, 0.38), '#23222c', [0, 0.04, 0]); for (let i = 0; i < 12; i++) add(new T.CylinderGeometry(0.012, 0.012, 0.025, 12), i % 5 === 0 ? '#e2a52e' : '#d8d8de', [-0.09 + (i % 4) * 0.06, 0.09, 0.02 + Math.floor(i / 4) * 0.05]); for (const x of [-0.06, 0.06]) add(new T.BoxGeometry(0.02, 0.025, 0.035), '#e8e8ee', [x, 0.09, -0.11]);
@@ -51,9 +51,13 @@ export const PROPS = {
     for (let i = 0; i < 12; i++) add(new T.BoxGeometry(0.055, 0.004, 0.004), '#e8e0cc', [0, 0.8 - i * (0.055 - i * 0.0012), 0.039]);
     add(new T.BoxGeometry(0.1, 0.035, 0.02), '#15131a', [0, 0.0, 0.03]); add(new T.BoxGeometry(0.1, 0.03, 0.022), '#d8d8de', [0, -0.13, 0.032]); return g;
   },
-  garment(T, p) { // a coat on a hanger, carried over the shoulder
-    const { g, add } = mk(T), c = p.color ?? '#a83a4a', sh = new T.Shape(); sh.moveTo(-0.03, 0); sh.lineTo(-0.23, -0.09); sh.bezierCurveTo(-0.27, -0.3, -0.3, -0.5, -0.3, -0.6); sh.lineTo(-0.2, -0.61); sh.lineTo(-0.19, -0.3); sh.bezierCurveTo(-0.2, -0.6, -0.23, -0.8, -0.25, -0.95); sh.lineTo(0.25, -0.95); sh.bezierCurveTo(0.23, -0.8, 0.2, -0.6, 0.19, -0.3); sh.lineTo(0.2, -0.61); sh.lineTo(0.3, -0.6); sh.bezierCurveTo(0.3, -0.5, 0.27, -0.3, 0.23, -0.09); sh.lineTo(0.03, 0);
-    add(new T.ExtrudeGeometry(sh, { depth: 0.05, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 3 }), c); for (const s of [-1, 1]) add(new T.BoxGeometry(0.05, 0.4, 0.02), p.accent ?? '#7a2434', [s * 0.045, -0.2, 0.08], [0, 0, s * 0.2]); add(new T.TorusGeometry(0.03, 0.005, 8, 20, Math.PI * 1.5), '#d8d8de', [0, 0.045, 0.03]); return g;
+  garment(T, p) { // a zip jacket on a hanger, held out by the hook: body, sleeves, open front, rib hem, a big gold zip pull
+    const { g, add } = mk(T), c = p.color ?? '#a83a4a', d = p.accent ?? '#7a2434', rib = '#2a2036';
+    const ex = (pts, col, pos, depth = 0.05) => { const sh = new T.Shape(); pts.forEach(([x, y], i) => (i ? sh.lineTo(x, y) : sh.moveTo(x, y))); add(new T.ExtrudeGeometry(sh, { depth, bevelSize: 0.018, bevelThickness: 0.02, bevelSegments: 3 }), col, pos); };
+    ex([[-0.05, 0], [-0.22, -0.07], [-0.21, -0.52], [0.21, -0.52], [0.22, -0.07], [0.05, 0]], c, [0, 0, 0]);
+    for (const s of [-1, 1]) { ex([[s * 0.2, -0.07], [s * 0.27, -0.14], [s * 0.35, -0.5], [s * 0.26, -0.52], [s * 0.2, -0.24]], c, [0, 0, 0.035]); add(new T.BoxGeometry(0.095, 0.05, 0.08), rib, [s * 0.308, -0.535, 0.065], [0, 0, s * 0.2]); ex([[s * 0.035, 0.01], [s * 0.1, -0.02], [s * 0.05, -0.12], [s * 0.012, -0.06]], d, [0, 0, 0.08], 0.01); add(new T.BoxGeometry(0.09, 0.012, 0.01), d, [s * 0.13, -0.36, 0.095], [0, 0, s * 0.5]); }
+    add(new T.BoxGeometry(0.43, 0.06, 0.1), rib, [0, -0.55, 0.025]); add(new T.BoxGeometry(0.016, 0.44, 0.02), '#e8c65a', [0, -0.31, 0.09]); add(new T.BoxGeometry(0.03, 0.07, 0.02), '#ffe08a', [0.012, -0.14, 0.11], [0, 0, 0.3]);
+    add(new T.TorusGeometry(0.035, 0.007, 8, 20, Math.PI * 1.5), '#d8d8de', [0, 0.055, 0.03]); return g;
   },
   glass(T, p) { const { g, add } = mk(T); add(new T.CylinderGeometry(0.036, 0.03, 0.1, 20), p.color ?? '#e8a03a', [0, 0.05, 0]); add(new T.CylinderGeometry(0.037, 0.036, 0.022, 20), '#f4ead2', [0, 0.11, 0]); return g; },
   horn(T, p) { // the story's emblem: a grey flared horn on a bracket, a dent in the rim at four o'clock, a pigeon asleep in its mouth

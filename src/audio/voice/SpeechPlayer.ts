@@ -30,6 +30,9 @@ export interface PlayCallbacks {
   onEnd?: () => void;
 }
 
+/** RADIOLAB: `recordedOnly` never reaches for the browser's speech voice; a clip that fails is skipped. */
+export interface PlayOptions { recordedOnly?: boolean }
+
 export interface PlayHandle { cancel(): void; readonly mode: 'neural' | 'system' | 'silent' }
 
 export interface SpeechPlayerEnv {
@@ -133,7 +136,22 @@ export class SpeechPlayer {
     }
   }
 
-  play(lines: readonly ResolvedLine[], cb: PlayCallbacks = {}): PlayHandle {
+  /** RADIOLAB: loads the pack and the talk hosts' manifest; true when recordings can be looked up. */
+  async loadRecorded(): Promise<boolean> {
+    const pack = this.env.pack?.();
+    if (!pack) return false;
+    if (pack.ensureTalk) await pack.ensureTalk();
+    return pack.state === 'ready';
+  }
+
+  /** RADIOLAB: true when the pack holds every sentence of the line (after `loadRecorded`). */
+  isRecorded(line: ResolvedLine): boolean {
+    const pack = this.env.pack?.();
+    const says = expand([line]).filter((i): i is Extract<Item, { k: 'say' }> => i.k === 'say');
+    return !!pack && says.length > 0 && says.every((i) => pack.has(packKeyOf(i)));
+  }
+
+  play(lines: readonly ResolvedLine[], cb: PlayCallbacks = {}, opts: PlayOptions = {}): PlayHandle {
     this.cancel();
     const my = ++this.token;
     this.active = true;
@@ -141,15 +159,15 @@ export class SpeechPlayer {
     const pack = this.env.pack?.();
     if (HOSTED && pack?.ensureTalk && !pack.talkReady && lines.some((l) => isBakedHost(l.who))) {
       let timer: ReturnType<typeof setTimeout> | null = null;
-      const go = () => { if (timer) clearTimeout(timer); timer = null; if (my === this.token) this.begin(lines, cb, my); };
+      const go = () => { if (timer) clearTimeout(timer); timer = null; if (my === this.token) this.begin(lines, cb, my, opts); };
       const wait = new Promise<void>((res) => { timer = setTimeout(res, 6000); });
       void Promise.race([pack.ensureTalk(), wait]).then(go, go);
       return { cancel: () => this.cancelIf(my), mode: this.mode };
     }
-    return this.begin(lines, cb, my);
+    return this.begin(lines, cb, my, opts);
   }
 
-  private begin(lines: readonly ResolvedLine[], cb: PlayCallbacks, my: number): PlayHandle {
+  private begin(lines: readonly ResolvedLine[], cb: PlayCallbacks, my: number, opts: PlayOptions = {}): PlayHandle {
     let mode = this.mode;
     const items = expand(lines, CAST_MAP, mode !== 'neural');
     // Pack-only playback (no usable live engine): every sentence must be in the pack or the memory cache, otherwise the
@@ -158,7 +176,9 @@ export class SpeechPlayer {
     // speaks only the lines the pack lacks (callers, co-hosts, a line with the street in it) with the system voice, line by line.
     let run = items;
     let sysLines: ReadonlySet<number> | null = null;
-    if (mode === 'neural' && !this.env.engine()?.usable && !this.covered(items)) {
+    const only = !!opts.recordedOnly;
+    if (only && mode === 'system') mode = 'silent';
+    if (!only && mode === 'neural' && !this.env.engine()?.usable && !this.covered(items)) {
       const miss = HOSTED ? this.uncoveredLines(items) : null;
       const hostLine = !!miss && lines.some((l, i) => isBakedHost(l.who) && !miss.has(i));
       if (hostLine && this.env.speech) sysLines = miss;
@@ -166,7 +186,7 @@ export class SpeechPlayer {
     }
     const finish = () => { if (my !== this.token) return; this.active = false; cb.onEnd?.(); };
     if (run.length === 0) { queueMicrotask(finish); return { cancel: () => this.cancelIf(my), mode }; }
-    if (mode === 'neural') void this.runNeural(run, lines, cb, my, finish, sysLines);
+    if (mode === 'neural') void this.runNeural(run, lines, cb, my, finish, sysLines, only);
     else if (mode === 'system') void this.runSystem(run, cb, my, finish);
     else this.startSilent(run, lines, cb, my, finish);
     return { cancel: () => this.cancelIf(my), mode };
@@ -241,9 +261,9 @@ export class SpeechPlayer {
     }).then((c) => c, (err) => { throw err; }) as Promise<Clip>;
   }
 
-  private async runNeural(items: Item[], lines: readonly ResolvedLine[], cb: PlayCallbacks, my: number, finish: () => void, sysLines: ReadonlySet<number> | null = null): Promise<void> {
+  private async runNeural(items: Item[], lines: readonly ResolvedLine[], cb: PlayCallbacks, my: number, finish: () => void, sysLines: ReadonlySet<number> | null = null, only = false): Promise<void> {
     const host = this.host();
-    if (!host) { void this.runSystem(items, cb, my, finish); return; }
+    if (!host) { if (only) this.startSilent(items, lines, cb, my, finish); else void this.runSystem(items, cb, my, finish); return; }
     const says = items.filter((i): i is Extract<Item, { k: 'say' }> => i.k === 'say');
     const promises = new Map<Extract<Item, { k: 'say' }>, Promise<Clip>>();
     const request = (upto: number) => {
@@ -291,6 +311,7 @@ export class SpeechPlayer {
         clip = await withTimeout(promises.get(it)!, stall);
       } catch (err) {
         if (my !== this.token) return;
+        if (only) { sayIndex++; continue; }
         this.trouble(err);
         // Fall back to system voices for what is left of this segment.
         const rest = items.slice(idx);

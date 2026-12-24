@@ -167,8 +167,36 @@ function backWindows(f: Fac, w: number, n: number, ys: readonly number[], id: Ce
   for (const y of ys) for (let i = 0; i < n; i++) { const a = (w * (i + 0.5)) / n; f.pic(id, a - ww / 2, a + ww / 2, y, y + hh, 0.03, { flip: i % 2 === 1 }); }
 }
 
+/** the shared back yard of the three houses: pavers by the doors, a lawn, a board fence, beds along it, a table, a grill and a wash line */
+function backYard(k: Kit, W: number, u0: number, z0: number, z1: number, rng: BuildCtx['rng'], detail: number): void {
+  const WOOD = 0xa98a66, WOOD_D = 0x86694c, zp = z0 + 4.2;
+  deck(k, W, u0, W, z0, zp, 0.02, 0xa9a294); deck(k, W, u0, W, zp, z1, 0.025, 0x66753f);
+  if (k.far) return;
+  flags(k, W, u0 + 0.05, W - 0.05, z0 + 0.05, zp, 0xada697, 0x857f72); deck(k, W, W - 9.6, W - 8.4, zp, z1 - 1.4, 0.035, 0xb5ad9c);
+  // the fence seen from inside, board by board on the back run; plain outside
+  const back = south(k, W, z1 - 0.12), l = east(k, W, u0 + 0.12, z0), r = west(k, W, W - 0.12, z1), L = z1 - z0, outN = north(k, W, W, z1 - 0.06);
+  for (const [f, a0, a1] of [[back, u0, W], [l, 0, L], [r, 0, L]] as Array<[Fac, number, number]>) {
+    f.sbox(a0, a1, 0.05, 1.85, -0.03, 0, WOOD, 'ftlr'); f.sbox(a0, a1, 1.85, 1.92, -0.06, 0.04, WOOD_D, 'tfb');
+    if (detail > 0) for (let a = a0 + 0.3; a < a1; a += 0.3) f.st(a - 0.012, a + 0.012, 0.05, 1.85, 0.005, WOOD_D);
+  }
+  outN.st(0, W - u0, 0.05, 1.85, 0, WOOD_D);
+  // back doors with a step and a lamp each, straight onto the pavers
+  const b = north(k, W, W, z0);
+  for (let i = 0; i < 3; i++) { const a = i * BAY + 5.3; b.pic('balcA', a, a + 1.15, 0.12, 2.45, 0.04); b.sbox(a - 0.15, a + 1.3, 0, 0.12, 0, 0.7, 0x9d9a90, 'tflr'); lantern(b, a - 0.3, 2.1); }
+  // beds, a round of shrubs, a table with chairs, a grill, a wash line
+  hedge(k, W - (u0 + 1), z1 - 0.75, 0.9, z1 - 0.75, rng, 0.85);
+  const t = south(k, W, zp - 1.4), M = t.M.stucco;
+  t.sbox(u0 + 3, u0 + 4.7, 0.7, 0.76, -0.45, 0.45, 0x8a5f3c); for (const a of [3.1, 4.55]) t.sbox(u0 + a, u0 + a + 0.08, 0, 0.7, -0.35, 0.35, 0x5d4028);
+  for (const [a, o] of [[3.2, 0.95], [4.0, 0.95], [3.2, -0.95], [4.0, -0.95]]) { t.sbox(u0 + a, u0 + a + 0.45, 0.42, 0.47, o - 0.22, o + 0.22, 0x3f6a4a); t.sbox(u0 + a, u0 + a + 0.45, 0.47, 0.9, o > 0 ? 0.18 + o : o - 0.22, o > 0 ? 0.22 + o : o - 0.18, 0x3f6a4a); t.sbox(u0 + a + 0.18, u0 + a + 0.26, 0, 0.42, o - 0.05, o + 0.05, 0x2c2f31); }
+  k.cone(M, W - (u0 + 15.6), zp - 0.9, 0.12, 0.05, 0.75, 6, { color: 0x2c2f31, r1: 0.05 }); k.cone(M, W - (u0 + 15.6), zp - 0.9, 0.14, 0.75, 1.0, 8, { color: 0x9c2f22, r1: 0.32 }); k.cone(M, W - (u0 + 15.6), zp - 0.9, 0.32, 1.0, 1.22, 8, { color: 0x9c2f22, r1: 0.08 });
+  const w = south(k, W, zp + 2.4); for (const a of [u0 + 1.2, u0 + 8.2]) w.picket(a, 0, 0, 2.2, 0.08, 0x8d9294); w.bar(u0 + 1.2, 2.12, 0, u0 + 8.2, 2.12, 0, 0.02, 0xe2e2dc);
+  for (const [a, wd, h, c] of [[1.9, 0.7, 0.75, 0xd8d4c8], [2.9, 1.3, 1.1, 0x7f97b0], [4.6, 0.6, 0.7, 0xb8574a], [5.6, 1.4, 1.0, 0xe4dcc2]]) for (const s of [0.01, -0.01]) (s > 0 ? w : new Fac(k, u0 * 0 + W - (u0 + a + wd), zp + 2.4, 1, 0, 0, 1)).st(s > 0 ? u0 + a : 0, s > 0 ? u0 + a + wd : wd, 2.1 - h, 2.1, 0.01, c);
+  k.solidSeg(0.12, z0, 0.12, z1 - 0.12); k.solidSeg(W - u0 - 0.12, z0, W - u0 - 0.12, z1 - 0.12); k.solidSeg(0.12, z1 - 0.12, W - u0 - 0.12, z1 - 0.12);
+  k.solidRect(W - (u0 + 4.75), zp - 1.9, W - (u0 + 2.95), zp - 0.9);
+}
+
 export function* buildApts(c: BuildCtx): Generator<void> {
-  const { k, row, detail } = c, W = row.site.w;
+  const { k, row, rng, detail } = c, W = row.site.w;
   const zF = 0.9, zT = Number(row.look.setback ?? 5.2), dT = 14, dF = 8.6, U = BAY; // the forward house takes viewer 0..7.38, the trio the rest
   // ---- the trio
   const f = south(k, W, zT).shift(0, U), T = 3 * BAY;
@@ -226,7 +254,7 @@ export function* buildApts(c: BuildCtx): Generator<void> {
   k.solidRect(W - U, zF, W, zF + dF);
   // ---- ground: the forecourt in big flags, the yards behind
   flags(k, W, U, W, 0, zT, 0xb7b2a6, 0x958f83); deck(k, W, 0, U, 0, zF, 0.02, 0xaaa599);
-  deck(k, W, U, W, zR, row.site.d, 0.02, 0x8f8c82); deck(k, W, 0, U, zF + dF, row.site.d, 0.02, 0x9a4a3a);
+  backYard(k, W, U, zR, row.site.d, rng, detail); deck(k, W, 0, U, zF + dF, row.site.d, 0.02, 0x9a4a3a);
   if (!k.far) {
     // bins by the far door, a planter at the forward house, a standpipe
     const g = south(k, W, zT).shift(0, U);

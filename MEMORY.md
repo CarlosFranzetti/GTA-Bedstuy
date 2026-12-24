@@ -444,6 +444,8 @@ The full list with dates is in `docs/swarm/PRD.md` (Stage 13 onwards).
 - OWNER'S REPORT, 24 Dec about 11:45 UTC, M4 Mac, tier high: a stop every 3 s or so, and the page frozen 5 to 22 s round loading. Causes of the first found in
   code: the sky's reflection map rebuilt every 3.0 s at dusk as a NEW texture, which sent every lit material back through program lookup (`SkyDome.ts`, now redrawn
   in place), and the sidewalk scan in `TrafficSystem.ts` (SMOOTH). The freeze is still open. Real numbers can only come from him.
+- REVIEW DECK (owner's idea, 24 Dec): https://claude.ai/artifact/5vP4FubzfjnYKatx6YNdBA, thumbs up or down and a note on each voice, skit, station, person, vehicle and building. At the start of a
+  session and at each check-in read his votes into `docs/swarm/REVIEW-VOTES.md` (how: `docs/swarm/teams/WAVE-DEC24.md`, last lines) and act on them. No talk line may fall back to the browser's robotic voice.
 - LIVE since 11:29 UTC: `6fcabb0`, PR 4 merged by the owner: unfinished work, no release check. Last fully checked version: `cf6d6bd`.
 - BEFORE THAT, live: `cf6d6bd` (24 Dec, owner: "Deploy to live site"). On the live files, booted headless on desktop low: 35 of 35 people walk, no page errors. It carries everything built since 27 Nov except NPCLIFE, the venues and Pedro's story.
   Release check clean on `cd833d0`: 5,833 tests, four boots (desktop real 434k triangles, 250 draw calls; phone real 247k, 72), single file 10,985,848 bytes.

@@ -3,7 +3,7 @@
 // player), and the crate. Fakes throughout: nothing here is heard.
 import { describe, it, expect } from 'vitest';
 import { readFileSync, statSync } from 'node:fs';
-import { RadioDirector, migrateScLinks, CRATE_ANNOUNCE_S } from '@/audio/RadioDirector';
+import { RadioDirector, CRATE_ANNOUNCE_S } from '@/audio/RadioDirector';
 import { CATALOG, RETIRED_STATIONS, resolveStationId, catalogEntry } from '@/audio/stations';
 import { Crate, CRATE_TRACKS, CRATE_MIX_S, matchRate, type CrateDeck } from '@/audio/crate';
 import { ANNOUNCER_DUCK, ANNOUNCER_DJ_DUCK } from '@/audio/announcer/Announcer';
@@ -34,33 +34,24 @@ const mkUtt = (text: string): UtteranceLike => ({ text, voice: null, pitch: 1, r
 const run = (d: RadioDirector, seconds: number, step = 0.1) => { for (let t = 0; t < seconds - 1e-9; t += step) d.update(step); };
 
 describe('the dial', () => {
-  it('has 14 stations, no more than the 17 of the game the owner named; every retired id and name has a home', () => {
-    expect(CATALOG).toHaveLength(14);
+  it('has 15 stations, no more than the 17 of the game the owner named; every retired id and name has a home', () => {
+    expect(CATALOG).toHaveLength(15);
     for (const [old, to] of Object.entries(RETIRED_STATIONS)) {
       expect(catalogEntry(to), old).toBeDefined();
       expect(catalogEntry(old), old).toBeUndefined();
       expect(resolveStationId(old)).toBe(to);
     }
     expect(resolveStationId('constructor')).toBe('constructor');
-    for (const [stored, to] of [['beat', 'hiphop'], ['dublab', 'sc'], ['groupchat', 'talk']]) {
+    for (const [stored, to] of [['beat', 'hiphop'], ['groupchat', 'talk']]) {
       const d = new RadioDirector(new Library(), talk(), undefined, undefined, { feed: null, scEnv: { canLoad: () => false }, lastStore: { get: () => stored, set: () => undefined } });
       expect(d.current.id).toBe(to);
       d.dispose();
     }
     const d = new RadioDirector(new Library(), talk(), undefined, undefined, { feed: null, scEnv: { canLoad: () => false } });
-    for (const [name, to] of [['181.FM The Beat', 'hiphop'], ['Dekmantel Podcast', 'sc'], ['WBSY Talk (voice unavailable on this device)', 'talk'], ['WNYC 93.9 FM', 'wnyc']]) {
+    for (const [name, to] of [['181.FM The Beat', 'hiphop'], ['Dekmantel Podcast', 'dublab'], ['WBSY Talk (voice unavailable on this device)', 'talk'], ['WNYC 93.9 FM', 'wnyc']]) {
       expect(d.selectByName(name), name).toBe(true);
       expect(d.current.id).toBe(to);
     }
-  });
-
-  it('moves links pasted under a retired SoundCloud station to its new home', () => {
-    const k = 'gta-bedstuy.radio.sc.v1';
-    localStorage.setItem(`${k}.dublab`, JSON.stringify({ v: 1, mixes: [{ url: 'https://soundcloud.com/a/one' }] }));
-    migrateScLinks('dublab', 'sc');
-    expect(localStorage.getItem(k)).toContain('soundcloud.com/a/one');
-    expect(localStorage.getItem(`${k}.dublab`)).toBeNull();
-    localStorage.removeItem(k);
   });
 });
 

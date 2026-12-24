@@ -42,7 +42,7 @@ const KIND_OF_SPECIES: readonly number[] = [2, 0, 1, 3, 2, 2, 2, 2, 3, 4];
 export const realKindOf = (species: number): number => KIND_OF_SPECIES[species] ?? 2;
 
 /** Clouds drawn per tree: the close tiers get the full crown. */
-export const cloudsFor = (lite: boolean): number => (lite ? 5 : 7);
+export const cloudsFor = (lite: boolean): number => (lite ? 5 : 6);
 
 /** Model scale for a trunk of `dbhIn` inches (a 3 in sapling 0.62, 15 in 1, 30 in and more 1.4). */
 export const realScaleForDbh = (dbhIn: number): number => Math.min(1.4, Math.max(0.62, 0.55 + 0.03 * dbhIn));
@@ -68,8 +68,8 @@ export function realPartsFor(species: number, scale: number, u: number, lite: bo
 
 // ------------------------------------------------------------------------------------------------ geometry
 
-/** Leaf cloud: cards turned every way (a ragged outline with sky through it). 24 triangles lite, 44 full. */
-export const buildRealCloud = (lite: boolean): THREE.BufferGeometry => buildCloudGeometry(lite ? 12 : 22, 0.45);
+/** Leaf cloud: cards turned every way (a ragged outline with sky through it). 24 triangles lite, 32 full. */
+export const buildRealCloud = (lite: boolean): THREE.BufferGeometry => buildCloudGeometry(lite ? 12 : 16, 0.45);
 
 /**
  * Trunk with a root flare that forks into wide limbs (plane-tree habit; the locust, oak and conifer get the same skeleton,
@@ -84,6 +84,9 @@ export function buildRealTrunk(lite: boolean): THREE.BufferGeometry {
   parts.push(lathe.toNonIndexed());
   lathe.dispose();
   const limb = (a: [number, number, number], b: [number, number, number], r0: number, r1: number, sides: number): void => {
+    // the trunk scale widens the limbs with the trunk (1.4 on a plane): drawn narrow here so no bare tip leaves the crown
+    a = [a[0] * 0.65, a[1], a[2] * 0.65];
+    b = [b[0] * 0.65, b[1], b[2] * 0.65];
     const d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
     const len = d.length();
     const g = new THREE.CylinderGeometry(r1, r0, len, sides, 1, true).translate(0, len / 2, 0);
@@ -93,7 +96,7 @@ export function buildRealTrunk(lite: boolean): THREE.BufferGeometry {
     g.dispose();
   };
   const s = lite ? 3 : 5;
-  limb([0, 2.9, 0], [0.3, 7.6, -0.2], 0.19, 0.06, s); // leader
+  limb([0, 2.9, 0], [0.3, 7.0, -0.2], 0.19, 0.06, s); // leader
   limb([0, 2.8, 0], [1.9, 5.2, 0.7], 0.15, 0.09, s);
   limb([0, 2.6, 0], [-1.8, 5.4, -0.9], 0.15, 0.09, s);
   limb([0, 3.2, 0], [-0.3, 5.3, 1.9], 0.12, 0.07, s);
@@ -103,8 +106,8 @@ export function buildRealTrunk(lite: boolean): THREE.BufferGeometry {
     limb([0, 3.4, 0], [0.8, 5.4, -2.0], 0.11, 0.06, s);
     limb([0.8, 5.4, -2.0], [1.0, 6.5, -3.2], 0.06, 0.025, 3);
     limb([-0.3, 5.3, 1.9], [-0.9, 6.3, 3.0], 0.07, 0.025, 3);
-    limb([1.9, 5.2, 0.7], [2.1, 7.7, -0.9], 0.08, 0.025, 3);
-    limb([-1.8, 5.4, -0.9], [-2.0, 7.6, 1.2], 0.08, 0.025, 3);
+    limb([1.9, 5.2, 0.7], [2.1, 7.0, -0.9], 0.08, 0.025, 3);
+    limb([-1.8, 5.4, -0.9], [-2.0, 7.0, 1.2], 0.08, 0.025, 3);
   }
   let n = 0;
   for (const p of parts) n += p.getAttribute('position').count;

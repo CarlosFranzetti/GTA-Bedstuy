@@ -161,13 +161,13 @@ function cone(k: Kit, f: Fac, a: number, o: number): void {
 
 export function* buildPipeShop(c: BuildCtx): Generator<void> {
   const { k, row, detail } = c, W = row.site.w, A = Number(row.look.split ?? 14.76), z0 = 1.0, z1 = row.site.d - 0.5, D = z1 - z0;
-  const brick = k.m('brickRed', 0), f = south(k, W, z0), S = f.M.stucco;
+  const brick = k.m('brickRed', 0), paint = k.m('brickPainted', 0), f = south(k, W, z0), S = f.M.stucco;
   // ---- the warehouse: a painted wall under a parapet that climbs from the gate to the loft
   const bay: Hole = { a0: 5.0, a1: 8.5, y0: 0, y1: 3.5 }, win: Hole = { a0: 2.25, a1: 3.55, y0: 1.0, y1: 2.85 }, door: Hole = { a0: 3.85, a1: 4.7, y0: 0.05, y1: 2.4 }, LOW = 3.9;
-  f.wall(brick, 0, A, 0, LOW, [bay, win, door], OXIDE);
-  f.poly(brick, [[1.7, LOW], [8.2, LOW], [8.2, 6.95]], 0, OXIDE_L); f.poly(brick, [[8.2, LOW], [A, LOW], [A, 7.35], [8.2, 6.95]], 0, RAW); f.rect(brick, 0, 1.7, LOW, 4.0, 0, OXIDE);
+  f.wall(paint, 0, A, 0, LOW, [bay, win, door], OXIDE);
+  f.poly(paint, [[1.7, LOW], [8.2, LOW], [8.2, 6.95]], 0, OXIDE_L); f.poly(brick, [[8.2, LOW], [A, LOW], [A, 7.35], [8.2, 6.95]], 0, RAW); f.rect(paint, 0, 1.7, LOW, 4.0, 0, OXIDE);
   if (!k.far) { // where the paint stops, old patches and a parapet of bare brick
-    f.poly(brick, [[8.2, LOW], [10.4, LOW], [9.9, 5.6], [8.2, 5.9]], 0.006, OXIDE_L); f.rect(brick, 10.9, 11.9, LOW, 5.2, 0.006, 0xb9604a); f.rect(brick, 12.6, 14.1, LOW, 6.4, 0.006, RAW_D); f.rect(brick, 12.4, 14.7, 0, 2.6, 0.006, OXIDE_L); f.poly(brick, [[8.2, 6.6], [A, 7.0], [A, 7.35], [8.2, 6.95]], 0.01, RAW_D);
+    f.poly(paint, [[8.2, LOW], [10.4, LOW], [9.9, 5.6], [8.2, 5.9]], 0.006, OXIDE_L); f.rect(brick, 10.9, 11.9, LOW, 5.2, 0.006, 0xb9604a); f.rect(brick, 12.6, 14.1, LOW, 6.4, 0.006, RAW_D); f.rect(paint, 12.4, 14.7, 0, 2.6, 0.006, OXIDE_L); f.poly(brick, [[8.2, 6.6], [A, 7.0], [A, 7.35], [8.2, 6.95]], 0.01, RAW_D);
   }
   // copings: concrete on the slope, brick on the top
   const cope = (p: number, yp: number, q: number, yq: number, col: number): void => { const P = (a: number, y: number, o: number): V3 => f.p(a, y, o); k.quad(S, P(p, yp, 0.07), P(q, yq, 0.07), P(q, yq + 0.16, 0.07), P(p, yp + 0.16, 0.07), { hint: f.out, color: col }); k.quad(S, P(p, yp + 0.16, 0.07), P(q, yq + 0.16, 0.07), P(q, yq + 0.16, -0.35), P(p, yp + 0.16, -0.35), { hint: [0, 1, 0], color: col }); };
@@ -207,7 +207,7 @@ export function* buildPipeShop(c: BuildCtx): Generator<void> {
   // ---- the loft: three tall storeys of old red brick
   const TOPY = 13.1, o1: Hole = { a0: A + 0.55, a1: A + 1.6, y0: 8.35, y1: 10.45 }, o2: Hole = { a0: A + 2.35, a1: A + 3.35, y0: 7.98, y1: 10.2 }, o3: Hole = { a0: A + 4.3, a1: A + 5.4, y0: 8.35, y1: 10.45 }, o4: Hole = { a0: A + 5.95, a1: A + 6.95, y0: 8.35, y1: 10.45 };
   const m1: Hole = { a0: A + 3.95, a1: A + 4.95, y0: PY, y1: 7.2 }, m2: Hole = { a0: A + 5.85, a1: A + 6.95, y0: PY, y1: 7.35 }, dock: Hole = { a0: A + 2.2, a1: A + 5.1, y0: 1.1, y1: 4.0 };
-  f.wall(brick, A, W, 0, 5.0, [dock], OXIDE); f.wall(brick, A, W, 5.0, TOPY, [o1, o2, o3, o4, m1, m2], RAW);
+  f.wall(paint, A, W, 0, 5.0, [dock], OXIDE); f.wall(brick, A, W, 5.0, TOPY, [o1, o2, o3, o4, m1, m2], RAW);
   for (const [h, id] of [[o1, 'block'], [o2, 'ironDoor'], [o3, 'blockMesh'], [o4, 'blockMesh'], [m1, 'ironDoor'], [m2, 'block']] as Array<[Hole, CellId]>) { f.reveal(h, 0.12, brick, RAW_D); f.pic(id, h.a0, h.a1, h.y0, h.y1, -0.1, { flip: id === 'blockMesh' }); f.sbox(h.a0 - 0.14, h.a1 + 0.14, h.y1, h.y1 + 0.22, 0, 0.03, CEM); if (h.y0 > 8.2) f.sbox(h.a0 - 0.08, h.a1 + 0.08, h.y0 - 0.12, h.y0, 0, 0.07, 0x6d675c); }
   if (!k.far) { // worn places, blind recesses between the floors, the dentilled head
     f.rect(brick, A + 0.3, W - 0.2, 10.75, 11.35, 0.006, 0xb68777); f.rect(brick, A + 0.2, A + 1.3, 2.6, 4.7, 0.006, RAW_D); f.rect(brick, A + 5.4, W - 0.1, 6.9, 7.9, 0.005, 0x9f5240);
