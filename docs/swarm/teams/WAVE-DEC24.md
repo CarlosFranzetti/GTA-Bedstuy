@@ -105,3 +105,5 @@ LEAD, 16:02 UTC: radio review page online, private: https://claude.ai/artifact/1
 SLOWDOWN's first finding: painted shop signs are never freed while you travel (5 -> 19 large sheets in 4.8 km, about 270 MB); dead cars kept by the culler; no governor on high.
 
 LEAD, 16:25 UTC check-in: no new votes on either page. The desktop app builds have failed since 13:07 UTC only because `native/test/webcheck.test.ts` did not list the new `data/real/trees.bin`: fixed, and `release-check.sh` now runs the native tests too. SLOWDOWN's browser soak: memory grew about 65 MB per 300 m on high and never came back (1,150 to 1,698 MB over 2.4 km); it is finding the cause.
+
+LEAD, 17:45 UTC: `c4e2461f` live after a clean release check (slowdown fixes, skirts, start view). PR 6 closed as merged. Round 3 started: PICFIX, CUTSCENE, PHONEUI, BODY7, RESEARCH3.
