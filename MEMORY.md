@@ -2,7 +2,7 @@
 
 Read this first. It is the project's standing memory: the owner's rules, how we work, where things are, and what is open.
 Update it when a rule changes or a decision is made. Keep it short; history lives in `docs/swarm/transcript.md` and the PRD.
-Last full update: 27 Nov 2026; newest state: "State on 24 Dec 2026".
+Last full update: 27 Nov 2026; newest state: "State on 24 Dec 2026", its first part.
 
 ## The project in one paragraph
 
@@ -440,6 +440,24 @@ The full list with dates is in `docs/swarm/PRD.md` (Stage 13 onwards).
 - Free image generators reachable from here refuse without a token; a keyless one stamps a watermark. Not used.
 
 ## State on 24 Dec 2026 (newest; where it disagrees with the sections below, this one is right)
+
+### Saved at the owner's cut-off, 24 Dec about 13:00 UTC (read this first)
+
+- HIS LIST of 24 Dec 12:05 UTC, numbered, with the lead's readings: `docs/swarm/teams/WAVE-DEC24.md`. After the cut-off "we will startup again tackling piece by piece".
+  He answered: Pedro may live in Pistachio Arms and the finale may be on that street; 329's inside is built without pictures for now; there is a back yard; NO VOCALS on the title music.
+  More agents after his usage reset at 8:50 a.m. New York; his MacBook Air may join through Remote Control for real graphics measurements (no folder was visible at 12:35 UTC).
+- DONE and in the tree: speed fixes (warm-up compiles the right shader variants, sky map redrawn in place, crowd placement indexed, far boxes spread); graphics options hidden per tier (`supports()`);
+  title and loading screens with eight story posters; title music A, B, C (instrumental; `scripts/theme/use.sh a|b|c`); credits "Los Fiesta Los" with badges (LinkedIn address still needed: `OWNER.linkedin`);
+  15 stations with Dekmantel back; `/radio` with Voice Lab; talk radio plays recorded lines only (`recordedOnly`, 10 of 24 shows and 41 of 53 ads until more is recorded); street speech keeps the old lines, the
+  overheard ones wait for recordings (`OVERHEARD_ON`); north side of Kosciuszko with the yard (HERO), DeKalb shops (DEKALB), school side (SCHOOLSIDE), 23,687 surveyed street trees (TREES3), wider shoulders (BODY4, first step).
+- NOT MEASURED: whether any of it feels smoother. Only a real computer can say; nobody here hears sound.
+- NEXT, piece by piece: (1) speed, from SMOOTH's ranked list and view distance table (`docs/swarm/tasks/SMOOTH.md`), with pictures; (2) bodies: tapered trousers, waists (BODY4); (3) WEAR: dirt, dents, misfits, potholes, less brick;
+  (4) story rewrite after his notes on the deck's Story cards (`docs/story/chapters.json`, five weak spots with A and B), then STORYBUILD and short skippable cutscenes; (5) menus, then the phone; (6) recordings in the order in WAVE-DEC24.
+- KNOWN: "Controls" crosses Pedro's hair on the desktop title; street views on the new row are 299 to 401 draws on low against 220; no way into the back yard on foot; the start view may be blocked by the HOME marker (seen in the native smoke frame).
+- PROPOSED to him, no answer yet: raise SUV, crossover and pickup heights 0.16 to 0.4 m (TREES3); captions for street speech (BARKS); Hugging Face image route needs `gradio=none` removed from his connector.
+
+### Earlier the same day
+
 
 - OWNER'S REPORT, 24 Dec about 11:45 UTC, M4 Mac, tier high: a stop every 3 s or so, and the page frozen 5 to 22 s round loading. Causes of the first found in
   code: the sky's reflection map rebuilt every 3.0 s at dusk as a NEW texture, which sent every lit material back through program lookup (`SkyDome.ts`, now redrawn

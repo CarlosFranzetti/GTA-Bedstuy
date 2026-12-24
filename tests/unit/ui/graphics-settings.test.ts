@@ -32,7 +32,12 @@ describe('GraphicsSettings presets and merge', () => {
     expect(supports('phone').keys.has('ao')).toBe(false);
     expect(supports('phone').keys.has('aa')).toBe(false);
     expect(supports('low').keys.has('ao')).toBe(false);
-    expect(supports('low').keys.has('aa')).toBe(true);
+    expect(supports('low').keys.has('aa')).toBe(false);
+    expect(supports('medium').keys.has('nativeDpr')).toBe(false);
+    expect(supports('high').keys.has('nativeDpr')).toBe(true);
+    expect(supports('low').shadows).not.toContain('medium');
+    expect(supports('medium').shadows).not.toContain('high');
+    expect(mergeGraphics('low', { nativeDpr: true, aa: 'smaa' as never })).toMatchObject({ nativeDpr: false, aa: presetFor('low').aa });
     expect(supports('high').keys.has('ao')).toBe(true);
   });
 });

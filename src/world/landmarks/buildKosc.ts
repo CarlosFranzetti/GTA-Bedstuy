@@ -182,7 +182,7 @@ function backYard(k: Kit, W: number, u0: number, z0: number, z1: number, rng: Bu
   outN.st(0, W - u0, 0.05, 1.85, 0, WOOD_D);
   // back doors with a step and a lamp each, straight onto the pavers
   const b = north(k, W, W, z0);
-  for (let i = 0; i < 3; i++) { const a = i * BAY + 5.3; b.pic('balcA', a, a + 1.15, 0.12, 2.45, 0.04); b.sbox(a - 0.15, a + 1.3, 0, 0.12, 0, 0.7, 0x9d9a90, 'tflr'); lantern(b, a - 0.3, 2.1); }
+  for (let i = 0; i < 3; i++) { const a = i * BAY + 4.35; b.pic('balcA', a, a + 1.15, 0.12, 2.45, 0.04); b.sbox(a - 0.15, a + 1.3, 0, 0.12, 0, 0.7, 0x9d9a90, 'tflr'); lantern(b, a + 0.57, 2.75); }
   // beds, a round of shrubs, a table with chairs, a grill, a wash line
   hedge(k, W - (u0 + 1), z1 - 0.75, 0.9, z1 - 0.75, rng, 0.85);
   const t = south(k, W, zp - 1.4), M = t.M.stucco;

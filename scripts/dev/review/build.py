@@ -79,7 +79,7 @@ for f in sorted(os.listdir('docs/swarm/voice-samples/2026-12-15-picks')):
 wr = 'docs/swarm/voice-samples/2026-12-24-writers/clips.json'
 if os.path.exists(wr):
     for c in json.load(open(wr)):
-        shutil.copy(os.path.dirname(wr) + '/' + c['file'], f"{out}/a/wr-{c['file']}"); add('writers:' + c['file'][:-4], 'New writing', c['title'], audio=f"a/wr-{c['file']}", sub=f"{c['who']}. Made with {c['engine']}.", lines=[{'w': '', 't': c['text']}])
+        shutil.copy(os.path.dirname(wr) + '/' + c['file'], f"{out}/a/wr-{c['file']}"); add('writers:' + c['file'][:-4], 'New writing', c['title'], audio=f"a/wr-{c['file']}", sub=f"{c['who']}. Made with {c['engine']}." + (' This take is faulty: the words come out wrong. It will be recorded again.' if 'line-09' in c['file'] else ''), lines=[{'w': '', 't': c['text']}])
 
 # ---- pictures, cut from the sheets in docs/swarm/teams/sheets
 SH = 'docs/swarm/teams/sheets/'
@@ -108,6 +108,19 @@ tiles('realblocks3-sheet-2.jpg', '16 December', [('stoop-row', 'Brownstone row f
 tiles('realblocks3-sheet-3.jpg', '16 December', [(0, None), (0, None), ('quickstitch', 'Quick Stitch Cleaners row'), ('olivebranch', 'Olive Branch Pharmacy row'), (0, None), (0, None), ('twostep', 'Two Step Shoe Repair row'), (0, None)])
 for f, t in [('ext-bar-dive', 'Dive bar, outside'), ('room-bar-dive', 'Dive bar, inside'), ('ext-club', 'Club, outside'), ('room-club', 'Club, inside'), ('room-afterhours', 'After-hours, inside'), ('ext-dispensary', 'Dispensary, outside'), ('room-dispensary', 'Dispensary, inside'), ('ext-gym', 'Gym, outside'), ('room-gym', 'Gym, inside')]:
     im = Image.open(f'{SH}venue-{f}.png'); add('venue:' + f, 'Buildings', t, img=pic(im, (0, 0, *im.size), f'venue-{f}.jpg'), sub='Built, not switched on in the game yet.')
+# ---- the wave of 24 December: each entry is one cell of a sheet (sheet, x, y, w, h in the sheet's own pixels)
+GAME, TEST = 'In the game, low quality setting, 24 December.', 'On a test page, 24 December. In the game the light is better.'
+for n, t, sh, box, sub in [
+    ('pistachio', 'Pistachio Arms', 'kosc-hero-building.jpg', (0, 0, 1280, 720), GAME),
+    ('pistachio-yard', 'Pistachio Arms, back yard', 'kosc-hero-1.jpg', (0, 2217, 800, 2633), TEST + ' There is no way in on foot yet.'),
+    ('pretzel', 'Pretzel Pipe Shop', 'kosc-hero-1.jpg', (0, 2633, 800, 3049), TEST),
+    ('bobbin', 'Bobbin & Thimble Lofts', 'kosc-hero-1.jpg', (0, 3049, 800, 3466), TEST),
+    ('honeycomb', 'Honeycomb Residence', 'kosc-hero-1.jpg', (0, 1350, 800, 1800), GAME),
+    ('dekale', 'DeKale Market, Petiski Brasiski and the grill', 'dekalb-ingame-1.jpg', (0, 0, 800, 450), GAME),
+    ('bravado', 'Bravado Market', 'dekalb-1.jpg', (0, 430, 960, 860), TEST),
+    ('kush', 'Handy Kush Tush', 'dekalb-1.jpg', (0, 860, 960, 1290), TEST),
+    ('trees', 'New street trees', 'trees3-1.jpg', (640, 1168, 1280, 1528), GAME)]:
+    add('place:' + n, 'Buildings', t, img=pic(Image.open(SH + sh), box, f'place-{n}.jpg'), sub=sub)
 # ---- maps, places, story, title music, loading posters
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import maps
 P = plan['places']
@@ -137,7 +150,10 @@ th = 'docs/swarm/voice-samples/2026-12-24-theme/clips.json'
 if os.path.exists(th):
     for c in json.load(open(th)):
         shutil.copy(os.path.dirname(th) + '/' + c['file'], f"{out}/a/th-{c['file']}"); add('theme:' + c['file'][:-4], 'Title music', c['title'], audio=f"a/th-{c['file']}", sub='Our own music, made for the title screen.', lines=[{'t': c['text']}])
-order = ['Title music', 'New writing', 'Story', 'Maps', 'Locations', 'Skits', 'Ads', 'Stations', 'Radio voices', 'Street voices', 'Story voices', 'People', 'Vehicles', 'Buildings']
+POST = dict(horn=("Pedro sleeps on his cousin's couch. His uncle's horn sleeps on the roof.", 'It does not work. Yet.'), crate=('He moves sofas for a living. Then he passes a record shop.', 'The envelope said RENT.'), church=('Lana sells coats under a church, and can price anything.', 'The zip is from 2017. The store is a liar.'), el=('Stavros has a club, and a promise for everybody.', 'Maybe soon is a direction.'), laundromat=('Adele works while the city sleeps. Tuesday is wash day.', 'Nobody leaves before their clothes do.'), pipe=('Akira has a boxing gym, late rent and a plan.', 'Hit me twice. Properly. Then stop.'), corner=('Clem had this corner before the club did.', 'Watch your car: $0. Tell me a joke: $0.'), booth=('Pedro says he wants a residency. He wants one Sunday, on his own street.', 'He will not say so. He owes rent.'))
+for n, (t, big) in POST.items():
+    im = Image.open(f'{SH}posters/{n}.jpg'); add('poster:' + n, 'Loading screens', big, img=pic(im, (0, 0, *im.size), f'poster-{n}.jpg'), sub='Shown while the game loads. In order they tell the start of the story.', lines=[{'t': t}])
+order = ['Title music', 'Loading screens', 'New writing', 'Story', 'Maps', 'Locations', 'Skits', 'Ads', 'Stations', 'Radio voices', 'Street voices', 'Story voices', 'People', 'Vehicles', 'Buildings']
 items.sort(key=lambda i: (order.index(i['kind']), i['kind'] == 'Skits' and not i['sub'].startswith('All of it'))); assert len({i['id'] for i in items}) == len(items)
 # one pack per kind, so a republish names a dozen files and not two hundred: sound joined end to end, pictures as base64 records
 for f in os.listdir(out):

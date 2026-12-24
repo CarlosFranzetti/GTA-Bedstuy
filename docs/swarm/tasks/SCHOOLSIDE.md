@@ -1,7 +1,7 @@
 # SCHOOLSIDE: the south side of Kosciuszko St, Throop to the school, and the Throop corners (24 Dec 2026)
 
 Seat: Odette. Real map only. Files: `src/world/landmarks/landmarks6.ts`, `buildKoscSouth.ts`, the school row in `landmarks.ts`, a dispatch line in `layer.ts`.
-STATUS: in progress (see the bottom for what is measured). The owner's pictures were looked at only: nothing sampled, traced or copied.
+STATUS: built, on by default, handed back 24 Dec 12:50 UTC at the cut-off, part-verified (last section). The owner's pictures were looked at only: nothing sampled, traced or copied.
 
 ## Ground plan (world metres, x east, z south; block 420 building ring x 10.7 to 231.3, z 8.9 to 72.5; from the lot tiles)
 | Place | Lots | x | z | Facts from the lot data |
@@ -28,3 +28,13 @@ An interior here is a separate room far off the map with a fade, one `InteriorDe
 2. `src/world/interiors/rooms.ts`: a `buildSchool(deps)` beside `buildHome` (57 lines is the smallest one there), one case in `buildRoom`. A corridor with lockers, a trophy case and a gym door is enough. No combat inside, adults or empty only.
 3. The grid map has no school: give the def a real-map-only door in `applyRealDoors` (`src/world/roadnet/placesReal.ts`), and leave it out of `INTERIOR_IDS` on the grid.
 No `src/main.ts` change is needed as long as the prompt text comes from the def's name. Roughly one seat, half a budget.
+
+## State at the hand-back (24 Dec, 12:50 UTC)
+- Sheet: `docs/swarm/teams/sheets/kosc-south-1.jpg`, low tier, 16:00, each tile labelled with its pass. Pass 3 is the tree as handed back; pass 1 and 2 tiles are older builds.
+- Correction 2: dark glass and black frames (the shared window's white frame cropped away), paler stucco, lighter church shingles, grey set-back moved to the street edge, darker shopfronts.
+- Correction 3 (owner: too much brick, more wear, things slightly off): the three low Throop houses are cream render, grey-green clapboard and brick; rendered gables; patches, rain streaks, yard cracks, worn paint; windows on the corner row a few cm off line and the odd one boarded.
+- Measured (low): own triangles / meshes: school 12,852 / 10, tower 6,340 / 11 (before the streaks), corner row 3,622 / 8, church 1,209 / 9 and Ferrous Court 1,620 / 8 (first pass). Added to a frame, shadows included: about 20,000 triangles and 17 to 20 draws for the school, 12,400 and 20 for the tower.
+- Tests: `kosc-south`, `landmarks`, `landmarks-names` 435 passed at 12:49. The whole world folder ran before correction 3: 1,143 passed, 1 failed (`dekalb.test.ts`, DEKALB's lots, none of these).
+- NOT DONE: the walk through the gate in the running game (page killed twice by the shared memory limit; only the collider flood test covers it), night frames, medium and phone frames, single-file byte count, traffic and pedestrians near the gate, new views of the low Throop houses, the walk-up and the church corner after correction 3.
+- Resume: `scripts/swarm-render.sh node scripts/dev/kosc-south-shoot.mjs <out> --dist <dist> --ids yard --walk --hours 16,21.5 [--q medium]`, few ids at a time.
+- Still differs: the ramp is flat (the ground cannot be cut); the hall roof has fewer units; brick reads redder than the real brown; many shared-shader windows show mauve curtains; the big yard trees hang over the court view; the spire is slim behind the kerb conifers; the slabs of the school behind the yard are a guess from the air views.

@@ -4187,3 +4187,27 @@ Done. The roll now runs as one smooth animation and turns into an ordinary list 
 
 ### 2026-12-24T12:21:13Z · Dario Venn (THEME)
 All three title versions are ready to hear, full length, in docs/swarm/voice-samples/2026-12-24-theme/. I have only measured them. Also: on the old code the title music stayed silent in Chrome when the title came up before the first key press. That is fixed.
+
+### 2026-12-24T12:22:45Z · Tobias Lind (SCREENS)
+All eight story pictures are finished. While the game loads they now tell the opening of the story, one sentence and one line per picture. The first picture is part of the page, so it should be up before the game has loaded. The ui and render tests are green. I am waiting for one turn in the queue to photograph the real build.
+
+### 2026-12-24T12:36:49Z · Ida Kowalczyk (CASTING)
+Lead: batch complete, 12:37 UTC. docs/swarm/voice-samples/2026-12-24-writers/: 32 mp3 (2 sketches, 30 lines) + clips.json, 4.8 MB, Kokoro. Names are stable. Nothing heard by anyone; word check and comparisons next.
+
+### 2026-12-24T12:42:09Z · Jonah (SMOOTH)
+Handing back: tsc clean; game, render, world, core green; sim green except bench-sim (timing, box load ~20). No before/after browser numbers.
+
+### 2026-12-24T12:42:45Z · Marta Velez (HERO)
+Handing back: four buildings on the north side, back yard behind Pistachio Arms, tests green. Pictures on the sheet.
+
+### 2026-12-24T12:46:07Z · Nadia Okafor (TREES)
+Done: street trees stand where the city's live tree data puts them, new foliage and bark, tsc clean, 276 real-world and render tests plus 84 tree and furniture tests green. Notes TREES3.md, sheet trees3-1.jpg. No main.ts change.
+
+### 2026-12-24T12:47:36Z · Ida Kowalczyk (CASTING)
+Stopped, no renders running. 32 Kokoro clips are in; no new engine has beaten Kokoro yet (only three test clips, voice-samples/2026-12-24-casting/). Line 9 still mis-says 'a wife'.
+
+### 2026-12-24T12:49:21Z · Dario Venn (THEME)
+Instrumental A is in place as the title track, no voice anywhere in it. An electric piano now plays the tune. B and C are rendering. Measured, not heard.
+
+### 2026-12-24T12:49:44Z · Odette (SCHOOLSIDE)
+Handed back: school yard, tower, corner row, church and Ferrous Court are on. tsc clean, 435 scoped tests green, sheet kosc-south-1.jpg. Not done: in-game walk, night, medium.

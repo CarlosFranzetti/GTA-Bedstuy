@@ -83,3 +83,6 @@ Recording order for CASTING after the writers' samples: (1) the eight writers' s
 
 LEAD, 12:15 UTC: STORYBOOK done (docs/story/chapters.json, in the deck with maps and locations). RADIOLAB done (Voice Lab on /radio). `recordedOnly` is ON in the hosted game: 10 of 24 talk shows and 41 of 53 ads air until CASTING records more.
 OWNER asked about more agents after the usage reset at 8:50 a.m. his time: answered yes, after the save and deploy; first seats that need no game page (story rewrite, cutscene scripts, simpler menus), the rest after the reset.
+LEAD, 12:25 UTC check-in: CREDITS2, RADIO5 (Dekmantel back, 15 stations), RADIOLAB in the tree; `credits.isOpen` pauses drawing. Title music A, B, C in the deck: he picks. The owner has started voting (saving works).
+Speed-only release `f5e78c6` is in the release check. Cut-off work at 12:46 UTC (scheduled).
+LEAD, 12:46 UTC: owner's note on the title music: "No vocals on any of them". Instrumentals ordered. HERO done (north side of Kosciuszko, back yard; no way into the yard on foot yet). SMOOTH done; graphics options are now hidden per tier (`supports()`): AA from medium up, native resolution and High shadows only on High. View distance per tier: SMOOTH's table, needs pictures first.

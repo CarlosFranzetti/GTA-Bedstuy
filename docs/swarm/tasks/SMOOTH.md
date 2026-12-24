@@ -1,6 +1,6 @@
 # SMOOTH (Jonah): smoother play, measured causes
 
-Status (24 Dec): probe written; TrafficSystem, buildingStream (far boxes) and frame limiter changed; before/after runs going.
+Status (24 Dec): probe written; TrafficSystem, buildingStream (far boxes) and frame limiter changed. Handed back 12:4x UTC. NO before/after table.
 
 ## Probe
 `scripts/dev/smooth-probe.mjs` (header says how). Real map, tier low by default; tier HIGH not measured yet. It takes 3 to 10 minutes here
@@ -35,5 +35,7 @@ A frozen copy of the tree is used for before/after, so other lanes' edits do not
 - Allocations (about 1.9 MB a frame): sites not attributed (the allocation run did not finish on the loaded box).
 - Draws at the start view (232 to 250 against 220): not reduced.
 - A single near-chunk step (one lot build) can still overshoot the streaming budget.
-- bench-sim: median 6.7 ms against its 5 ms mark with load average 16 on 4 cores. Re-run on a quiet box.
+- bench-sim FAILS here: median 6.7 ms against its 5 ms mark at load average 16 to 28 on 4 cores. Not re-run on a quiet box.
+- Tests: game 651, render 351, world 1148, core 259 passed; sim 271 passed, 1 failed (bench-sim); tsc clean.
+- The probe's before/after runs were stopped: at that load they would have measured the other lanes, not the change.
 - Tier HIGH and a real GPU: nothing measured by this lane.

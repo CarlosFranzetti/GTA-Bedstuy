@@ -1,5 +1,4 @@
-"""THEME: a small offline synthesiser. Everything is computed here: no samples are read. The one outside sound is a synthetic voice (Kokoro, Apache-2.0),
-whose words are re-sung on our own notes with the WORLD vocoder. All buffers are CIRCULAR (one loop long): tails wrap, so the loop has no seam to hide."""
+"""THEME: a small offline synthesiser. Everything is computed here: no samples are read and no voice is used. All buffers are CIRCULAR (one loop long): tails wrap, so the loop has no seam to hide."""
 import numpy as np
 from scipy.signal import butter, sosfilt, sosfiltfilt, resample_poly, lfilter
 from scipy.ndimage import minimum_filter1d, gaussian_filter1d
@@ -153,28 +152,27 @@ def limit(x, ceil_db=-1.3):
     pk = np.max([np.abs(resample_poly(np.concatenate([x[-512:, j], x[:, j], x[:512, j]]).astype(np.float32), 4, 1))[2048:2048 + 4 * len(x)].reshape(-1, 4).max(1) for j in (0, 1)], 0); c = db(ceil_db); g = np.minimum(1, c / np.maximum(pk, 1e-9))
     w = int(.003 * SR); g = minimum_filter1d(g, 2 * w + 1, mode='wrap'); return x * gaussian_filter1d(g, w / 3, mode='wrap', truncate=3).astype(np.float32)[:, None]
 
-# ------------------------------------------------------------------ the voice
-class Singer:
-    """words from the synthetic voice, re-sung: WORLD splits each word into pitch, tone colour and breath; the pitch is replaced by our note."""
-    def __init__(s, words, song): s.d, s.song, s.c = words, song, {}
-    def word(s, w):
-        import pyworld as pw, soundfile as sf
-        if w not in s.c:
-            x, sr = sf.read(f'{s.d}/{s.song}-{w}.wav'); e = np.convolve(np.abs(x), np.ones(240) / 240, 'same'); i = np.where(e > .035 * e.max())[0]; x = x[max(0, i[0] - 240):i[-1] + 480]; x = x / np.sqrt((x ** 2).mean()) * .12
-            f0, t = pw.harvest(x, sr, f0_floor=70, f0_ceil=420); f0 = pw.stonemask(x, f0, t, sr); s.c[w] = (f0, pw.cheaptrick(x, f0, t, sr), pw.d4c(x, f0, t, sr), sr)
-        return s.c[w]
-    def sing(s, w, notes, dur, formant=1.0, vib=.12, breath=0.0, cents=0.0, scoop=.6):
-        """notes: one midi note, or [(fraction, midi)] for a melisma. dur seconds. formant > 1 = smaller voice"""
-        import pyworld as pw
-        f0, sp, ap, sr = s.word(w); n = len(f0); fr = max(8, int(dur / .005)); v = f0 > 0; vi = np.where(v)[0]; a = vi[0] if len(vi) else 0; b = vi[-1] if len(vi) else n - 1
-        # keep the consonants at their own speed, stretch or shorten only the vowel
-        head = min(a + 9, fr // 2); tail = min(max(0, n - b + 5), fr // 4); mid = fr - head - tail; hi = max(head + 2, n - tail - 1)
-        src = np.r_[np.arange(head), np.linspace(head, hi, max(1, mid)), np.linspace(hi, n - 1, max(1, tail))][:fr]; i0 = np.floor(src).astype(int).clip(0, n - 1); i1 = (i0 + 1).clip(0, n - 1); u = (src - i0)[:, None]
-        S = np.exp(np.log(sp[i0]) * (1 - u) + np.log(sp[i1]) * u); A = ap[i0] * (1 - u) + ap[i1] * u; V = v[i0]
-        if formant != 1.0:
-            q = np.arange(S.shape[1]) / formant; j = np.floor(q).astype(int).clip(0, S.shape[1] - 2); z = (q - j).clip(0, 1); S = S[:, j] * (1 - z) + S[:, j + 1] * z; A = A[:, j] * (1 - z) + A[:, j + 1] * z
-        t = np.arange(len(src)) * .005; nl = [(0, notes)] if np.isscalar(notes) else notes; p = np.empty(len(src)); 
-        for fr0, m in nl: p[int(fr0 * len(src)):] = m
-        p = gaussian_filter1d(p, 4.0, mode='nearest'); p = p - scoop * np.exp(-t / .035) + vib * np.sin(TAU * 5.4 * t) * np.clip((t - .22) / .25, 0, 1) + cents / 100
-        A = np.clip(A + breath, 0, 1); y = pw.synthesize(np.where(V, hz(p), 0.0), S.copy(order='C'), A.copy(order='C'), sr, 5.0); y = resample_poly(y, 147, 80)
-        return fades(y, .003, .012).astype(np.float32)
+# ------------------------------------------------------------------ the tune
+def lead(kind, notes, dur, vel=1.0, cents=0.0):
+    """melody instruments. notes: one midi note, or [(fraction, midi)] for a slide (or two strikes on the clav). dur seconds.
+    keys: electric piano with a soft filtered synth under it; clav: struck and bright; glide: smooth mono synth with vibrato; bell: short glassy pluck"""
+    nl = [(0, notes)] if np.isscalar(notes) else list(notes)
+    if kind == 'clav' and len(nl) > 1:
+        n = int((dur + .04) * SR); y = np.zeros(n)
+        for (a, m), (b, _) in zip(nl, nl[1:] + [(1, 0)]): h = lead('clav', m, dur * (b - a), vel, cents); i = int(a * dur * SR); h = h[:n - i]; y[i:i + len(h)] += h
+        return y
+    rel = {'keys': .09, 'clav': .03, 'glide': .12, 'bell': .12}[kind]; n = int((dur + rel) * SR); t = np.arange(n) / SR; p = np.empty(n)
+    for a, m in nl: p[int(a * dur * SR):] = m
+    if len(nl) > 1 or kind == 'glide': p = gaussian_filter1d(p, .014 * SR, mode='nearest')
+    if kind == 'glide': p = p - .5 * np.exp(-t / .03) + .14 * np.sin(TAU * 5.3 * t) * np.clip((t - .2) / .25, 0, 1)
+    f = hz(p + cents / 100); ph = TAU * np.cumsum(f) / SR; f0 = hz(nl[0][1]); nh = max(5, int(9000 / f0))
+    if kind == 'keys':
+        e = np.exp(-t / .9); x = np.sin(ph + (1.7 * vel * np.exp(-t / .22) + .35) * np.sin(ph)) * e + .14 * np.sin(7.01 * ph) * np.exp(-t / .05)
+        sq = table([1 / k if k % 2 else .25 / k for k in range(1, nh)]); so = table([1, .3, .1]); b = np.exp(-t / .13); x = x * .7 + .45 * (osc(sq, f) * b + osc(so, f) * (1 - b)) * np.minimum(t / .006, 1)
+    elif kind == 'clav':
+        br = table([abs(np.sin(np.pi * k * .11)) * 3 / k ** .75 for k in range(1, nh)]); du = table([.6, 1, .5, .2, .1]); b = np.exp(-t / .06); x = (osc(br, f) * (b * .8 + .15) + osc(du, f) * .6) * np.exp(-t / .38) + filt(rng.standard_normal(n), 'band', [1800, 6000]) * np.exp(-t / .003) * .25; x = sat(x, 1.4)
+    elif kind == 'glide':
+        tr = table([1 / k ** 2 * (1 if k % 4 == 1 else -1) if k % 2 else 0 for k in range(1, 20)]); sw = table([1 / k ** 1.4 for k in range(1, nh)]); b = .25 + .5 * np.exp(-t / .3); x = (osc(tr, f) * .8 + osc(sw, f) * b * .5) * np.minimum(t / .018, 1) * (.75 + .25 * np.exp(-t / .4))
+    else:
+        x = np.sin(ph + 1.9 * np.exp(-t / .05) * np.sin(3.5 * ph)) * np.exp(-t / .16) + .35 * np.sin(ph * 2) * np.exp(-t / .09)
+    return fades((x * vel * np.clip((dur + rel - t) / rel, 0, 1) ** 1.5).astype(np.float32), .0015, .006)

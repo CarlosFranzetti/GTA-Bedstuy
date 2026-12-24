@@ -2,7 +2,7 @@
 
 Studio note: it names real places on purpose. The game shows invented names only. Real map only; the grid and single-file builds are untouched.
 
-STATUS: built, landmark and dekalb tests green, tsc clean; in-game day/night frames being checked (see "Look" at the end).
+STATUS: built, landmark and dekalb tests green, tsc clean; in-game frames only partly checked (see "Look" at the end).
 To continue: `scripts/dev/dekalb-shoot.mjs` (frames), then the contact sheet `docs/swarm/teams/sheets/dekalb-1.jpg`.
 
 ## Where they really are (open data)
@@ -51,7 +51,7 @@ cannabis jskf-tt3q, appearance/barber y3u4-jbgh. No photograph and no map servic
 None of the invented shop names was web-searched: a generic pun may exist somewhere.
 
 ## Built
-- `src/world/landmarks/landmarks7.ts` (10 rows), `buildDekalb.ts`; one line each in `layer.ts` (avenue with look.style 'dekalb') and `landmarks.ts`.
+- `src/world/landmarks/landmarks7.ts` (9 rows), `buildDekalb.ts`; one line each in `layer.ts` (avenue with look.style 'dekalb') and `landmarks.ts`.
   The table goes BEFORE LANDMARKS2 (`[...LANDMARKS_1, ...LANDMARKS7, ...]`) so the existing "last rows" test still holds.
 - One canvas atlas (1024 x 2048; half on phone tier) holds every board, blade sign, window display and awning: one material, one draw per site; it lights at
   night from its own emissive copy, following the shared shop glass. No new image files (nothing added to the single-file build).
@@ -61,4 +61,9 @@ None of the invented shop names was web-searched: a generic pun may exist somewh
   "Bravado Market" and "DeKale Market". Adding "market" to that test's GENERIC list is the lead's call.
 
 ## Look
-(to be filled from the frames)
+- `docs/swarm/teams/sheets/dekalb-1.jpg`: the shop rows alone, no city round them (`scripts/dev/dekalb-sheet.mjs`), day and night, 18,164 triangles.
+  Lettering reads the right way round, awnings coloured, neighbours differ. Night in that sheet uses its own lights, not the game's.
+- `docs/swarm/teams/sheets/dekalb-ingame-1.jpg`: in the game, low tier, Petiski day: 318 draws, 361,192 triangles for the whole frame.
+- NOT done: other in-game views and all in-game night frames after the fixes (the page crashed for memory with many seats running),
+  the long avenue view, a per-site draw count. First in-game frames (before the mirrored-lettering fix) were 286 to 321 draws, 359k to 455k triangles.
+- The full `tests/unit/world` folder was not run; `dekalb` and `landmarks` files were (435 passed).

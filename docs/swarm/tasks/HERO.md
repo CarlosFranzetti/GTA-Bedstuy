@@ -34,3 +34,10 @@ The sheet has its own units (`ATLAS` in koscArt.ts): if a cell is added and `REC
 ## Lessons
 - Graffiti letters: outline and fill letter by letter, or the outlines drown.
 - Glazed doors must have their panes masked in the glow sheet, or they light up as flat slabs.
+
+## State at hand-back (24 Dec, 12:43 UTC)
+`scripts/dev/kosc-sheet.mjs <out.jpg>` (SWARM_SMALL=1) draws the row alone, day and night, in under a minute. Sheet: `docs/swarm/teams/sheets/kosc-hero-1.jpg`; one picture: `kosc-hero-building.jpg`.
+Seen in the RUNNING game: all four buildings low tier day and night, the apartments on medium. Seen only on the test page: painted-brick warehouse, readable tags, masked door glow, back yard.
+Two full-game capture runs were killed for memory and a third was still queued when it was stopped, so the other medium frames are missing.
+Next: a way into the back yard; medium frames; the west side wall of the corner loft and the roofs from above, compared with the pictures.
+Still differs by eye: tag lettering simpler, the fire escape is lighter than the real one, corner brick redder and more even, no wear on the white stucco beyond faint streaks.

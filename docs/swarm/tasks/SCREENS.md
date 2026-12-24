@@ -28,3 +28,7 @@ removes `gradio=none` from that connector's settings or names one space there.
 horn = scene 1; crate = scene 2 (outdoors, not in the shop); corner = scene 3 (standing with his bass, not seated); church = scene 4;
 pipe = scene 5's line (outside the pipe shop, not in the gym). laundromat, el and booth are not in the ten: their lines come from ARC (A2-8),
 ACT1-03 and ACT1-08. Scenes 6, 8, 9 and 10 are not made. Nothing shown gives away a later act.
+
+## Checked in the running build (24 Dec, 12:30)
+`docs/swarm/teams/sheets/posters-ingame.jpg`: page before the script, loading, title, desktop and phone size; no page errors, no missing pictures.
+Sheet of all eight: `posters-1.jpg`; one desktop picture each: `posters/<id>.jpg`. Open: on the desktop title the small "Controls" label crosses Pedro's hair.

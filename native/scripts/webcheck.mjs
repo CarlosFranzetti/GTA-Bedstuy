@@ -14,6 +14,7 @@ const MUST_EXIST = [
   'anim/core.bin',
   'data/brooklyn-overview.json',
   'data/realmap-furniture.json',
+  'data/real/trees.bin',
 ];
 
 export function checkWeb(dir) {

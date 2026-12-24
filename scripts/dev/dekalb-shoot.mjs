@@ -14,28 +14,26 @@ const port = Number(arg('port', 4531)), q = arg('q', 'low'), dist = resolve(arg(
 const only = arg('only', '');
 // name: camera x y z, look x y z
 const VIEWS = {
-  bravado: [36, 3.6, -88, 56, 2.6, -71.8],
-  bravadoClose: [47, 1.9, -80, 55, 2.2, -71.8],
-  dekale: [-30, 3.2, -75, -39, 2.6, -93.1],
   petiski: [-11.5, 2.4, -81, -20, 2.6, -93.1],
+  bravado: [36, 3.6, -88, 56, 2.6, -71.8],
   kush: [-6, 2.8, -87, -18, 2.4, -71.8],
+  dekale: [-30, 3.2, -75, -39, 2.6, -93.1],
   avenue: [-78, 5.5, -81, -10, 2.5, -83],
-  avenueEast: [95, 5.5, -84, 190, 2.5, -80],
-  pavement: [6, 2.1, -74.2, 45, 2.6, -73],
-  east: [190, 4, -76, 205, 2.5, -93],
+  dough: [176, 4.5, -90, 205, 2.6, -71.8],
 };
 const srv = spawn('node', ['node_modules/vite/bin/vite.js', 'preview', '--outDir', dist, '--port', String(port), '--strictPort'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
 for (let i = 0; i < 120; i++) { try { if ((await fetch(`http://localhost:${port}/`)).ok) break; } catch { /* wait */ } await new Promise((r) => setTimeout(r, 250)); }
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const errors = [], stats = {};
 try {
-  const page = await (await browser.newContext({ viewport: { width: 960, height: 540 } })).newPage();
+  const page = await (await browser.newContext({ viewport: { width: Number(arg("vw", 960)), height: Number(arg("vw", 960)) * 9 / 16 } })).newPage();
   await page.route('**/*', (r) => { const h = new URL(r.request().url()).hostname; return h === 'localhost' ? r.continue() : r.abort(); });
   page.on('console', (m) => { if (m.type() === 'error' && !/ERR_FAILED|Failed to load/.test(m.text())) errors.push(m.text().slice(0, 300)); });
   page.on('pageerror', (e) => errors.push('pageerror: ' + String(e).slice(0, 300)));
   await page.goto(`http://localhost:${port}/?perf=0&q=${q}&map=real`, { waitUntil: 'load', timeout: 180_000 });
   await page.waitForFunction(() => window.__gtaReady === true, null, { timeout: 15 * 60_000 });
   await page.evaluate(() => { window.__gtaDebug.renderer.domElement.style.visibility = 'hidden'; });
+  console.log('booted', new Date().toISOString());
   await page.keyboard.press('Space');
   await page.waitForTimeout(1200);
   await page.evaluate(() => { const d = window.__gtaDebug; d.stopLoop(); d.setHour(14); d.teleport(2, -64); d.step(60); d.settle(10); });
@@ -67,7 +65,7 @@ try {
     for (const n of names) {
       const v = VIEWS[n];
       // the streamer and landmark layer build a little on every drawn frame: draw until the view is complete
-      const frames = warm++ === 0 ? 45 : 4;
+      const frames = warm++ === 0 ? 24 : 3;
       const res = await page.evaluate(({ v, frames }) => {
         const d = window.__gtaDebug;
         d.setFreeCam(...v);
