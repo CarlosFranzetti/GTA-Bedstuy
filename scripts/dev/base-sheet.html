@@ -35,9 +35,13 @@ const naked = q.get('naked') === '1', seed = Number(q.get('seed') ?? 3), lodQ = 
 const people = (q.get('people') ?? 'm:avg:adult,m:heavy:adult,m:slim:adult').split(',');
 const sp = Number(q.get('sp') ?? 0.9), info = [];
 const grey = new THREE.MeshStandardMaterial({ color: 0xc9ad94, roughness: 0.75, wireframe: q.get('wire') === '1' });
+// &bots=jeans:slim,... and &tops=tee,,hoodie (per person, empty = as picked): BODY5
+const bots = (q.get('bots') ?? '').split(','), tops = (q.get('tops') ?? '').split(',');
 people.forEach((e, i) => {
   const [sex, t, age = 'adult', grp = 'wh', bw, bm] = e.split(':');      // optional weight and muscle grid coordinates override the type's build
   const spec = composeSpec(seed + i * 7, { group: grp, sex, age }, { look: age === 'old' ? 'elder' : 'street' });
+  if (bots[i]) { const [kind, cut] = bots[i].split(':'); spec.bottom = { ...spec.bottom, kind, cut }; }
+  if (tops[i]) spec.top = { ...spec.top, kind: tops[i], long: false, style: undefined, open: false, under: undefined, sleeves: tops[i] === 'tee' || tops[i] === 'blouse' ? 'short' : 'long' };
   if (naked) spec.bottom = { ...spec.bottom, kind: 'shorts', cut: 'run' };
   spec.body = t === 'auto' ? undefined : t; spec.id = `${spec.id}-bs${i}`;
   if (bw !== undefined) PM.buildDebug.set(spec.id, { weight: Number(bw), muscle: Number(bm ?? 0) });

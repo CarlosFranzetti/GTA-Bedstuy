@@ -12,7 +12,7 @@ import { deck, east, north, south, west } from './buildKosc';
 const STONE = 0xc3beb2, INK = 0x2a2826;
 
 // ------------------------------------------------------------------------------------------------ the corner loft
-const OLD = 0xc98a72, OLD_D = 0xa8664f, TERRA = 0xcf8a62, TERRA_D = 0xa86c4a, GREY = 0x93918a, GREY_D = 0x68665f, SLAB = 0x8e8b82, RAILB = 0x4a443c;
+const OLD = 0xb08c7c, OLD_D = 0x8f6a5a, /* WEAR: browner, sootier brick; a grimier ground floor */ OLD_LOW = 0x9a7c70, TERRA = 0xcf8a62, TERRA_D = 0xa86c4a, GREY = 0x93918a, GREY_D = 0x68665f, SLAB = 0x8e8b82, RAILB = 0x4a443c;
 const G1 = 3.45, B4 = 10.2, R4 = 13.25;
 
 /** an arched sash with a stone sill and a course of darker brick over the head */
@@ -36,7 +36,7 @@ function factoryWall(f: Fac, brick: THREE.Material, bays: readonly Bay[], door: 
     if (i === door) { const h = { a0: m - 0.55, a1: m + 0.55, y0: 0.05, y1: 2.6, arch: 0.14 }; low.push(h); put.push([f, h, 'loftDoor', false]); }
     else { const w = b.kind === 'end' ? 0.82 : 0.7, h = { a0: m - w, a1: m + w, y0: 0.42, y1: 2.62, arch: 0.17 }; low.push(h); put.push([f, h, i % 2 ? 'scrollA' : 'scrollB', false]); }
   });
-  f.wall(brick, 0, L, 0, G1, low, OLD); up.wall(brick, 0, L, G1, B4, hi, OLD);
+  f.wall(brick, 0, L, 0, G1, low, OLD_LOW); up.wall(brick, 0, L, G1, B4, hi, OLD);
   if (!f.k.far) up.box(brick, 0, L, G1 - 0.02, G1, 0, P, OLD_D, 't');
   for (const [g, h, id, fl] of put) sash(g, brick, h, id, fl, detail);
   for (const [p, q, y] of ac) { up.pic('louvre', p, q, y, y + 0.42, 0.03, { far: false }); }
@@ -137,7 +137,7 @@ export function* buildCornerLoft(c: BuildCtx): Generator<void> {
 }
 
 // ------------------------------------------------------------------------------------------------ the pipe shop and its loft
-const OXIDE = 0xc4624a, OXIDE_L = 0xcb6b51, RAW = 0xb2614b, RAW_D = 0x964c39, STEEL = 0x3a312c, YEL = 0xd9b23a, CEM = 0xb9ad96;
+const OXIDE = 0xc4624a, OXIDE_L = 0xcb6b51, RAW = 0xa56a58, RAW_D = 0x865142, STEEL = 0x3a312c, YEL = 0xd9b23a, CEM = 0xb9ad96;
 
 /** open risers between two sloping strings, with a handrail */
 function flight(f: Fac, a0: number, y0: number, a1: number, y1: number, o0: number, o1: number, n: number, detail: number): void {

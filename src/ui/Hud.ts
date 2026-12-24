@@ -275,8 +275,10 @@ export class Hud {
     }
     fold.append(summary, controls);
     const lock = this.make('div', 'hud-lock');
-    lock.append(title, rule, start, startSub, credits);
-    this.splashEl.append(art, shade, barT, barB, by, lock, subtitle, fold);
+    const links = this.make('div', 'hud-links');
+    links.append(credits, fold);
+    lock.append(title, rule, start, startSub, links);
+    this.splashEl.append(art, shade, barT, barB, by, lock, subtitle);
 
     // hands widget: a drawn icon of what is in hand and its count (hidden in a car, where the action button does nothing yet)
     this.handsEl = this.make('div', 'hud-hands');

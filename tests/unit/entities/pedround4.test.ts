@@ -5,7 +5,7 @@ import { Rng } from '@/core/Rng';
 import { PED_SPECS } from '@/textures/painters/ped';
 import { clearPeople, parseShape, registerShape, shapeFor, dressLod, buildMhPedModel, type MhLod, type MhShape } from '@/entities/models/pedMesh';
 import { bodyTypeOf } from '@/entities/models/pedBodyTypes';
-import { isCoveredLeg } from '@/entities/models/pedLegs';
+import { isCoveredLeg, cutOf, CUTS } from '@/entities/models/pedLegs';
 import type { IMaterialLibrary } from '@/world/types';
 
 const DIR = 'src/assets/models/people/';
@@ -43,22 +43,33 @@ describe('round 4: cut trouser legs', () => {
     expect(trousered.length).toBeGreaterThan(55);
     for (const k of ['jeans', 'trousers', 'cargo', 'sweats']) expect(trousered.some((p) => p.bottom.kind === k), k).toBe(true);
   });
-  it('the leg width falls straight from the seat to the hem: at most 8 % to the knee, 12 % from there to the hem, never wider than at the seat, no bumps', () => {
+  // BODY5 (24 Dec, lead's decision): a leg is no longer a straight taper held to 8 % and 12 %. Each cut has its own line (pedLegs.CUTS): seat, thigh, knee, calf, hem.
+  it('each leg has the line of its cut: never wider than the seat, narrower at the knee, a hem as narrow or wide as the cut says, no bumps', () => {
     for (const spec of trousered) for (const d of DETAILS) {
-      const s = shapes.get(shapeFor(spec))!, D = dressLod(s, spec, s.lods[d], true), t = D.tube!, id = `${spec.id}/${d}`;
+      const s = shapes.get(shapeFor(spec))!, D = dressLod(s, spec, s.lods[d], true), t = D.tube!, id = `${spec.id}/${d}`, cut = cutOf(spec.bottom);
       expect(t, id).toBeTruthy();
-      const top = t.ySeat - 0.025, hem = t.yHem + 0.06, wSeat = width(D, top), wKnee = width(D, t.yKnee), wHem = width(D, hem);
+      const top = t.ySeat - 0.025, hem = t.yHem + 0.035, wSeat = width(D, top), wKnee = width(D, t.yKnee), wHem = width(D, hem), flare = cut.hem > cut.knee;
       expect(wSeat, id).toBeGreaterThan(0.12 * s.landmarks.crownY / 1.75);      // round 3 (BASE): in proportion to the shape (a child's seat is narrower)
-      expect((wSeat - wKnee) / wSeat, id + ' seat to knee').toBeLessThan(0.085);
-      expect((wKnee - wHem) / wKnee, id + ' knee to hem').toBeLessThan(0.125);
-      expect((wSeat - wHem) / wSeat, id + ' seat to hem').toBeGreaterThan(0.04);       // a taper, not a drum
-      const ws: number[] = [];
-      for (let i = 0; i <= 12; i++) ws.push(width(D, hem + ((top - hem) * i) / 12));
-      for (let i = 0; i < ws.length; i++) { expect(ws[i], id + ' never wider than the seat').toBeLessThanOrEqual(wSeat * 1.012); if (i) expect(ws[i - 1], id + ' monotonic').toBeLessThanOrEqual(ws[i] + 0.0035); }
-      for (let i = 1; i + 1 < ws.length; i++) expect(Math.abs(ws[i - 1] - 2 * ws[i] + ws[i + 1]), id + ' second difference').toBeLessThan(0.006);
+      expect(wKnee / wSeat, id + ' knee').toBeGreaterThan(0.6);
+      expect(wKnee / wSeat, id + ' knee').toBeLessThan(0.99);
+      expect(wHem / wSeat, id + ' hem').toBeGreaterThan(0.45);
+      if (flare) expect(wHem, id + ' flare').toBeGreaterThan(wKnee); else expect(wHem, id + ' hem under knee').toBeLessThan(wKnee * 1.01);
+      const n = 12, ws: number[] = [];
+      for (let i = 0; i <= n; i++) ws.push(width(D, hem + ((top - hem) * i) / n));
+      for (let i = 0; i < ws.length; i++) expect(ws[i], id + ' never wider than the seat').toBeLessThanOrEqual(wSeat * 1.04);
+      for (let i = 1; i + 1 < ws.length; i++) expect(Math.abs(ws[i - 1] - 2 * ws[i] + ws[i + 1]), id + ' second difference').toBeLessThan(0.012);
       const bt = bodyTypeOf(spec), hipW = 2 * Math.max(...s.hipRings.map((r) => r[1])) * Math.max(1, bt.hips) * 1.12;
-      expect(wSeat / hipW, id + ' thigh against hip width').toBeLessThan(0.6);
+      expect(wSeat / hipW, id + ' thigh against hip width').toBeLessThan(0.66);
     }
+  });
+  it('the cuts differ: slim is narrower at knee and hem than straight, wide is wider, a jogger closes at the ankle, a flare opens', () => {
+    const line = (k: string): [number, number] => [CUTS[k].knee * CUTS[k].size, CUTS[k].hem * CUTS[k].size];
+    for (const [a, b] of [['jeans:slim', 'jeans'], ['jeans', 'jeans:baggy'], ['trousers:slim', 'trousers:straight'], ['trousers', 'cargo']]) {
+      expect(line(a)[0], `${a} knee < ${b}`).toBeLessThan(line(b)[0]);
+      expect(line(a)[1], `${a} hem < ${b}`).toBeLessThan(line(b)[1]);
+    }
+    expect(CUTS['sweats:cuffed'].hem).toBeLessThan(CUTS['sweats:cuffed'].calf - 0.15);
+    for (const k of ['jeans:flare', 'trousers:flare']) expect(CUTS[k].hem, k).toBeGreaterThan(CUTS[k].knee + 0.15);
   });
   it('the legs are two columns: 3 cm of daylight at the knee (in the world, with the person scaled), growing to the hem', () => {
     for (const spec of trousered) {
@@ -68,7 +79,8 @@ describe('round 4: cut trouser legs', () => {
         const gap = (y: number): number => { const a = slice(D, -1, y), b = slice(D, 1, y); return a && b ? (b.x0 - a.x1) * sc : -1; };
         const knee = gap(t.yKnee), hem = gap(t.yHem + 0.07), seat = gap(t.ySeat - 0.02);
         expect(knee, id + ' knee').toBeGreaterThanOrEqual(0.03);
-        expect(hem, id + ' hem').toBeGreaterThan(knee);
+        const cut = cutOf(spec.bottom);
+        if (cut.hem < cut.knee) expect(hem, id + ' hem').toBeGreaterThan(knee); else expect(hem, id + ' flared hem').toBeGreaterThan(0.015);
         expect(seat, id + ' seat').toBeGreaterThan(0.005);
       }
     }

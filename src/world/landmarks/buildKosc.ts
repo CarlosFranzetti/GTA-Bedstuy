@@ -39,7 +39,7 @@ export function* buildKosc(c: BuildCtx): Generator<void> {
 }
 
 // ------------------------------------------------------------------------------------------------ the apartments
-const WHITE = 0xf7f7f3, SAGE = 0xaac2b0, SAGE_D = 0x8aa593, SAGE_L = 0xb8cdbd, PANEL = 0x8f8f8f, PFRAME = 0xb0b0ac, PIL = 0xbdbdb8, PIL_D = 0xa3a39f, JOINT = 0xc4c5c0, SLAB = 0xb5b0a2, RAIL = 0xd2caa4, INK = 0x24262a;
+const WHITE = 0xe3e0d5 /* WEAR: weathered off-white, it read as brand new */, SAGE = 0xaac2b0, SAGE_D = 0x8aa593, SAGE_L = 0xb8cdbd, PANEL = 0x8f8f8f, PFRAME = 0xb0b0ac, PIL = 0xbdbdb8, PIL_D = 0xa3a39f, JOINT = 0xc4c5c0, SLAB = 0xb5b0a2, RAIL = 0xd2caa4, INK = 0x24262a;
 const F2 = 3.75, F3 = 7.03, TOP = 10.55, COR = 0.8, BAY = 7.38;
 
 /** the stepped sage cornice: three ribs, each standing further out, with dark grooves between */

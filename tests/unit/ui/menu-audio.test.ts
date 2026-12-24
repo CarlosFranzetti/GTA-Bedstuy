@@ -21,6 +21,7 @@ describe('Menu Audio group', () => {
     const mixer = new Mixer(null); const cb = { onMasterVolume: vi.fn(), onRadioVolume: vi.fn() };
     const menu = new Menu(parent, cb, { storage: null, mixer });
     menu.open(); menu.showGroup('audio');
+    row(menu, 'more:audio').click(); // MENUS (24 Dec): Voices and Ambience sit behind "More options"
     for (const id of ['master', 'radiovol', 'sfxvol', 'voicevol', 'ambvol']) { expect(row(menu, id).hidden).toBe(false); expect(val(menu, id)).toContain('100%'); }
     expect(row(menu, 'sfxvol').textContent).toContain('Sound Effects');
     goto(menu, 'voicevol');

@@ -96,7 +96,6 @@
 .k-info .gp-text:empty { display: none; }
 .gp-row.dim { opacity: 0.5; }
 .gp-row.is-custom .gp-lab::after { content: ""; width: 7px; height: 7px; background: var(--gold); border-radius: 50%; flex: none; }
-.gp-row:hover { background: rgba(255, 255, 255, 0.04); }
 .gp-row.hi { background: rgba(255, 255, 255, 0.09); box-shadow: inset 4px 0 0 var(--gold); }
 .gp-list:not(.active) .gp-row.hi { background: rgba(255, 255, 255, 0.05); box-shadow: inset 4px 0 0 rgba(232, 181, 58, 0.4); }
 .k-toggle.on .gp-text { color: #6fbf5a; }
@@ -111,9 +110,11 @@
   appearance: none; flex: none; width: 34px; height: 34px; padding: 0; border: 0; background: transparent; color: var(--dim); opacity: 0.45; cursor: pointer;
   font: 400 13px/1 var(--font-hud); transition: opacity var(--gp-t), color var(--gp-t);
 }
-.gp-row.hi .gp-arrow, .gp-row:hover .gp-arrow { opacity: 0.85; }
+.gp-row.hi .gp-arrow { opacity: 0.85; }
 .gp-arrow:hover:not(:disabled) { opacity: 1; color: var(--gold); }
-.gp-arrow:disabled { opacity: 0.18; cursor: default; }
+.gp-arrow:disabled, .gp-row.hi .gp-arrow:disabled { opacity: 0.18; cursor: default; }
+.gp-row:not(.hi) .gp-arrow { opacity: 0; }
+.menu-root[data-input="touch"] .gp-row:not(.hi) .gp-arrow:not(:disabled) { opacity: 0.6; }
 
 /* slider: flat segments */
 .gp-bar { display: flex; align-items: center; gap: 3px; padding: 10px 0; cursor: pointer; touch-action: none; }
@@ -320,3 +321,68 @@
 .ctl-status { min-height: 3em; margin: 14px 0 0; padding-left: 10px; border-left: 3px solid var(--gold); font: 500 15px/1.4 var(--font-text); color: var(--txt); }
 .ctl-status:empty { border-left-color: transparent; }
 @media (max-width: 760px) { .gp-pane-controls { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; } .ctl-side { display: none; } .ctl-key { min-width: 76px; } .ctl-range { width: 110px; } }
+
+/* ======================================================================================================================
+ * MENUS (24 Dec): calm. One short column at the left, the game softly visible behind it, one line of help for the focused row.
+ * ==================================================================================================================== */
+.menu-root { background: linear-gradient(90deg, rgba(7, 8, 12, 0.82) 0%, rgba(7, 8, 12, 0.6) 48%, rgba(7, 8, 12, 0.28) 100%); -webkit-backdrop-filter: blur(6px) saturate(0.9); backdrop-filter: blur(6px) saturate(0.9); }
+/* the page name is already the underlined tab: keep it for screen readers only */
+.gp-titlebox { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.gp-head { justify-content: flex-end; align-items: center; }
+.gp-player { flex-direction: row; align-items: baseline; gap: 14px; background: none; border: 0; padding: 0; }
+.gp-cash { font-size: 20px; }
+.gp-street { display: none; }
+.gp-tabbar { margin-top: 8px; border-bottom: 0; }
+.gp-tabhint { border-color: transparent; }
+.gp-pane-settings, .gp-pane-radio, .gp-pane-missions, .gp-pane-stats { grid-template-columns: minmax(0, 660px); align-content: start; }
+.gp-pane-settings { grid-template-rows: auto minmax(0, auto) auto; }
+.gp-pane-radio, .gp-pane-missions, .gp-pane-stats { grid-template-rows: minmax(0, auto) auto; }
+.gp-pane-controls { grid-template-columns: minmax(0, 760px); grid-template-rows: minmax(0, 1fr) auto; }
+.gp-pane-settings > .gp-desc { grid-column: 1; grid-row: 3; }
+.gp-col { background: rgba(10, 10, 12, 0.5); }
+.gp-row { border-bottom-color: transparent; }
+.gp-groups { background: none; padding: 0; gap: 4px; }
+.gp-chip, .gp-chip.on { border: 0; border-bottom: 3px solid transparent; background: none; color: var(--dim); font-size: 16px; padding: 0 14px; }
+.gp-chip.on { border-bottom-color: var(--gold); color: #fff; }
+.gp-chip:hover { background: none; color: #fff; }
+.gp-chip.hi { background: var(--gold); color: #0a0910; }
+/* one line of help, for the focused row only */
+.gp-pane .gp-desc { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; background: none; border: 0; padding: 0 18px; overflow: visible; align-self: start; }
+.gp-pane .gp-desc[hidden] { display: none; }
+.gp-desc-title, .gp-desc-meta, .gp-desc .gp-gpu-h.sub, .gp-desc .gp-meter.thin, .gp-gpu-note { display: none; }
+.gp-desc-text { margin: 0; font-size: 15px; color: var(--dim); }
+.gp-desc .gp-gpu { margin: 0; padding: 0; border: 0; display: flex; align-items: center; gap: 8px; }
+.gp-desc .gp-gpu[hidden] { display: none; }
+.gp-desc .gp-gpu-h { margin: 0; gap: 8px; }
+.gp-desc .gp-meter { width: 90px; }
+.gp-foot-back { min-height: 40px; }
+/* Controls: empty second keys stay out of the way until you are on them */
+.ctl-key.empty { border-color: transparent; background: transparent; }
+.ctl-key.empty:hover, .ctl-key.empty:focus-visible { background: rgba(255, 255, 255, 0.12); }
+.ctl-padbox[hidden] { display: none; }
+.ctl-help { margin: 0; }
+.ctl-status { margin: 0; min-height: 0; }
+.gp-pane-controls .ctl-side { background: none; padding: 0 18px; overflow: visible; }
+/* Save: no dead buttons on empty slots */
+.gp-savehost { max-width: 660px; background: rgba(10, 10, 12, 0.5); }
+.gp-savehost .sv-btn:disabled { display: none; }
+@media (max-width: 760px) {
+  .gp-pane-settings > .gp-desc, .gp-pane-radio .gp-desc, .gp-pane-missions .gp-desc, .gp-pane-stats .gp-desc { display: none; }
+  .gp-chip { font-size: 15px; padding: 0 8px; min-width: 0; }
+  .menu-tab { min-width: 0; padding: 0 9px; font-size: 16px; }
+}
+@media (max-height: 460px) {
+  .gp-shell { flex-direction: column; }
+  .gp-pane .gp-desc { display: none; }
+  .gp-pane-settings { grid-template-rows: auto minmax(0, 1fr); }
+  .gp-pane-radio, .gp-pane-missions, .gp-pane-stats { grid-template-rows: minmax(0, 1fr); }
+  .gp-head { position: absolute; right: max(4vw, env(safe-area-inset-right, 0px)); top: max(4px, env(safe-area-inset-top, 0px)); }
+  .gp-player { display: none; }
+  .gp-tabbar { margin: 0 110px 0 0; }
+  .gp-foot { display: none; }
+  .gp-pane-controls { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
+  .gp-pane-controls .ctl-side { display: none; }
+}
+/* the touch help rows carry a sentence: on a phone it must not squeeze the button's name away */
+.gp-row[data-id^="c:"], .menu-root[data-input="touch"] .gp-row[data-id^="c:"] { grid-template-columns: minmax(110px, 1fr) minmax(0, 2fr); gap: 10px; }
+.gp-row[data-id^="c:"] .gp-text { white-space: normal; }

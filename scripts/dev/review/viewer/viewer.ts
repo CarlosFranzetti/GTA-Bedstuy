@@ -207,11 +207,25 @@ function makeUi() {
     }
     g.putImageData(img, 0, 0); return c;
   };
+  // the game empties many painted canvases once the graphics chip has them: copy each one before its first draw
+  const copies = new WeakMap<THREE.Texture, HTMLCanvasElement>();
+  function keep(object: THREE.Object3D): void {
+    object.traverse((o) => {
+      const m = (o as THREE.Mesh).material;
+      for (const mat of m ? (Array.isArray(m) ? m : [m]) : []) for (const t of Object.values(mat) as THREE.Texture[]) {
+        if (!t?.isTexture || copies.has(t)) continue;
+        const im = t.image as (HTMLCanvasElement & { data?: unknown }) | undefined;
+        if (!im || im.data || !(im.width > 8) || !(im.height > 8)) continue;
+        const c = el('canvas', { width: im.width, height: im.height });
+        try { c.getContext('2d')!.drawImage(im, 0, 0); copies.set(t, c); } catch { /* not a picture */ }
+      }
+    });
+  }
   function textures(): Tex[] {
     const seen = new Set<string>(), out: Tex[] = [], kinds = new Map<string, number>();
     const add = (slot: string, t: THREE.Texture): void => {
       if (seen.has(t.uuid) || t === env) return; seen.add(t.uuid);
-      const im = t.image as (HTMLCanvasElement & { data?: ArrayLike<number>; depth?: number }) | undefined;
+      const im = (copies.get(t) ?? t.image) as (HTMLCanvasElement & { data?: ArrayLike<number>; depth?: number }) | undefined;
       if (!im || !(im.width > 8) || !(im.height > 8)) return;
       const label = NAMES[slot] ?? 'Detail';
       const layers = im.depth && im.data ? im.depth : 1;
@@ -230,7 +244,7 @@ function makeUi() {
         for (const [k, v] of Object.entries(mat)) if (v && (v as THREE.Texture).isTexture && k !== 'envMap') add(k, v as THREE.Texture);
         // textures the game's own shaders add (wall sheet, grime, clothes) live in the compiled uniforms
         const u = (renderer.properties.get(mat) as { uniforms?: Record<string, { value: unknown }> }).uniforms;
-        for (const [k, v] of Object.entries(u ?? {})) if (v?.value && (v.value as THREE.Texture).isTexture && !/envMap|dfg|ltc|Shadow|transmission/i.test(k)) add(k, v.value as THREE.Texture);
+        for (const [k, v] of Object.entries(u ?? {})) if (v?.value && (v.value as THREE.Texture).isTexture && !/envMap|dfg|ltc|Shadow|transmission|tSigns/i.test(k)) add(k, v.value as THREE.Texture);
       }
     }
     return out.sort((a, b) => Number(a.name.startsWith('Bumps') || a.name.startsWith('Shine')) - Number(b.name.startsWith('Bumps') || b.name.startsWith('Shine')));
@@ -303,6 +317,7 @@ function makeUi() {
       if (mine !== gen) { next.dispose?.(); return; }
       drop();
       model = next;
+      keep(model.object);
       scene.add(model.object);
       model.object.updateMatrixWorld(true);
       radius = model.radius;

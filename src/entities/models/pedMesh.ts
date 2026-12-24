@@ -572,9 +572,48 @@ function dressLodBody(s: MhShape, spec: PedSpec, L: MhLod, dress: boolean): MhLo
     // the clothed arm is a straight cut: its radius never grows from the shoulder down to the cuff (pedCuts.straightenArms)
     if (top.sleeves === 'long' || top.sleeves === 'short') straightenArms(L, out, shY - 0.08 * K, (top.sleeves === 'long' ? wrY + 0.03 : sleeveCut + 0.01), sleeveEase(top.kind, baggy));
     normal = shadeNormals(L, out);
-    return covered ? withTubes(s, spec, L, out, normal, bt, legK, detail) : { ...L, position: out, normal };
+    const r = covered ? withTubes(s, spec, L, out, normal, bt, legK, detail) : { ...L, position: out, normal };
+    womanWaist(spec, r, r.position, hipY, K);      // after the trousers, so the hips it is measured against are the ones seen
+    return r;
   }
   return covered ? withTubes(s, spec, L, pos, normal, bt, legK, detail) : { ...L, position: pos, normal };
+}
+/** BODY5: how much of a woman's waist each top shows (1 = it follows her, 0 = it hangs straight) */
+const WAIST_FIT: Partial<Record<PedSpec['top']['kind'], number>> = { tee: 0.85, blouse: 0.9, dress: 1, scrubs: 0.45, uniform: 0.65, jersey: 0.35, jacket: 0.65, cardigan: 0.55, tracksuit: 0.4, hoodie: 0.3, puffer: 0.1, vest: 0.7, apron: 0.7 };
+/** waist breadth over hip breadth by build (docs/reference/anatomy-trunk.md 4: about 0.8 on an average woman, near 1 on the heaviest) */
+const WAIST_OF_HIP: Record<string, number> = { avg: 0.78, slim: 0.79, petite: 0.79, pear: 0.73, swimmer: 0.8, wiry: 0.81, ecto: 0.82, 'tall-thin': 0.81, 'skinny-fat': 0.82, soft: 0.82, athletic: 0.8, broad: 0.83, stout: 0.88, heavy: 0.85, 'elder-heavy': 0.9, obese: 0.93, pregnant: 1.05, elder: 0.86, 'stoop-slim': 0.84 };
+/**
+ * BODY5 (24 Dec): women's tops hung as boxes. After the cloth is on, the sides are taken in at the waist toward the build's own waist-to-hip ratio
+ * (the person's frame draw moves it: straighter and curvier figures), by as much as the garment is cut to follow the body. No vertices added.
+ */
+function womanWaist(spec: PedSpec, L: MhLod, pos: Float32Array, hipY: number, K: number): void {
+  const age = spec.age ?? 'adult';
+  if (spec.sex !== 'f' || age === 'kid' || age === 'teen' || spec.build === 'kid') return;
+  const top = spec.top, fit = (WAIST_FIT[top.kind] ?? 0.5) * (top.fit === 'oversized' ? 0.25 : 1) * (top.long && top.kind !== 'dress' ? 0.6 : 1);
+  const target = (WAIST_OF_HIP[bodyTypeId(spec)] ?? 0.82) + (frameOf(spec).waist - 0.91) * 0.8;
+  const yW = hipY + 0.15 * K, n = pos.length / 3, trunk = (i: number): number => 1 - Math.min(1, (wsumAt(L, i, W_ARMS) + wsumAt(L, i, [3])) * 1.6);
+  // half widths cut through the triangles: the coarse levels have no vertex at the waist
+  const half = (y: number): number => {
+    let m = 0;
+    for (let t = 0; t < L.index.length; t += 3) for (let k = 0; k < 3; k++) {
+      const a = L.index[t + k], b = L.index[t + (k + 1) % 3], ya = pos[a * 3 + 1], yb = pos[b * 3 + 1];
+      if ((ya - y) * (yb - y) > 0 || ya === yb || trunk(a) < 0.6 || trunk(b) < 0.6) continue;
+      m = Math.max(m, Math.abs(pos[a * 3] + (pos[b * 3] - pos[a * 3]) * ((y - ya) / (yb - ya))));
+    }
+    return m;
+  };
+  const waist = Math.min(half(yW - 0.025 * K), half(yW)), hip = Math.max(half(hipY - 0.03 * K), half(hipY + 0.03 * K));
+  if (!waist || !hip) return;
+  // never more than a sixth off the width; a waist already narrow enough is left alone
+  const pull = fit * Math.min(0.18, Math.max(0, 1 - (target * hip) / waist));
+  if (pull <= 0) return;
+  const cz = pos.length ? (() => { let a = Infinity, b = -Infinity; for (let i = 0; i < n; i++) if (Math.abs(pos[i * 3 + 1] - yW) < 0.03 * K && trunk(i) > 0.6) { a = Math.min(a, pos[i * 3 + 2]); b = Math.max(b, pos[i * 3 + 2]); } return (a + b) / 2; })() : 0;
+  for (let i = 0; i < n; i++) {
+    const y = pos[i * 3 + 1], w = gauss(y - yW, (y > yW ? 0.11 : 0.085) * K) * Math.max(0, trunk(i));
+    if (w < 0.02) continue;
+    pos[i * 3] *= 1 - pull * w;
+    pos[i * 3 + 2] = cz + (pos[i * 3 + 2] - cz) * (1 - pull * 0.25 * w);
+  }
 }
 /** FIT-TOPS: how far a sleeve is pulled toward a straight cut (1 = the old pipe). The built arm has a deltoid, a deeper-than-wide upper arm and a tapering forearm: a fitted sleeve (tee, shirt, blouse) keeps most of it, a fuller one (hoodie, jacket, puffer) hangs straighter. */
 export function sleeveEase(kind: string, baggy: boolean): number { return kind === 'puffer' ? 0.7 : baggy ? 0.5 : 0.25; }

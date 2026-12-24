@@ -59,12 +59,14 @@ interface Swatch { id: string; c: string; w: number; paint?: number }
 
 const hex = (h: string): RGB => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 
+// WEAR (24 Dec): quieter, browner brick (under about 35 percent saturation, DIRECTION.md); `paint` high enough that buff and brown read
+// as themselves over the red brick photo. Red is now one brick among several, not the street.
 const BRICK: Swatch[] = [
-  { id: 'red', c: '#9b4a3c', w: 30 }, { id: 'deep-red', c: '#7f3a30', w: 12 }, { id: 'orange', c: '#b4623f', w: 14 },
-  { id: 'brown', c: '#6f4a3d', w: 12 }, { id: 'buff', c: '#c3a574', w: 8 }, { id: 'yellow', c: '#cdb06a', w: 4 },
-  { id: 'white', c: '#d8d2c4', w: 6, paint: 0.9 }, { id: 'grey', c: '#8f9396', w: 5, paint: 0.9 },
-  { id: 'blue', c: '#6f8aa3', w: 3, paint: 0.9 }, { id: 'sage', c: '#8da08a', w: 2, paint: 0.9 },
-  { id: 'cream', c: '#e1d4b0', w: 2, paint: 0.9 }, { id: 'maroon', c: '#5e2f2c', w: 3, paint: 0.8 },
+  { id: 'red', c: '#8c5549', w: 16, paint: 0.45 }, { id: 'deep-red', c: '#73463e', w: 10, paint: 0.45 }, { id: 'orange', c: '#a0705a', w: 8, paint: 0.6 },
+  { id: 'brown', c: '#6c564b', w: 18, paint: 0.65 }, { id: 'buff', c: '#b6a182', w: 14, paint: 0.7 }, { id: 'yellow', c: '#bfab80', w: 6, paint: 0.7 },
+  { id: 'white', c: '#d2cec3', w: 7, paint: 0.9 }, { id: 'grey', c: '#8f9190', w: 9, paint: 0.85 },
+  { id: 'blue', c: '#76889a', w: 3, paint: 0.9 }, { id: 'sage', c: '#8d9a87', w: 3, paint: 0.9 },
+  { id: 'cream', c: '#d6ccb0', w: 4, paint: 0.9 }, { id: 'maroon', c: '#5c3a36', w: 2, paint: 0.8 },
 ];
 const STONE: Swatch[] = [
   { id: 'classic', c: '#7a5240', w: 24 }, { id: 'chocolate', c: '#54382f', w: 18 }, { id: 'rust', c: '#8e4c34', w: 14 },
@@ -157,7 +159,7 @@ export interface ColourwayInput {
   id: string;
   type?: Lot['type'];
   corner?: boolean;
-  spec?: Pick<LotSpec, 'family' | 'floors' | 'use' | 'stoop'> & { look?: LotSpec['look']; bbl?: string };
+  spec?: Pick<LotSpec, 'family' | 'floors' | 'use' | 'stoop'> & { look?: LotSpec['look']; bbl?: string; yr?: number };
 }
 
 const familyOf = (lot: ColourwayInput): MaterialFamily => {
@@ -192,28 +194,40 @@ export function lotColourway(lot: ColourwayInput): Colourway {
     switch (fam) {
       case 'brownstone': pal = STONE; tag = 'stone'; break;
       case 'limestone': pal = LIME; tag = 'lime'; break;
-      case 'tanBrick': pal = TAN; tag = 'tan'; if (kindRoll > 0.97) { kind = WallKind.glazed; pal = GLAZED; tag = 'glazed'; } break;
+      case 'tanBrick': pal = TAN; tag = 'tan'; if (kindRoll > 0.97) { kind = WallKind.glazed; pal = GLAZED; tag = 'glazed'; } else if (kindRoll < 0.14) { kind = WallKind.stucco; pal = STUCCO; tag = 'stucco'; } break;
       case 'paintedBrick': pal = PAINTED; tag = 'painted'; if (kindRoll < 0.12) { kind = WallKind.stucco; pal = STUCCO; tag = 'stucco'; } break;
-      default:
+      default: {
+        // WEAR (owner, 24 Dec: "too many bricks"): a lot the record only calls brick is often covered by now. Painted brick, render
+        // (stucco, or a limestone-coloured coat), and clapboard or siding on the low houses; older rows (before 1910) keep more bare brick.
         pal = BRICK; tag = 'brick';
-        if (lowRise && kindRoll < 0.09) { kind = WallKind.siding; pal = SIDING; tag = 'siding'; }
-        else if (kindRoll < (lowRise ? 0.14 : 0.05)) { kind = WallKind.stucco; pal = STUCCO; tag = 'stucco'; }
+        const yr = lot.spec?.yr ?? 0;
+        const k = yr > 0 && yr < 1910 ? 0.7 : 1;
+        const siding = lowRise ? 0.17 * k : 0;
+        const stucco = siding + (lowRise ? 0.19 : 0.17) * k;
+        const painted = stucco + 0.22 * k;
+        const stone = painted + 0.08 * k;
+        if (kindRoll < siding) { kind = WallKind.siding; pal = SIDING; tag = 'siding'; }
+        else if (kindRoll < stucco) { kind = WallKind.stucco; pal = STUCCO; tag = 'stucco'; }
+        else if (kindRoll < painted) { pal = PAINTED; tag = 'painted'; }
+        else if (kindRoll < stone) { pal = LIME; tag = 'lime'; }
         else if (kindRoll > 0.965) { kind = WallKind.glazed; pal = GLAZED; tag = 'glazed'; }
+      }
     }
   }
   const sw = pickSwatch(r, pal);
   const flat = kind === WallKind.siding || kind === WallKind.stucco || kind === WallKind.panel;
-  const paint = flat ? 1 : sw.paint ?? (kind === WallKind.glazed ? 0.7 : 0.3 + r.next() * 0.15);
+  const paint = flat ? 1 : sw.paint ?? (kind === WallKind.glazed ? 0.7 : pal === LIME ? 0.85 : 0.3 + r.next() * 0.15);
   const front = jitter(hex(sw.c), r, flat ? 0.05 : 0.08);
 
   // party walls: the old four brickRed variants, each re-coloured so side walls read as different buildings too
   const party: Colourway['party'] = [
-    jitter(hex(pickSwatch(r, BRICK.slice(0, 4)).c), r),
-    jitter(hex(pickSwatch(r, [BRICK[3], BRICK[1], STONE[1]]).c), r),
+    jitter(hex(pickSwatch(r, [BRICK[3], BRICK[4], BRICK[1], STONE[0]]).c), r),
+    jitter(hex(pickSwatch(r, [BRICK[3], TAN[4], STONE[1]]).c), r),
     jitter(hex(pickSwatch(r, PAINTED.slice(0, 2).concat(BRICK[10])).c), r, 0.05),
     jitter(hex(pickSwatch(r, [PAINTED[1], PAINTED[2], PAINTED[8]]).c), r, 0.05),
   ];
-  const uv = { scale: 0.88 + r.next() * 0.28, ou: r.next() * 8, ov: r.next() * 8, flip: r.next() < 0.5 };
+  // WEAR: brick courses stay near real size (68 mm): the jitter is +-7 percent, not -12 to +16
+  const uv = { scale: 0.93 + r.next() * 0.14, ou: r.next() * 8, ov: r.next() * 8, flip: r.next() < 0.5 };
   const awning: [RGB, RGB] = [hex(pickSwatch(r, AWNING).c), hex(pickSwatch(r, AWNING).c)];
   const cw: Colourway = {
     id: `${tag}:${sw.id}`,
@@ -279,7 +293,7 @@ export function toneFor(name: string, cw: Colourway, frontFace: boolean, limesto
   if (WALLS.test(name)) {
     if (frontFace) return { tone: [...cw.front, b(cw.paint * 255)], style: wallStyle(cw, cw.kind, false) };
     const p = cw.party[Math.max(0, Math.min(3, v))];
-    return { tone: [...p, b((v >= 2 ? 0.9 : 0.35) * 255)], style: wallStyle(cw, WallKind.party, true) };
+    return { tone: [...p, b((v >= 2 ? 0.9 : 0.6) * 255)], style: wallStyle(cw, WallKind.party, true) };
   }
   if (name.startsWith('limestone:')) {
     if (limestoneIsFront && frontFace) return { tone: [...cw.front, b(cw.paint * 255)], style: wallStyle(cw, cw.kind === WallKind.brick ? WallKind.brick : WallKind.trim, false) };

@@ -33,7 +33,7 @@ import type { Archetype as PoiArchetype, IMaterialLibrary, Lot } from '@/world/t
 import { SHOP_TYPES, shopTradeCode, typeOfArchetype, typesOfKind, type DressingKind, type ShopType } from '@/world/shops/shopTypes';
 import { pickShopType, shopIdentity } from '@/world/shops/shopNames';
 import { addShopDressing } from '@/world/shops/shopDressing';
-import { bayCentres, buildUpperFloors, familyMats, sideWallFrame, wallWithHoles, windows } from './facade';
+import { bayCentres, buildUpperFloors, familyMats, sideWallFrame, tipped, wallWithHoles, windows } from './facade';
 import type { Hole, LotBatch, LotCtx, LotOutput, RectOpt, V3 } from './facade';
 
 export type { Cuisine, StoreKind };
@@ -1155,6 +1155,8 @@ export function buildGroundFloor(c: LotCtx, plan: StorefrontPlan, brick: THREE.M
     frontBox(m.metal, g.a, g.b, housingY0, SHOP_H, 0, 0.28, 'rld');
     front(m.rollGate, g.a, g.b, housingY0, SHOP_H, 0.28, { ru: (g.b - g.a) / 3, rv: 0.4 / 3 });
     if (gateMat) front(gateMat, g.a, g.b, 0, gateTop, 0.14, { ru: (g.b - g.a) / 3, rv: gateTop / 3 });
+    // WEAR: now and then an all-night shop has a shutter stuck part of the way down over one end of the glass
+    else if (gh % 7 === 0) front(m.rollGate, g.a, g.a + (g.b - g.a) * 0.45, gateTop - 0.85 - ((gh >> 5) % 4) * 0.15, gateTop, 0.14, { ru: (g.b - g.a) * 0.45 / 3, rv: 0.4 });
   }
   if (plan.corner && plan.sideGlass) {
     const sg = plan.sideGlass;
@@ -1254,11 +1256,15 @@ export function buildGroundFloor(c: LotCtx, plan: StorefrontPlan, brick: THREE.M
   };
   {
     const box = boxOf(sg.front, plan.corner);
-    frontBox(m.metal, box.a, box.b, y0, y1, 0, dep, 'rludf');
-    if (unique) {
-      const tile = kit.signTile(copy, bg, fg, box.b - box.a - 2 * SIGN_F, faceH, sg.lit, signStyle);
-      front(tile.mat, box.a + SIGN_F, box.b - SIGN_F, y0 + SIGN_F, y1 - SIGN_F, dep + 0.005, { uvRect: [tile.uv[0], tile.uv[1], tile.uv[2], tile.uv[3]] });
-    }
+    // WEAR: one shop in eight has a sign that has slipped a couple of degrees
+    const slip = Rng.hash(`${c.lot.id}:slip`);
+    tipped(b, wx((box.a + box.b) / 2), (y0 + y1) / 2, 0, slip % 8 === 0 ? (slip & 256 ? 0.028 : -0.022) : 0, () => {
+      frontBox(m.metal, box.a, box.b, y0, y1, 0, dep, 'rludf');
+      if (unique) {
+        const tile = kit.signTile(copy, bg, fg, box.b - box.a - 2 * SIGN_F, faceH, sg.lit, signStyle);
+        front(tile.mat, box.a + SIGN_F, box.b - SIGN_F, y0 + SIGN_F, y1 - SIGN_F, dep + 0.005, { uvRect: [tile.uv[0], tile.uv[1], tile.uv[2], tile.uv[3]] });
+      }
+    });
   }
   if (sg.side) {
     const box = boxOf(sg.side, true);

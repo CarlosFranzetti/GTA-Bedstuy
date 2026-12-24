@@ -49,6 +49,7 @@ const step = (a: number, b: number, x: number): number => { const t = Math.min(1
 
 /** widen or narrow the built surface to the person's frame (bind pose, before the clothes) */
 export function applyFrame(spec: PedSpec, L: Skin, pos: Float32Array, m: { shY: number; hipY: number; hipX: number; kneeY: number; neckY: number; K: number }): void {
+  neckAndShoulders(spec, L, pos, m);
   const f = frameOf(spec);
   if (f.sh === 1 && f.waist === 1 && f.hip === 1) return;
   const { shY, hipY, hipX, kneeY, neckY, K } = m;
@@ -64,5 +65,31 @@ export function applyFrame(spec: PedSpec, L: Skin, pos: Float32Array, m: { shY: 
     // round the hips and thighs only the outer side moves: the inner thighs keep their gap
     const outer = y < hipY + 0.03 * K ? step(hipX * 0.3, hipX * 1.5, Math.abs(x)) : 1;
     pos[i * 3] = x + (1 - Math.min(1, arm)) * (1 - head) * (s - 1) * x * outer + Math.min(1, arm) * side * shift;
+  }
+}
+/**
+ * BODY5: the shoulder line slopes from the neck to the point of the shoulder (the base mesh's flat, square-cornered trapezius read as padding once
+ * dressed), and the person's neck girth draw (bodyBuildOf.neckCm, drawn since 23 Nov and unused) thickens or thins the neck. Grown people only.
+ */
+function neckAndShoulders(spec: PedSpec, L: Skin, pos: Float32Array, m: { shY: number; neckY: number; K: number }): void {
+  const p = bodyBuildOf(spec);
+  if (p.age === 'kid' || p.age === 'teen' || (import.meta.env?.VITE_NO_FRAME ?? '') === '1') return;
+  const { shY, neckY, K } = m, sx = spec.sex === 'f' ? 0.6 : 1;
+  const yn0 = shY + 0.055 * K, yn1 = neckY + 0.005;
+  let z0 = Infinity, z1 = -Infinity, r = 0;
+  for (let i = 0, n = pos.length / 3; i < n; i++) {
+    const y = pos[i * 3 + 1];
+    if (y > yn0 && y < yn1 && Math.abs(pos[i * 3]) < 0.09 * K) { z0 = Math.min(z0, pos[i * 3 + 2]); z1 = Math.max(z1, pos[i * 3 + 2]); r = Math.max(r, Math.abs(pos[i * 3])); }
+  }
+  const grow = r > 0.02 ? Math.max(-0.1, Math.min(0.11, (p.neckCm / (2 * Math.PI * 100)) / r)) : 0, cz = (z0 + z1) / 2;
+  for (let i = 0, n = pos.length / 3; i < n; i++) {
+    const x = pos[i * 3], y = pos[i * 3 + 1], ax = Math.abs(x);
+    const nk = step(shY + 0.01 * K, yn0, y) * (1 - step(yn1, yn1 + 0.035, y)) * (1 - step(0.07 * K, 0.11 * K, ax));
+    if (nk > 0 && grow !== 0) { pos[i * 3] = x * (1 + grow * nk); pos[i * 3 + 2] = cz + (pos[i * 3 + 2] - cz) * (1 + grow * nk); }
+    const band = step(shY - 0.045 * K, shY + 0.025 * K, y) * (1 - step(neckY - 0.02, neckY + 0.03, y));
+    if (band > 0 && ax > 0.055 * K) {
+      pos[i * 3 + 1] = y - 0.022 * sx * K * step(0.055 * K, 0.21 * K, ax) * band;
+      pos[i * 3] -= Math.sign(x) * 0.008 * sx * K * step(0.14 * K, 0.21 * K, ax) * step(shY - 0.01, shY + 0.04, y) * band;
+    }
   }
 }
