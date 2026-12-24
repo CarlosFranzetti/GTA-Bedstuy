@@ -54,6 +54,15 @@ https://github.com/CarlosFranzetti/GTA-Bedstuy.
 
 ## What the owner wants (his words, newest first)
 
+- 24 Dec, SECOND MESSAGE, with ten style pictures and a track for the title music (neither may enter the repository). Full list and seats:
+  `docs/swarm/teams/WAVE-DEC24.md`. HOW HE WANTS US TO WORK NOW: "deploy all new changes to vercel now and after every incremental update" (the lead's
+  reading: a standing yes to deploy each update once the release check is clean; it replaces asking each time); "ask me things show me updates"; run
+  persistently, semi round the clock, but conservatively; "use lower token agents for the work and use fable ... for the more complex tasks"; always one
+  seat on research; saves every 30 minutes; a zip every 6 hours; code review, security and refactoring about every 12 hours; transcripts as conversation.
+  LEAD'S LIMITS, told to him: the title track is original music in that spirit, no sample and no copied melody; SoundCloud is never cached or recorded
+  (its terms bar copying), so instant offline radio comes from openly licensed tracks; ElevenLabs' free plan needs its credit in the title and bars
+  commercial use, so it stays off.
+
 - 24 Dec, with twenty Street View and satellite pictures (look-only, rule 2; never in the repository): "lets start doing our multi agent super dev team
   wonderwork"; "get the voice actors to have more personality"; "upgrade our writing team. the humor should be on par with GTA 5"; "better graphics smoother
   gameplay for the native versions and look into how i can package this into an executable for mac pc and linux"; "the streets and stores to actually resemble
@@ -305,7 +314,7 @@ The full list with dates is in `docs/swarm/PRD.md` (Stage 13 onwards).
 - Two seats may share one file when the lead names the regions: in `src/entities/models/pedMesh.ts` BASE owns the body
   above `if (dress)` in `dressLodBody` (shape parsing, the grid, the rig) and FIT owns the garment code from there down.
   Small Edits only, re-read before each edit, never rewrite the file.
-- AUTOSAVE: while lanes run, a background loop commits and pushes "Lanes' work in progress: autosave" every four minutes
+- AUTOSAVE: while lanes run, a background loop commits and pushes "Lanes' work in progress: autosave" every 30 minutes (owner, 24 Dec; it was four)
   (start it at the top of every session; it dies with the container). Tools worth keeping live in `scripts/dev/`.
 - A stop hook asks for a commit and push after every turn.
 - CLAUDE CODE SETUP (owner: "install all" of the automation recommendations, 1 Dec): `.claude/settings.json` runs two
@@ -401,7 +410,7 @@ The full list with dates is in `docs/swarm/PRD.md` (Stage 13 onwards).
 
 - THE CONTAINER CAN RESTART AT ANY TIME AND WIPES EVERYTHING NOT PUSHED, including the scratch folder (22 Nov, 23:54 UTC:
   a wardrobe of 65 outfits, the owner's reference pictures and every capture script were lost). So: a background loop
-  commits and pushes work in progress every four minutes while lanes run (start it at the top of every session; it dies
+  commits and pushes work in progress every 30 minutes while lanes run (owner, 24 Dec) (start it at the top of every session; it dies
   with the container); tools worth keeping live in `scripts/dev/`, not the scratch folder; after a restart run `npm ci`.
   The owner's reference pictures may not go in the repository (rule 1), so ask him to re-send them after a restart.
 - Bodies: a girth table is not a silhouette. Round 2's limb pass matched the survey numbers and looked worse. Build comes

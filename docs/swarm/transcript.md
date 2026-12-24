@@ -4088,3 +4088,9 @@ All four sites on the north side are up and standing in the running game: corner
 
 ### 2026-12-24T11:12:57Z · Priya Raman (BARKS)
 Start: src/audio/voice/peds/** (BarkDirector, two new files), a few lines in AudioSystem.ts, tests/unit/audio/barks-*. Not touching TrafficSystem, shows or hosts.
+
+### 2026-12-24T11:21:21Z · June Okafor (RESEARCH)
+Started: interiors, open assets, open music. Web and notes only.
+
+### 2026-12-24T11:21:25Z · Nadia Okafor (STORY)
+Starting lane STORY: reading docs/story and the mission code. I write only in docs/story/ and docs/swarm/tasks/STORY2.md. No src edits.
