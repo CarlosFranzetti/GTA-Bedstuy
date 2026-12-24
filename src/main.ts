@@ -336,7 +336,9 @@ const missionMarkers = new MissionMarkerView();
 scene.add(missionMarkers.group);
 const lights = new TrafficLights(grid); // clocked by TrafficSystem only; main just mirrors it onto the signal meshes
 const rt = realWorld?.traffic ?? null; // real map: lanes, sidewalks, crossings and signals in the shape TrafficSystem reads
-const traffic = new TrafficSystem(rt ? rt.grid : grid, physics, events, rng.fork('traffic'), scene, materials, rt ? rt.fitVehicles(makeVehicle) : makeVehicle, makePed, rt ? rt.lights : lights, world.lots, rt ? rt.density(tier0.traffic) : tier0.traffic, rt ? { x: HOME.x, z: HOME.z } : undefined);
+// real map: makePed and world.lots belong to the GRID map (its sidewalk graph, its stoops and doors). People built on them never took a step there, so
+// TrafficSystem builds them on the real sidewalks itself, as the real-map sims do (tests/unit/sim/realtraffic-run.ts)
+const traffic = new TrafficSystem(rt ? rt.grid : grid, physics, events, rng.fork('traffic'), scene, materials, rt ? rt.fitVehicles(makeVehicle) : makeVehicle, rt ? undefined : makePed, rt ? rt.lights : lights, rt ? undefined : world.lots, rt ? rt.density(tier0.traffic) : tier0.traffic, rt ? { x: HOME.x, z: HOME.z } : undefined);
 const cops = new CopSystem(rt ? rt.grid : grid, physics, events, rng.fork('cops'), scene, makeVehicle, wanted, { lights: rt ? rt.lights : lights, patrolCount: tier0.traffic.cops });
 const audio = new AudioSystem(events);
 audio.radio.onToast = (m) => hud.showToast(m); // a station that fails to play skips ahead and says so

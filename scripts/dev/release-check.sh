@@ -33,7 +33,7 @@ done
 wait
 for b in "${BOOTS[@]}"; do
   set -- $b; collect "boot $1 $2" "boot-$1-$2"
-  echo "   $(grep -E '"(triangles|draws)"' "$OUT/boot-$1-$2.log" | tr -d '\n ')" >> "$R"
+  echo "   $(grep -E '"(triangles|draws|of|moved2m)"' "$OUT/boot-$1-$2.log" | tr -d '\n ')" >> "$R"
 done
 TESTS="core ui audio radio render physics game transit world textures entities sim mods assets"
 for d in entities sim world game textures audio ui render core physics radio transit mods assets; do # longest first
