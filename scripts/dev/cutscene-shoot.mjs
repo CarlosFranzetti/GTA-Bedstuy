@@ -43,8 +43,8 @@ async function run(pick) {
       const sh = c.shot, name = sh.id;
       const cams = []; const cc = d.cam.camera, f = { x: 0, z: 0 };
       const half = Math.max(1, Math.round((sh.seconds / 2) * 60));
-      let hits = 0, bad = 0;
-      const look = () => { c.camera(f, 1); const p = cc.position; if (![p.x, p.y, p.z, cc.fov, ...cc.quaternion.toArray()].every(Number.isFinite)) bad++; if (p.y < 6 && d.physics.overlapsSolid({ x: p.x, z: p.z }, 0.2)) hits++; };
+      let hits = 0, bad = 0, hit = null;
+      const look = () => { c.camera(f, 1); const p = cc.position; if (![p.x, p.y, p.z, cc.fov, ...cc.quaternion.toArray()].every(Number.isFinite)) bad++; if (p.y < 6 && d.physics.overlapsSolid({ x: p.x, z: p.z }, 0.2)) { hits++; const n = [...d.physics.bodies()].filter((b) => b.mass === Infinity || !Number.isFinite(b.mass)).map((b) => [b.id, b.pos.x, b.pos.z, Math.hypot(b.pos.x - p.x, b.pos.z - p.z)]).sort((x, y) => x[3] - y[3])[0]; hit = n && [n[0], ...n.slice(1).map((v) => +v.toFixed(2)), +p.x.toFixed(2), +p.z.toFixed(2)]; } };
       window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW', bubbles: true }));
       for (let i = 0; i < half; i++) { d.step(1); if (i % 10 === 0) look(); }
       window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW', bubbles: true }));
@@ -52,7 +52,7 @@ async function run(pick) {
       if (pick === n) { const rw = window.__gtaRealWorld?.(); look(); if (rw) { const p = d.player.body.pos; rw.streamer.settle(p.x, p.z, cc.position.y); rw.landmarks.settle(p.x, p.z, cc.position.y); } for (let i = 0; i < 3; i++) info = d.renderOnce(1, 1 / 60); url = d.renderer.domElement.toDataURL('image/jpeg', 0.92); }
       const line = document.querySelector('.cs-line').textContent, who = document.querySelector('.cs-who').textContent;
       let g = 0; while (c.active && c.shot === sh && g++ < 900) { d.step(1); if (g % 10 === 0) look(); }
-      return { name, line, who, hits, bad, tris: info?.triangles, draws: info?.total, url };
+      return { name, line, who, hits, hit, bad, tris: info?.triangles, draws: info?.total, url };
     }, { pick, n: report.length });
     if (!s || guard++ > 20) break;
     if (s.url) writeFileSync(`${out}/${id}-${map}-${String(guard).padStart(2, '0')}-${s.name}.jpg`, Buffer.from(s.url.split(',')[1], 'base64'));

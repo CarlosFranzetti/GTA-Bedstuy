@@ -1,0 +1,173 @@
+--- a/src/main.ts	2026-12-24 18:23:00.666473527 +0000
++++ b/src/main.ts	2026-12-24 19:18:05.943631371 +0000
+@@ -21,6 +21,10 @@
+ import { Pedestrian } from '@/entities/Pedestrian';
+ import { resolveCharacterSource, GltfCharacterSource } from '@/entities/models/gltf/CharacterSource';
+ import { resolveVehicleSources } from '@/entities/models/gltf/VehicleSource';
++import { Cutscenes, throopAnchor } from '@/game/cutscene/Cutscenes';
++import { CutsceneView } from '@/game/cutscene/view';
++import { cutsceneRows, newGameScenes, takeOpeningDue } from '@/game/cutscene/settings';
++import { poiSpot } from '@/game/missions/content/places';
+ import { TrafficSystem } from '@/game/TrafficSystem';
+ import { CopSystem } from '@/game/CopSystem';
+ import { WantedSystem } from '@/game/WantedSystem';
+@@ -396,7 +400,7 @@
+ const panels = new PanelManager(document);
+ const credits = new Credits(overlay, { onOpen: () => { titleMusic.start(); panels.sync(); }, onClose: () => { if (!splashUp) titleMusic.stop(1.5); panels.sync(); } });
+ panels.register({ id: 'credits', isOpen: () => credits.isOpen, close: () => credits.close() });
+-hud.onSplash = (shown) => { splashUp = shown; input.lockBlocked = shown; document.body.classList.toggle('title-up', shown); if (shown) titleMusic.start(); else if (!credits.isOpen) titleMusic.stop(3); }; // title-up: the game's interface is hidden behind the title (hud.css)
++hud.onSplash = (shown) => { splashUp = shown; input.lockBlocked = shown; document.body.classList.toggle('title-up', shown); if (shown) titleMusic.start(); else if (!credits.isOpen && !openingDue) titleMusic.stop(3); }; // title-up: the game's interface is hidden behind the title (hud.css)
+ hud.onCredits = () => credits.open();
+ const missionHud = new MissionHud(overlay);
+ missionHud.setRouter(realGame ? realGame.router : createPointerRouter(grid));
+@@ -406,7 +410,7 @@
+ const map = new MapScreen(overlay, grid, realGame ? { places: realGame.mapPlaces, streets: realGame.streetSource, router: realGame.router } : { places: [...navPlaces(), ...placesFromLots(world.lots), ...(realGame ? [] : [precinctPlace(precinct)])] });
+ 
+ const input = new Input(renderer.domElement);
+-panels.configure({ input, openPause: () => menu.open() }); // the gate: no keys, clicks or pointer lock reach the game while a screen is open
++panels.configure({ input, openPause: () => menu.open(), canOpenPause: () => !cutscene.active }); // the gate: no keys, clicks or pointer lock reach the game while a screen is open
+ let lastOutside: Vec2 = { x: HOME.x, z: HOME.z };
+ function ensureAudio(): boolean {
+   if (recSource) return true;
+@@ -456,7 +460,7 @@
+   peds: () => traffic.peds,
+   makeOfficer: (id, pos, h) => new Officer(id, pos, h, materials, rng.fork(id)),
+   isNight: () => dayNight.timeOfDay < 5.5 || dayNight.timeOfDay >= 20,
+-  blocked: () => interiors.state !== 'outside' || interiors.locked || uiOpen() || splashUp || game.paused || performance.now() / 1000 < beatUntil,
++  blocked: () => interiors.state !== 'outside' || interiors.locked || uiOpen() || splashUp || cutscene.active || game.paused || performance.now() / 1000 < beatUntil,
+   tryingToFlee: () => Math.hypot(player.body.vel.x, player.body.vel.z) > 3.5, // read between player.control and player.update: the intent of this frame
+   ejectPlayer: () => player.exit(),
+   precinct: () => precinct,
+@@ -496,7 +500,19 @@
+ cam.setStyle(loadCameraStyle()); onCameraStyleChange((st) => cam.setStyle(st));
+ cam.aimView = loadAimView() === 'shoulder'; onAimViewChange((v) => { cam.aimView = v === 'shoulder'; });
+ cam.attachLetterbox(overlay);
+-events.on('mission:started', () => cam.setLetterbox(true, 2.5));
++// CUTSCENE: short scenes with captions (src/game/cutscene, docs/swarm/tasks/CUTSCENE.md). Off in review scripts (?perf=0) unless ?cutscene=1.
++const poiCtx = { grid, data, lots: world.lots };
++const cutscene = new Cutscenes({
++  player, camera: cam.camera, map: realWorld ? 'real' : 'grid', physics, peds: () => traffic.peds, cars: () => traffic.vehicles,
++  anchor: (id) => (id === 'junction' ? { x: 0, z: 0, outX: 1 } : throopAnchor(id === 'home' ? HOME : poiSpot(poiCtx, id === 'deli' ? 'troop-deli' : 'komat', id === 'tay' ? 14 : 0))),
++  gate: (closed) => { input.blocked = closed || panels.anyOpen; },
++  chrome: (shown) => { missionMarkers.group.visible = shown; },
++  onEnd: (id) => { if (id === 'opening' && !credits.isOpen) titleMusic.stop(3); },
++  view: new CutsceneView(overlay, () => input.mode), enabled: params.get('cutscene') !== '0' && (params.get('perf') !== '0' || params.get('cutscene') === '1'),
++  still: matchMedia('(prefers-reduced-motion: reduce)').matches,
++});
++let openingDue = takeOpeningDue() || !saved; // a new game: nothing saved yet, or "New game" in the menu just reloaded the page
++events.on('mission:started', (e) => { if (!cutscene.mission(e.id)) cam.setLetterbox(true, 2.5); });
+ // camera views and jump (CONTROLS14)
+ cam.views.onChange = (label) => hud.showToast(label);
+ player.onJump = () => audio.playJump?.();
+@@ -515,7 +531,8 @@
+ setLampsLit(world.furnitureGroup, dayNight.isNight);
+ // Title screen: SPACE is the start button (Enter too; a tap on a touch screen; A or Start on a gamepad; a click on the prompt).
+ // Any other key or click only wakes the audio, so the title theme plays while the title stays up.
+-const startGame = (): void => { if (!splashUp) return; menu.startGesture(); hud.hideSplash(); input.consume('Space'); input.consume('KeyF'); input.requestLock(); };
++const startGame = (): void => { if (!splashUp) return; menu.startGesture(); hud.hideSplash(); input.consume('Space'); input.consume('KeyF'); input.requestLock();
++  if (openingDue) { openingDue = false; if (Math.hypot(player.body.pos.x - HOME.x, player.body.pos.z - HOME.z) > 3 || !cutscene.opening()) titleMusic.stop(3); } };
+ hud.onStart = startGame;
+ input.onFirstGesture = () => { events.emit('userGesture', {}); if (splashUp) titleMusic.start(); };
+ window.addEventListener('keydown', (e) => {
+@@ -675,6 +692,7 @@
+ let freeCam: { pos: THREE.Vector3; look: THREE.Vector3 } | null = null;
+ function updateCamera(dt = 1 / 60): void {
+   if (freeCam) { cam.camera.position.copy(freeCam.pos); cam.camera.lookAt(freeCam.look); }
++  else if (cutscene.active) cutscene.camera(camTarget, game.alpha);
+   else if (world.transit.ride) { const c = world.transit.ride.cam; cam.camera.position.set(c.px, c.py, c.pz); cam.camera.lookAt(c.lx, c.ly, c.lz); }
+   else {
+     camCtx.vehicle = player.camVehicle; // the car being driven, or the one being entered once the camera has cut to it
+@@ -849,16 +867,16 @@
+ 
+ // pause menu, gamepad, settings (Menu fires its persisted-setting callbacks once at construction)
+ let lastPad = performance.now();
+-const gamepad = new GamepadInput(input, { onBumper: (d) => { if (phoneHud.isOpen || shopUi?.isOpen || djUi?.isOpen || !menu.isOpen) return false; menu.tab(d); return true; }, onToast: (m) => hud.showToast(m), onStart: () => { if (splashUp) { startGame(); return; } if (panels.anyOpen && panels.top !== 'menu') panels.back(); else menu.toggle(); }, onNav: (d) => { if (panels.top === 'radio') { if (d === 'back') panels.back(); else radioUi.navigate(d); return; } if (phoneHud.isOpen) phoneHud.navigate(d); else if (shopUi?.isOpen) shopUi.navigate(d); else if (djUi?.isOpen) djUi.navigate(d); else menu.navigate(d); } });
++const gamepad = new GamepadInput(input, { onBumper: (d) => { if (phoneHud.isOpen || shopUi?.isOpen || djUi?.isOpen || !menu.isOpen) return false; menu.tab(d); return true; }, onToast: (m) => hud.showToast(m), onStart: () => { if (splashUp) { startGame(); return; } if (cutscene.active) { cutscene.skip(); return; } if (panels.anyOpen && panels.top !== 'menu') panels.back(); else menu.toggle(); }, onNav: (d) => { if (cutscene.active) { if (d === 'confirm') cutscene.skip(); return; } if (panels.top === 'radio') { if (d === 'back') panels.back(); else radioUi.navigate(d); return; } if (phoneHud.isOpen) phoneHud.navigate(d); else if (shopUi?.isOpen) shopUi.navigate(d); else if (djUi?.isOpen) djUi.navigate(d); else menu.navigate(d); } });
+ events.on('gunshot', () => gamepad.rumble(0.45, 0.2, 90)); // a pad shivers with a shot
+ events.on('pedHit', (e) => { if (e.by !== 'shot') gamepad.rumble(0.3, 0.5, 120); }); // and thumps with a punch or a thrown brick
+ const radioUi = new RadioUi(overlay, audio, { onToggle: () => panels.sync() });
+ // TUTORIAL: the mini tutorial and the one-time hints. It owns the new-game police grace period (it sets 120 s here when nothing is loaded, tops it up while it runs).
+ const tutorial = new Tutorial({
+-  root: overlay, events, police, loadedSave: !!saved, splashUp: () => splashUp,
++  root: overlay, events, police, loadedSave: !!saved, splashUp: () => splashUp || cutscene.active,
+   host: {
+     input, player, camera: cam, vehicles: () => allVehicles(), pickups: () => combat.pickups.active(), handsSig: () => JSON.stringify(combat.hands.serialize()),
+-    panelTop: () => panels.top, blocked: () => interiors.state !== 'outside' || interiors.locked || uiOpen() || splashUp || game.paused || performance.now() / 1000 < beatUntil,
++    panelTop: () => panels.top, blocked: () => interiors.state !== 'outside' || interiors.locked || uiOpen() || splashUp || cutscene.active || game.paused || performance.now() / 1000 < beatUntil,
+     waypoint: () => !!getWaypoint(), homeDist: () => Math.hypot(player.body.pos.x - HOME.x, player.body.pos.z - HOME.z),
+     stars: () => wanted.stars, heat: () => police.heatFraction * 100, raining: () => weather.rain > 0.2, prompt: () => hudState.prompt, mission: () => missions.hud.status === 'active',
+   },
+@@ -883,7 +901,7 @@
+     ['Records owned', String(inventory.records.length)], ['Wanted level', String(wanted.stars)]] }),
+   missionLog: () => missionLogOf(missions),
+   hdVoices: { get: () => audio.hdVoices, set: (v) => audio.setHdVoices(v), label: () => audio.hdLabel },
+-  gameRows: [...tutorialRows(tutorial, () => menu.close()), { id: 'blood', label: 'Blood', kind: 'toggle', def: () => true, desc: 'Blood on or off: a few dark drops on a hard hit, a pool under someone knocked out, marks on the pavement that fade. Off removes all of it.', get: () => bloodOn(), set: ((v: boolean) => setBlood(v)) as RowSpec['set'] }],
++  gameRows: [...tutorialRows(tutorial, () => menu.close()), ...cutsceneRows(), { id: 'blood', label: 'Blood', kind: 'toggle', def: () => true, desc: 'Blood on or off: a few dark drops on a hard hit, a pool under someone knocked out, marks on the pavement that fade. Off removes all of it.', get: () => bloodOn(), set: ((v: boolean) => setBlood(v)) as RowSpec['set'] }],
+ });
+ panels.register({ id: 'menu', isOpen: () => menu.isOpen, close: () => menu.close(), back: () => menu.back(), keepsEscape: () => menu.keepsEscape });
+ panels.register({ id: 'map', isOpen: () => map.isOpen, close: () => map.close(), insideOf: 'menu' });
+@@ -907,6 +925,7 @@
+   hands: combat,
+ }, {
+   newGame: () => {
++    newGameScenes();
+     clearMissionData(); missions.story.reset(); inventory.reset(PROCEDURAL_RECORDS); clearPhoneData(); phone.messages.length = 0; phone.version++;
+     if (interiors.inside) interiors.exit(); if (player.inVehicle) player.exit();
+     const b = player.body; b.pos.x = HOME.x; b.pos.z = HOME.z; b.vel.x = 0; b.vel.z = 0;
+@@ -917,7 +936,7 @@
+   afterApply: (kind) => { if (kind === 'load') tutorial.cancel(); input.endFrame(); story.resync(); if (pendingLook) { saves.autosave(Date.now(), true, true); location.reload(); } },
+ });
+ if (canSaveHere) saves.applyCarryOver(); // first visit to the real map with only grid saves: cash, records and look come along, everything else starts fresh
+-window.addEventListener('pagehide', () => { if (canSaveHere) saves.autosave(Date.now(), interiors.state === 'outside', true); });
++window.addEventListener('pagehide', () => { cutscene.abort(); if (canSaveHere) saves.autosave(Date.now(), interiors.state === 'outside', true); });
+ 
+ // 1) first system: snapshot every dynamic body's pose before the step moves it (render lerps prev -> current)
+ game.add({
+@@ -938,10 +957,10 @@
+     // input
+     const away = interiors.state !== 'outside'; // inside a room (3 km off the map) or fading: the street sim keeps watching the door
+     if (splashUp && input.mode === 'gamepad' && (input.pressed('PadConfirm') || input.pressed('KeyF'))) startGame(); // A (or Y) on the title screen
+-    const blocked = interiors.locked || uiOpen() || splashUp; // nothing moves behind the title screen
++    const blocked = interiors.locked || uiOpen() || splashUp || cutscene.active; // nothing moves behind the title screen
+     if (!away) { lastOutside.x = player.body.pos.x; lastOutside.z = player.body.pos.z; }
+     player.jumpLocked = away || blocked;
+-    if (blocked) { for (const k of ['KeyF', 'KeyE', 'KeyR', 'KeyX', 'KeyP', 'RadioPrev']) input.consume(k); }
++    if (blocked) { for (const k of ['KeyF', 'KeyE', 'KeyR', 'KeyX', 'KeyP', 'RadioPrev']) input.consume(k); if (cutscene.active) cutscene.control(); }
+     else {
+       cam.views.handleKeys(input, player.inVehicle ? 'vehicle' : 'foot'); // V cycles views, double-tap swaps, B swaps shoulder
+       // riding the el: the player is carried by the train until the next stop
+@@ -970,7 +989,7 @@
+     carFire.update(dt, player.body.pos); fireView.update(dt, weather.windVector());
+     {
+       const pv = player.vehicle; const mb = (pv ?? player).body;
+-      missions.update(uiOpen() ? 0 : dt, mb.pos, player.inVehicle, wanted.stars, pv ? Math.abs(pv.speed) : Math.hypot(mb.vel.x, mb.vel.z), dayNight.timeOfDay, pv?.spec.type ?? '');
++      if (!cutscene.active) missions.update(uiOpen() ? 0 : dt, mb.pos, player.inVehicle, wanted.stars, pv ? Math.abs(pv.speed) : Math.hypot(mb.vel.x, mb.vel.z), dayNight.timeOfDay, pv?.spec.type ?? '');
+       storyNotices.sync(missions.story);
+       if (input.consume('KeyR')) missions.retry(dayNight.timeOfDay);
+       if (input.consume('KeyX')) missions.abandon();
+@@ -995,6 +1014,7 @@
+     for (const e of entityById.values()) { e.object3D.position.x = e.body.pos.x; e.object3D.position.z = e.body.pos.z; }
+     if (player.inVehicle && player.vehicle) { player.object3D.position.x = player.vehicle.body.pos.x; player.object3D.position.z = player.vehicle.body.pos.z; }
+ 
++    cutscene.step(dt); // after the physics: a scene has the last word on where its people and cars stand
+     // keep the player on the map
+     const b = realWorld ? realWorld.net.bounds : grid.bounds, m = 25;
+     const pb = player.vehicle ? player.vehicle.body : player.body;
+@@ -1041,7 +1061,7 @@
+     audio.setHour(dayNight.timeOfDay);
+     audio.setFoot(player.inVehicle || away ? 0 : Math.hypot(player.body.vel.x, player.body.vel.z), player.sprint, !player.inVehicle && !away);
+     audio.update(dt);
+-    if (++saveTick >= 120 && !away && canSaveHere) { saveTick = 0; saves.autosave(Date.now(), true); }
++    if (++saveTick >= 120 && !cutscene.active && !away && canSaveHere) { saveTick = 0; saves.autosave(Date.now(), true); }
+   },
+ });
+ 
+@@ -1124,7 +1144,7 @@
+     camHeading = (veh ? veh.body : player.body).heading;
+     for (let i = 0; i < n; i++) updateCamera();
+   },
+-  panels, menu, input, interiors, inventory, phone, combat, vitals, blood, tutorial, get dj() { return dj; }, get shopUi() { return shopUi; }, get djUi() { return djUi; }, ensureAudio, missions,
++  cutscene, panels, menu, input, interiors, inventory, phone, combat, vitals, blood, tutorial, get dj() { return dj; }, get shopUi() { return shopUi; }, get djUi() { return djUi; }, ensureAudio, missions,
+   player, cops, police, bustCard, traffic, wanted, physics, grid, events, scene, sky, pipeline, blobs, nightLights, dayNight, renderer, materials, perf, culler, carLod, proxies, weather,
+   nearby(r: number) { const p = player.body.pos; const out: unknown[] = []; for (const b of physics.bodies()) { const d = Math.hypot(b.pos.x - p.x, b.pos.z - p.z); if (b.shape.kind === 'circle' && d < r) out.push({ id: b.id, kind: b.kind, d: +d.toFixed(2) }); } return out; },
+ };

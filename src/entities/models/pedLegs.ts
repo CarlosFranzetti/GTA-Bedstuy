@@ -132,7 +132,7 @@ function seatRow(s: MhShape, y: number): number {
     const h = H.position[i * 3 + 1], r = py - R.y; n++; sy += h; sr += r; syy += h * h; syr += h * r;
   }
   const den = n * syy - sy * sy; if (n < 4 || Math.abs(den) < 1e-9) return 40;
-  const k = (n * syr - sy * sr) / den; return Math.min(72, Math.max(3, (sr - k * sy) / n + k * y + 3));
+  const k = (n * syr - sy * sr) / den; return Math.min(72, Math.max(3, (sr - k * sy) / n + k * y + 8));
 }
 
 /**
@@ -192,8 +192,8 @@ export function legTubes(s: MhShape, spec: PedSpec, L: MhLod, pos: Float32Array,
     const k = radius(y);
     // narrower hips narrow the whole leg's outer side (so it still tapers); wider ones fill the seat only
     const d = hipD * (hipD < 0 ? 1 : sstep(kneeY + 0.06, ySt, y)) / 2;
-    // PEOPLE8, BODY8: over the last 8 cm the inner edge grows toward the middle and all but meets the other leg at the seat, so the fork is a narrow arch, not a flat bar
-    const inn = Math.max(0, cx - rxS * k - grow - 0.003) * sstep(ySeat - 0.1, ySt, y);
+    // PEOPLE8, BODY8: over the last hand's breadth the inner edge grows toward the middle and all but meets the other leg at the seat, so the fork is a narrow arch, not a flat bar
+    const inn = Math.max(0, cx - rxS * k - grow - 0.003) * 0.62 * sstep(ySeat - 0.17, ySt, y);
     const r: Row = { y, rx: rxS * k + grow + d + inn / 2, rz: rzS * depth(y) + grow, cx: side * (cx + d - inn / 2), cz: czAt(y), up: 0 };
     if (y > kneeY) {
       const [a, b] = thighZ[side < 0 ? '-1' : '1'];
@@ -237,7 +237,7 @@ export function legTubes(s: MhShape, spec: PedSpec, L: MhLod, pos: Float32Array,
   const trunk = (i: number): boolean => notArm(i), row0 = seatRow(s, yPanel);
   const panel = seatPanel({
     outer: [outerOf(edge[0]), outerOf(edge[1])], inner: [innerOf(edge[0]), innerOf(edge[1])], yTop: yPanel, cut: (y) => cutSegments(body, pos, Math.min(y, yPanel - 1e-4), trunk),
-    rows: detail === 'hi' ? [0, 0.14, 0.32, 0.55, 0.78, 1] : detail === 'mid' ? [0, 0.3, 0.65, 1] : [0, 0.45, 1],
+    rows: detail === 'hi' ? [0, 0.17, 0.4, 0.7, 1] : detail === 'mid' ? [0, 0.45, 1] : [0, 1],
     // the back takes six tenths of the width of the tile (it is what the player sees); the rows start below what the body above still uses
     uv: (u, v) => { const a = Math.abs(u - 0.5) * 2, w = a > 0.5 ? 0.6 + (a - 0.5) * 0.8 : a * 1.2, R = SK_TILES.pelvis; return [(R.x + 0.75 + (0.5 + Math.sign(u - 0.5) * w * 0.5) * (R.w - 1.5)) / 512, 1 - (R.y + row0 + (1 - v) * (R.h - 1 - row0)) / 512]; },
   });

@@ -3,7 +3,7 @@
 // Per frame: main-thread milliseconds outside the draw call, split by part; what went to the GPU (texture pixels, buffer bytes,
 // shader links). For the worst frames the profile names the functions that ran. Build with --minify false for readable names.
 //   VITE_HOSTED=1 npx vite build --outDir <dist> --emptyOutDir --minify false
-//   scripts/swarm-render.sh node scripts/dev/picfix-stream.mjs <out.json> --dist <dist> [--q high] [--metres 700] [--speed 20] [--port 4533] [--url warm=0]
+//   scripts/swarm-render.sh node scripts/dev/picfix-stream.mjs <out.json> --dist <dist> [--q high] [--metres 700] [--speed 20] [--port 4533] [--url warm=0] [--nodraw]
 // Software drawing: the draw call itself is not judged (it is left out of the milliseconds). Times are this box's; compare runs
 // made at the same load only. Never frames per second.
 import { createRequire } from 'node:module';
@@ -15,6 +15,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const a = process.argv.slice(2), arg = (k, d) => { const i = a.indexOf('--' + k); return i >= 0 ? a[i + 1] : d; };
 const out = resolve(a[0]), port = Number(arg('port', 4533)), q = arg('q', 'high'), dist = resolve(arg('dist', 'dist'));
+const nodraw = a.includes('--nodraw');
 const metres = Number(arg('metres', 700)), speed = Number(arg('speed', 20)), LIMIT = Number(arg('limit', 8));
 const srv = spawn('node', ['node_modules/vite/bin/vite.js', 'preview', '--outDir', dist, '--port', String(port), '--strictPort'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
 for (let i = 0; i < 120; i++) { try { if ((await fetch(`http://localhost:${port}/`)).ok) break; } catch { /* wait */ } await new Promise((r) => setTimeout(r, 250)); }
@@ -39,17 +40,17 @@ try {
     wrap('bufferData', (x) => { c.buf += typeof x[1] === 'number' ? x[1] : (x[1]?.byteLength ?? 0); });
     wrap('linkProgram', () => { c.links++; });
   });
-  await page.goto(`http://localhost:${port}/?perf=0&q=${q}&map=real${arg('url', '') ? '&' + arg('url') : ''}`, { waitUntil: 'load', timeout: 180_000 });
+  await page.goto(`http://localhost:${port}/?perf=0&q=${q}&map=real${nodraw ? '&warm=0' : ''}${arg('url', '') ? '&' + arg('url') : ''}`, { waitUntil: 'load', timeout: 180_000 });
   await page.waitForFunction(() => window.__gtaReady === true, null, { timeout: 12 * 60_000 });
   await page.evaluate(() => { const d = window.__gtaDebug; d.renderer.domElement.style.visibility = 'hidden'; });
   await page.waitForTimeout(1500); await page.keyboard.press('Space'); await page.waitForTimeout(1000);
   console.error('booted');
   const cdp = await page.context().newCDPSession(page);
-  await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 500 });
+  await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 1000 });
   // settle at the start first, so the drive measures new ground and not the end of the boot
   await page.evaluate(async () => { const d = window.__gtaDebug; d.stopLoop(); d.setHour(15); try { d.tutorial?.skip?.(); } catch { /* none */ } for (let i = 0; i < 240; i++) { d.step(1); d.renderOnce(1, 1 / 60); if (i % 20 === 0) await new Promise((r) => setTimeout(r, 0)); } });
   await cdp.send('Profiler.start');
-  const run = await page.evaluate(async ({ metres, speed }) => {
+  const run = await page.evaluate(async ({ metres, speed, nodraw }) => {
     const d = window.__gtaDebug, rw = window.__gtaRealWorld(), gpu = window.__gpu;
     // the sync marker: a named function that spins 40 ms, found again in the profile to line the two clocks up
     function picfixSyncMarker() { const t = performance.now(); let x = 0; while (performance.now() - t < 40) x += Math.sqrt(x + 1); return x; }
@@ -84,6 +85,9 @@ try {
     wrap(d.traffic, 'update', 'traffic'); wrap(d.cops, 'update', 'cops'); wrap(d.physics, 'step', 'physics'); wrap(d.pipeline, 'render', 'draw'); wrap(d.culler, 'update', 'culler'); wrap(d.nightLights, 'update', 'nightLights');
     const ch = new MessageChannel(); let wake; ch.port1.onmessage = () => wake();
     const yld = () => new Promise((r) => { wake = r; ch.port2.postMessage(0); });
+    // --nodraw: the draw call is replaced by the matrix update alone (fast on this box; nothing goes to the GPU, so open with warm=0
+    // or blocks wait for ever in the warm-up queue). The milliseconds outside the draw are the same thing either way.
+    if (nodraw) { const real = d.pipeline.render; d.pipeline.render = function () { const t = performance.now(); d.scene.updateMatrixWorld(); acc.draw = (acc.draw ?? 0) + performance.now() - t; }; void real; }
     const frames = [];
     for (let i = 0; i < line.length; i++) {
       const p = line[i];
@@ -97,10 +101,10 @@ try {
       const draw = acc.draw ?? 0;
       frames.push({ i, m: Math.round(i * hop), t0, t2, js: t2 - t0 - draw, step: t1 - t0, prep: t2 - t1 - draw, draw, px: gpu.px - g0.px, buf: gpu.buf - g0.buf, links: gpu.links - g0.links, peds: d.traffic.peds.length - ped0, parts: { ...acc } });
       await yld();
-      if (i % 300 === 299) console.log(`[stream] ${i + 1}/${line.length}`);
+      if (i % 100 === 99) console.log(`[stream] ${i + 1}/${line.length}`);
     }
     return { frames, sync0, sync1 };
-  }, { metres, speed });
+  }, { metres, speed, nodraw });
   const { profile } = await cdp.send('Profiler.stop');
   // line the clocks up on the marker, then give each long frame the functions sampled inside it
   const byId = new Map(profile.nodes.map((n) => [n.id, n])), parent = new Map();
@@ -132,7 +136,7 @@ try {
   const long = F.filter((f) => f.js > LIMIT);
   const slim = (f) => ({ frame: f.i, m: f.m, jsMs: +f.js.toFixed(1), stepMs: +f.step.toFixed(1), prepMs: +f.prep.toFixed(1), Mpx: +(f.px / 1e6).toFixed(2), bufKB: Math.round(f.buf / 1024), links: f.links, newPeople: f.peds, parts: Object.fromEntries(keys.filter((k) => (f.parts[k] ?? 0) > 1).map((k) => [k, +f.parts[k].toFixed(1)])) });
   const report = {
-    q, url: arg('url', ''), frames: F.length, metres: F.length ? F[F.length - 1].m : 0, speed, errors, clockOffsetFound: first >= 0,
+    q, nodraw, url: arg('url', ''), frames: F.length, metres: F.length ? F[F.length - 1].m : 0, speed, errors, clockOffsetFound: first >= 0,
     jsMs: { median: +med(F.map((f) => f.js)).toFixed(2), p95: +pct(F.map((f) => f.js), 0.95).toFixed(2), p99: +pct(F.map((f) => f.js), 0.99).toFixed(2), max: +Math.max(...F.map((f) => f.js)).toFixed(1) },
     framesOver: { [`${LIMIT}ms`]: long.length, '16ms': F.filter((f) => f.js > 16).length, '33ms': F.filter((f) => f.js > 33).length, '100ms': F.filter((f) => f.js > 100).length },
     sumOverLimitMs: +long.reduce((t, f) => t + f.js - LIMIT, 0).toFixed(0),

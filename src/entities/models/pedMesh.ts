@@ -253,7 +253,7 @@ function bodyParts(s: MhShape, spec: PedSpec, hiDetail: boolean, L: MhLod): THRE
       ...(hiDetail ? [{ y: top[0] - 0.085, rx: (top[1] + 0.024) * hw, rz: top[3] + 0.024, cz: top[2] }] : []),      // BODY8: the widest of the hips and the seat
       roundBody(L, { y: top[0] - 0.01, rx: (top[1] + 0.022) * hw, rz: top[3] + 0.022, cz: top[2] }, 0.012),
       { y: (top[0] - 0.01 + waist[0] + 0.05) / 2, rx: waist[1] * 0.96, rz: waist[3] * 0.96, cz: waist[2] }, roundBody(L, { y: waist[0] + 0.05, rx: waist[1] * 0.985 * Math.max(1, frameOf(spec).waist), rz: waist[3] * 0.985, cz: waist[2] }, 0.004, 0.025),
-    ], seg, skirtRect, 1), L, seg, waist[2], hiDetail ? 4 : 3, 0.006, 0.012), waist[0] + 0.05, hem));      // PEOPLE5: the hem follows the thighs, so a leg never walks out of the front of a skirt
+    ], seg, skirtRect, 1), L, seg, waist[2], hiDetail ? 4 : 3, 0.007, 0.012), waist[0] + 0.05, hem));      // PEOPLE5: the hem follows the thighs, so a leg never walks out of the front of a skirt
   }
   return out;
 }
@@ -958,8 +958,19 @@ function farNeck(s: MhShape, spec: PedSpec, L: MhLod): MhLod {
   const R = peopleRig(s, spec), lm = s.landmarks, top = spec.top, shY = R.shoulderL[1], n = L.position.length / 3, f = new Float32Array(n);
   const prm = { shY, hs: (lm.crownY - lm.chinY) / 0.2285, kind: top.kind, style: top.style, neck: top.neck, open: !!top.open && !!top.under };
   for (let i = 0; i < n; i++) f[i] = L.position[i * 3 + 1] - necklineY(prm, L.position[i * 3], L.position[i * 3 + 2]) - 0.006;
-  const near = (i: number): boolean => { const y = L.position[i * 3 + 1]; return y > shY - 0.16 && y < lm.chinY + 0.05 && L.position[i * 3 + 2] > -0.03; };      // the back and the sides: the front has its open collars and shirts
-  const r = splitBy(L, f, (a, b, c) => near(a) && near(b) && near(c), L.faceDelta), A = r.L, idx = Array.from(A.index), pos = Array.from(A.position), nrm = Array.from(A.normal), uv = Array.from(A.uv), jnt = Array.from(A.joints), wgt = Array.from(A.weights);
+  const Y = (i: number): number => L.position[i * 3 + 1], Z = (i: number): number => L.position[i * 3 + 2];
+  // the back and the sides: the front has its open collars and shirts
+  const cand = (a: number, b: number, c: number): boolean => Math.min(Y(a), Y(b), Y(c)) < lm.chinY + 0.02 && Math.min(Y(a), Y(b), Y(c)) > shY - 0.2 && Math.max(Y(a), Y(b), Y(c)) < lm.chinY + 0.2 && (Z(a) + Z(b) + Z(c)) / 3 > -0.02;
+  const tileOf = (a: number, b: number, c: number, q: { x: number; y: number; w: number; h: number }): boolean => { const u = (L.uv[a * 2] + L.uv[b * 2] + L.uv[c * 2]) / 3 * ATLAS, v = (1 - (L.uv[a * 2 + 1] + L.uv[b * 2 + 1] + L.uv[c * 2 + 1]) / 3) * ATLAS; return u >= q.x && u <= q.x + q.w && v >= q.y && v <= q.y + q.h; };
+  // only the triangles that show the wrong colour are cut, the worst first, and no more than the far level's 400 triangles leave room for (a cut costs two)
+  const bad: Array<[number, string]> = [], I = L.index, skirt = spec.bottom.kind === 'skirt' || (!!spec.top.long && spec.top.kind !== 'dress');
+  for (let t = 0; t < I.length; t += 3) {
+    const a = I[t], b = I[t + 1], c = I[t + 2]; if (!cand(a, b, c)) continue;
+    const lo = Math.min(f[a], f[b], f[c]), hi = Math.max(f[a], f[b], f[c]), over = tileOf(a, b, c, SK_TILES.torso) ? hi : tileOf(a, b, c, SK_TILES.neck) || tileOf(a, b, c, SK_TILES.head) ? -lo : 0;
+    if (over > 0.004) bad.push([over, `${a},${b},${c}`]);
+  }
+  const room = Math.max(0, Math.floor(((skirt ? 374 : 396) - I.length / 3) / 2)), pickT = new Set(bad.sort((p, q) => q[0] - p[0]).slice(0, room).map((p) => p[1]));
+  const r = splitBy(L, f, (a, b, c) => pickT.has(`${a},${b},${c}`), L.faceDelta), A = r.L, idx = Array.from(A.index), pos = Array.from(A.position), nrm = Array.from(A.normal), uv = Array.from(A.uv), jnt = Array.from(A.joints), wgt = Array.from(A.weights);
   const inTile = (t: number, q: { x: number; y: number; w: number; h: number }): boolean => { let u = 0, v = 0; for (let k = 0; k < 3; k++) { u += A.uv[A.index[t + k] * 2] / 3; v += A.uv[A.index[t + k] * 2 + 1] / 3; } u *= ATLAS; v = (1 - v) * ATLAS; return u >= q.x && u <= q.x + q.w && v >= q.y && v <= q.y + q.h; };
   const cloth = [(SK_RECTS.torso.x + 32) / ATLAS, 1 - (SK_RECTS.torso.y + 32) / ATLAS], skin = [(SK_TILES.neck.x + 6) / ATLAS, 1 - (SK_TILES.neck.y + 26) / ATLAS];
   for (let t = 0; t < idx.length; t += 3) {
@@ -971,17 +982,23 @@ function farNeck(s: MhShape, spec: PedSpec, L: MhLod): MhLod {
 }
 /** BODY8, far level: a skirt or the lower half of a coat as a bell of 28 triangles (there was none: at a distance people in skirts walked in their underwear) */
 function farSkirt(s: MhShape, spec: PedSpec, L: MhLod): THREE.BufferGeometry[] {
-  const coat = !!spec.top.long && spec.top.kind !== 'dress'; if (spec.bottom.kind !== 'skirt' && !coat) return [];
+  const coatToo = !!spec.top.long && spec.top.kind !== 'dress', kinds = [...(spec.bottom.kind === 'skirt' ? [false] : []), ...(coatToo ? [true] : [])];
+  return kinds.map((coat) => {
   const sk = skirtShape(spec.bottom, spec.top.kind === 'dress'), top = s.hipRings[s.hipRings.length - 1], waist = s.torsoRings[0], hem = coat ? s.rig.kneeL[1] + 0.05 : s.landmarks.crownY * sk.hem, o1 = coat ? 0.055 : sk.o1, w = Math.max(1, bodyTypeOf(spec).hips), yT = waist[0] + 0.05;
-  return [swingSkirt(seatRows(loft([
+  return swingSkirt(seatRows(loft([
     { y: hem, rx: (top[1] + o1) * w, rz: top[3] + o1 + 0.04, cz: top[2] }, { y: top[0] - 0.05, rx: (top[1] + 0.024) * w, rz: top[3] + 0.024, cz: top[2] }, { y: yT, rx: waist[1], rz: waist[3], cz: waist[2] },
-  ], 7, coat ? SK_RECTS.torso : SK_RECTS.pelvis, 1), L, 7, waist[2], 2, 0.008, 0.02), yT, hem)];
+  ], 7, coat ? SK_RECTS.torso : SK_RECTS.pelvis, 1), L, 7, waist[2], 2, 0.016 + (coat ? 0.006 : 0), 0.024 + (coat ? 0.006 : 0)), yT, hem);
+  });
 }
 /** BODY6: what is left of a leg above the cut (the upper corners of the triangles that cross it) is drawn in toward the leg's own axis: it is inside the cloth and never seen, and no thigh can reach out of the front of it */
 function tuckLegs(s: MhShape, L: MhLod, legCut: number): void {
-  const P = L.position, ax = Math.abs(s.rig.kneeL[0]), az = s.rig.kneeL[2];
+  const P = L.position, ax = Math.abs(s.rig.kneeL[0]), az = s.rig.kneeL[2], yWaist = s.torsoRings[0][0] + 0.05;
   for (let i = 0, n = P.length / 3; i < n; i++) {
-    if (P[i * 3 + 1] <= legCut - 0.012 || wsumAt(L, i, W_LEGS) < 0.5) continue;
+    if (P[i * 3 + 1] <= legCut - 0.012 || wsumAt(L, i, W_ARMS) > 0.3) continue;
+    if (wsumAt(L, i, W_LEGS) < 0.5) {      // BODY8: the trunk just inside the waistband too (its big triangles came through the cloth between two rows in specks and patches)
+      const k = 1 - 0.14 * sstep(yWaist - 0.002, yWaist - 0.045, P[i * 3 + 1]), zc = s.torsoRings[0][2];
+      P[i * 3] *= k; P[i * 3 + 2] = zc + (P[i * 3 + 2] - zc) * k; continue;
+    }
     const c = Math.sign(P[i * 3]) * ax;
     P[i * 3] = c + (P[i * 3] - c) * 0.55; P[i * 3 + 2] = az + (P[i * 3 + 2] - az) * 0.55;
   }

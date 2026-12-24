@@ -68,7 +68,7 @@ function foot(ctx: Ctx, mb: MeshBuilder, side: 'L' | 'R', st: Style, o: { rect: 
   P.unshift(first.map(() => [a.cx, cy(first) * 0.9, first[0][2] - 0.007] as V3)); U.unshift(U[0]);
   // BODY8: the heel is a rounded wall (its last ring closes to an upright line, not to a point: the pyramid of sole-coloured wedges at every heel)
   const lu = U[U.length - 1];
-  if (ctx.detail === 'hi') { P.push(last.map(([x, y]) => [a.cx + (x - a.cx) * 0.68, y, last[0][2] + 0.007] as V3)); U.push(lu); }
+  if (ctx.detail === 'hi' && o.rect === SWATCH.shoe) { P.push(last.map(([x, y]) => [a.cx + (x - a.cx) * 0.68, y, last[0][2] + 0.007] as V3)); U.push(lu); }
   P.push(last.map(([, y]) => [a.cx, y, last[0][2] + (ctx.detail === 'hi' ? 0.011 : 0.009)] as V3)); U.push(lu);
   const n = P.length;
   mb.grid(P, { rect: o.rect, wrap: true, tint: o.tint, center: [a.cx, 0.04, (zToe + zHeel) / 2], W, uv: (i, j, R, C) => [U[i][j % U[i].length], 1 - Math.min(1, Math.max(0, (i - 1) / (n - 3)))], shade: (_i, j) => (j <= 1 || j >= 9 ? 0.8 : 1) });

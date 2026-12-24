@@ -108,14 +108,14 @@ function messenger(ctx: Ctx, mb: MeshBuilder): void {
   loftY(mb, rings, ctx.detail === 'hi' ? 8 : 6, { rect: GEAR, capTop: true, capBottom: true, lift: -0.003, W, uv: (i, j, R, C) => [j / (C - 1), 0.3 + 0.5 * (i / (R - 1))], shade: (i) => 0.84 + 0.16 * (i / 4) });
   // the cross-body strap: from the bag over the chest to the far shoulder and down the back
   const ridge = topY(ctx, -0.085, ctx.C[2] + 0.01, 0.012), a = hy + 0.2;
-  const fp: V3[] = [[0.1, a, 0], [0.07, lerp(a, ridge, 0.3), 0], [0.02, lerp(a, ridge, 0.65), 0], [-0.07, ridge - 0.05, 0]].map(([x, y]) => surfPt(ctx, x, y, 'front', 0.012));
   // BODY8: down the back it follows the body in short steps and runs on round the side to the bag (it was four points: a straight bar that ended in the middle of the back)
-  const hi = ctx.detail === 'hi', edgeX = Math.abs(outerX(ctx, a - 0.02, a + 0.04, sx, true)), nb = hi ? 7 : 3;
-  const bp: V3[] = Array.from({ length: nb }, (_, i) => { const t = i / (nb - 1); return surfPt(ctx, lerp(-0.09, edgeX * 0.78, t), lerp(ridge - 0.04, a + 0.03, t) - 0.02 * Math.sin(Math.PI * t), 'back', 0.012); });
+  const hi = ctx.detail === 'hi', edgeX = Math.abs(outerX(ctx, a - 0.02, a + 0.04, sx, true)), nb = 5;
+  const fp: V3[] = [[cx - 0.03, a - 0.012, cz - 0.1], ...[[edgeX * 0.72, a + 0.03], [lerp(edgeX * 0.72, -0.07, 0.36), lerp(a + 0.03, ridge - 0.05, 0.36)], [lerp(edgeX * 0.72, -0.07, 0.72), lerp(a + 0.03, ridge - 0.05, 0.72)], [-0.07, ridge - 0.05]].map(([x, y]) => surfPt(ctx, x, y, 'front', 0.02))];      // BODY8: from the bag (the front half began in the middle of the chest)
+  const bp: V3[] = Array.from({ length: nb }, (_, i) => { const t = i / (nb - 1); return surfPt(ctx, lerp(-0.09, edgeX * 0.78, t), lerp(ridge - 0.04, a + 0.03, t) - 0.02 * Math.sin(Math.PI * t), 'back', hi ? 0.014 : 0.018); });
   bp.push([cx - 0.03, a - 0.012, cz + 0.1]);
   // BODY7: the strap goes over the shoulder on three points that lie on it (one point left the ends buried in the shoulder's slope)
   const over = [-0.045, 0.005, 0.05].map((dz): V3 => [-0.085, topY(ctx, -0.085, ctx.C[2] + dz, 0.012), ctx.C[2] + dz]);
-  const pts = [...fp, ...over, ...bp], nrm: V3[] = [...fp.map((): V3 => [0, 0, -1]), [0, 0.7, -0.7], [0, 1, 0], [0, 0.7, 0.7], ...bp.map((_p, i): V3 => (i >= bp.length - 2 ? [0.5, 0, 0.86] : [0, 0, 1]))];
+  const pts = [...fp, ...over, ...bp], nrm: V3[] = [...fp.map((_p, i): V3 => (i < 1 ? [0.5, 0, -0.86] : [0, 0, -1])), [0, 0.7, -0.7], [0, 1, 0], [0, 0.7, 0.7], ...bp.map((_p, i): V3 => (i >= bp.length - 2 ? [0.5, 0, 0.86] : [0, 0, 1]))];
   ribbon(mb, pts, widthsAlong(pts, nrm), 0.014, { rect: GEAR, centre: [0, hy + 0.3, ctx.C[2]], W: blend(BONE.torso, BONE.hips, (p) => sstep(sh - 0.2, hy, p[1])), shade: 0.72, uvt: [0.5, 0.2] });
 }
 
@@ -141,13 +141,13 @@ function scarf(ctx: Ctx, mb: MeshBuilder): void {
   // in section) with a short narrow tail on one side.
   const y0 = ctx.lm.chinY - 0.064, y1 = ctx.lm.chinY - 0.012, hi = ctx.detail === 'hi', cols = hi ? 14 : 9, P: V3[][] = [];
   const prof: Array<[number, number]> = hi ? [[0, 0.012], [0.22, 0.024], [0.5, 0.03], [0.78, 0.024], [1, 0.012]] : [[0, 0.012], [0.5, 0.03], [1, 0.012]];
-  const top: V3[] = []; for (let j = 0; j < cols; j++) top.push(ringPoint(ctx, y1, (j / cols) * Math.PI * 2, 0.012));
+  const top: V3[] = []; for (let j = 0; j < cols; j++) { const be = (j / cols) * Math.PI * 2; top.push(ringPoint(ctx, y1 + 0.012 * (1 - front(be)), be, 0.012)); }
   for (const [t, off] of prof) {
     const row: V3[] = [];
     for (let j = 0; j < cols; j++) {
-      const be = (j / cols) * Math.PI * 2, q = ringPoint(ctx, lerp(y0, y1, t), be, off + 0.004 * Math.sin(be * 2 + t * 3) + 0.008 * (1 - front(be)) * t);
+      const be = (j / cols) * Math.PI * 2, q = ringPoint(ctx, lerp(y0, y1, t) + 0.012 * (1 - front(be)) /* BODY8: higher at the back, over the collar */, be, off + 0.004 * Math.sin(be * 2 + t * 3) + 0.008 * (1 - front(be)) * t);
       // a wrap hangs from the neck: the shoulder slope below must not drag it out into a bib, so it never stands more than 3.5 cm further from the neck axis than the ring at its top
-      const tx = top[j][0] - ctx.C[0], tz = top[j][2] - ctx.C[2], qx = q[0] - ctx.C[0], qz = q[2] - ctx.C[2], rt = Math.min(Math.hypot(tx, tz), 0.092 * ctx.lm.crownY / 1.78) + 0.028 + 0.012 * (1 - t), rq = Math.hypot(qx, qz), k = rq > rt ? rt / rq : 1;
+      const tx = top[j][0] - ctx.C[0], tz = top[j][2] - ctx.C[2], qx = q[0] - ctx.C[0], qz = q[2] - ctx.C[2], rt = Math.hypot(tx, tz) + 0.028 + 0.012 * (1 - t), rq = Math.hypot(qx, qz), k = rq > rt ? rt / rq : 1;
       row.push(lieOn(ctx, q, rq > rt ? rt : 9, 0.004 + off * 0.6)); void k;
     }
     P.push(row);

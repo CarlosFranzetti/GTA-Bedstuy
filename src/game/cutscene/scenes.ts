@@ -26,10 +26,10 @@ export const SCENES: readonly Scene[] = [
         line: 'KOSCIUSZ-K-O-MAT is still open. So is the case of your missing blue sock.',
       },
       {
-        id: 'clipboard', map: 'real', anchor: 'junction', from: [71.8, 1.45, -6], to: [72.4, 1.45, -6.1], look: [76.2, 1.7, -7.1], seconds: 5.2, ease: 'linear', fov: 44,
+        id: 'clipboard', map: 'real', anchor: 'junction', from: [71.2, 1.5, -7.7], to: [71.8, 1.5, -7.6], look: [76.4, 1.7, -6.9], seconds: 5.2, ease: 'linear', fov: 44,
         actors: [
-          { who: 'clipboard', cast: 'man', at: [76, -7.5], face: [76.9, -6.4] },
-          { who: 'neighbour', at: [76.9, -6.4], face: [76, -7.5] },
+          { who: 'clipboard', cast: 'man', at: [76, -7.4], face: [76.8, -6.3] },
+          { who: 'neighbour', at: [76.8, -6.3], face: [76, -7.4] },
         ],
         line: 'A man with a clipboard has been measuring the sky. He says nobody was using it.',
       },
@@ -52,12 +52,12 @@ export const SCENES: readonly Scene[] = [
         line: 'Troop Deli is open 25 hours a day. Mohammed will not discuss the extra one.',
       },
       {
-        id: 'walk', anchor: 'home', from: [1.1, 1.5, -5.4], to: [1.1, 1.5, -6], look: [-0.2, 1.7, 5], lookTo: [-0.2, 1.5, 0], seconds: 4.8, ease: 'linear', fov: 42,
-        actors: [{ who: 'player', at: [0, 6.4], to: [0, 0] }],
+        id: 'walk', anchor: 'home', from: [0.4, 1.5, -4.4], to: [0.4, 1.5, -5], look: [-0.1, 1.7, 5], lookTo: [-0.1, 1.5, 0], seconds: 4.8, ease: 'linear', fov: 42,
+        actors: [{ who: 'player', at: [0.2, 5.6], to: [0, 0] }],
         line: 'Your place kept its green awning. It also kept its lock, so good luck.',
       },
       {
-        id: 'home', anchor: 'home', toGame: true, from: [1.4, 0.5, 0], look: [0, 0, 0], seconds: 3.6, ease: 'out',
+        id: 'home', anchor: 'home', toGame: true, from: [-1.6, -0.5, 0], look: [0, 0, 0], seconds: 3.6, ease: 'out',
         line: 'Home. Try not to sign anything.',
       },
     ],
