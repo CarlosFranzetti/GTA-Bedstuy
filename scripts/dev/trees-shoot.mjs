@@ -42,10 +42,15 @@ try {
       const d = window.__gtaDebug; d.setHour(14); d.setWeather('dry', true); d.setFreeCam(...v.cam, ...v.look); d.renderOnce(1, 8); d.renderOnce(1, 8);
       const info = d.renderer.info; const auto = info.autoReset; info.autoReset = false; info.reset(); d.renderOnce(1, 0.0001);
       const r = { url: d.renderer.domElement.toDataURL('image/jpeg', 0.92), triangles: info.render.triangles, draws: info.render.calls };
+      // the trees' own share: the same frame with their materials hidden
+      const mats = new Set(); d.scene.traverse((o) => { if (/^furniture:tree/.test(o.name) && o.material) mats.add(o.material); });
+      for (const m of mats) m.visible = false;
+      info.reset(); d.renderOnce(1, 0.0001); r.treeTriangles = r.triangles - info.render.triangles; r.treeDraws = r.draws - info.render.calls;
+      for (const m of mats) m.visible = true;
       info.autoReset = auto; return r;
     }, v);
     writeFileSync(`${out}/${vn}.jpg`, Buffer.from(res.url.split(',')[1], 'base64'));
-    report.views[vn] = { triangles: res.triangles, draws: res.draws };
+    report.views[vn] = { triangles: res.triangles, draws: res.draws, treeTriangles: res.treeTriangles, treeDraws: res.treeDraws };
     console.error('saved', vn, res.triangles, res.draws);
   }
   report.trees = await page.evaluate(() => {

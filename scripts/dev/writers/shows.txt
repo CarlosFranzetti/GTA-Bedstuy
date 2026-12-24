@@ -17,7 +17,7 @@
 = wr-the-spot | callin | outside broadcast | Mercer in the Morning: The Spot | buck
 trent (cold open, slightly embarrassed): [sfx sting] WBSY Talk. Mercer in the Morning, live from, [pause 0.5] it says here, the passenger seat.
 buck (big, proud, a man on his own yacht): Good morning, Brooklyn! Buck Mercer, live from inside my own car on Kosciuszko Street! It's a quarter past eight, the sweeper comes at eight thirty, and I have had this spot for eleven months.
-boards (flat, reading an incident report): You're on ninety feet of extension cord, Buck. It goes through the bakery. A woman has already gone down in the rugelach.
+boards (flat, reading an incident report): You are on ninety feet of extension cord, Buck. It goes through the bakery. A woman has already gone down in the rugelach.
 buck (waving it off): She'll be compensated in exposure. I missed my cousin's wedding for this spot, Boards! I sent a toaster, and a framed photo of the spot! Shade till noon! No hydrant! No tree, so no birds! [breath] Line one!
 x boards: The photo was framed. [beat] The toaster was not wrapped.
 x buck (dreamy): Shade till noon. No hydrant. No tree, so no birds. Men have died for worse land. [breath] Line one!
@@ -51,11 +51,11 @@ x hakim: He's eating a sandwich. It's one of mine. [beat] Buck, he's not mad. He
 buck (small, boyish): [pause 0.8] He's a listener?
 x hakim: He says he does the whole route with you on.
 buck (rebuilding himself at speed): A municipal vehicle, Boards! With my show in it! That's syndication! Get Dennis on the phone!
-boards: Dennis hasn't picked up since March.
+boards: Dennis has not picked up since March.
 buck: Dennis is busy! [breath] All right. For a fan. I'm going to pull up six feet, let the man sweep, and roll right back. Six feet, Brooklyn.
 x boards (for once, urgent): Buck. Don't.
 x buck (gracious): It's called class, Boards.
-boards: Buck, I've got the calendar here. It's a holiday. Alternate side is suspended since midnight. Nobody had to move. He's driving the thing home.
+boards: Buck, I have the calendar here. It is a holiday. Alternate side is suspended since midnight. Nobody had to move. He is driving the thing home.
 buck (very quiet): [pause 1.0] Suspended.
 x boards: Since midnight.
 buck (exploding with joy): Then I won! I stood my ground, six feet in front of my ground, and the city blinked! And now I simply put her in reverse, and—
@@ -100,7 +100,7 @@ hollis (the first real feeling of his career): We don't stand by anything! It's 
 buck: And finally, to the manager, Mr. Figueroa, who I called, [pause 0.8] oh, wow. [beat] Did I say that?
 boards: Twice. The second time you sang it.
 x buck (fond): It had a good tune.
-boards: He's on line two.
+boards: He is on line two.
 hollis: Do not take line two.
 buck: I'm taking line two!
 figueroa (huge, over supermarket noise): Buck! Octavio Figueroa, Bravado Market! [beat] Thank you!
@@ -116,7 +116,7 @@ x buck: No! It's got to come up on its own, Boards! Like a hiccup!
 figueroa: Fifty dollars a fish.
 buck (straining at it, a man trying to sneeze): The tilapia. [breath] The tilapia looks. [pause 1.0] I can't! It looks fine! It's a nice fish!
 buck (confession, low, nobody else in the room): And I had the chicken, all right? Last night. Over the sink, standing up. It's the best thing that's happened to me in years. I went back for another one and told the girl it was for my wife.
-boards (gently): You don't have a wife.
+boards (gently): You do not have a wife.
 buck (breaking): The chicken knows that, Boards!
 figueroa (deflating): [pause 0.8] So it's, good.
 buck: It's magnificent.

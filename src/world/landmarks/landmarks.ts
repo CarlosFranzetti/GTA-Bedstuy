@@ -280,7 +280,7 @@ const LANDMARKS_1: readonly LandmarkRow[] = [
     blurb: "Post-war public school with a big painted yard: ball court, running loop, picnic tables. The gate is open.",
     lots: ["3017870014"],
     site: { ax: 81.1, az: 9.2, fx: 1, fz: 0, nx: 0, nz: 1, w: 122.6, d: 62.8, block: 420 },
-    look: {"plan":"yard","floors":4,"wall":"#7e4a3b"},
+    look: {"plan":"yard","floors":4,"wall":"#75503f"},
     sources: [
       {
         "what": "MapPLUTO tax lot facts (class, floors, year)",

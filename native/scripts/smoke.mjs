@@ -203,7 +203,8 @@ if (!feat.gameFetchedPeopleGlb) problems.push('the game never loaded a people .g
 if (!feat.native?.isNative) problems.push('window.gtaNative missing');
 if (!feat.overlay) problems.push('--debug-gfx did not open the graphics overlay');
 if (!feat.antonUsable) problems.push('Anton font not usable');
-for (const x of csp) if (!x.pass) problems.push(`policy: ${x.label} was ${x.blocked ? 'blocked' : 'allowed'}, expected ${x.expected}`);
+if (!Array.isArray(csp)) problems.push(`the policy probes did not finish: ${JSON.stringify(csp)}`);
+for (const x of Array.isArray(csp) ? csp : []) if (!x.pass) problems.push(`policy: ${x.label} was ${x.blocked ? 'blocked' : 'allowed'}, expected ${x.expected}`);
 for (const e of consoleErrors) problems.push(`console error: ${String(e).slice(0, 300)}`);
 for (const e of logErrors) if (!/ERR_(NAME_NOT_RESOLVED|INTERNET_DISCONNECTED|CONNECTION|TUNNEL|PROXY|CERT)/.test(e) && !/evil\.example|unpkg\.com|Executing inline script|art\/loading\/poster-/.test(e)) problems.push(`log error: ${e.slice(0, 300)}`);
 // the illustrated loading posters are optional until the pictures exist (src/ui/backdrops.ts falls back to the in-engine shots)

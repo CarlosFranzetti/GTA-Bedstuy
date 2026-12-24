@@ -171,17 +171,17 @@ Order of value if time is short: wr-open-house, wr-administration, wr-the-spot, 
 | wr-open-house 36 |  | [over] I'm not yours? |
 | wr-open-house 40 | following, distant | Juniper! Juniper, we share a calendar! |
 
-## boards (10 lines, 106 words)
+## boards (10 lines, 112 words)
 
 | Show, line | Delivery | Text |
 |---|---|---|
-| wr-the-spot 3 | flat, reading an incident report | You're on ninety feet of extension cord, Buck. It goes through the bakery. A woman has already gone down in the rugelach. |
+| wr-the-spot 3 | flat, reading an incident report | You are on ninety feet of extension cord, Buck. It goes through the bakery. A woman has already gone down in the rugelach. |
 | wr-the-spot 19 |  | Eight twenty-nine. I can see the sweeper from the window. [pause 0.5] Buck. It has a lot of brushes. |
-| wr-the-spot 26 |  | Dennis hasn't picked up since March. |
-| wr-the-spot 28 |  | Buck, I've got the calendar here. It's a holiday. Alternate side is suspended since midnight. Nobody had to move. He's driving the thing home. |
+| wr-the-spot 26 |  | Dennis has not picked up since March. |
+| wr-the-spot 28 |  | Buck, I have the calendar here. It is a holiday. Alternate side is suspended since midnight. Nobody had to move. He is driving the thing home. |
 | wr-the-spot 36 |  | Fourteen feet. |
 | wr-the-apology 9 |  | That was four seconds. I had six in the pool. |
 | wr-the-apology 19 |  | You were asked which blackout. You said, pick one. |
 | wr-the-apology 23 |  | Twice. The second time you sang it. |
-| wr-the-apology 24 |  | He's on line two. |
-| wr-the-apology 37 | gently | You don't have a wife. |
+| wr-the-apology 24 |  | He is on line two. |
+| wr-the-apology 37 | gently | You do not have a wife. |

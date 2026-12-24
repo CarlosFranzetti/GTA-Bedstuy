@@ -14,7 +14,7 @@ export const LANDMARKS6: readonly LandmarkRow[] = [
     blurb: 'Red and white apartment tower over a sports hall with ribbon windows.',
     lots: ['3017877501'],
     site: { ax: 43.8, az: 9.2, fx: 1, fz: 0, nx: 0, nz: 1, w: 37.1, d: 62.8, block: 420 },
-    look: { plan: 'podium', floors: 14, wall: '#6e342d', hall: 'BOUNCE HOUSE HOOPS' },
+    look: { plan: 'podium', floors: 14, wall: '#6f4136', hall: 'BOUNCE HOUSE HOOPS' },
     sources: [PLUTO, ROOFS],
   },
   {
