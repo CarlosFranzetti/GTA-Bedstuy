@@ -201,7 +201,7 @@ $('main').onclick=async e=>{const b=e.target.closest('button');if(!b)return;cons
   if(d.tune){setOpt('last',d.tune,'Last station',D.stations.find(s=>s.id===d.tune).name);render(true);if($('station').getBoundingClientRect().top>innerHeight*.6)$('station').scrollIntoView({block:'start',behavior:'smooth'});return}
   if(d.vote){const r=b.closest('.rv'),id=r.dataset.id;put('marks',id,{vote:mark(id).vote===d.vote?'':d.vote,kind:r.dataset.kind,title:r.dataset.title});return render(true)}
   if(d.opt){const off=String(opt(d.opt,''))===d.value;setOpt(d.opt,off?'':d.value,d.title,off?'':d.label);return render(true)}
-  if(d.move){const o=order().map(s=>s.id);o.splice(o.indexOf(d.move),1);o.splice(+d.to,0,d.move);setOpt('order',o,'Station order',o.join(', '));return render(true)}};
+  if(d.move){const o=order().map(s=>s.id);o.splice(o.indexOf(d.move),1);o.splice(+d.to,0,d.move);setOpt('order',o,'Station order',o.map(i=>D.stations.find(s=>s.id===i).name).join(', '));return render(true)}};
 $('main').oninput=e=>{const r=e.target.closest('.rv');if(r&&e.target.tagName==='TEXTAREA')put('marks',r.dataset.id,{note:e.target.value,kind:r.dataset.kind,title:r.dataset.title},700)};
 /* a newer copy from the database replaces the local one; a newer local one is kept and sent */
 function take(c,snap){let changed=false;

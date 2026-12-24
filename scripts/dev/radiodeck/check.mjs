@@ -29,7 +29,7 @@ for(const n of ['desk','phone']){DB={marks:{},options:{}};const p=await open(n);
  ok(n+' note survives a redraw',await p.inputValue('#station textarea')==='check note on the station');
  await tab(p,'Shows');await p.locator('.card [data-play]').first().click();ok(n+' a show plays',await playing(p));await p.locator('[data-vote="down"]').first().click();
  await p.click('[data-sg="title"]');await p.click('.card [data-play]');ok(n+' title music plays',await playing(p));
- await tab(p,'Voices');const card=p.locator('.card',{hasText:'Candace Prowse'});await card.locator('[data-value="C2"]').click();await card.locator('.row [data-play]').nth(2).click();ok(n+' a voice sample plays',await playing(p));await shot(p,n+'-voice');
+ await tab(p,'Voices');const card=p.locator('.card',{hasText:'Candace Prowse'});await card.locator('[data-value="C2"]').click();await card.locator('.vo [data-play]').nth(1).click();ok(n+' a voice sample plays',await playing(p));await shot(p,n+'-voice');
  await tab(p,'Your mix');await p.click('[data-opt="talk"][data-value="less"]');await p.click('[data-opt="balance"][data-value="talky"]');await p.click('[data-opt="topic:ai"][data-value="more"]');await p.click('[data-move="wnyc"][data-to="0"]');
  await p.fill('#vol','35');await p.waitForTimeout(1500);ok(n+' says Saved: '+await p.textContent('#saved'),await p.textContent('#saved')==='Saved');
  ok(n+' database has marks and options',Object.keys(DB.marks).length>=2&&Object.keys(DB.options).length>=8);

@@ -444,6 +444,7 @@ The full list with dates is in `docs/swarm/PRD.md` (Stage 13 onwards).
 ### Saved at the owner's cut-off, 24 Dec about 13:00 UTC (read this first)
 
 - TITLE MUSIC DECIDED by the owner, 24 Dec: "i like the current load music its great": keep track A (`public/theme/title-a.mp3`).
+- RADIO REVIEW PAGE (his ask, 24 Dec): https://claude.ai/artifact/1E949jgsj5ebvtHaYrHwxZ, private; his votes and options are read at every check-in (how: end of `docs/swarm/teams/WAVE-DEC24.md`) and acted on.
 - OPEN AND FIRST: he reports the frame rate decays in play (24 Dec, 15:52 UTC). Seat SLOWDOWN, `docs/swarm/tasks/SLOWDOWN.md`.
 - LIVE since 15:44 UTC, 24 Dec: `aaf6996a`, PR 5 merged by the owner before the release check (round 2: menus, wear, bodies, speed part 1). Release check run after the merge: CLEAN at 15:57 UTC (every folder, four boots; desktop real 532k triangles, 255 draws; single file 11,066,594 bytes). Not covered by it: a long play session (he reports the frame rate decays) and skin patches in walking skirts (fixed in the tree by BODY6).
 

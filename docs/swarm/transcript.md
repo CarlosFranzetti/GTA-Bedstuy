@@ -4274,3 +4274,6 @@ Done for now: skirt holes fixed (strip before/after), fork, shoulders, hats part
 
 ### 2026-12-24T15:52:50Z · Noor Haddad (RADIODECK)
 Starting the radio review page: new folder scripts/dev/radiodeck/, may extend scripts/dev/review/votes.py. No src/ edits.
+
+### 2026-12-24T15:59:57Z · Noor Haddad (RADIODECK)
+Radio review page built (scripts/dev/radiodeck/), check clean with a stub database. Lead publishes. votes.py takes --radio. tsc errors seen in tests/unit/world/slowdown-soak.probe.test.ts are not mine.
