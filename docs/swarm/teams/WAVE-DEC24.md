@@ -103,3 +103,5 @@ LEAD: title track A (`title-a`, the live one) is his choice: keep it, B and C ar
 
 LEAD, 16:02 UTC: radio review page online, private: https://claude.ai/artifact/1E949jgsj5ebvtHaYrHwxZ (slug 01d5a1f6-1e0a-452a-bf2b-ed61b3450e5e, version 1798128036-b8f2; collections `marks` and `options`; read with db_query, then `python3 scripts/dev/review/votes.py --radio <marks> <options>` -> docs/swarm/RADIO-CHOICES.md). Read it at every check-in together with the review deck. `/radio/?station=<id>` now opens that station (src/radio/main.ts, not live yet, not tried in a browser).
 SLOWDOWN's first finding: painted shop signs are never freed while you travel (5 -> 19 large sheets in 4.8 km, about 270 MB); dead cars kept by the culler; no governor on high.
+
+LEAD, 16:25 UTC check-in: no new votes on either page. The desktop app builds have failed since 13:07 UTC only because `native/test/webcheck.test.ts` did not list the new `data/real/trees.bin`: fixed, and `release-check.sh` now runs the native tests too. SLOWDOWN's browser soak: memory grew about 65 MB per 300 m on high and never came back (1,150 to 1,698 MB over 2.4 km); it is finding the cause.

@@ -43,11 +43,11 @@ for d in entities sim world game textures audio ui render core physics radio tra
   bg "t-$d" sh -c "npx vitest run tests/unit/$d $skip --maxWorkers=1 --testTimeout=900000 > $OUT/t-$d.log 2>&1"
 done
 wait
-for t in "bench tests/unit/sim/bench-sim.test.ts" "rest tests/unit/harness tests/unit/math2.test.ts tests/unit/rng.test.ts"; do
+for t in "bench tests/unit/sim/bench-sim.test.ts" "rest tests/unit/harness tests/unit/math2.test.ts tests/unit/rng.test.ts" "native --root native"; do
   k=${t%% *}
   sh -c "npx vitest run ${t#* } --maxWorkers=1 --testTimeout=900000 > $OUT/t-$k.log 2>&1"; echo $? > "$OUT/t-$k.rc"
 done
-for d in $TESTS bench rest; do
+for d in $TESTS bench rest native; do
   [ -d "tests/unit/$d" ] || [ -f "$OUT/t-$d.rc" ] || continue
   collect "tests $d" "t-$d"
   echo "   $(grep -E '^\s+Tests ' "$OUT/t-$d.log" | tr -s ' ')" >> "$R"
