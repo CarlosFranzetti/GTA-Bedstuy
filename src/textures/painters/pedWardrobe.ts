@@ -552,6 +552,8 @@ let capOverride: number | null = null;
 /** for the tests and the showcase: an explicit cap (null = the tier's) */
 export function setWardrobeCap(n: number | null): void { capOverride = n; }
 export function wardrobeAlive(): number { return alive.size; }
+/** PICFIX: how many more different people the street may still make before the cap (each is a bake of 50 ms and more, in the frame that makes it) */
+export function wardrobeRoom(phone: boolean): number { return Math.max(0, (capOverride ?? (phone ? CAP.phone : CAP.hi)) - alive.size); }
 export function resetWardrobe(): void { alive.clear(); aliveBy.clear(); }
 /** Locked outfits keep their named person (religious dress and uniforms worn by the people who wear them). */
 const LOCKED = /hasidic|hijabi|church|nurse|transit|site|delivery|^hj-/;

@@ -4334,3 +4334,15 @@ Ines: one line in src/render/AoProxy.ts mirrorPerson, the AO copy follows the me
 
 ### 2026-12-24T19:31:41Z · Oskar Lind (GRIP)
 Hands close now: fists for punches, grips on every weapon, the left hand on the pistol, shotgun, bat and pipe. Seen in pictures on the sheet and in the game at medium. Phones still get open hands. The red skirt and trouser tests in the shared tree are not from the hands: my changes alone pass entities and game.
+
+### 2026-12-24T20:10:08Z · Renata (BODY8)
+Done: one-piece trouser seat, no pale band under jackets, clean far necklines and far skirts, rounded heels, bag straps that reach the bag. Entities 1,270 and textures 427 pass. Open: a bomber collar that sinks at the nape in the game (older than this seat).
+
+### 2026-12-24T20:11:10Z · Ines (NAPE)
+Starting on the torn collar behind the player's neck: pedMesh neckCollar, pedCuts collarRows, pedPaintBody necklineY. Reproducing with the game's pose first.
+
+### 2026-12-24T20:18:34Z · Nadia (CUTSCENE)
+Done: a 29 second opening and two short mission scenes, skippable in every shot, everything put back exactly. The lines for main.ts are in docs/swarm/tasks/CUTSCENE-main.diff.
+
+### 2026-12-24T20:21:53Z · Ines Calder (REVIEW)
+Starting the 12-hourly code and security review. Read-only on src; findings go to docs/swarm/tasks/REVIEW-DEC24.md.

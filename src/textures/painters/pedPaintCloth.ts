@@ -323,8 +323,8 @@ export function paintTop(K: Look, t: Tex, c: Px, arm: boolean, leg: boolean, nec
   const frontish = tor && front > 0.3;
   const stitchL = (d: number, w: number, s: number): number => ln(d, w) * (0.5 + 0.5 * sst(0.0, 0.5, Math.sin(s * 560)));
   if (k === 'tracksuit') {
-    // a side stripe (two fingers wide) down the body and along the outside of each sleeve, with a thin second line beside it
-    const dd = Math.abs(Math.abs(phi) - 1.5708) * (arm ? 0.045 : 0.17);
+    // a side stripe (two fingers wide) along the outside of each sleeve, with a thin second line beside it. NAPE: only there: the ones on the inside of the sleeve and down the body under the arm showed as pale flecks in the gap between the two
+    const dd = tor ? 1 : Math.abs(phi - 1.5708) * 0.045;
     const stripe = ln(dd, 0.0105) + 0.8 * ln(dd - 0.019, 0.0028), fade = tor ? sst(shY - 0.02, shY - 0.07, y) : arm ? sst(shY - 0.01, shY - 0.05, y) : 0;
     c.mix(trimC, Math.min(0.94, stripe) * fade);
   }

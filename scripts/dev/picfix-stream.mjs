@@ -3,7 +3,7 @@
 // Per frame: main-thread milliseconds outside the draw call, split by part; what went to the GPU (texture pixels, buffer bytes,
 // shader links). For the worst frames the profile names the functions that ran. Build with --minify false for readable names.
 //   VITE_HOSTED=1 npx vite build --outDir <dist> --emptyOutDir --minify false
-//   scripts/swarm-render.sh node scripts/dev/picfix-stream.mjs <out.json> --dist <dist> [--q high] [--metres 700] [--speed 20] [--port 4533] [--url warm=0] [--nodraw]
+//   scripts/swarm-render.sh node scripts/dev/picfix-stream.mjs <out.json> --dist <dist> [--q high] [--metres 700] [--speed 20] [--port 4533] [--url warm=0] [--nodraw] [--prewarm]
 // Software drawing: the draw call itself is not judged (it is left out of the milliseconds). Times are this box's; compare runs
 // made at the same load only. Never frames per second.
 import { createRequire } from 'node:module';
@@ -43,6 +43,8 @@ try {
   await page.goto(`http://localhost:${port}/?perf=0&q=${q}&map=real${nodraw ? '&warm=0' : ''}${arg('url', '') ? '&' + arg('url') : ''}`, { waitUntil: 'load', timeout: 180_000 });
   await page.waitForFunction(() => window.__gtaReady === true, null, { timeout: 12 * 60_000 });
   await page.evaluate(() => { const d = window.__gtaDebug; d.renderer.domElement.style.visibility = 'hidden'; });
+  // --prewarm: stay on the title screen until the people made ahead of time are all there (PeoplePrewarm), as a patient player would
+  if (a.includes('--prewarm')) { await page.waitForFunction(() => window.__gtaDebug.peoplePrewarm?.done === true, null, { timeout: 14 * 60_000, polling: 1000 }); console.error('people made on the title screen: ' + await page.evaluate(() => window.__gtaDebug.peoplePrewarm.built)); }
   await page.waitForTimeout(1500); await page.keyboard.press('Space'); await page.waitForTimeout(1000);
   console.error('booted');
   const cdp = await page.context().newCDPSession(page);

@@ -29,7 +29,8 @@ export function makeShader(b: BakeInput): Shader {
   const shade: Shader['shade'] = (x, y, z, nx, ny, nz, wh, wt, wa, wl, q, o) => {
     const l = Math.hypot(nx, ny, nz) || 1;
     T.x = x; T.y = y; T.z = z; T.nx = nx / l; T.ny = ny / l; T.nz = nz / l; T.wh = wh; T.wt = wt; T.wa = wa; T.wl = wl; T.q = q;
-    if ((y > lm.chinY - 0.012 && wh > 0.55) || (y > lm.chinY + 0.012 && Math.abs(x) < 0.16)) { paintHead(K, T, o); if ((globalThis as any).__dbg) o.set([255, 0, 0]); return; }
+    // NAPE: not the top of a high shoulder under cloth: on strong builds it stands higher than the chin, follows the head by 0.6, and was painted as face skin beside the collar
+    if (((y > lm.chinY - 0.012 && wh > 0.55) || (y > lm.chinY + 0.012 && Math.abs(x) < 0.16)) && !(wh < 0.8 && bareNeck(K, T) < 1)) { paintHead(K, T, o); if ((globalThis as any).__dbg) o.set([255, 0, 0]); return; }
     // BODY7: the armhole of a vest or a sleeveless top is a clean line set by place, not by bone weight (the weights run piecewise over big triangles: a torn edge at the shoulder)
     if (K.k === 'vest' || K.k === 'apron' || K.top.sleeves === 'none') { const m = sst(K.shY - 0.1, K.shY - 0.045, y); if (m > 0) T.wa = wa + (Math.min(1, Math.max(0, 0.5 + (Math.abs(x) - K.shX * 0.93) / 0.05)) - wa) * m; }
     if (b.seatY !== undefined && wa < 0.5 && y < K.hipY + 0.2) { T.wl = y >= b.seatY ? 0 : 1; T.seat = y >= b.seatY ? sst(b.seatY, b.seatY + 0.075, y) : undefined; } else T.seat = undefined;      // BODY8

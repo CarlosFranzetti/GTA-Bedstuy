@@ -373,8 +373,7 @@ export class RenderProxies {
         m.mesh.bindMatrixInverse.copy(m.src.bindMatrixInverse);
       }
     };
-    this.mirrorGroup.name = 'ao-people'; this.mirrorGroup.matrixAutoUpdate = false; this.mirrorGroup.matrixWorldAutoUpdate = false;
-    this.ao.add(this.mirrorGroup);
+    this.mirrorGroup.name = 'ao-people'; this.mirrorGroup.matrixAutoUpdate = false; this.mirrorGroup.matrixWorldAutoUpdate = false; // joins `ao` with its first copy
     for (const side of [THREE.FrontSide, THREE.BackSide, THREE.DoubleSide]) {
       this.mats[side] = new THREE.MeshBasicMaterial({ side, colorWrite: false, name: `proxy-${side}` });
     }
@@ -471,6 +470,7 @@ export class RenderProxies {
           // three recomputes the inverse bind matrix from the world matrix of an attached mesh; this copy takes both from the original
           mesh.updateMatrixWorld = () => undefined;
           m = { mesh, src, used: 0 };
+          if (!this.mirrorGroup.parent) this.ao.add(this.mirrorGroup);
           this.mirrors.set(src, m); this.mirrorGroup.add(mesh);
         }
         m.used = this.frameNo;

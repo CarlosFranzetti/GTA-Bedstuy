@@ -22,7 +22,7 @@ function person(): { root: THREE.Group; body: THREE.SkinnedMesh; far: THREE.Skin
   return { root, body, far };
 }
 const hulls = (p: RenderProxies): number => (p.ao.children.find((c) => c.name === 'hull:capsule') as THREE.InstancedMesh).count;
-const copies = (p: RenderProxies): THREE.SkinnedMesh[] => p.ao.getObjectByName('ao-people')!.children as THREE.SkinnedMesh[];
+const copies = (p: RenderProxies): THREE.SkinnedMesh[] => (p.ao.getObjectByName('ao-people')?.children ?? []) as THREE.SkinnedMesh[];
 function make(active = true): RenderProxies {
   const p = new RenderProxies();
   p.addHull('capsule', personProxy(), false);
@@ -50,7 +50,7 @@ describe('people in the AO depth buffer', () => {
     const p = make(), a = person();
     p.beginFrame(); p.addPerson(a.root, 1, 0, 0, 0); p.endFrame();
     a.root.position.set(5, 0, 7); a.root.updateMatrixWorld(true);
-    p.ao.onBeforeRender(null as never, p.ao, new THREE.PerspectiveCamera(), null as never);
+    p.ao.onBeforeRender(null as never, p.ao, new THREE.PerspectiveCamera(), null as never, null as never, null as never);
     const c = copies(p)[0];
     expect(c.matrixWorld.elements[12]).toBe(5);
     expect(c.matrixWorld.elements[14]).toBe(7);

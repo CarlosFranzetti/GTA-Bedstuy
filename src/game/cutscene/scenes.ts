@@ -46,7 +46,7 @@ export const SCENES: readonly Scene[] = [
       {
         id: 'walk', anchor: 'home', from: [0.4, 1.5, -4.4], to: [0.4, 1.5, -5], look: [-0.1, 1.7, 5], lookTo: [-0.1, 1.5, 0], seconds: 4.8, ease: 'linear', fov: 42,
         actors: [{ who: 'player', at: [0.2, 5.6], to: [0, 0] }],
-        line: 'Your place kept its green awning. It also kept its lock, so good luck.',
+        line: 'Your door is right where you left it. So is the mail.',
       },
       {
         id: 'home', anchor: 'home', toGame: true, from: [-1.6, -0.5, 0], look: [0, 0, 0], seconds: 3.6, ease: 'out',

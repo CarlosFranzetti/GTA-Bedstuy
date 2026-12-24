@@ -1,0 +1,105 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>nape sheet</title>
+<style>html,body{margin:0;background:#c9ced4;overflow:hidden}</style></head>
+<body><script type="module">
+// NAPE: base-sheet.html with the GAME's controller, gait and stature. &hs=1 (stature as the player's: heightScale 1) &pose=bind|idle|walk|run|left|right|aim (or a list, one per person) &t=seconds
+// BASE seat harness (round 3): bare or dressed people side by side, orthographic, any level of detail, arms raised.
+// ?people=m:avg:adult,m:heavy:adult,f:pear:adult (sex:bodytype:age[:group]) &yaw=0 (front) | 3.1416 (back) | 1.5708 (side)
+// &naked=1 (skin only, grey) &lod=hi|mid|far &arm=0 (deg the arms are raised out to the side) &seed=3 &w=1400 &h=720 &vh=2.15
+// &zoom=x,y,h (centre x, y and the view height in metres, for close-ups) &wire=1
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { Rng } from '@/core/Rng';
+import { MaterialLibrary } from '@/textures/MaterialLibrary';
+import { composeSpec } from '@/textures/painters/pedWardrobe';
+import { registerSpec, PED_SPECS, pedVariantIndex } from '@/textures/painters/ped';
+import { castSpec } from '@/game/story/cast/specs';
+import { buildPerson, loadPeople, dressLod } from '@/entities/models/pedMesh';
+import * as PM from '@/entities/models/pedMesh';
+import { AnimController } from '@/entities/anim/controller';
+import { PLAYER_GAIT } from '@/entities/anim/gait';
+import { setPeopleMode } from '@/textures/painters/pedMode';
+const q = new URLSearchParams(Object.entries(Object.fromEntries(new URLSearchParams(location.search))));      // BODY7: a view's own value wins over the query's
+// &stack=none | all | -arms,-torso | +legs (start from none) : the run-time deformers of pedMesh.bodyStack
+if (q.get('stack')) { const st = q.get('stack').split(','); for (const k of PM.BODY_DEFORMERS) { if (st[0] === 'none' || st[0].startsWith('+')) PM.bodyStack[k] = false; if (st[0] === 'all') PM.bodyStack[k] = true; }
+  for (const e of st) { if (e.startsWith('-')) PM.bodyStack[e.slice(1)] = false; if (e.startsWith('+')) PM.bodyStack[e.slice(1)] = true; } }
+import { eyeDebug } from '@/entities/models/pedEyes';
+if (new URLSearchParams(location.search).has('noeyes')) eyeDebug.patch = false;
+await loadPeople();
+import { clipLibrary } from '@/entities/anim/library';
+await clipLibrary().loadStreet('/anim/street.bin');
+setPeopleMode('skin');
+const W = Number(q.get('w') ?? 1400), H = Number(q.get('h') ?? 720);
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H); document.body.appendChild(renderer.domElement);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xc9ced4);
+const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.55;
+const yaw = Number(q.get('yaw') ?? 0);
+const sun = new THREE.DirectionalLight(0xfff2dc, 2.2); sun.position.set(-4 * Math.cos(yaw) + 8 * Math.sin(yaw), 6, 8 * Math.cos(yaw) + 4 * Math.sin(yaw)); const sunaz = new URLSearchParams(location.search).get('sunaz'); if (sunaz) { const az = yaw + (+sunaz * Math.PI) / 180; sun.position.set(9 * Math.sin(az), 6, 9 * Math.cos(az)); sun.intensity = 3; } scene.add(sun); if (new URLSearchParams(location.search).has('magenta')) scene.background = new THREE.Color(0xff00ff);
+scene.add(new THREE.HemisphereLight(0xbfd8ff, 0x6a5a48, 0.6));
+const materials = new MaterialLibrary(new Rng(7)); materials.carPaintDetail(); materials.setEnvironment(scene.environment);
+const naked = q.get('naked') === '1', seed = Number(q.get('seed') ?? 3), lodQ = q.get('lod') ?? 'hi', arm = Number(q.get('arm') ?? 0) * Math.PI / 180;
+const people = (q.get('people') ?? 'm:avg:adult,m:heavy:adult,m:slim:adult').split(',');
+const sp = Number(q.get('sp') ?? 0.9), info = [];
+const grey = new THREE.MeshStandardMaterial({ color: 0xc9ad94, roughness: 0.75, wireframe: q.get('wire') === '1' });
+// &bots=jeans:slim,... and &tops=tee,,hoodie (per person, empty = as picked): BODY5
+const bots = (q.get('bots') ?? '').split(','), tops = (q.get('tops') ?? '').split(',');
+people.forEach((e, i) => {
+  const [sex, t, age = 'adult', grp = 'wh', bw, bm] = e.split(':');      // optional weight and muscle grid coordinates override the type's build
+  // BODY7: id:<spec id> takes a person from the roster as they are (the player looks: id:player-ba-1), cast:<name>[:outfit] a named character, fit:<outfit id>:<sex>:<body>[:group] a whole outfit
+  const byId = sex === 'id' ? { ...PED_SPECS[pedVariantIndex(t)] } : sex === 'cast' ? { ...castSpec(t, e.split(':')[2] ?? 'day') } : null;
+  const fit = sex === 'fit' ? composeSpec(seed + i * 7, { group: e.split(':')[4] ?? 'wh', sex: e.split(':')[2], age: 'adult' }, { outfit: t }) : null; if (fit) fit.body = e.split(':')[3];
+  const spec = byId ?? fit ?? composeSpec(seed + i * 7, { group: grp, sex, age }, { look: age === 'old' ? 'elder' : 'street' });
+  if (bots[i]) { const [kind, cut] = bots[i].split(':'); spec.bottom = { ...spec.bottom, kind, cut }; }
+  if (tops[i]) spec.top = { ...spec.top, kind: tops[i], long: false, style: undefined, open: false, under: undefined, sleeves: tops[i] === 'tee' || tops[i] === 'blouse' ? 'short' : 'long' };
+  if (naked) spec.bottom = { ...spec.bottom, kind: 'shorts', cut: 'run' };
+  if (!byId && !fit) spec.body = t === 'auto' ? undefined : t; if (!byId) spec.id = `${spec.id}-bs${i}`;      // NAPE: a roster person keeps the id: the build (bodyBuildOf) is seeded by it, a renamed player has another body than the game
+  if (bw !== undefined && !byId && !fit) PM.buildDebug.set(spec.id, { weight: Number(bw), muscle: Number(bm ?? 0) });
+  if (q.get('hats')) { const h = q.get('hats').split(',')[i]; if (h) spec.hat = h; }
+  // BODY6: &dresses=1 makes each entry with a skirt cut a one-piece; &longs=0,1 marks a long coat; &col=hex paints skirts and dresses; &walk=0,0.6,.. poses the legs per person (radians)
+  if (spec.bottom.kind === 'skirt' && q.get('dresses')) { spec.top = { ...spec.top, kind: 'dress', long: false, style: undefined, open: false, under: undefined, sleeves: 'short' }; }
+  if (q.get('longs') && q.get('longs').split(',')[i] === '1') spec.top = { ...spec.top, kind: 'jacket', long: true, open: false, sleeves: 'long' };
+  if (q.get('col')) { const c = '#' + q.get('col'); if (spec.bottom.kind === 'skirt') { spec.bottom = { ...spec.bottom, color: c }; if (spec.top.kind === 'dress') spec.top = { ...spec.top, color: c }; } if (spec.top.long) spec.top = { ...spec.top, color: c }; }
+  const v = registerSpec(spec);
+  const m = buildPerson(materials, new Rng(q.get('hs') ? 'player' : seed + i), { variant: v, ...(q.get('hs') ? { heightScale: 1 } : {}) });
+  m.group.position.set((i - (people.length - 1) / 2) * sp, 0, 0); m.group.rotation.y = Math.PI + yaw;
+  { const s = arm || (m.group.userData.splay ?? 0); m.arms[0].rotation.z = -s; m.arms[1].rotation.z = s; }
+  const lod = m.group.getObjectByName('pedLod'); lod.update = () => {};
+  const k0 = Math.max(0, lod.levels.findIndex((l) => l.object.name === (lodQ === 'hi' ? 'body' : `body-${lodQ}`)));
+  const shape = PM.shapeByName(m.group.userData.pedShape);
+  if (naked) {
+    const L = dressLod(shape, spec, shape.lods[lodQ], false);
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(L.position, 3)); g.setAttribute('normal', new THREE.BufferAttribute(L.normal, 3));
+    g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(L.joints, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(L.weights, 4)); g.setIndex(new THREE.BufferAttribute(L.index, 1));
+    lod.levels.forEach((l, k) => { l.object.visible = k === k0; if (k === k0) { l.object.geometry = g; l.object.material = grey; } });
+    info.push({ e, shape: shape.name, tris: L.index.length / 3 });
+  } else {
+    lod.levels.forEach((l, k) => { l.object.visible = k === k0; });
+    info.push({ e, shape: shape.name, tris: lod.levels[k0].object.geometry.index.count / 3 });
+  }
+  if (q.get('walk')) { const a = Number(q.get('walk').split(',')[i % q.get('walk').split(',').length]); m.legs[0].rotation.x = a; m.legs[1].rotation.x = -a; m.knees[0].rotation.x = Math.max(0, -a) * 1.3 + 0.1; m.knees[1].rotation.x = Math.max(0, a) * 1.3 + 0.1; }
+  scene.add(m.group);
+  const ps = (q.get('pose') ?? 'bind').split(','), pose = ps[i % ps.length];
+  if (pose !== 'bind') {
+    const ctl = new AnimController(m, PLAYER_GAIT), sp = { walk: 1.6, run: 5.4 }[pose] ?? 0, look = { left: { yaw: 0.9, pitch: 0 }, right: { yaw: -0.9, pitch: 0 }, up: { yaw: 0, pitch: 0.35 } }[pose] ?? null;
+    const T = Number(q.get('t') ?? 4); let ok = false;
+    for (let k = 0; k < T * 60; k++) ok = ctl.update(1 / 60, { speed: sp, look, action: pose === 'aim' ? { kind: 'aim', k: 1, t: 1, pitch: 0 } : null });
+    info[info.length - 1].head = m.head.rotation.toArray().slice(0, 3).map((x) => +x.toFixed(2)); info[info.length - 1].torso = m.torso.rotation.toArray().slice(0, 3).map((x) => +x.toFixed(2)); info[info.length - 1].ok = ok;
+  }
+  if (q.get('one')) { m.group.updateMatrixWorld(true); }
+});
+const lineMat = new THREE.LineBasicMaterial({ color: 0x223344 });
+const pts = []; const x0 = -(people.length / 2) * sp - 0.2;
+for (let k = 0; k <= 20; k++) { const y = k * 0.1, len = k % 5 === 0 ? 0.16 : 0.07; pts.push(x0, y, 0, x0 + len, y, 0); }
+pts.push(x0, 0, 0, x0, 2, 0);
+scene.add(new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)), lineMat));
+let camH = Number(q.get('vh') ?? 2.15), cx = 0, cy = camH / 2 - 0.08;
+if (q.get('zoom')) { const z = q.get('zoom').split(',').map(Number); cx = z[0]; cy = z[1]; camH = z[2]; }
+const span = camH * W / H;
+const cam = new THREE.OrthographicCamera(-span / 2, span / 2, camH / 2, -camH / 2, 0.1, 50); cam.position.set(cx, cy, 10); cam.lookAt(cx, cy, 0);
+for (let i = 0; i < 3; i++) renderer.render(scene, cam);
+if (q.get('atlas')) { let k = 0; scene.traverse((o) => { if (o.isSkinnedMesh && o.name === 'body' && k++ === Number(q.get('atlas'))) document.body.prepend(o.material.map.image); }); }      // BODY7: the painted map of person n instead of the sheet
+window.__ready = { people: info, tris: renderer.info.render.triangles };
+</script></body></html>

@@ -295,12 +295,15 @@ export const COLLAR_PROFILES: Record<CollarStyle, Array<[number, number, number]
   turtle: [[-0.014, -0.001, -0.2], [-0.010, 0.0040, -0.3], [0.010, 0.0065, 0], [0.032, 0.0070, 0], [0.050, 0.0060, 0.2], [0.056, 0.0020, 0.6]],
 };
 
+/** NAPE: a point of the collar: place, normal, extra upward tilt, and the point of the skin right under it: three body vertices and their shares */
+export interface CollarPoint { p: [number, number, number]; n: [number, number, number]; up: number; on: [number, number, number]; share: [number, number, number] }
+
 /**
  * The rows of the collar: the profile swept along the neckline loop; `scale` stretches it to a smaller or larger head.
  * BODY7: the traced line steps from facet to facet, so it and its normals are smoothed round the loop first, and every row is then laid ON the body: a ray down the normal finds the
  * surface, and the lifts are smoothed upward only, so the band never sinks into the cloth and never shows a torn edge at the nape.
  */
-export function collarRows(pts: NeckPoint[], style: CollarStyle, scale: number, c: { cx: number; cz: number }, L: MhLod, pos: ArrayLike<number>): Array<Array<{ p: [number, number, number]; n: [number, number, number]; up: number; v: number }>> {
+export function collarRows(pts: NeckPoint[], style: CollarStyle, scale: number, c: { cx: number; cz: number }, L: MhLod, pos: ArrayLike<number>): CollarPoint[][] {
   const prof = COLLAR_PROFILES[style], m = pts.length, at = (j: number): number => (j + m) % m;
   type V3 = [number, number, number];
   const unit = (a: number[]): V3 => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
@@ -324,8 +327,8 @@ export function collarRows(pts: NeckPoint[], style: CollarStyle, scale: number, 
     near.push(...v);
   }
   const REACH = 0.045;
-  const lift = (b: V3, n: V3): number | null => {
-    const o = [b[0] + n[0] * REACH, b[1] + n[1] * REACH, b[2] + n[2] * REACH]; let best = Infinity;
+  const lift = (b: V3, n: V3): { h: number; on: V3; share: V3 } | null => {
+    const o = [b[0] + n[0] * REACH, b[1] + n[1] * REACH, b[2] + n[2] * REACH]; let best = Infinity, bt = 0, bu = 0, bw = 0;
     for (let t = 0; t < near.length; t += 3) {
       const A = near[t] * 3, B = near[t + 1] * 3, C = near[t + 2] * 3;
       const e1x = pos[B] - pos[A], e1y = pos[B + 1] - pos[A + 1], e1z = pos[B + 2] - pos[A + 2], e2x = pos[C] - pos[A], e2y = pos[C + 1] - pos[A + 1], e2z = pos[C + 2] - pos[A + 2];
@@ -336,26 +339,32 @@ export function collarRows(pts: NeckPoint[], style: CollarStyle, scale: number, 
       const qx = sy * e1z - sz * e1y, qy = sz * e1x - sx * e1z, qz = sx * e1y - sy * e1x, w = -(n[0] * qx + n[1] * qy + n[2] * qz) / det;
       if (w < -1e-4 || u + w > 1.0001) continue;
       const d = (e2x * qx + e2y * qy + e2z * qz) / det;
-      if (d >= 0 && d < best) best = d;
+      if (d >= 0 && d < best) { best = d; bt = t; bu = u; bw = w; }
     }
-    return best < 2 * REACH ? REACH - best : null;
+    if (best >= 2 * REACH) return null;
+    const u = Math.max(0, bu), w = Math.max(0, bw), sum = Math.max(1, u + w);
+    return { h: REACH - best, on: [near[bt], near[bt + 1], near[bt + 2]], share: [Math.max(0, 1 - (u + w) / sum), u / sum, w / sum] };
   };
   return prof.map(([s, o, up]) => {
     const base = P.map((q, j) => [0, 1, 2].map((k) => q[k] + D[j][k] * s * scale) as V3);
-    let h = base.map((b, j) => lift(b, N[j]) ?? 0);
+    const hit = base.map((b, j) => lift(b, N[j]));
+    let h = hit.map((q) => q?.h ?? 0);
     for (let i = 0; i < 3; i++) { const g = h; h = g.map((x, j) => Math.max(x, x * 0.4 + (g[at(j - 1)] + g[at(j + 1)]) * 0.3)); }
-    return base.map((b, j) => ({ p: [0, 1, 2].map((k) => b[k] + N[j][k] * (h[j] + o * scale)) as V3, n: N[j], up, v: pts[j].v }));
+    return base.map((b, j) => ({ p: [0, 1, 2].map((k) => b[k] + N[j][k] * (h[j] + o * scale)) as V3, n: N[j], up, on: hit[j]?.on ?? [pts[j].v, pts[j].v, pts[j].v], share: hit[j]?.share ?? [1, 0, 0] }));
   });
 }
 
-/** sweeps `rows` (from collarRows) into one closed ring strip; each vertex takes the skin weights of the body vertex it lies on, so the collar moves with the neck and shoulders */
+/** sweeps `rows` (from collarRows) into one closed ring strip; each vertex moves exactly as the point of skin under it.
+ * NAPE: it used to take the weights of ONE body vertex near the line, the same for every row: some columns then followed the head and their neighbours the chest, the ring tore and sank into the neck in every pose but the bind pose */
 export function addCollarStrip(m: StripMesh, rows: ReturnType<typeof collarRows>, L: MhLod, uv: (u: number, row: number) => [number, number]): void {
   const base = m.count, seg = rows[0].length, S = seg + 1;
   rows.forEach((row, i) => {
     for (let j = 0; j <= seg; j++) {
       const q = row[j % seg], k = Math.sqrt(Math.max(0, 1 - q.up * q.up)), nn: [number, number, number] = [q.n[0] * k, q.n[1] * k + q.up, q.n[2] * k];
-      const jn: number[] = [], wt: number[] = [];
-      for (let b = 0; b < 4; b++) { jn.push(L.joints[q.v * 4 + b]); wt.push(L.weights[q.v * 4 + b]); }
+      const by = new Map<number, number>();
+      for (let c = 0; c < 3; c++) for (let b = 0; b < 4; b++) { const w = L.weights[q.on[c] * 4 + b] * q.share[c]; if (w > 0) by.set(L.joints[q.on[c] * 4 + b], (by.get(L.joints[q.on[c] * 4 + b]) ?? 0) + w); }
+      const four = [...by.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4), sum = four.reduce((a, b) => a + b[1], 0) || 1;
+      const jn = [0, 1, 2, 3].map((b) => four[b]?.[0] ?? 0), wt = [0, 1, 2, 3].map((b) => (four[b]?.[1] ?? 0) / sum);
       m.vertex(q.p, nn, uv(j / seg, i), jn, wt);
     }
   });
