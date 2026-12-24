@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Bed-Stuy radio review</title>
+<meta name="claude:search" content="A review page for the radio of a game: a boombox dial with 15 stations, recorded talk shows, adverts and voice samples to play, thumbs up or down and notes on each, and settings such as station order, how often announcers talk and which topics to joke about. Choices are saved and can be copied as text. Also: radio preview, voice picker, feedback tool.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@600;700&family=Barlow:wght@500;700&display=swap">
+<style>
+/* layout: sticky head with tabs, one column, player docked at the bottom. The boombox face stays dark in both themes. */
+:root{color-scheme:light;--bg:#efe8da;--card:#fffaf0;--ink:#1d1a1e;--dim:#5e574d;--line:#cbbfa6;--accent:#8a4d00;--face:#1d1a1e;--faceink:#efe6d2;--facedim:#b0a99d;--amber:#ffb23e;--glass:#0a0b09;--go:#7fd18b;--goink:#06210b;--bad:#a8261b;
+ --display:Anton,"Barlow Condensed",Impact,sans-serif;--label:"Barlow Condensed","Arial Narrow",Arial,sans-serif;--body:Barlow,"Barlow Condensed",Arial,sans-serif}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#120f12;--card:#1d1a1e;--ink:#efe6d2;--dim:#a39d92;--line:#433e4c;--accent:#ffb23e;--face:#29262c;--bad:#ff8a7d}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#120f12;--card:#1d1a1e;--ink:#efe6d2;--dim:#a39d92;--line:#433e4c;--accent:#ffb23e;--face:#29262c;--bad:#ff8a7d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.45 var(--body);overflow-x:clip;padding-bottom:calc(150px + env(safe-area-inset-bottom,0px))}
+button,textarea,input{font:inherit;color:inherit}
+button,summary,a.go{min-height:44px;cursor:pointer}
+button{min-width:44px;border:1px solid var(--line);background:var(--card);border-radius:6px;padding:6px 12px;font-family:var(--label);font-weight:700;font-size:17px}
+button[aria-pressed=true]{background:var(--amber);color:#1d1a1e;border-color:#1d1a1e}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid #2b7de9;outline-offset:2px}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:8px 16px}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:10px;max-width:900px;margin:0 auto}
+h1{font:400 22px/1.1 var(--display);letter-spacing:.04em;text-transform:uppercase;margin:0}
+#saved{font:600 15px var(--label);text-align:right}#saved.bad{color:var(--bad)}
+nav{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;max-width:900px;margin:8px auto 0}
+nav button{padding:4px 2px;font-size:16px}
+main{max-width:900px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:14px}
+h2{font:400 24px/1.15 var(--display);letter-spacing:.03em;text-transform:uppercase;margin:12px 0 0;text-wrap:balance}
+h3{font:700 21px/1.2 var(--label);margin:0;overflow-wrap:anywhere}
+p{margin:0}.dim{color:var(--dim)}small{font-size:14px;color:var(--dim)}
+#station,[id^=c-]{scroll-margin-top:120px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tag{font:700 13px var(--label);letter-spacing:.08em;border:1px solid currentColor;border-radius:4px;padding:0 6px;text-transform:uppercase}
+.go{background:var(--go);color:var(--goink);border-color:#06210b;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;padding:0 14px;font:700 17px var(--label);text-decoration:none}
+summary{display:flex;align-items:center;font:700 16px var(--label);color:var(--accent)}
+details p{margin:0 0 8px}
+textarea{width:100%;min-height:64px;padding:8px 10px;font-size:16px;background:var(--bg);border:1px solid var(--line);border-radius:6px;resize:vertical}
+/* boombox face */
+.box{background:var(--face);color:var(--faceink);border:2px solid #000;border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:10px;box-shadow:inset 0 2px 0 #fff2,0 10px 24px #0005}
+.strip{position:relative;height:54px;background:var(--glass);border-radius:8px;overflow:hidden}
+.strip i{position:absolute;top:28px;width:2px;height:12px;background:#9a6c26}
+.strip b{position:absolute;top:6px;transform:translateX(-50%);font:600 13px var(--label);color:var(--amber)}
+.needle{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:#e2553d;transition:left .35s}
+.dial{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:6px}
+.dial button{background:var(--glass);color:var(--faceink);border-color:#000;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;font-size:14px;line-height:1.15;text-align:center}
+.dial button[aria-pressed=true]{background:var(--amber);color:#1d1a1e}
+.dial svg{width:48px;height:48px;display:block}
+.dial small{color:inherit;opacity:.75}
+.head{display:flex;gap:12px;align-items:center}.head svg{width:64px;height:64px;flex:none}
+/* player */
+#player{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--face);color:var(--faceink);border-top:2px solid #000;padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px))}
+#player>div{max-width:900px;margin:0 auto;display:grid;grid-template-columns:auto auto minmax(0,1fr) 110px;gap:4px 8px;align-items:center}
+#player button{background:#34303a;color:var(--faceink);border-color:#000}
+#now{font:600 16px var(--label);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#now{grid-column:3/5}
+#seek,#vol{width:100%;height:44px;accent-color:var(--amber)}
+#seekbox{grid-column:1/4}#volbox{grid-column:4;display:flex;align-items:center;gap:4px;font:600 14px var(--label)}
+.vo{display:grid;grid-template-columns:72px minmax(0,1fr);gap:8px}.vo>button{text-align:left}.vo>button[data-opt]{grid-column:2}
+.order li{display:flex;gap:6px;align-items:center;margin:0 0 6px}.order li span{flex:1}
+ol.order{list-style:none;padding:0;margin:0}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;font:500 14px/1.5 var(--body);margin:0}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){.needle{transition:none}}
+</style></head><body>
+<header><div class="hd"><h1>Radio review</h1><span id="saved" role="status">Connecting</span></div><nav id="tabs" aria-label="Sections"></nav></header>
+<main id="main"><p>Loading the radio. If this stays, reload the page.</p></main>
+<div id="player"><div>
+<button id="pp" aria-label="Play or pause" disabled>Play</button><button id="nx" aria-label="Next in the list" disabled>Next</button>
+<span id="now">Nothing on. Press a play button.</span>
+<div id="seekbox"><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Position in the clip"></div>
+<div id="volbox"><label for="vol">Vol</label><input type="range" id="vol" min="0" max="100" value="80"></div>
+</div><audio id="snd" preload="none"></audio></div>
+<script>{
+const $=i=>document.getElementById(i),RADIO='https://gta-bedstuy.vercel.app/radio';
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const key=id=>id.replace(/[^A-Za-z0-9_-]/g,'_');
+let D,tab='Radio',db=null,timer=0,ready=false;
+/* state: marks[id]={vote,note,at}, opts[id]={value,label,title,at}; dirty holds "marks|id" not yet in the database */
+const S={marks:{},options:{}},dirty=new Set(),busy=new Set(),meta={};
+const LS='radiodeck.v1';
+const backup=()=>{try{localStorage.setItem(LS,JSON.stringify({s:S,d:[...dirty]}))}catch{}};
+const restore=()=>{try{const b=JSON.parse(localStorage.getItem(LS)||'{}');Object.assign(S.marks,b.s?.marks);Object.assign(S.options,b.s?.options);(b.d||[]).forEach(x=>dirty.add(x))}catch{}};
+const opt=(id,d)=>S.options[id]&&S.options[id].value!==''?S.options[id].value:d;
+const mark=id=>S.marks[id]||{};
+function count(){const m=Object.values(S.marks);return `Thumbs up: ${m.filter(x=>x.vote==='up').length}, thumbs down: ${m.filter(x=>x.vote==='down').length}, notes: ${m.filter(x=>x.note).length}, choices: ${Object.values(S.options).filter(x=>x.value!==''&&x.id!=='volume'&&x.id!=='last').length}`}
+const status=(t,bad)=>{$('saved').textContent=t;$('saved').className=bad?'bad':''};
+function say(){if(!db)status('This device only, not saved online',true);else if(dirty.size)status('Saving');else status('Saved')}
+async function flush(){
+  if(!db||!ready)return;let failed='';
+  for(const k of [...dirty]){
+    if(busy.has(k))continue;const [c,id]=k.split('|'),v=S[c][id];busy.add(k);dirty.delete(k);
+    try{await db.doc(c+'/'+key(id)).set(c==='marks'?{id,kind:v.kind||'',title:v.title||id,vote:v.vote||'',note:v.note||'',at:v.at}:{id,title:v.title||id,value:v.value,label:v.label||'',at:v.at})}
+    catch(e){dirty.add(k);failed=e&&e.message||'try again'}
+    busy.delete(k);
+    if(!failed&&S[c][id].at!==v.at)dirty.add(k);
+  }
+  backup();if(failed){status('Not saved yet: '+failed,true);clearTimeout(timer);timer=setTimeout(flush,5000)}else if(dirty.size){clearTimeout(timer);timer=setTimeout(flush,100)}else say();
+}
+function put(c,id,part,wait=50){S[c][id]={...S[c][id],...part,id,at:new Date().toISOString()};dirty.add(c+'|'+id);backup();say();clearTimeout(timer);timer=setTimeout(flush,wait)}
+const setOpt=(id,value,title,label,wait)=>put('options',id,{value,title,label},wait);
+
+/* ---- player ---- */
+const A=$('snd'),packs={},urls={};let queue=[],qi=0;
+const pack=f=>packs[f]??=fetch(f).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).catch(e=>{delete packs[f];throw e});
+async function url(a){const k=a.join();if(urls[k])return urls[k];const b=await pack(a[0]);return urls[k]=URL.createObjectURL(new Blob([b.slice(a[1],a[1]+a[2])],{type:'audio/mpeg'}))}
+let want=0;
+async function play(list,at=0){queue=list;qi=at;const c=queue[qi],n=++want;if(!c)return;
+  A.pause();$('now').textContent='Loading '+c.t;$('pp').disabled=false;$('nx').disabled=queue.length<2;
+  try{const u=await url(c.a);if(n!==want)return;A.src=u;A.volume=$('vol').value/100;$('now').textContent=c.t;await A.play()}
+  catch(e){if(n===want)$('now').textContent=A.src?c.t+': press Play':'That clip did not load. Press it again.'}}
+A.onplay=()=>{$('pp').textContent='Pause'};A.onpause=()=>{$('pp').textContent='Play'};
+A.ontimeupdate=()=>{if(A.duration)$('seek').value=A.currentTime/A.duration*1000};
+A.onended=()=>{if(qi+1<queue.length)play(queue,qi+1)};
+$('pp').onclick=()=>{A.paused?A.play().catch(()=>{}):A.pause()};
+$('nx').onclick=()=>play(queue,(qi+1)%queue.length);
+$('seek').oninput=()=>{if(A.duration)A.currentTime=$('seek').value/1000*A.duration};
+$('vol').oninput=()=>{const v=+$('vol').value;A.volume=v/100;setOpt('volume',v,'Volume',v+' percent',600)};
+
+/* ---- pieces ---- */
+const PLAY=(a,t,label='Play')=>a?`<button class="go" data-play='${esc(JSON.stringify([{a,t}]))}'>${esc(label)}</button>`:'';
+function review(id,kind,title){const m=mark(id);return `<div class="rv" data-id="${esc(id)}" data-kind="${esc(kind)}" data-title="${esc(title)}"><div class="row"><button data-vote="up" aria-pressed="${m.vote==='up'}">Thumbs up</button><button data-vote="down" aria-pressed="${m.vote==='down'}">Thumbs down</button></div><textarea id="note-${key(id)}" aria-label="Note on ${esc(title)}" placeholder="Note: what works, what to change">${esc(m.note)}</textarea></div>`}
+function choose(id,title,options,cur){return `<div class="row" role="group" aria-label="${esc(title)}">${options.map(([v,l])=>`<button data-opt="${esc(id)}" data-title="${esc(title)}" data-value="${esc(v)}" data-label="${esc(l)}" aria-pressed="${String(cur)===String(v)}">${esc(l)}</button>`).join('')}</div>`}
+const order=()=>{const ids=D.stations.map(s=>s.id),o=opt('order',[]).filter(i=>ids.includes(i));return [...o,...ids.filter(i=>!o.includes(i))].map(i=>D.stations.find(s=>s.id===i))};
+const station=()=>D.stations.find(s=>s.id===opt('last',''))||order()[0];
+const onAir=()=>{const by=g=>D.shows.filter(x=>x.group===g&&x.airs&&x.audio),shows=by('show'),ads=by('ad'),br=by('break'),q=[];shows.forEach((s,i)=>{q.push(s,ads[i*2%ads.length],ads[(i*2+1)%ads.length],br[i%br.length])});return q.filter(Boolean).map(s=>({a:s.audio,t:'WBSY Talk: '+s.title}))};
+
+/* ---- views ---- */
+const V={};
+V.Radio=()=>{
+  const st=station(),a=st.ann,dec=opt(st.id2,'');
+  const ticks=[90,92,94,96,98,100,102].map(f=>{const x=(0.03+(f-89)/15*0.74)*100;return `<i style="left:${x}%"></i><b style="left:${x}%">${f}</b>`}).join('')+'<b style="left:90%">LIVE</b>';
+  let plays='';
+  if(st.mixes.length)plays=`<p>${st.mixes.length} hand-picked mixes, played from SoundCloud through its own player. They cannot play on this page.</p><details><summary>List the mixes</summary>${st.mixes.map(m=>`<p>${esc(m.t)} <small>${esc(m.dj)}${m.min?`, ${m.min} min`:''}</small></p>`).join('')}</details>`;
+  else if(st.kind==='live-stream')plays=`<p>A live stream, so it cannot play on this page. ${st.streams.length>1?'One of these is picked each time you tune in: ':'Stream: '}${esc(st.streams.join(', '))}.</p>`;
+  else if(st.kind==='scripted')plays=`<p>Recorded talk shows, adverts and station breaks. These play here.</p><div class="row"><button class="go" id="onair">Play on air</button><button data-go="Shows">All shows and adverts</button></div>`;
+  else plays='<p>Plays from SoundCloud through its own player. It cannot play on this page.</p>';
+  let ann='';
+  if(a)ann=`<div class="card"><h3>Announcer: ${esc(a.name)}</h3><p class="dim">${esc(a.about)}</p>${a.clip?`<div class="row">${PLAY(a.clip,a.name+' on '+st.name,'Play the announcer')}</div><details><summary>Words in the clip</summary>${a.said.map(t=>`<p>${esc(t)}</p>`).join('')}</details>`:'<p>No recording yet. In the game this host speaks with the browser\'s own voice.</p>'}${a.host?`${review('voice:'+a.host,'Radio voices',a.name)}<div class="row"><button data-host="${esc(a.host)}">Choose this voice</button></div>`:''}</div>`;
+  return `<section class="box" aria-label="Dial"><div class="strip" aria-hidden="true">${ticks}<div class="needle" style="left:${st.pos*100}%"></div></div>
+  <div class="dial">${order().map(s=>`<button data-tune="${s.id}" aria-pressed="${s===st}">${s.svg}<span>${esc(s.name)}</span><small>${esc(s.freq||s.badge)}${opt(s.id2,'')?' · '+opt(s.id2,''):''}</small></button>`).join('')}</div></section>
+  <div class="card" id="station"><div class="head">${st.svg}<div><h3>${esc(st.name)}</h3><p class="dim">${esc([st.freq,st.genre].filter(Boolean).join(', '))}</p></div></div>
+  <p>${esc(st.about)}</p>${st.kind==='scripted'?'<p>Today only the WBSY shows are on air. The Group Chat is off until it is recorded.</p>':''}${plays}<div class="row"><a class="go" href="${RADIO}?station=${st.id}" target="_blank" rel="noopener">Open ${esc(st.name)} on the radio page</a></div><small>If the radio page opens on another station, tap ${esc(st.name)} on its dial.</small>
+  <h3>Keep it on the dial?</h3>${choose(st.id2,st.name,[['keep','Keep'],['change','Change'],['drop','Drop']],dec)}
+  ${review(st.id2,'Stations',st.name)}</div>${ann}`};
+const showCard=s=>`<div class="card" id="c-${key(s.id)}"><h3>${esc(s.title)} ${s.parody?'<span class="tag">Parody</span>':''}</h3><p class="dim">${esc(s.who)}</p>
+<p>${s.n===s.rec?'All lines recorded':s.rec?`${s.rec} of ${s.n} lines recorded`:'Not recorded yet'}. ${s.airs?(s.rec<s.n?'On air today; the other lines are skipped.':'On air today.'):s.held?'Held back until the game switches this new show on.':'Not on air in the hosted game today.'}${s.audio&&s.rec<s.n?' The clip here is the longest recorded stretch.':''}${!s.audio&&s.rec?' No clip on this page.':''}</p>
+<div class="row">${PLAY(s.audio,s.title)}</div><details><summary>Words</summary>${s.lines.map(l=>`<p><b>${esc(l[0])}:</b> ${l[3]?'<span class="tag">Parody</span> ':''}${esc(l[1])}${l[2]?'':' <small>(not recorded)</small>'}</p>`).join('')}</details>
+${review(s.id,s.group==='show'?'Skits':'Ads',s.title)}</div>`;
+let sg='show';
+V.Shows=()=>{const G=[['show','Talk shows'],['ad','Adverts'],['break','Station breaks'],['writing','New writing'],['title','Title music']];
+  let h=`<div class="row">${G.map(([k,l])=>`<button data-sg="${k}" aria-pressed="${sg===k}">${l}</button>`).join('')}</div>`;
+  if(sg==='title'){const t=D.title;h+=`<div class="card"><h3>${esc(t.title)}</h3><p>Your pick on 24 December. It is what the game plays on the title screen.</p><p class="dim">${esc(t.text)}</p><div class="row">${PLAY(t.audio,t.title)}</div>${review(t.id,'Title music',t.title)}</div>`}
+  else if(sg==='writing')h+='<p class="dim">Sample takes of new writing. Not in the game.</p>'+D.writing.map(w=>`<div class="card"><h3>${esc(w.title)}</h3><p class="dim">${esc(w.who)}</p>${w.fault?'<p>This take is faulty: the words come out wrong. It will be recorded again.</p>':''}<div class="row">${PLAY(w.audio,w.title)}</div><details><summary>Words</summary>${w.lines.map(t=>`<p>${esc(t)}</p>`).join('')}</details>${review(w.id,'New writing',w.title)}</div>`).join('');
+  else h+=D.shows.filter(s=>s.group===sg).map(showCard).join('');
+  return h};
+let hg='talk';
+V.Voices=()=>{const G=[['talk','Talk hosts'],['dj','Music announcers'],['live','Live station hosts'],['off','Not heard today']];
+  return `<div class="row">${G.map(([k,l])=>`<button data-hg="${k}" aria-pressed="${hg===k}">${l}</button>`).join('')}</div><p class="dim">Every host is an invented character. Nobody on the team has listened to these clips: your ears decide.</p>`+
+  D.hosts.filter(h=>h.group===hg).map(h=>{const cur=opt(h.id,'');
+    return `<div class="card" id="c-${key(h.id)}"><h3>${esc(h.name)}</h3><p>${esc(h.status)}</p>${h.persona?`<p class="dim">${esc(h.persona)}</p>`:''}${h.note?`<p><small>${esc(h.note)}</small></p>`:''}
+    ${h.now?`<div class="row">${PLAY(h.now,h.name+', in the game now','Play the voice as it is')}</div>`:''}${h.text.length?`<details><summary>What this host says</summary>${h.text.map(t=>`<p>${esc(t.replace('{station}','the station'))}</p>`).join('')}</details>`:''}
+    ${h.opts.length?`<h3>Which voice?</h3>${[{key:'now',label:h.now?'Keep what the game has':'Leave it as it is'},...h.opts].map(o=>`<div class="vo">${PLAY(o.audio,h.name+', '+o.label)}<button data-opt="${esc(h.id)}" data-title="${esc(h.name)}" data-value="${esc(o.key)}" data-label="${esc(o.label)}" aria-pressed="${cur===o.key}">${cur===o.key?'Chosen: ':''}${esc(o.label)}${o.key===h.nowKey?' (in the game now)':''}</button></div>`).join('')}`:'<p><small>No other voice samples yet.</small></p>'}
+    ${review(h.id,'Radio voices',h.name)}</div>`}).join('')};
+const TALK=[['more','More often'],['same','As now'],['less','Less often'],['ends','Opening and thanks only'],['off','No announcers']];
+const BAL=[['music','Almost all music'],['mostly','Mostly music'],['same','As now'],['talky','More talk'],['talk','Lots of talk']];
+const TOPICS=['AI','Trump','Mamdani','Elon Musk','Putin','Sam Altman','Kanye West','Charlie Sheen','Warren Buffett','Apple','Google','OpenAI','Tesla','Marvel movies','Stocks and crypto','The subway','Parody landmarks','Weather','Dating','Techno, house and underground scenes','Vegans','Hipsters','Gen Z and Gen X','Men and women','Instagram, Facebook, Twitter and WhatsApp','Macs and PCs','iPhones and Android'];
+V['Your mix']=()=>`<div class="card"><h3>How often should announcers talk?</h3><p class="dim">Today on the SoundCloud stations: the DJ is named once at the start of a set, thanked near the end, and in between no more than once every 30 to 40 minutes.</p>${choose('talk','How often announcers talk',TALK,opt('talk',''))}</div>
+<div class="card"><h3>Music and talk</h3><p class="dim">Today the music stations play mixes with short announcer lines, and WBSY Talk is all talk.</p>${choose('balance','Music to talk balance',BAL,opt('balance',''))}</div>
+<div class="card"><h3>Topics</h3><p class="dim">Satire by invented hosts. Press More or Less; press again to clear. Not every topic has a show yet.</p>${TOPICS.map(t=>{const id='topic:'+key(t.toLowerCase());return `<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span style="flex:1">${esc(t)}</span>${choose(id,t,[['more','More'],['less','Less']],opt(id,''))}</div>`}).join('')}</div>
+<div class="card"><h3>Station order, favourites first</h3><ol class="order">${order().map((s,i,a)=>`<li><span>${i+1}. ${esc(s.name)}</span><button data-move="${s.id}" data-to="0" aria-label="Move ${esc(s.name)} to the top"${i?'':' disabled'}>Top</button><button data-move="${s.id}" data-to="${i-1}" aria-label="Move ${esc(s.name)} up"${i?'':' disabled'}>Up</button><button data-move="${s.id}" data-to="${i+1}" aria-label="Move ${esc(s.name)} down"${i<a.length-1?'':' disabled'}>Down</button></li>`).join('')}</ol></div>`;
+function summary(){
+  const o=['Radio review',count()+'.',''],val=id=>S.options[id]?.value!==''&&S.options[id];
+  const st=D.stations.filter(s=>val(s.id2));if(st.length)o.push('Stations',...st.map(s=>`- ${s.name}: ${S.options[s.id2].label}`),'');
+  if(val('order'))o.push('Station order',...order().map((s,i)=>`${i+1}. ${s.name}`),'');
+  if(val('talk'))o.push('Announcers: '+S.options.talk.label);if(val('balance'))o.push('Music and talk: '+S.options.balance.label);
+  const vo=D.hosts.filter(h=>val(h.id));if(vo.length)o.push('','Voices',...vo.map(h=>`- ${h.name}: ${S.options[h.id].label}`));
+  const tp=Object.values(S.options).filter(x=>x.id.startsWith('topic:')&&x.value!=='');for(const w of ['more','less']){const t=tp.filter(x=>x.value===w);if(t.length)o.push('',`${w==='more'?'More':'Less'} of`,...t.map(x=>'- '+x.title))}
+  const m=Object.values(S.marks).filter(x=>x.vote||x.note);if(m.length){o.push('','Reviews');for(const x of m.sort((a,b)=>(a.kind+a.id).localeCompare(b.kind+b.id)))o.push(`- ${x.vote==='up'?'UP':x.vote==='down'?'DOWN':'NOTE'}: ${x.title} (${x.id})${x.note?'\n  '+x.note.replace(/\n/g,'\n  '):''}`)}
+  if(val('volume')||val('last'))o.push('',`Player: volume ${S.options.volume?.value??80}, last station ${station().name}`);
+  return o.join('\n')+'\n'}
+V.Choices=()=>`<h2>Your choices</h2><p class="dim">Everything you have set, in one place. It is saved as you go; copy it to send it by hand.</p><div class="row"><button class="go" id="copy">Copy as text</button></div><textarea id="copybox" hidden readonly aria-label="Your choices as text" style="min-height:220px"></textarea><pre id="sum">${esc(summary())}</pre>`;
+
+function render(keep){
+  const y=scrollY,f=document.activeElement,typing=f&&f.tagName==='TEXTAREA'&&f.id.startsWith('note-')?[f.id,f.selectionStart,f.selectionEnd]:null;
+  const open=[...document.querySelectorAll('main details')].map(d=>d.open);
+  const focus=f&&f.matches?.('main button')?JSON.stringify([f.dataset,f.closest('.rv')?.dataset.id,f.getAttribute('aria-label')]):null;
+  $('main').innerHTML=V[tab]();
+  for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.t===tab);
+  if(keep){document.querySelectorAll('main details').forEach((d,i)=>d.open=open[i]);scrollTo(0,y)}
+  if(typing&&$(typing[0])){$(typing[0]).focus({preventScroll:true});$(typing[0]).setSelectionRange(typing[1],typing[2])}
+  if(focus)[...document.querySelectorAll('main button')].find(b=>JSON.stringify([b.dataset,b.closest('.rv')?.dataset.id,b.getAttribute('aria-label')])===focus)?.focus({preventScroll:true});
+}
+function go(t){tab=t;render();scrollTo(0,0)}
+$('main').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.play)return play(JSON.parse(d.play));
+  if(b.id==='onair')return play(onAir());
+  if(b.id==='copy'){const t=summary();try{await navigator.clipboard.writeText(t);b.textContent='Copied'}catch{const x=$('copybox');x.hidden=false;x.value=t;x.focus();x.select();b.textContent='Select all and copy from the box'}return}
+  if(d.go)return go(d.go);
+  if(d.host){const h=D.hosts.find(x=>x.host===d.host);if(h){hg=h.group;go('Voices');$('c-'+key(h.id))?.scrollIntoView()}return}
+  if(d.sg){sg=d.sg;return render()}if(d.hg){hg=d.hg;return render()}
+  if(d.tune){setOpt('last',d.tune,'Last station',D.stations.find(s=>s.id===d.tune).name);render(true);if($('station').getBoundingClientRect().top>innerHeight*.6)$('station').scrollIntoView({block:'start',behavior:'smooth'});return}
+  if(d.vote){const r=b.closest('.rv'),id=r.dataset.id;put('marks',id,{vote:mark(id).vote===d.vote?'':d.vote,kind:r.dataset.kind,title:r.dataset.title});return render(true)}
+  if(d.opt){const off=String(opt(d.opt,''))===d.value;setOpt(d.opt,off?'':d.value,d.title,off?'':d.label);return render(true)}
+  if(d.move){const o=order().map(s=>s.id);o.splice(o.indexOf(d.move),1);o.splice(+d.to,0,d.move);setOpt('order',o,'Station order',o.join(', '));return render(true)}};
+$('main').oninput=e=>{const r=e.target.closest('.rv');if(r&&e.target.tagName==='TEXTAREA')put('marks',r.dataset.id,{note:e.target.value,kind:r.dataset.kind,title:r.dataset.title},700)};
+/* a newer copy from the database replaces the local one; a newer local one is kept and sent */
+function take(c,snap){let changed=false;
+  for(const d of snap.docs){const v=d.data();if(!v||!v.id)continue;const k=c+'|'+v.id,l=S[c][v.id];
+    if(!l||String(v.at)>String(l.at)){S[c][v.id]={...v};dirty.delete(k);changed=true}
+    else if(String(v.at)===String(l.at))dirty.delete(k)}
+  if(!snap.metadata?.fromCache){meta[c]=true;if(meta.marks&&meta.options&&!ready)ready=true}
+  backup();if(changed){$('vol').value=opt('volume',80);A.volume=$('vol').value/100;render(true)}
+  if(ready){say();flush()}}
+async function connect(){
+  const late=setTimeout(()=>{if(!ready)status('Cannot reach your saved choices. Kept on this device.',true)},10000);
+  try{db=window.claude?await window.claude.use('db'):null}catch{db=null}
+  if(!db){clearTimeout(late);say();return}
+  status('Loading your choices');
+  for(const c of ['marks','options'])db.collection(c).limit(1000).onSnapshot(s=>take(c,s),e=>{status('Cannot load your saved choices: '+(e&&e.message||''),true)});
+}
+(async()=>{
+  restore();
+  try{D=await(await fetch('data.json')).json()}catch{$('main').innerHTML='<p>The radio did not load. Reload the page.</p>';return}
+  for(const [t,l] of [['Radio','Radio'],['Shows','Shows'],['Voices','Voices'],['Your mix','Your mix'],['Choices','Summary']]){const b=document.createElement('button');b.dataset.t=t;b.textContent=l;b.onclick=()=>go(t);$('tabs').append(b)}
+  $('vol').value=opt('volume',80);render();connect();
+})();
+}</script></body></html>

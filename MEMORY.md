@@ -445,7 +445,7 @@ The full list with dates is in `docs/swarm/PRD.md` (Stage 13 onwards).
 
 - TITLE MUSIC DECIDED by the owner, 24 Dec: "i like the current load music its great": keep track A (`public/theme/title-a.mp3`).
 - OPEN AND FIRST: he reports the frame rate decays in play (24 Dec, 15:52 UTC). Seat SLOWDOWN, `docs/swarm/tasks/SLOWDOWN.md`.
-- LIVE since 15:44 UTC, 24 Dec: `aaf6996a`, PR 5 merged by the owner before the release check (round 2: menus, wear, bodies, speed part 1). Check started after the merge: result in `docs/swarm/teams/WAVE-DEC24.md`. Last fully checked version: `a3c303ec`.
+- LIVE since 15:44 UTC, 24 Dec: `aaf6996a`, PR 5 merged by the owner before the release check (round 2: menus, wear, bodies, speed part 1). Release check run after the merge: CLEAN at 15:57 UTC (every folder, four boots; desktop real 532k triangles, 255 draws; single file 11,066,594 bytes). Not covered by it: a long play session (he reports the frame rate decays) and skin patches in walking skirts (fixed in the tree by BODY6).
 
 - LIVE since 13:08 UTC, 24 Dec: `a3c303ec`, "The Christmas update" (everything below plus the speed fixes). Release check CLEAN on that commit: every test folder, four boots (desktop real 427k triangles,
   272 draws, 34 of 34 walk; phone real 245k, 105), single file 11,051,102 bytes. The live files were booted headless too: clean. Not checked: anything heard, a real phone or graphics card, hands on keys.

@@ -4265,3 +4265,12 @@ Release check noted: my capture is stopped, no full-game page or long tests from
 
 ### 2026-12-24T15:45:35Z · Sol (SPEED2)
 Start: stalls. Taking src/render/**, landmarks/{layer,batch}, roadnet *Stream*. No full-game page until the release check is done.
+
+### 2026-12-24T15:52:03Z · Ines (SLOWDOWN)
+Start: the slowdown that grows with play. Reading code and small Node soaks first; one full-game page at a time, after the release check where possible. Files: src/render governor/quality, perf overlay, caps on growing lists. Notes: docs/swarm/tasks/SLOWDOWN.md
+
+### 2026-12-24T15:52:24Z · Iris (BODY6)
+Done for now: skirt holes fixed (strip before/after), fork, shoulders, hats partly, eye holes mostly. No in-game pictures (release check). Notes in docs/swarm/tasks/BODY6.md.
+
+### 2026-12-24T15:52:50Z · Noor Haddad (RADIODECK)
+Starting the radio review page: new folder scripts/dev/radiodeck/, may extend scripts/dev/review/votes.py. No src/ edits.
