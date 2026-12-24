@@ -421,12 +421,14 @@ The full list with dates is in `docs/swarm/PRD.md` (Stage 13 onwards).
 
 ## State on 24 Dec 2026 (newest; where it disagrees with the sections below, this one is right)
 
-- LIVE is still `8c32323` (27 Nov), read from the live site's own script. Nothing since is deployed; he wants to see what is ready first.
+- DEPLOY of 24 Dec (owner: "Deploy to live site"; the commit after `cd833d0`): everything built since 27 Nov except NPCLIFE, the venues and Pedro's story.
+  Release check clean on `cd833d0`: 5,833 tests, four boots (desktop real 434k triangles, 250 draw calls; phone real 247k, 72), single file 10,985,848 bytes.
+  NOT checked: anything heard, a real phone or graphics card, hands on keys, car fire in the running game, the new night light on the grid map.
 - The container was reset after 16 Dec; nothing was lost. This session works on branch `claude/laughing-volta-47hi3v`; its autosave pushes there, not to
   `master`. `master` is at `558a9e9`: merge the branch before any deploy.
 - GFXFIX (`docs/swarm/tasks/GFXCHECK.md`): fault 2 (night walls crushed to black) fixed, checked on all four tiers of the real map. Fault 1 (haze band) mostly
   fixed; a faint step stays because buildings streamed in after boot never enter the AO depth buffer (`ensureProxies` in `src/main.ts` runs once).
-- PEOPLE WALK ON THE REAL MAP again in the tree (owner, 24 Dec: "Fix walking first"); the live site still has everyone standing. `src/main.ts` gave them the
+- PEOPLE WALK ON THE REAL MAP again in the tree (owner, 24 Dec: "Fix walking first"); the version of 27 Nov had everyone standing. `src/main.ts` gave them the
   grid map's sidewalks and stoops; now `TrafficSystem` builds them on the real ones. Moved 2 m in 600 steps, desktop low: 0 of 31 before, 34 of 34 after;
   emulated phone 12 of 12. `scripts/dev/boot-check.mjs` now fails when nobody walks.
 - Applied since the lanes' notes were written, whatever those notes say: car fire and the punch camera shake are in `src/main.ts`; the recorded hosts and the
