@@ -129,7 +129,7 @@ export function paintHead(K: Look, t: Tex, o: Px): void {
         }
         if (lidBelow > 0 && lidBelow < 0.0045) {
           o.tint(K.skinSh, 0.1 * sst(0.0, 0.001, lidBelow) * sst(0.0045, 0.0015, lidBelow));                                    // the lower lid, a touch shaded
-          o.mix([176, 100, 94], 0.32 * sst(0.0009, 0.0, lidBelow));                                                              // the moist rim of the lid
+          o.mix([Math.min(255, K.skin[0] * 1.08 + 8), K.skin[1] * 0.86 + 3, K.skin[2] * 0.86 + 3], 0.22 * sst(0.0009, 0.0, lidBelow));                                                              // the moist rim of the lid
           o.mix(K.skinHi, 0.2 * g2(lidBelow - 0.0019, 0.0007));                                                                  // the lid's edge catches light
         }
       }

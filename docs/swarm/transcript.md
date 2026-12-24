@@ -4253,3 +4253,9 @@ Done: quieter and less brick, patched roads, worn walls, car dust and dents. She
 
 ### 2026-12-24T14:58:32Z · Rosalind Ferreira (VIEWER2)
 Done: buildings, locations and objects turn around; names on cast cards; lighter people light. Deck built at 42.7 MB, 19 files, check clean. Not published, not on a real phone.
+
+### 2026-12-24T15:17:17Z · Noor (BODY5)
+Done: cut trouser legs, women's waists, shoulder slope, neck, and the face bands (mid-level normals plus skin-relative paint). entities 1261 and textures 427 green, tsc clean, grid low boot clean (391,814 tris, 225 draws). Sheets body5-*.png.
+
+### 2026-12-24T15:17:49Z · Iris (BODY6)
+Start: holes in skirts/dresses, trouser fork, puffy shoulders, hands/hips, hats/hoods, faces. Files: src/entities/models/ped*.ts, src/textures/painters/ped*, their tests.

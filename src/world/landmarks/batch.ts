@@ -23,6 +23,27 @@ export interface BatchItem {
 
 interface Cell { sig: string; ids: Set<string>; group: THREE.Group; hidden: THREE.Mesh[] }
 
+const sheets = new WeakMap<THREE.Material, THREE.Material>();
+/**
+ * The facade sheet as landmarks were lit: the buildings' sheet carries its own environment map at 0.1, the single wall materials
+ * the landmarks drew with follow the scene's (seen: walls came out a fifth darker on the shared one). Same shader and same texture
+ * arrays, no environment map of its own.
+ */
+function landmarkSheet(sheet: THREE.Material): THREE.Material {
+  let m = sheets.get(sheet) as THREE.MeshStandardMaterial | undefined;
+  if (!m) {
+    m = (sheet as THREE.MeshStandardMaterial).clone();
+    m.onBeforeCompile = sheet.onBeforeCompile;
+    m.customProgramCacheKey = sheet.customProgramCacheKey;
+    (m as { defaultAttributeValues?: unknown }).defaultAttributeValues = (sheet as { defaultAttributeValues?: unknown }).defaultAttributeValues;
+    m.envMap = null;
+    m.envMapIntensity = 1;
+    m.name = sheet.name;
+    sheets.set(sheet, m);
+  }
+  return m;
+}
+
 interface Bucket { material: THREE.Material; sheet: boolean; cast: boolean; meshes: THREE.Mesh[] }
 
 const U8_ONE = 255;
@@ -84,7 +105,7 @@ export class LandmarkBatch {
         const canon = canonOf(own);
         const layer = canon.userData.sheetLayer as number | undefined;
         const sheetMat = layer === undefined ? undefined : (canon.userData.sheetMat as THREE.Material | undefined);
-        const material = sheetMat ?? own;
+        const material = sheetMat ? landmarkSheet(sheetMat) : own;
         const attrs = sheetMat ? '' : Object.entries(m.geometry.attributes).filter(([n]) => n !== 'aTint').map(([n, a]) => `${n}${a.itemSize}${a.array.constructor.name}`).sort().join();
         const k = `${material.uuid}:${m.castShadow ? 1 : 0}:${attrs}`;
         let b = buckets.get(k);

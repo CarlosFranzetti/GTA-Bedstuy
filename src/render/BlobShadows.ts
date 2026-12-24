@@ -12,7 +12,7 @@
  * Slots past the capacity are dropped (counted in `droppedCars` / `droppedPeds`), never an error.
  */
 import * as THREE from 'three';
-import { shadowOnlyMeshes } from './ShadowOnly';
+import { shadowOnlyInReach, shadowOnlyMeshes } from './ShadowOnly';
 import { phoneSunCasters } from './Shadows';
 import { splitGeometryByCell } from './Culling';
 import { browserTier } from './StartTier';
@@ -256,7 +256,9 @@ export class BlobShadows {
       const all = this.sunCasters;
       this.casterGroup.visible = all || (this.farBuildings && !!this.buildingCaster);
       for (const s of [this.cars, this.peds]) if (s.caster) s.caster.visible = all && s.n > 0;
-      for (const m of shadowOnlyMeshes) m.visible = true; // SPEED: merged casters of the landmarks and streamed building chunks
+      // SPEED: merged casters of the landmarks and streamed building chunks (the shadow map's third argument is the camera)
+      const eye = (a[2] as unknown as THREE.Camera | undefined)?.matrixWorld.elements;
+      for (const m of shadowOnlyMeshes) m.visible = !eye || shadowOnlyInReach(m, eye[12], eye[14]);
       try { orig.apply(renderer.shadowMap, a); } finally { this.casterGroup.visible = false; for (const m of shadowOnlyMeshes) m.visible = false; }
     }) as never;
     return () => { renderer.shadowMap.render = orig; };

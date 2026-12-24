@@ -249,7 +249,11 @@ export class LandmarkLayer {
       if (!farWanted && e.far) this.disposeFar(e);
       if (nearWanted && !e.near && e.dist <= r.near) queue.push(e);
     }
-    for (const e of this.entries) if (!e.far && !e.farTried && e.dist <= r.far + boost) this.buildFar(e);
+    // SPEED: in the game (`batch`) silhouettes are spread over frames, nearest first: a boot or a teleport asked for dozens at once
+    const spread = this.batch !== null && budgetMs !== Infinity;
+    const wantFar = this.entries.filter((e) => !e.far && !e.farTried && e.dist <= r.far + boost);
+    if (spread) wantFar.sort((x, y) => x.dist - y.dist);
+    for (let i = 0; i < wantFar.length; i++) { if (spread && i > 0 && this.now() - t0 >= budgetMs) break; this.buildFar(wantFar[i]); }
     queue.sort((a, b) => a.dist - b.dist);
     let first = true;
     for (const e of queue) {

@@ -22,6 +22,7 @@ export function shadowOnlyMesh(parts: readonly THREE.BufferGeometry[], side: THR
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.computeBoundingSphere();
+  geo.computeBoundingBox();
   const mesh = new THREE.Mesh(geo, (materials[side] ??= new THREE.MeshBasicMaterial({ side, colorWrite: false, depthWrite: false, name: `shadow-only-${side}` })));
   mesh.castShadow = true;
   mesh.receiveShadow = false;
@@ -30,6 +31,17 @@ export function shadowOnlyMesh(parts: readonly THREE.BufferGeometry[], side: THR
   mesh.userData.shadowOnly = true;
   shadowOnlyMeshes.add(mesh);
   return mesh;
+}
+
+/**
+ * Whether a caster draws in this shadow pass. `userData.reach` (m) limits it to the player's surroundings, as the boot chunks'
+ * stand-ins are limited (AoProxy): beyond that the low building prisms carry the sun shadow. (x, z) is the camera.
+ */
+export function shadowOnlyInReach(mesh: THREE.Mesh, x: number, z: number): boolean {
+  const reach = mesh.userData.reach as number | undefined, b = mesh.geometry.boundingBox;
+  if (!reach || !b) return true;
+  const dx = Math.max(b.min.x - x, 0, x - b.max.x), dz = Math.max(b.min.z - z, 0, z - b.max.z);
+  return dx * dx + dz * dz <= reach * reach;
 }
 
 export function disposeShadowOnly(mesh: THREE.Mesh): void {

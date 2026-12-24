@@ -260,16 +260,20 @@ const triOf = (g: THREE.BufferGeometry): number => (g.index ? g.index.count / 3 
 // ---------------------------------------------------------------- the streamer
 
 
+/** low: a streamed chunk casts in detail only this near (m), like the chunks covered at boot; the lot prisms carry the rest */
+const LOW_CASTER_REACH = 45;
+
 /**
  * SPEED: a chunk's opaque walls, windows and metal cast through one position-only mesh instead of one shadow draw per material
  * (ShadowOnly.ts). Alpha-cut and two-sided classes keep casting themselves.
  */
-function mergeCasters(group: THREE.Group, meshes: readonly THREE.Mesh[]): void {
+function mergeCasters(group: THREE.Group, meshes: readonly THREE.Mesh[], reach: number): void {
   const casters = meshes.filter((m) => { const mat = m.material as THREE.MeshStandardMaterial; return m.castShadow && !mat.transparent && !mat.alphaTest && mat.side === THREE.FrontSide && !m.geometry.drawRange.start; });
   if (casters.length < 2) return;
   const proxy = shadowOnlyMesh(casters.map((m) => m.geometry), THREE.FrontSide);
   proxy.name = 'chunk-caster';
   proxy.userData.chunkCaster = true;
+  if (reach) proxy.userData.reach = reach;
   proxy.userData.chunk = group.userData.chunk;
   for (const m of casters) m.castShadow = false;
   group.add(proxy);
@@ -504,7 +508,7 @@ export class RealBuildingStreamer {
     c.colliderIds = cs.map((col, i) => (col.id = `rs:${c.key}:${i}`));
     this.colliderCount += cs.length;
     this.o.colliders?.add(cs);
-    if (this.o.tier !== 'phone') mergeCasters(g, job.merged);
+    if (this.o.tier !== 'phone') mergeCasters(g, job.merged, this.o.tier === 'low' ? LOW_CASTER_REACH : 0);
     c.near = g;
     c.job = null;
     this.root.add(g);
