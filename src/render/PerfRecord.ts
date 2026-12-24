@@ -23,12 +23,32 @@ export interface PerfSnapshot {
 
 export interface PerfWindow extends PerfSnapshot { atS: number; frames: number; medianMs: number; worstMs: number; long: number }
 
+/** What one long frame was made of. `beforeMs`: our own code before drawing; `drawMs`: handing the picture to the browser. */
+export interface StopParts { beforeMs: number; drawMs: number; programs: number; geometries: number; textures: number; heapMB: number; extra?: Record<string, number> }
+export interface PerfStop { atS: number; ms: number; waitMs: number; beforeMs: number; drawMs: number; changed: string; cause: string }
+/** long frames kept, the newest */
+export const PERF_STOPS_KEPT = 20;
+
+/** A plain-words guess from where the time went and what changed in that frame. A guess: the browser does not say. */
+export function stopCause(ms: number, now: StopParts, was: StopParts | null): string {
+  const wait = ms - now.beforeMs - now.drawMs;
+  if (was && now.heapMB > 0 && was.heapMB - now.heapMB > 8 && wait < ms * 0.8) return 'memory clean-up';
+  if (was && now.programs > was.programs && now.drawMs >= now.beforeMs) return 'new shader';
+  if (wait > ms * 0.6) return 'graphics card or browser';
+  if (now.beforeMs > now.drawMs) return 'game code';
+  return was && (now.geometries > was.geometries || now.textures > was.textures) ? 'drawing, new objects' : 'drawing';
+}
+
 export function perfDebugRequested(search: string): boolean {
   try { return new URLSearchParams(search).get('debug') === 'perf'; } catch { return false; }
 }
 
 export class PerfRecorder {
   readonly windows: PerfWindow[] = [];
+  readonly stops: PerfStop[] = [];
+  private was: StopParts | null = null;
+  /** shortest typical gap between frames seen in a window (ms): the screen's own beat */
+  private beatMs = Infinity;
   private readonly buf = new Float32Array(4096);
   private n = 0;
   private count = 0;
@@ -40,9 +60,12 @@ export class PerfRecorder {
   constructor(private readonly snapshot: () => PerfSnapshot, private readonly windowS = PERF_WINDOW_S) {}
 
   /** call once per drawn frame with the real time since the frame before (ms). Gaps over 2 s (hidden tab) are left out. */
-  frame(ms: number): void {
+  frame(ms: number, parts?: StopParts): void {
+    const was = this.was;
+    this.was = parts ?? null;
     if (!(ms > 0) || ms > 2000) return;
     this.clockS += ms / 1000;
+    if (parts && ms > LONG_FRAME_MS) this.stop(ms, parts, was);
     if (this.n < this.buf.length) this.buf[this.n++] = ms; // beyond 4096 frames a window the median is of the first 4096
     this.count++;
     this.sumMs += ms;
@@ -51,9 +74,22 @@ export class PerfRecorder {
     if (this.sumMs >= this.windowS * 1000) this.close();
   }
 
+  private stop(ms: number, now: StopParts, was: StopParts | null): void {
+    const changed: string[] = [];
+    const d = (name: string, a: number | undefined, b: number): void => { const k = a === undefined ? 0 : Math.round(b - a); if (k !== 0) changed.push(`${name} ${k > 0 ? '+' : ''}${k}`); };
+    if (was) {
+      d('shaders', was.programs, now.programs); d('objects', was.geometries, now.geometries); d('textures', was.textures, now.textures);
+      if (now.heapMB > 0) d('heapMB', was.heapMB, now.heapMB);
+      for (const [k, v] of Object.entries(now.extra ?? {})) d(k, was.extra?.[k], v);
+    }
+    this.stops.push({ atS: Math.round(this.clockS), ms, waitMs: Math.max(0, ms - now.beforeMs - now.drawMs), beforeMs: now.beforeMs, drawMs: now.drawMs, changed: changed.join(', '), cause: stopCause(ms, now, was) });
+    if (this.stops.length > PERF_STOPS_KEPT) this.stops.shift();
+  }
+
   private close(): void {
     const view = this.buf.subarray(0, this.n);
     view.sort();
+    this.beatMs = Math.min(this.beatMs, view[Math.floor(this.n * 0.1)] ?? Infinity);
     this.windows.push({ atS: Math.round(this.clockS), frames: this.count, medianMs: view[this.n >> 1] ?? 0, worstMs: this.worst, long: this.long, ...this.snapshot() });
     if (this.windows.length > PERF_WINDOWS_KEPT) this.windows.splice(0, this.windows.length - PERF_WINDOWS_KEPT);
     this.n = 0; this.count = 0; this.sumMs = 0; this.worst = 0; this.long = 0;
@@ -73,6 +109,11 @@ export class PerfRecorder {
       const last = this.windows[this.windows.length - 1];
       const d = (a: number, b: number): string => (a > 0 ? `${b >= a ? '+' : ''}${Math.round((b / a - 1) * 100)}%` : '?');
       lines.push('', `first to last line: median ${d(first.medianMs, last.medianMs)}, textures ${d(first.textures, last.textures)}, geometries ${d(first.geometries, last.geometries)}, heap ${first.heapMB > 0 ? d(first.heapMB, last.heapMB) : '?'}`);
+    }
+    if (this.beatMs < Infinity) lines.push(`quickest steady gap between pictures: ${this.beatMs.toFixed(1)} ms`);
+    if (this.stops.length) {
+      lines.push('', `last ${this.stops.length} stops (over ${LONG_FRAME_MS} ms): time, length = game + drawing + waiting, likely cause, what changed`);
+      for (const s of this.stops) lines.push(`${s.atS}s  ${s.ms.toFixed(0)}ms = ${s.beforeMs.toFixed(0)} + ${s.drawMs.toFixed(0)} + ${s.waitMs.toFixed(0)}  ${s.cause}${s.changed ? `  (${s.changed})` : ''}`);
     }
     if (tail.length) lines.push('', ...tail);
     return lines.join('\n');

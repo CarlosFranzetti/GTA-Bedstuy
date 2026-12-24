@@ -64,6 +64,7 @@ import { BlinkProbe } from '@/render/BlinkProbe';
 import { ContextGuard } from '@/render/ContextGuard';
 import { gfxDebugRequested, mountGfxDebug, flagToggle } from '@/render/GfxDebug';
 import { FrameGovernor, GOVERNOR_LEVELS, type GovernorLevel } from '@/render/Governor';
+import { compiledPrograms, drawOneOfEach } from '@/render/DrawWarm';
 import { PerfRecorder, mountPerfOverlay, perfDebugRequested } from '@/render/PerfRecord';
 import { storefrontSheetStats } from '@/world/buildings/mixeduse';
 import { setNormalMaps, setAnisotropy } from '@/render/TierDetail';
@@ -139,6 +140,8 @@ const resolvedQuality = params.get('q') ? resolveQuality(params.get('q'), isTouc
 let quality: Quality = resolvedQuality.quality;
 // the scene is drawn into the composer's targets, so the canvas MSAA only multisamples the final full-screen quad: skip it on phones
 const renderer = new THREE.WebGLRenderer({ ...gpu.contextAttributes });
+// asking the driver whether each shader linked makes the page wait for it at first use: only on our own machines, where the checks read the errors
+renderer.debug.checkShaderErrors = import.meta.env.DEV || /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 const tier0 = tierConfig(quality);
 // Advanced graphics settings (Menu > Settings): per-setting overrides on top of the tier, persisted
 const graphicsStore = new GraphicsStore();
@@ -620,6 +623,7 @@ function applyGovernor(l: GovernorLevel): void {
 const governor = new FrameGovernor({ apply: applyGovernor, enabled: params.get('governor') === '1' || (!params.has('q') && params.get('perf') !== '0' && params.get('governor') !== '0'), log: (m) => console.info(m) });
 let shadowTick = 0, lastFrameAt = 0;
 let perfRec: PerfRecorder | null = null;
+const heapMB = (): number => ((performance as unknown as { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? -1048576) / 1048576;
 /** Runs a settings change that alters the shaders behind a card: the canvas keeps its last picture while the new set compiles. */
 async function withApplyingCard(change: () => void): Promise<void> {
   if (recompiling || !window.__gtaReady) { change(); return; } // while loading, the warm-up compiles whatever is set by then
@@ -814,7 +818,9 @@ const carWarm = new CarWarm(carLod, materials, { types: [...CAR_WARM_FIRST, ...(
 const game = new Game(
   (alpha, frameDt) => {
     const pos = player.body.pos;
+    const drawFrom = perfRec ? performance.now() : 0;
     drawFrame(alpha, frameDt);
+    const drawTo = perfRec ? performance.now() : 0;
     if (window.__gtaReady && (splashUp || game.paused)) peoplePrewarm.step(splashUp ? PREWARM_REST_SHARE : PREWARM_REST_SHARE_MENU); // PICFIX: the first person of a look costs a long frame; make them while nobody plays
     if (window.__gtaReady) {
       const idle = splashUp || game.paused;
@@ -827,7 +833,10 @@ const game = new Game(
     { // SLOWDOWN: real time between frames (frameDt is clamped at 50 ms) for the governor and the ?debug=perf record
       const nowMs = performance.now(), realMs = lastFrameAt ? nowMs - lastFrameAt : 0;
       lastFrameAt = nowMs;
-      if (window.__gtaReady && !splashUp && !recompiling && !document.hidden) { governor.frame(realMs); perfRec?.frame(realMs); } else governor.restartWindow();
+      if (window.__gtaReady && !splashUp && !recompiling && !document.hidden) { governor.frame(realMs); perfRec?.frame(realMs, {
+        beforeMs: Math.max(0, drawFrom - Number(document.timeline?.currentTime ?? drawFrom)), drawMs: drawTo - drawFrom, programs: renderer.info.programs?.length ?? 0, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures, heapMB: heapMB(),
+        extra: { people: traffic.peds.length, cars: traffic.vehicles.length, looks: peopleForge.built },
+      }); } else governor.restartWindow();
     }
     const nowPad = performance.now(); // gamepad polling runs while paused too (Start / menu navigation)
     gamepad.inVehicle = player.inVehicle; gamepad.update(Math.min(0.1, (nowPad - lastPad) / 1000)); lastPad = nowPad;
@@ -1099,7 +1108,7 @@ installMobileViewportFixes(applyResize);
 // ?debug=perf: a short text the player can copy and send back (PerfRecord.ts). Nothing leaves the page.
 perfRec = perfDebugRequested(location.search) ? new PerfRecorder(() => ({
   draws: stats.drawCalls, triangles: stats.triangles, textures: renderer.info.memory.textures, geometries: renderer.info.memory.geometries, programs: renderer.info.programs?.length ?? 0,
-  heapMB: ((performance as unknown as { memory?: { usedJSHeapSize: number } }).memory?.usedJSHeapSize ?? -1048576) / 1048576,
+  heapMB: heapMB(),
   extra: { level: governor.index, ratio: renderer.getPixelRatio(), people: traffic.peds.length, cars: traffic.vehicles.length, sheets: storefrontSheetStats().live },
 })) : null;
 if (perfRec) { const rec = perfRec; mountPerfOverlay(() => rec.text(
@@ -1196,6 +1205,8 @@ try {
   });
   let sliceStart = performance.now();
   for (const t of textures) { renderer.initTexture(t); if (performance.now() - sliceStart > 50) { await nextPaint(); sliceStart = performance.now(); } }
+  // DRAWWARM: compiled is not yet built on a Mac; one of everything is drawn once here. Not on phones (it uploads hidden rooms and effects). ?drawwarm=0 to compare
+  if (quality !== 'phone' && params.get('drawwarm') !== '0') { drawOneOfEach(scene, cam.camera, () => pipeline.render(), compiledPrograms(renderer)); await nextPaint(); }
   pipeline.render(); // builds the post-processing, shadow and AO targets/programs once
 } catch (e) { console.warn('shader warm-up failed', e); renderer.setRenderTarget(null); }
 warmTarget.dispose();

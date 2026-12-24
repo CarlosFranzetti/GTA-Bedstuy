@@ -135,12 +135,13 @@ export function saveState(fs: Fsish, file: string, state: WindowState): boolean 
 
 /**
  * Query string for the game page from the app's command line, so a player can open the graphics debug overlay or force a tier in the
- * native app the same way as in a browser: `--debug-gfx` -> `debug=gfx`, `--q=low` (phone|low|medium|high) -> `q=low`. Anything else
+ * native app the same way as in a browser: `--debug-gfx` -> `debug=gfx`, `--debug-perf` -> `debug=perf`, `--q=low` (phone|low|medium|high) -> `q=low`. Anything else
  * is ignored (no free-form query reaches the page). Returns '' or a string starting with '?'.
  */
 export function appQueryFromArgs(argv: readonly string[]): string {
   const p: string[] = [];
   if (argv.includes('--debug-gfx')) p.push('debug=gfx');
+  else if (argv.includes('--debug-perf')) p.push('debug=perf');
   const q = argv.map((a) => /^--q=(phone|low|medium|high)$/.exec(a)?.[1]).find(Boolean);
   if (q) p.push(`q=${q}`);
   return p.length ? `?${p.join('&')}` : '';

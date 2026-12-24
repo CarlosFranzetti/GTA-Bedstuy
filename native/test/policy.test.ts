@@ -84,6 +84,7 @@ describe('appQueryFromArgs', () => {
     const { appQueryFromArgs } = await import('../src/policy');
     expect(appQueryFromArgs(['/Applications/GTA Bed-Stuy.app/Contents/MacOS/GTA Bed-Stuy'])).toBe('');
     expect(appQueryFromArgs(['x', '--debug-gfx'])).toBe('?debug=gfx');
+    expect(appQueryFromArgs(['x', '--debug-perf'])).toBe('?debug=perf');
     expect(appQueryFromArgs(['x', '--debug-gfx', '--q=low'])).toBe('?debug=gfx&q=low');
     expect(appQueryFromArgs(['x', '--q=ultra', '--q=<script>', '--url=evil'])).toBe('');
   });

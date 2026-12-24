@@ -42,7 +42,7 @@ import { fitMass, replayMass, sexOf, type MassFit } from './pedMass';
 import { applyTorso } from './pedTorso';
 import { applyLimbs } from './pedLimbs';
 import { applyAges } from './pedAges';
-import { makeCtx, personPieces } from './pedPieces';
+import { makeCtx, personPiecesSteps } from './pedPieces';
 import { pickPedVariant, type PedModel, type PedOptions } from './pedBody';
 
 type Ring = [number, number, number, number, number?]; // y, rx, cz, rz, cx (half extents round the centre)
@@ -1007,8 +1007,10 @@ function tuckLegs(s: MhShape, L: MhLod, legCut: number): void {
 }
 /** hair, beard, hat, glasses and bags as separate pieces fitted to the dressed skin (pedPieces.ts); at the mid level only the big forms (no earbuds, chain, glasses). The hi level hijab is the drape of hijabShell. */
 const MID_SKIP = new Set(['earbuds', 'chain', 'glasses', 'sunglasses']);
-function separatePieces(s: MhShape, spec: PedSpec, bt: BodyType, L0: MhLod, detail: PedDetail, veil: boolean): THREE.BufferGeometry[] {
-  const ps = personPieces(makeCtx(s, spec, bt, L0, peopleRig(s, spec), detail as 'hi' | 'mid')).pieces;
+function* separatePiecesSteps(s: MhShape, spec: PedSpec, bt: BodyType, L0: MhLod, detail: PedDetail, veil: boolean): Generator<void, THREE.BufferGeometry[], void> {      // STOPS3: a pause after the ray index and after each piece
+  const ctx = makeCtx(s, spec, bt, L0, peopleRig(s, spec), detail as 'hi' | 'mid');
+  yield;
+  const ps = (yield* personPiecesSteps(ctx)).pieces;
   return ps.filter((p) => !(veil && p.slot === 'hat') && !(detail !== 'hi' && p.slot === 'accessory' && MID_SKIP.has(p.id.split(':')[1] ?? p.id))).map((p) => p.geo);
 }
 /** BODY5: the decimated mid and far faces have a ledge of a few big triangles under each eye and at the mouth; the sun caught each as a hard pale band (worst on
@@ -1061,7 +1063,7 @@ function* geometryForSteps(s: MhShape, variant: number, detail: PedDetail): Gene
   if (detail === 'far') parts = farSkirt(s, spec, L0);
   else {      // STOPS2: the same four lists in the same order, with a pause between them
     yield;
-    parts = [...separatePieces(s, spec, bt, L0, detail, !!veil)];
+    parts = [...(yield* separatePiecesSteps(s, spec, bt, L0, detail, !!veil))];
     yield;
     parts.push(...bodyParts(s, spec, detail === 'hi', L0), ...skinExtras(s, spec, detail === 'hi', L0));
     yield;

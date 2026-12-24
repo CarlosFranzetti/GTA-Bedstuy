@@ -123,3 +123,9 @@ Left from STOPS2: hair of a new look (14 to 26 medians, the top stop now), the d
 LEAD, 22:50 UTC: the first release check on round 4 (`c0ec095f`) was NOT CLEAN, for two reasons. (1) Vite 8.4.6 refuses a second `vite preview` of the same project; our boots run two at a time. Every script now passes `--bypass-lock` (Vite's own switch; ports differ). (2) `bench-sim`'s worst step was 133 ms against 120. Not new: the live commit gives 104 to 150 on this box. It is the dent rebuild after a crash. `carDamage.ts` now skips panels away from the hit and works each shared corner out once: same vertices, bit for bit bar the sign of zero (six car types, one and two hits, fingerprints compared); a warm rebuild takes about 14 to 20 ms against 45 to 75, the bench's worst step 58 to 82.
 
 LEAD, 23:05 UTC: ROUND 4 IS LIVE (`f9130219`), release check clean on the second run, live files looked at. ROUND 5: STOPS3 and RESEARCH5 (see MEMORY.md).
+
+RESEARCH5 done, about 23:06 UTC: `docs/reference/apple-silicon-webgl-dec24.md`, 8 ranked suggestions. LEAD built three of them (in the tree, not live, no release check yet):
+- DRAWWARM, `src/render/DrawWarm.ts`: one mesh per shader, blend state, layout and kind is drawn once behind the loading card, hidden ones too (Metal builds its pipeline at the first draw, not at compile). Not on phones; `?drawwarm=0` to compare. Software check, medium, two runs each: programs first drawn during a look round and a 200 m move 11 -> 6; geometries 988 -> about 1,010; same street. Loading was 7 to 16 s longer on this loaded box in software; not known on a real card.
+- `?debug=perf` now lists the last 20 stops: length = game + drawing + waiting, a likely cause (a guess, labelled so), what changed. The apps take `--debug-perf`.
+- `checkShaderErrors` off except in dev and on localhost, where our checks read the errors.
+Needs his yes: a 60 a second cap by default on 120 Hz screens (the setting exists, off).

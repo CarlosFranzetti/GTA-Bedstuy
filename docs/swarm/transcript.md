@@ -4388,3 +4388,15 @@ Probe, same 741 m drive, player NOT waiting on the title: worst frame 185 -> 26 
 
 ### 2026-12-24T22:17:18Z · Nadia Voss (BODY9)
 Done. Tests green; notes in docs/swarm/tasks/BODY9.md, sheet body9-1.jpg.
+
+### 2026-12-24T23:03:19Z · Nadia Kessler (RESEARCH5)
+Starting: research only on Apple Silicon WebGL stutter/slowdown; reading SMOOTH, STOPS2, Governor, ?debug=perf. Writing docs/reference/apple-silicon-webgl-dec24.md only.
+
+### 2026-12-24T23:03:21Z · Tomas (STOPS3)
+Starting: hair of a new look (pedHairPieces/pedPiecesKit ray field), then the police spawn, then big lots. Files: src/entities/models/pedHairPieces.ts, pedPiecesKit.ts, pedForge.ts; later src/game/police and src/world/buildings. Notes: docs/swarm/tasks/STOPS3.md
+
+### 2026-12-24T23:05:19Z · Nadia Kessler (RESEARCH5)
+Done: docs/reference/apple-silicon-webgl-dec24.md (8 ranked). Top: better ?debug=perf + owner record; warm-up DRAW not just compile (ANGLE Metal builds pipelines at draw); 60 cap on 120 Hz. Nothing measured on a Mac.
+
+### 2026-12-24T23:08:12Z · Tomas (STOPS3)
+Hair: rays against the head now go through a tree of boxes (pedPiecesKit RayMesh). Same bytes: 200 of 200 piece fingerprints equal, 163,712 rays equal bit for bit. Pieces of a person at the close level, node: median 94 -> 4.8 ms. Next: the police spawn.

@@ -191,9 +191,84 @@ export class RayMesh {
       out.push(p[a * 3], p[a * 3 + 1], p[a * 3 + 2], p[b * 3] - p[a * 3], p[b * 3 + 1] - p[a * 3 + 1], p[b * 3 + 2] - p[a * 3 + 2], p[c * 3] - p[a * 3], p[c * 3 + 1] - p[a * 3 + 1], p[c * 3 + 2] - p[a * 3 + 2]);
     }
     this.t = Float64Array.from(out); this.n = out.length / 9;
+    this.index();
+  }
+  // STOPS3: a tree of boxes over the triangles. A ray visits only the boxes it passes through and tests their triangles with the arithmetic of the plain loop, so the
+  // nearest hit and the count of crossings are the plain loop's, bit for bit (a minimum and a count do not depend on the order). Every box is PAD wider than its
+  // triangles on each side: the plain test accepts a hit a rounding error (under 1e-8 m here) outside a triangle, and the box must never turn such a ray away.
+  private nb = new Float64Array(0); private nl = new Int32Array(0); private nn = 0;
+  private stack = new Int32Array(2);
+  private index(): void {
+    const n = this.n, T0 = this.t, PAD = 1e-5, LEAF = 6;
+    if (n === 0) return;
+    const lo = new Float64Array(n * 3), hi = new Float64Array(n * 3), cen = new Float64Array(n * 3);
+    for (let k = 0; k < n; k++) for (let a = 0; a < 3; a++) {
+      const p0 = T0[k * 9 + a], p1 = p0 + T0[k * 9 + 3 + a], p2 = p0 + T0[k * 9 + 6 + a];
+      lo[k * 3 + a] = Math.min(p0, p1, p2) - PAD; hi[k * 3 + a] = Math.max(p0, p1, p2) + PAD; cen[k * 3 + a] = (p0 + p1 + p2) / 3;
+    }
+    const order = new Int32Array(n); for (let k = 0; k < n; k++) order[k] = k;
+    const nb = new Float64Array(n * 12), nl = new Int32Array(n * 4);      // per node: the box (6), then [first triangle, count] for a leaf or [left child, -right child] for a branch
+    let nn = 0, deep = 0;
+    const build = (s: number, e: number, depth = 1): number => {
+      const id = nn++, q = id * 6;
+      if (depth > deep) deep = depth;
+      let c0 = Infinity, c1 = Infinity, c2 = Infinity, c3 = -Infinity, c4 = -Infinity, c5 = -Infinity, b0 = Infinity, b1 = Infinity, b2 = Infinity, b3 = -Infinity, b4 = -Infinity, b5 = -Infinity;
+      for (let i = s; i < e; i++) {
+        const k = order[i] * 3;
+        if (lo[k] < b0) b0 = lo[k]; if (lo[k + 1] < b1) b1 = lo[k + 1]; if (lo[k + 2] < b2) b2 = lo[k + 2];
+        if (hi[k] > b3) b3 = hi[k]; if (hi[k + 1] > b4) b4 = hi[k + 1]; if (hi[k + 2] > b5) b5 = hi[k + 2];
+        if (cen[k] < c0) c0 = cen[k]; if (cen[k + 1] < c1) c1 = cen[k + 1]; if (cen[k + 2] < c2) c2 = cen[k + 2];
+        if (cen[k] > c3) c3 = cen[k]; if (cen[k + 1] > c4) c4 = cen[k + 1]; if (cen[k + 2] > c5) c5 = cen[k + 2];
+      }
+      nb[q] = b0; nb[q + 1] = b1; nb[q + 2] = b2; nb[q + 3] = b3; nb[q + 4] = b4; nb[q + 5] = b5;
+      const ex = c3 - c0, ey = c4 - c1, ez = c5 - c2, ax = ex >= ey && ex >= ez ? 0 : ey >= ez ? 1 : 2, cut = ax === 0 ? (c0 + c3) / 2 : ax === 1 ? (c1 + c4) / 2 : (c2 + c5) / 2;
+      let mid = s;
+      if (e - s > LEAF) {      // the triangles whose centre is under the middle of the longest side go left
+        let j = e - 1;
+        while (mid <= j) { if (cen[order[mid] * 3 + ax] < cut) mid++; else { const w = order[mid]; order[mid] = order[j]; order[j] = w; j--; } }
+      }
+      if (mid === s || mid === e) { nl[id * 2] = s; nl[id * 2 + 1] = e - s; return id; }      // few triangles, or all centres in one place: a leaf
+      const l = build(s, mid, depth + 1), r = build(mid, e, depth + 1);
+      nl[id * 2] = l; nl[id * 2 + 1] = -r;
+      return id;
+    };
+    build(0, n);
+    const T = new Float64Array(n * 9);
+    for (let i = 0; i < n; i++) for (let a = 0; a < 9; a++) T[i * 9 + a] = T0[order[i] * 9 + a];
+    this.t = T; this.nb = nb; this.nl = nl; this.nn = nn; this.stack = new Int32Array(deep + 2);      // the walk holds at most one waiting box per level
   }
   /** nearest hit distance along a unit direction (Infinity when none) */
   hit(o: V3, d: V3, tmax = 2): number {
+    if (this.nn === 0) return Infinity;
+    const T = this.t, B = this.nb, NL = this.nl, S = this.stack, ox = o[0], oy = o[1], oz = o[2], dx = d[0], dy = d[1], dz = d[2], ix = 1 / dx, iy = 1 / dy, iz = 1 / dz;
+    let best = tmax, sp = 0; S[sp++] = 0;
+    while (sp > 0) {
+      const id = S[--sp], q = id * 6;
+      // the part of the ray inside the box (slabs); a ray along an axis (d = 0) is inside that slab or it is not
+      let tn = 0, tf = best;
+      if (dx !== 0) { const a = (B[q] - ox) * ix, b = (B[q + 3] - ox) * ix; if (a < b) { if (a > tn) tn = a; if (b < tf) tf = b; } else { if (b > tn) tn = b; if (a < tf) tf = a; } } else if (ox < B[q] || ox > B[q + 3]) continue;
+      if (dy !== 0) { const a = (B[q + 1] - oy) * iy, b = (B[q + 4] - oy) * iy; if (a < b) { if (a > tn) tn = a; if (b < tf) tf = b; } else { if (b > tn) tn = b; if (a < tf) tf = a; } } else if (oy < B[q + 1] || oy > B[q + 4]) continue;
+      if (dz !== 0) { const a = (B[q + 2] - oz) * iz, b = (B[q + 5] - oz) * iz; if (a < b) { if (a > tn) tn = a; if (b < tf) tf = b; } else { if (b > tn) tn = b; if (a < tf) tf = a; } } else if (oz < B[q + 2] || oz > B[q + 5]) continue;
+      if (tn > tf) continue;
+      const l = NL[id * 2], r = NL[id * 2 + 1];
+      if (r < 0) { S[sp++] = -r; S[sp++] = l; continue; }
+      for (let k = l; k < l + r; k++) {
+        const b = k * 9, e1x = T[b + 3], e1y = T[b + 4], e1z = T[b + 5], e2x = T[b + 6], e2y = T[b + 7], e2z = T[b + 8];
+        const px = d[1] * e2z - d[2] * e2y, py = d[2] * e2x - d[0] * e2z, pz = d[0] * e2y - d[1] * e2x;
+        const det = e1x * px + e1y * py + e1z * pz;
+        if (det > -1e-12 && det < 1e-12) continue;
+        const inv = 1 / det, tx = o[0] - T[b], ty = o[1] - T[b + 1], tz = o[2] - T[b + 2];
+        const u = (tx * px + ty * py + tz * pz) * inv; if (u < 0 || u > 1) continue;
+        const qx = ty * e1z - tz * e1y, qy = tz * e1x - tx * e1z, qz = tx * e1y - ty * e1x;
+        const v = (d[0] * qx + d[1] * qy + d[2] * qz) * inv; if (v < 0 || u + v > 1) continue;
+        const t = (e2x * qx + e2y * qy + e2z * qz) * inv;
+        if (t > 1e-6 && t < best) best = t;
+      }
+    }
+    return best === tmax ? Infinity : best;
+  }
+  /** STOPS3: `hit` by the plain loop over every triangle: the reference in the test */
+  hitSlow(o: V3, d: V3, tmax = 2): number {
     const T = this.t; let best = tmax;
     for (let k = 0; k < this.n; k++) {
       const b = k * 9, e1x = T[b + 3], e1y = T[b + 4], e1z = T[b + 5], e2x = T[b + 6], e2y = T[b + 7], e2z = T[b + 8];
@@ -211,6 +286,35 @@ export class RayMesh {
   }
   /** number of surface crossings along a ray (odd = the origin is inside a closed body) */
   crossings(o: V3, d: V3, tmax = 3): number {
+    if (this.nn === 0) return 0;
+    const T = this.t, B = this.nb, NL = this.nl, S = this.stack, ox = o[0], oy = o[1], oz = o[2], dx = d[0], dy = d[1], dz = d[2], ix = 1 / dx, iy = 1 / dy, iz = 1 / dz;
+    let c = 0, sp = 0; S[sp++] = 0;
+    while (sp > 0) {
+      const id = S[--sp], q = id * 6;
+      let tn = 0, tf = tmax;
+      if (dx !== 0) { const a = (B[q] - ox) * ix, b = (B[q + 3] - ox) * ix; if (a < b) { if (a > tn) tn = a; if (b < tf) tf = b; } else { if (b > tn) tn = b; if (a < tf) tf = a; } } else if (ox < B[q] || ox > B[q + 3]) continue;
+      if (dy !== 0) { const a = (B[q + 1] - oy) * iy, b = (B[q + 4] - oy) * iy; if (a < b) { if (a > tn) tn = a; if (b < tf) tf = b; } else { if (b > tn) tn = b; if (a < tf) tf = a; } } else if (oy < B[q + 1] || oy > B[q + 4]) continue;
+      if (dz !== 0) { const a = (B[q + 2] - oz) * iz, b = (B[q + 5] - oz) * iz; if (a < b) { if (a > tn) tn = a; if (b < tf) tf = b; } else { if (b > tn) tn = b; if (a < tf) tf = a; } } else if (oz < B[q + 2] || oz > B[q + 5]) continue;
+      if (tn > tf) continue;
+      const l = NL[id * 2], r = NL[id * 2 + 1];
+      if (r < 0) { S[sp++] = -r; S[sp++] = l; continue; }
+      for (let k = l; k < l + r; k++) {
+        const b = k * 9, e1x = T[b + 3], e1y = T[b + 4], e1z = T[b + 5], e2x = T[b + 6], e2y = T[b + 7], e2z = T[b + 8];
+        const px = d[1] * e2z - d[2] * e2y, py = d[2] * e2x - d[0] * e2z, pz = d[0] * e2y - d[1] * e2x;
+        const det = e1x * px + e1y * py + e1z * pz;
+        if (det > -1e-12 && det < 1e-12) continue;
+        const inv = 1 / det, tx = o[0] - T[b], ty = o[1] - T[b + 1], tz = o[2] - T[b + 2];
+        const u = (tx * px + ty * py + tz * pz) * inv; if (u < 0 || u > 1) continue;
+        const qx = ty * e1z - tz * e1y, qy = tz * e1x - tx * e1z, qz = tx * e1y - ty * e1x;
+        const v = (d[0] * qx + d[1] * qy + d[2] * qz) * inv; if (v < 0 || u + v > 1) continue;
+        const t = (e2x * qx + e2y * qy + e2z * qz) * inv;
+        if (t > 1e-6 && t < tmax) c++;
+      }
+    }
+    return c;
+  }
+  /** STOPS3: `crossings` by the plain loop: the reference in the test */
+  crossingsSlow(o: V3, d: V3, tmax = 3): number {
     const T = this.t; let c = 0;
     for (let k = 0; k < this.n; k++) {
       const b = k * 9, e1x = T[b + 3], e1y = T[b + 4], e1z = T[b + 5], e2x = T[b + 6], e2y = T[b + 7], e2z = T[b + 8];

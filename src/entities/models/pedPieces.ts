@@ -103,13 +103,18 @@ export function accessoryIdsFor(spec: Pick<PedSpec, 'id' | 'seed' | 'face' | 'ag
 export interface PersonPieces { pieces: Piece[]; hair: HairId | null; hat: HatId | null; beards: BeardId[]; accessories: AccessoryId[]; shoe: ShoeId }
 /** every piece a person wears, built for the context (hair, beard, hat, accessories, both shoes) */
 export function personPieces(ctx: Ctx): PersonPieces {
+  const it = personPiecesSteps(ctx);
+  for (;;) { const r = it.next(); if (r.done) return r.value; }
+}
+/** STOPS3: `personPieces` with a pause after the hair, the beards, the hat and each accessory (the same calls in the same order); run to its end it is `personPieces` */
+export function* personPiecesSteps(ctx: Ctx): Generator<void, PersonPieces, void> {
   const spec = ctx.spec, hair = hairIdFor(spec), hat = hatIdFor(spec), beards = beardIdsFor(spec), accessories = accessoryIdsFor(spec), shoe = shoeIdFor(spec);
   ctx.underHat = hat !== null;
   const pieces: Piece[] = [];
-  if (hair) { const p = buildHair(hair, ctx); if (p.tris > 0) pieces.push(p); }
-  for (const b of beards) pieces.push(buildBeard(b, ctx));
-  if (hat) pieces.push(buildHat(hat, ctx));
-  for (const a of accessories) pieces.push(buildAccessory(a, ctx));
+  if (hair) { const p = buildHair(hair, ctx); if (p.tris > 0) pieces.push(p); yield; }
+  for (const b of beards) { pieces.push(buildBeard(b, ctx)); yield; }
+  if (hat) { pieces.push(buildHat(hat, ctx)); yield; }
+  for (const a of accessories) { pieces.push(buildAccessory(a, ctx)); yield; }
   pieces.push(...buildShoes(shoe, ctx));
   return { pieces, hair, hat, beards, accessories, shoe };
 }

@@ -111,7 +111,7 @@ async function collectGraphicsReport(): Promise<string> {
     versions: { electron: process.versions.electron, chromium: process.versions.chrome, node: process.versions.node },
     platform: process.platform, arch: process.arch,
     angle: angle ?? '(chromium default)',
-    switches: process.argv.filter((a) => /^--(debug-gfx|q=|angle=|windowed|fullscreen)/.test(a)),
+    switches: process.argv.filter((a) => /^--(debug-gfx|debug-perf|q=|angle=|windowed|fullscreen)/.test(a)),
     fullscreen: !!w && !w.isDestroyed() && w.isFullScreen(),
     displays: screen.getAllDisplays().map((d) => ({ w: d.size.width, h: d.size.height, scale: d.scaleFactor, hz: d.displayFrequency })),
     gpuDevices,

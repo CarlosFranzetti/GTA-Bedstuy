@@ -1,6 +1,7 @@
 import { hyp } from '@/core/Math2';
 import { angleDiff, clamp, dist, type Vec2 } from '@/core/Math2';
 import { Rng } from '@/core/Rng';
+import { nodeAhead } from './laneIndex';
 import type { SignalLights } from '@/game/TrafficLights';
 import type { Body2D, IVehicle, IWorld2D, LaneGraph, LaneNode, VehicleInput } from '@/world/types';
 
@@ -294,22 +295,8 @@ export class TrafficAgent {
   /** Retarget to the nearest node that lies ahead of the vehicle and roughly along its heading. */
   resync(): void {
     const b = this.vehicle.body;
-    const fx = Math.sin(b.heading);
-    const fz = -Math.cos(b.heading);
-    let best: LaneNode | null = null;
+    let best: LaneNode | null = nodeAhead(this.lanes.nodes, b.pos, b.heading);      // STOPS3: through 40 m cells; the same node as the loop over every node (laneIndex.ts)
     let bestScore = Infinity;
-    for (const id in this.lanes.nodes) {
-      const n = this.lanes.nodes[id];
-      const dx = n.pos.x - b.pos.x;
-      const dz = n.pos.z - b.pos.z;
-      const d = hyp(dx, dz);
-      if (d > 80) continue;
-      if (Math.abs(angleDiff(b.heading, n.heading)) > 1.0) continue;
-      const ahead = dx * fx + dz * fz;
-      if (ahead < 0.5) continue;
-      const score = d + Math.abs(angleDiff(b.heading, n.heading)) * 5;
-      if (score < bestScore) { bestScore = score; best = n; }
-    }
     if (!best) {
       // fall back to the plain nearest node
       for (const id in this.lanes.nodes) {
