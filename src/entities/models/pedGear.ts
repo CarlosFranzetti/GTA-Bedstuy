@@ -3,7 +3,8 @@
  * shopping bag in hand, a handbag, a cane, a scarf and a chain (no pendant, no lettering). Bags hug the dressed body of the body type they are
  * on (their straps follow the shoulder ridge), the hand pieces take the wrist of the shifted rig.
  */
-import { BONE, MeshBuilder, NEUTRAL, SWATCH, rnd, add, blend, clearAny, cross, done, relax, hexLin, lerp, loftY, mul, norm, one, outerX, ribbon, ringPoint, sstep, sub, surfPt, topY, tube, type Ctx, type Piece, type V3, type Wfn } from './pedPiecesKit';
+import { necklineY } from '@/textures/painters/pedPaintBody';
+import { BONE, MeshBuilder, NEUTRAL, SWATCH, rnd, add, blend, clearAny, cross, done, relax, hexLin, lerp, loftY, mul, norm, one, outerX, ribbon, ringDist, ringPoint, sstep, sub, surfPt, topY, tube, type Ctx, type Piece, type V3, type Wfn } from './pedPiecesKit';
 
 export const ACCESSORY_IDS = ['glasses', 'sunglasses', 'headphones', 'earbuds', 'backpack', 'tote', 'messenger', 'shoppingBag', 'handbag', 'cane', 'scarf', 'chain', 'collar'] as const;
 export type AccessoryId = typeof ACCESSORY_IDS[number];
@@ -139,7 +140,7 @@ function scarf(ctx: Ctx, mb: MeshBuilder): void {
     for (let j = 0; j < cols; j++) {
       const be = (j / cols) * Math.PI * 2, q = ringPoint(ctx, lerp(y0, y1, t), be, off + 0.004 * Math.sin(be * 2 + t * 3) + 0.008 * (1 - front(be)) * t);
       // a wrap hangs from the neck: the shoulder slope below must not drag it out into a bib, so it never stands more than 3.5 cm further from the neck axis than the ring at its top
-      const tx = top[j][0] - ctx.C[0], tz = top[j][2] - ctx.C[2], qx = q[0] - ctx.C[0], qz = q[2] - ctx.C[2], rt = Math.hypot(tx, tz) + 0.05 + 0.02 * (1 - t), rq = Math.hypot(qx, qz), k = rq > rt ? rt / rq : 1;
+      const tx = top[j][0] - ctx.C[0], tz = top[j][2] - ctx.C[2], qx = q[0] - ctx.C[0], qz = q[2] - ctx.C[2], rt = Math.hypot(tx, tz) + 0.028 + 0.012 * (1 - t), rq = Math.hypot(qx, qz), k = rq > rt ? rt / rq : 1;
       row.push([ctx.C[0] + qx * k, q[1], ctx.C[2] + qz * k]);
     }
     P.push(row);
@@ -165,15 +166,17 @@ function collar(ctx: Ctx, mb: MeshBuilder): void {
   if (!c) return;
   // PEOPLE7: the collar samples the garment's own fabric swatch (painted from the top, so it always matches the cloth) instead of the neutral texel, which came out skin-coloured on some people; only a fur hood trim is tinted
   const tint: V3 = c.fur ? hexLin('#e8e4dc') : [1, 1, 1], rectC = c.fur ? NEUTRAL : SWATCH.torso;
-  const y0 = ctx.lm.chinY - 0.066, cols = ctx.detail === 'hi' ? 14 : 9, A = Math.PI - c.gap;
+  // BODY7: the stand of the collar is the neckline ring (pedMesh.neckCollar): this piece used to draw a second, flat one that lay out over the shoulders and tore at the nape. Left here: points, lapels, fur
+  const y0 = c.fur ? ctx.lm.chinY - 0.066 : necklineY({ shY: ctx.rig.shoulderL[1], hs: (ctx.lm.crownY - ctx.lm.chinY) / 0.2285, kind: t.kind, style: t.style, neck: t.neck, open: !!t.open && !!t.under }, 0.02, -0.12), cols = ctx.detail === 'hi' ? 14 : 9, A = Math.PI - c.gap;
   const P: V3[][] = [];
-  const rows: Array<[number, number]> = c.fur ? [[0, 0.012], [0.45, 0.034], [1, 0.03]] : [[0, 0.01], [1, 0.01 + c.flare]];
+  const rows: Array<[number, number]> = c.fur ? [[0, 0.012], [0.45, 0.034], [1, 0.03]] : [];
+  const lim = c.fur ? ringDist(ctx, y0 + c.h, Math.PI) + 0.04 : 0;
   for (const [u, off] of rows) {
     const row: V3[] = [];
-    for (let j = 0; j < cols; j++) { const be = c.gap + (j / (cols - 1)) * (2 * A); row.push(ringPoint(ctx, y0 + u * c.h, be, off + (c.fur ? 0.004 * Math.sin(be * 5) : 0))); }
+    for (let j = 0; j < cols; j++) { const be = c.gap + (j / (cols - 1)) * (2 * A); row.push(ringPoint(ctx, y0 + u * c.h, be, Math.min(off, lim - ringDist(ctx, y0 + u * c.h, be)) + 0.004 * Math.sin(be * 5))); }
     P.push(row);
   }
-  mb.grid(P, { rect: rectC, tint, center: [0, y0, ctx.C[2]], W: torsoW, uv: () => [0.5, 0.5], shade: (i, j) => (c.fur ? 0.9 + 0.1 * Math.sin(j * 2.1) : 0.92 + 0.08 * i) });
+  if (P.length) mb.grid(P, { rect: rectC, tint, center: [0, y0, ctx.C[2]], W: torsoW, uv: () => [0.5, 0.5], shade: (i, j) => (c.fur ? 0.9 + 0.1 * Math.sin(j * 2.1) : 0.92 + 0.08 * i) });
   if (c.pt > 0) {
     // points / lapels: a ribbon from the corner of the opening down and out over the chest
     for (const sd of [-1, 1] as const) {

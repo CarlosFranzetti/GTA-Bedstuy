@@ -25,10 +25,10 @@ const rimFn = (ctx: Ctx, line: Knots): ((be: number) => number) => { const f = k
 const HAT = SWATCH.hat;
 const trimFt = 0.09;
 
-interface DomeOpts { line: Knots; thick: (be: number, u: number) => number; rows?: number; cols?: number; inner?: (be: number, rim: number) => number; shade?: (u: number, be: number) => number; post?: (p: V3, be: number, u: number) => V3; ease?: (x: number) => number; uvv?: [number, number]; W?: Wfn; rect?: typeof HAT; axis?: V3 }
+interface DomeOpts { line: Knots; noEars?: boolean; thick: (be: number, u: number) => number; rows?: number; cols?: number; inner?: (be: number, rim: number) => number; shade?: (u: number, be: number) => number; post?: (p: V3, be: number, u: number) => V3; ease?: (x: number) => number; uvv?: [number, number]; W?: Wfn; rect?: typeof HAT; axis?: V3 }
 function dome(ctx: Ctx, mb: MeshBuilder, o: DomeOpts): (be: number) => number {
   const rim = rimFn(ctx, o.line);
-  patch(ctx, mb, { rows: o.rows ?? rowsOf(ctx, 4, 3), cols: o.cols, rim, thick: o.thick, inner: o.inner ? (be) => o.inner!(be, rim(be)) : undefined, shade: o.shade, post: o.post, ease: o.ease, uvv: o.uvv ?? [0.45, 0.92], rect: o.rect ?? HAT, W: o.W ?? headW, axis: o.axis });
+  patch(ctx, mb, { rows: o.rows ?? rowsOf(ctx, 4, 3), cols: o.cols, rim, thick: o.thick, inner: o.inner ? (be) => o.inner!(be, rim(be)) : undefined, shade: o.shade, post: o.post, ease: o.ease, uvv: o.uvv ?? [0.45, 0.92], rect: o.rect ?? HAT, W: o.W ?? headW, axis: o.axis, noEars: o.noEars });
   return rim;
 }
 /** the point on the rim of a dome at azimuth beta (on the skull, pushed out by the thickness) */
@@ -63,7 +63,7 @@ const CAP_LINE: Knots = [[0, 0.64], [0.9, 0.63], [1.57, 0.61], [2.4, 0.56], [Mat
 const seams = (n: number) => (u: number, be: number): number => 0.82 + 0.18 * (1 - Math.pow(Math.abs(Math.cos(be * n * 0.5)), 10) * sstep(0.1, 0.8, u)) * (0.9 + 0.1 * sstep(0, 0.4, u));
 
 function cap(ctx: Ctx, mb: MeshBuilder, snap: boolean): void {
-  const rim = dome(ctx, mb, { line: CAP_LINE, thick: (_be, u) => (snap ? 0.011 + 0.02 * sstep(0.35, 0.75, u) : 0.0085 + 0.007 * sstep(0, 0.5, u)) + 0.004 * sstep(0.88, 1, u), rows: rowsOf(ctx, 6, 3), shade: seams(6) });
+  const rim = dome(ctx, mb, { line: CAP_LINE, noEars: true, thick: (_be, u) => (snap ? 0.011 + 0.02 * sstep(0.35, 0.75, u) : 0.0085 + 0.007 * sstep(0, 0.5, u)) + 0.004 * sstep(0.88, 1, u), rows: rowsOf(ctx, 6, 3), shade: seams(6) });
   brim(ctx, mb, rim, { t: 0.0085, arc: 0.95, cols: ctx.detail === 'hi' ? 7 : 5, rows: 3, width: (be) => 0.062 * Math.cos(be * 0.95) + 0.01, droop: () => (snap ? 0.01 : 0.022) });
 }
 
@@ -115,10 +115,10 @@ const BUILD: Record<HatId, (ctx: Ctx, mb: MeshBuilder) => void> = {
   fitted: (ctx, mb) => cap(ctx, mb, false),
   snapback: (ctx, mb) => cap(ctx, mb, true),
   beanie: (ctx, mb) => {
-    const line: Knots = [[0, 0.66], [0.9, 0.6], [1.57, 0.53], [2.4, 0.46], [Math.PI, 0.44]];      // BODY6: the edge passes above the ears (rays onto an ear drew two flaps)
-    dome(ctx, mb, { line, thick: (be, u) => 0.0135 + 0.008 * sstep(0.2, 0.9, u) + 0.012 * back(be) * sstep(0.5, 1, u), rows: rowsOf(ctx, 6, 3), shade: (u) => 0.85 + 0.15 * sstep(0, 0.5, u) });
+    const line: Knots = [[0, 0.66], [0.9, 0.61], [1.57, 0.57], [2.4, 0.48], [Math.PI, 0.44]];      // BODY6: the edge passes above the ears (rays onto an ear drew two flaps)
+    dome(ctx, mb, { line, noEars: true, thick: (be, u) => 0.0135 + 0.008 * sstep(0.2, 0.9, u) + 0.012 * back(be) * sstep(0.5, 1, u), rows: rowsOf(ctx, 6, 3), shade: (u) => 0.85 + 0.15 * sstep(0, 0.5, u) });
     // the folded cuff: a thicker band with its own hard edge
-    dome(ctx, mb, { line, thick: () => 0.0185, rows: 2, inner: (_be, rim) => rim - 0.2, shade: (u) => 0.9 + 0.1 * u, uvv: [0.5, 0.6] });
+    dome(ctx, mb, { line, noEars: true, thick: () => 0.0185, rows: 2, inner: (_be, rim) => rim - 0.2, shade: (u) => 0.9 + 0.1 * u, uvv: [0.5, 0.6] });
   },
   bucket: (ctx, mb) => {
     const line: Knots = [[0, 0.62], [1.57, 0.62], [Math.PI, 0.62]];
@@ -180,7 +180,7 @@ const BUILD: Record<HatId, (ctx: Ctx, mb: MeshBuilder) => void> = {
     }
   },
   policeCap: (ctx, mb) => {
-    const rim = dome(ctx, mb, { line: CAP_LINE, thick: (be, u) => 0.0095 + 0.026 * sstep(0.35, 0.62, u) + 0.006 * front(be) * sstep(0.4, 0.9, u), rows: rowsOf(ctx, 6, 4), shade: (u) => 0.9 + 0.1 * sstep(0.5, 1, u) });
+    const rim = dome(ctx, mb, { line: CAP_LINE, noEars: true, thick: (be, u) => 0.0095 + 0.026 * sstep(0.35, 0.62, u) + 0.006 * front(be) * sstep(0.4, 0.9, u), rows: rowsOf(ctx, 6, 4), shade: (u) => 0.9 + 0.1 * sstep(0.5, 1, u) });
     brim(ctx, mb, rim, { t: 0.0095, arc: 0.9, cols: ctx.detail === 'hi' ? 7 : 5, rows: 3, width: (be) => 0.06 * Math.cos(be * 1.0) + 0.01, droop: () => 0.014 });
   },
   churchHat: (ctx, mb) => {

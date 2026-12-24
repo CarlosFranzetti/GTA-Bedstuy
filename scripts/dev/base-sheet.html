@@ -11,11 +11,12 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Rng } from '@/core/Rng';
 import { MaterialLibrary } from '@/textures/MaterialLibrary';
 import { composeSpec } from '@/textures/painters/pedWardrobe';
-import { registerSpec } from '@/textures/painters/ped';
+import { registerSpec, PED_SPECS, pedVariantIndex } from '@/textures/painters/ped';
+import { castSpec } from '@/game/story/cast/specs';
 import { buildPerson, loadPeople, dressLod } from '@/entities/models/pedMesh';
 import * as PM from '@/entities/models/pedMesh';
 import { setPeopleMode } from '@/textures/painters/pedMode';
-const q = new URLSearchParams(location.search);
+const q = new URLSearchParams(Object.entries(Object.fromEntries(new URLSearchParams(location.search))));      // BODY7: a view's own value wins over the query's
 // &stack=none | all | -arms,-torso | +legs (start from none) : the run-time deformers of pedMesh.bodyStack
 if (q.get('stack')) { const st = q.get('stack').split(','); for (const k of PM.BODY_DEFORMERS) { if (st[0] === 'none' || st[0].startsWith('+')) PM.bodyStack[k] = false; if (st[0] === 'all') PM.bodyStack[k] = true; }
   for (const e of st) { if (e.startsWith('-')) PM.bodyStack[e.slice(1)] = false; if (e.startsWith('+')) PM.bodyStack[e.slice(1)] = true; } }
@@ -41,12 +42,15 @@ const grey = new THREE.MeshStandardMaterial({ color: 0xc9ad94, roughness: 0.75, 
 const bots = (q.get('bots') ?? '').split(','), tops = (q.get('tops') ?? '').split(',');
 people.forEach((e, i) => {
   const [sex, t, age = 'adult', grp = 'wh', bw, bm] = e.split(':');      // optional weight and muscle grid coordinates override the type's build
-  const spec = composeSpec(seed + i * 7, { group: grp, sex, age }, { look: age === 'old' ? 'elder' : 'street' });
+  // BODY7: id:<spec id> takes a person from the roster as they are (the player looks: id:player-ba-1), cast:<name>[:outfit] a named character, fit:<outfit id>:<sex>:<body>[:group] a whole outfit
+  const byId = sex === 'id' ? { ...PED_SPECS[pedVariantIndex(t)] } : sex === 'cast' ? { ...castSpec(t, e.split(':')[2] ?? 'day') } : null;
+  const fit = sex === 'fit' ? composeSpec(seed + i * 7, { group: e.split(':')[4] ?? 'wh', sex: e.split(':')[2], age: 'adult' }, { outfit: t }) : null; if (fit) fit.body = e.split(':')[3];
+  const spec = byId ?? fit ?? composeSpec(seed + i * 7, { group: grp, sex, age }, { look: age === 'old' ? 'elder' : 'street' });
   if (bots[i]) { const [kind, cut] = bots[i].split(':'); spec.bottom = { ...spec.bottom, kind, cut }; }
   if (tops[i]) spec.top = { ...spec.top, kind: tops[i], long: false, style: undefined, open: false, under: undefined, sleeves: tops[i] === 'tee' || tops[i] === 'blouse' ? 'short' : 'long' };
   if (naked) spec.bottom = { ...spec.bottom, kind: 'shorts', cut: 'run' };
-  spec.body = t === 'auto' ? undefined : t; spec.id = `${spec.id}-bs${i}`;
-  if (bw !== undefined) PM.buildDebug.set(spec.id, { weight: Number(bw), muscle: Number(bm ?? 0) });
+  if (!byId && !fit) spec.body = t === 'auto' ? undefined : t; spec.id = `${spec.id}-bs${i}`;
+  if (bw !== undefined && !byId && !fit) PM.buildDebug.set(spec.id, { weight: Number(bw), muscle: Number(bm ?? 0) });
   if (q.get('hats')) { const h = q.get('hats').split(',')[i]; if (h) spec.hat = h; }
   // BODY6: &dresses=1 makes each entry with a skirt cut a one-piece; &longs=0,1 marks a long coat; &col=hex paints skirts and dresses; &walk=0,0.6,.. poses the legs per person (radians)
   if (spec.bottom.kind === 'skirt' && q.get('dresses')) { spec.top = { ...spec.top, kind: 'dress', long: false, style: undefined, open: false, under: undefined, sleeves: 'short' }; }

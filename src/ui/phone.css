@@ -1,4 +1,4 @@
-/* Phone HUD. Same language as mission.css: Impact for labels, Arial for sentences, gold #f5c542 accents. */
+/* Phone HUD: the button, the text toast, the interaction prompt and the open phone. */
 
 .ph-button[hidden], .ph-badge[hidden], .ph-toast[hidden], .ph-panel[hidden], .ph-prompt[hidden] { display: none !important; }
 
@@ -53,52 +53,6 @@
 .ph-toast.show { animation: ph-in 240ms ease-out; }
 .ph-toast-from { display: block; margin-bottom: 2px; color: #f5c542; font: 400 14px/1 Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif; letter-spacing: 0.06em; }
 
-.ph-panel {
-  position: absolute;
-  top: 196px;
-  right: max(16px, env(safe-area-inset-right, 0px));
-  width: min(320px, calc(100% - 32px));
-  max-height: max(170px, min(calc(100vh - 212px), 460px));
-  display: flex;
-  flex-direction: column;
-  border: 1px solid rgba(245, 197, 66, 0.55);
-  border-radius: 12px;
-  background: rgba(12, 12, 18, 0.92);
-  color: #fff;
-  font: 400 13px/1.35 Arial, Helvetica, sans-serif;
-  pointer-events: auto;
-  overflow: hidden;
-  box-sizing: border-box;
-}
-.ph-tabs { display: flex; gap: 2px; padding: 6px; border-bottom: 1px solid rgba(255, 255, 255, 0.12); }
-.ph-tab, .ph-close, .ph-contact {
-  border: 0;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.75);
-  font: inherit;
-  cursor: pointer;
-}
-.ph-tab { flex: 1; padding: 6px 4px; border-radius: 6px; font-weight: 700; }
-.ph-tab.active { background: rgba(245, 197, 66, 0.2); color: #f5c542; }
-.ph-close { width: 32px; font-weight: 700; }
-.ph-body { flex: 1 1 auto; min-height: 0; padding: 8px 10px 10px; overflow-y: auto; }
-.ph-empty { padding: 14px 4px; color: rgba(255, 255, 255, 0.6); text-align: center; }
-.ph-msg { margin-bottom: 8px; padding: 6px 8px; border-radius: 8px; background: rgba(255, 255, 255, 0.07); }
-.ph-from { color: #f5c542; font-weight: 700; font-size: 12px; }
-.ph-text { margin-top: 2px; }
-.ph-contact { display: block; width: 100%; padding: 9px 6px; border-bottom: 1px solid rgba(255, 255, 255, 0.08); text-align: left; color: #fff; }
-
-.ph-msg.sel, .ph-contact.sel, .sv-btn.sel { outline: 2px solid #f5c542; outline-offset: -2px; background: rgba(245, 197, 66, 0.14); }
-.ph-hint { padding: 5px 10px; border-top: 1px solid rgba(255, 255, 255, 0.12); color: rgba(255, 255, 255, 0.55); font-size: 10px; letter-spacing: 0.04em; text-align: center; }
-@media (pointer: coarse) { .ph-hint { display: none; } }
-
-.ph-next { display: grid; grid-template-columns: 44px 1fr; gap: 2px 10px; align-items: center; }
-.ph-arrow { grid-row: 1 / span 2; font: 400 34px/1 Arial, sans-serif; color: #f5c542; text-align: center; }
-.ph-next-title { font: 400 18px/1 Impact, Haettenschweiler, "Arial Narrow Bold", sans-serif; letter-spacing: 0.05em; }
-.ph-next-dist { color: rgba(255, 255, 255, 0.8); font-variant-numeric: tabular-nums; }
-.ph-next-blurb, .ph-next-hint { grid-column: 1 / -1; margin-top: 6px; }
-.ph-next-hint { color: rgba(255, 255, 255, 0.6); font-size: 12px; }
-
 .ph-prompt {
   position: absolute;
   left: 50%;
@@ -117,7 +71,7 @@
 @keyframes ph-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .ph-toast.show { animation: none; } }
 
-/* ---- GTA-idiom smartphone pass: bezel, status bar, wallpaper app grid, home bar */
+/* the button, toast and prompt on the HUD */
 .hud-root .ph-button {
   border: 1px solid rgba(255, 255, 255, 0.55);
   border-radius: 10px;
@@ -132,50 +86,88 @@
 .hud-root .ph-toast-from { font: 800 14px/1 var(--gui-font); }
 .hud-root .ph-prompt { font-family: var(--gui-font); border-radius: 8px; border-width: 0 0 0 4px; }
 
-.hud-root .ph-panel {
-  width: min(292px, calc(100% - 32px));
-  border: 3px solid #1c2029;
-  border-radius: 30px;
-  background: #0d1017;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.28), 0 18px 48px rgba(0, 0, 0, 0.65);
-  font-family: var(--gui-font);
-  font-size: 14px;
+/* The open phone (PHONEUI, 24 Dec): one dark card, big type, one accent (--accent gold), at most six apps. */
+.ph-panel {
+  position: absolute;
+  top: 196px;
+  right: max(16px, env(safe-area-inset-right, 0px));
+  width: min(336px, calc(100% - 32px));
+  display: flex;
+  flex-direction: column;
+  border: 3px solid #23262e;
+  border-radius: 26px;
+  background: #0f1117;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font: 500 16px/1.35 var(--font-text, system-ui, sans-serif);
+  pointer-events: auto;
+  overflow: hidden;
+  box-sizing: border-box;
+  z-index: 30;
 }
-.ph-status { display: flex; align-items: center; justify-content: space-between; padding: 8px 20px 2px; font: 700 11px/1 var(--gui-font); letter-spacing: 0.08em; color: rgba(255, 255, 255, 0.85); }
-.ph-notch { width: 54px; height: 14px; border-radius: 8px; background: #000; }
-.ph-battery { width: 20px; height: 10px; border-radius: 3px; border: 1.5px solid rgba(255, 255, 255, 0.8); position: relative; }
-.ph-battery::after { content: ""; position: absolute; inset: 1.5px 5px 1.5px 1.5px; border-radius: 1px; background: #6fd06a; }
-.hud-root .ph-tabs { padding: 4px 8px; border-bottom: 0; align-items: center; }
-.hud-root .ph-tab { min-height: 44px; border-radius: 10px; font-size: 13px; letter-spacing: 0.04em; text-transform: uppercase; }
-.hud-root .ph-tab.active { background: rgba(255, 255, 255, 0.14); color: #fff; }
-.hud-root .ph-close { min-width: 44px; min-height: 44px; border-radius: 10px; }
-.hud-root .ph-panel.home .ph-tabs { display: none; }
-.hud-root .ph-panel.home { background: linear-gradient(165deg, #1d2b4a 0%, #3a2a55 55%, #5a3148 100%); }
-.hud-root .ph-panel.home .ph-body { padding-top: 22px; }
-.ph-apps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 6px; }
-.ph-app { position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 2px 0; min-height: 66px; border: 0; background: transparent; color: #fff; font: 700 10px/1.1 var(--gui-font); letter-spacing: 0.04em; cursor: pointer; }
-.ph-app-ico { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: var(--app, #4a5568); box-shadow: 0 3px 8px rgba(0, 0, 0, 0.4); color: #fff; }
-.ph-app-messages { --app: #34c759; }
-.ph-app-contacts { --app: #8e8e93; }
-.ph-app-goals { --app: #ff9f0a; }
-.ph-app-map { --app: #0a84ff; }
-.ph-app-save { --app: #bf5af2; }
-.ph-app-radio { --app: #ff453a; }
-.ph-app-settings { --app: #636366; }
-.ph-app.sel { outline: 2px solid #fff; outline-offset: 2px; border-radius: 14px; background: rgba(255, 255, 255, 0.1); }
-.ph-app-badge { position: absolute; top: -2px; right: 6px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: #ff453a; font: 700 10px/16px var(--gui-font); box-sizing: border-box; text-align: center; }
-.ph-homebar { display: block; width: 100%; height: 44px; border: 0; background: transparent; cursor: pointer; position: relative; flex: none; }
-.ph-homebar::after { content: ""; position: absolute; left: 50%; bottom: 12px; width: 96px; height: 5px; margin-left: -48px; border-radius: 3px; background: rgba(255, 255, 255, 0.55); }
-.ph-homebar[hidden] { display: none; }
-.hud-root .ph-hint { border-top: 0; font-family: var(--gui-font); }
+.ph-head { display: flex; align-items: center; gap: 4px; padding: 8px 8px 4px; }
+.ph-title { flex: 1; min-width: 0; padding-left: 8px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 400 26px/1.2 var(--font-display, Impact, sans-serif); letter-spacing: 0.04em; text-transform: uppercase; }
+.ph-back:not([hidden]) + .ph-title { padding-left: 2px; }
+.ph-back, .ph-close { width: 44px; height: 44px; flex: none; padding: 0; border: 0; border-radius: 12px; background: rgba(255, 255, 255, 0.08); color: #fff; font: 600 28px/1 var(--font-text, system-ui, sans-serif); cursor: pointer; }
+.ph-back[hidden] { display: none; }
+.ph-back:hover, .ph-close:hover { background: rgba(255, 255, 255, 0.18); }
+.ph-body { flex: 1 1 auto; min-height: 0; padding: 8px 12px 12px; overflow-y: auto; overscroll-behavior: contain; }
+.ph-hint { flex: none; padding: 7px 10px 10px; color: rgba(255, 255, 255, 0.5); font-size: 12px; text-align: center; white-space: pre; }
+@media (pointer: coarse) { .ph-hint { display: none; } }
+.hud-root.touch .ph-hint { display: none; }
 
-/* ---- phone rises from the bottom right on a keyboard / pad screen (GTA convention); touch keeps its own place under the buttons */
+.ph-apps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.ph-apps.wide { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ph-app { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-height: 100px; padding: 10px 4px; border: 0; border-radius: 16px; background: #1b1e27; color: #fff; font: 700 19px/1.1 var(--font-hud, system-ui, sans-serif); letter-spacing: 0.03em; cursor: pointer; touch-action: manipulation; }
+.ph-apps.wide .ph-app { min-height: 80px; gap: 6px; }
+.ph-app-ico { display: grid; place-items: center; color: var(--accent, #f2c230); }
+.ph-app-ico svg { width: 38px; height: 38px; }
+.ph-app.sel { background: var(--accent, #f2c230); color: #15110a; }
+.ph-app.sel .ph-app-ico { color: #15110a; }
+.ph-app-badge { position: absolute; top: 8px; right: 8px; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 12px; background: var(--accent, #f2c230); color: #15110a; font: 700 15px/24px var(--font-hud, system-ui, sans-serif); box-sizing: border-box; text-align: center; }
+.ph-app.sel .ph-app-badge { background: #15110a; color: #fff; }
+
+.ph-empty { padding: 22px 6px; color: rgba(255, 255, 255, 0.7); text-align: center; font-size: 17px; }
+.ph-contact { display: block; width: 100%; margin-bottom: 8px; padding: 10px 12px; border: 0; border-radius: 14px; background: #1b1e27; color: #fff; font: inherit; text-align: left; cursor: pointer; touch-action: manipulation; }
+.ph-from { font: 700 19px/1.2 var(--font-hud, system-ui, sans-serif); letter-spacing: 0.02em; }
+.ph-contact.new .ph-from::after { content: "new"; margin-left: 8px; padding: 1px 7px; border-radius: 8px; background: var(--accent, #f2c230); color: #15110a; font-size: 13px; }
+.ph-preview { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: rgba(255, 255, 255, 0.65); }
+.ph-msg { margin-bottom: 8px; padding: 10px 12px; border-radius: 14px; background: #1b1e27; font-size: 17px; }
+.ph-contact.sel, .ph-msg.sel, .ph-body .sv-btn.sel { outline: 3px solid var(--accent, #f2c230); outline-offset: -3px; }
+
+.ph-next { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
+.ph-arrow { font: 400 64px/1.1 Arial, sans-serif; color: var(--accent, #f2c230); }
+.ph-next-title { font: 400 28px/1.15 var(--font-display, Impact, sans-serif); letter-spacing: 0.03em; }
+.ph-next-dist { font: 700 24px/1.2 var(--font-hud, system-ui, sans-serif); color: var(--accent, #f2c230); font-variant-numeric: tabular-nums; }
+.ph-next-blurb { margin-top: 6px; font-size: 17px; }
+.ph-next-hint { margin-top: 4px; color: rgba(255, 255, 255, 0.6); }
+
+/* Save: the four slots; export and import wait behind one button */
+.ph-body .sv-root:not(.ph-more-open) :is(.sv-tools, .sv-paste, .sv-export) { display: none; }
+.ph-body .sv-btn { min-height: 44px; font-size: 15px; }
+.ph-save-more { width: 100%; margin-top: 8px; }
+
+/* on a keyboard / pad screen the phone rises from the bottom right; on touch it sits over the middle of the screen */
 .hud-root:not(.touch) .ph-panel {
   top: auto;
   bottom: max(18px, env(safe-area-inset-bottom, 0px));
-  max-height: min(calc(100vh - 150px), 520px);
-  transform-origin: 100% 100%;
-  animation: ph-rise 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  max-height: calc(100% - 36px);
+  animation: ph-rise 130ms ease-out;
 }
-@keyframes ph-rise { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .hud-root:not(.touch) .ph-panel { animation: none; } }
+.hud-root.touch .ph-panel {
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  margin: auto;
+  height: max-content;
+  max-height: calc(100% - max(12px, env(safe-area-inset-top, 0px)) - max(12px, env(safe-area-inset-bottom, 0px)));
+  animation: ph-rise 130ms ease-out;
+}
+@media (max-height: 480px) {
+  .ph-head { padding-top: 4px; }
+  .ph-body { padding-top: 4px; }
+  .hud-root.touch .ph-panel { width: min(420px, calc(100% - 24px)); }
+}
+@keyframes ph-rise { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .hud-root .ph-panel { animation: none !important; } }

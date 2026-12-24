@@ -95,6 +95,13 @@ export interface GamepadOptions {
   tuning?: PadTuning;
 }
 
+/** Pad thump for a crash. Same range as the view's shake in Vehicle.ts: nothing below 2 m/s of closing speed (kerb touches, parking), full at 14. */
+export function crashRumble(strength: number): { strong: number; weak: number; ms: number } | null {
+  if (!(strength > 2)) return null;
+  const k = Math.min(1, (strength - 2) / 12);
+  return { strong: 0.15 + 0.75 * k, weak: 0.1 + 0.4 * k, ms: Math.round(100 + 180 * k) };
+}
+
 export class GamepadInput {
   /** True while a pad is connected. */
   connected = false;
@@ -134,6 +141,9 @@ export class GamepadInput {
     const pad = this.pad() as (globalThis.Gamepad & { vibrationActuator?: { playEffect?: (t: string, p: unknown) => Promise<unknown> } }) | null;
     try { pad?.vibrationActuator?.playEffect?.('dual-rumble', { startDelay: 0, duration: Math.max(1, Math.min(ms, 2000)), strongMagnitude: Math.min(1, Math.max(0, strong)), weakMagnitude: Math.min(1, Math.max(0, weak)) })?.catch?.(() => {}); } catch { /* unsupported */ }
   }
+
+  /** The player's car hit something (`impact` event's strength, m/s of closing speed): a thump that grows with it, none for a touch. */
+  crash(strength: number): void { const r = crashRumble(strength); if (r) this.rumble(r.strong, r.weak, r.ms); }
 
   private pad(): globalThis.Gamepad | null {
     const pads = this.getPads();

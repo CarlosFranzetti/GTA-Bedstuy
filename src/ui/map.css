@@ -126,7 +126,6 @@
 .hud-root.touch .ph-button, .hud-root.touch .map-button { width: 48px; height: 44px; top: 96px; }
 .hud-root.touch .ph-button { right: max(16px, env(safe-area-inset-right, 0px)); }
 .hud-root.touch .map-button { right: calc(max(16px, env(safe-area-inset-right, 0px)) + 56px); }
-.hud-root.touch .ph-panel { top: 148px; max-height: max(170px, min(calc(100vh - 164px), 460px)); }
 /* portrait: the mission card gets the full width under the minimap instead of a sliver beside it */
 @media (orientation: portrait) {
   .hud-root.touch .msn-col { top: 182px; left: 16px; right: 16px; max-width: none; }

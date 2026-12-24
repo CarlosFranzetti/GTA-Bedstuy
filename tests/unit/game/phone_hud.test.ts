@@ -37,23 +37,25 @@ describe('PhoneHud', () => {
     expect(q('.ph-panel').hidden).toBe(false);
     expect(phone.unread).toBe(0);
     expect(q('.ph-badge').hidden).toBe(true);
-    const texts = Array.from(root.querySelectorAll('.ph-text')).map((n) => n.textContent);
+    q('[data-app="messages"]').click();
+    const texts = Array.from(root.querySelectorAll('.ph-preview')).map((n) => n.textContent);
     expect(texts).toEqual(['second', 'first']);
     hud.toggle();
     expect(hud.isOpen).toBe(false);
     expect(q('.ph-panel').hidden).toBe(true);
   });
 
-  it('tabs: contacts open a thread; Next shows the pointer or an empty state', () => {
+  it('apps: a person in Messages opens their thread; Next job shows the pointer or an empty state', () => {
     phone.text('Auntie', 'a1'); phone.text('Rico', 'r1');
     hud.toggle();
-    const tabs = root.querySelectorAll<HTMLButtonElement>('.ph-tab');
-    tabs[1].click();
-    const names = Array.from(root.querySelectorAll('.ph-contact')).map((n) => n.textContent);
+    q('[data-app="messages"]').click();
+    const names = Array.from(root.querySelectorAll('.ph-contact .ph-from')).map((n) => n.textContent);
     expect(names).toEqual(['Rico', 'Auntie']);
     root.querySelectorAll<HTMLButtonElement>('.ph-contact')[1].click();
     expect(Array.from(root.querySelectorAll('.ph-text')).map((n) => n.textContent)).toEqual(['a1']);
-    tabs[2].click();
+    q('.ph-back').click();
+    q('.ph-back').click();
+    q('[data-app="goals"]').click();
     expect(root.textContent).toContain('Nothing on your list');
     phone.pointer.title = 'Crate Digger'; phone.pointer.blurb = 'Records.'; phone.pointer.x = 0; phone.pointer.z = -100;
     phone.pointer.distance = 103; phone.pointer.hint = 'Offered all day';

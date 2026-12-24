@@ -282,21 +282,21 @@ describe('Save panel, menu and phone', () => {
     expect(root.querySelector<HTMLElement>('.menu-tab[data-tab="save"]')!.hidden).toBe(true);
   });
 
-  it('the phone has a Save tab', () => {
+  it('the phone has a Save app', () => {
     const w = world();
     const mgr = new SaveManager(new SaveStore(memStore())); mgr.bind(w.parts);
     const phone = new Phone();
     const hud = new PhoneHud(root, phone, { saves: mgr });
     hud.toggle();
-    const tab = [...root.querySelectorAll<HTMLButtonElement>('.ph-tab')].find((b) => b.textContent === 'Save')!;
+    const tab = root.querySelector<HTMLButtonElement>('[data-app="save"]')!;
     tab.click();
     expect(root.querySelectorAll('.ph-body .sv-slot').length).toBe(4);
     root.querySelector<HTMLButtonElement>('.ph-body .sv-slot[data-slot="slot3"] .sv-save')!.click();
     expect(mgr.slot('slot3').empty).toBe(false);
-    // a phone without saves keeps its three tabs
+    // a phone without saves has no Save app
     const root2 = document.createElement('div'); document.body.appendChild(root2);
-    new PhoneHud(root2, new Phone());
-    expect(root2.querySelectorAll('.ph-tab').length).toBe(3);
+    new PhoneHud(root2, new Phone()).toggle();
+    expect([...root2.querySelectorAll<HTMLElement>('.ph-app')].map((x) => x.dataset.app)).toEqual(['messages', 'goals']);
   });
 });
 

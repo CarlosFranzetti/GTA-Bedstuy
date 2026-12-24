@@ -73,6 +73,10 @@ export interface CombatDeps {
   onKnockedOut?: () => void;
   /** COMBAT3: a short camera nudge on a landed blow (0..1): `cam.addShake(0.5 * a)` or similar. Camera.ts is not touched. */
   nudge?: (amount: number) => void;
+  /** FEEL: a gun went off: tilt the view up a touch (0..1): `cam.addKick(a)`. Must not move the aim. */
+  kick?: (amount: number) => void;
+  /** FEEL: a person's blow landed on the player (`hard`: he went down): the pad thumps. */
+  onPlayerStruck?: (hard: boolean) => void;
   /** Called when the HUD has something new to show. */
   onHands?: (s: HandsHudState | null) => void;
 }
@@ -105,6 +109,10 @@ const THROWN_DAMAGE: Record<ThrowKind, number> = { bottle: 12, brick: 22 };
 const KO_LIE = 1.4;
 /** hit-stop after a heavy blow lands (s): four frames at 60 per second */
 const HIT_STOP = 0.07;
+/** FEEL: how hard each gun tilts the view (0..1 of Camera's KICK_TILT, 0.9 degrees) */
+const VIEW_KICK: Record<GunId, number> = { pistol: 0.4, revolver: 0.65, shotgun: 1 };
+/** FEEL: the view's shake when the player is struck: a stagger, a knock-down (about 1.5 and 5 cm of lens movement) */
+const STRUCK_NUDGE = 0.13, STRUCK_NUDGE_HARD = 0.24;
 const POSE_OF: Record<Swing, ActionPose['kind']> = { L: 'punchL', R: 'punchR', H: 'heavy', K: 'kickF', S: 'lunge', G: 'stomp' };
 const impactTimeOf = (s: Swing): number => impactTime(s);
 
@@ -555,6 +563,7 @@ export class Combat {
     if (def.pump > 0) { this.pumpLeft = def.pump; this.pumpSound = def.pump * 0.55; }
     this.recoil = id === 'shotgun' ? 1.4 : id === 'revolver' ? 1.2 : 1;
     this.shots++;
+    this.deps.kick?.(VIEW_KICK[id]);
     const origin = { x: p.body.pos.x, z: p.body.pos.z };
     const peds = this.nearbyPedBodies(origin, def.range);
     const aim = def.pellets > 1 ? yaw : assistYaw(world, origin, yaw, peds, def.range);
@@ -669,6 +678,8 @@ export class Combat {
     const dx = p.pos.x - from.x, dz = p.pos.z - from.z, d = Math.hypot(dx, dz) || 1;
     const push = r === 'stagger' ? 2.0 : 4.2;
     this.knock.x = (dx / d) * push; this.knock.z = (dz / d) * push;
+    this.deps.nudge?.(r === 'stagger' ? STRUCK_NUDGE : STRUCK_NUDGE_HARD);
+    this.deps.onPlayerStruck?.(r !== 'stagger');
     this.deps.sfx?.punch(r !== 'stagger');
     this.deps.sfx?.grunt?.();
     if (r !== 'stagger') this.deps.blood?.burst(p.pos.x, 1.45, p.pos.z, dx, dz, 0.5);

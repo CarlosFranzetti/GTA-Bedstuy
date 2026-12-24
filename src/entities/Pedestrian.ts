@@ -268,6 +268,16 @@ export class Pedestrian implements Entity {
   /** CAST: true while held by `holdAt` (standing at a station, not walking off) */
   get isHeld(): boolean { return this.state === 'sitting' && this.sitTimer > 1e8; }
   releaseHold(): void { if (this.isHeld) { this.state = 'walking'; this.sitTimer = 0; } }
+  /** CUTSCENE (src/game/cutscene): while set, a scene moves this held person: straight to x, z at `speed`, then standing, turned to `face`. */
+  script: { x: number; z: number; speed: number; face: number | null } | null = null;
+  private scriptStep(dt: number, s: NonNullable<Pedestrian['script']>): boolean {
+    const b = this.body, dx = s.x - b.pos.x, dz = s.z - b.pos.z, d = hyp(dx, dz), go = d > Math.max(0.05, s.speed * dt);
+    b.vel.x = go ? (dx / d) * s.speed : 0; b.vel.z = go ? (dz / d) * s.speed : 0;
+    b.pos.x += b.vel.x * dt; b.pos.z += b.vel.z * dt;
+    const want = go ? Math.atan2(dx, -dz) : s.face;
+    if (want !== null) b.heading += angleDiff(b.heading, want) * Math.min(1, dt * 8);
+    return go;
+  }
 
   /** Walk together with `leader` (a small group). The follower keeps to the leader's side. */
   follow(leader: Pedestrian, slot: number): void {
@@ -504,7 +514,8 @@ export class Pedestrian implements Entity {
     let moving = false;
     this.vitals.tick(dt);
     if (this.state !== 'down' && this.vitals.health < this.vitals.max) this.vitals.health = Math.min(this.vitals.max, this.vitals.health + 0.35 * dt);
-    if (this.special && this.state !== 'down') moving = this.updateSpecial(dt, this.special);
+    if (this.script && this.isHeld) moving = this.scriptStep(dt, this.script);
+    else if (this.special && this.state !== 'down') moving = this.updateSpecial(dt, this.special);
     else switch (this.state) {
       case 'down': {
         this.downTimer -= dt;

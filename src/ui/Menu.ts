@@ -32,7 +32,8 @@ import { menuArtSvg } from './menuArt';
 import { MIX_LABELS, MIX_DESC, type MixKey } from '@/audio/Mixer';
 import { isNativeApp, nativeQuit, nativeShell } from '@/native/NativeBridge';
 import { currentMap, mapSwitchUrl, type MapChoice } from '@/world/mapChoice';
-import { loadCameraStyle, setCameraStyle } from '@/core/CameraViews';
+import { loadAimView, loadCameraStyle, setAimView, setCameraStyle, type AimView } from '@/core/CameraViews';
+import { rawMouseOn, setRawMouse } from '@/core/Input';
 import {
   GraphicsStore, supports, presetFor, SHADOW_MODES, FPS_CAPS, RANGES, gpuLoad, optionLoad, loadLabel,
   type GraphicsKey, type GraphicsSettings, type ShadowMode,
@@ -1078,6 +1079,8 @@ export class Menu {
     S.set('station', { id: 'station', label: 'Tuned to', kind: 'info', desc: `In a car, ${glyphFor('radioNext', { mode: 'keyboard' })} and ${glyphFor('radioPrev', { mode: 'keyboard' })} change station (d-pad on a pad).`, text: () => this.opts.info?.().station || 'Off' });
     S.set('keys', { id: 'keys', label: 'Keys and buttons', kind: 'action', desc: 'See and change every key and button.', press: () => { this.showTab('controls'); } });
     S.set('camstyle', { id: 'camstyle', label: 'Classic camera', kind: 'toggle', def: () => true, desc: 'On: far chase camera. Off: close over the shoulder.', get: () => loadCameraStyle() === 'classic', set: ((v: boolean) => setCameraStyle(v ? 'classic' : 'modern')) as RowSpec['set'] });
+    S.set('aimview', { id: 'aimview', label: 'Aim view', kind: 'seg', options: () => [{ value: 'off', label: 'Off' }, { value: 'shoulder', label: 'Over the shoulder' }], def: () => 'off', visible: () => loadCameraStyle() === 'classic', desc: 'Classic camera: come in over the shoulder while you aim a gun on foot.', get: () => loadAimView(), set: ((v: AimView) => setAimView(v)) as RowSpec['set'] });
+    S.set('rawmouse', { id: 'rawmouse', label: 'Raw mouse', kind: 'toggle', def: () => false, visible: () => this.inputMode !== 'touch', desc: 'Skips the system\'s mouse acceleration. The same hand movement may turn you more or less. Some browsers cannot.', get: () => rawMouseOn(), set: ((v: boolean) => setRawMouse(v)) as RowSpec['set'] });
     S.set('invert', { id: 'invert', label: 'Invert up and down', kind: 'toggle', def: () => false, desc: 'Look up and down the other way round.', get: () => this.state.invertY, set: ((v: boolean) => this.setInvertY(v)) as RowSpec['set'] });
     S.set('reset', {
       id: 'reset', label: 'Reset position', kind: 'action',
@@ -1132,7 +1135,7 @@ export class Menu {
     const game = this.opts.gameRows ?? [];
     const defs: Array<[SettingsGroup, RowSpec[], RowSpec[]]> = [
       ['game', [...game.filter((r) => !rarely.has(r.id)), S.get('credits')!, S.get('quit')!], [...game.filter((r) => rarely.has(r.id)), S.get('install')!, S.get('radiolib')!, S.get('mods')!, S.get('reset')!]],
-      ['controls', [S.get('camstyle')!, S.get('invert')!, S.get('keys')!], touchRows],
+      ['controls', [S.get('camstyle')!, S.get('aimview')!, S.get('invert')!, S.get('rawmouse')!, S.get('keys')!], touchRows],
       ['audio', [S.get('master')!, S.get('radiovol')!, S.get('sfxvol')!, S.get('engineon')!, S.get('enginevol')!], [S.get('voicevol')!, S.get('ambvol')!, S.get('hdvoices')!]],
       ['graphics', [S.get('quality')!], [S.get('autodetect')!, S.get('windowmode')!, ...g('fpsCap', 'resolution', 'nativeDpr', 'showFps', 'shadows', 'drawDistance', 'treeRange', 'crowd', 'traffic', 'aa', 'textures', 'ao', 'bloom', 'dof', 'vignette', 'grain', 'fov')]],
       ['map', [S.get('map')!], MINIMAP_LEGEND.map((item) => ({ id: `l:${item.text}`, label: item.text, kind: 'info' as const, desc: `On the minimap: ${item.text}.`, text: () => '', swatch: { color: item.swatch, shape: item.shape } }))],

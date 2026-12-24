@@ -142,6 +142,8 @@ export class Hud {
   private readonly handsCountEl: HTMLElement;
   private handsKey = '';
   private readonly reticleEl: HTMLElement;
+  private readonly hitMarkEl: HTMLElement;
+  private hitMarkAt = -1e9;
   private lastShots = 0;
 
   constructor(root: HTMLElement) {
@@ -293,6 +295,9 @@ export class Hud {
     this.reticleEl.setAttribute('aria-hidden', 'true');
     this.reticleEl.append(this.make('span', 'hud-reticle-ring'), this.make('span', 'hud-reticle-dot'));
     for (const side of ['n', 'e', 's', 'w']) this.reticleEl.append(this.make('span', `hud-reticle-tick hud-reticle-${side}`));
+    this.hitMarkEl = this.make('div', 'hud-hitmark');
+    for (let i = 0; i < 4; i++) this.hitMarkEl.append(this.make('i', 'hud-hitmark-stroke'));
+    this.reticleEl.append(this.hitMarkEl);
 
     root.append(
       this.fpsEl,
@@ -308,6 +313,16 @@ export class Hud {
       this.toastEl,
       this.splashEl,
     );
+  }
+
+  /** A shot of the player's hit somebody (FEEL): four short strokes at the reticle; longer and red when the person went down. */
+  hitMark(down = false): void {
+    if (this.reticleEl.hidden) return;
+    // a shotgun load can hit several people in one shot: a knock-down is not overwritten by the lighter hit after it
+    if (!down && this.hitMarkEl.classList.contains('down') && performance.now() - this.hitMarkAt < 60) return;
+    this.hitMarkAt = performance.now();
+    this.hitMarkEl.classList.remove('on', 'down'); void this.hitMarkEl.offsetWidth;
+    this.hitMarkEl.classList.toggle('down', down); this.hitMarkEl.classList.add('on');
   }
 
   /** Show what is in the player's hands (null hides the widget: in a car, indoors, nothing to show). Cheap to call every frame. */

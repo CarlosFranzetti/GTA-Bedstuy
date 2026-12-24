@@ -64,6 +64,27 @@ export const CAM_CLASSIC = {
   fadeFar: 2.0,
 } as const;
 
+/**
+ * FEEL (24 Dec): the classic camera's aim view on foot, Off unless Settings says otherwise (`aimView`). Own judgement, no source: while a gun
+ * is up the rig comes in over the shoulder and the screen centre runs along the height shots fly at (`chest`), exact at `range` metres.
+ * `aimYaw` turns the shot itself to the point under the reticle.
+ */
+export const CAM_AIM = {
+  distance: 2.8, height: 1.75, shoulder: 0.45, fov: 50, chest: 1.3, range: 12,
+  /** seconds in, seconds out, and seconds it stays after the button is let go (so tapping shots does not pump the view) */
+  in: 0.2, out: 0.3, linger: 0.45,
+  /** mouse up and down raises and lowers the lens inside these limits (rad); the reticle stays on the line of fire, which is flat */
+  pitch: { min: -0.1, max: 0.25 },
+  /** how far (m) the lens rises as a wall behind pushes it in, and its height once it is over the head */
+  wallRise: 0.3, overHead: 2.05,
+} as const;
+/** A gun's kick in the view: an upward tilt only (rad at amount 1) and its decay (1/s). It never touches `yaw`, `pitch` or `aimYaw`. */
+export const KICK_TILT = 0.016;
+const KICK_DECAY = 13;
+/** Landing: the lens sinks this far (m, at strength 1) and comes back; the low point is 1/DIP_RATE s after the feet touch. */
+export const DIP_DEPTH = 0.075;
+const DIP_RATE = 14;
+
 const MOUSE_SENS = 0.0025;
 /** Pitch limits per mode (radians above the horizon). */
 const PITCH_FOOT = { min: -0.12, max: 0.85 };
@@ -225,6 +246,15 @@ export class ThirdPersonCamera {
    */
   aimBias = 0;
   pitch = DEFAULT_PITCH;
+  /** Classic style: come in over the shoulder while a gun is aimed on foot (Settings, "Aim view"; `loadAimView`). */
+  aimView = false;
+  private aimT = 0;
+  private aimLinger = 0;
+  private aimAmt = 0;
+  private prevReachD = 0;
+  private kick = 0;
+  private dip = 0;
+  private dipT = 0;
   /** Static world used for wall avoidance when `update` is not handed one. */
   world: CameraWorld | null = null;
 
@@ -352,6 +382,33 @@ export class ThirdPersonCamera {
   /** Kick the camera: amplitude 0..1; stronger hits replace weaker ones in progress. */
   addShake(amount: number): void {
     this.shake = Math.min(SHAKE_MAX, Math.max(this.shake, amount));
+  }
+  /** 0..1: how far the classic aim view has come in. */
+  get aimAmount(): number { return this.aimAmt; }
+  /** Current upward tilt of the gun kick (rad) and drop of the landing dip (m): for tests. */
+  get kickTilt(): number { return this.kick; }
+  get dipDrop(): number { const u = this.dipT * DIP_RATE; return this.dip * u * Math.exp(1 - u); }
+
+  /** A gun went off: tilt the view up a touch (amount 0..1). Picture only; the aim does not move. */
+  addKick(amount: number): void { this.kick = Math.max(this.kick, KICK_TILT * clamp(amount, 0, 1)); }
+
+  /** Feet back on the ground (strength 0..1): the lens sinks a few centimetres and comes back. */
+  addDip(strength: number): void {
+    const d = DIP_DEPTH * clamp(strength, 0, 1);
+    if (d <= this.dipDrop) return;
+    this.dip = d; this.dipT = 0;
+  }
+
+  /**
+   * The heading a shot from `from` must take to land under the reticle. The aim view looks past the shoulder, so the screen centre and a shot
+   * along `yaw` would run side by side; this turns the shot to whatever the centre of the screen is on. Exactly `yaw` when the aim view is off.
+   */
+  aimYaw(from: Vec2, world: CameraWorld | null = this.world, range = 60): number {
+    if (this.aimAmt <= 0 || !world || this.backBlend > 0.01 || Math.abs(this.sideAmt) > 0.01) return this.yaw;
+    const dir = { x: Math.sin(this.yaw), z: -Math.cos(this.yaw) };
+    const side = (this.pos.x - from.x) * -dir.z + (this.pos.z - from.z) * dir.x;
+    const hit = world.raycast({ x: from.x - dir.z * side, z: from.z + dir.x * side }, dir, range, 'player');
+    return wrapAngle(this.yaw + Math.atan2(side, Math.max(1.5, hit ? hit.dist : range)));
   }
 
   /**
@@ -643,8 +700,17 @@ export class ThirdPersonCamera {
       ? (cine ? cine.fov : CV.fov + (CV.fovTop - CV.fov) * this.speedN + vrig.fov) + this.fovOffset
       : vrig.fov + this.fovOffset;
     this.fovNow = mix(this.fovNow, bf.fov, fov);
-    if (Math.abs(this.fovNow - this.camera.fov) > 0.01) {
-      this.camera.fov = this.fovNow;
+    // ---- classic aim view (FEEL): laid over the finished rig, so with it off, or once it has gone out, nothing below differs
+    if (!this.aimView || !cl || vehicleMode || vrig.first || modeCut || styleCut || first) { this.aimT = 0; this.aimLinger = 0; }
+    else {
+      const up = this.holdView && this.aimBias > 0;
+      this.aimLinger = up ? CAM_AIM.linger : Math.max(0, this.aimLinger - dt);
+      this.aimT = clamp(this.aimT + (this.aimLinger > 0 ? dt / CAM_AIM.in : -dt / CAM_AIM.out), 0, 1);
+    }
+    const am = this.aimAmt = smoothstep(0, 1, this.aimT);
+    const fovShown = this.fovNow + (CAM_AIM.fov + this.fovOffset - this.fovNow) * am;
+    if (Math.abs(fovShown - this.camera.fov) > 0.01) {
+      this.camera.fov = fovShown;
       this.camera.updateProjectionMatrix();
     }
     this.firstAmt = clamp(1 - this.distance / FIRST_BLEND_DIST, 0, 1);
@@ -663,12 +729,16 @@ export class ThirdPersonCamera {
     // ---- rig placement: the pivot rides rigidly on the target; only the rig parameters are smoothed --------
     const viewYaw = this.yaw + Math.PI * this.backBlend + this.sideAmt * (Math.PI / 2) * (1 - this.backBlend) + this.cineYaw + this.cineShotYaw + this.swing * (1 - this.backBlend);
     const bx = Math.sin(viewYaw), bz = -Math.cos(viewYaw);
-    const sx = -bz * this.shoulder, sz = bx * this.shoulder;
-    const horiz = this.distance * Math.cos(this.pitch);
+    const shoulderNow = this.shoulder + (CAM_AIM.shoulder * this.views.side - this.shoulder) * am;
+    const sx = -bz * shoulderNow, sz = bx * shoulderNow;
+    const horizRig = this.distance * Math.cos(this.pitch);
+    const horiz = horizRig + (CAM_AIM.distance - horizRig) * am;
+    const lensRig = this.height + this.distance * Math.sin(this.pitch);
+    const lensAim = CAM_AIM.height + CAM_AIM.distance * Math.sin(clamp(this.pitch - (vrig.pitch ?? 0), CAM_AIM.pitch.min, CAM_AIM.pitch.max));
     this.look.set(targetPos.x + sx, this.lookY, targetPos.z + sz);
     this.pos.set(
       targetPos.x + sx + bx * (this.forward - horiz),
-      Math.max(MIN_CAM_Y, this.height + this.distance * Math.sin(this.pitch)),
+      Math.max(MIN_CAM_Y, lensRig + (lensAim - lensRig) * am),
       targetPos.z + sz + bz * (this.forward - horiz),
     );
     if (this.firstAmt > 0) {
@@ -700,17 +770,25 @@ export class ThirdPersonCamera {
         const limitNow = Math.min(stat, dyn, d + 0.5);
         // slack above the real distance is dead weight: a wall that appears must start pulling the lens in on this frame
         if (this.reach > d + 0.05) this.reach = d + 0.05;
+        // the aim view going out: the rig itself lengthens, which is not a wall letting go, so an untrimmed lens keeps up with it
+        else if (am > 0 && d > this.prevReachD && this.reach >= this.prevReachD - REACH_DEAD) this.reach = Math.max(this.reach, Math.min(limitNow, d));
+        this.prevReachD = d;
         if (first || !this.initReach) this.reach = limitNow;
         else if (limitNow < this.reach) this.reach += Math.max((limitNow - this.reach) * (1 - Math.exp(-WALL_IN_RATE * dt)), -(blendFrame ? WALL_IN_MAX_BLEND : WALL_IN_MAX) * dt);
         else if (limitNow - this.reach > REACH_DEAD) this.reach += (limitNow - this.reach) * (1 - Math.exp(-WALL_OUT_RATE * dt));
         this.initReach = true;
-        const h = Math.max(MIN_REACH, Math.min(d, this.reach));
+        let h = Math.max(MIN_REACH, Math.min(d, this.reach));
+        // the aim view swings the lens sideways fast: it may use part of the wall margin while it eases in, never the wall
+        if (am > 0) h = Math.min(h, stat + Math.min(0.15, stat));
         if (h < d) {
           const sc = h / d;
           this.pos.x = targetPos.x + dxp * sc;
           this.pos.z = targetPos.z + dzp * sc;
           // Classic: the lens comes in along its own line to the look point, so a wall behind does not leave it hanging high and looking down
-          if (this.styleNow === 'classic') this.pos.y = this.lookY + (this.pos.y - this.lookY) * sc;
+          if (this.styleNow === 'classic') {
+            const yRig = this.lookY + (this.pos.y - this.lookY) * sc;
+            this.pos.y = yRig + (this.pos.y + CAM_AIM.wallRise * (1 - sc) - yRig) * am;
+          }
         }
         this.blockAmt += ((d - h > 0.05 ? 1 : 0) - this.blockAmt) * (1 - Math.exp(-BLOCK_RATE * dt));
         dynBlocked = dyn < d - 0.05 ? 1 : 0;
@@ -722,7 +800,8 @@ export class ThirdPersonCamera {
         const f = Math.max(raiseAmount(h, rb) * trimmed, near);
         let lift = 0;
         if (f > 0) {
-          const roofY = box.top + (vehicleMode ? ROOF_MARGIN_CAR : ROOF_MARGIN_FOOT);
+          const roofRig = box.top + (vehicleMode ? ROOF_MARGIN_CAR : ROOF_MARGIN_FOOT);
+          const roofY = roofRig + (CAM_AIM.overHead - roofRig) * am;
           if (this.pos.y < roofY) lift = (roofY - this.pos.y) * f;
         }
         // the rise over the roof is eased (fast up, slower down): the lens must not jump when the box it clears changes (getting in or out)
@@ -745,8 +824,27 @@ export class ThirdPersonCamera {
     this.flareSuppress += (dynBlocked - this.flareSuppress) * (1 - Math.exp(-8 * dt));
     lensGlare.x = this.pos.x; lensGlare.y = this.pos.y; lensGlare.z = this.pos.z; lensGlare.active = true;
 
+    if (am > 0) {
+      // look straight along the view, tilted so the screen centre meets the height shots fly at
+      const back = (targetPos.x - this.pos.x) * bx + (targetPos.z - this.pos.z) * bz;
+      const eRig = Math.atan2(this.look.y - this.pos.y, Math.max(0.05, Math.hypot(this.look.x - this.pos.x, this.look.z - this.pos.z)));
+      const eAim = Math.atan2(CAM_AIM.chest - this.pos.y, CAM_AIM.range + back);
+      const e = eRig + (eAim - eRig) * am, ce = Math.cos(e);
+      this.look.set(this.pos.x + bx * ce * 10, this.pos.y + Math.sin(e) * 10, this.pos.z + bz * ce * 10);
+    }
     this.camera.position.copy(this.pos);
     this.camera.lookAt(this.look);
+    if (this.dip > 0) {
+      this.dipT += dt;
+      if (vehicleMode || this.dipT * DIP_RATE > 9) this.dip = 0;
+      else this.camera.position.y -= this.dipDrop;
+    }
+    if (this.kick > 0) {
+      if (vehicleMode) this.kick = 0;
+      this.camera.rotateX(this.kick);
+      this.kick *= Math.exp(-KICK_DECAY * dt);
+      if (this.kick < 1e-5) this.kick = 0;
+    }
     if (this.roll !== 0) this.camera.rotateZ(-this.roll);
 
     if (this.shake > 0) {

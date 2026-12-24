@@ -93,7 +93,7 @@ describe('FIT-TOPS: the neckline ring', () => {
         expect(Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]), `${sp.id} step ${j}`).toBeLessThan(0.06);      // neighbours within 6 cm (loop is about 45 cm round)
         expect(Math.abs(a[1] - necklineY(prm, a[0], a[2])), `${sp.id} on the painted line`).toBeLessThan(0.012);
       }
-      const rows = collarRows(pts, 'rib', 1, loop!.c), top = rows[rows.length - 1];
+      const rows = collarRows(pts, 'rib', 1, loop!.c, L, L.position), top = rows[rows.length - 1];
       expect(top.length).toBe(28);
       for (const r of rows) for (const q of r) expect(Number.isFinite(q.p[0] + q.p[1] + q.p[2])).toBe(true);
     }

@@ -693,7 +693,7 @@ function neckCollar(s: MhShape, spec: PedSpec, L: MhLod, hi: boolean): THREE.Buf
   const prm = { shY, hs, kind: k, style: top.style, neck: top.neck, open: !!top.open && !!top.under };
   const loop = necklineLoop(L, L.position, L.normal, (x, z) => necklineY(prm, x, z), hi ? 28 : 16, shY - 0.02, shY + 0.3);
   if (!loop) return null;
-  const rows = collarRows(loop.pts, style, Math.max(0.85, Math.min(1.15, hs)), loop.c);
+  const rows = collarRows(loop.pts, style, Math.max(0.85, Math.min(1.15, hs)), loop.c, L, L.position);
   const m = new StripMesh(), q = SK_RECTS.torso;
   addCollarStrip(m, hi ? rows : rows.filter((_, i) => i % 2 === 0 || i === rows.length - 1), L, (u) => [(q.x + 3 + u * (q.w - 6)) / ATLAS, 1 - (q.y + 3 + 0.5 * (q.h - 6)) / ATLAS]);
   return stripGeometry(m);

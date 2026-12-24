@@ -24,8 +24,9 @@ export function necklineY(p: NeckParams, x: number, z: number): number {
   const hk = p.hs, ax = Math.abs(x), fr0 = sst(-0.045, -0.11, z), cdip = neckDip(p.kind, p.style, p.neck);
   const w = (p.neck === 'wide' ? 0.13 : p.neck === 'scoop' ? 0.1 : 0.085) * hk, u = ax >= w ? 0 : Math.pow(1 - (ax / w) * (ax / w), 0.7);      // a round U, not a box
   const vee = Math.max(0, 1 - ax / (0.075 * hk));
+  // BODY7: the line climbs steeply past the side of the neck, so it crosses the slope of the shoulder there; it used to run almost level along the slope, a boat neck 25 cm wide with a torn edge
   return neckBaseY(p.shY, hk, p.kind) - cdip * hk * fr0 * u
-    + (p.open && fr0 > 0.3 ? -0.055 * hk * vee : 0) + 0.03 * hk * sst(0.07 * hk, 0.13 * hk, ax) + (p.neck === 'roll' ? 0.02 * hk : 0);
+    + (p.open && fr0 > 0.3 ? -0.055 * hk * vee : 0) + 0.085 * hk * sst(w - 0.045 * hk, w + 0.025 * hk, ax) + 0.02 * hk * (1 - fr0) * (1 - sst(0, w, ax)) + (p.neck === 'roll' ? 0.02 * hk : 0);
 }
 const eps = 0.0035;
 const lShoe = new Px(), lBot = new Px(), lTop = new Px();
@@ -51,7 +52,8 @@ export function paintBody(K: Look, t: Tex, o: Px): void {
     aBot = bot.kind === 'skirt' ? 0 : sst(hemBot - eps, hemBot + eps, y) * (covered ? sst(stTop - 0.012, stTop - 0.002, y) : sst(shoeTop - 0.03, shoeTop - 0.012, y));
     aShoe = sst(stTop + eps, stTop - eps, y);
   } else {
-    const aNeck = sst(neckY + 0.0045, neckY - 0.0045, y);
+    // BODY7: under the collar ring the cloth runs on past the line (more at the sides, where a texel covers 2 to 3 cm of the shoulder's slope and skin bled out from under the band)
+    const pad = k === 'vest' || k === 'apron' || s.hat === 'hijab' ? 0 : (0.008 + 0.014 * sst(0.035, 0.075, ax)) * K.hs, aNeck = sst(neckY + pad + 0.0045, neckY + pad - 0.0045, y);
     aTop = aNeck * sst(hemTop - eps, hemTop + eps, y) * (sleeves === 'none' && k !== 'jersey' ? 1 - sst(shX * 0.8 - 0.004, shX * 0.8 + 0.004, ax) * sst(shY - 0.03, shY - 0.012, y) : 1);
     aBot = aNeck;
     if (s.hat === 'hijab' && y >= neckY - 0.005) { o.copy(hijabCloth(K, t, rgb(s.hatColor))); return; }

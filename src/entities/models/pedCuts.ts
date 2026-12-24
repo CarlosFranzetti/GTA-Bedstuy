@@ -293,23 +293,57 @@ export const COLLAR_PROFILES: Record<CollarStyle, Array<[number, number, number]
   turtle: [[-0.014, -0.001, -0.2], [-0.010, 0.0040, -0.3], [0.010, 0.0065, 0], [0.032, 0.0070, 0], [0.050, 0.0060, 0.2], [0.056, 0.0020, 0.6]],
 };
 
-/** the rows of the collar: the profile swept along the neckline loop; `scale` stretches it to a smaller or larger head */
-export function collarRows(pts: NeckPoint[], style: CollarStyle, scale: number, c: { cx: number; cz: number }): Array<Array<{ p: [number, number, number]; n: [number, number, number]; up: number; v: number }>> {
-  const prof = COLLAR_PROFILES[style], m = pts.length;
-  // surface direction toward the head at each point: world up flattened into the tangent plane (falls back to inward when the surface lies flat)
-  const dirs = pts.map((q, j) => {
-    const a = pts[(j + m - 1) % m].p, b = pts[(j + 1) % m].p, T = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], tl = Math.hypot(T[0], T[1], T[2]) || 1;
-    T[0] /= tl; T[1] /= tl; T[2] /= tl;
-    let d = [0, 1, 0]; const un = d[1] * q.n[1], ut = d[1] * T[1];
-    d = [d[0] - un * q.n[0] - ut * T[0], d[1] - un * q.n[1] - ut * T[1], d[2] - un * q.n[2] - ut * T[2]];
-    let dl = Math.hypot(d[0], d[1], d[2]);
-    if (dl < 0.35) { d = [c.cx - q.p[0], 0, c.cz - q.p[2]]; const du = d[0] * q.n[0] + d[2] * q.n[2]; d = [d[0] - du * q.n[0], -du * q.n[1], d[2] - du * q.n[2]]; dl = Math.hypot(d[0], d[1], d[2]) || 1; }
-    return [d[0] / dl, d[1] / dl, d[2] / dl];
+/**
+ * The rows of the collar: the profile swept along the neckline loop; `scale` stretches it to a smaller or larger head.
+ * BODY7: the traced line steps from facet to facet, so it and its normals are smoothed round the loop first, and every row is then laid ON the body: a ray down the normal finds the
+ * surface, and the lifts are smoothed upward only, so the band never sinks into the cloth and never shows a torn edge at the nape.
+ */
+export function collarRows(pts: NeckPoint[], style: CollarStyle, scale: number, c: { cx: number; cz: number }, L: MhLod, pos: ArrayLike<number>): Array<Array<{ p: [number, number, number]; n: [number, number, number]; up: number; v: number }>> {
+  const prof = COLLAR_PROFILES[style], m = pts.length, at = (j: number): number => (j + m) % m;
+  type V3 = [number, number, number];
+  const unit = (a: number[]): V3 => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+  const blur = (a: V3[]): V3[] => a.map((q, j) => [0, 1, 2].map((k) => q[k] * 0.5 + (a[at(j - 1)][k] + a[at(j + 1)][k]) * 0.25) as V3);
+  let P = pts.map((q) => q.p), N = pts.map((q) => q.n);
+  const passes = Math.max(2, Math.round(m / 7));
+  for (let i = 0; i < passes; i++) P = blur(P);
+  for (let i = 0; i < passes + 2; i++) N = blur(N).map(unit);
+  // toward the head along the surface: square to the line and to the normal, on the side that goes up and in
+  const D = P.map((q, j) => {
+    const a = P[at(j - 1)], b = P[at(j + 1)], T = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], n = N[j];
+    const d = unit([n[1] * T[2] - n[2] * T[1], n[2] * T[0] - n[0] * T[2], n[0] * T[1] - n[1] * T[0]]), r = Math.hypot(c.cx - q[0], c.cz - q[2]) || 1;
+    return (d[1] + 0.6 * (d[0] * (c.cx - q[0]) + d[2] * (c.cz - q[2])) / r < 0 ? [-d[0], -d[1], -d[2]] : d) as V3;
   });
-  return prof.map(([s, o, up]) => pts.map((q, j) => {
-    const d = dirs[j], flat = Math.min(1, Math.max(0, (q.n[1] - 0.35) / 0.5)), ss = s * scale * (1 - 0.75 * flat), oo = o * scale;      // on the flat top of the shoulder the tangent plane leaves the body: the band narrows there
-    return { p: [q.p[0] + d[0] * ss + q.n[0] * oo, q.p[1] + d[1] * ss + q.n[1] * oo, q.p[2] + d[2] * ss + q.n[2] * oo] as [number, number, number], n: q.n, up, v: q.v };
-  }));
+  // the triangles near the ring
+  let y0 = Infinity, y1 = -Infinity, R = 0; for (const q of P) { y0 = Math.min(y0, q[1]); y1 = Math.max(y1, q[1]); R = Math.max(R, Math.hypot(q[0] - c.cx, q[2] - c.cz)); }
+  const near: number[] = [];
+  for (let t = 0; t < L.index.length; t += 3) {
+    const v = [L.index[t], L.index[t + 1], L.index[t + 2]];
+    if (v.every((q) => pos[q * 3 + 1] < y0 - 0.06) || v.every((q) => pos[q * 3 + 1] > y1 + 0.09) || v.every((q) => Math.hypot(pos[q * 3] - c.cx, pos[q * 3 + 2] - c.cz) > R + 0.08)) continue;
+    near.push(...v);
+  }
+  const REACH = 0.045;
+  const lift = (b: V3, n: V3): number | null => {
+    const o = [b[0] + n[0] * REACH, b[1] + n[1] * REACH, b[2] + n[2] * REACH]; let best = Infinity;
+    for (let t = 0; t < near.length; t += 3) {
+      const A = near[t] * 3, B = near[t + 1] * 3, C = near[t + 2] * 3;
+      const e1x = pos[B] - pos[A], e1y = pos[B + 1] - pos[A + 1], e1z = pos[B + 2] - pos[A + 2], e2x = pos[C] - pos[A], e2y = pos[C + 1] - pos[A + 1], e2z = pos[C + 2] - pos[A + 2];
+      const px = -n[1] * e2z + n[2] * e2y, py = -n[2] * e2x + n[0] * e2z, pz = -n[0] * e2y + n[1] * e2x, det = e1x * px + e1y * py + e1z * pz;
+      if (det < 1e-12) continue;      // the outer face only
+      const sx = o[0] - pos[A], sy = o[1] - pos[A + 1], sz = o[2] - pos[A + 2], u = (sx * px + sy * py + sz * pz) / det;
+      if (u < -1e-4 || u > 1.0001) continue;
+      const qx = sy * e1z - sz * e1y, qy = sz * e1x - sx * e1z, qz = sx * e1y - sy * e1x, w = -(n[0] * qx + n[1] * qy + n[2] * qz) / det;
+      if (w < -1e-4 || u + w > 1.0001) continue;
+      const d = (e2x * qx + e2y * qy + e2z * qz) / det;
+      if (d >= 0 && d < best) best = d;
+    }
+    return best < 2 * REACH ? REACH - best : null;
+  };
+  return prof.map(([s, o, up]) => {
+    const base = P.map((q, j) => [0, 1, 2].map((k) => q[k] + D[j][k] * s * scale) as V3);
+    let h = base.map((b, j) => lift(b, N[j]) ?? 0);
+    for (let i = 0; i < 3; i++) { const g = h; h = g.map((x, j) => Math.max(x, x * 0.4 + (g[at(j - 1)] + g[at(j + 1)]) * 0.3)); }
+    return base.map((b, j) => ({ p: [0, 1, 2].map((k) => b[k] + N[j][k] * (h[j] + o * scale)) as V3, n: N[j], up, v: pts[j].v }));
+  });
 }
 
 /** sweeps `rows` (from collarRows) into one closed ring strip; each vertex takes the skin weights of the body vertex it lies on, so the collar moves with the neck and shoulders */

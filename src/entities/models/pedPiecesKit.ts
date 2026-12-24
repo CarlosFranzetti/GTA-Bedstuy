@@ -97,6 +97,8 @@ export function gridNormals(P: V3[][], wrap: boolean, center?: V3, flip?: boolea
 
 export class MeshBuilder {
   pos: number[] = []; nrm: number[] = []; uvs: number[] = []; col: number[] = []; si: number[] = []; sw: number[] = []; idx: number[] = [];
+  /** BODY7: past this |x| the safety pass (relax) leaves the piece alone: it lifted the side of a beanie off the ears into two wings */
+  earX = Infinity;
   constructor(public W: Wfn = one(BONE.head)) {}
   get tris(): number { return this.idx.length / 3; }
 
@@ -337,6 +339,8 @@ export interface PatchOpts {
   tint?: V3;
   /** skip rays: use this function for the surface distance instead (default: the skull) */
   radius?: (d: V3) => number;
+  /** BODY7: pass over the ears instead of following them */
+  noEars?: boolean;
   /** extra position tweak after the offset */
   post?: (p: V3, beta: number, u: number) => V3;
 }
@@ -350,7 +354,10 @@ export function basisOf(axis: V3): { a: V3; u: V3; v: V3 } {
 export function patch(ctx: Ctx, mb: MeshBuilder, o: PatchOpts): void {
   const C = o.cols ?? ctx.cols, R = o.rows, B = basisOf(o.axis ?? [0, 1, 0]), ease = o.ease ?? ((x: number) => x);
   const dirAt = (al: number, be: number): V3 => add(mul(B.a, Math.cos(al)), mul(add(mul(B.u, Math.cos(be)), mul(B.v, Math.sin(be))), Math.sin(al)));
-  const rad0 = o.radius ?? ((d: V3): number => skullR(ctx, d));
+  // BODY7: with `noEars` the radius is held to the width of the skull above the ears: a ray onto an ear drew a wing on each side of a beanie
+  const wide = o.noEars ? ringDist(ctx, ctx.Y(0.72), Math.PI / 2) + 0.002 : Infinity;
+  if (o.noEars) mb.earX = wide - 0.004;
+  const rad0 = o.radius ?? ((d: V3): number => { const r = skullR(ctx, d), x = Math.abs(d[0]) * r; return x > wide ? (r * wide) / x : r; });
   // the radius is the envelope of the surface over the cell (centre and four neighbours), so a coarse grid never dips under a bump of the skull
   const dA = Math.max(0.05, o.rim(0) / (o.rows - 1) * 0.6), dB = (Math.PI * 2 / C) * 0.6;
   const rad = (d: V3, al: number, be: number): number => (al < 1e-4 ? rad0(d) : Math.max(rad0(d), rad0(dirAt(al + dA, be)), rad0(dirAt(Math.max(0, al - dA), be)), rad0(dirAt(al, be + dB)), rad0(dirAt(al, be - dB))));
@@ -499,6 +506,7 @@ export function relax(ctx: Ctx, mb: MeshBuilder): number {
   let moved = 0;
   for (let i = 0; i < mb.pos.length; i += 3) {
     let p: V3 = [mb.pos[i], mb.pos[i + 1], mb.pos[i + 2]], hit = false;
+    if (Math.abs(p[0]) > mb.earX && p[1] > ctx.lm.chinY) continue;
     for (let k = 0; k < 3; k++) {
       const d = penetration(ctx, p);
       if (d < 0.007) break;

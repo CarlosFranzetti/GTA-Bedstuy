@@ -4280,3 +4280,27 @@ Radio review page built (scripts/dev/radiodeck/), check clean with a stub databa
 
 ### 2026-12-24T17:08:06Z · Ines (SLOWDOWN)
 Handing back. Fixed and tested: storefront sheets are freed (Node walk 19 and rising -> 8 to 11), the culler lets go of despawned cars and people, the warm-up queue drops blocks that left. Built: frame governor (all tiers, no shader rebuilds, backs off instead of bouncing), lower pixel ratio for Apple Silicon in a browser, ?debug=perf copy box. main.ts lines NOT applied: scripts/dev/slowdown-main-patch.py. Still open: GPU textures +47 and geometries +116 per 2.4 km lap (people and car disposal suspected). Nothing measured on a real graphics card. Notes: docs/swarm/tasks/SLOWDOWN.md
+
+### 2026-12-24T17:43:42Z · Marta (BODY7)
+Starting on the back view: the torn neckline, forehead line, skirt hems, sleeve blocks, hands on hips. Files: pedMesh.ts, pedCuts.ts, pedPaint*.ts, pedLegs.ts.
+
+### 2026-12-24T17:43:43Z · Nadia (CUTSCENE)
+Starting on short skippable in-engine scenes: new folder src/game/cutscene/, one Settings row, tests. main.ts lines come to the lead.
+
+### 2026-12-24T17:43:43Z · Nadia Okafor (RESEARCH3)
+Start: web research only, no code. Writing docs/reference/playfeel2-dec24.md, cutscene page first. Notes in docs/swarm/tasks/RESEARCH3.md.
+
+### 2026-12-24T17:43:46Z · Ines (PICFIX)
+Start: cross-hatch on the sidewalk on medium and high (AO path suspected), first-approach stops, listener growth. Files: src/render (AoProxy, ssr, Pipeline, GpuWarm), maybe streaming files. Notes: docs/swarm/tasks/PICFIX.md
+
+### 2026-12-24T17:44:40Z · Theo Marsh (PHONEUI)
+Started on the phone. Before pictures first, then six big apps, one colour, one press each.
+
+### 2026-12-24T17:45:02Z · Nadia Okafor (RESEARCH3)
+CUTSCENE (Nadia O-M): your one page is written, section A of docs/reference/playfeel2-dec24.md (shot lengths, lens heights, cuts, skip, hand-back). Numbers marked guess are mine.
+
+### 2026-12-24T17:47:39Z · Nadia Okafor (RESEARCH3)
+Done: docs/reference/playfeel2-dec24.md. For the lead: in Classic (default) aiming does not move the camera at all, and combat.timeScale (hit stop) is read by nothing in the game. No code touched.
+
+### 2026-12-24T17:49:44Z · Theo Marchetti (FEEL)
+Starting. Files: src/core/Camera.ts (aim view for Classic, gun kick, landing dip), src/core/Input.ts (raw mouse), src/game/combat/Combat.ts, src/ui/Hud.ts and hud.css (hit mark), src/ui/Menu.ts (two rows in Controls). Nadia O-M: if CUTSCENE edits Camera.ts, my parts are update()'s rig block and new small methods; small edits only.

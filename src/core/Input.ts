@@ -16,6 +16,18 @@ export const ACTION_VIRTUAL = 'ActionButton';
 export const CYCLE_NEXT_KEY = 'ItemNext';
 export const CYCLE_PREV_VIRTUAL = 'ItemPrev';
 
+/** FEEL (24 Dec): "Raw mouse" in Settings, off by default. On asks the browser for movement without the system's mouse acceleration, from the next capture on. */
+export const RAW_MOUSE_KEY = 'gta-bedstuy.raw-mouse.v1';
+let rawMouseNow: boolean | null = null;
+export function rawMouseOn(): boolean {
+  if (rawMouseNow === null) try { rawMouseNow = typeof localStorage !== 'undefined' && localStorage.getItem(RAW_MOUSE_KEY) === '1'; } catch { rawMouseNow = false; }
+  return rawMouseNow === true;
+}
+export function setRawMouse(on: boolean): void {
+  rawMouseNow = on;
+  try { localStorage.setItem(RAW_MOUSE_KEY, on ? '1' : '0'); } catch { /* private window */ }
+}
+
 export type InputMode = 'keyboard' | 'touch' | 'gamepad';
 
 /**
@@ -143,7 +155,17 @@ export class Input {
   /** Must be called from inside a user-gesture handler. Failures (phones, some embedded views) are silent. */
   requestLock(): void {
     if (this.pointerLocked || this.lockBlocked || this.gateClosed) return;
-    try { const r = (this.el.requestPointerLock as undefined | (() => unknown))?.call(this.el); (r as Promise<void> | undefined)?.catch?.(() => {}); } catch { /* unsupported */ }
+    const ask = (opts?: { unadjustedMovement: boolean }): Promise<void> | undefined => {
+      const f = this.el.requestPointerLock as undefined | ((o?: unknown) => unknown);
+      return (opts ? f?.call(this.el, opts) : f?.call(this.el)) as Promise<void> | undefined;
+    };
+    const plain = (): void => {
+      if (this.pointerLocked || this.lockBlocked || this.gateClosed) return; // the refusal can arrive after a menu opened
+      try { ask()?.catch?.(() => {}); } catch { /* unsupported */ }
+    };
+    if (!rawMouseOn()) { plain(); return; }
+    // raw movement: a browser or system that cannot give it refuses the whole request, so ask again the ordinary way
+    try { ask({ unadjustedMovement: true })?.catch?.(plain); } catch { plain(); }
   }
   /** External trigger for the first gesture (e.g. a click on the splash overlay). */
   /** While true the pointer is not captured on a click (the title screen: its prompt and buttons must stay clickable). */

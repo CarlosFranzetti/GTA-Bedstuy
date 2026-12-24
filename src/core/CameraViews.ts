@@ -100,6 +100,20 @@ export function setCameraStyle(s: CameraStyle): void {
 }
 export function onCameraStyleChange(f: (s: CameraStyle) => void): () => void { styleListeners.add(f); return () => { styleListeners.delete(f); }; }
 
+/** FEEL (24 Dec): the classic camera's aim view on foot. Off (the default) leaves the far view alone; 'shoulder' comes in while a gun is up. */
+export type AimView = 'off' | 'shoulder';
+export const AIM_VIEW_KEY = 'gta-bedstuy.aim-view.v1';
+export function loadAimView(): AimView {
+  try { return (typeof localStorage !== 'undefined' && localStorage.getItem(AIM_VIEW_KEY) === 'shoulder') ? 'shoulder' : 'off'; } catch { return 'off'; }
+}
+const aimListeners = new Set<(v: AimView) => void>();
+/** Settings calls this: stores the choice and tells listeners (main.ts: `cam.aimView = v === 'shoulder'`). */
+export function setAimView(v: AimView): void {
+  try { localStorage.setItem(AIM_VIEW_KEY, v); } catch { /* private window */ }
+  for (const f of aimListeners) f(v);
+}
+export function onAimViewChange(f: (v: AimView) => void): () => void { aimListeners.add(f); return () => { aimListeners.delete(f); }; }
+
 /** A cinematic shot: where the camera sits relative to the car. `yaw` is added to the chase heading (0 = behind, PI = in front). */
 export interface CineShot { name: string; yaw: number; distance: number; height: number; look: number; fov: number }
 export const CINE_SHOTS: readonly CineShot[] = [

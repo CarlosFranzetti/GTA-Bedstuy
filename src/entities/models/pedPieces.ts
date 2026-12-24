@@ -89,7 +89,7 @@ export function accessoryIdsFor(spec: Pick<PedSpec, 'id' | 'seed' | 'face' | 'ag
     case 'bag': out.push(spec.sex === 'f' ? 'handbag' : rnd(spec.seed ?? spec.id, 9) < 0.5 ? 'shoppingBag' : 'handbag'); break;
     default: break;
   }
-  if (spec.top.style && ['shirt', 'shirtdress', 'workshirt', 'polo', 'denim', 'blazer', 'overcoat', 'trench', 'bomber', 'track', 'boiler', 'sweater', 'parka'].includes(spec.top.style)) out.push('collar');
+  if (spec.top.style && ['shirt', 'shirtdress', 'workshirt', 'polo', 'denim', 'blazer', 'overcoat', 'trench', 'boiler', 'parka'].includes(spec.top.style)) out.push('collar');
   const hasBag = spec.gear !== 'none';
   const adult = spec.age === 'adult' || spec.age === 'teen';
   if (adult && !hat && spec.hair !== 'afro' && spec.hair !== 'afroL' && roll < 0.1) out.push('headphones');
