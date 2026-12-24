@@ -25,7 +25,7 @@ const dist = join(dirname(out), `.dist-${opt.port}`);
 rmSync(dist, { recursive: true, force: true });
 mkdirSync(dirname(out), { recursive: true });
 cpSync(join(ROOT, 'dist'), dist, { recursive: true });
-const preview = spawn('node', [join(ROOT, 'node_modules/vite/bin/vite.js'), 'preview', '--outDir', dist, '--port', String(opt.port), '--strictPort'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
+const preview = spawn('node', [join(ROOT, 'node_modules/vite/bin/vite.js'), 'preview', '--bypass-lock', '--outDir', dist, '--port', String(opt.port), '--strictPort'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
 for (let i = 0; i < 80; i++) { try { if ((await fetch(`http://localhost:${opt.port}/`)).ok) break; } catch { /* wait */ } await sleep(250); }
 
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });

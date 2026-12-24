@@ -27,7 +27,7 @@ const waitPlay = Number(arg('wait', 60)), waitLine = Number(arg('line', 50));
 const stations = arg('stations', 'bkhouse,hiphop,dublab,sc,flashback,boogie,yard,latin,weird,beat,rnsoul,wfmu,kexp,u80s,wnyc').split(',');
 const fakeSpeech = !a.includes('--realspeech');
 const ALLOW = /(^|\.)(soundcloud\.com|sndcdn.com|soundcloud\.cloud|kexp\.org|streamguys1\.com|wnyc\.org|somafm\.com|181fm\.com|181\.fm|radioparadise\.com|wfmu\.org|kcrw\.com)$/;
-const srv = spawn('node', ['node_modules/vite/bin/vite.js', 'preview', '--outDir', dist, '--port', String(port), '--strictPort'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
+const srv = spawn('node', ['node_modules/vite/bin/vite.js', 'preview', '--bypass-lock', '--outDir', dist, '--port', String(port), '--strictPort'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
 for (let i = 0; i < 120; i++) { if (srv.exitCode !== null) { console.log(JSON.stringify({ fatal: 'preview server did not start (port in use?)' })); process.exit(3); } try { if ((await fetch(`http://localhost:${port}/`)).ok) break; } catch { /* wait */ } await new Promise((r) => setTimeout(r, 250)); }
 const hard = setTimeout(() => { console.log(JSON.stringify({ fatal: 'timed out after 28 minutes' })); srv.kill(); process.exit(2); }, 28 * 60_000);
 const proxy = process.env.HTTPS_PROXY || process.env.https_proxy;

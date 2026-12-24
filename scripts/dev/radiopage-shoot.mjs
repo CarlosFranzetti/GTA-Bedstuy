@@ -21,7 +21,7 @@ const prefix = arg('prefix', 'boombox');
 // BOOMBOX: a fake line goes through the page's own path (RadioPage.noteLine: the caption and the log), held 60 s for the picture.
 const fakeLine = (kind, who, text, parodyOf, station) => ({ kind, who, text, parodyOf, stationId: station, station });
 mkdirSync(out, { recursive: true });
-const srv = spawn('node', ['node_modules/vite/bin/vite.js', 'preview', '--outDir', dist, '--port', String(port), '--strictPort'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
+const srv = spawn('node', ['node_modules/vite/bin/vite.js', 'preview', '--bypass-lock', '--outDir', dist, '--port', String(port), '--strictPort'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
 for (let i = 0; i < 120; i++) { try { if ((await fetch(`http://localhost:${port}/radio/`)).ok) break; } catch { /* wait */ } await new Promise((r) => setTimeout(r, 250)); }
 const browser = await chromium.launch({ args: ['--autoplay-policy=no-user-gesture-required'] });
 const report = { errors: [], blocked: [], stations: [], pageBytes: 0 };

@@ -15,7 +15,7 @@ mkdirSync(out, { recursive: true });
 const port = Number(arg('port', 4466)), W = Number(arg('w', 640)), H = Number(arg('h', 360));
 const only = arg('only', 'stand,walk,jog,sprint,turn,jump,car,peds').split(',');
 const dist = resolve(arg('dist', 'dist'));
-const dev = spawn('node', ['node_modules/vite/bin/vite.js', 'preview', '--outDir', dist, '--port', String(port), '--strictPort'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
+const dev = spawn('node', ['node_modules/vite/bin/vite.js', 'preview', '--bypass-lock', '--outDir', dist, '--port', String(port), '--strictPort'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
 for (let i = 0; i < 120; i++) { try { if ((await fetch(`http://localhost:${port}/`)).ok) break; } catch { /* wait */ } await new Promise((r) => setTimeout(r, 250)); }
 const hard = setTimeout(() => { dev.kill(); process.exit(2); }, 9 * 60_000);
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });

@@ -252,9 +252,11 @@ function toSoup(g: THREE.BufferGeometry, wantColor: boolean): Soup {
   const data = new Float32Array(count * stride);
   let off = 0;
   for (let k = 0; k < names.length; k++) {
-    const a = src.getAttribute(names[k]);
+    const a = src.getAttribute(names[k]), size = sizes[k];
+    // plain float attributes (every car's) are read straight from their array: this runs inside a crash's frame
+    const raw = a && !(a as unknown as THREE.InterleavedBufferAttribute).isInterleavedBufferAttribute && !a.normalized && a.array instanceof Float32Array ? a.array : null;
     for (let i = 0; i < count; i++) {
-      for (let c = 0; c < sizes[k]; c++) data[i * stride + off + c] = a ? a.getComponent(i, c) : 1;
+      for (let c = 0; c < size; c++) data[i * stride + off + c] = raw ? raw[i * size + c] : a ? a.getComponent(i, c) : 1;
     }
     off += sizes[k];
   }
@@ -268,9 +270,9 @@ function fromSoup(s: Soup): THREE.BufferGeometry {
   const count = s.data.length / s.stride;
   let off = 0;
   for (let k = 0; k < s.names.length; k++) {
-    const arr = new Float32Array(count * s.sizes[k]);
-    for (let i = 0; i < count; i++) for (let c = 0; c < s.sizes[k]; c++) arr[i * s.sizes[k] + c] = s.data[i * s.stride + off + c];
-    g.setAttribute(s.names[k], new THREE.BufferAttribute(arr, s.sizes[k]));
+    const size = s.sizes[k], st = s.stride, d = s.data, arr = new Float32Array(count * size);
+    for (let i = 0; i < count; i++) for (let c = 0; c < size; c++) arr[i * size + c] = d[i * st + off + c];
+    g.setAttribute(s.names[k], new THREE.BufferAttribute(arr, size));
     off += s.sizes[k];
   }
   g.computeBoundingBox(); g.computeBoundingSphere();
@@ -279,43 +281,52 @@ function fromSoup(s: Soup): THREE.BufferGeometry {
 
 /** Splits triangles near an impact (midpoints, up to `maxLevel` times) until their longest edge is at most `maxEdge`. Returns the soup and the triangles added. */
 export function subdivideNear(s: Soup, off: readonly number[], f: Field, maxEdge: number, maxLevel: number, budget: number): { soup: Soup; added: number } {
-  const st = s.stride, tri0 = s.data.length / (st * 3);
-  const out: number[] = [];
-  let added = 0;
+  const st = s.stride, d = s.data, tri0 = d.length / (st * 3);
+  // a split adds three triangles and never goes past the budget, so the size of the result is bounded: one buffer, no growing lists
+  const out = new Float32Array((tri0 + Math.max(0, budget)) * 3 * st);
+  let at = 0, added = 0;
   const reachOf = (x: number, y: number, z: number): number => {
     let best = Infinity;
     for (const p of f.imp) {
       const dx = x - p.c.x, dy = (y - p.c.y) / 0.85, dz = z - p.c.z;
-      best = Math.min(best, Math.hypot(dx, dy, dz) - p.R);
+      best = Math.min(best, Math.sqrt(dx * dx + dy * dy + dz * dz) - p.R);
     }
     return best;
   };
-  const mid = (a: number[], b: number[]): number[] => {
-    const m = new Array<number>(st);
+  const len = (x: number, y: number, z: number): number => Math.sqrt(x * x + y * y + z * z);
+  const mid = (a: ArrayLike<number>, b: ArrayLike<number>): Float64Array => {
+    const m = new Float64Array(st);
     for (let i = 0; i < st; i++) m[i] = (a[i] + b[i]) * 0.5;
-    if (s.normalAt >= 0) { const n = Math.hypot(m[s.normalAt], m[s.normalAt + 1], m[s.normalAt + 2]) || 1; m[s.normalAt] /= n; m[s.normalAt + 1] /= n; m[s.normalAt + 2] /= n; }
+    if (s.normalAt >= 0) { const n = len(m[s.normalAt], m[s.normalAt + 1], m[s.normalAt + 2]) || 1; m[s.normalAt] /= n; m[s.normalAt + 1] /= n; m[s.normalAt + 2] /= n; }
     if (s.kindAt >= 0) m[s.kindAt] = a[s.kindAt];
     return m;
   };
-  const edge = (a: number[], b: number[]): number => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-  const rec = (a: number[], b: number[], c: number[], lvl: number): void => {
-    const longest = Math.max(edge(a, b), edge(b, c), edge(c, a));
-    const cx = (a[0] + b[0] + c[0]) / 3 + off[0], cy = (a[1] + b[1] + c[1]) / 3 + off[1], cz = (a[2] + b[2] + c[2]) / 3 + off[2];
-    if (lvl < maxLevel && longest > maxEdge && reachOf(cx, cy, cz) < longest * 0.6 && added + 3 <= budget) {
+  const splits = (a: ArrayLike<number>, i: number, b: ArrayLike<number>, j: number, c: ArrayLike<number>, k: number): boolean => {
+    const longest = Math.max(len(a[i] - b[j], a[i + 1] - b[j + 1], a[i + 2] - b[j + 2]), len(b[j] - c[k], b[j + 1] - c[k + 1], b[j + 2] - c[k + 2]), len(c[k] - a[i], c[k + 1] - a[i + 1], c[k + 2] - a[i + 2]));
+    if (!(longest > maxEdge) || added + 3 > budget) return false;
+    return reachOf((a[i] + b[j] + c[k]) / 3 + off[0], (a[i + 1] + b[j + 1] + c[k + 1]) / 3 + off[1], (a[i + 2] + b[j + 2] + c[k + 2]) / 3 + off[2]) < longest * 0.6;
+  };
+  const rec = (a: ArrayLike<number>, b: ArrayLike<number>, c: ArrayLike<number>, lvl: number): void => {
+    if (lvl < maxLevel && splits(a, 0, b, 0, c, 0)) {
       const ab = mid(a, b), bc = mid(b, c), ca = mid(c, a);
       added += 3;
       rec(a, ab, ca, lvl + 1); rec(ab, b, bc, lvl + 1); rec(ca, bc, c, lvl + 1); rec(ab, bc, ca, lvl + 1);
       return;
     }
-    out.push(...a, ...b, ...c);
+    for (let i = 0; i < st; i++) { out[at + i] = a[i]; out[at + st + i] = b[i]; out[at + 2 * st + i] = c[i]; }
+    at += 3 * st;
   };
-  const row = (i: number): number[] => Array.from(s.data.subarray(i * st, (i + 1) * st));
   for (let t = 0; t < tri0; t++) {
-    const a = row(t * 3);
-    if (s.kindAt >= 0 && Math.round(a[s.kindAt]) === CAR_KINDS.cabin) { out.push(...a, ...row(t * 3 + 1), ...row(t * 3 + 2)); continue; }
-    rec(a, row(t * 3 + 1), row(t * 3 + 2), 0);
+    const i = t * 3 * st;
+    // most of a car is nowhere near the hit: those triangles are copied as they are
+    if (maxLevel > 0 && !(s.kindAt >= 0 && Math.round(d[i + s.kindAt]) === CAR_KINDS.cabin) && splits(d, i, d, i + st, d, i + 2 * st)) {
+      rec(d.subarray(i, i + st), d.subarray(i + st, i + 2 * st), d.subarray(i + 2 * st, i + 3 * st), 0);
+      continue;
+    }
+    for (let k = 0; k < 3 * st; k++) out[at + k] = d[i + k];
+    at += 3 * st;
   }
-  return { soup: { ...s, data: Float32Array.from(out) }, added };
+  return { soup: { ...s, data: out.slice(0, at) }, added };
 }
 
 /** Moves every vertex of the soup by the field and rebuilds its normals from the field's Jacobian. `off` is the mesh's rest offset into car space. */
@@ -323,23 +334,52 @@ export function subdivideNear(s: Soup, off: readonly number[], f: Field, maxEdge
 export function deformSoup(s: Soup, off: readonly number[], f: Field, deep = 1): void {
   const st = s.stride, n = s.data.length / st, d = s.data;
   const D0 = new Float64Array(3), Dx = new Float64Array(3), Dy = new Float64Array(3), Dz = new Float64Array(3);
-  const H = 0.03;
+  const H = 0.03, half = f.dims.length / 2;
+  // The same corner is shared by several triangles, and its displacement and normal matrix depend on its place and kind only:
+  // `slot` is an open-addressed table of the corners done so far, `memo` holds 13 numbers for each (has a matrix, 3 of displacement, 9 of matrix).
+  let bits = 4; while ((1 << bits) < n * 2) bits++;
+  const mask = (1 << bits) - 1, slot = new Int32Array(1 << bits);
+  const raw = new Int32Array(d.buffer, d.byteOffset, d.length);
+  const px = new Int32Array(n * 4), memo = new Float64Array(n * 13);
+  let seen = 0;
   for (let i = 0; i < n; i++) {
     const b = i * st;
     const x = d[b] + off[0], y = d[b + 1] + off[1], z = d[b + 2] + off[2];
+    const near = nearField(f, x, y, z);
+    // outside every crater (nearField reaches 10 cm past it) and off the sagging bumpers nothing moves and no normal turns
+    if (!near && !(f.sag.front > 0 && z + half < 0.46) && !(f.sag.rear > 0 && half - z < 0.46)) continue;
     const kind = s.kindAt >= 0 ? Math.round(d[b + s.kindAt]) : -1;
-    displaceAt(f, x, y, z, kind, D0);
-    if (s.normalAt >= 0 && (D0[0] !== 0 || D0[1] !== 0 || D0[2] !== 0 || nearField(f, x, y, z))) {
-      displaceAt(f, x + H, y, z, kind, Dx); displaceAt(f, x, y + H, z, kind, Dy); displaceAt(f, x, y, z + H, kind, Dz);
-      // M = I + J, J[r][c] = d disp_r / d x_c ; n' = normalize(cofactor(M) n)
-      const m00 = 1 + (Dx[0] - D0[0]) / H, m01 = (Dy[0] - D0[0]) / H, m02 = (Dz[0] - D0[0]) / H;
-      const m10 = (Dx[1] - D0[1]) / H, m11 = 1 + (Dy[1] - D0[1]) / H, m12 = (Dz[1] - D0[1]) / H;
-      const m20 = (Dx[2] - D0[2]) / H, m21 = (Dy[2] - D0[2]) / H, m22 = 1 + (Dz[2] - D0[2]) / H;
-      const c00 = m11 * m22 - m12 * m21, c01 = m12 * m20 - m10 * m22, c02 = m10 * m21 - m11 * m20;
-      const c10 = m02 * m21 - m01 * m22, c11 = m00 * m22 - m02 * m20, c12 = m01 * m20 - m00 * m21;
-      const c20 = m01 * m12 - m02 * m11, c21 = m02 * m10 - m00 * m12, c22 = m00 * m11 - m01 * m10;
+    const ix = raw[b], iy = raw[b + 1], iz = raw[b + 2];
+    let h = (Math.imul(ix, 73856093) ^ Math.imul(iy, 19349663) ^ Math.imul(iz, 83492791) ^ kind);
+    h = (h ^ (h >>> 15)) & mask;
+    let e = -1;
+    while (slot[h] !== 0) {
+      const q = slot[h] - 1;
+      if (px[q * 4] === ix && px[q * 4 + 1] === iy && px[q * 4 + 2] === iz && px[q * 4 + 3] === kind) { e = q; break; }
+      h = (h + 1) & mask;
+    }
+    if (e < 0) {
+      e = seen++; slot[h] = e + 1;
+      px[e * 4] = ix; px[e * 4 + 1] = iy; px[e * 4 + 2] = iz; px[e * 4 + 3] = kind;
+      const m = e * 13;
+      displaceAt(f, x, y, z, kind, D0);
+      memo[m + 1] = D0[0]; memo[m + 2] = D0[1]; memo[m + 3] = D0[2];
+      if (s.normalAt >= 0 && (near || D0[0] !== 0 || D0[1] !== 0 || D0[2] !== 0)) {
+        displaceAt(f, x + H, y, z, kind, Dx); displaceAt(f, x, y + H, z, kind, Dy); displaceAt(f, x, y, z + H, kind, Dz);
+        // M = I + J, J[r][c] = d disp_r / d x_c ; n' = normalize(cofactor(M) n)
+        const m00 = 1 + (Dx[0] - D0[0]) / H, m01 = (Dy[0] - D0[0]) / H, m02 = (Dz[0] - D0[0]) / H;
+        const m10 = (Dx[1] - D0[1]) / H, m11 = 1 + (Dy[1] - D0[1]) / H, m12 = (Dz[1] - D0[1]) / H;
+        const m20 = (Dx[2] - D0[2]) / H, m21 = (Dy[2] - D0[2]) / H, m22 = 1 + (Dz[2] - D0[2]) / H;
+        memo[m] = 1;
+        memo[m + 4] = m11 * m22 - m12 * m21; memo[m + 5] = m12 * m20 - m10 * m22; memo[m + 6] = m10 * m21 - m11 * m20;
+        memo[m + 7] = m02 * m21 - m01 * m22; memo[m + 8] = m00 * m22 - m02 * m20; memo[m + 9] = m01 * m20 - m00 * m21;
+        memo[m + 10] = m01 * m12 - m02 * m11; memo[m + 11] = m02 * m10 - m00 * m12; memo[m + 12] = m00 * m11 - m01 * m10;
+      }
+    }
+    const m = e * 13;
+    if (memo[m] === 1) {
       const nx = d[b + s.normalAt], ny = d[b + s.normalAt + 1], nz = d[b + s.normalAt + 2];
-      let ax = c00 * nx + c01 * ny + c02 * nz, ay = c10 * nx + c11 * ny + c12 * nz, az = c20 * nx + c21 * ny + c22 * nz;
+      let ax = memo[m + 4] * nx + memo[m + 5] * ny + memo[m + 6] * nz, ay = memo[m + 7] * nx + memo[m + 8] * ny + memo[m + 9] * nz, az = memo[m + 10] * nx + memo[m + 11] * ny + memo[m + 12] * nz;
       const l = Math.hypot(ax, ay, az);
       if (l > 1e-9 && Number.isFinite(l)) {
         ax /= l; ay /= l; az /= l;
@@ -353,7 +393,7 @@ export function deformSoup(s: Soup, off: readonly number[], f: Field, deep = 1):
       }
     }
     const k = deep !== 1 && kind === CAR_KINDS.trim ? deep : 1;
-    d[b] += D0[0] * k; d[b + 1] += D0[1] * k; d[b + 2] += D0[2] * k;
+    d[b] += memo[m + 1] * k; d[b + 1] += memo[m + 2] * k; d[b + 2] += memo[m + 3] * k;
   }
 }
 function nearField(f: Field, x: number, y: number, z: number): boolean {

@@ -77,7 +77,7 @@ if (opt.build) {
 }
 if (!existsSync(resolve(distDir, 'index.html'))) { console.error(`[popin] no index.html in ${distDir}`); process.exit(1); }
 
-const preview = spawn('node', ['node_modules/vite/bin/vite.js', 'preview', '--outDir', distDir, '--port', String(opt.port), '--strictPort'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
+const preview = spawn('node', ['node_modules/vite/bin/vite.js', 'preview', '--bypass-lock', '--outDir', distDir, '--port', String(opt.port), '--strictPort'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
 let previewDead = false;
 preview.on('exit', () => { previewDead = true; });
 const base = `http://localhost:${opt.port}`;

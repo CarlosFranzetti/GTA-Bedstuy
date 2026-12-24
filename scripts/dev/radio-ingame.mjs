@@ -21,7 +21,7 @@ const port = Number(arg('port', 4488)), dist = resolve(arg('dist', 'dist')), sec
 const stations = arg('stations', 'bkhouse,flashback,weird,dublab,wnyc').split(',');
 const shotDir = arg('shotdir', out);
 const ALLOW = /(^|\.)(soundcloud\.com|sndcdn.com|soundcloud\.cloud|kexp\.org|streamguys1\.com|wnyc\.org|somafm\.com|181fm\.com|181\.fm|radioparadise\.com|wfmu\.org|kcrw\.com)$/;
-const srv = spawn('node', ['node_modules/vite/bin/vite.js', 'preview', '--outDir', dist, '--port', String(port), '--strictPort'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
+const srv = spawn('node', ['node_modules/vite/bin/vite.js', 'preview', '--bypass-lock', '--outDir', dist, '--port', String(port), '--strictPort'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
 for (let i = 0; i < 120; i++) { try { if ((await fetch(`http://localhost:${port}/`)).ok) break; } catch { /* wait */ } await new Promise((r) => setTimeout(r, 250)); }
 const hard = setTimeout(() => { console.log(JSON.stringify({ fatal: 'timed out after 25 minutes' })); srv.kill(); process.exit(2); }, 25 * 60_000);
 const proxy = process.env.HTTPS_PROXY || process.env.https_proxy;

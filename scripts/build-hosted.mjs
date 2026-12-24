@@ -111,7 +111,7 @@ if (flag('smoke')) {
   const { chromium } = createRequire(import.meta.url)('playwright');
   mkdirSync(join(root, 'tests/e2e/__screenshots__'), { recursive: true });
   const base = `http://localhost:${port}`;
-  const preview = spawn('node', ['node_modules/vite/bin/vite.js', 'preview', ...(config ? ['--config', resolve(root, config)] : []), '--outDir', hostedDir, '--port', String(port), '--strictPort'], { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
+  const preview = spawn('node', ['node_modules/vite/bin/vite.js', 'preview', '--bypass-lock', ...(config ? ['--config', resolve(root, config)] : []), '--outDir', hostedDir, '--port', String(port), '--strictPort'], { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
   preview.stderr.on('data', (d) => process.stderr.write(d));
   let browser;
   const runs = [];

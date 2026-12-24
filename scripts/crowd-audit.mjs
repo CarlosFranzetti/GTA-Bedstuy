@@ -118,7 +118,7 @@ async function pedAudit() {
     if (r.status !== 0) { console.error('[crowd] build failed'); process.exit(1); }
   }
   if (!existsSync(resolve(distDir, 'index.html'))) { console.error(`[crowd] no index.html in ${distDir}`); process.exit(1); }
-  const preview = spawn('node', ['node_modules/vite/bin/vite.js', 'preview', '--outDir', distDir, '--port', String(o.port), '--strictPort'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
+  const preview = spawn('node', ['node_modules/vite/bin/vite.js', 'preview', '--bypass-lock', '--outDir', distDir, '--port', String(o.port), '--strictPort'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
   let dead = false; preview.on('exit', () => { dead = true; });
   const base = `http://localhost:${o.port}`;
   for (let i = 0; i < 80 && !dead; i++) { try { if ((await fetch(`${base}/`)).ok) break; } catch { /* not up */ } await new Promise((r) => setTimeout(r, 250)); }

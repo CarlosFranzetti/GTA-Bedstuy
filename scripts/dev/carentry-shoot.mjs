@@ -19,7 +19,7 @@ const out = resolve(a[0] ?? 'carentry-out'); mkdirSync(out, { recursive: true })
 const port = Number(arg('port', 4489)), map = arg('map', 'real'), dist = resolve(arg('dist', 'dist')), tag = arg('tag', 'run');
 const noFrames = a.includes('--noframes');
 const wantTypes = arg('types', 'sedan,suv,boxtruck,bus').split(',');
-const srv = spawn('node', ['node_modules/vite/bin/vite.js', 'preview', '--outDir', dist, '--port', String(port), '--strictPort'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
+const srv = spawn('node', ['node_modules/vite/bin/vite.js', 'preview', '--bypass-lock', '--outDir', dist, '--port', String(port), '--strictPort'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
 for (let i = 0; i < 120; i++) { try { if ((await fetch(`http://localhost:${port}/`)).ok) break; } catch { /* wait */ } await new Promise((r) => setTimeout(r, 250)); }
 const hard = setTimeout(() => { console.log('timed out'); srv.kill(); process.exit(2); }, 25 * 60_000);
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });

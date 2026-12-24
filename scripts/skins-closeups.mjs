@@ -17,7 +17,7 @@ for (let i = 0; i < a.length; i++) {
   else if (a[i] === '--dist') o.dist = resolve(a[++i]); else rest.push(a[i]);
 }
 const out = resolve(rest[0] ?? 'skins-closeups'); mkdirSync(out, { recursive: true });
-const preview = spawn('node', ['node_modules/vite/bin/vite.js', 'preview', '--outDir', o.dist, '--port', String(o.port), '--strictPort'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
+const preview = spawn('node', ['node_modules/vite/bin/vite.js', 'preview', '--bypass-lock', '--outDir', o.dist, '--port', String(o.port), '--strictPort'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
 const base = `http://localhost:${o.port}`;
 for (let i = 0; i < 80; i++) { try { if ((await fetch(`${base}/`)).ok) break; } catch { /* wait */ } await new Promise((r) => setTimeout(r, 250)); }
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });

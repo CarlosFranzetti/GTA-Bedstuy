@@ -12,7 +12,7 @@ const a = process.argv.slice(2);
 const arg = (k, d) => { const i = a.indexOf('--' + k); return i >= 0 ? a[i + 1] : d; };
 const dist = resolve(arg('dist', 'dist')), q = arg('q', 'medium'), dpr = Number(arg('dpr', 2)), frames = Number(arg('frames', 40)), port = Number(arg('port', 4461));
 const w = Number(arg('w', 400)), h = Number(arg('h', 225));
-const preview = spawn('node', ['node_modules/vite/bin/vite.js', 'preview', '--outDir', dist, '--port', String(port), '--strictPort'], { stdio: ['ignore', 'ignore', 'inherit'] });
+const preview = spawn('node', ['node_modules/vite/bin/vite.js', 'preview', '--bypass-lock', '--outDir', dist, '--port', String(port), '--strictPort'], { stdio: ['ignore', 'ignore', 'inherit'] });
 const base = `http://localhost:${port}`;
 for (let i = 0; i < 80; i++) { try { if ((await fetch(`${base}/`)).ok) break; } catch {} await new Promise((r) => setTimeout(r, 250)); }
 const hard = setTimeout(() => { preview.kill(); process.exit(2); }, 2_400_000);

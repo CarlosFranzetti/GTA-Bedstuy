@@ -126,7 +126,7 @@ async function main() {
     if (i === 39) { console.error(`[playtest] port ${opt.port} is already serving something; pick another --port`); process.exit(1); }
     await sleep(500);
   }
-  const preview = spawn('node', [join(ROOT, 'node_modules/vite/bin/vite.js'), 'preview', '--outDir', dist, '--port', String(opt.port), '--strictPort'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
+  const preview = spawn('node', [join(ROOT, 'node_modules/vite/bin/vite.js'), 'preview', '--bypass-lock', '--outDir', dist, '--port', String(opt.port), '--strictPort'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
   let previewDead = false;
   preview.on('exit', () => { previewDead = true; });
   const base = `http://localhost:${opt.port}`;

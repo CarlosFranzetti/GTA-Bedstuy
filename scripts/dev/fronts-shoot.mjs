@@ -11,7 +11,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const a = process.argv.slice(2), arg = (k, d) => { const i = a.indexOf('--' + k); return i >= 0 ? a[i + 1] : d; };
 const out = resolve(a[0]); mkdirSync(out, { recursive: true });
 const port = Number(arg('port', 4581)), q = arg('q', 'medium'), map = arg('map', 'real'), hour = Number(arg('hour', 17.5));
-const srv = spawn('node', [`${ROOT}/node_modules/vite/bin/vite.js`, 'preview', '--outDir', resolve(arg('dist', 'dist')), '--port', String(port), '--strictPort'], { cwd: ROOT, stdio: 'ignore' });
+const srv = spawn('node', [`${ROOT}/node_modules/vite/bin/vite.js`, 'preview', '--bypass-lock', '--outDir', resolve(arg('dist', 'dist')), '--port', String(port), '--strictPort'], { cwd: ROOT, stdio: 'ignore' });
 for (let i = 0; i < 80; i++) { try { if ((await fetch(`http://localhost:${port}/`)).ok) break; } catch { /* wait */ } await new Promise((r) => setTimeout(r, 250)); }
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 // lens as [out from the wall, up, south] from the door of home (d) or the deli spot (t); look the same

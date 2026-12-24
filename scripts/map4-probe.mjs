@@ -14,7 +14,7 @@ const mapParam = a.includes('--grid') ? '' : 'map=real&';
 const W = Number(arg('--w', 640)), H = Number(arg('--h', 360));
 const shots = (arg('--shots', '') || '').split(',').filter(Boolean);
 mkdirSync(dirname(out), { recursive: true });
-const preview = spawn('node', ['node_modules/vite/bin/vite.js', 'preview', '--outDir', dist, '--port', String(port), '--strictPort', '--host', '127.0.0.1'], { cwd: resolve(dirname(new URL(import.meta.url).pathname), '..'), stdio: ['ignore', 'ignore', 'inherit'] });
+const preview = spawn('node', ['node_modules/vite/bin/vite.js', 'preview', '--bypass-lock', '--outDir', dist, '--port', String(port), '--strictPort', '--host', '127.0.0.1'], { cwd: resolve(dirname(new URL(import.meta.url).pathname), '..'), stdio: ['ignore', 'ignore', 'inherit'] });
 const base = `http://127.0.0.1:${port}`;
 for (let i = 0; i < 80; i++) { try { if ((await fetch(`${base}/`)).ok) break; } catch {} await new Promise((r) => setTimeout(r, 250)); }
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-precise-memory-info', '--js-flags=--expose-gc'] });

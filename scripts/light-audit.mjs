@@ -21,7 +21,7 @@ const GLASS = arg('glass', ''); // A/B override: force every shop-glazing night 
 const WEATHER = arg('weather', ''); // dry | rain | wet | drying (needs __gtaDebug.setWeather); snapped, so the street is fully soaked
 mkdirSync(OUT, { recursive: true });
 
-const preview = spawn('node', ['node_modules/vite/bin/vite.js', 'preview', '--port', String(PORT), '--strictPort', '--outDir', DIST], { stdio: ['ignore', 'pipe', 'pipe'] });
+const preview = spawn('node', ['node_modules/vite/bin/vite.js', 'preview', '--bypass-lock', '--port', String(PORT), '--strictPort', '--outDir', DIST], { stdio: ['ignore', 'pipe', 'pipe'] });
 preview.stderr.on('data', (d) => process.stderr.write(d));
 const waitForServer = async () => {
   for (let i = 0; i < 40; i++) { try { if ((await fetch(`http://localhost:${PORT}/`)).ok) return; } catch {} await new Promise((r) => setTimeout(r, 250)); }
