@@ -80,6 +80,17 @@ export class Fac {
     k.quad(m, P(h.a0, h.y1, 0), P(h.a1, h.y1, 0), P(h.a1, h.y1, -d), P(h.a0, h.y1, -d), { hint: [0, -1, 0], color });
     if (floor) k.quad(m, P(h.a0, h.y0, 0), P(h.a1, h.y0, 0), P(h.a1, h.y0, -d), P(h.a0, h.y0, -d), { hint: [0, 1, 0], color });
   }
+  /** a convex polygon on the wall plane (sloping parapets), coursing kept */
+  poly(m: THREE.Material, pts: ReadonlyArray<readonly [number, number]>, off: number, color?: number): void {
+    const uv = (q: readonly [number, number]): [number, number] => [q[0] / TILE, q[1] / TILE];
+    for (let i = 1; i + 1 < pts.length; i++) this.k.tri(m, this.p(pts[0][0], pts[0][1], off), this.p(pts[i][0], pts[i][1], off), this.p(pts[i + 1][0], pts[i + 1][1], off), { hint: this.out, color, uv: [uv(pts[0]), uv(pts[i]), uv(pts[i + 1])] });
+  }
+  /** a strip of the sheet between two points of the wall plane, seen from both sides (razor wire) */
+  strip(id: CellId, a0: number, y0: number, a1: number, y1: number, h: number, off: number, lean = 0, u = 1): void {
+    if (this.k.far) return;
+    const [u0, v0, u1, v1] = cellUv(id), P = [this.p(a0, y0, off - lean), this.p(a1, y1, off - lean), this.p(a1, y1 + h, off + lean), this.p(a0, y0 + h, off + lean)] as const;
+    for (const s of [1, -1]) this.k.quad(this.M.atlas, P[0], P[1], P[2], P[3], { hint: [this.outX * s, 0.01, this.outZ * s], uv: [u0, v0, u0 + (u1 - u0) * u, v1] });
+  }
   /** a bar between two facade points (square section) */
   bar(a0: number, y0: number, o0: number, a1: number, y1: number, o1: number, t: number, color: number): void { if (!this.k.far) this.k.bar(this.M.stucco, this.p(a0, y0, o0), this.p(a1, y1, o1), t, { color }); }
   /** an upright three-sided picket: 6 triangles instead of a bar's 8 */

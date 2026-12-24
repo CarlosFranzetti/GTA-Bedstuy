@@ -54,7 +54,7 @@ try {
       const log = [];
       for (const [x, z] of pts) {
         let n = 0; const p = d.player.body.pos;
-        while (Math.hypot(p.x - x, p.z - z) > 1.0 && n < 1500) { window.__steer(d, x - p.x, z - p.z); d.step(1); n++; }
+        while (Math.hypot(p.x - x, p.z - z) > 1.0 && n < 1500) { d.cam.yaw = Math.atan2(-(x - p.x), -(z - p.z)); d.step(1); n++; }
         log.push({ to: [x, z], steps: n, at: [+p.x.toFixed(1), +p.z.toFixed(1)] });
       }
       window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW', key: 'w' }));

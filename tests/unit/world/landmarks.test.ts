@@ -27,7 +27,7 @@ function stubLib(): IMaterialLibrary {
   } as IMaterialLibrary;
 }
 
-const KINDS = ['park', 'pool', 'playground', 'housing', 'church', 'armory', 'school', 'hospital', 'library', 'stationhouse', 'firehouse', 'depot', 'garden', 'subway', 'plaza', 'theatre', 'brewery', 'market', 'rowhouses', 'eatery', 'mural', 'avenue', 'elstation'];
+const KINDS = ['park', 'pool', 'playground', 'housing', 'church', 'armory', 'school', 'hospital', 'library', 'stationhouse', 'firehouse', 'depot', 'garden', 'subway', 'plaza', 'theatre', 'brewery', 'market', 'rowhouses', 'eatery', 'mural', 'avenue', 'elstation', 'kosc'];
 
 describe('landmark table', () => {
   it('has about twenty rows with unique ids and names', () => {
@@ -118,7 +118,7 @@ describe('landmark sites against the real-map data', async () => {
 });
 
 describe('landmark builders stay within budget', () => {
-  const BUDGET: Record<string, number> = { avenue: 16000, theatre: 20000, brewery: 25000, market: 8000, rowhouses: 16000, eatery: 8000, mural: 12000, park: 60000, housing: 70000, hospital: 40000, armory: 30000, school: 30000, church: 20000, pool: 15000, playground: 20000, library: 12000, stationhouse: 12000, firehouse: 6000, depot: 12000, garden: 6000, subway: 2500, elstation: 6000 };
+  const BUDGET: Record<string, number> = { avenue: 16000, theatre: 20000, brewery: 25000, market: 8000, rowhouses: 16000, eatery: 8000, mural: 12000, park: 60000, housing: 70000, hospital: 40000, armory: 30000, school: 30000, church: 20000, pool: 15000, playground: 20000, library: 12000, stationhouse: 12000, firehouse: 6000, depot: 12000, garden: 6000, subway: 2500, elstation: 6000, kosc: 24000 };
   for (const tier of ['phone', 'low'] as const) {
     it(`near and far builds per landmark, tier ${tier}`, () => {
       const lib = stubLib();

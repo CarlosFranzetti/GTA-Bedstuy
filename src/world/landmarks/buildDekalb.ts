@@ -46,15 +46,15 @@ function layout(): { rects: Map<string, Rect>; shops: Shop[] } {
   };
   const flush = (): void => { x = 0; y += rowH; rowH = 0; };
   for (const sh of shops) if (BIG.has(sh.id)) { put(`f:${sh.id}`, 1024, 128); flush(); }
-  for (const sh of shops) if (!BIG.has(sh.id)) put(`f:${sh.id}`, 512, 64);
+  for (const sh of shops) if (!BIG.has(sh.id)) put(`f:${sh.id}`, 512, 60);
   flush();
-  for (const sh of shops) if (sh.blade) put(`b:${sh.id}`, 170, 96);
+  for (const sh of shops) if (sh.blade) put(`b:${sh.id}`, 170, 80);
   flush();
-  for (const t of TRADES) put(`w:${t}`, 256, 160);
+  for (const t of TRADES) put(`w:${t}`, 204, 128);
   flush();
-  for (const k of Object.keys(EXTRAS)) put(`x:${k}`, 256, 64);
+  for (const k of Object.keys(EXTRAS)) put(`x:${k}`, 256, 44);
   flush();
-  for (const sh of shops) put(`a:${sh.id}`, 64, 48);
+  for (const sh of shops) put(`a:${sh.id}`, 32, 32);
   return { rects, shops };
 }
 
@@ -200,9 +200,9 @@ function display(g: CanvasRenderingContext2D, [x, y, w, h]: Rect, t: Trade): voi
 function stripes(g: CanvasRenderingContext2D, [x, y, w, h]: Rect, sh: Shop): void {
   g.fillStyle = sh.bg; g.fillRect(x, y, w, h);
   g.fillStyle = sh.fg; g.globalAlpha = 0.75;
-  for (let i = 0; i < w; i += 32) g.fillRect(x + i, y, 14, h);
+  for (let i = 0; i < w; i += 16) g.fillRect(x + i, y, 7, h);
   g.globalAlpha = 1;
-  g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(x, y + h - 8, w, 8);
+  g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(x, y + h - 5, w, 5);
 }
 
 function paintAtlas(g: CanvasRenderingContext2D): void {
@@ -216,7 +216,11 @@ function paintAtlas(g: CanvasRenderingContext2D): void {
     const b = rects.get(`b:${sh.id}`);
     if (b) stack(g, b, sh.name.toUpperCase(), sh.bg, sh.fg);
   }
-  for (const t of TRADES) display(g, rects.get(`w:${t}`)!, t);
+  // the windows are drawn on a 256 x 160 sheet and set down in their panel
+  for (const t of TRADES) {
+    const [x, y, w, h] = rects.get(`w:${t}`)!;
+    g.save(); g.translate(x, y); g.scale(w / 256, h / 160); display(g, [0, 0, 256, 160], t); g.restore();
+  }
   for (const [key, [text, bg, fg]] of Object.entries(EXTRAS)) (key === 'chalk' ? stack : board)(g, rects.get(`x:${key}`)!, text, bg, fg);
 }
 
@@ -263,7 +267,7 @@ export function dekalbMaterial(lib: IMaterialLibrary, phone: boolean): THREE.Mat
   free(map, c); free(glow, e);
   const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;
   if (fonts && typeof fonts.load === 'function') {
-    void Promise.all([fonts.load('64px "Anton"'), fonts.load('700 40px "Barlow Condensed"')]).then(() => {
+    void Promise.all([fonts.load('60px "Anton"'), fonts.load('700 40px "Barlow Condensed"')]).then(() => {
       if (c.width === AW * scale) { draw(); map.needsUpdate = true; glow.needsUpdate = true; }
       ready = true;
     }).catch(() => { ready = true; });
@@ -278,13 +282,14 @@ const OUT: V3 = [0, 0, -1];
 
 /** a flat panel on the facade plane z, facing the street, showing atlas panel `key` (the site's left is the viewer's left) */
 function panel(k: Kit, m: THREE.Material, key: string, x0: number, x1: number, y0: number, y1: number, z: number): void {
-  k.quad(m, [x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], { hint: OUT, uv: atlasUv(key) });
+  // looking at the front (into +z) the viewer's left is +x, so the picture starts at x1
+  k.quad(m, [x1, y0, z], [x0, y0, z], [x0, y1, z], [x1, y1, z], { hint: OUT, uv: atlasUv(key) });
 }
 
 /** a panel on a side wall x, facing `dir` (-1 or 1 along x), from z0 to z1 */
 function sidePanel(k: Kit, m: THREE.Material, key: string, x: number, dir: -1 | 1, z0: number, z1: number, y0: number, y1: number): void {
-  // seen from outside, the viewer's left is z1 on the -x wall and z0 on the +x wall
-  const l = dir < 0 ? z1 : z0, r = dir < 0 ? z0 : z1;
+  // seen from outside, the viewer's left is z0 on the -x wall and z1 on the +x wall
+  const l = dir < 0 ? z0 : z1, r = dir < 0 ? z1 : z0;
   k.quad(m, [x, y0, l], [x, y0, r], [x, y1, r], [x, y1, l], { hint: [dir, 0, 0], uv: atlasUv(key) });
 }
 
@@ -413,7 +418,7 @@ function outside(c: BuildCtx, atlas: THREE.Material, sh: Shop, x0: number, x1: n
     cafeTable(k, x0 + 1.3, -1.6, 0xf2c92e);
     cafeTable(k, x0 + 3.5, -1.6, 0x1f8a48);
     // a chalk A-board by the door
-    for (const dz of [-0.28, 0.28]) k.quad(atlas, [x1 - 0.95, 0.05, -2.2 + dz], [x1 - 0.15, 0.05, -2.2 + dz], [x1 - 0.15, 1.0, -2.2], [x1 - 0.95, 1.0, -2.2], { hint: [0, 0.3, dz < 0 ? -1 : 1], uv: atlasUv('x:chalk') });
+    for (const dz of [-0.28, 0.28]) k.quad(atlas, [dz < 0 ? x1 - 0.15 : x1 - 0.95, 0.05, -2.2 + dz], [dz < 0 ? x1 - 0.95 : x1 - 0.15, 0.05, -2.2 + dz], [dz < 0 ? x1 - 0.95 : x1 - 0.15, 1.0, -2.2], [dz < 0 ? x1 - 0.15 : x1 - 0.95, 1.0, -2.2], { hint: [0, 0.3, dz < 0 ? -1 : 1], uv: atlasUv('x:chalk') });
     k.solidRect(x1 - 0.95, -2.5, x1 - 0.15, -1.9);
   } else if (sh.trade === 'dispensary') {
     // 21+ at the door, a velvet rope, a second line under the name

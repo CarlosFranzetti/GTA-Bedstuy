@@ -12,9 +12,11 @@ x Here for brunch? The line starts in Queens.
 x You look like you're about to ask about parking.
 x You're late. For what, I don't know yet.
 x Hold this. I'll be right back.
-(young, messenger, rider) You coming up? Bring ice. And a chair. And a table.
-(kid) Connie at Big Flange let me hold a wrench. I'm hired.
+(messenger, rider) You coming up? Bring ice. And a chair. And a table.
+(kid) Connie at the pipe shop let me hold a wrench. I'm hired.
 = stoop
+A kid went in Pretzel Pipe Shop for a pretzel. He's an apprentice now.
+(dev, commuter) I live at the Pistachio Arms. My mother tells people it's a cruise.
 I told the broker it floods. He wrote down, waterfront.
 My landlord fixed the bell so he could ring it.
 x I'm not late on the rent. I'm early on next month's excuse.
@@ -31,16 +33,16 @@ I asked for salt at brunch. They sent somebody to talk to me.
 x The baby at table four had a reservation.
 x Octavio won't sell me the good melon. He says I'm not ready.
 Connie sold me one washer and made me say what for.
-I showed Connie a picture of my sink. She showed her brother.
-There's a wine bar in my old bedroom.
+x I showed Connie a picture of my sink. She showed her brother.
+x There's a wine bar in my old bedroom.
 I went to a party in my old apartment. They gave me a tour.
-They made the laundromat a gallery. I still brought my socks.
+x They made the laundromat a gallery. I still brought my socks.
 x The new people waved. I waved. Now what?
 The cat at Bravado's got a name tag. He's a manager.
 x I'm on my fourth super. This one's scared of stairs.
 I've been in line at Bravado since that chicken was an egg.
 Octavio at Bravado looked at my avocado and said, not yet.
-Connie at Big Flange looked at my pipe and just sighed.
+Connie at the pipe shop looked at my pipe and just sighed.
 x I told Connie, it leaks. She said, who touched it?
 I went in Petiski for one cheese bread. I'm somebody's godfather now.
 x Tell Neide I'm sick. She'll send soup. Tell her I moved.
@@ -105,7 +107,7 @@ I'm carrying a cake! A cake!
 Go on, park. I'm watching. I've got all day.
 x You've got six inches! No, the other six!
 x Cut the wheel! Other way! Oh, honey. No.
-x Back up! Back up! Not into Big Flange!
+x Back up! Back up! Not into the pipe shop!
 x That's forty dollars of plantains, sir!
 = horn
 He's parallel parking! Give the man his moment!
@@ -168,8 +170,8 @@ Did you sit down at DeKale? / Nobody's ever sat down at DeKale.
 The G's not running this weekend. / Then what was I on?
 x How's the G? / Which end of the platform are you asking?
 x You hear the J last night? / That's how I know I'm alive.
-Connie yelled at me in Big Flange. / That means she likes your pipe.
-Cornell carded me at Kush Tush. / He was at your christening.
+Connie yelled at me in the pipe shop. / That means she likes your pipe.
+x Cornell carded me at Kush Tush. / He was at your christening.
 x What did you get at Bravado? / An avocado and a warning.
 x Bravado's got one good cart. / It's in my kitchen.
 My rent went up two hundred. / What did you do, clean?

@@ -105,7 +105,7 @@
   },
   {
    "id": "sal",
-   "name": "Sal, Big Flange",
+   "name": "Sal, Pretzel Pipe Shop",
    "kind": "guest",
    "voice": "am_adam",
    "speed": 1.08,
@@ -115,14 +115,14 @@
     "pitch": 0.86,
     "rate": 1.1
    },
-   "persona": "Counterman at Big Flange Pipe and Supply. Describes every part with his hands, on the radio.",
+   "persona": "Counterman at Pretzel Pipe Shop. Describes every part with his hands, on the radio.",
    "catchphrases": [
     "It's like this, but with a thing."
    ]
   },
   {
    "id": "connie",
-   "name": "Connie, Big Flange",
+   "name": "Connie, Pretzel Pipe Shop",
    "kind": "guest",
    "voice": "af_nova",
    "speed": 1.1,
@@ -249,10 +249,6 @@
      "text": "[over] I'll take it. Do you allow a thermos?"
     },
     {
-     "who": "gerald",
-     "text": "One thermos."
-    },
-    {
      "who": "buck",
      "text": "Nobody is subletting my shade! Boards, what time is it?"
     },
@@ -265,16 +261,12 @@
      "text": "Let me tell you about the sweeper! The sweeper doesn't clean! Thirty years I've watched it! It takes the dirt from Throop and it introduces it to the dirt on Marcy! It's a dating service for dirt!"
     },
     {
-     "who": "boards",
-     "text": "He's blowing the horn."
-    },
-    {
      "who": "buck",
-     "text": "I hear the horn! I've got a horn! [sfx airhorn] I've also got a microphone, a full bladder, and the first amendment!"
+     "text": "That's his horn? I've got a horn! [sfx airhorn] I've also got a microphone, a full bladder, and the first amendment!"
     },
     {
      "who": "hakim",
-     "text": "Buck, it's Hakim, from across the street. I'm looking right at you. I've got a line out the door just to watch. I'm out of seltzer."
+     "text": "Buck, it's Hakim, from across the street. I've got a line out the door just to watch. I'm out of seltzer."
     },
     {
      "who": "hakim",
@@ -294,7 +286,7 @@
     },
     {
      "who": "buck",
-     "text": "Dennis is busy! [breath] All right. For a fan. I'm a man of the people. I'm going to pull up six feet, let the man sweep, and roll right back. Six feet, Brooklyn."
+     "text": "Dennis is busy! [breath] All right. For a fan. I'm going to pull up six feet, let the man sweep, and roll right back. Six feet, Brooklyn."
     },
     {
      "who": "boards",
@@ -383,19 +375,7 @@
     },
     {
      "who": "buck",
-     "text": "I have never personally seen a pigeon go into the chicken department."
-    },
-    {
-     "who": "buck",
-     "text": "I saw a man with a net."
-    },
-    {
-     "who": "hollis",
-     "text": "Strike the net."
-    },
-    {
-     "who": "buck",
-     "text": "You can't strike a net, it goes right through! Line one!"
+     "text": "I have never personally seen a pigeon go into the chicken department. [pause 0.7] Going in. Line one!"
     },
     {
      "who": "hollis",
@@ -860,20 +840,12 @@
      "text": "One thousand, seven hundred."
     },
     {
-     "who": "tanya",
-     "text": "There he is! Again!"
-    },
-    {
      "who": "dev",
      "text": "And upstairs, somebody's teaching a horse to bowl! And the kitchen's in the bedroom! And I think the bedroom's in the lease as a mood!"
     },
     {
      "who": "fairly",
      "text": "Twelve hundred. [pause 0.5] I'm starting to feel bad about myself."
-    },
-    {
-     "who": "tanya",
-     "text": "You should!"
     },
     {
      "who": "candace",
@@ -886,10 +858,6 @@
     {
      "who": "candace",
      "text": "[pause 0.8] There's also a smell. On Sundays. Like a wet accordion."
-    },
-    {
-     "who": "tanya",
-     "text": "[beat] Candace?"
     },
     {
      "who": "candace",
@@ -1001,24 +969,8 @@
      "text": "It's up to my ankles. There's a pigeon in it."
     },
     {
-     "who": "abernathy",
-     "text": "Is the pigeon on the agenda?"
-    },
-    {
-     "who": "gus",
-     "text": "He's on [em] an agenda. He's floating on it."
-    },
-    {
      "who": "hollis",
-     "text": "Good evening. Hollis Crane, for the owner of the building. My client wishes to state that it isn't water."
-    },
-    {
-     "who": "delacroix",
-     "text": "Then what is it?"
-    },
-    {
-     "who": "hollis",
-     "text": "An unscheduled lower-level amenity."
+     "text": "Good evening. Hollis Crane, for the owner of the building. My client wishes to state that it isn't water. [beat] It's an unscheduled lower-level amenity."
     },
     {
      "who": "abernathy",
@@ -1158,10 +1110,6 @@
      "text": "Eleven thirty-four. I'm seated with six strangers. I ask which of them is in charge. They look at one another. [beat] Nobody had appointed anyone."
     },
     {
-     "who": "delacroix",
-     "text": "What did you order?"
-    },
-    {
      "who": "abernathy",
      "text": "The menu is a small square of static, and I'm told to point my telephone at it. [pause 0.5] My telephone is on my kitchen wall."
     },
@@ -1176,10 +1124,6 @@
     {
      "who": "abernathy",
      "text": "I was told it was orange juice, with company. [beat] Twelve forty. I'm told again. [beat] One ten. I'm told again."
-    },
-    {
-     "who": "delacroix",
-     "text": "How many times were you told?"
     },
     {
      "who": "abernathy",
@@ -1285,10 +1229,6 @@
     {
      "who": "marty",
      "text": "[pause 1.4] What did she say?"
-    },
-    {
-     "who": "hakim",
-     "text": "She said you're first in line."
     },
     {
      "who": "marty",
@@ -1712,15 +1652,15 @@
    ]
   },
   {
-   "id": "wr-ad-flange",
-   "title": "Big Flange Pipe and Supply",
+   "id": "wr-ad-pretzel",
+   "title": "Pretzel Pipe Shop",
    "kind": "ad",
    "form": "ad",
    "host": "sal",
    "lines": [
     {
      "who": "sal",
-     "text": "Big Flange Pipe and Supply, Kosciuszko Street. You come in, you hold up your fingers, you go, it's like this, but it's got a thing on it."
+     "text": "Pretzel Pipe Shop, Kosciuszko Street. We don't have pretzels. You come in, you hold up your fingers, you go, it's like this, but it's got a thing on it."
     },
     {
      "who": "connie",
@@ -1744,7 +1684,7 @@
     },
     {
      "who": "sal",
-     "text": "He bought a hinge! [beat] Big Flange. If it's wet and it shouldn't be, put your thumb on it, and walk fast."
+     "text": "He bought a hinge! [beat] Pretzel Pipe Shop. If it's wet and it shouldn't be, put your thumb on it, and walk fast."
     }
    ]
   },

@@ -24,6 +24,7 @@ for (let i = 0; i < 120; i++) { try { if ((await fetch(`http://localhost:${port}
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-precise-memory-info', '--js-flags=--expose-gc'] });
 const hard = setTimeout(() => { console.log('{"fatal":"timed out"}'); srv.kill(); process.exit(2); }, 9.5 * 60_000);
 let code = 0;
+const T0 = Date.now(), note = (m) => console.error(`[probe ${((Date.now() - T0) / 1000).toFixed(0)}s] ${m}`);
 try {
   const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
   await page.route('**/*', (r) => { const h = new URL(r.request().url()).hostname; return h === 'localhost' || h === '127.0.0.1' ? r.continue() : r.abort(); });
@@ -31,6 +32,7 @@ try {
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 300)));
   await page.goto(`http://localhost:${port}/?perf=0&q=${q}&map=real`, { waitUntil: 'load', timeout: 180_000 });
   await page.waitForFunction(() => window.__gtaReady === true, null, { timeout: 8 * 60_000 });
+  note('booted');
   await page.evaluate(() => { window.__gtaDebug.renderer.domElement.style.visibility = 'hidden'; });
   await page.waitForTimeout(1500);
   await page.keyboard.press('Space');
@@ -68,6 +70,8 @@ try {
     return { draws: r2.total, scene: r2.scene, shadow: r2.shadow, triangles: r2.triangles, firstDraws: r.total, programs: d.renderer.info.programs.length, peds: d.traffic.peds.length, cars: d.traffic.vehicles.length, routeM: Math.round(len) };
   }, { metres });
 
+  note(`start view ${JSON.stringify(start)}`);
+  page.on('console', (m) => { if (m.text().startsWith('[drive]')) note(m.text()); });
   const cdp = await page.context().newCDPSession(page);
   if (profile) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 500 }); await cdp.send('Profiler.start'); }
   if (alloc) { await cdp.send('HeapProfiler.enable'); await cdp.send('HeapProfiler.startSampling', { samplingInterval: 16384, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true }); }
@@ -119,6 +123,7 @@ try {
         views.push({ m: Math.round(travelled), draws: r.total, triangles: r.triangles, newPrograms: d.renderer.info.programs.length - before });
       }
       await yld();
+      if (frames.length % 250 === 0) console.log(`[drive] ${frames.length} frames, ${Math.round(travelled)} m, median-ish ${frames[frames.length - 1].total.toFixed(1)} ms`);
     }
     d.pipeline.render = realRender;
     const st = rw.streamer.stats();

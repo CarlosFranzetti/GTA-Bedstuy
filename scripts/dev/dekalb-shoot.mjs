@@ -14,7 +14,7 @@ const port = Number(arg('port', 4531)), q = arg('q', 'low'), dist = resolve(arg(
 const only = arg('only', '');
 // name: camera x y z, look x y z
 const VIEWS = {
-  bravado: [40, 3.4, -90.5, 56, 2.6, -71.8],
+  bravado: [36, 3.6, -88, 56, 2.6, -71.8],
   bravadoClose: [47, 1.9, -80, 55, 2.2, -71.8],
   dekale: [-30, 3.2, -75, -39, 2.6, -93.1],
   petiski: [-11.5, 2.4, -81, -20, 2.6, -93.1],
@@ -39,7 +39,28 @@ try {
   await page.keyboard.press('Space');
   await page.waitForTimeout(1200);
   await page.evaluate(() => { const d = window.__gtaDebug; d.stopLoop(); d.setHour(14); d.teleport(2, -64); d.step(60); d.settle(10); });
-  const names = Object.keys(VIEWS).filter((n) => !only || only.split(',').includes(n));
+  if (a.includes('--probe')) {
+    // what stands in front of the corner lot: every mesh whose box reaches into it
+    console.log(await page.evaluate(() => {
+      const d = window.__gtaDebug;
+      d.setFreeCam(-6, 2.8, -87, -18, 2.4, -71.8);
+      for (let i = 0; i < 45; i++) d.renderOnce();
+      const seen = [];
+      d.scene.traverse((o) => {
+        if (!o.isMesh || !o.visible || !o.geometry.attributes.position) return;
+        const p = o.geometry.attributes.position, e = o.matrixWorld.elements;
+        let n = 0;
+        for (let i = 0; i < p.count; i++) {
+          const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+          const X = e[0] * x + e[4] * y + e[8] * z + e[12], Y = e[1] * x + e[5] * y + e[9] * z + e[13], Z = e[2] * x + e[6] * y + e[10] * z + e[14];
+          if (X > -30 && X < -15 && Y > 6 && Y < 16 && Z > -73 && Z < -69) n++;
+        }
+        if (n) seen.push(`${o.name || o.parent?.name}|${o.material?.name}|${n}`);
+      });
+      return seen.join('\n');
+    }));
+  }
+  const names = a.includes('--probe') ? [] : Object.keys(VIEWS).filter((n) => !only || only.split(',').includes(n));
   let warm = 0;
   for (const hour of [14, 22]) {
     await page.evaluate((hour) => { const d = window.__gtaDebug; d.setHour(hour); d.step(30); }, hour);

@@ -230,8 +230,8 @@ export function* buildApts(c: BuildCtx): Generator<void> {
   if (!k.far) {
     // bins by the far door, a planter at the forward house, a standpipe
     const g = south(k, W, zT).shift(0, U);
-    for (const [i, col] of [[0, 0x2b3a55], [1, 0x23262a], [2, 0x23262a]] as const) { const a = T - 0.62 - i * 0.66; if (a > T - 0.4) continue; const q = f.shift(1.4, 0); q.sbox(a - 0.02, a + 0.52, 0.05, 0.95, -0.3, 0.3, col); q.sbox(a - 0.05, a + 0.55, 0.95, 1.02, -0.33, 0.36, col); }
-    k.solidRect(W - U - T + 0.05, zT - 1.75, W - U - T + 2.05, zT - 1.05);
+    for (const [i, col] of [0x2b3a55, 0x23262a, 0x23262a].entries()) { const o = 0.55 + i * 0.68; f.sbox(T - 0.62, T - 0.08, 0.05, 0.95, o, o + 0.56, col); f.sbox(T - 0.66, T - 0.05, 0.95, 1.02, o - 0.03, o + 0.6, col); }
+    k.solidRect(0.05, zT - 2.5, 0.68, zT - 0.5);
     g.sbox(5.2, 5.34, 0.3, 0.62, 0, 0.12, 0x9ba0a2); g.sbox(BAY + 5.2, BAY + 5.34, 0.3, 0.62, 0, 0.12, 0x9ba0a2);
     if (detail > 0) for (let a = 0.7; a < 3.7; a += 0.16) h.picket(a, 0.72, 0.02, 1.0, 0.02, INK);
     h.bar(0.6, 1.0, 0.72, 3.7, 1.0, 0.72, 0.045, INK); h.bar(0.6, 0.15, 0.72, 3.7, 0.15, 0.72, 0.03, INK);

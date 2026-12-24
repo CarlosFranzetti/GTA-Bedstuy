@@ -3,6 +3,7 @@
  * Fetched as their own chunk on hosted and native builds only, so the single-file build carries none of it; added to
  * the schedule's shuffle bag once loaded (`TalkSchedule.addShows`). Same Show shape as the bundled shows.
  */
+import { isBakedHost } from '../bakedHosts';
 import type { CastMember, ScriptLine, Show, ShowKind } from '../types';
 
 export interface ExtraShowFile { cast: CastMember[]; shows: Show[]; ads: Show[] }
@@ -28,9 +29,27 @@ export function parseExtraShows(raw: unknown): ExtraShowFile {
   return { cast, shows: shows(o.shows, false), ads: shows(o.ads, true) };
 }
 
+/**
+ * WRITERS (writers-shows.json, from scripts/dev/writers/shows.txt): new shows for the recorded hosts wait here until their
+ * lines are recorded, so no host changes voice in the middle of a show. After recording a show, add its id.
+ */
+export const WRITERS_RECORDED: ReadonlySet<string> = new Set<string>([]);
+
+/** The writers' shows that may air: every show without a recorded host, plus those listed in WRITERS_RECORDED. */
+export function airable(f: ExtraShowFile, recorded: ReadonlySet<string> = WRITERS_RECORDED): ExtraShowFile {
+  const ok = (s: Show): boolean => recorded.has(s.id) || !s.lines.some((l) => isBakedHost(l.who));
+  return { cast: f.cast, shows: f.shows.filter(ok), ads: f.ads.filter(ok) };
+}
+
 export async function loadExtraShows(): Promise<ExtraShowFile | null> {
   if (import.meta.env?.VITE_HOSTED !== '1') return null;
-  const mods = import.meta.glob('./extra-shows.json', { import: 'default' }) as Record<string, () => Promise<unknown>>;
-  const first = Object.values(mods)[0];
-  return first ? parseExtraShows(await first()) : null;
+  const mods = import.meta.glob(['./extra-shows.json', './writers-shows.json'], { import: 'default' }) as Record<string, () => Promise<unknown>>;
+  const out: ExtraShowFile = { cast: [], shows: [], ads: [] };
+  const files = await Promise.all(Object.entries(mods).map(async ([path, load]) => {
+    // one file failing to load must not cost the other
+    const f = await load().then(parseExtraShows, () => null);
+    return f && path.includes('writers-shows') ? airable(f) : f;
+  }));
+  for (const f of files) if (f) { out.cast.push(...f.cast); out.shows.push(...f.shows); out.ads.push(...f.ads); }
+  return out.shows.length || out.ads.length ? out : null;
 }
