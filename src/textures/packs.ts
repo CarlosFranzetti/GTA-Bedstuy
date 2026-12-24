@@ -85,12 +85,12 @@ export interface PackEntry {
 }
 
 const BASE_PACKS: PackEntry[] = [
-  { key: 'brickRed', variant: 0, color: brickRed, normal: brickN, rough: brickR, repeat: 2, normalScale: 0.9 , roughness: 1, envMapIntensity: 0.1 },
-  { key: 'brickRed', variant: 1, color: brickTan, normal: brickTanN, rough: brickTanR, repeat: 2, normalScale: 0.9, roughness: 1, envMapIntensity: 0.1 },
-  { key: 'brickRed', variant: 2, color: brickWhite, normal: brickN, rough: brickPaintedR, repeat: 2, normalScale: 0.6 , roughness: 1, envMapIntensity: 0.1 },
-  { key: 'brickRed', variant: 3, color: brickGrey, normal: brickN, rough: brickPaintedR, repeat: 2, normalScale: 0.6 , roughness: 1, envMapIntensity: 0.1 },
-  { key: 'brickPainted', variant: 0, color: brickWhite, normal: brickN, rough: brickPaintedR, repeat: 2, normalScale: 0.6 , roughness: 1, envMapIntensity: 0.1 },
-  { key: 'brickPainted', variant: 1, color: brickGrey, normal: brickN, rough: brickPaintedR, repeat: 2, normalScale: 0.6 , roughness: 1, envMapIntensity: 0.1 },
+  { key: 'brickRed', variant: 0, color: brickRed, normal: brickN, rough: brickR, repeat: 2.75, normalScale: 0.9 , roughness: 1, envMapIntensity: 0.1 },
+  { key: 'brickRed', variant: 1, color: brickTan, normal: brickTanN, rough: brickTanR, repeat: 2.75, normalScale: 0.9, roughness: 1, envMapIntensity: 0.1 },
+  { key: 'brickRed', variant: 2, color: brickWhite, normal: brickN, rough: brickPaintedR, repeat: 2.75, normalScale: 0.6 , roughness: 1, envMapIntensity: 0.1 },
+  { key: 'brickRed', variant: 3, color: brickGrey, normal: brickN, rough: brickPaintedR, repeat: 2.75, normalScale: 0.6 , roughness: 1, envMapIntensity: 0.1 },
+  { key: 'brickPainted', variant: 0, color: brickWhite, normal: brickN, rough: brickPaintedR, repeat: 2.75, normalScale: 0.6 , roughness: 1, envMapIntensity: 0.1 },
+  { key: 'brickPainted', variant: 1, color: brickGrey, normal: brickN, rough: brickPaintedR, repeat: 2.75, normalScale: 0.6 , roughness: 1, envMapIntensity: 0.1 },
   { key: 'brownstone', variant: 0, color: brownstone, normal: brownstoneN, rough: brownstoneR, repeat: 1.5, normalScale: 1.0 , roughness: 1, envMapIntensity: 0.1 },
   { key: 'limestone', variant: 0, color: limestone, normal: limestoneN, rough: limestoneR, repeat: 1.5, normalScale: 0.7 , roughness: 1, envMapIntensity: 0.1 },
   { key: 'concrete', variant: 0, color: sidewalk, normal: sidewalkN, rough: sidewalkR, repeat: 1, normalScale: 0.8 , roughness: 1, envMapIntensity: 0.12 },
@@ -113,8 +113,8 @@ export const TEXTURE_PACKS: PackEntry[] = (() => {
 
 /** Defaults for user photo packs (docs/PHOTO-TEXTURES.md), keyed by material. Unknown keys get repeat 1.5. */
 const USER_DEFAULTS: Partial<Record<MaterialKey, { repeat: number; normalScale: number; roughness: number; envMapIntensity: number }>> = {
-  brickRed: { repeat: 2, normalScale: 0.9, roughness: 1, envMapIntensity: 0.1 },
-  brickPainted: { repeat: 2, normalScale: 0.6, roughness: 1, envMapIntensity: 0.1 },
+  brickRed: { repeat: 2.75, normalScale: 0.9, roughness: 1, envMapIntensity: 0.1 },
+  brickPainted: { repeat: 2.75, normalScale: 0.6, roughness: 1, envMapIntensity: 0.1 },
   brownstone: { repeat: 1.5, normalScale: 1, roughness: 1, envMapIntensity: 0.1 },
   limestone: { repeat: 1.5, normalScale: 0.7, roughness: 1, envMapIntensity: 0.1 },
   concrete: { repeat: 1, normalScale: 0.8, roughness: 1, envMapIntensity: 0.12 },

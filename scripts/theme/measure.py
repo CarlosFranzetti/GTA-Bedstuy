@@ -56,7 +56,7 @@ r['sixteenthPositions'] = pk
 for nm, a, b in (('mid300-3k', 300, 3000), ('bass110-250', 110, 250), ('air7k+', 7000, 16000)):
     en = env(band(a, b))[:len(beat)]; pr = np.array([en[(beat >= i / 24) & (beat < (i + 1) / 24)].mean() for i in range(24)])
     r['duck_' + nm] = {'depth_dB': round(20 * np.log10(pr.max() / pr.min()), 1), 'minAt': round(int(pr.argmin()) / 24, 2), 'maxAt': round(int(pr.argmax()) / 24, 2), 'profile_dB': [round(float(v), 1) for v in 20 * np.log10(pr / pr.max())]}
-# chops: attacks and gate lengths of the voice band in the centre channel
+# chops: attacks and gate lengths of the middle band
 en = env(band(500, 3500)); k = int(.012 * FR) + 1; en = np.convolve(en, np.ones(k) / k, 'same'); d = np.maximum(np.diff(np.log(en + 1e-4)), 0); d = np.convolve(d, np.ones(4), 'same')
 p, _ = find_peaks(d, height=.35, distance=int(.07 * FR)); ioi = np.diff(p) / FR
 r['midOnsetsPerSec'] = round(len(p) / T, 2); r['midOnsetsPerBar'] = round(len(p) / T * 240 / bpm, 1); r['midIOI_ms_p25_50_75'] = [int(v * 1000) for v in np.percentile(ioi, [25, 50, 75])] if len(ioi) else None

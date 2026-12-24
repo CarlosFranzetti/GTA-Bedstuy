@@ -179,6 +179,7 @@ function condFor(box: PaintBox, lay: SkinLayout, look: CarLook, seed: number): P
     const sd = r.chance(0.5) ? 1 : -1;
     dents.push([sd * box.W * 0.5, box.yMin + box.H * r.range(0.3, 0.5), nz(r.range(0.1, 0.9)), r.range(0.16, 0.3)]);
   }
+  if (primer && look.oddDoor) primer.tone = look.oddDoor;
   return { dirt: look.dirt, rust: look.rust, primer, dents, yMin: box.yMin, H: box.H };
 }
 

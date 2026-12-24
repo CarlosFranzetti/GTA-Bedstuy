@@ -105,6 +105,8 @@ export interface CarLook {
   rideshare: number;
   /** wear: dirt, rust, dents 0..3, primer zone index 0..4 */
   dirt: number; rust: number; dents: number; primer: number;
+  /** WEAR: 0 none, 1..3 = the `primer` panel is a replacement door in another car's paint (maroon, white, blue) */
+  oddDoor?: number;
   /** box / van / cop livery id (meaning per type, see carModel) */
   livery: number;
   /** unmarked police car (no roof bar, dash and grille strobes) */
@@ -192,13 +194,13 @@ export function lookFor(type: VehicleType, color: string, seed: number): CarLook
   // wear: beaters carry it, fleet vans get dirty, luxury cars stay clean
   const tired = type === 'beater' ? 2 : type === 'luxury' || type === 'limo' || type === 'copsuv' ? -2 : type === 'classic' || type === 'minitruck' || type === 'panelvan' || type === 'stepvan' || type === 'icecream' || type === 'cargovan' || type === 'boxtruck' || type === 'dollarvan' || type === 'garbage' || type === 'towtruck' || type === 'flatbed' || type === 'sweeper' ? 1 : type === 'hearse' || type === 'livery' ? -1 : 0;
   const lvl = (bias: number): number => Math.max(0, Math.min(3, Math.floor(r.next() * 2.6 + bias * 0.5 + (r.chance(0.25) ? 1 : 0) - 0.6)));
-  const dirt = type === 'garbage' ? 3 : lvl(tired + 1);
+  let dirt = type === 'garbage' ? 3 : lvl(tired + 1);
   // CARS4: rust (arches, sills) belongs to old cars; everything else is clean or, rarely, one light bloom
   const OLD = type === 'beater' || type === 'classic' || type === 'minitruck' || type === 'panelvan' || type === 'stepvan' || type === 'icecream' || type === 'cargovan' || type === 'boxtruck' || type === 'dollarvan' || type === 'garbage' || type === 'towtruck' || type === 'flatbed' || type === 'donk';
   const rust = OLD ? lvl(tired) : r.chance(0.05) ? 1 : 0;
-  const dents = r.chance(0.18 + 0.12 * Math.max(0, tired)) ? r.int(1, 3) : 0;
+  let dents = r.chance(0.28 + 0.14 * Math.max(0, tired)) ? r.int(1, 3) : 0;
     // CARS4: a mismatched primer panel is a beater's wear only (it showed as a missing texture on ordinary cars at 5 m)
-  const primer = type === 'beater' && r.chance(0.4) ? r.int(1, 4) : 0;
+  let primer = type === 'beater' && r.chance(0.4) ? r.int(1, 4) : 0;
   let livery = 0;
   if (type === 'cargovan' || type === 'panelvan') livery = r.int(0, CARGO_VAN_LIVERIES - 1);
   else if (type === 'boxtruck') livery = r.int(0, BOX_LIVERY_VARIANTS - 2); // the last variant is the garbage truck's
@@ -209,7 +211,13 @@ export function lookFor(type: VehicleType, color: string, seed: number): CarLook
   let add = 0;
   if ((type === 'sedan' || type === 'hatch' || type === 'wagon' || type === 'minivan' || type === 'crossover') && r.chance(0.1)) add |= 1;
   if ((type === 'bigsuv' || type === 'minitruck' || type === 'pickup' || type === 'panelvan') && r.chance(0.25)) add |= 2;
+  // WEAR: one ordinary car in sixteen wears a door from a breaker's yard (drawn last: nothing above changes)
+  const plain = type === 'sedan' || type === 'beater' || type === 'hatch' || type === 'wagon' || type === 'minivan' || type === 'crossover' || type === 'suv' || type === 'minitruck' || type === 'pickup';
+  let oddDoor = 0;
+  if (plain && !primer && r.chance(0.0625)) { oddDoor = r.int(1, 3); primer = 2; }
+  // police and marked fleet cars are washed and repaired
+  if (type === 'cop' || type === 'copsuv' || type === 'cab' || type === 'taxivan' || type === 'ambulance' || type === 'bus') { dirt = 0; dents = 0; }
   const key = [wheel, lowered, tint, roof, stickers.join('.'), rideshare, unmarked ? 'u' : 'm', add].join('|');
-  const condKey = `${dirt}.${rust}.${dents}.${primer}.${(seed >>> 0) & 7}`;
-  return { wheel, lowered, tint, roof, stickers, rideshare, dirt, rust, dents, primer, livery, unmarked, add, key, condKey };
+  const condKey = `${dirt}.${rust}.${dents}.${primer}.${(seed >>> 0) & 7}${oddDoor ? `.d${oddDoor}` : ''}`;
+  return { wheel, lowered, tint, roof, stickers, rideshare, dirt, rust, dents, primer, oddDoor, livery, unmarked, add, key, condKey };
 }

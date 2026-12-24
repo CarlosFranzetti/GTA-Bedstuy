@@ -23,6 +23,7 @@ import type { Quality } from '@/render/Shadows';
 import { CHUNK_RANGE_PER_M_HEIGHT } from '@/render/Culling';
 import { Kit, type Frame } from './kit';
 import { applyTone, landmarkColourway } from './tone';
+import { LandmarkBatch, type BatchItem } from './batch';
 import { LANDMARKS, OWNED_BBLS } from './landmarks';
 import type { Entrance, LandmarkRow } from './types';
 import { buildGarden, buildPark, buildPlayground, buildPool, type BuildCtx } from './buildPark';
@@ -53,11 +54,13 @@ export interface LandmarkRanges { near: number; far: number }
 /** distance (m, to the site's edge) per tier; the far range grows with camera height like the building streamer's */
 export const LANDMARK_RANGES: Record<Quality, LandmarkRanges> = {
   phone: { near: 90, far: 150 },
-  low: { near: 170, far: 400 },
-  medium: { near: 260, far: 520 },
+  low: { near: 130, far: 400 }, // SPEED: was 170; full builds that far off are a few pixels tall on this tier
+  medium: { near: 220, far: 520 },
   high: { near: 330, far: 520 },
 };
 export const LANDMARK_MARGIN = 30;
+/** ground cell (m) that shown sites are merged in: near builds, and the far silhouettes */
+const BATCH_CELL = 96, BATCH_CELL_FAR = 256;
 const BASE_Y = 0.15; // the sidewalk height, like the buildings
 
 export interface LandmarkLayerOptions {
@@ -70,6 +73,8 @@ export interface LandmarkLayerOptions {
   ranges?: Partial<LandmarkRanges>;
   budgetMs?: number;
   now?: () => number;
+  /** SPEED: merge the shown sites into one mesh per material and ground cell (the game; tools and tests read sites one by one) */
+  batch?: boolean;
 }
 
 interface Entry {
@@ -110,6 +115,7 @@ export class LandmarkLayer {
   private readonly budgetMs: number;
   private readonly detail: number;
   private builtCount = 0;
+  private readonly batch: LandmarkBatch | null;
 
   constructor(private readonly o: LandmarkLayerOptions) {
     this.ranges = { ...LANDMARK_RANGES[o.tier], ...(o.ranges ?? {}) };
@@ -119,6 +125,8 @@ export class LandmarkLayer {
     this.seed = o.rng ? Math.floor(o.rng.next() * 0xffffffff) >>> 0 : Rng.hash('landmarks');
     this.root.name = 'landmarks';
     this.root.position.y = BASE_Y;
+    this.batch = o.batch ? new LandmarkBatch(o.tier !== 'phone') : null;
+    if (this.batch) this.root.add(this.batch.root);
     const rows: LandmarkRow[] = [];
     for (const row of o.rows ?? LANDMARKS) {
       if (row.kind === 'subway' && row.entrances) row.entrances.forEach((en, i) => rows.push(entranceRow(row, en, i)));
@@ -241,7 +249,11 @@ export class LandmarkLayer {
       if (!farWanted && e.far) this.disposeFar(e);
       if (nearWanted && !e.near && e.dist <= r.near) queue.push(e);
     }
-    for (const e of this.entries) if (!e.far && !e.farTried && e.dist <= r.far + boost) this.buildFar(e);
+    // SPEED: in the game (`batch`) silhouettes are spread over frames, nearest first: a boot or a teleport asked for dozens at once
+    const spread = this.batch !== null && budgetMs !== Infinity;
+    const wantFar = this.entries.filter((e) => !e.far && !e.farTried && e.dist <= r.far + boost);
+    if (spread) wantFar.sort((x, y) => x.dist - y.dist);
+    for (let i = 0; i < wantFar.length; i++) { if (spread && i > 0 && this.now() - t0 >= budgetMs) break; this.buildFar(wantFar[i]); }
     queue.sort((a, b) => a.dist - b.dist);
     let first = true;
     for (const e of queue) {
@@ -259,14 +271,28 @@ export class LandmarkLayer {
       if (e.near) e.near.visible = nearShown;
       if (e.far) e.far.visible = !nearShown;
     }
+    if (this.batch) this.merge(r);
     return this.now() - t0;
+  }
+
+  private batchWaiting = 0;
+  private merge(r: LandmarkRanges): void {
+    const items: BatchItem[] = [];
+    const busy = new Set<string>();
+    const cellOf = (e: Entry, size: number): string => `${Math.floor(e.cx / size)}_${Math.floor(e.cz / size)}`;
+    for (const e of this.entries) if (!e.near && e.dist <= r.near) busy.add(cellOf(e, BATCH_CELL));
+    for (const e of this.entries) {
+      if (e.near?.visible) { const c = cellOf(e, BATCH_CELL); items.push({ id: `${e.row.id}:near`, cell: c, meshes: e.near.children as THREE.Mesh[], settled: !busy.has(c) }); }
+      else if (e.far?.visible) items.push({ id: `${e.row.id}:far`, cell: `far:${cellOf(e, BATCH_CELL_FAR)}`, meshes: [e.far], settled: true });
+    }
+    this.batchWaiting = this.batch!.update(items);
   }
 
   /** build everything wanted around (px, pz) now (tests, renders) */
   settle(px: number, pz: number, py = 0): void {
     for (let i = 0; i < 200; i++) {
       this.update(px, pz, py, Infinity);
-      if (!this.entries.some((e) => e.dist <= this.ranges.near && !e.near)) return;
+      if (!this.batchWaiting && !this.entries.some((e) => e.dist <= this.ranges.near && !e.near)) return;
     }
   }
 
@@ -283,6 +309,7 @@ export class LandmarkLayer {
   nearOf(id: string): THREE.Group | null { return this.entries.find((e) => e.row.id === id)?.near ?? null; }
 
   dispose(): void {
+    this.batch?.dispose();
     for (const e of this.entries) { this.disposeNear(e); this.disposeFar(e); }
     this.root.removeFromParent();
   }

@@ -58,10 +58,15 @@ export class ControlsPane {
     reset.addEventListener('click', () => { this.cancel(); this.bindings.resetAll(); this.say('Keyboard controls are back to the defaults.'); this.refresh(); });
     this.root.append(reset);
 
-    this.root.append(el('h3', 'gp-sub', 'Controller'));
+    const more = el('button', 'ctl-reset ctl-more', 'Controller settings'); more.type = 'button'; more.tabIndex = -1;
+    more.setAttribute('aria-expanded', 'false');
+    const pad = el('div', 'ctl-padbox'); pad.hidden = true;
+    more.addEventListener('click', () => { pad.hidden = !pad.hidden; more.textContent = pad.hidden ? 'Controller settings' : 'Hide controller settings'; more.setAttribute('aria-expanded', String(!pad.hidden)); });
+    this.root.append(more, pad);
+    pad.append(el('h3', 'gp-sub', 'Controller'));
     this.padNameEl = el('p', 'ctl-pad', '');
     this.padRows = el('div', 'ctl-padrows');
-    this.root.append(this.padNameEl, this.padRows);
+    pad.append(this.padNameEl, this.padRows);
     for (const sl of SLIDERS) {
       const row = el('label', 'ctl-slider');
       const val = el('span', 'ctl-val');
@@ -70,24 +75,21 @@ export class ControlsPane {
       val.textContent = sl.fmt(Number(input.value));
       input.addEventListener('input', () => { const v = Number(input.value); this.tuning[sl.key] = v / 100; val.textContent = sl.fmt(v); savePadTuning(this.tuning); });
       row.append(el('span', 'ctl-lab', sl.label), input, val);
-      this.root.append(row);
+      pad.append(row);
     }
     const vib = el('label', 'ctl-slider');
     const cb = el('input', 'ctl-check'); cb.type = 'checkbox'; cb.checked = this.tuning.vibration; cb.tabIndex = -1;
     cb.addEventListener('change', () => { this.tuning.vibration = cb.checked; savePadTuning(this.tuning); });
     vib.append(el('span', 'ctl-lab', 'Vibration'), cb);
-    this.root.append(vib);
+    pad.append(vib);
     const padReset = el('button', 'ctl-reset', 'Reset controller feel'); padReset.type = 'button'; padReset.tabIndex = -1;
     padReset.addEventListener('click', () => { Object.assign(this.tuning, DEFAULT_TUNING); savePadTuning(this.tuning); this.syncSliders(); });
-    this.root.append(padReset);
+    pad.append(padReset);
 
     // the side panel: how to use it, and the last result
     this.side = el('aside', 'ctl-side');
     this.side.append(
-      el('h3', 'ctl-side-h', 'Change a key'),
-      el('p', 'ctl-help', 'Select a key, press Enter or click it, then press the new key, a mouse button or the wheel. Backspace clears the slot. Esc cancels.'),
-      el('p', 'ctl-help', 'A key used by another action in the same place (on foot or in a vehicle) is taken from it, and the list says so.'),
-      el('p', 'ctl-help', 'Ctrl works as a game key only in full screen (Alt+Enter) where the browser lets the game hold it; otherwise Ctrl+W would close the tab.'),
+      el('p', 'ctl-help', 'Pick a key, then press the new one. Backspace clears it, Esc cancels.'),
     );
     this.statusEl = el('p', 'ctl-status', ''); this.statusEl.setAttribute('role', 'status');
     this.side.append(this.statusEl);
@@ -189,7 +191,7 @@ export class ControlsPane {
 
   /** The focusable controls in reading order. */
   private controls(): HTMLElement[] {
-    return Array.from(this.root.querySelectorAll<HTMLElement>('.ctl-key, .ctl-reset, .ctl-range, .ctl-check'));
+    return Array.from(this.root.querySelectorAll<HTMLElement>('.ctl-key, .ctl-reset, .ctl-range, .ctl-check')).filter((n) => !n.closest('[hidden]'));
   }
   private focusIndex(): number { return this.controls().indexOf(this.doc.activeElement as HTMLElement); }
 

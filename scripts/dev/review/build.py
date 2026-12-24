@@ -87,10 +87,11 @@ def pic(im, box, f, w=1100):
     c = im.crop(tuple(int(v) for v in box)).convert('RGB')
     if c.width > w: c = c.resize((w, round(c.height * w / c.width)), Image.LANCZOS)
     c.save(f'{out}/i/{f}', quality=84); return 'i/' + f
+NAMES = ['Pedro Martinez', 'Lana Porskaia', 'Adele Labos', 'Stavros Yanos', 'Akira Tonaka', 'Clem Ashby', 'Kyle Strand', 'Margo Ellison', 'Remy Okonkwo-Hale', 'Hollis Greer']
 im = Image.open(SH + 'cast-lineup.png')
 xs = [40, 285, 520, 742, 960, 1190, 1445, 1690, 1900, 2135, 2350]
 who = ['Yellow jacket, messenger bag', 'Lime zip jacket, white hair', 'Orange cardigan, glasses', 'Navy jacket, grey moustache', 'Dark jacket, glasses', 'Long green coat, grey beard', 'Red cap, brown tee', 'Teal top, braids', 'Headphones, plum jumper', 'Cream polo, grey cap']
-for i, w in enumerate(who): add(f'person:{i + 1}', 'People', w, img=pic(im, (xs[i], 30, xs[i + 1] + 10, 750), f'person-{i + 1}.jpg'), sub='Cast sheet, 23 November.')
+for i, w in enumerate(who): add(f'person:{i + 1}', 'People', NAMES[i], img=pic(im, (xs[i], 30, xs[i + 1] + 10, 750), f'person-{i + 1}.jpg'), sub=f'{w}. No voice yet. Cast sheet, 23 November.')
 im = Image.open(SH + 'wardrobe-street-60.png'); add('person:street60', 'People', 'Sixty people as the street mixes them', img=pic(im, (0, 0, *im.size), 'street60.jpg', 1800), sub='Clothes as the game picks them.')
 im = Image.open(SH + 'carsize-family.png'); k = 1.475
 rows = [(54, 208, 'sedan 14 suv 271 boxtruck 533 cargovan 876 hatch 1167 beater 1394 bus 1652 cop 2211 _ 2476'), (269, 423, 'cab 14 pickup 293 crossover 581 minivan 829 luxury 1100 towcar 1363 pony 1646 garbage 1901 _ 2330'), (484, 637, 'ambulance 14 dollarvan 306 coupe911 597 exotic 853 jdmcoupe 1098 hothatch 1342 muscle 1571 wedgetruck 1836 evsedan 2126 _ 2378'), (699, 852, 'wagon 14 bigsuv 272 minitruck 551 panelvan 804 taxivan 1081 limo 1351 classic 1726 donk 2017 _ 2308'), (913, 1066, 'copsuv 14 convertible 280 stepvan 527 icecream 846 hearse 1134 livery 1433 schoolbus 1712 _ 2250'), (1129, 1281, 'towtruck 14 flatbed 341 foodtruck 684 sweeper 988 bucket 1322 _ 1680')]
@@ -121,6 +122,14 @@ for n, t, sh, box, sub in [
     ('kush', 'Handy Kush Tush', 'dekalb-1.jpg', (0, 860, 960, 1290), TEST),
     ('trees', 'New street trees', 'trees3-1.jpg', (640, 1168, 1280, 1528), GAME)]:
     add('place:' + n, 'Buildings', t, img=pic(Image.open(SH + sh), box, f'place-{n}.jpg'), sub=sub)
+im = Image.open(SH + 'kosc-south-1.jpg')  # 3 across, 640 x 400 tiles; the top strip carries a working label
+for n, t, col, row in [('sparrowhawk', 'Sparrowhawk school and yard', 1, 0), ('tallowmere', 'Tallowmere Tower and hall', 2, 1), ('garnetwick', 'Garnetwick Corner', 0, 2), ('mossbell', 'Mossbell church', 2, 2), ('ferrous', 'Ferrous Court', 2, 3)]:
+    add('place:' + n, 'Buildings', t, img=pic(im, (col * 640, row * 400 + 30, col * 640 + 640, row * 400 + 400), f'place-{n}.jpg'), sub=GAME)
+# street props: one cell each of the sheet made by viewer/shoot-objects.mjs (4 across, 480 x 360)
+im = Image.open(SH + 'objects-1.jpg'); REAL, GRID = 'On the real streets.', 'On the old grid map, which phones use.'
+for k, (n, t, sub) in enumerate([('plane', 'London plane', REAL), ('locust', 'Honey locust', REAL), ('broadleaf', 'Oak, linden or maple', REAL), ('pear', 'Pear tree', REAL), ('conifer', 'Dawn redwood', REAL), ('hydrant', 'Fire hydrant', 'On both maps.'), ('lamp', 'Street lamp', REAL), ('bin', 'Litter bin', 'On both maps.'), ('signal', 'Traffic signal', REAL), ('mailbox', 'Mailbox', GRID), ('newsbox', 'Newspaper box', GRID), ('bikerack', 'Bike rack', GRID)]):
+    x, y = k % 4 * 480, k // 4 * 360
+    add('object:' + n, 'Objects', t, img=pic(im, (x, y, x + 480, y + 360), f'object-{n}.jpg'), sub=sub, model={'t': 'prop', 'v': n})
 # ---- maps, places, story, title music, loading posters
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import maps
 P = plan['places']
@@ -153,7 +162,27 @@ if os.path.exists(th):
 POST = dict(horn=("Pedro sleeps on his cousin's couch. His uncle's horn sleeps on the roof.", 'It does not work. Yet.'), crate=('He moves sofas for a living. Then he passes a record shop.', 'The envelope said RENT.'), church=('Lana sells coats under a church, and can price anything.', 'The zip is from 2017. The store is a liar.'), el=('Stavros has a club, and a promise for everybody.', 'Maybe soon is a direction.'), laundromat=('Adele works while the city sleeps. Tuesday is wash day.', 'Nobody leaves before their clothes do.'), pipe=('Akira has a boxing gym, late rent and a plan.', 'Hit me twice. Properly. Then stop.'), corner=('Clem had this corner before the club did.', 'Watch your car: $0. Tell me a joke: $0.'), booth=('Pedro says he wants a residency. He wants one Sunday, on his own street.', 'He will not say so. He owes rent.'))
 for n, (t, big) in POST.items():
     im = Image.open(f'{SH}posters/{n}.jpg'); add('poster:' + n, 'Loading screens', big, img=pic(im, (0, 0, *im.size), f'poster-{n}.jpg'), sub='Shown while the game loads. In order they tell the start of the story.', lines=[{'t': t}])
-order = ['Title music', 'Loading screens', 'New writing', 'Story', 'Maps', 'Locations', 'Skits', 'Ads', 'Stations', 'Radio voices', 'Street voices', 'Story voices', 'People', 'Vehicles', 'Buildings']
+# ---- cards with a 3D model: what the viewer builds for each (scripts/dev/review/viewer/models.ts)
+CAST = 'pedro lana adele stavros akira clem kyle margo remy hollis'.split()
+for i in items:
+    k, _, v = i['id'].partition(':')
+    if k == 'car': i['model'] = {'t': 'car', 'v': {'towcar': 'towncar'}.get(v, v)}
+    if k == 'person' and v.isdigit():
+        i['model'] = {'t': 'cast', 'v': CAST[int(v) - 1]}
+    if i['id'] == 'person:street60': i['model'] = {'t': 'street', 'v': 'mix'}; i['sub'] += ' Turn it around to meet eight of them and hear the voice each would get.'
+# landmarks: a card gets a model only where the game really builds that place
+ROWS = {p['id'] for p in P}
+AT = dict(pistachio='pistachio-arms', pretzel='pretzel-pipe', bobbin='bobbin-lofts', honeycomb='honeycomb-residence', dekale='dekale-market,petiski-brasiski', bravado='bravado-market', kush='brake-down-kush',
+    sparrowhawk='sparrowhawk-school', tallowmere='tallowmere-tower', garnetwick='garnetwick-corner', mossbell='mossbell-church', ferrous='ferrous-court', lowmoor='lowmoor-library', tolliver='tolliver-school', pennard='pennard-houses', saltmarsh='saltmarsh-green', plumtree='plumtree-row', gantry='gantry-station', copperpot='hollowell-arcade', quickstitch='cobbleford-row', olivebranch='wrenfield-parade', twostep='millstone-arcade')
+AT.update({'church-brick': 'wintermere-church', 'towers-lawn': 'fernleigh-houses', 'corner-shops': 'copperline-parade', 'stoop-row': 'hawkridge-row', 'under-el': 'underhill-arcade', 'pistachio-yard': 'pistachio-arms'})
+for i in items:
+    k, _, v = i['id'].partition(':')
+    if k == 'loc' and v in ROWS: i['model'] = {'t': 'place', 'v': v}
+    if k == 'place' and v in AT:
+        assert all(r in ROWS for r in AT[v].split(',')), v
+        i['model'] = {'t': 'place', 'v': AT[v], **({'back': True} if v == 'pistachio-yard' else {})}
+    if i['id'] == 'place:trees': i['model'] = {'t': 'prop', 'v': 'trees'}
+order = ['Title music', 'Loading screens', 'New writing', 'Story', 'Maps', 'Locations', 'Skits', 'Ads', 'Stations', 'Radio voices', 'Street voices', 'Story voices', 'People', 'Vehicles', 'Buildings', 'Objects']
 items.sort(key=lambda i: (order.index(i['kind']), i['kind'] == 'Skits' and not i['sub'].startswith('All of it'))); assert len({i['id'] for i in items}) == len(items)
 # one pack per kind, so a republish names a dozen files and not two hundred: sound joined end to end, pictures as base64 records
 for f in os.listdir(out):
@@ -169,5 +198,6 @@ for i in items:
 for k, r in pics.items(): open(f'{out}/pack-{k}.json', 'w').write('[\n' + ',\n'.join(r) + '\n]\n')
 open(out + '/items.json', 'w').write('[\n' + ',\n'.join(json.dumps(i, ensure_ascii=False) for i in items) + '\n]\n')
 shutil.copy('scripts/dev/review/index.html', out + '/index.html')
+subprocess.run(['node', 'scripts/dev/review/viewer/build.mjs', out], check=True)
 shutil.rmtree(out + '/a'); shutil.rmtree(out + '/i')
 print(collections.Counter(i['kind'] for i in items)); print({f: os.path.getsize(f'{out}/{f}') // 1000 for f in sorted(os.listdir(out))})

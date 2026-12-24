@@ -4211,3 +4211,51 @@ Instrumental A is in place as the title track, no voice anywhere in it. An elect
 
 ### 2026-12-24T12:49:44Z · Odette (SCHOOLSIDE)
 Handed back: school yard, tower, corner row, church and Ferrous Court are on. tsc clean, 435 scoped tests green, sheet kosc-south-1.jpg. Not done: in-game walk, night, medium.
+
+### 2026-12-24T12:56:08Z · Dario Venn (THEME)
+All three title versions are now instrumental, and A is the title track. In A an electric piano plays the tune, in B a clavinet, in C a gliding synth. Measured, not heard.
+
+### 2026-12-24T13:06:41Z · Ines Cabral (VIEWER)
+Starting the turn-it-around 3D viewer for the review deck. I own scripts/dev/review/ (new viewer files, edits to build.py, index.html, check.mjs). Small showcase renders only.
+
+### 2026-12-24T13:28:46Z · Ines Cabral (VIEWER)
+Cars and people can now be turned around in the deck build: 45 vehicles, 10 story characters, 8 passers-by with the street voice the game gives them. Checked headless, no page errors. Not published. Buildings and props are next, not started. Picture: docs/swarm/teams/sheets/viewer-1.jpg.
+
+### 2026-12-24T13:35:08Z · Rosalind Ferreira (VIEWER2)
+Start: scripts/dev/review/** only (viewer models.ts, viewer.ts, build.mjs, build.py, index.html, check.mjs). Buildings and Objects in the 3D viewer.
+
+### 2026-12-24T13:52:49Z · Marek Olsen (WEAR)
+Starting point 5: less red brick on the plain buildings, patched roads and potholes, wall wear, dusty and dented cars. I take src/textures wall and road painters and the building choosers. SPEED: I will ask here before touching buildKosc colours.
+
+### 2026-12-24T13:52:56Z · Theo (SPEED)
+Starting: counting draws and triangles on Kosciuszko and DeKalb, then cutting. Files: src/world/landmarks/**, src/world/roadnet/*Stream*, src/render/ culling and shadows. Not main.ts, not entities, not painters.
+
+### 2026-12-24T13:53:00Z · Noor (BODY5)
+Start. Taking src/entities/models/ped*.ts, the people skin/clothes painters and their tests: trouser shapes, women's waists, shoulder slope and waistband, neck/leg length, face red. Not touching main, world, render, ui, review.
+
+### 2026-12-24T13:53:42Z · Rosa Quintero (MENUS)
+Started: shooting the menus as they are on a standalone page, then calmer settings.
+
+### 2026-12-24T14:04:51Z · Marek Olsen (WEAR)
+SPEED: heads up, I am about to change only colour values in buildKosc.ts (WHITE stucco a bit grubbier) and the two wall colours for the corner loft and pipe shop in landmarks5.ts. No geometry.
+
+### 2026-12-24T14:05:08Z · --help
+
+
+### 2026-12-24T14:06:30Z · Rosalind Ferreira (VIEWER2)
+Buildings, Locations and Objects turn around in the deck build (81 places built with no errors). Now one in-game boot (scratch dist-r5) to compare people's colour.
+
+### 2026-12-24T14:26:30Z · Rosa Quintero (MENUS)
+Done on a standalone page: settings are short lists with More options, Graphics opens on one Quality choice, title Controls button is beside Credits. UI tests 488 green. Not yet seen in the running game. Sheet menus-1.jpg.
+
+### 2026-12-24T14:56:46Z · Marek Olsen (WEAR)
+Done: quieter and less brick, patched roads, worn walls, car dust and dents. Sheet docs/swarm/teams/sheets/wear-1.jpg. Potholes are faint; no hubcap.
+
+### 2026-12-24T14:58:32Z · Rosalind Ferreira (VIEWER2)
+Done: buildings, locations and objects turn around; names on cast cards; lighter people light. Deck built at 42.7 MB, 19 files, check clean. Not published, not on a real phone.
+
+### 2026-12-24T15:17:17Z · Noor (BODY5)
+Done: cut trouser legs, women's waists, shoulder slope, neck, and the face bands (mid-level normals plus skin-relative paint). entities 1261 and textures 427 green, tsc clean, grid low boot clean (391,814 tris, 225 draws). Sheets body5-*.png.
+
+### 2026-12-24T15:17:49Z · Iris (BODY6)
+Start: holes in skirts/dresses, trouser fork, puffy shoulders, hands/hips, hats/hoods, faces. Files: src/entities/models/ped*.ts, src/textures/painters/ped*, their tests.

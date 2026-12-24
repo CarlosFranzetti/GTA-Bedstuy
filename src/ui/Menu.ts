@@ -178,43 +178,43 @@ const SHADOW_LABEL: Record<ShadowMode, string> = { off: 'Off', blob: 'Blob', low
 
 /** Graphics rows, in menu order. A row shows only when GraphicsSettings.supports(tier) lists its key. */
 export const ADVANCED_ROWS: readonly AdvSpec[] = [
-  { key: 'resolution', label: 'Resolution scale', control: frac(RANGES.resolution) },
-  { key: 'nativeDpr', label: 'Native display resolution', control: { kind: 'bool' } },
+  { key: 'resolution', label: 'Render size', control: frac(RANGES.resolution) },
+  { key: 'nativeDpr', label: 'Full screen sharpness', control: { kind: 'bool' } },
   { key: 'shadows', label: 'Shadows', control: { kind: 'seg', options: SHADOW_MODES.map((m) => [m, SHADOW_LABEL[m]] as const) } },
-  { key: 'drawDistance', label: 'Draw distance', control: frac(RANGES.drawDistance) },
-  { key: 'treeRange', label: 'Tree & prop range', control: frac(RANGES.treeRange) },
-  { key: 'crowd', label: 'Crowd density', control: frac(RANGES.crowd) },
-  { key: 'traffic', label: 'Traffic density', control: frac(RANGES.traffic) },
-  { key: 'aa', label: 'Anti-aliasing', control: { kind: 'seg', options: [['off', 'Off'], ['smaa', 'SMAA']] } },
-  { key: 'ao', label: 'Ambient occlusion', control: { kind: 'bool' } },
-  { key: 'bloom', label: 'Bloom', control: { kind: 'bool' } },
-  { key: 'dof', label: 'Depth of field', control: { kind: 'bool' } },
-  { key: 'vignette', label: 'Vignette', control: { kind: 'bool' } },
+  { key: 'drawDistance', label: 'View distance', control: frac(RANGES.drawDistance) },
+  { key: 'treeRange', label: 'Tree distance', control: frac(RANGES.treeRange) },
+  { key: 'crowd', label: 'People', control: frac(RANGES.crowd) },
+  { key: 'traffic', label: 'Traffic', control: frac(RANGES.traffic) },
+  { key: 'aa', label: 'Smooth edges', control: { kind: 'seg', options: [['off', 'Off'], ['smaa', 'On']] } },
+  { key: 'ao', label: 'Corner shading', control: { kind: 'bool' } },
+  { key: 'bloom', label: 'Light glow', control: { kind: 'bool' } },
+  { key: 'dof', label: 'Far blur', control: { kind: 'bool' } },
+  { key: 'vignette', label: 'Dark screen edges', control: { kind: 'bool' } },
   { key: 'grain', label: 'Film grain', control: { kind: 'bool' } },
-  { key: 'textures', label: 'Texture quality', control: { kind: 'seg', options: [['low', 'Low'], ['medium', 'Medium'], ['high', 'High']] } },
-  { key: 'fpsCap', label: 'Frame rate cap', control: { kind: 'seg', options: FPS_CAPS.map((c) => [c, c === 0 ? 'None' : String(c)] as const) } },
-  { key: 'fov', label: 'Field of view', control: { kind: 'range', min: RANGES.fov.min, max: RANGES.fov.max, step: RANGES.fov.step, scale: 1, fmt: (v) => `${Math.round(v)}°` } },
-  { key: 'showFps', label: 'Show FPS', control: { kind: 'bool' } },
+  { key: 'textures', label: 'Textures', control: { kind: 'seg', options: [['low', 'Low'], ['medium', 'Medium'], ['high', 'High']] } },
+  { key: 'fpsCap', label: 'Frame limit', control: { kind: 'seg', options: FPS_CAPS.map((c) => [c, c === 0 ? 'None' : String(c)] as const) } },
+  { key: 'fov', label: 'Camera width', control: { kind: 'range', min: RANGES.fov.min, max: RANGES.fov.max, step: RANGES.fov.step, scale: 1, fmt: (v) => `${Math.round(v)}°` } },
+  { key: 'showFps', label: 'Frame counter', control: { kind: 'bool' } },
 ];
 
 const GFX_DESC: Record<GraphicsKey, string> = {
-  resolution: 'Renders the 3D view at a share of the screen resolution and scales it up. Lower is faster; the HUD stays sharp.',
-  nativeDpr: 'Ignores the preset’s pixel-ratio cap and renders at your display’s full density (up to 3x). Sharp on retina screens, much heavier.',
-  shadows: 'Off: none. Blob: soft dark spots under cars and people. Low to High: real sun shadows, sharper and farther as you go up.',
-  drawDistance: 'How far buildings, props, parked cars and people are drawn. Farther looks better and costs CPU and GPU.',
-  treeRange: 'How far street trees and street furniture are drawn.',
-  crowd: 'Pedestrian density. 0% empties the sidewalks.',
-  traffic: 'Moving traffic and police patrol density. Parked cars can only be thinned out, not added.',
-  aa: 'SMAA smooths jagged edges on buildings and wires. Costs a little GPU.',
-  ao: 'Ambient occlusion darkens creases, corners and the ground under cars. Medium and High presets only.',
-  bloom: 'Soft glow around bright lights, signs and the sun.',
-  dof: 'Depth of field blurs the far distance slightly. Medium and High presets only.',
+  resolution: 'Lower is faster and softer. Menus stay sharp.',
+  nativeDpr: 'Draws every pixel of a high-density screen. Much slower.',
+  shadows: 'Blob is soft spots. Low to High are real sun shadows.',
+  drawDistance: 'How far away things are drawn. Farther is slower.',
+  treeRange: 'How far away trees and street furniture are drawn.',
+  crowd: 'How many people are on the street.',
+  traffic: 'How many cars are moving.',
+  aa: 'Smooths jagged edges on buildings and wires.',
+  ao: 'Soft shading in corners and under cars.',
+  bloom: 'A soft glow around lights and the sun.',
+  dof: 'Blurs the far distance a little.',
   vignette: 'Darkens the edges of the screen.',
-  grain: 'Fine film grain over the image.',
-  textures: 'Texture sharpness and surface detail. Low also turns normal maps off.',
-  fpsCap: 'Limits how many frames are drawn per second. A lower cap saves battery and heat on laptops and phones.',
-  fov: 'Vertical field of view on foot; the car view moves with it. 64° is the default.',
-  showFps: 'Shows a frames-per-second counter in the corner of the screen.',
+  grain: 'Fine film grain over the picture.',
+  textures: 'How sharp walls, roads and clothes look.',
+  fpsCap: 'Draw fewer frames to save battery and heat.',
+  fov: 'How much you see at once on foot and in a car.',
+  showFps: 'Shows frames per second in the corner.',
 };
 
 const GFX_ROW_LABEL = new Map<GraphicsKey, AdvSpec>(ADVANCED_ROWS.map((r) => [r.key, r]));
@@ -272,6 +272,11 @@ export class Menu {
   private readonly chipBtns = new Map<SettingsGroup, HTMLButtonElement>();
   private readonly groupSpecs = new Map<SettingsGroup, RowSpec[]>();
   private resetGroupArmed: SettingsGroup | null = null;
+  /** The group whose "More options" rows are open. */
+  private expanded: SettingsGroup | null = null;
+  /** Per group: the rows behind "More options" (the reset row among them), and the rows always shown. */
+  private readonly extraRows = new Map<SettingsGroup, RowSpec[]>();
+  private readonly mainRows = new Map<SettingsGroup, RowSpec[]>();
   private resetGroupTimer = 0;
   private readonly titleEl: HTMLElement;
   private readonly statusEl: HTMLElement;
@@ -575,7 +580,7 @@ export class Menu {
     setPanelClass(this.doc, 'menu-open', false);
     this.pauseButton.hidden = !this.touchEnabled;
     this.disarmAll();
-    this.statusEl.textContent = ''; this.onChips = false;
+    this.statusEl.textContent = ''; this.onChips = false; this.expanded = null;
     this.optList.refresh();
     const prev = this.restoreFocus;
     this.restoreFocus = null;
@@ -613,6 +618,7 @@ export class Menu {
   showGroup(id: SettingsGroup): void {
     if (!this.chipBtns.has(id)) return;
     this.disarmAll();
+    if (id !== this.group) this.expanded = null;
     this.group = id;
     this.syncChips();
     this.optList.refresh();
@@ -653,6 +659,13 @@ export class Menu {
       const c = this.controlsPane;
       if (c.capturing) { c.cancel(); return; }
       if (dir === 'up' || dir === 'down' || dir === 'left' || dir === 'right') c.move(dir); else if (dir === 'confirm') c.confirm(); else this.back();
+      return;
+    }
+    if (this.tabId === 'save') {
+      const sel = this.doc.activeElement;
+      if (sel instanceof HTMLSelectElement && (dir === 'left' || dir === 'right')) { sel.selectedIndex = Math.min(sel.options.length - 1, Math.max(0, sel.selectedIndex + (dir === 'left' ? -1 : 1))); return; }
+      if (dir === 'up' || dir === 'left') this.stepFocus(-1); else if (dir === 'down' || dir === 'right') this.stepFocus(1);
+      else if (dir === 'confirm') this.clickFocused(); else this.back();
       return;
     }
     switch (dir) {
@@ -782,6 +795,8 @@ export class Menu {
     this.setDevice('keyboard');
     const t = e.target as HTMLElement | null;
     const typing = !!t && (t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable || (t.tagName === 'INPUT' && (t as HTMLInputElement).type !== 'checkbox' && (t as HTMLInputElement).type !== 'range'));
+    // the SAVE tab's slot chooser: Up / Down leave it (Left / Right still change the slot), or the arrows would be stuck in it
+    if (typing && this.tabId === 'save' && t!.tagName === 'SELECT' && (e.code === 'ArrowUp' || e.code === 'ArrowDown')) { e.preventDefault(); this.stepFocus(e.code === 'ArrowUp' ? -1 : 1); return; }
     if (typing) return;
     if (e.code === 'KeyQ' || e.code === 'PageUp') { e.preventDefault(); this.tab(-1); return; }
     if (e.code === 'KeyE' || e.code === 'PageDown') { e.preventDefault(); this.tab(1); return; }
@@ -797,6 +812,10 @@ export class Menu {
           case 'ArrowRight': case 'KeyD': e.preventDefault(); c.move('right'); return;
           default: break;
         }
+      }
+      if (this.tabId === 'save') {
+        if (e.code === 'ArrowUp' || e.code === 'ArrowLeft' || e.code === 'KeyW' || e.code === 'KeyA') { e.preventDefault(); this.stepFocus(-1); return; }
+        if (e.code === 'ArrowDown' || e.code === 'ArrowRight' || e.code === 'KeyS' || e.code === 'KeyD') { e.preventDefault(); this.stepFocus(1); return; }
       }
       if (e.code === 'Tab' && this.trapTab(e)) return;
       if (e.code === 'Backspace' && this.tabId !== 'save') { e.preventDefault(); this.back(); }
@@ -815,6 +834,21 @@ export class Menu {
       case 'Tab': this.trapTab(e); break;
       default: break;
     }
+  }
+
+  /** The SAVE tab has buttons, not rows: move the focus over the ones on screen. */
+  private stepFocus(d: 1 | -1): void {
+    const items = Array.from(this.panes.get(this.tabId)!.querySelectorAll<HTMLElement>('button, summary, select, textarea'))
+      .filter((n) => !(n as HTMLButtonElement).disabled && !n.closest('[hidden]') && (n.tagName === 'SUMMARY' || !n.closest('details:not([open])')));
+    if (!items.length) return;
+    const at = items.indexOf(this.doc.activeElement as HTMLElement);
+    const next = items[at < 0 ? (d > 0 ? 0 : items.length - 1) : (at + d + items.length) % items.length];
+    next.focus();
+    next.scrollIntoView?.({ block: 'nearest' });
+  }
+  private clickFocused(): void {
+    const a = this.doc.activeElement as HTMLElement | null;
+    if (a && this.panes.get(this.tabId)!.contains(a)) a.click(); else this.stepFocus(1);
   }
 
   /** Tab / Shift+Tab stay inside the dialog. */
@@ -912,19 +946,13 @@ export class Menu {
   private syncFoot(): void {
     const m = this.inputMode;
     const lists = this.activeList() !== null;
-    const opts = true;
     const prompts: Array<[string, string]> = [];
     if (m === 'keyboard') {
-      if (lists) prompts.push(['↑↓', 'Select']);
-      if (lists && opts && this.tabId !== 'missions' && this.tabId !== 'stats') prompts.push(['←→', 'Change']);
-      if (lists) prompts.push(['Enter', 'Accept']);
-      prompts.push(['Q E', 'Tabs'], ['Esc', 'Back'], ['Right click', 'Back']);
+      if (lists) prompts.push(['Enter', 'Select']);
+      prompts.push(['Esc', 'Back']);
     } else if (m === 'gamepad') {
-      if (lists) prompts.push(['D-pad', 'Select']);
-      if (lists) prompts.push(['A', 'Accept']);
-      prompts.push(['B', 'Back'], ['LB RB', 'Tabs'], ['Start', 'Resume']);
-    } else {
-      prompts.push(['Tap', 'Select']);
+      if (lists) prompts.push(['A', 'Select']);
+      prompts.push(['B', 'Back'], ['Start', 'Resume']);
     }
     this.footEl.textContent = '';
     for (const [k, t] of prompts) {
@@ -974,7 +1002,7 @@ export class Menu {
     const fs = this.fullscreen;
     const S = this.specs;
     S.set('windowmode', {
-      id: 'windowmode', label: 'Window Mode', kind: 'seg', desc: 'Windowed, or full screen with no browser bars. Alt+Enter also toggles it. Esc leaves full screen and opens this menu.',
+      id: 'windowmode', label: 'Screen', kind: 'seg', desc: 'Alt+Enter also switches. Esc leaves full screen.',
       visible: () => !!fs?.supported || isNativeApp(), options: () => [{ value: 'window', label: 'Windowed' }, { value: 'full', label: 'Full screen' }],
       get: () => ((nativeShell() ? this.nativeFs : fs?.active) ? 'full' : 'window'), def: () => 'window',
       set: ((v: string) => {
@@ -985,7 +1013,7 @@ export class Menu {
     });
     S.set('map', {
       id: 'map', label: 'Map', kind: 'action',
-      desc: 'Real streets is the Bedford-Stuyvesant street map. Classic grid is the older stylised map. Each map keeps its own saves. Press twice to reload on the other map.',
+      desc: 'Real streets or the older grid. Each keeps its own saves. Press twice.',
       visible: () => this.mapSwitchInfo().available,
       text: () => `${this.mapSwitchInfo().current === 'real' ? 'Real streets' : 'Classic grid'}${this.mapArmed ? ' · PRESS AGAIN for ' + (this.mapSwitchInfo().current === 'real' ? 'Classic grid' : 'Real streets') : ' ›'}`,
       press: () => {
@@ -998,19 +1026,19 @@ export class Menu {
       },
     });
     S.set('install', {
-      id: 'install', label: 'Install as app', kind: 'info', desc: 'Chrome: menu, Cast, save and share, Install page as app. Safari: File, Add to Dock. It then opens in its own window with no browser bars.',
+      id: 'install', label: 'Install as app', kind: 'info', desc: 'Chrome: Install page as app. Safari: Add to Dock.',
       visible: () => (this.opts.installable ?? hostedBuild()) && !this.isStandalone() && !isNativeApp(), text: () => 'How to',
     });
     S.set('quality', {
-      id: 'quality', label: 'Quality Preset', kind: 'seg', gfx: 'preset',
-      desc: 'A preset sets shadows, effects, draw distance and traffic together. Your changes below stay on top of the preset.',
+      id: 'quality', label: 'Quality', kind: 'seg', gfx: 'preset',
+      desc: 'Lower runs smoother. Higher looks better.',
       options: () => QUALITIES.map((q) => ({ value: q, label: cap(q) })),
       get: () => this.state.quality, def: () => this.deviceTier,
       set: ((v: string) => { this.setQuality(v as MenuQuality); }) as RowSpec['set'],
     });
     S.set('autodetect', {
-      id: 'autodetect', label: 'Auto Detect Settings', kind: 'toggle',
-      desc: 'On: starts at your device\u2019s default preset and steps down by itself when the frame rate drops. Choosing a preset turns it off.',
+      id: 'autodetect', label: 'Auto quality', kind: 'toggle',
+      desc: 'Steps quality down by itself if the game gets slow.',
       get: () => this.state.auto, def: () => this.opts.auto ?? false,
       set: ((v: boolean) => { if (v) this.setAuto(true); else this.setQuality(this.state.quality); }) as RowSpec['set'],
     });
@@ -1026,34 +1054,34 @@ export class Menu {
     // created, AUDIOFIX); On puts the slider back where it was before it went Off (100% = the engine bus at its default 0.55 on first use).
     S.set('engineon', {
       id: 'engineon', label: 'Engine sound', kind: 'toggle', visible: mx ? undefined : () => false,
-      desc: 'On or Off for every engine, yours and the traffic\u2019s. Off removes engine sound altogether (tyres, horns, crashes and doors stay). On brings the Engine Sound slider back to where you left it.',
+      desc: 'All engines, yours and the traffic.',
       get: () => (mx ? mx.get('engine') > 0 : true), def: () => true,
       set: ((v: boolean) => { this.setEngineOn(v); }) as RowSpec['set'],
     });
     mixRow('radiovol', 'radio', { get: () => this.state.radio, set: (v) => this.setRadio(v) });
     mixRow('sfxvol', 'sfx'); mixRow('enginevol', 'engine', undefined, 'Engine volume'); mixRow('voicevol', 'voices'); mixRow('ambvol', 'ambience');
-    S.set('radiolib', { id: 'radiolib', label: 'Radio stations', kind: 'action', desc: 'Opens the radio screen: what is on, the stations, your own music.', press: () => { this.cb.onRadioLibrary?.(); } });
-    S.set('mods', { id: 'mods', label: 'Mods', kind: 'action', desc: 'Load your own car models and textures from files on this device.', visible: () => !!this.cb.onMods, press: () => { this.cb.onMods?.(); } }); // MODS
+    S.set('radiolib', { id: 'radiolib', label: 'Radio stations', kind: 'action', desc: 'Stations, what is on, and your own music.', press: () => { this.cb.onRadioLibrary?.(); } });
+    S.set('mods', { id: 'mods', label: 'Mods', kind: 'action', desc: 'Use your own car models and textures from this device.', visible: () => !!this.cb.onMods, press: () => { this.cb.onMods?.(); } }); // MODS
     S.set('credits', { id: 'credits', label: 'Credits', kind: 'action', desc: 'Who made the game, and who we thank.', visible: () => !!this.cb.onCredits, press: () => { this.cb.onCredits?.(); } });
     S.set('quit', {
-      id: 'quit', label: 'Quit to Desktop', kind: 'action', desc: 'Closes the game window. Your autosave is kept. Press twice to confirm.',
+      id: 'quit', label: 'Quit to Desktop', kind: 'action', desc: 'Closes the game. Your autosave is kept. Press twice.',
       visible: () => nativeQuit() !== null, text: () => (this.quitArmed ? 'PRESS AGAIN' : '\u203A'),
       press: () => { if (!this.quitArmed) { this.quitArmed = true; this.refreshAll(); return; } nativeQuit()?.(); },
     });
     S.set('hdvoices', {
-      id: 'hdvoices', label: 'HD Voices', kind: 'toggle',
-      desc: 'Neural speech for the radio hosts and talk shows. It downloads a voice model the first time. Off keeps the lightweight built-in voices.',
+      id: 'hdvoices', label: 'HD voices', kind: 'toggle',
+      desc: 'Better radio voices. Downloads a voice model once.',
       visible: () => !!this.opts.hdVoices, get: () => !!this.opts.hdVoices?.get(), def: () => false,
       set: ((v: boolean) => { this.opts.hdVoices?.set(v); }) as RowSpec['set'],
       text: () => this.opts.hdVoices?.label?.() ?? '',
     });
-    S.set('station', { id: 'station', label: 'Tuned to', kind: 'info', desc: `The station playing now. In a vehicle press ${glyphFor('radioNext', { mode: 'keyboard' })} for the next one and ${glyphFor('radioPrev', { mode: 'keyboard' })} for the previous (the d-pad left and right on a pad).`, text: () => this.opts.info?.().station || 'Off' });
-    S.set('keys', { id: 'keys', label: 'Keys and buttons', kind: 'action', desc: 'Opens the Controls tab: see and change every key, mouse button and pad button.', press: () => { this.showTab('controls'); } });
-    S.set('camstyle', { id: 'camstyle', label: 'Camera: Classic', kind: 'toggle', def: () => true, desc: 'On: the fixed far chase camera. Off: the modern over-the-shoulder camera.', get: () => loadCameraStyle() === 'classic', set: ((v: boolean) => setCameraStyle(v ? 'classic' : 'modern')) as RowSpec['set'] });
-    S.set('invert', { id: 'invert', label: 'Invert Look Y', kind: 'toggle', def: () => false, desc: 'Inverts vertical look for the mouse, the right stick and touch drag.', get: () => this.state.invertY, set: ((v: boolean) => this.setInvertY(v)) as RowSpec['set'] });
+    S.set('station', { id: 'station', label: 'Tuned to', kind: 'info', desc: `In a car, ${glyphFor('radioNext', { mode: 'keyboard' })} and ${glyphFor('radioPrev', { mode: 'keyboard' })} change station (d-pad on a pad).`, text: () => this.opts.info?.().station || 'Off' });
+    S.set('keys', { id: 'keys', label: 'Keys and buttons', kind: 'action', desc: 'See and change every key and button.', press: () => { this.showTab('controls'); } });
+    S.set('camstyle', { id: 'camstyle', label: 'Classic camera', kind: 'toggle', def: () => true, desc: 'On: far chase camera. Off: close over the shoulder.', get: () => loadCameraStyle() === 'classic', set: ((v: boolean) => setCameraStyle(v ? 'classic' : 'modern')) as RowSpec['set'] });
+    S.set('invert', { id: 'invert', label: 'Invert up and down', kind: 'toggle', def: () => false, desc: 'Look up and down the other way round.', get: () => this.state.invertY, set: ((v: boolean) => this.setInvertY(v)) as RowSpec['set'] });
     S.set('reset', {
       id: 'reset', label: 'Reset position', kind: 'action',
-      desc: 'Moves you back to the starting spot and clears missions, records, phone messages and cash. Press twice to confirm.',
+      desc: 'Back to the start. Clears missions, records, messages and cash. Press twice.',
       text: () => (this.resetArmed ? 'PRESS AGAIN' : '›'),
       press: () => {
         if (!this.resetArmed) { this.resetArmed = true; this.refreshAll(); const w = this.doc.defaultView; if (w) this.resetTimer = w.setTimeout(() => this.disarmReset(), 3500); return; }
@@ -1061,7 +1089,7 @@ export class Menu {
       },
     });
     S.set('gfxreset', {
-      id: 'gfxreset', label: 'Reset to preset', kind: 'action', desc: 'Drops every change below and follows the quality preset again.',
+      id: 'gfxreset', label: 'Reset to preset', kind: 'action', desc: 'Drops your changes and follows the quality choice again.',
       text: () => (this.graphics.hasOverrides ? `${Object.keys(this.graphics.raw).length} changed` : 'No changes'),
       dim: () => !this.graphics.hasOverrides, press: () => { this.graphics.reset(); },
     });
@@ -1099,24 +1127,51 @@ export class Menu {
     const S = this.specs, G = this.gfxRows;
     const g = (...keys: GraphicsKey[]): RowSpec[] => keys.map((k) => G.get(k)!);
     const touchRows: RowSpec[] = TOUCH_ROWS.map(([k, v]) => ({ id: `c:${k}`, label: k, kind: 'info' as const, desc: `${k}: ${v}`, text: () => v, visible: () => this.inputMode === 'touch' }));
-    const defs: Array<[SettingsGroup, RowSpec[]]> = [
-      ['game', [S.get('install')!, S.get('radiolib')!, S.get('reset')!, ...(this.opts.gameRows ?? []), S.get('mods')!, S.get('credits')!, S.get('quit')!]],
-      ['controls', [S.get('camstyle')!, S.get('invert')!, S.get('keys')!, ...touchRows]],
-      ['audio', [S.get('master')!, S.get('radiovol')!, S.get('sfxvol')!, S.get('engineon')!, S.get('enginevol')!, S.get('voicevol')!, S.get('ambvol')!, S.get('hdvoices')!]],
-      ['graphics', [S.get('windowmode')!, S.get('quality')!, S.get('autodetect')!, ...g('fpsCap', 'resolution', 'nativeDpr', 'showFps', 'shadows', 'drawDistance', 'treeRange', 'crowd', 'traffic', 'aa', 'textures', 'ao', 'bloom', 'dof', 'vignette', 'grain', 'fov')]],
-      ['map', [S.get('map')!, ...MINIMAP_LEGEND.map((item) => ({ id: `l:${item.text}`, label: item.text, kind: 'info' as const, desc: `On the minimap: ${item.text}.`, text: () => '', swatch: { color: item.swatch, shape: item.shape } }))]],
+    // [group, rows always on the page, rows behind "More options"]
+    const rarely = new Set(['replay-tutorial']);
+    const game = this.opts.gameRows ?? [];
+    const defs: Array<[SettingsGroup, RowSpec[], RowSpec[]]> = [
+      ['game', [...game.filter((r) => !rarely.has(r.id)), S.get('credits')!, S.get('quit')!], [...game.filter((r) => rarely.has(r.id)), S.get('install')!, S.get('radiolib')!, S.get('mods')!, S.get('reset')!]],
+      ['controls', [S.get('camstyle')!, S.get('invert')!, S.get('keys')!], touchRows],
+      ['audio', [S.get('master')!, S.get('radiovol')!, S.get('sfxvol')!, S.get('engineon')!, S.get('enginevol')!], [S.get('voicevol')!, S.get('ambvol')!, S.get('hdvoices')!]],
+      ['graphics', [S.get('quality')!], [S.get('autodetect')!, S.get('windowmode')!, ...g('fpsCap', 'resolution', 'nativeDpr', 'showFps', 'shadows', 'drawDistance', 'treeRange', 'crowd', 'traffic', 'aa', 'textures', 'ao', 'bloom', 'dof', 'vignette', 'grain', 'fov')]],
+      ['map', [S.get('map')!], MINIMAP_LEGEND.map((item) => ({ id: `l:${item.text}`, label: item.text, kind: 'info' as const, desc: `On the minimap: ${item.text}.`, text: () => '', swatch: { color: item.swatch, shape: item.shape } }))],
     ];
-    for (const [id, rows] of defs) {
-      const resettable = rows.filter((r) => r.def && r.set);
-      this.groupSpecs.set(id, [...rows, ...(resettable.length ? [this.resetRow(id, resettable)] : [])]);
+    for (const [id, main, more] of defs) {
+      const resettable = [...main, ...more].filter((r) => r.def && r.set);
+      const extra = [...more, ...(resettable.length ? [this.resetRow(id, resettable)] : [])];
+      this.mainRows.set(id, main);
+      this.extraRows.set(id, extra);
+      this.groupSpecs.set(id, [...main, ...extra]);
     }
+  }
+
+  private shownRow(r: RowSpec): boolean { return r.visible ? r.visible() : true; }
+  /** False when a group has nothing to show up front (the minimap key on the single-file build): then its extras are simply on the page. */
+  private folds(id: SettingsGroup): boolean { return this.mainRows.get(id)!.some((r) => this.shownRow(r)); }
+
+  private moreRow(id: SettingsGroup): RowSpec {
+    return {
+      id: `more:${id}`, label: 'More options', kind: 'action', desc: 'Settings you rarely need.',
+      text: () => (this.expanded === id ? 'Hide' : '\u203A'),
+      visible: () => this.folds(id) && this.extraRows.get(id)!.some((r) => this.shownRow(r)),
+      press: () => {
+        const open = this.expanded !== id;
+        this.expanded = open ? id : null;
+        this.refreshAll();
+        if (!open) return;
+        const first = this.extraRows.get(id)!.find((r) => this.shownRow(r));
+        if (first) this.optList.highlight(this.optList.indexOf(first.id), true);
+        this.optList.el.scrollTop = 0; // keep the choice above in view (the first of the rest is just under it)
+      },
+    };
   }
 
   private resetRow(id: SettingsGroup, rows: RowSpec[]): RowSpec {
     const label = SETTINGS_GROUPS.find((x) => x.id === id)!.label;
     return {
       id: `reset:${id}`, label: `Reset ${label} to defaults`, kind: 'action',
-      desc: `Puts every ${label} setting back the way it came. Press once to ask, press again to do it. Back cancels.`,
+      desc: `Puts ${label} settings back. Press twice.`,
       text: () => (this.resetGroupArmed === id ? 'PRESS AGAIN' : '›'),
       press: () => {
         if (this.resetGroupArmed !== id) {
@@ -1143,14 +1198,19 @@ export class Menu {
     }
   }
 
-  /** The one settings list: the rows of the chosen group only. */
+  /** The one settings list: the rows of the chosen group only, its rarely used rows folded behind "More options". */
   private settingsRows(): RowSpec[] {
     const out: RowSpec[] = [];
-    for (const [id, rows] of this.groupSpecs) {
-      for (const r of rows) {
-        const vis = r.visible;
-        out.push({ ...r, visible: () => id === this.group && (vis ? vis() : true) });
-      }
+    const push = (id: SettingsGroup, r: RowSpec, folded: boolean): void => {
+      out.push({ ...r, visible: () => id === this.group && this.shownRow(r) && (!folded || this.expanded === id || !this.folds(id)) });
+    };
+    for (const [id] of this.groupSpecs) {
+      const main = this.mainRows.get(id)!, extra = this.extraRows.get(id)!, reset = extra.find((r) => r.id === `reset:${id}`);
+      for (const r of main) push(id, r, false);
+      for (const r of extra) if (r !== reset) push(id, r, true);
+      const more = this.moreRow(id);
+      out.push({ ...more, visible: () => id === this.group && more.visible!() });
+      if (reset) push(id, reset, true); // Reset stays the last row
     }
     return out;
   }
@@ -1227,7 +1287,7 @@ export class Menu {
       const v = row.get?.();
       const shown = row.kind === 'toggle' ? (v ? 'On' : 'Off') : row.kind === 'slider' ? (row.fmt ? row.fmt(Number(v)) : String(v)) : row.options?.().find((o) => o.value === v)?.label ?? String(v);
       meta = `Now: ${shown}`;
-      if (row.custom?.()) meta += '  ·  changed from the preset';
+      if (row.custom?.()) meta += '  ·  changed by you';
     }
     d.meta.textContent = meta;
     const tier = this.liveTier as Quality;

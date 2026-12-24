@@ -443,6 +443,11 @@ The full list with dates is in `docs/swarm/PRD.md` (Stage 13 onwards).
 
 ### Saved at the owner's cut-off, 24 Dec about 13:00 UTC (read this first)
 
+- LIVE since 13:08 UTC, 24 Dec: `a3c303ec`, "The Christmas update" (everything below plus the speed fixes). Release check CLEAN on that commit: every test folder, four boots (desktop real 427k triangles,
+  272 draws, 34 of 34 walk; phone real 245k, 105), single file 11,051,102 bytes. The live files were booted headless too: clean. Not checked: anything heard, a real phone or graphics card, hands on keys.
+- Zips: the `backup` workflow (every 6 hours, newest four kept) puts them on the GitHub prerelease `backups`; run by hand after the deploy. `audio-only` now holds the live version. `preview-now` and `release-links`: deletion asked, no answer yet.
+- NEW ASK, about 13:05 UTC: 3D models in the review deck (turn, zoom, textures on and off, each character's voices): seat VIEWER, `docs/swarm/tasks/VIEWER.md`.
+- `traffic-5min` has its own 600 s limit in the test: on a loaded box it times out and the release check fails with no real fault. Run no seats with heavy renders beside a release check.
 - HIS LIST of 24 Dec 12:05 UTC, numbered, with the lead's readings: `docs/swarm/teams/WAVE-DEC24.md`. After the cut-off "we will startup again tackling piece by piece".
   He answered: Pedro may live in Pistachio Arms and the finale may be on that street; 329's inside is built without pictures for now; there is a back yard; NO VOCALS on the title music.
   More agents after his usage reset at 8:50 a.m. New York; his MacBook Air may join through Remote Control for real graphics measurements (no folder was visible at 12:35 UTC).

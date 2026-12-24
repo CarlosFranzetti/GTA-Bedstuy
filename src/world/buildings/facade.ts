@@ -70,6 +70,8 @@ export interface LotSpec {
   facadeTexture?: string;
   /** wood-frame house (siding) or new-build condo (panel cladding / glazed brick): picks the wall kind in colourway.ts */
   look?: 'frame' | 'newBuild';
+  /** year built (PLUTO), when known: the colourway keeps more bare brick on the older rows */
+  yr?: number;
   /** NYC tax lot id; keys the observed-facade override (src/world/data/facadeObserved.ts) */
   bbl?: string;
 }
@@ -822,6 +824,12 @@ export function windowHasAc(x: number, y: number, z: number, brick: boolean): bo
   return ((h >>> 0) % 1000) / 1000 < (brick ? 0.3 : 0.17);
 }
 
+/** WEAR: run `fn` tipped `rad` about the axis through (x, y, z) pointing out of the wall; the same triangles, slightly off level. */
+export function tipped(b: LotBatch, x: number, y: number, z: number, rad: number, fn: () => void): void {
+  if (!rad) { fn(); return; }
+  b.with(new THREE.Matrix4().makeTranslation(x, y, z).multiply(new THREE.Matrix4().makeRotationZ(rad)).multiply(new THREE.Matrix4().makeTranslation(-x, -y, -z)), fn);
+}
+
 export function windows(b: LotBatch, m: BuildingMats, o: WindowRow): void {
   const trim = o.trim ?? m.limestone;
   const recess = !!o.holes && !!o.wall;
@@ -845,8 +853,12 @@ export function windows(b: LotBatch, m: BuildingMats, o: WindowRow): void {
     glassPane(b, glassMat, hole, gz);
     if (!o.arch && o.y >= 2 && o.w >= 0.8 && o.w <= 1.6 && windowHasAc(x, o.y, o.z, o.wall === m.brickRed || o.wall === m.brickAlt || o.wall === m.brickPainted)) {
       // window air conditioner (about one window in five, one in three on brick): chosen by a position hash, so no rng stream shifts
-      b.box(m.limestone, x - 0.36, hole.y0 + 0.02, o.z - 0.12, x + 0.36, hole.y0 + 0.5, o.z + 0.4, 'frlu');
-      b.box(m.metal, x - 0.3, hole.y0 + 0.1, o.z + 0.4, x + 0.3, hole.y0 + 0.42, o.z + 0.42, 'f');
+      // WEAR: about one unit in three sits a few degrees off level (position hash, no rng)
+      const off = Math.abs(Math.round(x * 37 + o.y * 91 + o.z * 13)) % 6;
+      tipped(b, x, hole.y0 + 0.02, o.z, off === 0 ? 0.07 : off === 1 ? -0.05 : 0, () => {
+        b.box(m.limestone, x - 0.36, hole.y0 + 0.02, o.z - 0.12, x + 0.36, hole.y0 + 0.5, o.z + 0.4, 'frlu');
+        b.box(m.metal, x - 0.3, hole.y0 + 0.1, o.z + 0.4, x + 0.3, hole.y0 + 0.42, o.z + 0.42, 'f');
+      });
     }
     if (o.frame) {
       // pale frame standing proud of the glass: side jambs, head and meeting rail (flat strips)

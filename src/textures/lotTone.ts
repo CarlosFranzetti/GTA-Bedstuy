@@ -112,7 +112,7 @@ if ( vLtTone.a > 0.01 ) {
     float ltRun = ltNoise( vec2( ltS * 4.3, ltY * 0.22 ) + ltSeed * 21.0 ) * 0.6 + ltNoise( vec2( ltS * 11.0, ltY * 0.5 ) + ltSeed * 5.0 ) * 0.4;
     float ltBelowSill = ltSillPhase >= 0.0 ? mod( ltSillPhase - ltY + 2.9 * 8.0, 2.9 ) : 3.0;
     float ltSillRun = ( 1.0 - smoothstep( 0.0, 1.5, ltBelowSill ) ) * smoothstep( 0.46, 0.8, ltRun ) * smoothstep( 1.4, 3.0, ltY );
-    float ltStain = clamp( ltSootTop * ( 0.35 + 0.65 * ltRun ) * ( 0.35 + 0.65 * ltWx ) + ltSillRun * ( 0.25 + 0.5 * ltWx ), 0.0, 1.0 );
+    float ltStain = clamp( ltSootTop * ( 0.35 + 0.65 * ltRun ) * ( 0.35 + 0.65 * ltWx ) + ltSillRun * ( 0.34 + 0.58 * ltWx ), 0.0, 1.0 ); // WEAR: stronger rain runs under the sills
     ltCol *= 1.0 - ltStain * 0.34;
     // runs are cool and grey, not just dark; on about a third of the lots the streaks under the sills (iron anchors, window units) run rust-brown
     float ltRustLot = step( 0.64, fract( ltSeed * 5.3 + 0.2 ) );
@@ -159,6 +159,31 @@ if ( vLtTone.a > 0.01 ) {
       float ltPick = ltHash( ltGi + 9.1 );
       vec3 ltPaintCol = ltPick < 0.25 ? vec3( 0.22 ) : ltPick < 0.5 ? vec3( 0.3, 0.24, 0.16 ) : ltPick < 0.75 ? vec3( 0.2, 0.07, 0.06 ) : vec3( 0.26, 0.3, 0.24 );
       ltCol = mix( ltCol, ltPaintCol * ( 0.85 + 0.3 * ltNoise( ltP * 6.0 ) ), ltM * 0.85 );
+    }
+    // WEAR: a repair that does not match (square-cut, the wrong batch of brick or coat of paint), more of them on side walls
+    vec2 ltRc = vec2( ltS / 4.3 + ltSeed * 7.0, ltY / 3.1 );
+    vec2 ltRi = floor( ltRc );
+    float ltRh = ltHash( ltRi + ltSeed * 91.0 );
+    if ( ltY > 0.6 && ltRh > ( ltParty > 0.5 ? 0.86 : 0.93 ) ) {
+      vec2 ltRq = ( fract( ltRc ) - vec2( 0.3 + 0.4 * ltHash( ltRi + 3.7 ), 0.3 + 0.4 * ltHash( ltRi + 5.9 ) ) ) * vec2( 4.3, 3.1 );
+      vec2 ltRs = vec2( 0.3 + 0.9 * ltHash( ltRi + 1.3 ), 0.2 + 0.6 * ltHash( ltRi + 2.9 ) );
+      ltRs.x = min( ltRs.x, 1.2 );
+      float ltRm = step( abs( ltRq.x ), ltRs.x ) * step( abs( ltRq.y ), ltRs.y );
+      float ltRg = dot( ltCol, vec3( 0.3333 ) );
+      vec3 ltRcol = ltHash( ltRi + 8.1 ) > 0.5 ? mix( ltCol, vec3( ltRg ), 0.55 ) * 1.28 : ltCol * vec3( 0.74, 0.72, 0.72 );
+      ltCol = mix( ltCol, ltRcol, ltRm );
+      gLtFlat = max( gLtFlat, ltRm * 0.25 );
+    }
+    // WEAR: a small vent with the soot it has breathed up the wall
+    vec2 ltVc = vec2( ltS / 3.7 + ltSeed * 2.0, ( ltY - 0.4 ) / 2.9 );
+    vec2 ltVi = floor( ltVc );
+    if ( ltY > 1.2 && ltHash( ltVi + ltSeed * 67.0 ) > 0.93 ) {
+      vec2 ltVq = ( fract( ltVc ) - vec2( 0.2 + 0.6 * ltHash( ltVi + 4.4 ), 0.3 ) ) * vec2( 3.7, 2.9 );
+      float ltVent = step( abs( ltVq.x ), 0.13 ) * step( abs( ltVq.y ), 0.09 );
+      float ltUp = max( ltVq.y - 0.09, 0.0 );
+      float ltPl = ( 1.0 - smoothstep( 0.08 + ltUp * 0.25, 0.2 + ltUp * 0.4, abs( ltVq.x + ( ltNoise( ltP * 3.0 ) - 0.5 ) * 0.2 ) ) ) * step( 0.09, ltVq.y ) * ( 1.0 - smoothstep( 0.2, 1.3, ltUp ) );
+      ltCol *= 1.0 - ltPl * 0.42;
+      ltCol = mix( ltCol, vec3( 0.05 ) * ( 0.6 + 0.8 * step( 0.5, fract( ltVq.y * 28.0 ) ) ), ltVent );
     }
   }
   #ifdef LT_STONE

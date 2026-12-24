@@ -123,17 +123,20 @@ export function makeLook(b: BakeInput) {
   // how worn the clothes are (work outfits more than office ones)
   const grime = 0.25 + 0.5 * hash(id + 'gr') + (k === 'vest' || bot.kind === 'cargo' ? 0.25 : 0);
   const sh = skin;
+  // BODY5: how much pale highlight this skin takes: 1 on light skin, down to 0.3 on the darkest
+  const lightK = Math.max(0.3, Math.min(1, (0.3 * skin[0] + 0.59 * skin[1] + 0.11 * skin[2] - 45) / 125));
   return {
     s, lm, R, top, bot, face, id, k, h, hs, wsx, edm, zc: eyeRing[2], rzH: eyeRing[3], hemTop: b.topHem,
     female, old, kid, teen, kidish, wear, expr, grp, open, underC, fabric, shoeStyle, grime,
     skin, hairC, topC, botC,
     trimC: rgb(top.trim), botTrim: rgb(bot.trim), irisC,
-    skinSh: [Math.min(255, sh[0] * 0.74 + 10), sh[1] * 0.6, sh[2] * 0.56] as RGB,
-    skinHi: mixc(skin, [255, 238, 220], 0.2),
-    blush: mixc(skin, [200, 92, 80], 0.38),
+    // BODY5 (24 Dec): shade, blush and warmth are the person's own skin pushed a little, not a fixed red: faces read red and blotchy, most on dark skin
+    skinSh: [Math.min(255, sh[0] * 0.72 + 5), sh[1] * 0.66, sh[2] * 0.64] as RGB,
+    skinHi: mixc(skin, [255, 238, 220], 0.2 * lightK),      // BODY5: a fixed pale highlight drew light bands on dark skin
+    blush: [Math.min(255, sh[0] * 1.03 + 4), sh[1] * 0.87, sh[2] * 0.86] as RGB,
     skinCool: mixc(skin, [104, 76, 98], 0.3),
-    skinWarm: mixc(skin, [214, 110, 90], 0.4),
-    lipC: lipBase, lipDark: mulc(lipBase, 0.72), lipHi: mixc(lipBase, [255, 220, 210], 0.28),
+    skinWarm: [Math.min(255, sh[0] * 1.02 + 3), sh[1] * 0.93, sh[2] * 0.9] as RGB,
+    lipC: lipBase, lipDark: mulc(lipBase, 0.72), lipHi: mixc(lipBase, [255, 220, 210], 0.28 * lightK),
     mouthMw: 0.0215 + 0.003 * hash(id + 'mw'), lipFull: 0.8 + 0.45 * hash(id + 'lipf') + (female ? 0.06 : 0), eyeK: 0.92 + 0.14 * hash(id + 'ek'),
     shY: R.shoulderL[1], shX: Math.abs(R.shoulderL[0]), elY: R.elbowL[1], knY: R.kneeL[1], wrY: R.wristL[1], anY: lm.ankleY, hipY: R.hipL[1], hipX: Math.abs(R.hipL[0]),
     torsoZ: -0.035,

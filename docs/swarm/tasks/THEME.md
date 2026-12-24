@@ -1,7 +1,7 @@
 # THEME: a new title track (24 Dec 2026, lane Dario Venn)
 
-Status: done, waiting for the owner's choice. Version a (Stoop Gold) is wired in. Nobody here can hear: every figure is a signal measure.
-Listening folder: `docs/swarm/theme/2026-12-24/`. Scratch (lost with the container): `/tmp/claude-0/s/790617274491/scratchpad/theme` (venv, Kokoro model, words, stems).
+Status: done. The owner's note on the first round (24 Dec): "No vocals on any of them". All three are now INSTRUMENTAL and version a (Stoop Gold) is the title track. Nobody here can hear: every figure is a signal measure.
+Listening folder: `docs/swarm/theme/2026-12-24/`. Scratch (lost with the container): `/tmp/claude-0/s/790617274491/scratchpad/theme` (venv, stems).
 
 ## What was taken from the reference: style facts only
 Measured from 1:05 with `scripts/theme/measure.py` (statistics only: no notes, chords, bass line or words read; no stems separated; nothing saved or uploaded).
@@ -13,48 +13,48 @@ Measured from 1:05 with `scripts/theme/measure.py` (statistics only: no notes, c
 
 ## What is ours, and why it is not a copy
 Chords, bass lines, drum patterns, hooks and words were written from scratch for this game; no note of the reference was ever read, by ear or by machine.
-The sounds are computed (`scripts/theme/synth.py`), so no recording of anyone is in it except the synthetic voice.
+The sounds are computed (`scripts/theme/synth.py`), so there is no recording of anyone or anything in it, and no voice.
 | | a. Stoop Gold | b. Nobody Owns The Block | c. Block By Block |
 |---|---|---|---|
-| Feel | warm, slow filter, light swing 56 percent | tough, driven bass, congas, swing 62 percent | dreamy, long vocal line, big echo, swing 55 percent |
+| Feel | warm, slow filter, light swing 56 percent | tough, driven bass, congas, swing 62 percent | dreamy, long gliding line, big echo, swing 55 percent |
 | Tempo, length | 112 BPM, 40 bars, 85.7 s | 118 BPM, 44 bars, 89.5 s | 108 BPM, 40 bars, 88.9 s |
 | Key and chords, one bar each | D major: Gmaj9, D add9 over F#, Em9, Bm9 | C minor: Cm9, Cm9, Fm9, Abmaj7 then G7#9 | E major: Emaj9, Cmaj7#11, Amaj9, Am6 |
-| Words (ours) | "Meet me on the stoop, light still gold" | "Nobody owns this block" (the story's argument, BIBLE section 3) | "Gold on the brownstones, carry me home, block by block" |
-| Voice (Kokoro, Apache-2.0) | af_heart | am_fenrir | af_bella |
-How the voice becomes an instrument: each word is said once, split by the WORLD vocoder into pitch, tone and breath, and re-sung on our note; consonants keep their speed, vowels are stretched;
-then it is cut to 60 to 95 percent of its step. A second, higher copy plays the chopped riff between the lines.
+| Tune played by | electric piano over a soft synth | clavinet, doubled an octave up | gliding mono synth with vibrato, then electric piano an octave below |
+| Short answering riff | glassy bell | electric piano | glassy bell |
+The tunes are the notes the first round sang, now on instruments; the first round's voice step (`voices.py`, `words.json`) is deleted and stays in the git history.
+In the second half the tune is doubled an octave away, and in the drumless part it gets a second line from the chord.
 
 ## Files
-- `scripts/theme/voices.py` (once; the only step that loads a voice model), `words.json`, `synth.py`, `song.py`, `encode.sh`, `check.py`, `measure.py`, `picture.py`, `use.sh`.
+- `scripts/theme/synth.py`, `song.py`, `encode.sh`, `check.py`, `measure.py`, `picture.py`, `use.sh`.
 - Game: `src/audio/titleTrack.ts` (constant `TITLE_TRACK`), `src/render/TitleMusic.ts`, `public/theme/title-<id>.mp3` (only the chosen one ships). Tests: `tests/unit/audio/title-track.test.ts`.
-- Rebuild: `uv venv`, install numpy scipy soundfile pyworld kokoro-onnx "setuptools<80"; Kokoro int8 model and voices from the kokoro-onnx releases page (model-files-v1.0);
-  run `voices.py`, then `song.py a out.wav <words>`, one at a time (about 1 GB, 80 s each), then `encode.sh`.
+- Rebuild: `uv venv`, install numpy scipy soundfile (matplotlib for `picture.py`); run `song.py a out.wav`, one at a time (about 1 GB, 80 s each), then `encode.sh`.
 
 ## How it starts and loops in the game
 - Fetched (low priority) and decoded while the game loads, on an offline context, which needs no key press. When the title shows, the track is queued on the locked context, so the first key press starts it.
 - FAULT FOUND in the old code (and so on the live site): it waited for the browser's `resume()` before setting its key listener. With Chrome's sound lock on, that wait never ends, and the theme stayed silent
   after the key press unless one had been pressed while loading (reproduced with the file from `cf6d6bd`; the new code starts). It now waits 60 ms at most.
-- Measured in headless Chrome with the sound lock on (`scripts/theme/browser-check.mjs`): silent before the key, sound 17 ms after it; fetch and decode 0.35 to 0.8 s from a local server; file missing: the old theme starts instead.
+- Measured in headless Chrome with the sound lock on (`scripts/theme/browser-check.mjs`): silent before the key, sound 11 to 17 ms after it; fetch and decode 0.2 to 0.8 s from a local server; file missing: the old theme starts instead.
 - If the file is missing or not decoded 1.5 s after sound is allowed, the old synthesised theme plays instead. `?theme=old` plays the old one for comparison.
 - Phones decode at 24 kHz (about 17 MB in memory instead of 30). The decoded music is let go when the title fades.
 
 ## Level
-The old theme at the title's volume measures -17.4 LUFS. The track (-12.2 LUFS as an mp3) at the same setting would be -15.3, so `TRACK_LEVEL` in `TitleMusic.ts` is 0.85: about -16.7 LUFS (arithmetic, not re-measured).
+The old theme at the title's volume measures -17.4 LUFS. The track (-12.1 LUFS as an mp3) at the same setting would be about -15.2, so `TRACK_LEVEL` in `TitleMusic.ts` is 0.85: about -16.6 LUFS (arithmetic, not re-measured).
 
-## Measures
+## Measures (the instrumentals)
 | | reference, 1:05 on | a | b | c |
 |---|---|---|---|---|
-| LUFS / true peak dB of the mp3 | -7.0 / +1.8 | -12.2 / -0.7 | -12.2 / -1.2 | -12.1 / -1.0 |
-| Energy: under 60 Hz / 60 to 250 / 250 to 2k / 2 to 5k / over 5k (percent) | 31 / 56 / 10 / 2 / 2 | 16 / 28 / 36 / 11 / 9 | 19 / 35 / 33 / 7 / 6 | 15 / 25 / 42 / 8 / 10 |
-| Pump in the middle band, dB | 7 to 11 | 6.5 | 9.9 | 5.4 |
-| Voice and chord attacks a bar; typical gap / length ms | 10; 185 / 145 | 12; 150 / 121 | 12; 139 / 98 | 7; 238 / 197 |
-| Loop join: step there / same spot played straight through (no decoder shift) | n/a | .035 / .038 | .124 / .105 | .018 / .018 |
-| Average key by machine against the reference | n/a | different | different | different |
-| mp3 bytes | n/a | 1,725,770 | 1,801,013 | 1,788,990 |
-Next to the reference ours is quieter, unclipped and far lighter in the bass, on purpose: SOUND-BAR asks for presence and little sub so that it reads on laptop speakers.
-The key reader names a as F# minor and b as G minor (the written keys are D major and C minor, close relatives); it is a rough tool.
+| LUFS / true peak dB of the mp3 | -7.0 / +1.8 | -12.1 / -1.0 | -12.0 / -0.6 | -12.1 / -0.9 |
+| Energy: under 60 Hz / 60 to 250 / 250 to 2k / 2 to 5k / over 5k (percent) | 31 / 56 / 10 / 2 / 2 | 16 / 28 / 42 / 9 / 5 | 19 / 34 / 34 / 8 / 5 | 15 / 23 / 48 / 9 / 4 |
+| Pump in the middle band, dB | 7 to 11 | 8.0 | 8.8 | 5.4 |
+| Attacks a bar; typical gap / length ms | 10; 185 / 145 | 9; 174 / 139 | 10.5; 156 / 110 | 5; 319 / 243 |
+| Tune against the chords, 300 to 1,000 Hz, bars after the opening (dB) | not measured | +4.4 | +2.6 | +6.5 |
+| Loop join: step there / same spot played straight through (no decoder shift) | n/a | .017 / .005 | .108 / .111 | .020 / .027 |
+| mp3 bytes | n/a | 1,725,785 | 1,801,028 | 1,789,005 |
+The usual step from sample to sample near a's join is up to .127, so its .017 is well inside ordinary movement.
+Ours are quieter, unclipped and far lighter in the bass than the reference, on purpose: SOUND-BAR asks for presence and little sub so that it reads on laptop speakers.
+The machine key check named all three first-round versions different from the reference; the instrumentals read as the same keys as those (F# minor, G minor, E major; written: D major, C minor, E major).
 The loop is built in a circle (every tail wraps), so there is no cut at the seam; the numbers above only check the mp3 and the loop points.
 
 ## Not verified
-- Nothing was heard: not the tune, not whether the words can be made out, not whether the voice sounds sung or robotic. No speech recogniser was available here to check the words.
-- Not run inside the full game, in Safari, in Firefox, on a phone or in the desktop apps. No full build was made; the single-file build should only gain the small code change.
+- Nothing was heard: not the tunes, not whether the lead instruments sound good or carry the tune well enough.
+- Not run inside the full game, in Safari, in Firefox, on a phone or in the desktop apps. No full build was made.

@@ -139,7 +139,7 @@ export function assignSkinUV(geo: THREE.BufferGeometry, box: PaintBox, offset: T
 export interface PaintCond {
   dirt: number; rust: number;
   /** primer panel in car space: z range, y range and side (+1 right, -1 left, 0 both), or null */
-  primer: { z0: number; z1: number; y0: number; y1: number; side: number } | null;
+  primer: { z0: number; z1: number; y0: number; y1: number; side: number; /** WEAR: 1..3 a door in another paint instead of grey primer */ tone?: number } | null;
   /** dent centres in car space (x, y, z, radius m) */
   dents: Array<[number, number, number, number]>;
   /** paint bounding box: yMin and height */
@@ -166,6 +166,9 @@ if (uCond.w > 0.5) {
   float streak = smoothstep(0.5, 0.9, vnoise(vec3(q.z * 13.0, q.y * 1.4, q.x * 0.5)));
   float dirtAmt = dl * smoothstep(0.1 + 0.4 * dl, 0.0, yN) * (0.55 + 0.45 * n1 + 0.5 * streak);
   diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.42 + vec3(0.07, 0.06, 0.04), clamp(dirtAmt * 0.75, 0.0, 0.7));
+  // WEAR: tan road dust, a blotchy film up the doors and caked behind the rear wheels (shows on white and black alike)
+  float dust = step(0.5, uCond.x) * (0.1 + 0.11 * uCond.x) * smoothstep(0.62, 0.05, yN) * smoothstep(0.25, 0.75, n1 * 0.7 + vnoise(q * 1.3) * 0.6);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.155, 0.1) * (0.85 + 0.3 * n2), clamp(dust, 0.0, 0.45));
   // sun-faded roof and bonnet on the tired cars only (dirt level 2 and 3)
   float topFade = smoothstep(0.8, 1.0, yN) * (0.45 + 0.55 * n1) * step(1.5, uCond.x) * (uCond.x - 1.0) * 0.5;
   diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.85 + vec3(0.14), clamp(topFade, 0.0, 0.5));
@@ -177,7 +180,9 @@ if (uCond.w > 0.5) {
   }
   if (uCond.z > 0.5 && q.z > uPrimer.x && q.z < uPrimer.y && q.y > uPrimer.z && q.y < uPrimer.w && (uBox.z == 0.0 || q.x * uBox.z > 0.0)) {
     float edge = smoothstep(0.0, 0.015, min(min(q.z - uPrimer.x, uPrimer.y - q.z), min(q.y - uPrimer.z, uPrimer.w - q.y)));
-    diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.30, 0.32, 0.29) * (0.9 + 0.2 * n2), edge);
+    // WEAR: uBox.w 1..3 = a replacement door, still in its old car's paint
+    vec3 pc = uBox.w < 0.5 ? vec3(0.30, 0.32, 0.29) * (0.9 + 0.2 * n2) : uBox.w < 1.5 ? vec3(0.16, 0.035, 0.035) : uBox.w < 2.5 ? vec3(0.55, 0.54, 0.5) : vec3(0.05, 0.1, 0.22);
+    diffuseColor.rgb = mix(diffuseColor.rgb, pc, edge);
   }
   for (int i = 0; i < 3; i++) {
     if (uDent[i].w > 0.0) {
@@ -185,6 +190,11 @@ if (uCond.w > 0.5) {
       if (d < 1.0) {
         float ring = smoothstep(0.35, 0.75, d) * (1.0 - smoothstep(0.75, 1.0, d));
         diffuseColor.rgb *= 1.0 - 0.2 * ring + 0.1 * (1.0 - smoothstep(0.0, 0.7, d));
+        // WEAR: the crease across the middle of the dent, a shadow line with a bright edge, and scuffed paint round it
+        float cz = (q.y - uDent[i].y - (q.z - uDent[i].z) * 0.35) / uDent[i].w;
+        float fall = 1.0 - smoothstep(0.55, 0.95, d);
+        diffuseColor.rgb *= 1.0 - 0.4 * fall * (1.0 - smoothstep(0.02, 0.1, abs(cz))) + 0.22 * fall * (1.0 - smoothstep(0.02, 0.09, abs(cz + 0.12)));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.22, 0.22, 0.21), 0.5 * fall * smoothstep(0.66, 0.8, n2));
       }
     }
   }
@@ -233,7 +243,7 @@ export class SkinCarPaint extends THREE.MeshPhysicalMaterial {
       installCarPaintCoat(shader);
       for (const h of skinHooks) h(shader, this);
     };
-    this.customProgramCacheKey = (): string => `skinCarPaint2:${skinHooks.length}`;
+    this.customProgramCacheKey = (): string => `skinCarPaint3:${skinHooks.length}`;
   }
 
   /** Sets the condition overlay (CARS12). */
@@ -241,7 +251,7 @@ export class SkinCarPaint extends THREE.MeshPhysicalMaterial {
     const on = hasCond(c);
     this.u.uCond.value.set(c.dirt, c.rust, c.primer ? 1 : 0, on ? 1 : 0);
     if (c.primer) this.u.uPrimer.value.set(c.primer.z0, c.primer.z1, c.primer.y0, c.primer.y1);
-    this.u.uBox.value.set(c.yMin, c.H, c.primer ? c.primer.side : 0, 0);
+    this.u.uBox.value.set(c.yMin, c.H, c.primer ? c.primer.side : 0, c.primer?.tone ?? 0);
     for (let i = 0; i < 3; i++) { const d = c.dents[i]; this.u.uDent.value[i].set(d ? d[0] : 0, d ? d[1] : 0, d ? d[2] : 0, d ? d[3] : 0); }
     return this;
   }

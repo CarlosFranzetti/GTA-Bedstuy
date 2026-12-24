@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { Mixer } from '@/audio/Mixer';
+import { SaveManager, SaveStore } from '@/ui/GameSave';
 import { Menu, SETTINGS_KEY, MENU_TABS, missionLogOf, type MenuCallbacks, type MapEmbed, type MenuTab } from '@/ui/Menu';
 
 function memStore(initial: Record<string, string> = {}) {
@@ -36,8 +37,10 @@ describe('Menu (open-world pause layout)', () => {
   const row = (m: Menu, id: string) => m.root.querySelector<HTMLElement>(`.gp-pane-settings .gp-list [data-id="${id}"]`)!;
   const rows = (m: Menu) => [...m.root.querySelectorAll<HTMLElement>('.gp-pane-settings .gp-list .gp-row')].filter((r) => !r.hidden);
   const hi = (m: Menu) => m.root.querySelector<HTMLElement>('.gp-pane-settings .gp-list .gp-row.hi')!;
-  /** shows the group a row lives in (settings are grouped: only one group's rows are on screen) */
-  const show = (m: Menu, id: string) => { const g = m.groupOfRow(id); if (g && m.settingsGroup !== g) m.showGroup(g); return row(m, id); };
+  /** MENUS (24 Dec): rarely used rows sit behind "More options"; this opens them for the group on screen */
+  const expand = (m: Menu) => { const r = row(m, `more:${m.settingsGroup}`); if (r && !r.hidden && r.querySelector('.gp-text')!.textContent !== 'Hide') r.click(); };
+  /** shows the group a row lives in (settings are grouped: only one group's rows are on screen), opening "More options" if the row is folded */
+  const show = (m: Menu, id: string) => { const g = m.groupOfRow(id); if (g && m.settingsGroup !== g) m.showGroup(g); if (row(m, id).hidden) expand(m); return row(m, id); };
   /** goes to a row with the arrow keys / navigate and returns it */
   const goto = (m: Menu, id: string) => { show(m, id); for (let i = 0; i < 80 && hi(m)?.dataset.id !== id; i++) m.navigate('down'); return row(m, id); };
   const enter = (m: Menu, id?: string) => { m.open(); if (id) goto(m, id); };
@@ -156,7 +159,8 @@ describe('Menu (open-world pause layout)', () => {
       const menu = new Menu(parent, {}, { storage: null, fullscreen: null, initialQuality: 'medium' });
       menu.open(); menu.showGroup('graphics');
       expect(hi(menu).dataset.id).toBe('quality'); // window mode is hidden without full screen support
-      press('ArrowDown'); expect(hi(menu).dataset.id).toBe('autodetect');
+      press('ArrowDown'); expect(hi(menu).dataset.id).toBe('more:graphics'); // one choice and "More options"
+      press('Enter'); expect(hi(menu).dataset.id).toBe('autodetect'); // opened: the focus lands on the first of the rest
       press('ArrowUp'); press('ArrowUp');
       expect(menu.focusZone).toBe('chips');
       press('ArrowRight'); expect(menu.settingsGroup).toBe('map');
@@ -261,6 +265,8 @@ describe('Menu (open-world pause layout)', () => {
     it('each graphics row maps to a real setting and changes it at once', () => {
       const menu = new Menu(parent, cbs(), { storage: null, initialQuality: 'high', fullscreen: null });
       menu.open(); menu.showGroup('graphics');
+      expect(rows(menu).map((r) => r.dataset.id)).toEqual(['quality', 'more:graphics']); // the page starts with a single choice
+      expand(menu);
       const ids = rows(menu).map((r) => r.dataset.id);
       expect(ids).toEqual(expect.arrayContaining(['g:fpsCap', 'g:resolution', 'g:nativeDpr', 'g:showFps', 'quality', 'autodetect', 'g:shadows', 'g:drawDistance', 'g:treeRange', 'g:crowd', 'g:traffic', 'g:aa', 'g:textures', 'g:ao', 'g:bloom', 'g:dof', 'g:vignette', 'g:grain', 'g:fov']));
       row(menu, 'g:ao').click(); row(menu, 'g:dof').click(); row(menu, 'g:bloom').click();
@@ -401,10 +407,10 @@ describe('Menu (open-world pause layout)', () => {
     it('hides rows the tier cannot do and follows the live tier on open', () => {
       let live: 'phone' | 'high' = 'high';
       const menu = new Menu(parent, cbs(), { storage: null, initialQuality: 'high', fullscreen: null, getQuality: () => live });
-      menu.open(); menu.showGroup('graphics');
+      menu.open(); menu.showGroup('graphics'); expand(menu);
       expect(row(menu, 'g:ao').hidden).toBe(false);
       menu.close();
-      live = 'phone'; menu.open();
+      live = 'phone'; menu.open(); expand(menu);
       for (const id of ['g:ao', 'g:dof', 'g:aa', 'g:nativeDpr']) expect(row(menu, id).hidden, id).toBe(true);
       expect(row(menu, 'g:shadows').querySelector('.gp-text')!.textContent).toBe('Blob');
     });
@@ -630,7 +636,7 @@ describe('Menu (open-world pause layout)', () => {
     it('Window Mode goes through gtaNative.setFullscreen when present', () => {
       const n = native();
       const menu = new Menu(parent, {}, { storage: null, fullscreen: null });
-      menu.open(); menu.showGroup('graphics');
+      menu.open(); menu.showGroup('graphics'); expand(menu);
       expect(row(menu, 'windowmode').hidden).toBe(false);
       row(menu, 'windowmode').click();
       expect(n.setFullscreen).toHaveBeenLastCalledWith(true);
@@ -645,11 +651,41 @@ describe('Menu (open-world pause layout)', () => {
       let on = false;
       const set = vi.fn((v: boolean) => { on = v; });
       const menu = new Menu(parent, {}, { storage: null, fullscreen: null, hdVoices: { get: () => on, set } });
-      menu.open(); menu.showGroup('audio');
+      menu.open(); menu.showGroup('audio'); expand(menu);
       expect(row(menu, 'hdvoices').hidden).toBe(false);
       row(menu, 'hdvoices').click();
       expect(set).toHaveBeenCalledWith(true);
       expect(val(menu, 'hdvoices')).toBe('ON');
+    });
+  });
+
+  describe('MENUS (24 Dec): calm pages', () => {
+    it('every group keeps its rare rows behind "More options", and Back or a change of group folds them again', () => {
+      const menu = new Menu(parent, {}, { storage: null, fullscreen: null, mixer: new Mixer(null) });
+      menu.open(); menu.showGroup('audio');
+      expect(rows(menu).map((r) => r.dataset.id)).toEqual(['master', 'radiovol', 'sfxvol', 'engineon', 'enginevol', 'more:audio']);
+      goto(menu, 'more:audio'); menu.navigate('confirm');
+      expect(rows(menu).map((r) => r.dataset.id)).toEqual(['master', 'radiovol', 'sfxvol', 'engineon', 'enginevol', 'voicevol', 'ambvol', 'more:audio', 'reset:audio']);
+      expect(hi(menu).dataset.id).toBe('voicevol');
+      menu.showGroup('game'); menu.showGroup('audio');
+      expect(rows(menu)).toHaveLength(6);
+      expand(menu); menu.back(); menu.open(); menu.showTab('settings'); menu.showGroup('audio');
+      expect(rows(menu)).toHaveLength(6);
+    });
+
+    it('the Save tab takes arrows, the pad and Enter', () => {
+      const saves = new SaveManager(new SaveStore(null));
+      const menu = new Menu(parent, {}, { storage: null, saves });
+      menu.open(); menu.showTab('save');
+      menu.navigate('down');
+      const pane = menu.root.querySelector('.gp-pane-save')!;
+      const first = document.activeElement as HTMLElement;
+      expect(pane.contains(first)).toBe(true);
+      press('ArrowDown');
+      expect(pane.contains(document.activeElement)).toBe(true);
+      expect(document.activeElement).not.toBe(first);
+      menu.navigate('up'); expect(document.activeElement).toBe(first);
+      menu.navigate('back'); expect(menu.isOpen).toBe(false);
     });
   });
 });

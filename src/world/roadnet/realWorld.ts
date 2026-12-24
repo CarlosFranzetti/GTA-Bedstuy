@@ -412,7 +412,7 @@ export async function buildRealWorld(opts: RealWorldOptions): Promise<RealWorld>
     try {
       if (opts.forceStandIns) throw new Error('forced');
       const lm = await import('@/world/landmarks/layer');
-      landmarks = new lm.LandmarkLayer({ materials: mats, tier, colliders: proxyHost, ranges: opts.landmarkRanges });
+      landmarks = new lm.LandmarkLayer({ materials: mats, tier, colliders: proxyHost, ranges: opts.landmarkRanges, batch: true });
       ownedLot = (l) => lm.OWNED_BBLS.has((l as RealLot).bbl);
       group.add(landmarks.root);
     } catch (e) { standIns.push(`landmarks: ${(e as Error).message}`); landmarks = null; ownedLot = () => false; }

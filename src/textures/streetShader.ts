@@ -14,6 +14,19 @@
 export const STREET_HELPERS_GLSL = `
 float gdFbm( vec2 p ) { return gdNoise( p ) * 0.55 + gdNoise( p * 2.07 + 7.1 ) * 0.3 + gdNoise( p * 4.3 + 3.3 ) * 0.15; }
 float gdBoxSd( vec2 p, vec2 h ) { vec2 d = abs( p ) - h; return length( max( d, 0.0 ) ) + min( max( d.x, d.y ), 0.0 ); }
+// WEAR: one pothole at offset q (metres) from its centre, radius r: broken gravel inside, shadowed on one lip and lit on the
+// other, a pale crumbled rim. Albedo only, so driving is untouched.
+void gdPothole( vec2 q, float r, vec2 w, inout vec3 col, inout float m ) {
+  float d = length( q * vec2( 0.8, 1.15 ) ) + ( gdNoise( w * 4.0 ) - 0.5 ) * r * 0.9 + ( gdNoise( w * 13.0 ) - 0.5 ) * r * 0.3;
+  float hole = 1.0 - smoothstep( r - 0.02, r + 0.02, d );
+  float rim = ( 1.0 - smoothstep( r + 0.02, r + 0.11, d ) ) * ( 1.0 - hole );
+  float lip = clamp( ( q.x + q.y ) / r * 0.7, -1.0, 1.0 );
+  vec3 pit = vec3( 0.075, 0.064, 0.052 ) * ( 0.6 + 0.9 * gdNoise( w * 17.0 ) ) * ( 1.0 + lip * 0.45 );
+  pit *= 1.0 - 0.45 * smoothstep( 0.35, 1.0, d / r ) * step( lip, 0.0 );
+  col = mix( col, pit, hole );
+  col = mix( col, vec3( 0.31, 0.29, 0.255 ) * ( 0.7 + 0.6 * gdNoise( w * 9.0 ) ), rim * 0.9 );
+  m = max( m, max( hole, rim * 0.8 ) );
+}
 `;
 
 /** asphalt: the whole branch of the ground detail shader for kind 1 */
@@ -93,7 +106,7 @@ if ( gdRoad ) {
   // utility cuts: long narrow strips along a lane, sealed at the edges, darker (fresh) or lighter (old fill)
   float uc = ( rs + gdSeed * 131.0 ) / 37.0; float ui = floor( uc ); float uf = fract( uc ) * 37.0;
   float uh = gdHash( vec2( ui, gdSeed * 17.0 + 4.0 ) );
-  if ( uh > 0.55 ) {
+  if ( uh > 0.42 ) {
     float ua = 2.0 + gdHash( vec2( ui, 6.0 ) ) * 6.0;
     float ul = min( 8.0 + gdHash( vec2( ui, 7.0 ) ) * 18.0, 35.0 - ua );
     float ulat = ( laneC > 0.0 ? ( gdHash( vec2( ui, 8.0 ) ) > 0.5 ? laneC : -laneC ) : 0.0 ) + ( gdHash( vec2( ui, 9.0 ) ) - 0.5 ) * 1.4;
@@ -105,7 +118,7 @@ if ( gdRoad ) {
   }
   // a trench cut across the whole roadway, very rare
   float zc = ( rs + gdSeed * 59.0 ) / 83.0; float zi = floor( zc ); float zf = fract( zc ) * 83.0;
-  if ( gdHash( vec2( zi, gdSeed * 5.0 + 40.0 ) ) > 0.93 ) {
+  if ( gdHash( vec2( zi, gdSeed * 5.0 + 40.0 ) ) > 0.86 ) {
     float zp = 12.0 + gdHash( vec2( zi, 41.0 ) ) * 55.0;
     float zd = abs( zf - zp + ( gdNoise( vec2( rc * 0.8, zi ) ) - 0.5 ) * 0.2 );
     float zin = ( 1.0 - smoothstep( 0.3, 0.33, zd ) ) * step( abs( rc ), rhw - 0.4 );
@@ -114,13 +127,34 @@ if ( gdRoad ) {
   // repair patches: rare, irregular, large
   float pc = ( rs + gdSeed * 211.0 ) / 71.0; float pi = floor( pc ); float pf = fract( pc ) * 71.0;
   float ph = gdHash( vec2( pi, gdSeed * 3.0 + 20.0 ) );
-  if ( ph > 0.6 ) {
+  if ( ph > 0.42 ) {
     vec2 pctr = vec2( 12.0 + 45.0 * gdHash( vec2( pi, 21.0 ) ), ( gdHash( vec2( pi, 22.0 ) ) - 0.5 ) * max( rhw - 2.0, 0.5 ) * 2.0 );
     vec2 phs = vec2( 1.3 + 2.2 * gdHash( vec2( pi, 23.0 ) ), 0.9 + 1.3 * gdHash( vec2( pi, 24.0 ) ) );
     vec2 pq = vec2( pf, rc ) - pctr + ( vec2( gdNoise( gw * 0.9 ), gdNoise( gw * 0.9 + 5.0 ) ) - 0.5 ) * 0.7;
     float psd = gdBoxSd( pq, phs ) - 0.35;
     float pin = 1.0 - smoothstep( -0.03, 0.03, psd );
     gdTone *= mix( 1.0, ph > 0.93 ? 1.16 : 0.7, pin * 0.92 ) * ( 1.0 - ( 1.0 - smoothstep( 0.0, 0.045, abs( psd ) ) ) * 0.4 );
+  }
+  // WEAR: potholes. Some 60 m stretches are in a bad way (several, and a cold-patch blob), most have none: no two blocks alike
+  float bad = gdHash( vec2( floor( ( rs + gdSeed * 19.0 ) / 60.0 ), gdSeed * 13.0 + 180.0 ) );
+  if ( bad > 0.45 ) {
+    float oc2 = ( rs + gdSeed * 173.0 ) / 9.0; float oi2 = floor( oc2 );
+    float oh2 = gdHash( vec2( oi2, gdSeed * 23.0 + 181.0 ) );
+    if ( oh2 > ( bad > 0.8 ? 0.45 : 0.75 ) ) {
+      float side = gdHash( vec2( oi2, 182.0 ) ) > 0.5 ? 1.0 : -1.0;
+      // in a wheel path, or breaking up along the gutter
+      float plat = gdHash( vec2( oi2, 183.0 ) ) > 0.3 ? ( laneC > 0.0 ? side * laneC : 0.0 ) + ( gdHash( vec2( oi2, 184.0 ) ) > 0.5 ? 0.85 : -0.85 ) : side * ( rhw - 0.75 );
+      vec2 pq2 = vec2( fract( oc2 ) * 9.0 - 2.0 - 5.0 * gdHash( vec2( oi2, 185.0 ) ), rc - plat );
+      float prad = 0.22 + 0.34 * gdHash( vec2( oi2, 186.0 ) ) * gdHash( vec2( oi2, 187.0 ) ) + 0.08;
+      if ( gdHash( vec2( oi2, 188.0 ) ) > 0.72 ) {
+        // already filled: a lumpy blob of fresh cold patch
+        float fd = length( pq2 ) + ( gdNoise( gw * 3.0 ) - 0.5 ) * 0.3;
+        gdTone *= mix( 1.0, 0.55, 1.0 - smoothstep( prad * 1.3, prad * 1.3 + 0.04, fd ) );
+      } else {
+        gdPothole( pq2, prad, gw, gdOver, gdOverM );
+        if ( oh2 > 0.9 ) gdPothole( pq2 - vec2( prad * 2.4, prad * 0.9 ), prad * 0.5, gw, gdOver, gdOverM );
+      }
+    }
   }
   // steel road plate, 2.4 x 1.2 m, aligned with the lane
   float qc = ( rs + gdSeed * 97.0 ) / 53.0; float qi = floor( qc ); float qf = fract( qc ) * 53.0;
@@ -212,6 +246,15 @@ if ( gdRoad ) {
   float line = ( 1.0 - smoothstep( 0.004, 0.011, abs( cn - 0.5 ) ) ) * smoothstep( 0.5, 0.72, gdNoise( gw * 0.09 + 3.1 ) );
   gdTone *= 1.0 - line * 0.5;
   gdTone *= 1.0 - 0.2 * smoothstep( 0.55, 0.9, gdNoise( gw * 0.33 + 8.0 ) );
+  // WEAR: junctions get dug up too: a squared-off dig on some 11 m cells, a pothole on a few
+  vec2 jc = gw / 11.0; vec2 ji = floor( jc ); float jh = gdHash( ji + 31.0 );
+  vec2 jq = ( fract( jc ) - 0.5 ) * 11.0;
+  if ( jh > 0.74 ) {
+    float jsd = gdBoxSd( jq + ( vec2( gdNoise( gw * 1.1 ), gdNoise( gw * 1.1 + 4.0 ) ) - 0.5 ) * 0.25, vec2( 0.6 + 2.6 * gdHash( ji + 2.0 ), 0.5 + 1.2 * gdHash( ji + 5.0 ) ) );
+    gdTone *= mix( 1.0, jh > 0.93 ? 1.17 : 0.72, 1.0 - smoothstep( -0.02, 0.02, jsd ) ) * ( 1.0 - ( 1.0 - smoothstep( 0.0, 0.04, abs( jsd ) ) ) * 0.4 );
+  } else if ( jh < 0.1 ) {
+    gdPothole( jq - ( vec2( gdHash( ji + 7.0 ), gdHash( ji + 8.0 ) ) - 0.5 ) * 6.0, 0.2 + 0.25 * gdHash( ji + 9.0 ), gw, gdOver, gdOverM );
+  }
 }
 // old cobbles showing through the asphalt: rare, noise-edged, a few metres across
 vec2 kc = gw / 43.0; vec2 ki = floor( kc ); float kh = gdHash( ki + 71.0 );
@@ -345,7 +388,9 @@ float fade = fh > 0.8 ? 1.2 : ( fh < 0.32 ? 0.62 + 0.2 * gdNoise( gw * 1.7 ) : 1
 // worn thermoplastic: chips are blobs of 10 to 40 cm with ragged edges (smooth noise, no per-pixel speckle), thinner in the wheel paths
 float wearN = gdNoise( gw * 2.6 ) * 0.5 + gdNoise( gw * 6.5 ) * 0.32 + gdNoise( gw * 15.0 ) * 0.18;
 float wearLow = gdNoise( gw * 0.17 + 2.0 );
-float chip = smoothstep( 0.69, 0.77, wearN * ( 0.55 + 0.8 * wearLow ) + ( fh < 0.32 ? 0.1 : 0.0 ) );
+// WEAR: some 6 m patches (half a crossing, a stretch of lane line) are ground much further down than their neighbours
+float wornPatch = step( 0.66, gdHash( floor( gw / 6.0 ) + 17.0 ) );
+float chip = smoothstep( 0.69, 0.77, wearN * ( 0.55 + 0.8 * wearLow ) + ( fh < 0.32 ? 0.1 : 0.0 ) + wornPatch * 0.16 );
 vec3 paintCol = diffuseColor.rgb * fade * ( 0.95 + 0.1 * gdNoise( gw * 1.1 ) );
 // grey tyre-dust and a thin dirty rim where the paint meets the road
 paintCol *= mix( 1.0, 0.78, smoothstep( 0.4, 0.62, wearN ) * 0.5 );

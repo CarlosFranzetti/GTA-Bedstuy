@@ -123,6 +123,7 @@ export function specForRealLot(lot: RealLot): LotSpec {
     use,
     storefront,
     bbl,
+    yr: yr || undefined,
     look,
   };
   // REALBLOCKS: style, cornice, stoop height, arches, bays and door side from year, class and tax lot (eraStyle.ts)

@@ -13,12 +13,15 @@ export interface TriBreakdown {
   sceneTotal: number; shadowTotal: number; sceneDraws: number; shadowDraws: number;
   /** the 25 names with the most draw calls (summed over the meshes sharing the path) */
   byDraws?: TriBreakdown['top'];
+  /** every path that drew */
+  all?: TriBreakdown['top'];
   top: Array<{ pass: string; name: string; cat: string; tris: number; inst: number; draws: number }>;
 }
 
 /** Category of a mesh from its own and its ancestors' names. Order matters. */
 export function categorize(path: string, isInstanced: boolean): string {
   const p = path.toLowerCase();
+  if (/landmark/.test(p)) return 'landmarks';
   if (/skyline/.test(p)) return 'skyline';
   if (/car-lod|body-far/.test(p)) return 'cars-far';
   if (/ped|human|people|crowd|garment/.test(p)) return /lod|far|mid/.test(p) ? 'people-far' : 'people-hi';
@@ -81,6 +84,7 @@ export function triBreakdown(scene: THREE.Object3D, render: () => void): TriBrea
   });
   try { render(); } finally { for (const [o, r, s] of saved) { o.onBeforeRender = r; o.onBeforeShadow = s; } }
   out.top = [...per.values()].sort((a, b) => b.tris - a.tris).slice(0, 40);
+  out.all = [...per.values()];
   out.byDraws = [...per.values()].sort((a, b) => b.draws - a.draws).slice(0, 25);
   return out;
 }
