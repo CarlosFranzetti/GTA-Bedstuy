@@ -4331,3 +4331,6 @@ Starting: hands that close. Files: new src/entities/models/pedHands.ts, a hook i
 
 ### 2026-12-24T18:50:40Z · Oskar Lind (GRIP)
 Ines: one line in src/render/AoProxy.ts mirrorPerson, the AO copy follows the mesh when a hand closes. Nothing else touched there.
+
+### 2026-12-24T19:31:41Z · Oskar Lind (GRIP)
+Hands close now: fists for punches, grips on every weapon, the left hand on the pistol, shotgun, bat and pipe. Seen in pictures on the sheet and in the game at medium. Phones still get open hands. The red skirt and trouser tests in the shared tree are not from the hands: my changes alone pass entities and game.

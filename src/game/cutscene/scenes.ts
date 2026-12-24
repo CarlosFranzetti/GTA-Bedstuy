@@ -26,19 +26,11 @@ export const SCENES: readonly Scene[] = [
         line: 'KOSCIUSZ-K-O-MAT is still open. So is the case of your missing blue sock.',
       },
       {
-        id: 'clipboard', map: 'real', anchor: 'junction', from: [71.2, 1.5, -7.7], to: [71.8, 1.5, -7.6], look: [76.4, 1.7, -6.9], seconds: 5.2, ease: 'linear', fov: 44,
-        actors: [
-          { who: 'clipboard', cast: 'man', at: [76, -7.4], face: [76.8, -6.3] },
-          { who: 'neighbour', at: [76.8, -6.3], face: [76, -7.4] },
-        ],
+        id: 'sky', map: 'real', anchor: 'junction', from: [71.2, 1.5, -7.2], to: [71.8, 1.5, -7.2], look: [86, 5, -10.5], lookTo: [86, 13, -9.5], seconds: 5.2, fov: 50,
         line: 'A man with a clipboard has been measuring the sky. He says nobody was using it.',
       },
       {
-        id: 'clipboard-grid', map: 'grid', anchor: 'deli', from: [2.6, 1.15, 5.2], to: [2.3, 1.15, 4.6], look: [0, 1.75, 0], seconds: 5.2, ease: 'linear', fov: 44,
-        actors: [
-          { who: 'clipboard', cast: 'man', at: [0.3, -0.7], face: [0, 0.7] },
-          { who: 'neighbour', at: [0, 0.75], face: [0.3, -0.7] },
-        ],
+        id: 'sky-grid', map: 'grid', anchor: 'deli', from: [3, 1.5, 9], to: [3, 1.5, 8.4], look: [-1, 4, -6], lookTo: [-1, 12, -6], seconds: 5.2, fov: 50,
         line: 'A man with a clipboard has been measuring the sky. He says nobody was using it.',
       },
       {
@@ -66,18 +58,18 @@ export const SCENES: readonly Scene[] = [
     id: 'bodega-run',
     shots: [
       {
-        id: 'deli', anchor: 'deli', from: [1.1, 1.7, 5.6], to: [1.1, 1.7, 5], look: [-0.3, 1.9, -3], seconds: 3.4, ease: 'linear', fov: 50,
-        actors: [{ who: 'mohammed', cast: 'man', at: [-0.6, 0], face: [1, 0] }, { who: 'player', at: [0.9, -4.4], to: [0.75, 0.5], face: [-0.6, 0] }],
+        id: 'deli', anchor: 'deli', from: [-0.5, 1.65, 5.6], to: [-0.5, 1.65, 5], look: [0.2, 1.8, -3], seconds: 3.4, ease: 'linear', fov: 50,
+        actors: [{ who: 'mohammed', cast: 'man', group: 'sa', at: [-0.6, 0], face: [1, 0] }, { who: 'player', at: [0.9, -4.4], to: [0.75, 0.5], face: [-0.6, 0] }],
         line: 'Three orders are up. The delivery app is down. You have legs.',
       },
       {
-        id: 'mohammed', anchor: 'deli', from: [0.55, 1.65, 1.75], look: [-0.6, 1.56, 0], seconds: 3.6, fov: 38,
-        actors: [{ who: 'mohammed', cast: 'man', at: [-0.6, 0], face: [0.75, 0.5] }, { who: 'player', at: [0.75, 0.5], face: [-0.6, 0] }],
+        id: 'mohammed', anchor: 'deli', from: [-0.3, 1.63, 1.9], look: [-0.6, 1.56, 0], seconds: 3.6, fov: 38,
+        actors: [{ who: 'mohammed', cast: 'man', group: 'sa', at: [-0.6, 0], face: [0.75, 0.5] }, { who: 'player', at: [0.75, 0.5], face: [-0.6, 0] }],
         who: 'Mohammed', line: 'The app takes thirty percent. You take a sandwich. Mathematics.',
       },
       {
         id: 'bags', anchor: 'deli', from: [2.4, 1.5, -2.6], to: [2.2, 1.5, -2.3], look: [0.1, 1.4, 0.2], seconds: 3.6, fov: 44,
-        actors: [{ who: 'mohammed', cast: 'man', at: [-0.6, 0], face: [0.75, 0.5] }, { who: 'player', at: [0.75, 0.5], face: [-0.6, 0] }],
+        actors: [{ who: 'mohammed', cast: 'man', group: 'sa', at: [-0.6, 0], face: [0.75, 0.5] }, { who: 'player', at: [0.75, 0.5], face: [-0.6, 0] }],
         who: 'Mohammed', line: 'Chopped cheese has a pulse. When it stops, so does the tip.',
       },
     ],
@@ -92,12 +84,12 @@ export const SCENES: readonly Scene[] = [
       },
       {
         id: 'tay', anchor: 'tay', from: [1.9, 1.65, -2.6], look: [0.2, 1.56, -1.5], seconds: 4, fov: 38,
-        actors: [{ who: 'tay', cast: 'man', at: [0.2, -1.5], face: [0.5, -2.9] }, { who: 'player', at: [0.5, -2.9], face: [0.2, -1.5] }],
+        actors: [{ who: 'tay', cast: 'man', group: 'ba', at: [0.2, -1.5], face: [0.5, -2.9] }, { who: 'player', at: [0.5, -2.9], face: [0.2, -1.5] }],
         who: 'Tay', line: 'They took my duffel over a $14 ticket. I dispute at least six of those dollars.',
       },
       {
         id: 'plan', anchor: 'tay', from: [2.8, 1.5, 0], to: [2.6, 1.5, -0.3], look: [0.3, 1.4, -2.2], seconds: 3.6, fov: 44,
-        actors: [{ who: 'tay', cast: 'man', at: [0.2, -1.5], face: [0.5, -2.9] }, { who: 'player', at: [0.5, -2.9], face: [0.2, -1.5] }],
+        actors: [{ who: 'tay', cast: 'man', group: 'ba', at: [0.2, -1.5], face: [0.5, -2.9] }, { who: 'player', at: [0.5, -2.9], face: [0.2, -1.5] }],
         who: 'Tay', line: 'Walk in, grab it, drive away. If it goes wrong, those are your socks.',
       },
     ],

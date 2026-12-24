@@ -48,7 +48,7 @@ try {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 1000 });
   // settle at the start first, so the drive measures new ground and not the end of the boot
-  await page.evaluate(async () => { const d = window.__gtaDebug; d.stopLoop(); d.setHour(15); try { d.tutorial?.skip?.(); } catch { /* none */ } for (let i = 0; i < 240; i++) { d.step(1); d.renderOnce(1, 1 / 60); if (i % 20 === 0) await new Promise((r) => setTimeout(r, 0)); } });
+  await page.evaluate(async () => { const d = window.__gtaDebug; d.stopLoop(); d.setHour(15); try { d.tutorial?.skip?.(); } catch { /* none */ } for (let i = 0; i < 24; i++) { d.step(10); d.renderOnce(1, 1 / 60); if (i % 4 === 0) await new Promise((r) => setTimeout(r, 0)); } });
   await cdp.send('Profiler.start');
   const run = await page.evaluate(async ({ metres, speed, nodraw }) => {
     const d = window.__gtaDebug, rw = window.__gtaRealWorld(), gpu = window.__gpu;

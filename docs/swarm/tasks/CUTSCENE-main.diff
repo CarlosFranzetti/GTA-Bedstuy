@@ -1,5 +1,5 @@
 --- a/src/main.ts	2026-12-24 18:23:00.666473527 +0000
-+++ b/src/main.ts	2026-12-24 19:18:05.943631371 +0000
++++ b/src/main.ts	2026-12-24 19:40:28.080819550 +0000
 @@ -21,6 +21,10 @@
  import { Pedestrian } from '@/entities/Pedestrian';
  import { resolveCharacterSource, GltfCharacterSource } from '@/entities/models/gltf/CharacterSource';

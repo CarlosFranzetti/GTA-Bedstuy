@@ -20,6 +20,8 @@ export interface Track {
   who: string;
   /** What to borrow from the street (default a person). `man` / `woman` narrow the choice; only adults are ever used. */
   cast?: 'person' | 'man' | 'woman' | 'car';
+  /** For a named person of the story: taken from this crowd group (`PopGroup`) when one is about, else anyone. */
+  group?: string;
   at: P2;
   /** Walks or drives there in a straight line. */
   to?: P2;

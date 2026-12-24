@@ -85,7 +85,8 @@ export function seatPanel(o: SeatIn): SeatOut {
       const k = i % m, p = r === 0 ? ring[k].p : [cx + rad[k] * Math.cos(ang[k]), y, cz - rad[k] * Math.sin(ang[k])];
       pos.push(p[0], p[1], p[2]); uv.push(...o.uv(i / m, t));
       const leg = r === 0 ? 1 : seatLeg(y, yLeg, o.yTop), hw = 0.004 + 0.075 * sstep(0, 0.6, t), L = r === 0 ? (k < half ? 1 : 0) : 1 - sstep(-hw, hw, p[0]);
-      jnt.push(1, 8, 10, 0); wgt.push(1 - leg, leg * L, leg * (1 - L), 0);
+      const by = [[1, 1 - leg], [8, leg * L], [10, leg * (1 - L)]].sort((p1, p2) => p2[1] - p1[1]);      // the strongest bone first, as on the skin itself
+      jnt.push(by[0][0], by[1][0], by[2][0], 0); wgt.push(by[0][1], by[1][1], by[2][1], 0);
     }
   });
   for (let r = 0; r + 1 < R; r++) for (let i = 0; i < m; i++) { const a = r * S + i, b = a + 1, c = a + S, d = c + 1; idx.push(a, b, c, b, d, c); }

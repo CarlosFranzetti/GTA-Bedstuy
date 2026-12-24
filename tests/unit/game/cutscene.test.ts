@@ -11,6 +11,7 @@ import type { MapName } from '@/game/cutscene/types';
 import type { Body2D } from '@/world/types';
 import { Input } from '@/core/Input';
 import { PanelManager } from '@/ui/PanelManager';
+import { PED_SPECS } from '@/textures/painters/ped';
 import { CAST } from '@/game/story/cast';
 
 const DT = 1 / 60;
@@ -98,6 +99,13 @@ describe('playing a scene', () => {
     const e = world('real', { peds: () => [], cars: () => [] });
     e.cs.play('bodega-run'); let n = 0; while (e.cs.active && n++ < 4000) e.step();
     expect(e.cs.active).toBe(false);
+  });
+  it('nobody in religious dress is given a part, and a named person is taken from his own group when he can be', () => {
+    const w = world(); for (const p of w.peds) Object.assign(p.person, { id: 'hj-man', sex: 'm' });
+    const id = (g: string): string => PED_SPECS.find((q) => q.group === g && q.sex === 'm' && q.age === 'adult')!.id;
+    Object.assign(w.peds[3].person, { id: id('ba') }); Object.assign(w.peds[5].person, { id: id('sa') }); Object.assign(w.peds[7].person, { id: 'sa-hijabi' });
+    w.cs.play('bodega-run'); w.step();
+    expect(w.peds.map((p) => !!p.script)).toEqual([false, false, false, false, false, true, false, false]);
   });
   it('a person the crowd retired during the scene does not come back as a ghost', () => {
     const w = world(); w.cs.play('bodega-run'); w.step();

@@ -9,6 +9,7 @@ import type { Body2D } from '@/world/types';
 import type { Input } from '@/core/Input';
 import type { Pedestrian } from '@/entities/Pedestrian';
 import { angleDiff } from '@/core/Math2';
+import { PED_SPECS } from '@/textures/painters/ped';
 import { ground, lensAt, type LensPose } from './camera';
 import { OPENING, SCENES } from './scenes';
 import { cutscenesOn, markSeen, sceneSeen } from './settings';
@@ -179,8 +180,10 @@ export class Cutscenes {
     } else {
       const sex = track.cast === 'man' ? 'm' : track.cast === 'woman' ? 'f' : null;
       for (const ped of h.peds()) {
-        const d = far(ped.body);
-        if (ped.isMinor || !ped.isFree || ped.npcBusy || ped.state !== 'walking' || d < BORROW_FROM || d >= best || (sex && ped.person && ped.person.sex !== sex) || !free(ped.body.id)) continue;
+        const near = far(ped.body), who = PED_SPECS.find((q) => q.id === ped.person?.id), d = near + (track.group && who?.group !== track.group ? 1e4 : 0);
+        // a scene hands people a part and sometimes a joke: nobody in religious dress is ever cast in one
+        if (who && (who.group === 'hj' || who.hat === 'hijab' || who.hair === 'peyot')) continue;
+        if (ped.isMinor || !ped.isFree || ped.npcBusy || ped.state !== 'walking' || near < BORROW_FROM || d >= best || (sex && ped.person && ped.person.sex !== sex) || !free(ped.body.id)) continue;
         best = d; out = { kind: 'ped', ped, x: ped.body.pos.x, z: ped.body.pos.z, h: ped.body.heading };
       }
     }
