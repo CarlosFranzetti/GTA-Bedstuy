@@ -4,7 +4,7 @@ import { Input } from '@/core/Input';
 import { Rng } from '@/core/Rng';
 import { EventBus } from '@/core/Events';
 import { ThirdPersonCamera } from '@/core/Camera';
-import { loadCameraStyle, onCameraStyleChange } from '@/core/CameraViews';
+import { loadAimView, loadCameraStyle, onAimViewChange, onCameraStyleChange } from '@/core/CameraViews';
 import { clamp, type Vec2 } from '@/core/Math2';
 import type { Entity, IVehicle, VehicleType, GraphNode, HudState } from '@/world/types';
 import { loadBedstuyData } from '@/world/Grid';
@@ -383,7 +383,9 @@ const hud = new Hud(overlay);
 const hittable: Victim[] = [];
 const blood = new Blood(quality);
 const vitals = new PlayerVitals();
-const combat = new Combat({ nudge: (a) => cam.addShake(a), events, world: physics, blood, vitals, noteAttacked: () => police.noteAttacked(), onKnockedOut: () => knockedOut(),
+const combat = new Combat({ nudge: (a) => cam.addShake(a), events,
+  kick: (a) => cam.addKick(a), onShotHit: (down) => hud.hitMark(down), onPlayerStruck: (hard) => gamepad.rumble(hard ? 0.7 : 0.4, 0.4, hard ? 200 : 120),
+  world: physics, blood, vitals, noteAttacked: () => police.noteAttacked(), onKnockedOut: () => knockedOut(),
   peds: () => { hittable.length = 0; for (const p of traffic.peds) hittable.push(p); for (const o of police.officers) hittable.push(o); return hittable; }, player, fx: new CombatView(scene, blood), sfx: new CombatSfx(() => audio.sfxHost), pickups: realWorld ? placeRealPickups({ home: HOME, shops: (realGame?.mapPlaces ?? []).filter((m) => m.kind === 'shop'), lots: world.lots }, (p, r) => physics.overlapsSolid(p, r)) : placePickups(world.lots, HOME, (p, r) => physics.overlapsSolid(p, r)), onHands: (s) => hud.setHands(s) });
 hud.onCycleHands = () => combat.cycle(1);
 // Title theme: plays on the title screen once the browser lets audio start (a click during loading, or the native app),
@@ -492,19 +494,20 @@ map.onOpen = () => { if (phoneHud.isOpen) phoneHud.toggle(); };
 const missionHudScratch = {} as MissionHudState;
 const cam = new ThirdPersonCamera(window.innerWidth / window.innerHeight);
 cam.setStyle(loadCameraStyle()); onCameraStyleChange((st) => cam.setStyle(st));
+cam.aimView = loadAimView() === 'shoulder'; onAimViewChange((v) => { cam.aimView = v === 'shoulder'; });
 cam.attachLetterbox(overlay);
 events.on('mission:started', () => cam.setLetterbox(true, 2.5));
 // camera views and jump (CONTROLS14)
 cam.views.onChange = (label) => hud.showToast(label);
 player.onJump = () => audio.playJump?.();
-player.onLand = (st) => audio.playLand?.(st);
+player.onLand = (st) => { audio.playLand?.(st); cam.addDip(st); }; // the landing is heard, and the view sinks a little
 // story ("Air Rights"): phone follow-ups, radio bulletins and ads, letterbox beats, flag-driven street notices, cargo damage
 const story = new StoryDirector(missions, phone, { onBeat: (sec) => cam.setLetterbox(true, sec), onBroadcast: (b) => audio.setBroadcast(b) });
 const storyNotices = new AmbientNotices(grid, realGame?.frontage); scene.add(storyNotices.group);
 // talk radio news reacts to finished missions
 let missionsDone = 0;
 events.on('mission:completed', (e) => { missionsDone++; audio.setBroadcast({ lastMission: e.title, missionsDone }); });
-events.on('impact', (e) => { const v = player.vehicle; if (v && (e.a === v.body.id || e.b === v.body.id)) missions.notify({ type: 'impact', strength: e.strength }); });
+events.on('impact', (e) => { const v = player.vehicle; if (v && (e.a === v.body.id || e.b === v.body.id)) { missions.notify({ type: 'impact', strength: e.strength }); gamepad.crash(e.strength); } });
 const pipeline = new RenderPipeline(renderer, scene, cam.camera, { quality });
 if (useProxies) proxies.attachToPipeline(pipeline);
 pipeline.setNight(dayNight.isNight);
@@ -963,7 +966,7 @@ game.add({
     cops.update(dt, away ? lastOutside : player.body.pos, player.vehicle ? player.vehicle.body : player.body);
     wanted.update(dt);
     police.update(dt); // after player.control, before player.update: a held player's velocity is zeroed here
-    combat.update(dt, { viewYaw: cam.yaw, blocked: blocked || away || phoneHud.isOpen || map.isOpen, input });
+    combat.update(dt, { viewYaw: cam.aimYaw(player.body.pos, physics), exact: cam.aimAmount > 0.5, blocked: blocked || away || phoneHud.isOpen || map.isOpen, input });
     carFire.update(dt, player.body.pos); fireView.update(dt, weather.windVector());
     {
       const pv = player.vehicle; const mb = (pv ?? player).body;

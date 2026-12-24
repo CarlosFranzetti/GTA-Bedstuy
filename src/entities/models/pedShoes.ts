@@ -58,13 +58,18 @@ function foot(ctx: Ctx, mb: MeshBuilder, side: 'L' | 'R', st: Style, o: { rect: 
   for (const t of stations) {
     let z = zToe + t * (zHeel - zToe), zHemF = ctx.skin.tube ? ctx.skin.tube.cz - ctx.skin.tube.rz : -9, w = Math.max(prof(st.W, t) * sc, t >= 0.99 ? Math.min(a.rx + 0.006, prof(st.W, t) * sc * 1.25) : 0), h = prof(st.H, t) * scH;
     if (z >= zHemF - 0.035) h = Math.max(h, 0.09);      // under a trouser hem the instep (the tongue) reaches 9 cm from the ankle forward of the hem's front edge, however the body's width moves it (hem + 4 mm is the rule, pedround5)
+    // BODY8: behind a trouser leg the heel ends just under the hem (it stood 5 cm up outside the cloth as a pointed fin)
+    if (ctx.skin.tube && !st.shaft?.tuck && z > ctx.skin.tube.cz) h = Math.min(h, ctx.skin.tube.yHem + 0.014);
     const lift = st.toeUp * sc * Math.pow(1 - Math.min(1, t / 0.25), 2) + st.arch * sc * Math.sin(Math.PI * Math.min(1, Math.max(0, (t - 0.2) / 0.55))) + (st.heel ?? 0) * sc * Math.min(1, Math.max(0, (t - 0.3) / 0.6)) ** 2;
     const sec = section(w, h, st.sh * sc, st.s * sc);
     P.push(sec.map(([x, y]) => [a.cx + x, lift + y, z] as V3)); U.push(sec.map((p) => p[2]));
   }
   const first = P[0], last = P[P.length - 1], cy = (r: V3[]): number => r.reduce((acc, p) => acc + p[1], 0) / r.length;
   P.unshift(first.map(() => [a.cx, cy(first) * 0.9, first[0][2] - 0.007] as V3)); U.unshift(U[0]);
-  P.push(last.map(() => [a.cx, cy(last), last[0][2] + 0.009] as V3)); U.push(U[U.length - 1]);
+  // BODY8: the heel is a rounded wall (its last ring closes to an upright line, not to a point: the pyramid of sole-coloured wedges at every heel)
+  const lu = U[U.length - 1];
+  if (ctx.detail === 'hi') { P.push(last.map(([x, y]) => [a.cx + (x - a.cx) * 0.68, y, last[0][2] + 0.007] as V3)); U.push(lu); }
+  P.push(last.map(([, y]) => [a.cx, y, last[0][2] + (ctx.detail === 'hi' ? 0.011 : 0.009)] as V3)); U.push(lu);
   const n = P.length;
   mb.grid(P, { rect: o.rect, wrap: true, tint: o.tint, center: [a.cx, 0.04, (zToe + zHeel) / 2], W, uv: (i, j, R, C) => [U[i][j % U[i].length], 1 - Math.min(1, Math.max(0, (i - 1) / (n - 3)))], shade: (_i, j) => (j <= 1 || j >= 9 ? 0.8 : 1) });
 }

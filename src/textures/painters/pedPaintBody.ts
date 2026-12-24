@@ -36,7 +36,7 @@ export const bareNeck = (K: Look, t: Tex): number => {
   return sst(y - 0.0045, y + 0.0045, t.y);
 };
 const eps = 0.0035;
-const lShoe = new Px(), lBot = new Px(), lTop = new Px();
+const lShoe = new Px(), lBot = new Px(), lSeat = new Px(), lTop = new Px();
 
 export function paintBody(K: Look, t: Tex, o: Px): void {
   const { top, bot, s, k } = K, y = t.y, z = t.z, ax = Math.abs(t.x);
@@ -67,7 +67,13 @@ export function paintBody(K: Look, t: Tex, o: Px): void {
   }
   paintSkinBody(K, t, o, hand, leg, arm);
   if (aShoe > 0) { paintShoeSkin(K, t, lShoe); o.mixP(lShoe, aShoe); }
-  if (aBot > 0) { paintBottom(K, t, lBot, leg); o.mixP(lBot, aBot); }
+  if (aBot > 0) {
+    // BODY8: on the seat of a pair of trousers the paint of the leg runs up into the paint of the hips (sweats and leggings are leg cloth up to the waistband): no edge where the two meet
+    const seat = t.seat === undefined ? 1 : bot.kind === 'sweats' || bot.kind === 'leggings' ? sst(hemTop - 0.07, hemTop - 0.05, y) : t.seat;
+    paintBottom(K, t, lBot, leg || seat < 0.001);
+    if (!leg && seat >= 0.001 && seat < 0.999) { paintBottom(K, t, lSeat, true); lBot.mixP(lSeat, 1 - seat); }
+    o.mixP(lBot, aBot);
+  }
   if (aTop > 0) { paintTop(K, t, lTop, arm, leg, neckY, fr0); o.mixP(lTop, aTop); }
   // where the neckline meets the skin, the cloth throws a soft shadow onto the neck and chest
   if (!arm && !leg && aTop < 0.99) o.mul(1 - 0.16 * Math.exp(-(((y - neckY) / 0.012) ** 2)) * (1 - aTop));

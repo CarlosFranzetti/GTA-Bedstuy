@@ -15,6 +15,7 @@ import { applyBodyLayers, armClearRad, makeBodyLayerState, type BodyLayerIn } fr
 import { applyRunStyle, runStyleWeight } from './runStyle';
 import { armSegments, torsoHalfWidthAt } from '../models/pedProportions';
 import type { PedModel } from '../models/pedBody';
+import { poseHands, reachOff } from './offHand';
 import { measureFeet } from './footShape';
 
 export interface PoseTarget {
@@ -162,9 +163,10 @@ export function keyAction(p: Float32Array, a: ActionPose): void {
   } else {
     // pistol held out at arm's length in both hands; the shot kicks the gun arm up and back
     const up = sstep(0, 1, k), r = Math.min(1, Math.max(0, a.recoil ?? 0));
-    set('armR', 0.1 + 1.38 * up + 0.2 * r, -0.04 * up, 0.04 * up);
-    set('elbowR', 0.15 * up + 0.4 * r, 0, 0);
-    set('armL', 0.1 + 1.12 * up + 0.1 * r, 0.5 * up, -0.08 * up); set('elbowL', 0.2 + 0.85 * up, 0, 0);
+    // (the left arm crosses to the gun hand: hands about 6 cm apart; they were 57 cm apart, the left one swung outward)
+    set('armR', 0.1 + 1.32 * up + 0.2 * r, 0, 0.04 - 0.24 * up);
+    set('elbowR', 0.2 * up + 0.4 * r, 0, 0);
+    set('armL', 0.1 + 1.25 * up + 0.2 * r, -0.5 * up, 0.3 * up); set('elbowL', 0.2 + 0.3 * up + 0.4 * r, 0, 0);
     add('torso', -0.04 * up + 0.07 * r, -0.2 * up, 0);
     add('head', 0.02 * up - 0.03 * r, 0.12 * up, 0);
   }
@@ -532,6 +534,10 @@ export class AnimController {
     } else if (!inp.action) this.lastAction = null;
 
     this.write(this.base, inp.yawRate ?? 0, speed, dt, inp, raw);
+    // GRIP: closed fists, a gripped weapon, the left hand on it
+    const t = this.target, act = this.actionW > 0.01 ? this.lastAction : null;
+    poseHands(t.group, act, this.actionW);
+    if (act && t.group && t.torso) reachOff(t.group, t.torso, t.arms[0], t.elbows[0], act, this.actionW);
     return true;
   }
 

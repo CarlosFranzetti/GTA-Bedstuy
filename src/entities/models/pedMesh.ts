@@ -12,6 +12,7 @@
  * Feature flag: VITE_PEOPLE=mh (default) uses these bodies once `loadPeople()` has finished; VITE_PEOPLE=hi, or any failure to
  * load, keeps PEDHI's procedural people (buildPedModel of pedBodyHi.ts) as the fallback.
  */
+import { HandShapes, Hands, HOLD, mapHand, settleThumb } from './pedHands';
 import * as THREE from 'three';
 import { normalizeShape } from './pedProportions';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -20,7 +21,7 @@ import { Rng } from '@/core/Rng';
 import type { IMaterialLibrary } from '@/world/types';
 import { createGltfLoader, warnOnce } from './gltf/loader';
 import type { HiTile } from '@/textures/painters/pedHi';
-import { SK_RECTS, bakeSkin, type BakeInput } from '@/textures/painters/pedSkinPaint';
+import { SK_RECTS, SK_TILES, bakeSkin, type BakeInput } from '@/textures/painters/pedSkinPaint';
 import { releasesCanvases, textureTier } from '@/textures/texTier';
 import { faceDebug, faceTraits, morphHead } from './pedHead';
 import { eyePatchFor, patchColor, type EyePatch } from './pedEyes';
@@ -30,6 +31,7 @@ import { FAR_DIST, MID_DIST, PedLod, buildPedModel as buildProcedural, pedPhone,
 import { hijabShell } from './pedGarments';
 import { peopleMode } from '@/textures/painters/pedMode';
 import { legTubes, isCoveredLeg, StripMesh, addStrip, type Row, type LegTube, type LegDetail } from './pedLegs';
+import { splitBy } from './pedSeat';
 import { addCollarStrip, addPolarStrip, collarRows, cuffRows, hemRows, necklineLoop, straightenArms, swingSkirt, type CollarStyle, type CuffStyle } from './pedCuts';
 import { necklineY } from '@/textures/painters/pedPaintBody';
 import { bodyTypeOf, bodyTypeId, bodyBuildOf, type BodyType } from './pedBodyTypes';
@@ -134,6 +136,10 @@ function shapeFromGltf(gltf: GLTF): MhShape {
       const d = new Float32Array(n * 3), k127 = 127 * gs[key];      // normalised int8: the attribute reads q / 127, the delta is q * step
       for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) d[i * 3 + k] = a.getComponent(i, k) * k127;
       (grid ??= {})[key] = d;
+    }
+    if (o.name === 'hi') for (const [w, bone, side] of [['wristL', 5, -1], ['wristR', 7, 1]] as const) {      // GRIP: the baked thumb lay over the back of the hand
+      const at = (meta as { rig?: Record<string, number[]> }).rig?.[w], hand = at && mapHand({ position, index, joints, weights }, at, bone, side);
+      if (hand) settleThumb(position, hand, normal0);
     }
     lods[o.name as PedDetail] = { position, normal: weldedNormals(position, index), uv, joints, weights, index, normal0, grid };
   });
@@ -244,9 +250,10 @@ function bodyParts(s: MhShape, spec: PedSpec, hiDetail: boolean, L: MhLod): THRE
     // BODY6: the upper rings go round THIS person's built hips and belly (the skin under the skirt is cut away, so the skirt is their silhouette)
     out.push(swingSkirt(seatRows(loft([
       { y: hem, rx: (top[1] + sk.o1) * hw, rz: top[3] + sk.o1 + 0.055, cz: top[2] }, roundBody(L, { y: (hem + top[0]) / 2, rx: (top[1] + sk.o2) * hw, rz: top[3] + sk.o2 + 0.055, cz: top[2] }, 0.014),
+      ...(hiDetail ? [{ y: top[0] - 0.085, rx: (top[1] + 0.024) * hw, rz: top[3] + 0.024, cz: top[2] }] : []),      // BODY8: the widest of the hips and the seat
       roundBody(L, { y: top[0] - 0.01, rx: (top[1] + 0.022) * hw, rz: top[3] + 0.022, cz: top[2] }, 0.012),
       { y: (top[0] - 0.01 + waist[0] + 0.05) / 2, rx: waist[1] * 0.96, rz: waist[3] * 0.96, cz: waist[2] }, roundBody(L, { y: waist[0] + 0.05, rx: waist[1] * 0.985 * Math.max(1, frameOf(spec).waist), rz: waist[3] * 0.985, cz: waist[2] }, 0.004, 0.025),
-    ], seg, skirtRect, 1), L, seg, waist[2], 3, 0.006, 0.012), waist[0] + 0.05, hem));      // PEOPLE5: the hem follows the thighs, so a leg never walks out of the front of a skirt
+    ], seg, skirtRect, 1), L, seg, waist[2], hiDetail ? 4 : 3, 0.006, 0.012), waist[0] + 0.05, hem));      // PEOPLE5: the hem follows the thighs, so a leg never walks out of the front of a skirt
   }
   return out;
 }
@@ -257,6 +264,7 @@ function bodyParts(s: MhShape, spec: PedSpec, hiDetail: boolean, L: MhLod): THRE
  */
 function seatRows(g: THREE.BufferGeometry, L: MhLod, seg: number, cz: number, rows: number, off: number, clear: number): THREE.BufferGeometry {
   const P = g.getAttribute('position'), B = L.position, I = L.index;
+  const hang = new Array<number>(seg + 1).fill(0);
   for (let q = 0; q < rows; q++) {
     const n0 = P.count - (seg + 1) * (q + 1), y = P.getY(n0), cut: number[] = [];
     for (let t = 0; t < I.length; t += 3) {
@@ -273,7 +281,9 @@ function seatRows(g: THREE.BufferGeometry, L: MhLod, seg: number, cz: number, ro
         if (s >= -0.001 && s <= 1.001 && d > r) r = d;
       }
       if (r <= 0.02) continue;
-      const rr = q === 0 ? r + off : Math.max(Math.hypot(x0, z0), r + clear);
+      // BODY8: every one of these rows lies on the body (an ellipse round its widest point made a corner at the waist of wide hips); from the hip down cloth hangs: no row is narrower than the one above it
+      const rr = q === 0 ? r + off : q === 1 ? r + (off + clear) / 2 : Math.max(hang[j], r + clear);
+      hang[j] = rr;
       if (q === 0) P.setXYZ(n0 + j, ux * rr, y, cz + uz * rr); else { const k = rr / Math.max(1e-6, Math.hypot(x0, z0)); P.setXYZ(n0 + j, x0 * k, y, cz + z0 * k); }
     }
   }
@@ -688,7 +698,8 @@ function womanWaist(spec: PedSpec, L: MhLod, pos: Float32Array, hipY: number, K:
 /** FIT-TOPS: how far a sleeve is pulled toward a straight cut (1 = the old pipe). The built arm has a deltoid, a deeper-than-wide upper arm and a tapering forearm: a fitted sleeve (tee, shirt, blouse) keeps most of it, a fuller one (hoodie, jacket, puffer) hangs straighter. */
 export function sleeveEase(kind: string, baggy: boolean): number { return kind === 'puffer' ? 0.7 : baggy ? 0.5 : 0.25; }
 function withTubes(s: MhShape, spec: PedSpec, L: MhLod, pos: Float32Array, normal: Float32Array, bt: BodyType, legK: number, detail: LegDetail): MhLod {
-  const r = legTubes(s, spec, L, pos, normal, bt, legK, detail, topHemY(s, spec));
+  const r = legTubes(s, spec, L, pos, normal, bt, legK, detail, topHemY(s, spec), lastFaceDelta);
+  if (lastFaceDelta) lastFaceDelta = r.lod.faceDelta;      // BODY8: the leg cut renumbers the vertices; the face morph's displacement goes with them
   return { ...r.lod, tube: r.tube };
 }
 
@@ -732,7 +743,7 @@ function neckCollar(s: MhShape, spec: PedSpec, L: MhLod, hi: boolean): THREE.Buf
 function clothExtras(s: MhShape, spec: PedSpec, L: MhLod, hi: boolean): THREE.BufferGeometry[] {
   const out: THREE.BufferGeometry[] = [], seg = hi ? 18 : 10, k = spec.top.kind, hemTop = topHemY(s, spec), anY = s.landmarks.ankleY;
   const collar = neckCollar(s, spec, L, hi); if (collar) out.push(collar);
-  if (['jacket', 'hoodie', 'puffer', 'cardigan', 'tracksuit', 'uniform'].includes(k) && !spec.top.long) {
+  if (['jacket', 'hoodie', 'puffer', 'cardigan', 'tracksuit', 'uniform'].includes(k) && !spec.top.long && spec.bottom.kind !== 'skirt') {      // BODY8: a top worn with a skirt is tucked in (its hem ring came through the seat of the skirt in patches)
     const notArm = (i: number): boolean => wsumAt(L, i, W_ARMS) < 0.3;
     const r = bodyRing(L, hemTop - 0.06, hemTop + 0.1, notArm), r2 = bodyRing(L, hemTop + 0.1, hemTop + 0.16, notArm);
     if (r && r2) {
@@ -905,7 +916,7 @@ export function followAnkles(geo: THREE.BufferGeometry, R: Record<string, number
   ji.needsUpdate = true; jw.needsUpdate = true;
 }
 
-const geoCache = new Map<string, { geo: THREE.BufferGeometry; triangles: number }>();
+const geoCache = new Map<string, { geo: THREE.BufferGeometry; triangles: number; hands?: HandShapes }>();
 const dressCache = new Map<string, MhLod>();
 /** the body of a variant at a LOD: body type and clothing thickness applied to the shape's skin (shared by the geometry and the texture bake) */
 function dressedFor(s: MhShape, variant: number, detail: PedDetail): MhLod {
@@ -922,7 +933,7 @@ export function legCutY(s: MhShape, spec: PedSpec): number | undefined {
   return undefined;
 }
 /** BODY6: `legCut`..the waist is inside a closed skirt or coat: every trunk and leg triangle wholly in that band goes (the hips swing differently from the cloth and came through it in a walk) */
-function noFoot(s: MhShape, L: MhLod, hide?: Set<number>, legCut?: number): Uint32Array {
+function noFoot(s: MhShape, L: MhLod, hide?: Set<number>, legCut?: number, feet = false): Uint32Array {
   const coverTop = s.torsoRings[0][0] + 0.052;
   const cut = s.landmarks.ankleY + 0.035, keep: number[] = [];
   for (let t = 0; t < L.index.length; t += 3) {
@@ -932,11 +943,39 @@ function noFoot(s: MhShape, L: MhLod, hide?: Set<number>, legCut?: number): Uint
       const y0 = L.position[L.index[t] * 3 + 1], y1 = L.position[L.index[t + 1] * 3 + 1], y2 = L.position[L.index[t + 2] * 3 + 1];
       if (Math.min(y0, y1, y2) > legCut + 0.05 && (y0 + y1 + y2) / 3 > legCut + 0.07 && Math.max(y0, y1, y2) < coverTop && [0, 1, 2].every((k) => wsumAt(L, L.index[t + k], W_ARMS) < 0.5)) continue;
     }
-    let foot = true;
+    let foot = !feet;
     for (let k = 0; k < 3; k++) { const v = L.index[t + k]; if (!(L.position[v * 3 + 1] < cut && (wsumAt(L, v, [9]) + wsumAt(L, v, [11])) > 0.5)) foot = false; }
     if (!foot) keep.push(L.index[t], L.index[t + 1], L.index[t + 2]);
   }
   return Uint32Array.from(keep);
+}
+/**
+ * BODY8, far level: the neckline is one clean cut. The painted map is made from the close level; where a big triangle of the far neck reaches down into the back of the top (or one of the top up
+ * into the neck) it carried the other's colour: a wedge of skin between the shoulder blades. Cut along the neckline; what is below it takes the cloth's swatch, what is above it the neck's skin.
+ */
+function farNeck(s: MhShape, spec: PedSpec, L: MhLod): MhLod {
+  if (spec.hat === 'hijab') return L;
+  const R = peopleRig(s, spec), lm = s.landmarks, top = spec.top, shY = R.shoulderL[1], n = L.position.length / 3, f = new Float32Array(n);
+  const prm = { shY, hs: (lm.crownY - lm.chinY) / 0.2285, kind: top.kind, style: top.style, neck: top.neck, open: !!top.open && !!top.under };
+  for (let i = 0; i < n; i++) f[i] = L.position[i * 3 + 1] - necklineY(prm, L.position[i * 3], L.position[i * 3 + 2]) - 0.006;
+  const near = (i: number): boolean => { const y = L.position[i * 3 + 1]; return y > shY - 0.16 && y < lm.chinY + 0.05 && L.position[i * 3 + 2] > -0.03; };      // the back and the sides: the front has its open collars and shirts
+  const r = splitBy(L, f, (a, b, c) => near(a) && near(b) && near(c), L.faceDelta), A = r.L, idx = Array.from(A.index), pos = Array.from(A.position), nrm = Array.from(A.normal), uv = Array.from(A.uv), jnt = Array.from(A.joints), wgt = Array.from(A.weights);
+  const inTile = (t: number, q: { x: number; y: number; w: number; h: number }): boolean => { let u = 0, v = 0; for (let k = 0; k < 3; k++) { u += A.uv[A.index[t + k] * 2] / 3; v += A.uv[A.index[t + k] * 2 + 1] / 3; } u *= ATLAS; v = (1 - v) * ATLAS; return u >= q.x && u <= q.x + q.w && v >= q.y && v <= q.y + q.h; };
+  const cloth = [(SK_RECTS.torso.x + 32) / ATLAS, 1 - (SK_RECTS.torso.y + 32) / ATLAS], skin = [(SK_TILES.neck.x + 6) / ATLAS, 1 - (SK_TILES.neck.y + 26) / ATLAS];
+  for (let t = 0; t < idx.length; t += 3) {
+    const sd = r.side[t / 3], swap = sd < 0 && (inTile(t, SK_TILES.neck) || inTile(t, SK_TILES.head)) ? cloth : sd > 0 && inTile(t, SK_TILES.torso) ? skin : null;
+    if (!swap) continue;
+    for (let k = 0; k < 3; k++) { const v = idx[t + k]; idx[t + k] = pos.length / 3; for (let q = 0; q < 3; q++) { pos.push(pos[v * 3 + q]); nrm.push(nrm[v * 3 + q]); } uv.push(swap[0], swap[1]); for (let q = 0; q < 4; q++) { jnt.push(jnt[v * 4 + q]); wgt.push(wgt[v * 4 + q]); } }
+  }
+  return { ...L, position: Float32Array.from(pos), normal: Float32Array.from(nrm), uv: Float32Array.from(uv), joints: Uint16Array.from(jnt), weights: Float32Array.from(wgt), index: Uint32Array.from(idx), faceDelta: undefined };
+}
+/** BODY8, far level: a skirt or the lower half of a coat as a bell of 28 triangles (there was none: at a distance people in skirts walked in their underwear) */
+function farSkirt(s: MhShape, spec: PedSpec, L: MhLod): THREE.BufferGeometry[] {
+  const coat = !!spec.top.long && spec.top.kind !== 'dress'; if (spec.bottom.kind !== 'skirt' && !coat) return [];
+  const sk = skirtShape(spec.bottom, spec.top.kind === 'dress'), top = s.hipRings[s.hipRings.length - 1], waist = s.torsoRings[0], hem = coat ? s.rig.kneeL[1] + 0.05 : s.landmarks.crownY * sk.hem, o1 = coat ? 0.055 : sk.o1, w = Math.max(1, bodyTypeOf(spec).hips), yT = waist[0] + 0.05;
+  return [swingSkirt(seatRows(loft([
+    { y: hem, rx: (top[1] + o1) * w, rz: top[3] + o1 + 0.04, cz: top[2] }, { y: top[0] - 0.05, rx: (top[1] + 0.024) * w, rz: top[3] + 0.024, cz: top[2] }, { y: yT, rx: waist[1], rz: waist[3], cz: waist[2] },
+  ], 7, coat ? SK_RECTS.torso : SK_RECTS.pelvis, 1), L, 7, waist[2], 2, 0.008, 0.02), yT, hem)];
 }
 /** BODY6: what is left of a leg above the cut (the upper corners of the triangles that cross it) is drawn in toward the leg's own axis: it is inside the cloth and never seen, and no thigh can reach out of the front of it */
 function tuckLegs(s: MhShape, L: MhLod, legCut: number): void {
@@ -969,12 +1008,12 @@ function softFaceNormals(s: MhShape, p: Float32Array, n: Float32Array): void {
     n[i] = nx / l; n[i + 1] = ny / l; n[i + 2] = nz / l;
   }
 }
-function geometryFor(s: MhShape, variant: number, detail: PedDetail): { geo: THREE.BufferGeometry; triangles: number } {
+function geometryFor(s: MhShape, variant: number, detail: PedDetail): { geo: THREE.BufferGeometry; triangles: number; hands?: HandShapes } {
   const key = `${s.name}:${variant}:${detail}`;
   let c = geoCache.get(key);
   if (c) return c;
   const spec = PED_SPECS[variant];
-  const L0 = dressedFor(s, variant, detail), bt = bodyTypeOf(spec), pivot = s.rig.torso;
+  const L0 = detail === 'far' ? farNeck(s, spec, dressedFor(s, variant, detail)) : dressedFor(s, variant, detail), bt = bodyTypeOf(spec), pivot = s.rig.torso;
   const L = { ...L0, position: new Float32Array(L0.position), normal: new Float32Array(L0.normal) };
   if (detail !== 'hi') softFaceNormals(s, L0.position, L.normal);
   leanGeometry(L.position, L.normal, L.joints, L.weights, bt, pivot);
@@ -986,13 +1025,13 @@ function geometryFor(s: MhShape, variant: number, detail: PedDetail): { geo: THR
   base.setAttribute('skinWeight', new THREE.BufferAttribute(L.weights, 4));
   const ao = bodyAo(s, L0.position, isCoveredLeg(spec.bottom.kind));
   const cut = legCutY(s, spec);
-  if (cut !== undefined && detail !== 'far') tuckLegs(s, L, cut);
+  if (cut !== undefined) tuckLegs(s, L, cut);
   const veil = detail === 'hi' && spec.hat === 'hijab' ? hijabShell(s, L0, ao, spec) : null;      // the hijab at the hi level is a drape made from the head and shoulders
   const eyes = detail === 'hi' ? eyePatchFor(s, spec, L0) : null;      // FACES4: real eyes on the hi level (pedEyes.ts)
   if (eyes) for (const v of eyes.sink) for (let k = 0; k < 3; k++) L.position[v * 3 + k] -= L0.normal[v * 3 + k] * 0.0045;      // BODY6
   const hide = eyes ? new Set<number>([...(veil?.hide ?? []), ...eyes.hide]) : veil?.hide;
-  base.setIndex(new THREE.BufferAttribute(detail === 'far' ? L.index : noFoot(s, L, hide, cut), 1));
-  const parts = detail === 'far' ? [] : [...separatePieces(s, spec, bt, L0, detail, !!veil), ...bodyParts(s, spec, detail === 'hi', L0), ...skinExtras(s, spec, detail === 'hi', L0), ...clothExtras(s, spec, L0, detail === 'hi')];
+  base.setIndex(new THREE.BufferAttribute(noFoot(s, L, hide, cut, detail === 'far'), 1));
+  const parts = detail === 'far' ? farSkirt(s, spec, L0) : [...separatePieces(s, spec, bt, L0, detail, !!veil), ...bodyParts(s, spec, detail === 'hi', L0), ...skinExtras(s, spec, detail === 'hi', L0), ...clothExtras(s, spec, L0, detail === 'hi')];
   if (eyes) parts.push(eyePatchGeometry(eyes, ao));
   if (detail === 'hi' && veil) parts.push(...veil.shell);
   for (const g of parts) leanGeometry(g.getAttribute('position').array as Float32Array, (g.getAttribute('normal')?.array as Float32Array) ?? null, g.getAttribute('skinIndex').array, g.getAttribute('skinWeight').array, bt, pivot);
@@ -1003,6 +1042,10 @@ function geometryFor(s: MhShape, variant: number, detail: PedDetail): { geo: THR
   followAnkles(geo, peopleRig(s, spec));
   geo.computeBoundingBox(); geo.computeBoundingSphere();
   c = { geo, triangles: geo.index!.count / 3 };
+  if (detail === 'hi') {      // GRIP: fists and grips, built when first needed
+    const R = peopleRig(s, spec);
+    c.hands = new HandShapes(geo, L0, [mapHand(L0, R.wristL, 5, -1), mapHand(L0, R.wristR, 7, 1)], (p, n) => leanGeometry(p, n, L0.joints, L0.weights, bt, pivot));
+  }
   geoCache.set(key, c);
   return c;
 }
@@ -1022,7 +1065,7 @@ function skinMaterial(materials: IMaterialLibrary, s: MhShape, variant: number, 
     try {
       const L = dressedFor(s, variant, 'hi');
       const eyes = eyePatchFor(s, spec, L), p0 = L.faceDelta ? L.position.map((v, i) => (i < L.faceDelta!.length ? v - L.faceDelta![i] : v)) : L.position; // the leg tubes are appended after the face delta: without the guard their bake positions were NaN and painted black wedges under every hem
-      const canvas = bakeSkin({ ...(eyes ? bakeWithEyes(L, p0, eyes) : { position: p0, normal: L.normal, uv: L.uv, index: L.index, joints: L.joints, weights: L.weights }), eyePatch: !!eyes, landmarks: s.landmarks, rig: peopleRig(s, spec), headRings: s.headRings as number[][], topHem: topHemY(s, spec), spec }, phone || textureTier() === 'phone' ? 256 : 512);
+      const canvas = bakeSkin({ ...(eyes ? bakeWithEyes(L, p0, eyes) : { position: p0, normal: L.normal, uv: L.uv, index: L.index, joints: L.joints, weights: L.weights }), eyePatch: !!eyes, landmarks: s.landmarks, rig: peopleRig(s, spec), headRings: s.headRings as number[][], topHem: topHemY(s, spec), seatY: L.tube ? L.tube.ySeat - 0.02 : undefined, spec }, phone || textureTier() === 'phone' ? 256 : 512);
       const tex = new THREE.CanvasTexture(canvas);
       tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; tex.name = `ped:${spec.id}`;
       // phone: the baked canvas is only needed for the upload; free its backing store right after (no per-person canvas kept alive)
@@ -1135,7 +1178,18 @@ export function buildMhPedModel(materials: IMaterialLibrary, rng: Rng, opts: Ped
     m.name = dist === 0 ? 'body' : `body-${detail}`;
     m.frustumCulled = false;
     lod.addLevel(m, dist);
-    if (dist === 0) triangles = g.triangles;
+    if (dist === 0) {
+      triangles = g.triangles;
+      // GRIP: where a handle sits in each closed hand, in the forearm bone's space (the stoop of an elder moves the wrist with the bone)
+      const k = g.hands?.hands[1]?.k ?? shape.height / 1.78, W = peopleRig(shape, spec);
+      const hold = (side: 'L' | 'R', sx: number, bi: number): THREE.Vector3 => {
+        const w = W['wrist' + side], p = new Float32Array([w[0] + HOLD[0] * k * sx, w[1] + HOLD[1] * k, w[2] + HOLD[2] * k]);
+        leanGeometry(p, null, [bi, 0, 0, 0], [1, 0, 0, 0], bt, shape.rig.torso);
+        const e = R['elbow' + side]; return new THREE.Vector3(p[0] - e[0], p[1] - e[1], p[2] - e[2]);
+      };
+      const hands = new Hands(m, g.hands ?? null, hold('L', -1, 5), hold('R', 1, 7), k);
+      group.userData.hands = hands; elbows[1].userData.hands = hands;
+    }
   }
   group.add(lod);
   group.updateMatrixWorld(true);

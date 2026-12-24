@@ -119,6 +119,7 @@ const rgbS = (h: string): RGB => rgbOf(h);
 import { rgb as rgbOf } from './pedPaintShared';
 
 // ------------------------------------------------------------------------------------------------ trousers, jeans, shorts, leggings, sweats, cargo
+const isCovered = (k: string): boolean => k !== 'shorts' && k !== 'skirt';
 export function paintBottom(K: Look, t: Tex, c: Px, leg: boolean): void {
   const { bot } = K, x = t.x, y = t.y, ax = Math.abs(x), side = x < 0 ? -1 : 1, kind = bot.kind;
   const phi = leg ? limbPhi(K, t, false) : Math.atan2(x, -(t.z - K.torsoZ));
@@ -205,13 +206,15 @@ export function paintBottom(K: Look, t: Tex, c: Px, leg: boolean): void {
     c.mul(1 - 0.12 * Math.max(0, Math.sin((y - K.knY) * 190 + phi * 2)) * g2(y - K.knY, 0.05) * sst(1.4, 0.4, Math.abs(phi)) * (denim || kind === 'trousers' || kind === 'sweats' ? 1 : 0.5));
     c.mul(1 - 0.28 * g2(y - (K.knY - 0.012), 0.009) * sst(2.3, 3.0, Math.abs(phi)));                                          // back of the knee crease
     // upper leg: a hip fold and the crotch shadow
-    c.mul(1 - 0.18 * g2(y - (K.hipY - 0.06), 0.035) * sst(-0.2, -1.4, phi)).mul(1 - 0.34 * g2(y - (K.hipY - 0.08), 0.06) * sst(0.2, 0.0, ax - Math.abs(K.hipX) + 0.09) * sst(-0.5, -1.5, phi));
-    if (kind !== 'skirt') { c.mul(1 - 0.2 * g2(y - (K.hipY - 0.1), 0.05) * sst(-0.9, -1.55, phi)); }
+    const inLeg = isCovered(kind) ? 0.35 * (1 - (t.seat ?? 0)) : 1;      // BODY8: these three lie on top of each other at the inside of the thigh; at full strength they were a dark patch under the seat
+    c.mul(1 - 0.18 * inLeg * g2(y - (K.hipY - 0.06), 0.035) * sst(-0.2, -1.4, phi)).mul(1 - 0.34 * inLeg * g2(y - (K.hipY - 0.08), 0.06) * sst(0.2, 0.0, ax - Math.abs(K.hipX) + 0.09) * sst(-0.5, -1.5, phi));
+    if (kind !== 'skirt') { c.mul(1 - 0.2 * inLeg * g2(y - (K.hipY - 0.1), 0.05) * sst(-0.9, -1.55, phi)); }
     // wear: dirt creeping up from the hem, and a worn knee
     c.mix([84, 74, 62], K.grime * 0.34 * sst(K.anY + 0.28, K.anY, y) * (0.4 + 0.8 * vn2(U * 30, y * 30, 78)) * (kind === 'leggings' ? 0.2 : 1));
   } else {
     // waist and hips (the part of the trousers the top does not cover)
-    const wy = K.hemTop - 0.012;
+    // BODY8: under a jacket, hoodie or cardigan the waistband is up inside it: no belt or elastic shows below their hem, only the lower part of the pockets
+    const hangs = ['puffer', 'hoodie', 'jacket', 'cardigan'].includes(K.k) || !!K.top.long, layered = hangs || K.k === 'tracksuit' || K.k === 'uniform' && !!K.top.zip, wy = K.hemTop + (hangs ? 0.062 : layered ? 0.03 : -0.012);
     if (kind === 'skirt') { c.mul(1 + 0.03 * Math.sin(phi * 40)); return; }
     const beltOn = kind === 'jeans' || kind === 'trousers' || kind === 'cargo' || (kind === 'shorts' && !sports);
     const fr = sst(-0.045, -0.11, t.z);
@@ -245,19 +248,21 @@ export function paintBottom(K: Look, t: Tex, c: Px, leg: boolean): void {
           c.mix(METAL, 0.7 * g2(Math.hypot(ax - 0.069, y - (wy - 0.026)), 0.004) * (denim ? 1 : 0));                              // rivet
         }
       } else if (fr < 0.2 && y < wy - 0.012 && Math.abs(phi) > 2.2 && ax < 0.16) {
+        c.mul(1 - 0.16 * ln(ax, 0.004)).lite(0.03 * ln(ax - 0.008, 0.004));      // the seam down the middle of the seat
         // WARDROBE: the yoke of a pair of jeans, a V seam across the back below the waistband, stitched in the contrast thread
-        if (kind === 'jeans') { const yk = wy - 0.04 - 0.55 * ax; if (y < wy - 0.03 && y > wy - 0.075) c.mix(denim ? GOLD_STITCH : mulc(K.botC, 0.7), 0.4 * ln(y - yk, 0.0016)); }
+        if (kind === 'jeans') { const yk = wy - 0.04 - 0.55 * ax; if (y < wy - 0.03 && y > wy - 0.075) c.mix(denim ? GOLD_STITCH : mulc(K.botC, 0.7), 0.3 * ln(y - yk, 0.0035)).mul(1 - 0.12 * ln(y - yk + 0.004, 0.004)); }
         // back pockets: two stitched patches, or welts on trousers
         const pcx = 0.078, pt = wy - 0.04, pb = wy - 0.125;
-        if (kind === 'trousers') c.mul(1 - 0.35 * ln(y - (wy - 0.05), 0.0028) * sst(0.035, 0.03, Math.abs(ax - pcx))).mul(1 - 0.06 * band(-0.03, 0.03, ax - pcx, 0.004));
+        if (kind === 'trousers') c.mul(1 - 0.35 * ln(y - (wy - 0.05), 0.004) * sst(0.045, 0.038, Math.abs(ax - pcx))).lite(0.05 * ln(y - (wy - 0.057), 0.004) * sst(0.045, 0.038, Math.abs(ax - pcx)));
         else {
-          const inside = band(pcx - 0.034, pcx + 0.034, ax, 0.003) * band(pb + 0.012 * Math.abs(ax - pcx) / 0.034 * 0, pt, y, 0.003);
-          const edgeD = Math.min(ax - (pcx - 0.034), (pcx + 0.034) - ax, y - pb - 0.012 * (1 - Math.abs(ax - pcx) / 0.034), pt - y);
-          c.mul(1 - 0.06 * inside).mix(denim ? GOLD_STITCH : mulc(K.botC, 0.7), 0.5 * ln(edgeD - 0.003, 0.0014) * inside * (denim ? 1 : 0.8));
+          // BODY8: a patch pocket is 14 cm wide over the round of the seat (it was 7 and its stitching thinner than a texel: gold specks); its foot is a shallow point
+          const hw = 0.052, foot = pb + 0.014 * Math.abs(ax - pcx) / hw, inside = band(pcx - hw, pcx + hw, ax, 0.004) * band(foot, pt, y, 0.003);
+          const edgeD = Math.min(ax - (pcx - hw), (pcx + hw) - ax, y - foot, pt - y);
+          c.mul(1 + 0.04 * inside).mul(1 - 0.24 * ln(edgeD, 0.0045) * band(pcx - hw - 0.005, pcx + hw + 0.005, ax, 0.004) * band(foot - 0.005, pt + 0.005, y, 0.003)).mix(denim ? GOLD_STITCH : mulc(K.botC, 0.8), 0.28 * ln(edgeD - 0.008, 0.003) * inside);
         }
       }
     }
-    if ((kind === 'sweats' || sports) && y > K.hemTop - 0.04) {
+    if ((kind === 'sweats' || sports) && !layered && y > K.hemTop - 0.04) {
       // elastic waist with a drawstring and its knot
       c.mix(K.botTrim, 0.4 * sst(K.hemTop - 0.045, K.hemTop - 0.02, y)).mul(1 - 0.12 * ln(y - (K.hemTop - 0.03), 0.004));
       c.mix([226, 222, 210], 0.85 * g2(Math.hypot(ax - 0.014, (y - (K.hemTop - 0.03)) * 1.2), 0.0055) * fr);

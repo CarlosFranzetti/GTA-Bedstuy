@@ -304,6 +304,17 @@ export function cellInReach(wasVisible: boolean, minX: number, maxX: number, min
   const dx = Math.max(minX - px, 0, px - maxX), dz = Math.max(minZ - pz, 0, pz - maxZ);
   return dx * dx + dz * dz <= r * r;
 }
+/**
+ * PICFIX: people this close to the camera (m) go into the AO depth buffer as themselves (their own skinned mesh), at most
+ * `PERSON_REAL_MAX` of them. The stand-in figure is narrower than a person: the arms, hands and most of both legs lay outside it, so
+ * those pixels carried the depth of the street behind them, and depth of field blurred them with it (its taps are turned by a noise):
+ * pale ragged edges along arms and legs.
+ */
+export const PERSON_REAL_M = 14;
+export const PERSON_REAL_MAX = 6;
+/** frames a person's copy may go unused before it is dropped (the person left, or was removed) */
+const MIRROR_KEEP_FRAMES = 300;
+interface Mirror { mesh: THREE.SkinnedMesh; src: THREE.SkinnedMesh; used: number }
 /** Radius (m) of the sphere tested against the shadow frustum for a car hull / capsule. */
 const HULL_RADIUS = 3.6;
 
@@ -328,6 +339,13 @@ export class RenderProxies {
   private readonly cellBoxes: Array<{ mesh: THREE.Mesh; ao: THREE.Mesh; box: THREE.Box3; nominal: THREE.Box3 }> = [];
   /** cell proxies the last AO G-buffer render drew (tests, stats) */
   aoCellsDrawn = 0;
+  /** true while a pipeline with an AO pass reads `ao` (attachToPipeline): only then are people copied into it */
+  aoActive = false;
+  /** people drawn as themselves by the last frame (tests, stats) */
+  realPeople = 0;
+  private readonly mirrors = new Map<THREE.SkinnedMesh, Mirror>();
+  private readonly mirrorGroup = new THREE.Group();
+  private frameNo = 0;
   private readonly shadowFrustum = new THREE.Frustum();
   private readonly projScreen = new THREE.Matrix4();
   /** shadow-pass cell meshes / hull instances drawn by the last shadow render (tests, stats) */
@@ -348,7 +366,15 @@ export class RenderProxies {
         c.ao.visible = v; if (v) n++;
       }
       this.aoCellsDrawn = n;
+      // the people copies take their place now: the main scene has been drawn, so the originals' matrices are this frame's
+      for (const m of this.mirrors.values()) {
+        if (!m.mesh.visible) continue;
+        m.mesh.matrixWorld.copy(m.src.matrixWorld);
+        m.mesh.bindMatrixInverse.copy(m.src.bindMatrixInverse);
+      }
     };
+    this.mirrorGroup.name = 'ao-people'; this.mirrorGroup.matrixAutoUpdate = false; this.mirrorGroup.matrixWorldAutoUpdate = false;
+    this.ao.add(this.mirrorGroup);
     for (const side of [THREE.FrontSide, THREE.BackSide, THREE.DoubleSide]) {
       this.mats[side] = new THREE.MeshBasicMaterial({ side, colorWrite: false, name: `proxy-${side}` });
     }
@@ -416,6 +442,45 @@ export class RenderProxies {
   beginFrame(): void {
     for (const h of this.hulls.values()) h.n = 0;
     if (this.capsule) this.capsule.n = 0;
+    this.realPeople = 0; this.frameNo++;
+  }
+
+  /**
+   * A person on foot at (x, z), seen from (cx, cz). Near the camera their own visible skinned meshes are drawn into the AO depth
+   * buffer (a copy that shares geometry and skeleton: no new buffers, one draw each); farther away, or past the cap, the stand-in figure.
+   */
+  addPerson(root: THREE.Object3D, x: number, z: number, cx: number, cz: number): void {
+    const dx = x - cx, dz = z - cz;
+    if (this.aoActive && this.realPeople < PERSON_REAL_MAX && dx * dx + dz * dz < PERSON_REAL_M * PERSON_REAL_M && this.mirrorPerson(root)) { this.realPeople++; return; }
+    this.addPed(x, z);
+  }
+
+  /** marks the copies of `root`'s visible skinned meshes for this frame (made on first use); false when it has none */
+  private mirrorPerson(root: THREE.Object3D): boolean {
+    let any = false;
+    const visit = (o: THREE.Object3D): void => {
+      if (!o.visible) return;
+      const src = o as THREE.SkinnedMesh;
+      if (src.isSkinnedMesh && src.skeleton && !Array.isArray(src.material)) {
+        let m = this.mirrors.get(src);
+        if (!m) {
+          const mesh = new THREE.SkinnedMesh(src.geometry, this.mats[THREE.FrontSide]);
+          mesh.bind(src.skeleton, src.bindMatrix);
+          mesh.matrixAutoUpdate = false; mesh.matrixWorldAutoUpdate = false; mesh.frustumCulled = false;
+          mesh.castShadow = false; mesh.receiveShadow = false; mesh.name = 'ao:person';
+          // three recomputes the inverse bind matrix from the world matrix of an attached mesh; this copy takes both from the original
+          mesh.updateMatrixWorld = () => undefined;
+          m = { mesh, src, used: 0 };
+          this.mirrors.set(src, m); this.mirrorGroup.add(mesh);
+        }
+        m.used = this.frameNo;
+        if (m.mesh.geometry !== src.geometry) m.mesh.geometry = src.geometry; // GRIP: a hand that closed (pedHands.ts swaps the mesh)
+        any = true;
+      }
+      for (const c of o.children) visit(c);
+    };
+    visit(root);
+    return any;
   }
 
   /** Adds a car (or any yaw-only body) to its hull set. */
@@ -443,7 +508,14 @@ export class RenderProxies {
     };
     for (const [key, h] of this.hulls) commit(h, key);
     if (this.capsule) commit(this.capsule, 'capsule');
+    for (const [src, m] of this.mirrors) {
+      m.mesh.visible = m.used === this.frameNo;
+      if (this.frameNo - m.used > MIRROR_KEEP_FRAMES) { this.mirrorGroup.remove(m.mesh); this.mirrors.delete(src); } // shares geometry and skeleton: nothing of its own to free
+    }
   }
+
+  /** copies of people currently kept (tests, stats) */
+  get peopleCopies(): number { return this.mirrors.size; }
 
   /**
    * Makes the shadow-only group visible exactly while the shadow map renders, and trims it to what the sun's shadow box can
@@ -499,6 +571,7 @@ export class RenderProxies {
    */
   attachToPipeline(pipeline: object): boolean {
     const gtao = (pipeline as { gtao?: { scene: THREE.Object3D } | null }).gtao;
+    this.aoActive = !!gtao;
     if (!gtao) return false;
     gtao.scene = this.ao;
     return true;

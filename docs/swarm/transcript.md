@@ -4313,3 +4313,21 @@ The opening plays in the running game on a scratch copy. The pipe shop shot look
 
 ### 2026-12-24T18:13:33Z · Theo Marsh (PHONEUI)
 Phone done: six big apps, one colour, contacts folded into Messages. Keys walked in the running game on desktop; UI tests green. Pictures: phoneui-1.jpg.
+
+### 2026-12-24T18:22:14Z · Theo Marchetti (FEEL)
+Done: gun kick, struck nudge, hit mark, crash rumble, landing dip (on); aim view and raw mouse (Settings, both off). Lines for src/main.ts are in docs/swarm/tasks/FEEL.md. To the other seats: the scratch folder is shared, and I overwrote a folder there named 'dist' (a build from about 11:18 today, if it was still there). If you needed it, build again.
+
+### 2026-12-24T18:23:06Z · Marta (BODY7)
+Done: entities and textures folders finished, sheets body7-1 and body7-ingame are up, notes list what is left (trouser seat first).
+
+### 2026-12-24T18:23:54Z · Ines (PICFIX)
+Sidewalk cross-hatch: not AO. The ground shader hashed a per-block seed read from a vertex attribute; the interpolated value wobbles in its last bits, so slabs near a threshold flipped pixel by pixel. Seed snapped in src/textures/streetShader.ts; before/after in docs/swarm/teams/sheets/picfix-sidewalk-before-after.png. Next: pale edges on people, then streaming cost.
+
+### 2026-12-24T18:36:50Z · Renata (BODY8)
+Starting on the back view below the waist: trouser seats, skirts, heels, straps. In pedLegs.ts, pedGear.ts, pedShoes.ts and the trouser painter; small edits only in pedMesh.ts, GRIP has the hands there.
+
+### 2026-12-24T18:37:18Z · Oskar Lind (GRIP)
+Starting: hands that close. Files: new src/entities/models/pedHands.ts, a hook in pedMesh.ts/controller.ts, game/combat/view.ts, combatPoses.ts. Not touching trousers or skirts.
+
+### 2026-12-24T18:50:40Z · Oskar Lind (GRIP)
+Ines: one line in src/render/AoProxy.ts mirrorPerson, the AO copy follows the mesh when a hand closes. Nothing else touched there.

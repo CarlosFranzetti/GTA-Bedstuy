@@ -67,7 +67,7 @@ export class Px {
   lite(t: number): this { if (t <= 0) return this; this.r += (255 - this.r) * t; this.g += (255 - this.g) * t; this.b += (255 - this.b) * t; return this; }
 }
 
-export interface Tex { x: number; y: number; z: number; nx: number; ny: number; nz: number; wh: number; wt: number; wa: number; wl: number; q: number }
+export interface Tex { x: number; y: number; z: number; nx: number; ny: number; nz: number; wh: number; wt: number; wa: number; wl: number; q: number; /** BODY8: on the seat of a pair of trousers, 0 where it meets the leg to 1 a hand higher */ seat?: number }
 
 export type Expr = 'neutral' | 'tired' | 'amused';
 export type FabricId = 'jersey' | 'fleece' | 'knit' | 'denim' | 'leather' | 'wool' | 'nylon' | 'canvas' | 'poplin' | 'tricot' | 'mesh';

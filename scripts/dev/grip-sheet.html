@@ -1,0 +1,69 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>grip sheet</title><style>html,body{margin:0;background:#c9ced4;overflow:hidden}</style></head>
+<body><script type="module">
+// GRIP seat: one person per thing held, in the poses the game uses. ?items=pistol,bat,.. &pose=idle|aim|swing (or a kind:k) &view=front|side|player|palm &person=id:player-ba-0 &zoom=1
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { Rng } from '@/core/Rng';
+import { MaterialLibrary } from '@/textures/MaterialLibrary';
+import { PED_SPECS, pedVariantIndex, registerSpec } from '@/textures/painters/ped';
+import { composeSpec } from '@/textures/painters/pedWardrobe';
+import { buildPerson, loadPeople } from '@/entities/models/pedMesh';
+import { setPeopleMode } from '@/textures/painters/pedMode';
+import { AnimController } from '@/entities/anim/controller';
+import { PLAYER_GAIT } from '@/entities/anim/gait';
+import { CombatView } from '@/game/combat/view';
+const q = new URLSearchParams(location.search);
+await loadPeople(); setPeopleMode('skin');
+const W = Number(q.get('w') ?? 3400), H = Number(q.get('h') ?? 620);
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); renderer.setSize(W, H); document.body.appendChild(renderer.domElement);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xc9ced4);
+const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.55;
+const sun = new THREE.DirectionalLight(0xfff2dc, 2.2); scene.add(sun, new THREE.HemisphereLight(0xbfd8ff, 0x6a5a48, 0.6));
+const materials = new MaterialLibrary(new Rng(7)); materials.carPaintDetail(); materials.setEnvironment(scene.environment);
+const items = (q.get('items') ?? 'fists,pistol,revolver,shotgun,bat,pipe,fish,bottle,brick').split(','), pose = q.get('pose') ?? 'aim', view = q.get('view') ?? 'side';
+const people = (q.get('person') ?? 'id:player-ba-0').split(',');
+const USE = { fists: { kind: 'punchR', k: 0.42 }, pistol: { kind: 'aim', k: 1 }, revolver: { kind: 'aim', k: 1 }, shotgun: { kind: 'longgun', k: 1 }, bat: { kind: 'swingR', k: 0.45 }, pipe: { kind: 'smash', k: 0.42 }, fish: { kind: 'swingR', k: 0.45 }, bottle: { kind: 'throw', k: 0.36 }, brick: { kind: 'throw', k: 0.36 } };
+const GO = { fists: { kind: 'punchL', k: 0.42 }, pistol: { kind: 'aim', k: 1, recoil: 1 }, revolver: { kind: 'aim', k: 1, recoil: 0.5 }, shotgun: { kind: 'longgun', k: 0.5 }, bat: { kind: 'swingR', k: 0.28 }, pipe: { kind: 'smash', k: 0.6 }, fish: { kind: 'swingL', k: 0.45 }, bottle: { kind: 'throw', k: 0.5 }, brick: { kind: 'throw', k: 0.5 } };
+const cells = [], info = [];
+items.forEach((item, i) => {
+  const e = people[i % people.length].split(':');
+  const spec = e[0] === 'id' ? { ...PED_SPECS[pedVariantIndex(e[1])] } : composeSpec(3 + i, { group: e[3] ?? 'wh', sex: e[0], age: e[2] ?? 'adult' }, { look: e[2] === 'old' ? 'elder' : 'street' });
+  if (e[0] !== 'id') { spec.body = e[1]; }
+  spec.id = `grip-${i}`;
+  const m = buildPerson(materials, new Rng(3), { variant: registerSpec(spec), ...(e[0] === 'id' ? { heightScale: 1 } : {}) });
+  const lod = m.group.getObjectByName('pedLod'); lod.update = () => {}; lod.levels.forEach((l, k) => { l.object.visible = k === Number(q.get('lod') ?? 0); });
+  scene.add(m.group);
+  const anim = new AnimController(m, PLAYER_GAIT);
+  const cv = q.get('old') ? null : new CombatView(scene);
+  cv?.setHeld(item, m.elbows[1]);
+  const act = pose === 'aim' ? USE[item] : pose === 'swing' ? GO[item] : null;
+  for (let k = 0; k < 40; k++) { cv?.update(1 / 60); anim.update(1 / 60, { speed: 0, action: act }); }
+  m.group.updateMatrixWorld(true);
+  const mz = cv?.muzzlePoint?.(), hand = m.elbows[1].userData.hands;
+  const out = { item, hands: hand?.pose };
+  if (mz && cv.held.body) { const o = cv.held.body, a = new THREE.Vector3(0, -1, 0).transformDirection(o.matrixWorld); out.barrel = [a.x, a.y, a.z].map((x) => +x.toFixed(3)); out.muzzle = [mz.x, mz.y, mz.z].map((x) => +x.toFixed(3)); }
+  if (cv?.held?.off && act) { const L = m.elbows[0].localToWorld(hand.holdL.clone()), T = new THREE.Vector3().setFromMatrixPosition(cv.held.off.matrixWorld); out.offGapCm = +(L.distanceTo(T) * 100).toFixed(1); }
+  out.tris = m.triangles; info.push(out);
+  const focus = m.elbows[1].localToWorld((hand?.holdR ?? new THREE.Vector3(0, -0.3, 0)).clone());
+  cells.push({ m, cv, focus });
+});
+const n = items.length, cw = W / n;
+renderer.setScissorTest(true);
+cells.forEach((c, i) => {
+  cells.forEach((d, j) => { d.m.group.visible = j === i; });
+  const close = q.get('zoom') === '1', f = close ? c.focus : new THREE.Vector3(0, view === 'player' ? 1.35 : 1.05, pose === 'idle' ? 0 : items[i].match(/bottle|brick|pipe/) ? 0.1 : -0.35), vh = close ? 0.5 : 2.3;
+  let cam;
+  if (view === 'player') { cam = new THREE.PerspectiveCamera(50, cw / H, 0.05, 50); cam.position.set(0.35, 1.75, 1.7); cam.lookAt(0.1, 1.3, -1.5); }
+  else {
+    const dir = { front: [0, 0.1, -1], side: [1, 0, 0], left: [-1, 0, 0], top: [0, 1, 0.01], back: [0, 0, 1], q3: [-0.8, 0.35, -0.7], q4: [0.8, 0.35, -0.7] }[view];
+    cam = new THREE.OrthographicCamera(-vh * cw / H / 2, vh * cw / H / 2, vh / 2, -vh / 2, 0.01, 50);
+    cam.position.copy(f).addScaledVector(new THREE.Vector3(...dir).normalize(), 6); cam.lookAt(f);
+  }
+  sun.position.copy(cam.position).add(new THREE.Vector3(-3, 6, 2)); 
+  renderer.setViewport(i * cw, 0, cw, H); renderer.setScissor(i * cw, 0, cw, H);
+  for (let k = 0; k < 2; k++) renderer.render(scene, cam);
+});
+window.__ready = { info };
+</script></body></html>

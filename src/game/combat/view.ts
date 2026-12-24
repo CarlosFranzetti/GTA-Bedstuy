@@ -11,6 +11,11 @@ import { PickupInstances } from './pickupView';
 import type { Blood } from './blood';
 import { BloodView } from './bloodView';
 import type { ThrowKind } from './projectile';
+import type { Hands } from '@/entities/models/pedHands';
+import { HeldItem } from './weaponModels';
+
+/** the hold point on a figure without skin (forearm bone space) */
+const FALLBACK_HOLD = new THREE.Vector3(0, -0.3, 0);
 
 export type Burst = 'glass' | 'dust' | 'spark' | 'puff';
 export interface V3 { x: number; y: number; z: number }
@@ -108,7 +113,8 @@ export class CombatView implements CombatFx {
   };
   private readonly bloodView: BloodView | null;
   private readonly blood: Blood | null = null;
-  private held: THREE.Object3D | null = null;
+  private held: HeldItem | null = null;
+  private figure: THREE.Object3D | null = null;
   private heldItem: HandItem = 'fists';
   private heldAnchor: THREE.Object3D | null = null;
 
@@ -152,15 +158,6 @@ export class CombatView implements CombatFx {
     const body = new THREE.Mesh(this.geo.bottleBody, this.mat.glass);
     const neck = new THREE.Mesh(this.geo.bottleNeck, this.mat.glass); neck.position.y = 0.135;
     g.add(body, neck);
-    return g;
-  }
-
-  private makePistol(): THREE.Group {
-    // the barrel runs along the forearm's -y (out from the hand); the grip hangs on +z, which is "down" once the arm is levelled
-    const g = new THREE.Group();
-    const slide = new THREE.Mesh(this.geo.pistolSlide, this.mat.gun); slide.rotation.x = Math.PI / 2; slide.position.set(0, -0.075, 0);
-    const grip = new THREE.Mesh(this.geo.pistolGrip, this.mat.gun); grip.rotation.x = Math.PI / 2; grip.position.set(0, 0.0, 0.05); grip.rotation.x = Math.PI / 2 + 0.2;
-    g.add(slide, grip);
     return g;
   }
 
@@ -225,49 +222,32 @@ export class CombatView implements CombatFx {
 
   setHeld(item: HandItem, anchor: THREE.Object3D | null): void {
     if (item === this.heldItem && anchor === this.heldAnchor && (this.held !== null) === (item !== 'fists' && anchor !== null)) return;
-    this.held?.removeFromParent();
-    this.held = null; this.heldItem = item; this.heldAnchor = anchor;
+    this.drop();
+    this.heldItem = item; this.heldAnchor = anchor;
     if (item === 'fists' || !anchor) return;
-    const o = this.makeHeld(item);
-    anchor.add(o);
-    this.held = o;
+    // GRIP: at the hold point of the closed hand (a figure without skin: just below the wrist)
+    const hands = (anchor.userData.hands as Hands | undefined) ?? null;
+    this.held = new HeldItem(item, hands?.holdR ?? FALLBACK_HOLD, hands?.scale ?? 1);
+    if (hands) { hands.held = this.held.def.hand; hands.heldOff = this.held.def.off; hands.offTarget = this.held.off; }
+    let o: THREE.Object3D | null = anchor; while (o && o.name !== 'human') o = o.parent;
+    this.figure = o;
+    anchor.add(this.held.root);
   }
 
-  /** COMBAT2: the item as it sits in the hand (the arm points along its -y; the weapon extends outward from the fist). */
-  private makeHeld(item: HandItem): THREE.Object3D {
-    const g = new THREE.Group();
-    const part = (geo: THREE.BufferGeometry, mat: THREE.Material, x: number, y: number, z: number, rx = 0): THREE.Mesh => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.x = rx; g.add(m); return m; };
-    switch (item) {
-      case 'pistol': { const o = this.makePistol(); o.position.set(0, -0.22, 0); return o; }
-      case 'bottle': { const o = this.makeBottle(); o.position.set(0, -0.25, 0.02); o.rotation.x = Math.PI / 2; return o; }
-      case 'brick': { const o = new THREE.Mesh(this.geo.brick, this.mat.brick); o.position.set(0, -0.25, 0.03); o.rotation.x = Math.PI / 2; return o; }
-      case 'bat': part(this.geo.bat, this.mat.wood, 0, -0.36, 0.02, Math.PI); return g;
-      case 'pipe': part(this.geo.pipe, this.mat.metal, 0, -0.33, 0.02); return g;
-      case 'fish': part(this.geo.fish, this.mat.fish, 0, -0.3, 0.02); part(this.geo.fishTail, this.mat.fish, 0, -0.56, 0.02, Math.PI); return g;
-      case 'revolver': {
-        part(this.geo.pistolSlide, this.mat.dark, 0, -0.1, 0, Math.PI / 2).scale.set(0.8, 1.5, 0.8);
-        part(this.geo.cyl, this.mat.dark, 0, -0.04, 0, 0).scale.set(1.4, 1.2, 1.4);
-        part(this.geo.pistolGrip, this.mat.stockWood, 0, 0, 0.055, Math.PI / 2 + 0.3);
-        g.position.set(0, -0.22, 0); return g;
-      }
-      case 'shotgun': {
-        part(this.geo.barrel, this.mat.dark, 0, -0.38, 0.0, 0);
-        part(this.geo.barrel, this.mat.dark, 0, -0.38, 0.034, 0).scale.set(1.15, 1, 1.15);
-        part(this.geo.stock, this.mat.stockWood, 0, 0.0, 0.03, 0).scale.set(1, 1.3, 1.2);
-        part(this.geo.cyl, this.mat.stockWood, 0, -0.3, 0.06, 0).scale.set(1.5, 2.2, 1.5); // the pump grip
-        g.position.set(0, -0.12, 0); return g;
-      }
-      default: return g;
-    }
+  private drop(): void {
+    this.held?.root.removeFromParent();
+    this.held = null;
+    const hands = this.heldAnchor?.userData.hands as Hands | undefined;
+    if (hands) { hands.held = null; hands.offTarget = null; }
   }
 
   private readonly tmpV = new THREE.Vector3();
-  /** World position of the pistol muzzle (for the flash and the tracer), or null when no pistol is in hand. */
+  /** World position of the gun's muzzle (for the flash and the tracer), or null when no gun is in hand. */
   muzzlePoint(): V3 | null {
-    const len = this.heldItem === 'pistol' ? -0.19 : this.heldItem === 'revolver' ? -0.21 : this.heldItem === 'shotgun' ? -0.7 : 0;
-    if (!len || !this.held) return null;
-    this.held.updateWorldMatrix(true, false);
-    const v = this.tmpV.set(0, len, 0).applyMatrix4(this.held.matrixWorld);
+    const at = this.held?.def.muzzle;
+    if (!at || !this.held) return null;
+    this.held.body.updateWorldMatrix(true, false);
+    const v = this.tmpV.set(at[0], at[1], at[2]).applyMatrix4(this.held.body.matrixWorld);
     return { x: v.x, y: v.y, z: v.z };
   }
 
@@ -276,6 +256,7 @@ export class CombatView implements CombatFx {
   }
 
   update(dt: number): void {
+    this.held?.settle(this.figure);
     if (this.blood) { this.blood.update(dt); this.bloodView?.sync(); }
     for (const q of this.particles) {
       if (!q.s.visible) continue;
@@ -307,7 +288,7 @@ export class CombatView implements CombatFx {
     this.root.removeFromParent();
     this.pickupView.dispose();
     this.bloodView?.dispose();
-    this.held?.removeFromParent();
+    this.drop();
     this.glow.dispose(); this.star.dispose();
     for (const g of Object.values(this.geo)) g.dispose();
     for (const m of Object.values(this.mat)) m.dispose();

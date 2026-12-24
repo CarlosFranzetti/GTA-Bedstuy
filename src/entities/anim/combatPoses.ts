@@ -33,7 +33,7 @@ export function keyCombatPose(p: Float32Array, a: ActionPose): void {
     case 'swingR': case 'swingL': {
       const side = a.kind === 'swingR' ? 1 : -1;
       const s = swingPhase(k) * side;
-      set('armR', 1.1, -0.25 + 0.1 * s, 0.22); set('elbowR', 0.55 - 0.15 * Math.abs(s), 0, 0);
+      set('armR', 1.0, -0.1 + 0.1 * s, -0.12); set('elbowR', 0.4 - 0.1 * Math.abs(s), 0, 0); // GRIP: both hands in front of the chest, on one handle
       set('armL', 0.95, 0.35 + 0.1 * s, -0.1); set('elbowL', 0.7, 0, 0);
       add('torso', -0.08 - 0.06 * Math.abs(s), 0.85 * s, 0.05 * s);
       add('hips', 0, 0.45 * s, 0);
@@ -54,10 +54,11 @@ export function keyCombatPose(p: Float32Array, a: ActionPose): void {
     case 'longgun': {
       const r = Math.min(1, Math.max(0, a.recoil ?? 0));
       const pump = k < 1 ? Math.sin(k * Math.PI) : 0;
-      set('armR', 1.35 + 0.15 * r, -0.12, 0.05); set('elbowR', 1.05 + 0.3 * r, 0, 0);
-      set('armL', 1.3 - 0.1 * pump, 0.42, -0.06); set('elbowL', 0.55 - 0.35 * pump + 0.15 * r, 0, 0);
-      add('torso', -0.06 + 0.09 * r, -0.28, 0);
-      add('head', 0.04 - 0.04 * r, 0.2, 0);
+      // GRIP: the butt in the shoulder, the grip hand a forearm's length in front of it at shoulder height, the elbow low and a little out (the left hand is brought to the fore-end by offHand.ts)
+      set('armR', 0.35 + 0.1 * r, 0, 0.22); set('elbowR', 1.86 + 0.12 * r, 0, 0);
+      set('armL', 0.95 - 0.1 * pump, 0.1, 0.1); set('elbowL', 0.75 - 0.35 * pump + 0.15 * r, 0, 0);
+      add('torso', -0.06 + 0.09 * r, -0.42, 0);
+      add('head', 0.04 - 0.04 * r, 0.32, 0);
       p[RIG_CH + 2] += 0.04 * r;
       break;
     }

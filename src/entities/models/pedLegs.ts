@@ -11,6 +11,8 @@ import type { MhLod, MhShape } from './pedMesh';
 import type { PedSpec } from '@/textures/painters/ped';
 import type { BodyType } from './pedBodyTypes';
 import { SK_TILES } from '@/textures/painters/pedSkinPaint';
+import { cutSegments } from './pedCuts';
+import { seatPanel, splitBy, type EdgePt } from './pedSeat';
 
 export type LegDetail = 'hi' | 'mid' | 'far';
 export const COVERED_LEGS: ReadonlyArray<PedSpec['bottom']['kind']> = ['jeans', 'trousers', 'cargo', 'sweats', 'leggings'];
@@ -98,17 +100,18 @@ export function addStrip(m: StripMesh, rows: Row[], o: StripOpts): void {
 }
 
 /** the vertex arrays of a LOD after the legs were replaced: nothing but what is still referenced */
-function compact(pos: Float32Array, nrm: Float32Array, uv: Float32Array, jnt: Uint16Array, wgt: Float32Array, idx: Uint32Array): MhLod {
+function compact(pos: Float32Array, nrm: Float32Array, uv: Float32Array, jnt: Uint16Array, wgt: Float32Array, idx: Uint32Array, delta?: Float32Array): MhLod {
   const n = pos.length / 3, map = new Int32Array(n).fill(-1);
   let m = 0;
   for (let i = 0; i < idx.length; i++) if (map[idx[i]] < 0) map[idx[i]] = m++;
-  const P = new Float32Array(m * 3), N = new Float32Array(m * 3), U = new Float32Array(m * 2), J = new Uint16Array(m * 4), W = new Float32Array(m * 4), I = new Uint32Array(idx.length);
+  const P = new Float32Array(m * 3), N = new Float32Array(m * 3), U = new Float32Array(m * 2), J = new Uint16Array(m * 4), W = new Float32Array(m * 4), I = new Uint32Array(idx.length), D = delta ? new Float32Array(m * 3) : undefined;
   for (let i = 0; i < n; i++) {
     const o = map[i]; if (o < 0) continue;
+    if (D && i * 3 < delta!.length) D.set(delta!.subarray(i * 3, i * 3 + 3), o * 3);
     P.set(pos.subarray(i * 3, i * 3 + 3), o * 3); N.set(nrm.subarray(i * 3, i * 3 + 3), o * 3); U.set(uv.subarray(i * 2, i * 2 + 2), o * 2); J.set(jnt.subarray(i * 4, i * 4 + 4), o * 4); W.set(wgt.subarray(i * 4, i * 4 + 4), o * 4);
   }
   for (let i = 0; i < idx.length; i++) I[i] = map[idx[i]];
-  return { position: P, normal: N, uv: U, joints: J, weights: W, index: I };
+  return { position: P, normal: N, uv: U, joints: J, weights: W, index: I, ...(D ? { faceDelta: D } : {}) };
 }
 
 const legWeight = (L: MhLod, i: number): number => { let t = 0; for (let k = 0; k < 4; k++) if (L.joints[i * 4 + k] >= 8) t += L.weights[i * 4 + k]; return t; };
@@ -121,11 +124,22 @@ function tileUv(rect: { x: number; y: number; w: number; h: number }, u: number,
   return [px / 512, 1 - py / 512];
 }
 
+/** BODY8: the first row (px) of the pelvis tile that the seat panel may use: below the rows of the body above height y (the tile maps height to rows, one line for every level: read off the close level) */
+function seatRow(s: MhShape, y: number): number {
+  const H = s.lods.hi, R = SK_TILES.pelvis; let n = 0, sy = 0, sr = 0, syy = 0, syr = 0;
+  for (let i = 0; i < H.position.length / 3; i++) {
+    const px = H.uv[i * 2] * 512, py = (1 - H.uv[i * 2 + 1]) * 512; if (px < R.x || px > R.x + R.w || py < R.y || py > R.y + R.h) continue;
+    const h = H.position[i * 3 + 1], r = py - R.y; n++; sy += h; sr += r; syy += h * h; syr += h * r;
+  }
+  const den = n * syy - sy * sy; if (n < 4 || Math.abs(den) < 1e-9) return 40;
+  const k = (n * syr - sy * sr) / den; return Math.min(72, Math.max(3, (sr - k * sy) / n + k * y + 3));
+}
+
 /**
  * Replace the legs of a dressed LOD by cut trousers. `pos` / `nrm` are the dressed (body type applied) positions and normals of `L`; the result has its own arrays.
  * The seat is the crotch: nothing below it is wider than the tube there.
  */
-export function legTubes(s: MhShape, spec: PedSpec, L: MhLod, pos: Float32Array, nrm: Float32Array, bt: BodyType, legK: number, detail: LegDetail, yWaist?: number): { lod: MhLod; tube: LegTube } {
+export function legTubes(s: MhShape, spec: PedSpec, L: MhLod, pos: Float32Array, nrm: Float32Array, bt: BodyType, legK: number, detail: LegDetail, yHem: number, delta?: Float32Array): { lod: MhLod; tube: LegTube } {
   const R = s.rig, lm = s.landmarks, K = lm.crownY / 1.78, cut = cutOf(spec.bottom);
   const hipX = Math.abs(R.hipL[0]) * legK, kneeY = R.kneeL[1], anY = lm.ankleY, hipY = R.hipL[1], n = pos.length / 3;
   // the seat fold: the lowest point between the legs of the base mesh (where the thighs part)
@@ -151,42 +165,20 @@ export function legTubes(s: MhShape, spec: PedSpec, L: MhLod, pos: Float32Array,
   const radius = (y: number): number => { if (y >= ySeat) return 1; for (let i = 1; i < sts.length; i++) if (y >= sts[i][0]) return lerp(sts[i][1], sts[i - 1][1], (y - sts[i][0]) / (sts[i - 1][0] - sts[i][0])); return cut.hem; };
   const depth = (y: number): number => 1 - (1 - radius(y)) * CUT_DEPTH;
   const czAt = (y: number): number => lerp(czS, czA, Math.min(1, Math.max(0, (ySeat - y) / (ySeat - anY)))) + 0.009 * K * gauss(y - yCalf, 0.075 * K);
-  // cut: every triangle with a leg vertex below the seat goes (a foot triangle stays: the shoes' own cut removes it, the far LOD keeps it)
-  const footCut = anY + 0.035, yDrop = ySeat + 0.045, drop = new Uint8Array(n);
-  for (let i = 0; i < n; i++) if (pos[i * 3 + 1] < yDrop && legWeight(L, i) >= 0.5) drop[i] = 1;
-  const keep: number[] = []; let yBoundary = ySeat;
-  const removed: number[] = [];
-  for (let t = 0; t < L.index.length; t += 3) {
-    const a = L.index[t], b = L.index[t + 1], c = L.index[t + 2];
-    const any = drop[a] || drop[b] || drop[c], foot = pos[a * 3 + 1] < footCut && pos[b * 3 + 1] < footCut && pos[c * 3 + 1] < footCut;
-    if (any && !foot) removed.push(a, b, c); else keep.push(a, b, c);
-  }
-  for (const v of removed) if (!drop[v]) yBoundary = Math.max(yBoundary, pos[v * 3 + 1]);
-  const yTop = yBoundary + 0.006, chartTop = hipY + 0.08;
-  // the pelvis above the cut is as wide and as deep as the body that continues above it: from the seat up each tube grows OUTWARD (the inner edge stays put, so the gap between the
-  // legs is kept) and front and back into the section of that body, with one smooth ease, so the leg grows out of a firm rounded seat instead of the hip hanging over the leg like a shelf
-  const P = new Float32Array(pos), N = new Float32Array(nrm);
-  // BODY5: the trouser top meets the body's own section at that height (it was the widest point of a 5 cm band above: a square corner standing out from the shirt)
-  const section = (y: number): { x: number; zF: number; zB: number } | null => {
-    let x = 0, zF = Infinity, zB = -Infinity;
-    const torso = (v: number): boolean => wsumAt(L, v, [4, 5, 6, 7]) <= 0.3;
-    for (let t = 0; t < L.index.length; t += 3) for (let k = 0; k < 3; k++) {
-      const a = L.index[t + k], b = L.index[t + ((k + 1) % 3)], ya = pos[a * 3 + 1], yb = pos[b * 3 + 1];
-      if ((ya - y) * (yb - y) > 0 || ya === yb || !torso(a) || !torso(b)) continue;
-      const f = (y - ya) / (yb - ya), px = pos[a * 3] + (pos[b * 3] - pos[a * 3]) * f, pz = pos[a * 3 + 2] + (pos[b * 3 + 2] - pos[a * 3 + 2]) * f;
-      x = Math.max(x, Math.abs(px)); zF = Math.min(zF, pz); zB = Math.max(zB, pz);
-    }
-    return zB > zF && x > 0.05 ? { x, zF, zB } : null;
-  };
-  const atTop = section(yTop + 0.02), bx = atTop ? atTop.x - 0.006 : 0, bzF = atTop ? atTop.zF + 0.003 : Infinity, bzB = atTop ? atTop.zB - 0.003 : -Infinity;
-  const haveBody = atTop !== null;
+  // BODY8: everything of the skin below the top edge of the seat panel goes (cut clean along that height), the arms and, for the far level, the feet stay
+  const footCut = anY + 0.035, ySt = ySeat - 0.02, yPanel = Math.max(yHem + 0.03, ySeat + 0.11 * K), notArm = (i: number): boolean => wsumAt(L, i, [4, 5, 6, 7]) < 0.3;
+  const isFoot = (i: number): boolean => pos[i * 3 + 1] < footCut;
+  const hgt = new Float32Array(n); for (let i = 0; i < n; i++) hgt[i] = pos[i * 3 + 1] - yPanel;
+  const body: MhLod = { ...L, position: pos, normal: nrm };
+  const cutBody = splitBy(body, hgt, (a, b, c) => notArm(a) && notArm(b) && notArm(c) && !(isFoot(a) && isFoot(b) && isFoot(c)), delta);
+  const B = cutBody.L, nB = B.position.length / 3, rest: number[] = [];
+  for (let t = 0; t < cutBody.side.length; t++) if (cutBody.side[t] >= 0) rest.push(B.index[t * 3], B.index[t * 3 + 1], B.index[t * 3 + 2]);
+  const chartTop = hipY + 0.08;
   // BODY4: the trousers follow the person's hips (pedFrame): the outer side of each tube moves, the inner edge and the leg joints stay
   const hipD = (frameOf(spec).hip - 1) * (cx + rxS);
-  const flareX = haveBody ? Math.min(0.08, Math.max(-0.02, bx - (cx + rxS + hipD))) : 0.02;
-  const czTop = haveBody ? (bzF + bzB) / 2 : czS, rzTop = haveBody ? Math.min(0.2, Math.max(rzS * 0.9, (bzB - bzF) / 2)) : rzS;
   // rows of the tubes
   const seg = detail === 'hi' ? 12 : detail === 'mid' ? 8 : 5, cuffTop = yh + CUFF_H;
-  const ySt = ySeat - 0.02, thighY = detail === 'hi' ? [yTop, lerp(yTop, ySt, 0.5), ySt, yMid, kneeY + 0.055, kneeY] : detail === 'mid' ? [yTop, ySt, yMid, kneeY] : [yTop, ySt, kneeY];
+  const thighY = detail === 'hi' ? [ySt, lerp(ySt, yMid, 0.5), yMid, kneeY + 0.055, kneeY] : detail === 'mid' ? [ySt, yMid, kneeY] : [ySt, kneeY];
   const shinY = detail === 'hi' ? [kneeY, yCalf, lerp(yCalf, cuffTop, 0.5), cuffTop] : detail === 'mid' ? [kneeY, yCalf, cuffTop] : [kneeY, yh];
   const out = new StripMesh();
   // BODY5: from the knee up the leg follows the person's own thigh front and back (measured on the body before it is cut), fading to the cut at the knee: seat, thigh, knee read as one line
@@ -196,21 +188,14 @@ export function legTubes(s: MhShape, spec: PedSpec, L: MhLod, pos: Float32Array,
     return zB > zF ? { zF, zB } : null;
   };
   const thighSt = [ySeat - 0.03, yMid] as const, thighZ = { '-1': thighSt.map((y) => thighAt(y, -1)), '1': thighSt.map((y) => thighAt(y, 1)) };
-  const backCache = new Map<number, number | null>();
-  const backAt = (y: number): number | null => {
-    const key = Math.round(y * 1000); if (backCache.has(key)) return backCache.get(key)!;
-    let zb = -Infinity;
-    for (let i = 0; i < n; i++) { if (drop[i] || Math.abs(P[i * 3 + 1] - y) > 0.015 || legWeight(L, i) > 0.12 || wsumAt(L, i, [4, 5, 6, 7]) > 0.3 || Math.abs(P[i * 3]) > cx + rxS) continue; zb = Math.max(zb, P[i * 3 + 2]); }
-    const r = isFinite(zb) ? zb : null; backCache.set(key, r); return r;
-  };
   const rowOf = (side: -1 | 1, y: number, grow = 0): Row => {
-    const k = radius(y), e = sstep(ySt, yTop, y), dx = flareX * 0.5 * e, rzB = rzS * depth(y) + grow;
-    // PEOPLE8: from the seat up the inner edge of each tube also grows toward the middle and meets the other tube there (a crotch seam), so no pouch or slit shows between the legs under the belt
-    const inn = Math.max(0, cx - rxS * k - grow - 0.004) * e;
+    const k = radius(y);
     // narrower hips narrow the whole leg's outer side (so it still tapers); wider ones fill the seat only
     const d = hipD * (hipD < 0 ? 1 : sstep(kneeY + 0.06, ySt, y)) / 2;
-    const r: Row = { y, rx: rxS * k + grow + dx + inn / 2 + d, rz: lerp(rzB, rzTop + grow, e), cx: side * (cx + dx - inn / 2 + d), cz: lerp(czAt(y), czTop, e), up: 0 };
-    if (y < yTop - 1e-6 && y > kneeY) {
+    // PEOPLE8, BODY8: over the last 8 cm the inner edge grows toward the middle and all but meets the other leg at the seat, so the fork is a narrow arch, not a flat bar
+    const inn = Math.max(0, cx - rxS * k - grow - 0.003) * sstep(ySeat - 0.1, ySt, y);
+    const r: Row = { y, rx: rxS * k + grow + d + inn / 2, rz: rzS * depth(y) + grow, cx: side * (cx + d - inn / 2), cz: czAt(y), up: 0 };
+    if (y > kneeY) {
       const [a, b] = thighZ[side < 0 ? '-1' : '1'];
       const m = y < thighSt[1] ? b : a && b ? { zF: lerp(b.zF, a.zF, sstep(thighSt[1], thighSt[0], y)), zB: lerp(b.zB, a.zB, sstep(thighSt[1], thighSt[0], y)) } : b;
       if (m) {
@@ -219,27 +204,21 @@ export function legTubes(s: MhShape, spec: PedSpec, L: MhLod, pos: Float32Array,
         r.rz = (nb - nf) / 2; r.cz = (nb + nf) / 2;
       }
     }
-    // FIT-LEGS: the buttock of the built body is deeper than the thigh the tube was sized from: from the seat fold up, the back of the tube follows the body's own back (the front is left alone)
-    if (y > ySt - 0.01) { const zb = backAt(y); if (zb !== null) { const w = sstep(ySt - 0.01, ySt + 0.03, y), bk = lerp(r.cz + r.rz, Math.max(r.cz + r.rz, zb + 0.004 + grow), w), f = r.cz - r.rz; r.rz = (bk - f) / 2; r.cz = (bk + f) / 2; } }
     return r;
   };
-  // the old pelvis vertices that belong to the leg (the stub above the cut) must not stand outside the tube: a vertex of the coarse base mesh out at the hip is what made the flaps
-  for (let i = 0; i < n; i++) {
-    if (drop[i] || legWeight(L, i) < 0.12 || wsumAt(L, i, [4, 5, 6, 7]) > 0.3 || P[i * 3 + 1] > yTop + 0.004) continue;      // PEOPLE8: every leg-ish vertex of the pelvis (the crotch flaps had 0.4 to 0.49 of leg weight), not only those at least half on the leg
-    const r = rowOf(P[i * 3] < 0 ? -1 : 1, Math.min(P[i * 3 + 1], yTop)), q = Math.hypot((P[i * 3] - r.cx) / (r.rx + 0.003), (P[i * 3 + 2] - r.cz) / (r.rz + 0.003));
-    if (q > 1) { P[i * 3] = r.cx + (P[i * 3] - r.cx) / q; P[i * 3 + 2] = r.cz + (P[i * 3 + 2] - r.cz) / q; }
-  }
-  void yWaist;
+  const edge: [EdgePt[], EdgePt[]] = [[], []];
   for (const side of [-1, 1] as const) {
     const ax = side * cx, mir = side < 0 ? 1 : -1, b0 = side < 0 ? 8 : 10, b1 = b0 + 1;
     const skin = (y: number): { j: number[]; w: number[] } => {
-      const w1 = sstep(kneeY + 0.05, kneeY - 0.05, y), wh = 0.4 * sstep(ySeat - 0.02, ySeat + 0.12, y), top = 1 - wh;
-      return { j: [b0, b1, 1, 0], w: [top * (1 - w1), top * w1, wh, 0] };
+      const w1 = sstep(kneeY + 0.05, kneeY - 0.05, y);
+      return { j: [b0, b1, 1, 0], w: [1 - w1, w1, 0, 0] };
     };
     const row = (y: number, grow = 0, up = 0): Row => ({ ...rowOf(side, y, grow), up });
     // slope of the wall: a narrowing leg leans its normal down a little, a flaring one up
     const wall = (ys: number[], grow = 0): Row[] => ys.map((y) => ({ ...row(y, grow), up: Math.max(-0.3, Math.min(0.3, rxS * (radius(y + 0.02) - radius(y - 0.02)) / 0.04)) }));
+    const e0 = out.count;
     addStrip(out, wall(thighY), { seg, mir, skin, uv: (u, i) => tileUv(SK_TILES.thigh, u, (thighY[i] - kneeY) / (chartTop - kneeY)) });
+    for (let j = 0; j <= seg; j++) { const v = e0 + j, q = out; edge[side < 0 ? 0 : 1].push({ p: [q.pos[v * 3], q.pos[v * 3 + 1], q.pos[v * 3 + 2]], n: [q.nrm[v * 3], q.nrm[v * 3 + 1], q.nrm[v * 3 + 2]], uv: [q.uv[v * 2], q.uv[v * 2 + 1]] }); }
     const shinFt = (y: number): number => (y - HEM_Y) / (kneeY - HEM_Y);
     addStrip(out, wall(shinY), { seg, mir, skin, uv: (u, i) => tileUv(SK_TILES.shin, u, shinFt(shinY[i])) });
     if (crop > 0) {
@@ -253,49 +232,24 @@ export function legTubes(s: MhShape, spec: PedSpec, L: MhLod, pos: Float32Array,
     addStrip(out, [{ ...row(cuffTop, CUFF_OUT), up: 0 }, { ...row(yh, CUFF_OUT), up: 0 }], { seg, mir, skin, uv: (u, i) => tileUv(SK_TILES.shin, u, i ? shinFt(yh) : shinFt(cuffTop)) });
     addStrip(out, [{ ...row(yh, CUFF_OUT), up: -1 }, { ...row(yh, -0.004), up: -1 }], { seg, mir, skin, uv: (u) => tileUv(SK_TILES.shin, u, shinFt(yh)) });
   }
-  // the thigh triangles that stay above the cut (the top of the old leg, in the old chart of the thigh tile) are re-charted with the tube's own mapping, so the two never overlap
-  const reloc: number[] = [], rest: number[] = [];
-  for (let t = 0; t < keep.length; t += 3) {
-    const w = new Float32Array(12);
-    for (let k = 0; k < 3; k++) for (let q = 0; q < 4; q++) w[L.joints[keep[t + k] * 4 + q]] += L.weights[keep[t + k] * 4 + q] / 3;
-    let b = 0; for (let j = 1; j < 12; j++) if (w[j] > w[b]) b = j;
-    if (b >= 8 && !(pos[keep[t] * 3 + 1] < footCut && pos[keep[t + 1] * 3 + 1] < footCut && pos[keep[t + 2] * 3 + 1] < footCut)) reloc.push(t); else rest.push(keep[t], keep[t + 1], keep[t + 2]);
-  }
-  const stub = new StripMesh();
-  for (const t of reloc) {
-    const cxs = (P[keep[t] * 3] + P[keep[t + 1] * 3] + P[keep[t + 2] * 3]) / 3, sd = cxs < 0 ? -1 : 1, mir = sd < 0 ? 1 : -1, us: number[] = [], vs: number[] = [];
-    for (let k = 0; k < 3; k++) {
-      const v = keep[t + k], y = P[v * 3 + 1], q = radius(Math.min(y, ySeat)), dx = (P[v * 3] - sd * cx) / (rxS * q), dz = (P[v * 3 + 2] - czAt(Math.min(y, ySeat))) / (rzS * q);
-      us.push((((Math.atan2(mir * dx, dz) - Math.PI / 2) % TAU) + TAU) % TAU / TAU); vs.push((y - kneeY) / (chartTop - kneeY));
-    }
-    if (Math.max(...us) - Math.min(...us) > 0.5) for (let k = 0; k < 3; k++) if (us[k] < 0.5) us[k] += 1;
-    if (Math.max(...us) - Math.min(...us) > 0.6) { const m = us.reduce((a, b) => a + b, 0) / 3; for (let k = 0; k < 3; k++) us[k] = m; }
-    for (let k = 0; k < 3; k++) {
-      const v = keep[t + k], uvk = tileUv(SK_TILES.thigh, us[k], vs[k]);
-      stub.idx.push(stub.vertex([P[v * 3], P[v * 3 + 1], P[v * 3 + 2]], [N[v * 3], N[v * 3 + 1], N[v * 3 + 2]], uvk, [L.joints[v * 4], L.joints[v * 4 + 1], L.joints[v * 4 + 2], L.joints[v * 4 + 3]], [L.weights[v * 4], L.weights[v * 4 + 1], L.weights[v * 4 + 2], L.weights[v * 4 + 3]]));
-    }
-  }
-  out.pos.push(...stub.pos); out.nrm.push(...stub.nrm); out.uv.push(...stub.uv); out.jnt.push(...stub.jnt); out.wgt.push(...stub.wgt);
-  const stubBase = out.count - stub.count;
-  for (const i of stub.idx) out.idx.push(i + stubBase);
+  // the seat: one panel from the legs up to the hem of the top, welded to the tops of the two legs
+  const ja = Math.max(1, Math.round(seg / 6)), outerOf = (e: EdgePt[]): EdgePt[] => e.slice(ja, seg - ja + 1), innerOf = (e: EdgePt[]): EdgePt[] => [...e.slice(seg - ja), ...e.slice(1, ja + 1)];
+  const trunk = (i: number): boolean => notArm(i), row0 = seatRow(s, yPanel);
+  const panel = seatPanel({
+    outer: [outerOf(edge[0]), outerOf(edge[1])], inner: [innerOf(edge[0]), innerOf(edge[1])], yTop: yPanel, cut: (y) => cutSegments(body, pos, Math.min(y, yPanel - 1e-4), trunk),
+    rows: detail === 'hi' ? [0, 0.14, 0.32, 0.55, 0.78, 1] : detail === 'mid' ? [0, 0.3, 0.65, 1] : [0, 0.45, 1],
+    // the back takes six tenths of the width of the tile (it is what the player sees); the rows start below what the body above still uses
+    uv: (u, v) => { const a = Math.abs(u - 0.5) * 2, w = a > 0.5 ? 0.6 + (a - 0.5) * 0.8 : a * 1.2, R = SK_TILES.pelvis; return [(R.x + 0.75 + (0.5 + Math.sign(u - 0.5) * w * 0.5) * (R.w - 1.5)) / 512, 1 - (R.y + row0 + (1 - v) * (R.h - 1 - row0)) / 512]; },
+  });
+  const nP = out.count; out.pos.push(...panel.pos); out.nrm.push(...panel.nrm); out.uv.push(...panel.uv); out.jnt.push(...panel.jnt); out.wgt.push(...panel.wgt); for (const i of panel.idx) out.idx.push(i + nP);
   // assemble: kept old vertices (with the join adjustment) + the tubes
-  const m = out.count, total = n + m;
+  const m = out.count, total = nB + m;
   const pos2 = new Float32Array(total * 3), nrm2 = new Float32Array(total * 3), uv2 = new Float32Array(total * 2), j2 = new Uint16Array(total * 4), w2 = new Float32Array(total * 4);
-  pos2.set(P); nrm2.set(N); uv2.set(L.uv); j2.set(L.joints); w2.set(L.weights);
-  pos2.set(out.pos, n * 3); nrm2.set(out.nrm, n * 3); uv2.set(out.uv, n * 2); j2.set(out.jnt, n * 4); w2.set(out.wgt, n * 4);
+  pos2.set(B.position); nrm2.set(B.normal); uv2.set(B.uv); j2.set(B.joints); w2.set(B.weights);
+  pos2.set(out.pos, nB * 3); nrm2.set(out.nrm, nB * 3); uv2.set(out.uv, nB * 2); j2.set(out.jnt, nB * 4); w2.set(out.wgt, nB * 4);
   const idx = new Uint32Array(rest.length + out.idx.length);
-  idx.set(rest); for (let i = 0; i < out.idx.length; i++) idx[rest.length + i] = out.idx[i] + n;
-  const lod = compact(pos2, nrm2, uv2, j2, w2, idx);
-  // BODY6: the crotch is plain cloth. What is left of the pelvis between the two legs is a hollow of small faces turned every way (down and inward), which read as a dark pouch:
-  // their shading normals are turned to face front or back with the rest of the seat. No vertex moves.
-  for (let i = 0; i < lod.position.length / 3; i++) {
-    const x = lod.position[i * 3], y = lod.position[i * 3 + 1];
-    const w = 0.85 * sstep(0.14 * K, 0.075 * K, Math.abs(x)) * sstep(ySeat - 0.09 * K, ySeat - 0.04 * K, y) * sstep(yTop + 0.06, yTop + 0.02, y);
-    if (w <= 0) continue;
-    const nx = x * 2.5, ny = 0.12, nz = lod.position[i * 3 + 2] < czTop ? -1 : 1, l = Math.hypot(nx, ny, nz);
-    const a = lod.normal[i * 3] * (1 - w) + (nx / l) * w, b = lod.normal[i * 3 + 1] * (1 - w) + (ny / l) * w, c = lod.normal[i * 3 + 2] * (1 - w) + (nz / l) * w, m2 = Math.hypot(a, b, c) || 1;
-    lod.normal[i * 3] = a / m2; lod.normal[i * 3 + 1] = b / m2; lod.normal[i * 3 + 2] = c / m2;
-  }
+  idx.set(rest); for (let i = 0; i < out.idx.length; i++) idx[rest.length + i] = out.idx[i] + nB;
+  const lod = compact(pos2, nrm2, uv2, j2, w2, idx, cutBody.delta);
   // the shoes stand on this: the depth is held at the old value whatever the cut, so a narrow or wide hem does not move the foot
   return { lod, tube: { xL: -cx, xR: cx, cz: czAt(yh + 0.05), rx: rxS * radius(yh), rz: rzS * 0.85, yHem: yh, ySeat, yKnee: kneeY } };
 }

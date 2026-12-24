@@ -35,6 +35,8 @@ export interface BakeInput {
   headRings: number[][];
   /** where the top ends (y) */
   topHem: number;
+  /** BODY8: where the seat panel of a pair of trousers meets the legs (y); above it the cloth is painted as hips, below it as leg, whatever the bone weights say */
+  seatY?: number;
   spec: PedSpec;
   /** FACES4: the arrays carry the eye patch (pedEyes.ts), whose UVs fall in the atlas rectangles of EYE_RECTS */
   eyePatch?: boolean;
