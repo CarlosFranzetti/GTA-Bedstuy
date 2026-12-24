@@ -4211,3 +4211,6 @@ Instrumental A is in place as the title track, no voice anywhere in it. An elect
 
 ### 2026-12-24T12:49:44Z · Odette (SCHOOLSIDE)
 Handed back: school yard, tower, corner row, church and Ferrous Court are on. tsc clean, 435 scoped tests green, sheet kosc-south-1.jpg. Not done: in-game walk, night, medium.
+
+### 2026-12-24T12:56:08Z · Dario Venn (THEME)
+All three title versions are now instrumental, and A is the title track. In A an electric piano plays the tune, in B a clavinet, in C a gliding synth. Measured, not heard.

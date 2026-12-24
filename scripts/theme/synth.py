@@ -172,7 +172,7 @@ def lead(kind, notes, dur, vel=1.0, cents=0.0):
     elif kind == 'clav':
         br = table([abs(np.sin(np.pi * k * .11)) * 3 / k ** .75 for k in range(1, nh)]); du = table([.6, 1, .5, .2, .1]); b = np.exp(-t / .06); x = (osc(br, f) * (b * .8 + .15) + osc(du, f) * .6) * np.exp(-t / .38) + filt(rng.standard_normal(n), 'band', [1800, 6000]) * np.exp(-t / .003) * .25; x = sat(x, 1.4)
     elif kind == 'glide':
-        tr = table([1 / k ** 2 * (1 if k % 4 == 1 else -1) if k % 2 else 0 for k in range(1, 20)]); sw = table([1 / k ** 1.4 for k in range(1, nh)]); b = .25 + .5 * np.exp(-t / .3); x = (osc(tr, f) * .8 + osc(sw, f) * b * .5) * np.minimum(t / .018, 1) * (.75 + .25 * np.exp(-t / .4))
+        tr = table([1 / k ** 2 * (1 if k % 4 == 1 else -1) if k % 2 else 0 for k in range(1, 20)]); sw = table([1 / k ** .95 for k in range(1, nh)]); b = .55 + .5 * np.exp(-t / .3); x = (osc(tr, f) * .7 + osc(sw, f) * b * .7) * np.minimum(t / .018, 1) * (.75 + .25 * np.exp(-t / .4))
     else:
         x = np.sin(ph + 1.9 * np.exp(-t / .05) * np.sin(3.5 * ph)) * np.exp(-t / .16) + .35 * np.sin(ph * 2) * np.exp(-t / .09)
     return fades((x * vel * np.clip((dur + rel - t) / rel, 0, 1) ** 1.5).astype(np.float32), .0015, .006)
