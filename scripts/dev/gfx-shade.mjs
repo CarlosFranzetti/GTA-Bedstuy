@@ -34,6 +34,14 @@ try {
   for (const vn of VIEWS) {
     const v = views[vn]; if (!v || !v.cam) continue;
     await page.evaluate((v) => { const d = window.__gtaDebug; d.stopLoop(); try { d.tutorial?.skip?.(); } catch { /* none */ } d.setHour(17); d.setWeather('dry', true); d.teleport(v.x, v.z); d.step(90); d.settle(30); }, v);
+    // Building tiles and detail stream in asynchronously: give the page real time between steps until the triangle count stops changing, or the frame
+    // shows coarse, untextured far buildings that look like a lighting fault (GFXFIX, fault 2).
+    let last = -1, same = 0;
+    for (let i = 0; i < Number(arg('waits', 40)) && same < 6; i++) {
+      const t = await page.evaluate((v) => { const d = window.__gtaDebug; d.step(4); d.setFreeCam(...v.cam, ...v.look); return d.renderOnce().triangles; }, v);
+      same = Math.abs(t - last) < 0.01 * t ? same + 1 : 0; last = t; await page.waitForTimeout(400);
+    }
+    console.error(`streamed ${vn}: ${last} triangles, ${same >= 6 ? 'settled' : 'NOT settled'}`);
     for (const h of HOURS) {
       for (const vr of VARS) {
         const url = await page.evaluate(({ v, h, vr }) => {
