@@ -25,3 +25,20 @@ To continue: (3) buildings (LandmarkLayer, one row per card, also on Locations c
   load the Anton and Barlow Condensed fonts first (signs); `build.py` sets `model` on `loc:<id>` and `place:`/`venue:` cards; add school-side
   cards from `sheets/kosc-south-1.jpg` (3 across, 4 down, 640x400). Wall picker: the facade sheet layer attribute.
 - (4): "Objects" cards (new kind in `order`): trees (TREES3 builders), hydrant and street furniture (`src/world/props`).
+
+## VIEWER2 (Rosalind Ferreira), 24 Dec: done
+
+- Buildings and Locations cards turn around through `LandmarkLayer` (81 different models built, no page errors). Venue
+  cards (rooms) have no model and no button. No wall-material picker: the builders have no real variants.
+- Five new Buildings cards (school side) and a new kind Objects (12 props). 398 cards; every earlier id is still there.
+- Story-cast People cards are titled with the name. Ids unchanged.
+- People light now follows the cast sheet (no tone mapping by day, sun 2.2, fill 2.0).
+- Textures: the viewer copies each canvas before the game empties it, so building sheets show in "See textures".
+  The sign sheet of metal parts is no longer listed.
+- `src/` changes, exports only: `propsReal.ts` (buildGeometries, signalRig, LIT, DARK), `clutter.ts` (CLUTTER_MODELS).
+- Build: plan, `viewer/shoot-objects.mjs <deck>` when props change, `build.py <plan> <deck>`, `check.mjs <deck>`.
+  Sheet: `docs/swarm/teams/sheets/viewer-2.jpg`. The lead publishes.
+- Seen: at night only some buildings light their windows clearly (Pistachio Arms does); most only darken.
+- Finding for the bodies team: in the running game too (grid map, low, 13:00) faces show orange-pink bands under the
+  eyes and at the mouth, and read blotchy in shade. Nothing repainted.
+- Not verified: the published page, a real phone or graphics card, pinch zoom by hand, anything heard.

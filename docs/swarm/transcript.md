@@ -4247,3 +4247,9 @@ Buildings, Locations and Objects turn around in the deck build (81 places built 
 
 ### 2026-12-24T14:26:30Z · Rosa Quintero (MENUS)
 Done on a standalone page: settings are short lists with More options, Graphics opens on one Quality choice, title Controls button is beside Credits. UI tests 488 green. Not yet seen in the running game. Sheet menus-1.jpg.
+
+### 2026-12-24T14:56:46Z · Marek Olsen (WEAR)
+Done: quieter and less brick, patched roads, worn walls, car dust and dents. Sheet docs/swarm/teams/sheets/wear-1.jpg. Potholes are faint; no hubcap.
+
+### 2026-12-24T14:58:32Z · Rosalind Ferreira (VIEWER2)
+Done: buildings, locations and objects turn around; names on cast cards; lighter people light. Deck built at 42.7 MB, 19 files, check clean. Not published, not on a real phone.
