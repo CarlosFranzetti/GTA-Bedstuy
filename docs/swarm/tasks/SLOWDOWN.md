@@ -79,3 +79,10 @@ Numbers changed in a pin-only test (`gpu-profile.test.ts`): M1 and M3 1.5 -> 1.2
   laps of the Node walk), changed-rectangle upload (a sheet still goes up whole, once per block), dropping the canvas copy (kept: streaming paints into it).
 - Hard caps on other lists (blood, tyre marks, particles, audio voices): not audited.
 - Whether SPEED2's warm-up queue helps or hurts on a real machine: not known; `?warm=0` turns it off.
+
+## Lead, 17:30 UTC: applied and added
+- `src/main.ts` lines applied (the patch script and diff are gone; the code is in the tree).
+- Governor: a browser that holds 30 frames a second whatever is drawn (a power saving mode) is recognised after 5 windows at the bottom rung and gets its full picture back.
+- `Pedestrian.dispose` frees the person's bone texture. Skins and body geometry are shared per variant and capped (72 on desktop, 14 on phone), so most of the lap 2 growth is that cap filling, by reading of the code; the listener count is not explained.
+- People in the AO depth buffer are a tapering figure, not a capsule: the pale box at everyone's feet on medium and high is gone. The start view looks up the sidewalk, not from under the shop awning.
+- Seen, not fixed: dark cross-hatch patches on the sidewalk by walls on medium and high (soft-shading pass suspected); the player's sweater has a ragged back neckline.

@@ -218,8 +218,9 @@ export class RealPlaces {
     const d = this.interiorDoor('home');
     const sw = this.faces[this.byBbl.get(this.table.interiors.home.bbl)!.block][this.byBbl.get(this.table.interiors.home.bbl)!.face].sidewalk;
     const x = d.x + d.outX * sw * 0.5, z = d.z + d.outZ * sw * 0.5;
-    // heading: 0 = north (-z), clockwise; face along the street, away from the door's wall
-    return { x, z, heading: Math.atan2(d.outX, -d.outZ) };
+    // heading: 0 = north (-z), clockwise; face along the sidewalk with the wall on the left. Facing out from the door put the lens
+    // against the wall behind, under the shop awning: a blue band across the first view of the game.
+    return { x, z, heading: Math.atan2(d.outX, -d.outZ) - Math.PI / 2 };
   }
 
   /** the map blips the grid draws from POIs: one per shop, at the door */
