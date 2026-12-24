@@ -22,7 +22,15 @@ const LEGACY_KEY = 'gta-bedstuy.settings.v1';
  * AUDIOFIX (22 Nov): the engine bus at its default position (100%) sits at 0.55 of the level it had before, which is 45 percent lower
  * (-5.2 dB). The slider position goes through the same taper as the others and multiplies this.
  */
-export const ENGINE_BUS_DEFAULT = 0.55;
+export const ENGINE_BUS_DEFAULT = 0.33;
+/**
+ * SOUNDS (1 Dec): "the engine and ambience sounds are too loud". Bus REFERENCE levels, not slider meaning: a saved slider position still
+ * goes through the same taper and multiplies these. The engine bus went 0.55 -> 0.33 (-4.4 dB; with the lower idle floor in engineModel the
+ * cruise level is 6 dB under the 22 Nov mix and idle about 8 dB), and the ambience bus (city hum, traffic wash, weather, interiors) sits at 0.45 (-6.9 dB).
+ */
+export const AMBIENCE_BUS_DEFAULT = 0.45;
+/** Linear gain of the ambience bus for a slider position. */
+export const ambienceBusGain = (pos: number): number => AMBIENCE_BUS_DEFAULT * taper(pos);
 /** Linear gain of the engine bus for a slider position. 0 = Engine sound off. */
 export const engineBusGain = (pos: number): number => ENGINE_BUS_DEFAULT * taper(pos);
 

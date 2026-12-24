@@ -70,7 +70,7 @@ export function keyIdle(p: Float32Array, kind: 'crossed' | 'lean', side: number)
  * move; for 'aim' it is how far the arms are up (0 hanging, 1 levelled) and `recoil` (0..1) kicks the gun arm back after a shot.
  * Torso, head, shoulders and elbows are written; a punch also adds a stance and a step to the hips, legs and knees (added onto the walk, so it keeps going underneath).
  */
-export interface ActionPose { kind: 'punchL' | 'punchR' | 'heavy' | 'throw' | 'aim' | 'grab' | 'held' | 'swingR' | 'swingL' | 'smash' | 'longgun' | 'hurt'; k: number; recoil?: number }
+export interface ActionPose { kind: 'punchL' | 'punchR' | 'heavy' | 'throw' | 'aim' | 'grab' | 'held' | 'swingR' | 'swingL' | 'smash' | 'longgun' | 'hurt' | 'kickF' | 'stomp' | 'lunge'; k: number; recoil?: number }
 
 /** The bones an action may write: the upper body and, for a punch's stance and step, the hips, legs and knees (added onto whatever they are doing). */
 const ACTION_CH = ['hips', 'torso', 'head', 'armL', 'elbowL', 'armR', 'elbowR', 'legL', 'kneeL', 'legR', 'kneeR'] as const;

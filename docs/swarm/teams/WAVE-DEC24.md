@@ -1,0 +1,88 @@
+# WAVE of 24 Dec 2026: shared brief (read MEMORY.md, docs/swarm/RULES.md and docs/swarm/art/DIRECTION.md too)
+
+## What the owner asked for (24 Dec, second message, condensed; his meaning kept)
+- People: affiliations, hourly tasks, 150+ sayings, talk to a person, more interaction, more people.
+- Menus smoother, "mimic the way GTA does it"; a sexier colour scheme and GUI; simple settings, "great gfx but not an overly confusing menu"; easy on AA and bloom.
+- Load and splash screens in the spirit of the pictures he sent: "not identical, this is just what we're going for; have it related to the story".
+- The story needs work and should grow to take in all areas.
+- Interiors, enterable: the DeKalb venues, supermarkets, weed shop, Chinese food store, laundromat, the church on Throop, the 329 Kosciuszko building and its rooftop. He can supply pictures.
+- New title music in the spirit of a track he supplied, from 1:05: chopped vocal, filtered disco loop.
+- Always one seat on research, one on physics and game mechanics "more ala GTA", also camera and controls.
+- Radio: about as many stations as GTA V; merge the talk stations; streams that work with the announcers on top; DJ mixes announced by DJ name; keep adding mixes (RA, Boiler Room, Lot Radio); a few openly licensed tracks and a mix or two bundled, so radio plays offline and there is no buffering at the start.
+- Start fullscreen and hide the browser's bars where the platform allows. Graphics: modest on phone, rich on native, auto-detected in the browser, plus a draw distance setting.
+- Free HD textures and models where the licence allows. Keep the mod system compatible with the old GTA file formats.
+- Code review, security check and refactoring for reuse about every 12 hours.
+- Deploy every checked update; saves every 30 minutes; a zip every 6 hours; plain-English transcripts; keep him involved with pictures and questions.
+
+## Lines that do not move
+- His pictures and track are STYLE references. They never enter the repository, a build, a prompt upload or an outside service. No tracing, no copied pose or composition, no lookalike lettering, no game character. No sample, melody, chord-for-chord copy or lyric from the track.
+- SoundCloud plays only through its official player. Nothing from it is recorded, cached or saved.
+- Third-party material: CC0, CC BY or CC BY-SA with credit in docs/CREDITS.md, checked at the source.
+- ElevenLabs stays off ("Free voices first"). Spend no credits on any paid service.
+- Nothing sent to an outside service carries the project's or the owner's name.
+- 329 Kosciuszko gets an invented name and no house number; nothing says who lives there.
+- Children and teenagers are never hurt and never in adult storylines.
+- Nobody but the lead edits src/main.ts, commits, pushes or deploys.
+
+## The box is shared (4 cores, about 14 seats)
+Renders only through scripts/swarm-render.sh. Scoped tests only, --maxWorkers=1. Write your notes file early. Post to the transcript in plain conversational English: the owner reads it.
+
+## Queue (lead): start each when what it waits for is in
+| Seat | Job | Waits for |
+|---|---|---|
+| MENUS | GTA-style pause menu flow, new colours, simple graphics page with draw distance and auto-detect, fullscreen at the first key press or tap, install-to-home-screen for phones | SMOOTH, SCREENS |
+| NPCLIFE2 | switch on affiliations, hourly tasks, talk to a person, 150+ sayings, more people | SMOOTH, BARKS |
+| INSIDE1 | supermarket, natural market, Brazilian place, dispensary: rooms you can enter | DEKALB, RESEARCH |
+| INSIDE2 | takeout, laundromat, church, Pistachio Arms lobby, stairs and roof | HERO, SCHOOLSIDE, RESEARCH, owner's pictures if he sends them |
+| PLAYFEEL | physics, camera and controls | SMOOTH |
+| RENDER | light, materials, open HD textures; dusk haze line | HERO, SCHOOLSIDE, DEKALB, RESEARCH |
+| STORYBUILD | first five missions playable | STORY, INSIDE1 |
+| AUDIT | code review, security, reuse; first about 12 hours in | first release |
+
+## Decided after RESEARCH (lead)
+- WEB LOOKUPS: use WebSearch, WebFetch or curl only. Firecrawl, Higgsfield and ElevenLabs are metered on the owner's accounts: do not call them.
+- The lobby, stairs and roof belong to Pistachio Arms (the 2006 to 07 apartments), not the corner loft. The Throop church is low tan block with a folded shingle roof: its inside follows that, not "small brick".
+- Rooms need their own camera: Classic sits 3.4 m up, above most ceilings. INSIDE1 settles this first and INSIDE2 reuses it.
+- No DJ mix has clearance for the tracks inside it, so offline mixes are mixed by the game from cleared tracks.
+- Pages: docs/reference/interiors-dec24.md, open-assets-dec24.md, open-music-dec24.md. Room sizes there are design guesses unless a link is given.
+- 24 Dec, 11:29 UTC: the OWNER merged PR 4 himself, so production is `6fcabb0`: the seats' half-finished work, released WITHOUT the release check. The last fully checked version is `cf6d6bd`.
+- RESEARCH2 pages: docs/reference/menus-dec24.md, crowd-dec24.md, playfeel-dec24.md. MENUS starts from the eight-setting page (Quality, Draw distance, Resolution, Shadows, Street life, Effects, Smoothing, Screen), wires `AudioSystem.playUi` (menus are silent today), and gives iPhones an "Add to Home Screen" card (Safari there has no fullscreen for a canvas).
+- Do not change the in-between steering the owner chose without him trying it.
+- STORY is written (docs/story/ARC.md second draft, REVIEW.md, Act 3, POSTERS.md; build order in docs/swarm/tasks/STORY2.md). Lead's calls until the owner says otherwise: the invented venues spread across the map; the real DeKalb shops stay where they really are; the finale stays free of violence, and armed enemies get built for the two gunfights (he said on 24 Nov that people are shot in missions). ASKED: whether Pedro may live in Pistachio Arms. Nothing is coded on that until he answers.
+
+## The owner's answers, 24 Dec about 11:50 UTC
+
+- Pedro may live in Pistachio Arms, and the finale may be on that street: yes. STORYBUILD is unblocked.
+- Pictures of the inside of 329: he can send them, "but for now just build without". There is also a BACK YARD: build it (INSIDE seats and HERO). Asked and not answered: the Throop church interior; build it without pictures too.
+- The writers' samples again, AS AUDIO, and "make sure the radio voices arent so robotic like the one i just played": he wants the quality of the better clips from before, "with more variety and more personality". No talk or skit line may fall back to the browser's own speech voice where a recorded one can exist.
+- "Send me some radio previews" and keep the separate radio branch updated "so i can check stations and skits as we work", with a FINAL STATION there that goes through the player's and the pedestrians' voices.
+- A REVIEW PAGE: every station, voice, character, vehicle and building, left and right arrows, thumbs up or down, a note on each, saved to an .md file that the game is built from. He asked the lead to think and come back with a plan.
+
+LEAD: the review deck is live for him: https://claude.ai/artifact/5vP4FubzfjnYKatx6YNdBA (slug 27d89129-72c2-40b4-9a41-ffb807b769f5, private, votes in its database, collection `marks`).
+Rebuild: `node scripts/dev/review/plan.mjs <plan.json> && python3 scripts/dev/review/build.py <plan.json> <out>`, then publish the files it lists. Votes to a file: db_query on `marks` with as_file, then
+`python3 scripts/dev/review/votes.py <file>` writes `docs/swarm/REVIEW-VOTES.md`. Card ids never change. Every seat that finishes a voice, model or building adds a card.
+
+LEAD, 12:00 UTC: BARKS and RADIO5 are done and in the tree. The overheard lines are OFF (`OVERHEARD_ON`) until CASTING records them: unrecorded lines come out in the browser's robotic voice, which the owner turned down.
+Recording order for CASTING after the writers' samples: (1) the eight writers' shows, (2) the 16 unrecorded lines of Mercer in the Morning, (3) the overheard lines, (4) the Group Chat. Open: captions for street speech (ask him).
+
+## The owner, 24 Dec about 12:05 UTC (his list, in his order; "conservatively" three times: small variation, few polygons)
+
+1. BODIES: shoulders and hips are the same width; more realistic, still human, varied as people vary (GTA 5 and 6 as style only). Seat BODY4.
+2. BUILDINGS: textures and shapes more varied, closer to his photos, Kosciuszko above all. HERO, SCHOOLSIDE, DEKALB now; seat FACADE2 after the cut-off.
+3. STORY: "a little bit meh". The whole of it summarised in chapters in the review deck, with notes and changes. Seat STORYBOOK (reads as summary; rewrite waits for his notes).
+4. MAPS and LOCATIONS in the deck, with notes. Lead.
+5. WEAR: more real places, small variation in cars, people and clothes; dirt, dents; some things slightly off (clothes that do not fit, a crooked window); fewer bricks ("too many bricks"), potholes. Seat WEAR after the cut-off.
+   Lead's reading of "too many bricks, pot holes": less brick everywhere, more potholes. ASK HIM.
+6. CUT-OFF about 13:05 UTC: save everything to memory, make the zip, push all commits, clean up and update the branches, deploy the new work, tell him where we stand. Then start again piece by piece.
+7. DEKMANTEL: his station. It was folded into Resident Advisor on 24 Dec: gets its own dial place again.
+8. LOADING faster; meanwhile tell the story or play a short opening scene; more cutscenes. Seat CUTSCENE after the cut-off (short in-engine scenes, skippable).
+9. TITLE MUSIC: he wants to hear it: THEME's versions go into the deck.
+10. CREDITS: smooth scroll; small avatars for the studio (our choice); he is credited "Los Fiesta Los", with "Carlos Franzetti" small beneath, linking his LinkedIn and GitHub (GitHub known; LinkedIn address: ask him). Seat CREDITS2.
+11. NO JANK in game or browser: shorter view distance and hidden graphics options on weaker machines; less busy menus. Seat SMOOTH2/MENUS after the cut-off.
+12. PHONE (up arrow) simpler: next round.
+
+LEAD, 12:15 UTC: STORYBOOK done (docs/story/chapters.json, in the deck with maps and locations). RADIOLAB done (Voice Lab on /radio). `recordedOnly` is ON in the hosted game: 10 of 24 talk shows and 41 of 53 ads air until CASTING records more.
+OWNER asked about more agents after the usage reset at 8:50 a.m. his time: answered yes, after the save and deploy; first seats that need no game page (story rewrite, cutscene scripts, simpler menus), the rest after the reset.
+LEAD, 12:25 UTC check-in: CREDITS2, RADIO5 (Dekmantel back, 15 stations), RADIOLAB in the tree; `credits.isOpen` pauses drawing. Title music A, B, C in the deck: he picks. The owner has started voting (saving works).
+Speed-only release `f5e78c6` is in the release check. Cut-off work at 12:46 UTC (scheduled).
+LEAD, 12:46 UTC: owner's note on the title music: "No vocals on any of them". Instrumentals ordered. HERO done (north side of Kosciuszko, back yard; no way into the yard on foot yet). SMOOTH done; graphics options are now hidden per tier (`supports()`): AA from medium up, native resolution and High shadows only on High. View distance per tier: SMOOTH's table, needs pictures first.

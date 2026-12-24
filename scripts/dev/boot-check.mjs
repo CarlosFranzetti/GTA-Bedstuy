@@ -53,6 +53,13 @@ try {
     const near = (r0) => peds.filter((p) => p.body && Math.hypot(p.body.pos.x - pp.x, p.body.pos.z - pp.z) < r0).length;
     return { meshes, nonFiniteMatrices: bad, triangles: r.triangles, draws: r.total, peds: peds.length, pedsWithin150m: near(150), vehicles: (d.traffic.vehicles ?? d.traffic.cars ?? []).length, quality: String(d.perf?.quality ?? '') };
   }, { hour })) };
+  // people must walk: on 24 Dec the real map was found to have shipped with every pedestrian standing still (built on the wrong map's sidewalks)
+  report.walkers = await page.evaluate(() => {
+    const d = window.__gtaDebug, at = (d.traffic.peds ?? []).map((p) => [p, p.body.pos.x, p.body.pos.z]);
+    d.step(600);
+    const here = at.filter(([p]) => d.traffic.peds.includes(p));
+    return { of: here.length, moved2m: here.filter(([p, x, z]) => Math.hypot(p.body.pos.x - x, p.body.pos.z - z) > 2).length };
+  });
   report.splashGone = splashGone;
   const heap = () => page.evaluate(() => Math.round((performance.memory?.usedJSHeapSize ?? 0) / 1048576));
   report.heapMB = { afterStep: await heap() };
@@ -85,7 +92,7 @@ try {
   report.heapMB.end = await heap(); report.lastStep = 'done';
 } catch (e) { if (e !== 'noframes') errors.push('script: ' + String(e).slice(0, 400)); }
 report.errors = errors; report.nanWarnings = warnings;
-report.clean = errors.length === 0 && warnings.length === 0 && report.nonFiniteMatrices === 0 && report.splashGone === true;
+report.clean = errors.length === 0 && warnings.length === 0 && report.nonFiniteMatrices === 0 && report.splashGone === true && report.walkers?.moved2m > 0;
 console.log(JSON.stringify(report, null, 1));
 writeFileSync(`${out}/${tag}.json`, JSON.stringify(report, null, 1));
 clearTimeout(hard); await browser.close(); srv.kill();

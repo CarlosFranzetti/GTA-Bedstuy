@@ -1,0 +1,315 @@
+{
+ "status": "PAUSED, PARTIAL: Chatterbox multilingual not rendered (too slow on the loaded box); no French/Spain/Russian/Arabic native-accent route yet.",
+ "proposals": [
+  {
+   "accent": "french",
+   "character": "Cass Meridian",
+   "biography": "Born in Lyon, six years in Brooklyn; reads the title and DJ credit like liner notes, delighted by every crate. (Existing character, no rewrite.)",
+   "routes": [
+    {
+     "route": "kokoro-siwis",
+     "file": "french-cass-kokoro-siwis.mp3",
+     "text": "If it is in New York and it has a booth, we may have it. An uncredited set on Bed-Stuy Radio. The liner notes are on strike.",
+     "engine": "Kokoro ff_siwis (French female preset) speaking English",
+     "licence": "Kokoro-82M, Apache-2.0",
+     "settings": "voice ff_siwis, speed 1.0, phonemes en-us (ENGLISH text, foreign-language voice), int8 onnx",
+     "pitch_st": 0,
+     "dur": 7.37,
+     "lufs": -16.5,
+     "compute_s_per_s": 2.48,
+     "asr_transcript": "If it is in New York and it has a booth, we may have it. An uncredited set on Bed-Stuy Radio, the liner notes are on strike.",
+     "asr_wer": 0.0,
+     "note": ""
+    }
+   ]
+  },
+  {
+   "accent": "african-american-deep",
+   "character": "Mo Clement",
+   "biography": "Born and raised on Nostrand; unhurried night-shift voice like a low bass line. (Existing character: deep voice, no accent needed.)",
+   "routes": [
+    {
+     "route": "kokoro-onyx",
+     "file": "african-american-deep-mo-kokoro-onyx.mp3",
+     "text": "This one goes out to the man on Nostrand who never takes his headphones off. Mo Clement. Just checking you are still nodding. Carry on.",
+     "engine": "Kokoro am_onyx slowed, pitch lowered",
+     "licence": "Kokoro-82M, Apache-2.0",
+     "settings": "voice am_onyx, speed 0.9, phonemes en-us (ENGLISH text, foreign-language voice), int8 onnx; then rubberband pitch -1.5 semitones",
+     "pitch_st": -1.5,
+     "dur": 7.57,
+     "lufs": -16.8,
+     "compute_s_per_s": 1.93,
+     "asr_transcript": "This one goes out to the man on Nostrand who never takes his headphones off. Mo Clement, just checking you are still nodding. Carry on.",
+     "asr_wer": 0.0,
+     "note": "No accent is \"made\"; depth only. Ears decide."
+    },
+    {
+     "route": "kokoro-blend",
+     "file": "african-american-deep-mo-kokoro-blend.mp3",
+     "text": "This one goes out to the man on Nostrand who never takes his headphones off. Mo Clement. Just checking you are still nodding. Carry on.",
+     "engine": "Kokoro am_onyx 50 / am_adam 50 blend, pitch lowered",
+     "licence": "Kokoro-82M, Apache-2.0",
+     "settings": "style vectors averaged, speed 0.88; rubberband -1.5 st",
+     "pitch_st": -1.5,
+     "dur": 7.84,
+     "lufs": -16.5,
+     "compute_s_per_s": 1.38,
+     "asr_transcript": "This one goes out to the man on Nostrand who never takes his headphones off. Mo Clement, just checking you are still nodding, carry on.",
+     "asr_wer": 0.0,
+     "note": ""
+    }
+   ]
+  },
+  {
+   "accent": "east-asian-japanese",
+   "character": "Kenji from Nostrand (Group Chat caller)",
+   "biography": "Moved from Osaka nine years ago, runs a repair stall, eleven years on Android and proud. Chinese alternative: same line, Mandarin-speaker preset.",
+   "routes": [
+    {
+     "route": "kokoro-kumo",
+     "file": "east-asian-japanese-kenji-kokoro-kumo.mp3",
+     "text": "Linden, I have had an Android for eleven years and I am tired of being the green bubble.",
+     "engine": "Kokoro jm_kumo (Japanese male) speaking English",
+     "licence": "Kokoro-82M, Apache-2.0",
+     "settings": "voice jm_kumo, speed 1.0, phonemes en-us (ENGLISH text, foreign-language voice), int8 onnx",
+     "pitch_st": 0,
+     "dur": 5.48,
+     "lufs": -16.8,
+     "compute_s_per_s": 1.51,
+     "asr_transcript": "Lyndon, I have had an android for 11 years, and I am tired of being the green bubble.",
+     "asr_wer": 0.11,
+     "note": ""
+    },
+    {
+     "route": "kokoro-yunxi-mandarin",
+     "file": "east-asian-japanese-kenji-kokoro-yunxi-mandarin.mp3",
+     "text": "Linden, I have had an Android for eleven years and I am tired of being the green bubble.",
+     "engine": "Kokoro zm_yunxi (Mandarin male) speaking English: the Chinese alternative",
+     "licence": "Kokoro-82M, Apache-2.0",
+     "settings": "voice zm_yunxi, speed 1.0, phonemes en-us (ENGLISH text, foreign-language voice), int8 onnx",
+     "pitch_st": 0,
+     "dur": 4.12,
+     "lufs": -16.6,
+     "compute_s_per_s": 1.67,
+     "asr_transcript": "Lyndon, I have had an Android for 11 years and I am tired of being a green bubble.",
+     "asr_wer": 0.17,
+     "note": "Alternative if the owner prefers a Chinese-English speaker."
+    }
+   ]
+  },
+  {
+   "accent": "russian",
+   "character": "Boards (Boris), producer",
+   "biography": "Grew up in Brighton Beach, nicknamed Boards from Boris; the dry producer who knows where the mute button is. Small rewrite: add the Brighton Beach grandmother.",
+   "routes": [
+    {
+     "route": "written-liam",
+     "file": "russian-boards-written-liam.mp3",
+     "text": "The phones are open. My grandmother in Brighton Beach would call this caller list soup: three conspiracy theories, two lonely hearts, and one man who wants to confess to a parking ticket.",
+     "engine": "Kokoro am_liam (his current voice) reading a rewritten line",
+     "licence": "Kokoro-82M, Apache-2.0",
+     "settings": "voice am_liam, speed 1.08, phonemes en-us (ENGLISH text, foreign-language voice), int8 onnx",
+     "pitch_st": 0,
+     "dur": 8.96,
+     "lufs": -16.5,
+     "compute_s_per_s": 1.29,
+     "asr_transcript": "The phones are open. My grandmother in Brighton Beach would call this call or list soup. Three conspiracy theories, two lonely hearts, and one man who wants to confess to a parking ticket.",
+     "asr_wer": 0.06,
+     "note": "Accent lives in the writing only: no Kokoro Russian voice exists."
+    }
+   ]
+  },
+  {
+   "accent": "middle-eastern-yemeni",
+   "character": "Hakim, Troop Deli (caller)",
+   "biography": "Yemeni-born (Sanaa), twenty years in Brooklyn, bodega open twenty-five hours, long-time listener. Alternative: Persian-accent Piper voice for an Iranian character.",
+   "routes": [
+    {
+     "route": "written-adam",
+     "file": "middle-eastern-yemeni-hakim-written-adam.mp3",
+     "text": "Marty, I flew to see my uncle in Sanaa. The ticket was cheap. Then the bag was money, the seat was money, the little pillow was money. Ya Marty, even the pillow wanted a tip.",
+     "engine": "Kokoro am_adam reading a rewritten line",
+     "licence": "Kokoro-82M, Apache-2.0",
+     "settings": "voice am_adam, speed 1.02, phonemes en-us (ENGLISH text, foreign-language voice), int8 onnx",
+     "pitch_st": 0,
+     "dur": 9.58,
+     "lufs": -16.7,
+     "compute_s_per_s": 1.43,
+     "asr_transcript": "Marty, I flew to see my uncle in Santa. The ticket was cheap. Then the bag was money, the seat was money, the little pillow was money. Yeah, Marty, even the pillow wanted a tip.",
+     "asr_wer": 0.06,
+     "note": "Accent lives in the writing only: no Kokoro Arabic voice exists."
+    },
+    {
+     "route": "piper-reza-persian",
+     "file": "middle-eastern-yemeni-hakim-piper-reza-persian.mp3",
+     "text": "Marty, I flew to see my uncle. The ticket was cheap. Then the bag was money, the seat was money, the little pillow was money.",
+     "engine": "Piper en_US-reza_ibrahim (Persian speaker of English)",
+     "licence": "Voice card: CC0. Engine piper-tts is GPL-3.0: bake offline only, never ship",
+     "settings": "speaker 0, length_scale 1.0",
+     "pitch_st": 0,
+     "dur": 10.98,
+     "lufs": -17.1,
+     "compute_s_per_s": 0.28,
+     "asr_transcript": "Marty, I flew to see my uncle. The ticket was cheap. Then the bag was money, the seat was money, the little pillow was money.",
+     "asr_wer": 0.0,
+     "note": "Iranian, not Arab: a different Middle Eastern accent, offered for what it is."
+    }
+   ]
+  },
+  {
+   "accent": "spaniard",
+   "character": "Rico Valdez, live (field reporter)",
+   "biography": "From Valencia, Spain, eight years in New York; always live, always outside, a little in the way of a bus.",
+   "routes": [
+    {
+     "route": "kokoro-alex",
+     "file": "spaniard-rico-kokoro-alex.mp3",
+     "text": "Dana! Rico Valdez, live, at the turnstiles, where a man is trying to pay the fare with his face. He is leaning very close. It is not working.",
+     "engine": "Kokoro em_alex (Spanish male) speaking English",
+     "licence": "Kokoro-82M, Apache-2.0",
+     "settings": "voice em_alex, speed 1.0, phonemes en-us (ENGLISH text, foreign-language voice), int8 onnx",
+     "pitch_st": 0,
+     "dur": 7.06,
+     "lufs": -16.6,
+     "compute_s_per_s": 0.97,
+     "asr_transcript": "Dana Rico Valdez live at the turnstiles where a man is trying to pay the fare with his face. He is leaning very close, it is not working.",
+     "asr_wer": 0.0,
+     "note": ""
+    }
+   ]
+  },
+  {
+   "accent": "puerto-rican",
+   "character": "Marisol Quinones (guest)",
+   "biography": "Born in Bayamon, thirty years on the block; owner of the deli cat Senator, proud and fiercely loyal.",
+   "routes": [
+    {
+     "route": "kokoro-dora",
+     "file": "puerto-rican-marisol-kokoro-dora.mp3",
+     "text": "Lorraine, thank you. The cat's name is Senator. He has seniority. He sits in the window of the deli and he decides who gets a smile.",
+     "engine": "Kokoro ef_dora (Spanish female) speaking English",
+     "licence": "Kokoro-82M, Apache-2.0",
+     "settings": "voice ef_dora, speed 1.04, phonemes en-us (ENGLISH text, foreign-language voice), int8 onnx",
+     "pitch_st": 0,
+     "dur": 6.44,
+     "lufs": -16.6,
+     "compute_s_per_s": 0.97,
+     "asr_transcript": "Lorraine, thank you. The cat's name is Senator. He has seniority. He sits in the window of the deli and he decides who gets a smile.",
+     "asr_wer": 0.0,
+     "note": "Kokoro Spanish is not Puerto Rican: general Spanish-tinted English."
+    },
+    {
+     "route": "written-dora",
+     "file": "puerto-rican-marisol-written-dora.mp3",
+     "text": "Lorraine, gracias. The cat's name is Senator. He has seniority. He sits in the window of the deli and he decides who gets a smile, mi amor.",
+     "engine": "Kokoro ef_dora reading a rewritten line (gracias, mi amor)",
+     "licence": "Kokoro-82M, Apache-2.0",
+     "settings": "voice ef_dora, speed 1.04, phonemes en-us (ENGLISH text, foreign-language voice), int8 onnx",
+     "pitch_st": 0,
+     "dur": 7.23,
+     "lufs": -16.5,
+     "compute_s_per_s": 1.04,
+     "asr_transcript": "Lorraine Gracias, the cat's name is Senator, he has seniority. He sits in the window of the deli and he decides who gets a smile my amma.",
+     "asr_wer": 0.07,
+     "note": ""
+    }
+   ]
+  },
+  {
+   "accent": "colombian",
+   "character": "Lucho Ventura (DJ)",
+   "biography": "From Cali, the salsa capital; counts the dance floor into the clave. Small rewrite: add \"parce\".",
+   "routes": [
+    {
+     "route": "kokoro-santa",
+     "file": "colombian-lucho-kokoro-santa.mp3",
+     "text": "Bed-Stuy Radio, ninety-one point five. Salsa, reggaeton, cumbia and whatever the stoop is playing. Another set is coming in. Keep dancing, we will find the name.",
+     "engine": "Kokoro em_santa (Spanish male) speaking English",
+     "licence": "Kokoro-82M, Apache-2.0",
+     "settings": "voice em_santa, speed 1.08, phonemes en-us (ENGLISH text, foreign-language voice), int8 onnx",
+     "pitch_st": 0,
+     "dur": 8.06,
+     "lufs": -16.7,
+     "compute_s_per_s": 1.0,
+     "asr_transcript": "At Styradio 91.5, Salza, Reggieton, Kumbier and whatever the stoop is playing, another set is coming in, keep dancing, we will find the name.",
+     "asr_wer": 0.23,
+     "note": ""
+    },
+    {
+     "route": "written-eric",
+     "file": "colombian-lucho-written-eric.mp3",
+     "text": "Bed-Stuy Radio, ninety-one point five. Salsa, reggaeton, cumbia and whatever the stoop is playing. Another set is coming in. Keep dancing, parce, we will find the name.",
+     "engine": "Kokoro am_eric (his current voice) reading a rewritten line (parce)",
+     "licence": "Kokoro-82M, Apache-2.0",
+     "settings": "voice am_eric, speed 1.08, phonemes en-us (ENGLISH text, foreign-language voice), int8 onnx",
+     "pitch_st": 0,
+     "dur": 8.47,
+     "lufs": -16.4,
+     "compute_s_per_s": 1.03,
+     "asr_transcript": "Bed-Stuy Radio 91.5, Salsa, Regit and Kumbia, and whatever the stoop is playing, another set is coming in. Keep dancing parse, we will find the name.",
+     "asr_wer": 0.15,
+     "note": ""
+    }
+   ]
+  },
+  {
+   "accent": "brazilian",
+   "character": "Velvet Lou (DJ)",
+   "biography": "Luiz from Sao Paulo, Lou for short; smooth after-hours disco host in a very good jacket.",
+   "routes": [
+    {
+     "route": "kokoro-pmalex",
+     "file": "brazilian-lou-kokoro-pmalex.mp3",
+     "text": "Velvet Lou here, on Bed-Stuy Radio. The groove is a legal requirement. If the groove is wrong, the groove is wrong. This one is right.",
+     "engine": "Kokoro pm_alex (Brazilian Portuguese male) speaking English",
+     "licence": "Kokoro-82M, Apache-2.0",
+     "settings": "voice pm_alex, speed 0.94, phonemes en-us (ENGLISH text, foreign-language voice), int8 onnx",
+     "pitch_st": 0,
+     "dur": 7.21,
+     "lufs": -16.5,
+     "compute_s_per_s": 1.05,
+     "asr_transcript": "Velvet Lou here on Bed-Stuy Radio. The groove is a legal requirement. If the groove is wrong, the groove is wrong. This one is right.",
+     "asr_wer": 0.0,
+     "note": ""
+    }
+   ]
+  },
+  {
+   "accent": "canadian",
+   "character": "Tommy Tapedeck (DJ)",
+   "biography": "From Hamilton, Ontario, a morning-zoo veteran on the 1980s Canadian dial, now loud in Bed-Stuy. Eh and aboot played up lightly and fondly.",
+   "routes": [
+    {
+     "route": "piper-jmk",
+     "file": "canadian-tommy-piper-jmk.mp3",
+     "text": "You are locked to Bed-Stuy Radio, ninety-one point five, eh! Pull up, pull up! Nobody could tell me whereaboots the good bagel is, so I am staying right here aboot the music, eh?",
+     "engine": "Piper en_US-arctic, speaker jmk (a Canadian man, real recordings), eh/aboot line",
+     "licence": "CMU ARCTIC licence (any use; speaker jmk is one of the seven original speakers); engine GPL-3.0, bake offline only",
+     "settings": "speaker_id 8, length_scale 1.0",
+     "pitch_st": 0,
+     "dur": 9.74,
+     "lufs": -16.6,
+     "compute_s_per_s": 0.36,
+     "asr_transcript": "You are locked to bed-sty radio, 91.5, A. Pull up, pull up. Nobody could tell me where a boot's the good bagel is, so I'm staying right here about the music, A.",
+     "asr_wer": 0.18,
+     "note": "Real Canadian speaker: the strongest route found."
+    },
+    {
+     "route": "written-fenrir",
+     "file": "canadian-tommy-written-fenrir.mp3",
+     "text": "You are locked to Bed-Stuy Radio, ninety-one point five, eh! Pull up, pull up! Nobody could tell me whereaboots the good bagel is, so I am staying right here aboot the music, eh?",
+     "engine": "Kokoro am_fenrir (his current voice) with the eh/aboot line",
+     "licence": "Kokoro-82M, Apache-2.0",
+     "settings": "voice am_fenrir, speed 1.14, phonemes en-us (ENGLISH text, foreign-language voice), int8 onnx",
+     "pitch_st": 0,
+     "dur": 9.56,
+     "lufs": -16.7,
+     "compute_s_per_s": 1.02,
+     "asr_transcript": "You are locked to Bed-Stuy Radio 91.5, a pull-up pull-up. Nobody could tell me where a boot's the good bagel is, so I am staying right here a boot the music, a.",
+     "asr_wer": 0.15,
+     "note": "Accent only in the writing."
+    }
+   ]
+  }
+ ]
+}

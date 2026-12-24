@@ -5,7 +5,7 @@ import {
 } from '@/audio/sc/djMentions';
 import { DJ_LINES, djLinePool } from '@/audio/sc/djLines';
 import { SC_STATIONS } from '@/audio/radio';
-import { Announcer, ANNOUNCER_DJ_DUCK, type AnnouncerEnv } from '@/audio/announcer/Announcer';
+import { Announcer, ANNOUNCER_DJ_DUCK, ANNOUNCER_DUCK, type AnnouncerEnv } from '@/audio/announcer/Announcer';
 import type { SpeechLike, UtteranceLike, VoiceLike } from '@/audio/talk/TalkPlayer';
 
 const SEEDS = Array.from({ length: 200 }, (_, i) => seedOf(`seed-${i}`));
@@ -345,8 +345,9 @@ describe('Announcer.djMention', () => {
     expect(r.a.currentKind).toBe('dj');
     expect(r.a.line).toBe('You are listening to Test DJ.');
     expect(r.a.name).not.toBe('');
+    for (let i = 0; i < 6; i++) r.a.update(0.05); // the duck ramps in over about a tenth of a second
     expect(r.ducks[r.ducks.length - 1]).toBe(ANNOUNCER_DJ_DUCK);
-    expect(ANNOUNCER_DJ_DUCK).toBeGreaterThan(0.22); // lighter than a full announcement
+    expect(ANNOUNCER_DJ_DUCK).toBeGreaterThan(ANNOUNCER_DUCK); // lighter than a full announcement
     expect(r.speech.spoken[r.speech.spoken.length - 1].volume).toBeCloseTo(0.6);
     r.speech.finish();
     expect(r.a.speaking).toBe(false);

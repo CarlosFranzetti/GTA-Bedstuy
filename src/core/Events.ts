@@ -9,7 +9,9 @@ import type { Vec2 } from './Math2';
  */
 export type CrimeType = 'hitPed' | 'hitCop' | 'hitVehicle' | 'carjack' | 'hitParked' | 'sidewalkDriving' | 'assault' | 'thrownHit' | 'gunshot'
   /** POLICE2: a landed punch or shove that did not put anyone down (PoliceSystem raises it from `pedHit`), and running a red light in front of a cop */
-  | 'punch' | 'redLight';
+  | 'punch' | 'redLight'
+  /** CARFIRE: a wrecked car blew up near the player */
+  | 'explosion';
 
 export interface GameEvents {
   /** Something the cops care about. */
@@ -18,6 +20,8 @@ export interface GameEvents {
   impact: { a: string; b: string; strength: number; pos: Vec2 };
   enterVehicle: { vehicleId: string };
   exitVehicle: { vehicleId: string };
+  /** DOORS: a car door swings open (open true) or has just shut (false) during the player's entry (entering) or exit; the sounds for the two moments main.ts does not already play are timed to it */
+  carDoor: { vehicleId: string; open: boolean; entering: boolean; type: string };
   horn: { pos: Vec2 };
   wantedChanged: { stars: number };
   /** POLICE2: the player was arrested. `fine` is what was taken, `stars` the level they had. Missions fail on it; the host shows the card. */
@@ -31,6 +35,8 @@ export interface GameEvents {
   pedHit: { id: string; pos: Vec2; by: 'fist' | 'thrown' | 'shot'; down: boolean };
   /** A pistol shot was fired (the muzzle position). */
   gunshot: { pos: Vec2 };
+  /** CARFIRE: a car exploded at `pos`; `dist` is how far the listener (the player) is from it, m. */
+  explosion: { pos: Vec2; dist: number };
   /** A pedestrian says something short out loud (PedSocial). Speak it with PedVoice (src/audio/voice/PedVoice.ts) and show the subtitle. */
   pedBark: { id: string; text: string; kind: string; pos: Vec2; pitch: number; rate: number; sex: 'm' | 'f' | 'x'; age: 'kid' | 'teen' | 'adult' | 'old'; /** 0..1 how loud: shouts are 1, small talk 0.6 */ loud: number };
   /** Mission framework (src/game/missions). */

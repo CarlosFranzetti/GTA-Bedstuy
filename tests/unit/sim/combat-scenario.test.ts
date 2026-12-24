@@ -100,6 +100,7 @@ function scenario(graph: Graph, physics: World2D, start: { x: number; z: number 
   for (const [p, dx, dz] of [[c, -6, 2], [d, 5, 6]] as const) { p.special = null; p.state = 'walking'; p.body.pos.x = start.x + dx; p.body.pos.z = start.z + dz; }
   f.combat.hands.add('pistol'); f.combat.cycle(1);
   f.vitals.reset();
+  f.player.body.heading = 0; // the real Player turns to aimYaw when aiming; this fake does not, and the brawl's lock-on had turned the body toward its last target (heading 0.38 > the 0.3 'facing' gate)
   f.input.press(); f.step(3); f.input.release();
   expect(f.wanted.stars).toBeGreaterThanOrEqual(1);
   expect(f.log.some((l) => l.type === 'crime' && (l.payload as { type: string }).type === 'gunshot')).toBe(true);

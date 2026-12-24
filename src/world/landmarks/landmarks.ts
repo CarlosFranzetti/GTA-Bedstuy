@@ -15,6 +15,10 @@
 import type { LandmarkRow } from './types';
 import { LANDMARKS2 } from './landmarks2';
 import { LANDMARKS3 } from './landmarks3';
+import { LANDMARKS4 } from './landmarks4';
+import { LANDMARKS5 } from './landmarks5';
+import { LANDMARKS6 } from './landmarks6';
+import { LANDMARKS7 } from './landmarks7';
 
 const LANDMARKS_1: readonly LandmarkRow[] = [
   {
@@ -273,10 +277,10 @@ const LANDMARKS_1: readonly LandmarkRow[] = [
   },
   {
     id: "sparrowhawk-school", name: "Sparrowhawk Elementary School", kind: "school", district: "Sparrowhawk Elementary School",
-    blurb: "Post-war public school: long brick block, ribbon windows, a fenced yard.",
+    blurb: "Post-war public school with a big painted yard: ball court, running loop, picnic tables. The gate is open.",
     lots: ["3017870014"],
-    site: { ax: 203.2, az: 72.4, fx: -1, fz: 0.0013, nx: -0.0008, nz: -1, w: 148.4, d: 31.9, block: 420 },
-    look: {"plan":"slab","floors":4,"wall":"#a45a40"},
+    site: { ax: 81.1, az: 9.2, fx: 1, fz: 0, nx: 0, nz: 1, w: 122.6, d: 62.8, block: 420 },
+    look: {"plan":"yard","floors":4,"wall":"#6e5145"},
     sources: [
       {
         "what": "MapPLUTO tax lot facts (class, floors, year)",
@@ -471,7 +475,7 @@ const LANDMARKS_1: readonly LandmarkRow[] = [
 ];
 
 /** the first twenty rows (LANDMARKS lane) followed by the LANDMARKS2 and LANDMARKS3 rows */
-export const LANDMARKS: readonly LandmarkRow[] = [...LANDMARKS_1, ...LANDMARKS2, ...LANDMARKS3];
+export const LANDMARKS: readonly LandmarkRow[] = [...LANDMARKS_1, ...LANDMARKS5, ...LANDMARKS6, ...LANDMARKS7, ...LANDMARKS2, ...LANDMARKS3, ...LANDMARKS4];
 
 export const LANDMARK_BY_ID: ReadonlyMap<string, LandmarkRow> = new Map(LANDMARKS.map((l) => [l.id, l]));
 /** every BBL a landmark owns: the generic building on these lots is not built */

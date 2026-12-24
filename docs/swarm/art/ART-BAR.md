@@ -2,6 +2,8 @@
 
 Status: current (checked 21 Nov 2026): the bar and its banned list still stand and the owner's "no inked look" ruling is in force. The scoreboard was brought up to 21 Nov from the transcript; no art director has scored a round since 12 Nov.
 
+> 29 Nov (pointer only): car sizes follow the owner's reference pack's proportions, fitted to the real street widths (all passenger cars at pack length and width times 0.95, trucks and the bus at their old size). Built in the source, not deployed, paused: `docs/swarm/tasks/CARSIZE.md`, `CARSIZE2.md`, `docs/reference/pack-measurements.md`.
+
 > **Owner ruling, 11 Nov (after seeing the first ink tests): "i dont want the inked look i just want better polygons for the
 > characters".** The inked, posterised panel pipeline in section (a) is retired. Title and loading art are clean, polished
 > in-engine shots of our own world: composed with the free camera, gently graded, soft vignette, thin letterbox, nothing

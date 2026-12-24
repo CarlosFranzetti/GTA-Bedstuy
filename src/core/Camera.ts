@@ -99,6 +99,9 @@ export const CAM_FOOT = { distance: 3.2, height: 1.55, look: 1.4, fov: 64, shoul
 // LOOK lane's measured values (21 Nov): lower and closer, a narrower lens; the pull-back and the pivot lag below carry the sense of speed.
 // car rig: the lower 4.1 m / 1.45 m rig tried on 21 Nov sat at roof height and the roof hid the road; back to the shipped rig
 export const CAM_VEHICLE = { distance: 4.6, height: 1.7, look: 1.3, fov: 70, fovTop: 82 };
+/** CARSIZE: a chase lens is never nearer the car's centre than half its length plus this (the close chase and its look-back swing stay outside the body; 0.58 m is what the old 4.82 m sedan had) */
+const CLOSE_CLEAR = 0.58;
+// CARSIZE: left at the old reference sedan on purpose, so the pack-size cars (a sedan is now 5.37 m) get a longer pull-back: 0.77 m instead of 0.22 m
 const SEDAN = { length: 4.6, height: 1.45, width: 1.9 };
 /** Extra pull-back (m) at top speed, so the road ahead opens up. */
 const SPEED_DISTANCE = 0.9;
@@ -154,7 +157,6 @@ const LETTERBOX_SHARE = 0.12;
 const LETTERBOX_RATE = 5;
 /** Rate (1/s) at which the pivot jump from getting in / out of a car (door -> car centre) is absorbed, and the largest jump absorbed (m). */
 const PIVOT_SETTLE = 5;
-const PIVOT_JUMP_MAX = 8;
 /** Touch look: drag deltas arrive in bursts per pointer event; they are released through a dt-correct low-pass (rate 1/s) so the view glides. */
 const TOUCH_LOOK_RATE = 26;
 /** Rate (1/s) at which the lens is pulled in when a wall is behind it (it used to snap in a single frame). */
@@ -179,6 +181,8 @@ const PIVOT_SNAP = 6;
  */
 const MODE_BLEND = 0.6;
 const VIEW_BLEND = 0.25;
+/** After a mode cut the yaw and the pivot follow the target exactly for this long (s): the render pose of the first frame is half way between the two bodies. */
+const MODE_CUT_HOLD = 0.1;
 /** Car cam: the view swings out of a corner (rad per rad/s of turn rate) and looks into a slide (share of the slip angle), and settles. */
 const SWING_RATE = 0.16;
 const SWING_SLIP = 0.5;
@@ -227,6 +231,7 @@ export class ThirdPersonCamera {
   /** The camera style. Modern (the default of the class) is the over-the-shoulder rig and is unchanged; Settings picks classic through `setStyle`. */
   private styleNow: CameraStyle = 'modern';
   private styleCut = false;
+  private modeCutT = 0;
   private prevLookFirst = false;
   private pitchIdle = 99;
   private needReturn = true;
@@ -411,18 +416,24 @@ export class ThirdPersonCamera {
     let cutNow = first;
     // The pivot differs between modes (the player's door spot vs the car's centre): carry the jump as an offset that the blend takes out,
     // so getting in or out glides the view instead of popping it by a metre or two.
-    if (modeChanged) {
-      const jx = this.prevX - targetPos.x, jz = this.prevZ - targetPos.z;
-      if (Math.hypot(jx, jz) < PIVOT_JUMP_MAX) { this.offX += jx; this.offZ += jz; } else { this.offX = 0; this.offZ = 0; }
-      // Stepping out: the player turns to face the car, but the view stays where it was (behind the way the car pointed) and
-      // returns behind the player by the usual two-second rule, so "forward" does not swing round under the player's thumb.
-      if (mode === 'foot') { this.idle = 0; this.yawVel = 0; }
-    }
+    // CARENTRY (owner, 27 Nov: "the camera cuts"): getting in or out is ONE CUT in both styles, never a blend. The pivot, the rig, the yaw
+    // (behind the car going in, behind the player coming out), the pitch and the wall reach all start at their goals on this frame, so the
+    // lens never flies through the car, the character or a wall between the two views. Look-behind and side looks are dropped.
+    const modeCut = modeChanged && !first;
+    if (modeCut) {
+      this.offX = 0; this.offZ = 0;
+      this.idle = 0; this.yawVel = 0; this.pitchIdle = 0;
+      this.backBlend = 0; this.backVel = 0; this.sideAmt = 0; this.sideVel = 0; this.cineBlend = 0; this.cineYaw = 0;
+      // going in: behind the car. Coming out: the yaw stays where it was (behind the way the car pointed) so "walk forward" keeps its meaning
+      // for a player who steps out holding W, and the usual two-second rule returns it behind the player (CAMFIX)
+      if (vehicleMode) this.yaw = wrapAngle(targetHeading);
+      this.modeCutT = MODE_CUT_HOLD;
+    } else if (this.modeCutT > 0) this.modeCutT = Math.max(0, this.modeCutT - dt);
     if (styleCut && !first) {
       cutNow = true;
       this.offX = 0; this.offZ = 0; this.blendOn = false; this.blendT = 1;
     } else if (!first && (modeChanged || viewChanged)) {
-      if (cutClass || this.prevCutClass) {
+      if (modeChanged || cutClass || this.prevCutClass) {
         cutNow = true;
         this.offX = 0; this.offZ = 0; this.blendOn = false; this.blendT = 1;
       } else {
@@ -464,7 +475,7 @@ export class ThirdPersonCamera {
         const ux = (this.slkX - oldKX) / dt, uz = (this.slkZ - oldKZ) / dt;
         this.spX = this.slkX - 2 * ux / om; this.spZ = this.slkZ - 2 * uz / om; this.svX = ux; this.svZ = uz;
       }
-      else if (first || cutNow || Math.hypot(this.spX - this.slkX, this.spZ - this.slkZ) > PIVOT_SNAP) { this.spX = this.slkX; this.spZ = this.slkZ; this.svX = 0; this.svZ = 0; }
+      else if (first || cutNow || this.modeCutT > 0 || Math.hypot(this.spX - this.slkX, this.spZ - this.slkZ) > PIVOT_SNAP) { this.spX = this.slkX; this.spZ = this.slkZ; this.svX = 0; this.svZ = 0; }
       else {
         const om = vehicleMode ? PIVOT_OMEGA_CAR : PIVOT_OMEGA_FOOT;
         // The target moved from oldK to slk during this step: treat it as moving at that constant velocity u. In the frame that
@@ -507,14 +518,14 @@ export class ThirdPersonCamera {
       this.idle += dt;
     }
     this.pitchIdle = ldy !== 0 ? 0 : this.pitchIdle + dt;
-    if (cl && (first || styleCut)) {
+    if (cl && (first || styleCut || modeCut)) {
       this.pitch = vehicleMode ? 0 : (vrig.pitch ?? 0);
-      if (!vehicleMode) this.yaw = targetHeading; // a new game or a switch starts behind the body
-    }
+      if (!vehicleMode && !modeCut) this.yaw = targetHeading; // a new game or a switch starts behind the body
+    } else if (modeCut) this.pitch = DEFAULT_PITCH;
     this.views.tick(dt, mode);
     const snap = cutNow || this.views.cutThisFrame;
     this.snapped = snap;
-    if (snap) this.initReach = false; // the wall reach of the old rig means nothing to the new one
+    if (snap || this.modeCutT > 0) this.initReach = false; // the wall reach of the old rig means nothing to the new one
     const lim = vrig.first ? PITCH_FIRST : cl ? (vehicleMode ? CAM_CLASSIC.pitchVehicle : CAM_CLASSIC.pitchFoot) : vehicleMode ? PITCH_VEH : PITCH_FOOT;
     this.pitch = clamp(this.pitch, lim.min, lim.max);
     if (anyInput || moveSpeed > MOVE_EPS) this.still = 0; else this.still += dt;
@@ -523,6 +534,8 @@ export class ThirdPersonCamera {
     // A view chosen by hand is held for RECENTRE_DELAY, then a critically damped spring takes it back behind the car or the
     // player. The spring's stiffness ramps up from zero, so the return starts slowly and gathers pace; while nobody touches
     // the look controls it stays at full pace and the camera simply follows the body round corners.
+    // just after a mode cut the followed pose is still the half-interpolated one of the frame the player got in or out: keep the cut's yaw exact
+    if (this.modeCutT > 0 && vehicleMode && !lookInput) { this.yaw = wrapAngle(targetHeading); this.yawVel = 0; }
     const off = angleDiff(targetHeading, this.yaw); // yaw - heading, short arc
     if (cl) this.classicYaw(dt, targetHeading, off, vehicleMode, moveSpeed, vrig.first, vrig.pitch ?? 0);
     const follow = vehicleMode || moveSpeed <= MOVE_EPS ? 1 : footFollow(off);
@@ -612,7 +625,7 @@ export class ThirdPersonCamera {
         ? { distance: 0, height: vh * 0.55 + 0.25, look: vh * 0.55 + 0.25, forward: vrig.forwardShare * vlen }
         : cine
           ? { distance: cine.distance, height: cine.height, look: cine.look, forward: 0 }
-          : { distance: sedanRig.distance * vrig.distScale, height: sedanRig.height * vrig.heightScale, look: sedanRig.look, forward: 0 }
+          : { distance: Math.max(sedanRig.distance * vrig.distScale, vlen / 2 + CLOSE_CLEAR), height: sedanRig.height * vrig.heightScale, look: sedanRig.look, forward: 0 }
       : { distance: vrig.distance, height: vrig.height, look: vrig.look, forward: 0 };
     const wantDistance = (rig.distance + (vehicleMode && !vrig.first && !cine ? (cl ? CAM_CLASSIC.speedDistance : SPEED_DISTANCE) * this.speedN : 0)) * (1 + CINE_ZOOM * this.cineBlend);
     // a cut puts every value at its goal; a blend runs from the values it started with to the goal on one smoothstep; otherwise they follow the goal
@@ -835,9 +848,21 @@ export class ThirdPersonCamera {
       const len = Math.hypot(ex, ez);
       this.rayDir.x = ex / len; this.rayDir.z = ez / len;
       const reachLen = len + CAR_MARGIN;
-      let h = world.raycast(target, this.rayDir, reachLen, selfId) as { dist: number; body: { id: string; kind: string } } | null;
+      let h = world.raycast(target, this.rayDir, reachLen, selfId) as { dist: number; point: Vec2; body: { id: string; kind: string } } | null;
       // a ray that starts inside a body (our own car, the player's capsule) hits it at 0: look past it
-      if (h && h.dist < INSIDE_EPS && h.body.kind !== 'static') h = world.raycast(target, this.rayDir, reachLen, h.body.id) as typeof h;
+      let off = 0;
+      if (h && h.dist < INSIDE_EPS && h.body.kind !== 'static') {
+        h = world.raycast(target, this.rayDir, reachLen, h.body.id) as typeof h;
+        // VAULTCAM: the ray had to skip a body it starts in (the player's own capsule, back in the world after a vault) and with it the one car the
+        // caller wants ignored: the retry ignores only the first, so the vaulted car popped in and pulled the lens in over the roof (0.6 m in a few frames).
+        // Cast again from just past that car; the capsule is behind the new start, so it cannot be hit twice.
+        if (h && selfId !== undefined && h.body.id === selfId) {
+          const rf = this.rayFrom;
+          rf.x = h.point.x + this.rayDir.x * 0.02; rf.z = h.point.z + this.rayDir.z * 0.02;
+          off = h.dist + 0.02;
+          h = world.raycast(rf, this.rayDir, Math.max(0.01, reachLen - off), selfId) as typeof h;
+        }
+      }
       if (!h) continue;
       const k = h.body.kind;
       if (k !== 'vehicle' && k !== 'cop' && k !== 'ped') continue;
@@ -848,7 +873,7 @@ export class ThirdPersonCamera {
         const top = bd.userData?.spec?.height ?? bd.height ?? (k === 'ped' ? 1.8 : 1.5);
         if (this.pos.y > top + LENS_CLEAR_OVER) continue;
       }
-      best = Math.min(best, h.dist * (d / len) - (k === 'ped' ? PED_MARGIN : CAR_MARGIN));
+      best = Math.min(best, (h.dist + off) * (d / len) - (k === 'ped' ? PED_MARGIN : CAR_MARGIN));
     }
     return Math.max(0, best);
   }

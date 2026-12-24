@@ -1,0 +1,42 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0"><link rel="stylesheet" href="/src/ui/type.css">
+<script type="module">
+// DEKALB sheet: only the shop rows (no city round them), day and night, for a picture when the full game cannot be run.
+import * as THREE from 'three';
+import { Rng } from '/src/core/Rng.ts';
+import { MaterialLibrary } from '/src/textures/MaterialLibrary.ts';
+import { LandmarkLayer } from '/src/world/landmarks/layer.ts';
+import { LANDMARKS7 } from '/src/world/landmarks/landmarks7.ts';
+const TW = 960, TH = 430;
+await Promise.all([document.fonts.load('60px "Anton"'), document.fonts.load('700 40px "Barlow Condensed"')]).catch(() => {});
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(TW, TH);
+const materials = new MaterialLibrary(new Rng(3), undefined, { maxAnisotropy: 4 });
+const layer = new LandmarkLayer({ materials, tier: 'low', rows: LANDMARKS7, ranges: { near: 1e5, far: 1e5 } });
+layer.settle(0, 0, 0);
+const scene = new THREE.Scene(); scene.add(layer.root);
+const ground = (z, d, c, y) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(700, d), new THREE.MeshStandardMaterial({ color: c, roughness: 0.95 })); m.rotation.x = -Math.PI / 2; m.position.set(0, y, z); scene.add(m); };
+ground(-82.4, 12.2, 0x3f4144, 0.02); ground(-90.8, 4.6, 0x9d9b95, 0.14); ground(-74, 4.6, 0x9d9b95, 0.14); ground(-82, 200, 0x55524c, -0.05);
+const sun = new THREE.DirectionalLight(0xffedd0, 2.4), hemi = new THREE.HemisphereLight(0xbfd4f0, 0x6a5f52, 1.1);
+sun.position.set(30, 50, 10); scene.add(sun, hemi);
+const cam = new THREE.PerspectiveCamera(60, TW / TH, 0.3, 500);
+const VIEWS = [
+  [[-22, 3.6, -73.5], [-30, 4.6, -93.1], 'north, by Throop'],
+  [[38, 4.2, -93], [54, 2.4, -71.8], 'supermarket'],
+  [[-4, 3, -90], [-20, 3, -71.8], 'dispensary corner'],
+  [[168, 5.5, -73], [204, 4, -93.1], 'north, east'],
+  [[176, 5, -91], [205, 3, -71.8], 'south, east'],
+];
+const out = document.createElement('canvas'); out.width = TW * 2; out.height = TH * VIEWS.length;
+const g = out.getContext('2d');
+for (const [col, night] of [[0, false], [1, true]]) {
+  materials.setNight(night);
+  sun.intensity = night ? 0.12 : 2.4; hemi.intensity = night ? 0.3 : 1.1;
+  scene.background = new THREE.Color(night ? 0x0b1222 : 0xa9c4e0);
+  VIEWS.forEach(([p, l, label], i) => {
+    cam.position.set(...p); cam.lookAt(...l); renderer.render(scene, cam); renderer.render(scene, cam);
+    g.drawImage(renderer.domElement, col * TW, i * TH);
+    g.fillStyle = '#000a'; g.fillRect(col * TW, i * TH, 300, 26); g.fillStyle = '#fff'; g.font = '18px sans-serif'; g.fillText(`${label}${night ? ', night' : ''}`, col * TW + 8, i * TH + 19);
+  });
+}
+window.__ready = { data: out.toDataURL('image/jpeg', 0.86), tris: layer.stats().triangles };
+</script>

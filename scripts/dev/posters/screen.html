@@ -1,0 +1,11 @@
+<!doctype html><html><head><meta charset="utf-8"><base href="/"><meta name="viewport" content="width=device-width, initial-scale=1"><style>html,body{margin:0;height:100%;background:#000;overflow:hidden}</style></head><body><div id="app"></div>
+<script type="module">
+// SCREENS: the loading or the title screen alone, on one poster: ?at=<index>&title=1
+import { LoadingScreen } from '/src/render/Loading.ts';
+import { PosterStage, STORY_POSTERS } from '/src/ui/posters.ts';
+import '/src/ui/hud.css';
+const q = new URLSearchParams(location.search), at = Number(q.get('at') ?? 0); STORY_POSTERS.push(...STORY_POSTERS.splice(0, at));
+if (q.get('title')) {
+  const { Hud } = await import('/src/ui/Hud.ts'); const hud = new Hud(document.getElementById('app')); hud.showSplash(); const host = document.querySelector('.hud-art'); host.replaceChildren(); window.st = new PosterStage(document, host, { bleed: true });
+} else { const ld = window.ld = new LoadingScreen(document.getElementById('app'), undefined, document, { posters: true }); ld.done('materials'); ld.done('textures'); ld.begin('world'); }
+</script></body></html>

@@ -18,7 +18,8 @@ const run = (v: Vehicle, secs: number, dt = 1 / 60) => { for (let t = 0; t < sec
 describe('Vehicle', () => {
   it('has the specified body', () => {
     const v = make('boxtruck');
-    expect(v.body.shape).toEqual({ kind: 'obb', halfW: 1.22, halfL: 3.5 });
+    // CARSIZE: the box truck is 7.8 x 2.75 m (it was 7 x 2.44)
+    expect(v.body.shape).toEqual({ kind: 'obb', halfW: VEHICLE_SPECS.boxtruck.width / 2, halfL: VEHICLE_SPECS.boxtruck.length / 2 });
     expect(v.body.mass).toBe(3500);
     expect(v.body.kind).toBe('vehicle');
     expect(v.body.userData).toBe(v);
@@ -318,7 +319,7 @@ describe('Vehicle', () => {
     const dented = mesh.geometry.getAttribute('position').array as Float32Array;
     let moved = 0;
     for (let i = 0; i < before.length; i++) if (Math.abs(dented[i] - before[i]) > 1e-4) moved++;
-    expect(moved).toBeGreaterThan(before.length * 0.3);
+    expect(moved).toBeGreaterThan(before.length * 0.1); // DAMAGE: a local dent (4,513 of 20,466 values), no longer the whole hull (was 0.3)
     // shared geometry untouched
     const after = original.getAttribute('position').array as Float32Array;
     for (let i = 0; i < before.length; i++) expect(after[i]).toBe(before[i]);

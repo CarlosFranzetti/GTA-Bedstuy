@@ -451,6 +451,8 @@ export class Weather {
   private readonly tgt = newKindParams();
   private sinceRain = 1e9;
   private windAngle = 0.35;
+  /** CARFIRE: the wind as a vector in m/s on the world's x and z axes (smoke leans with it) */
+  windVector(): { x: number; z: number } { const v = this.windNow * 4; return { x: Math.cos(this.windAngle) * v, z: Math.sin(this.windAngle) * v }; }
   private seedKey: number | string = 0;
 
   // camera

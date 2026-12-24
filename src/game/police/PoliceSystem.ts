@@ -204,7 +204,7 @@ export class PoliceSystem {
     const night = this.d.isNight();
     const r = night ? SIGHT_NIGHT : SIGHT_DAY;
     const ro = night ? OFFICER_SIGHT_NIGHT : OFFICER_SIGHT_DAY;
-    const heard = type === 'gunshot' ? GUNSHOT_HEARD : 0;
+    const heard = type === 'gunshot' || type === 'explosion' ? GUNSHOT_HEARD : 0;
     for (const p of this.d.peds()) {
       if (p.state === 'down') continue;
       const dd = dist(p.body.pos, pos);

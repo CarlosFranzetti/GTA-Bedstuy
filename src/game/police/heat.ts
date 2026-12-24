@@ -33,6 +33,7 @@ export const SERIOUS: Partial<Record<CrimeType, { stars: number; cap: number; he
   hitCop: { stars: 1, cap: 3, heat: 60 },
   carjack: { stars: 1, cap: 2, heat: 50 },
   gunshot: { stars: 1, cap: 2, heat: 40 },
+  explosion: { stars: 1, cap: 2, heat: 60 },
 };
 export const isSerious = (t: CrimeType): boolean => t in SERIOUS;
 

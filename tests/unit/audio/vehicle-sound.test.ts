@@ -251,11 +251,11 @@ describe('VehicleAudio', () => {
     v.setTraffic({ x: 0, z: 0 }, [car(1, 20)]);
     const o = made.oscillators;
     v.hornEvent({ x: 0, z: 0 });
-    expect(made.oscillators - o).toBe(6); // bus air horn chord, twin discs per tone
+    expect(made.oscillators - o).toBe(4); // bus: a deeper pair, twin discs per tone
     const o2 = made.oscillators;
     v.hornEvent({ x: 20, z: 0 });
     v.hornEvent({ x: 20, z: 0 });
-    expect(made.oscillators - o2).toBe(6); // one honk only, from the bus at that position
+    expect(made.oscillators - o2).toBe(4); // one honk only, from the bus at that position
   });
   it('one-shots and update create a bounded number of nodes', () => {
     const { ctx, made } = makeCtx();

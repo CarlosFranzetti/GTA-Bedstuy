@@ -53,7 +53,7 @@ export function boomboxHtml(marks: DialMark[], names: Record<string, string>): s
 <div class="body">
 ${speaker('l')}
 <div class="console">
-<div class="plate"><b>STOOPTONE</b><span>Model 17 &middot; Brownstone Stereo</span><i class="led-pw" aria-hidden="true"></i></div>
+<div class="plate"><b>STOOPTONE</b><span>Model 14 &middot; Brownstone Stereo</span><i class="led-pw" aria-hidden="true"></i></div>
 <div class="display">
 <div class="emb-big" data-slot="emblem"></div>
 <div class="readout">

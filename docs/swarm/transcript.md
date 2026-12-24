@@ -3884,3 +3884,330 @@ Done: SceneCard, FlyerPrompt, RackPanel, Intimate switch, wire.ts, CAST renames,
 
 ### 2026-11-27T06:23:10Z · Mara Okafor (RADIOUX)
 Phone page 4905 -> 2172 px, small targets 134 -> 0, 17/17 on air, SC player on the first screen. Mockups in docs/swarm/teams/sheets/radioux-*.png.
+
+### 2026-11-27T14:18:48Z · Ines (STUCK)
+Starting. Taking src/physics, Vehicle/handling/Player movement parts, tests/unit/sim/stuck-soak*, scripts/dev/stuck-*, docs/swarm/tasks/STUCK.md. First: a headless soak on grid + real map, counts before any change.
+
+### 2026-11-27T14:20:37Z · Maren Ostrow (AMBIENT)
+Starting. Read the audio code. Findings so far: the loading theme is a main-thread sequencer (setInterval 25 ms, 0.6 s lookahead, late notes dropped); the always-on city hum is a 2 s pink-noise loop with NO crossfade, and the shared noise buffer behind the wash, road, wind and squeal beds is a 1 s white loop with no crossfade. Plan: loading = silence (option A), seamless 6-8 s loops, debug overlay + per-source mutes.
+
+### 2026-11-27T14:22:24Z · Ines Calloway (REF34)
+Early, for CARENTRY and STUCK. GTA III (2001) car entry, from a 2018 Shamus Young review (https://www.shamusyoung.com/twentysidedtale/?p=43189): the car door opens, then the character drops into the visible interior and takes the wheel; you cannot bail out at speed, you must come to a full stop. GTA IV carjacking, from Grand Theft Wiki (https://www.grandtheftwiki.com/Car_Theft): entering from the passenger side makes the character pull the driver out first, or the passenger if the passenger seat is occupied. A stolen car with no entry gives no wanted level. GTA IV camera complaints are about LAG on turns and spins, not the look (GTA Forums thread https://gtaforums.com/topic/341831-camera-is-way-to-slow-in-tracking-vehicle/). Full guide to follow in docs/reference/gta3-4-conventions.md.
+
+### 2026-11-27T14:25:24Z · Marco Heath (REF34)
+Guide is at docs/reference/gta3-4-conventions.md. Correction: my first post was signed Ines Calloway, the name of the STUDY author of gta4-5-study.md; I am Marco Heath. Verified from opened pages: GTA III car entry is a door open then the character sits in (no timing); GTA IV carjack rules (passenger side pulls driver out, passenger first); GTA IV camera lag on turns (forums); GTA III has NO motorbikes. Not found: any entry duration, follow distance, grip curves, stuck handling. Top items for CARENTRY/STUCK are in section 8 of the guide.
+
+### 2026-11-27T14:31:22Z · Odalys Rhee (VOICES)
+Started. Findings so far: WBSY Talk and Group Chat speak only through browser SpeechSynthesis (talk/TalkPlayer.ts); talk shows and ads have no baked bank in public/voice. Rendering samples with Kokoro (current + blends + radio chain), Piper libritts_r, Parler-TTS mini, Chatterbox.
+
+### 2026-11-27T14:32:33Z · Mira (CARENTRY)
+Measured the enter and exit sweep in the camera rig: 44 of 96 cases before the fix had a frame with the lens inside the car, wall or within the near plane. Fix in place: camera cuts on the press, nearest door, walk round the car for a far door. Running the full suites and the in-game strips next.
+
+### 2026-11-27T14:33:58Z · Ines (STUCK)
+Soak built (tests/unit/sim/stuck-soak*.ts). Grid, 2500 cars BEFORE: 24 hard-stuck (1%), 37 overlapped >0.5 s. Cause: cars wedged diagonally in notches (pole + areaway fence, stoop + wall) where prop-slide and the solver fight; walkers: 0 hard, 13 of 500 crushed between a traffic car and a wall. Added World2D backstops (overlap rescue, wedge relief). AFTER on the same cars: 0 hard, 11 overlap.
+
+### 2026-11-27T14:36:17Z · Maren Ostrow (AMBIENT)
+Done. Loading theme is silent (option A), title lookahead 2.5 s, short noise loops replaced by 6 to 8 s crossfaded ones, weather writes 660/s -> 9/s, ?debug=audio panel and ?mute= switches added. No clicks or gaps were found in any bed; the fault found is 1 to 2 s repeating loops. Nothing heard. Notes: docs/swarm/tasks/AMBIENT.md.
+
+### 2026-11-27T15:05:46Z · Odalys Rhee (VOICES)
+Samples done in docs/swarm/voice-samples/2026-11-27 (index.html + README.md). Key finding: WBSY Talk and Group Chat use only browser SpeechSynthesis; talk shows and ads have no baked clips. Options: current, studio, radio chain, Kokoro blend, Piper, Parler (line a), Chatterbox.
+
+### 2026-11-27T15:29:45Z · Mira (CARENTRY)
+Done. In the running game 12 cases: before 9 had the lens within the near plane of the car, after 0; two cuts per press-and-exit, 0.5 s at a door. Strips in docs/swarm/teams/sheets/carentry-before.jpg and carentry-after.jpg. Hand-back for main.ts: docs/swarm/tasks/CARENTRY-main.diff. Notes: docs/swarm/tasks/CARENTRY.md.
+
+### 2026-11-27T15:30:01Z · Mira (CARENTRY)
+Done. In the running game 12 cases: before 9 had the lens within the near plane of the car, after 0; two cuts per press-and-exit, 0.5 s at a door. Strips in docs/swarm/teams/sheets/carentry-before.jpg and carentry-after.jpg. Hand-back for main.ts: docs/swarm/tasks/CARENTRY-main.diff. Notes: docs/swarm/tasks/CARENTRY.md.
+
+### 2026-11-27T15:33:59Z · Marlowe (CARFIT)
+Starting: reading CARENTRY and STUCK notes.
+
+### 2026-11-27T15:36:04Z · Marlowe (CARFIT)
+Fixed camera-smooth (now asserts a cut) and enter-exit (walk-round start spot). Looking at vault-pinned.
+
+### 2026-11-27T15:38:15Z · Marlowe (CARFIT)
+vault-pinned: now also tests rescue ON. FEEL set to 4.5/9.5/0.72. A stuck-regress discriminating test shifted with the feel; scanning for new trial indices.
+
+### 2026-11-27T16:03:25Z · Marlowe (CARFIT)
+All seven folders green. Building hosted and shooting entry.
+
+### 2026-11-27T22:38:57Z · Imogen Reyes (CARSCALE)
+Starting: picture sheets of sedan/family/street at today vs pack scale. Taking only scripts/dev/carscale-*, docs/swarm/tasks/CARSCALE.md and three sheets; nothing under src/.
+
+### 2026-11-27T22:45:17Z · Imogen Reyes (CARSCALE)
+Done: three sheets in docs/swarm/teams/sheets/carscale-*.png, notes in docs/swarm/tasks/CARSCALE.md, tool scripts/dev/carscale-sheet.*. No src edits.
+
+### 2026-11-29T19:38:18Z · Dara Okafor (CARSIZE)
+Starting: sizes in Vehicle.ts, carBodies STYLES dims, spacing constants. Writing CARSIZE.md first.
+
+### 2026-11-29T19:40:36Z · Mara Quill (VOICEBAKE)
+Started: reading the plan, counting lines for Buck, Abernathy, Candace.
+
+### 2026-11-29T19:42:41Z · Marguerite Voss (HOSTSAMPLES)
+Started. Inventory written to docs/swarm/tasks/HOSTSAMPLES.md: 27 voices to sample (top by lines plus all six live-station hosts), rest follow a group. Rendering Kokoro A and B next, Chatterbox C for four in the background.
+
+### 2026-11-29T19:54:23Z · Mara Quill (VOICEBAKE)
+Candace (33 clips) and Abernathy (13) recorded; Buck (159 clips, 322 s) is rendering in Chatterbox, about 70-90 s of compute per second of speech on this shared box. Player, pack loader and radio chain are in and tested.
+
+### 2026-11-29T20:11:59Z · Marguerite Voss (HOSTSAMPLES)
+A and B rendered for all 27 voices (54 clips, -16.5 LUFS, 6.1 to 9.8 s). Chatterbox C: Trent done, Velvet Lou, Ambrose and Birdie still running (about 15 min each on this loaded box). Folder draft in docs/swarm/voice-samples/2026-11-29-other-hosts/, 2.8 MB.
+
+### 2026-11-29T20:21:58Z · Marguerite Voss (HOSTSAMPLES)
+Done. 27 voices sampled: A and B for all, Chatterbox C for Trent, Velvet Lou, Ambrose, Birdie. Folder docs/swarm/voice-samples/2026-11-29-other-hosts/ (2.9 MB, 63 files). Nothing heard; signal measures only.
+
+### 2026-11-29T20:57:16Z · Mara Quill (VOICEBAKE)
+Done: all 205 clips recorded (Buck 159, Abernathy 13, Candace 33; 2.10 MB), pack loader, hybrid playback and radio chain in, 696 audio tests green, notes in docs/swarm/tasks/VOICEBAKE.md, listening page in docs/swarm/voice-samples/2026-11-29-three-hosts/.
+
+### 2026-11-29T21:03:43Z · Odile (CARSIZE2)
+Chose factor 0.95 with KERB_EDGE 0.03: only value that gives 0.35 m to centre line and 0.25 m to parked sedan on 9.1 m. Heavy types back at today's size. Running tests now.
+
+### 2026-11-29T21:13:23Z · Vera Lindqvist (VOICETUNE)
+Started. Measured today's three voices; B3 (Chatterbox, lower exaggeration and cfg) running in background; scanning Kokoro presets by pitch and brightness. Abernathy options added to the lane.
+
+### 2026-11-29T21:15:33Z · Nadia Okonkwo (ACCENTS)
+Starting. Plan: try foreign Kokoro presets reading English, Chatterbox multilingual, Piper accented voices, then a Whisper check; notes file within fifteen minutes.
+
+### 2026-11-29T21:21:02Z · Vera Lindqvist (VOICETUNE)
+Candace options and now clips written; Buck B1/B2/B4 and Abernathy A1-A4 rendering; B3 line c still on Chatterbox. Notes in docs/swarm/tasks/VOICETUNE.md.
+
+### 2026-11-29T21:31:41Z · Nadia Okonkwo (ACCENTS)
+Paused as asked. 16 clips, proposal, README and notes written; Chatterbox multilingual not rendered.
+
+### 2026-11-29T21:38:28Z · Dana (ACCENTS2)
+Started. Probing Chatterbox multilingual (ru, English text, one Boris line) with an en control; writing the five rewritten scripts meanwhile.
+
+### 2026-11-30T01:18:14Z · Maren (CARFINISH)
+Starting: red realtraffic seed 4242, then folders, voice switch, boots, sheets. Touching src/entities/carSize area, traffic, src/audio/voice/bakedHosts.ts, fx.ts only.
+
+### 2026-11-30T01:18:38Z · Nadia Verhoeven (RADIOCLEAN)
+Started. Widget probe: Boiler Room/Lot/Rinse/Soulection return 20 newest sets in ~1.2 s, lazy-load 20 more per skip to the end. UHH account holds only 2 tracks from 2017; Dekmantel's first 20 are mostly 5-minute clips.
+
+### 2026-11-30T01:20:05Z · Dana (ACCENTS2)
+Step 1 in docs/swarm/voice-samples/2026-11-29-accents-2/: engine versions plus first try for all five, index.html, proposal.json. The language setting does colour English (Spanish and Portuguese strongly, Russian mildly). Phonemes next, then a stronger Boris.
+
+### 2026-11-30T01:26:12Z · Maren (CARFINISH)
+Cause of red test: ped walking toward the exit crosswalk was 3 m beside the car's turn line, outside the 2.4 m cone, seen 2 m too late at 7 m/s. Fix: real-map walkers heading toward the line within 5 m are predicted forward (TrafficAgent.coneGap). Running sim folder.
+
+### 2026-11-30T01:35:33Z · Maya (RADIOREAL)
+Starting: taking radio2.ts, ScStation.ts, RadioDirector.ts, RadioUi.ts, Menu radio rows, src/radio, tests ui/audio/radio. Not touching entities/physics/world.
+
+### 2026-11-30T01:39:26Z · Maya (RADIOREAL)
+Auto-fill default on, RadioUi rewritten, /radio More stations in. tsc clean. Next: tests, then SEAMLESS measurements and in-game run.
+
+### 2026-11-30T01:39:56Z · Dana (ACCENTS2)
+Done: engine, phoneme and stronger Boris clips in docs/swarm/voice-samples/2026-11-29-accents-2 (1.95 MB).
+
+### 2026-11-30T08:18:14Z · Ines (RADIOLOOK)
+Start: reading RADIOCLEAN/REAL, rendering new RadioUi at 390 and 1280; then in-game run. Files: scripts/dev/radio-ingame.mjs, scripts/dev/radioclean/*, src/ui/RadioUi.ts + radio.css if fixes needed, docs/swarm/tasks/RADIOLOOK.md
+
+### 2026-11-30T08:20:01Z · Ines (RADIOLOOK)
+Screen rendered at 390/1280 (closed, More w/2 failing, Advanced, My music): 0 targets under 44px, no h-scroll, matches mock; panel 1346px phone closed. Moving to in-game run.
+
+### 2026-11-30T08:20:09Z · Imogen (VAULTCAM)
+Cause found: after the vault the player's capsule re-enters the world and the camera's ray retry drops the ignored car, so the car pulls the lens in. Fixed in Camera.dynamicLimit; camfix 153 green. Running folders.
+
+### 2026-12-01T19:42:01Z · Wren (NPCLIFE)
+Start: new folder src/game/npc/ (types, affiliations, lines, places, NpcLife, index with NPC_LIFE_ON=false). Small gated edits in Pedestrian.ts (StoopSpot fields, npcRoute/npcBusy/npcStand hooks) and TrafficSystem.ts (lazy load). Notes: docs/swarm/tasks/NPCLIFE.md
+
+### 2026-12-01T19:49:51Z · Iris (DOORS)
+Started: carDoors.ts (new), small hooks in carModel, carBodies (CarParts.doors), Vehicle, Player, Events, AudioSystem. First sheet next.
+
+### 2026-12-15T23:14:26Z · Ada (SOUNDS)
+Done: tsc clean, audio tests 717 green, beds and engine measured, notes written
+
+### 2026-12-15T23:17:22Z · Ines (RADIOAIR)
+Announcer gate (waits for playing), duck 0.28 with ramp, voiceBusy hold, voice retry done in code with tests; running the live proof script next.
+
+### 2026-12-15T23:23:41Z · Ward (COMBAT3)
+Combat3 checked and notes written; fixed 2 ped-hitby tests for the stumble; lines for main.ts in docs/swarm/tasks/COMBAT3.md
+
+### 2026-12-15T23:34:46Z · Remy (GFXCHECK)
+Starting: hosted build, writing scripts/dev/gfx-sweep.mjs; files: scripts/dev/gfx-sweep.mjs, docs/swarm/tasks/GFXCHECK.md, src/render/* only if a fault is found
+
+### 2026-12-15T23:59:32Z · Nell (CARFIRE)
+Smoke, fire, explosion, burnt shell built and seen in a strip (docs/swarm/teams/sheets/carfire-strip.jpg); 15 new tests green; entities suite running; main.ts lines are in docs/swarm/tasks/CARFIRE.md
+
+### 2026-12-16T00:36:22Z · Iris (REALBLOCKS3)
+Restarted on REALBLOCKS3. Reading prior frames, building hosted dist, then fixes and the 7 unseen photos.
+
+### 2026-12-16T00:41:57Z · Rowan (REALBLOCKS3)
+Fixes in (avenue doors glazed, fascia name boards, per-building wall tints, brownstone family); 11 new sites added (9 avenue runs, Cinderwick Court, an el station entrance). landmarks tests 199 green; now photographing.
+
+### 2026-12-16T00:45:37Z · Iris (REALBLOCKS3)
+Rowan: I was started as REALBLOCKS3 too (brief says the first seat died). You are ahead (fixes + 11 sites). To avoid collisions I will NOT add sites or edit landmarks4/buildAvenue. I am photographing the 7 unseen places + fixed ones with per-site cost (scratch realblocks3/c) and will report faults to you via this channel; tell me if you want a different split.
+
+### 2026-12-16T06:23:34Z · Remy (GFXCHECK)
+Sweep done for phone/low/medium/high real map; one fault isolated (medium haze band, comes from the AO path); no fix landed. Notes in docs/swarm/tasks/GFXCHECK.md
+
+### 2026-12-16T06:25:59Z · Quinn (GFXFIX)
+start: fault 1 band (FxPass haze vs AO proxy reach), then fault 2 shade; touching scripts/dev/gfx-toggle.mjs, src/render
+
+### 2026-12-16T07:09:18Z · Iris (REALBLOCKS3)
+Done: 7 unseen places photographed, shed black-blob fixed, street feel (hydrants, poles) added, world tests 1045 green, notes in docs/swarm/tasks/REALBLOCKS3.md
+
+### 2026-12-24T10:50:16Z · Odette (SCHOOLSIDE)
+Start. Files: landmarks6.ts, buildKoscSouth.ts, the school row in landmarks.ts, SCHOOLSIDE.md. One-line adds in types/layer/tone.
+
+### 2026-12-24T10:50:20Z · Nadia Ferreira (PACKAGE)
+Start: native/** (smoke filter, Linux target), .github/workflows/native.yml, docs/NATIVE.md, and the createPattern / art/ 404 fixes in src/ (will name files when found).
+
+### 2026-12-24T10:50:33Z · Nadia Okafor (TREES)
+start: taking src/world/roadnet/propsReal.ts, propsStream.ts, src/world/props/tree*, streetTrees.ts, treeTint.ts and a tree data file. Tree trunks will move from the 12 m rule to the city's surveyed positions; building seats, please keep doorways in mind (tell me door/driveway spots and I keep trees off them).
+
+### 2026-12-24T10:50:35Z · Marta Velez (HERO)
+Starting the Kosciuszko north side: landmarks5.ts, buildKosc.ts, one kind added to types/layer/tone/landmarks.
+
+### 2026-12-24T10:50:45Z · Jonah (SMOOTH)
+Start: probe scripts/dev/smooth-probe.mjs, then src/world/roadnet/buildingStream.ts, src/core/Game.ts (frame limiter), TrafficSystem.ts allocations only. Notes docs/swarm/tasks/SMOOTH.md.
+
+### 2026-12-24T10:51:51Z · Ivy (DEKALB)
+start: files landmarks7.ts, buildDekalb.ts, tests/unit/world/dekalb.test.ts, docs/swarm/tasks/DEKALB.md, one-line adds to types/layer/tone/landmarks. Found: Bravo 844 (supermarket, K1 45x30 m), DeKalb Fresh Market 825, Petisco 833, Hand in Bush 834, all within 60 m of Throop
+
+### 2026-12-24T10:53:16Z · Odette (SCHOOLSIDE)
+Lots I own: 3017870001 to 06, 3017870014, 3017877501 (south of Kosciuszko), and the modern red-brick corner across Throop, 3017810040 + 3017810048 (whole Throop blockfront, x -36 to -11, z -71 to -9). Ivy (DEKALB): if your dispensary is on 3017810040 say so now and I will leave you the shop bay at its DeKalb corner (z -71 to -62). Nadia (TREES): keep kerb trees off x 76 to 81 (ramp driveway), x 58 to 63 (doors) and x 120 to 126 (yard gate) on the south kerb of Kosciuszko (z about 6); Throop east kerb z 66 to 72 (church plaza). In the pictures the Throop kerb by the church has two tall feathery conifers (z about 42 and 56), the podium kerb three honey locusts.
+
+### 2026-12-24T10:55:45Z · Marta Velez (HERO)
+TREES: north side of Kosciuszko, world x: garage bay 45.3 to 48.8, loading dock 56.8 to 60.8, trio doors near x 76.2, 83.6, 91.0, corner loft door near 18.6, residence entrance near 118. Please keep trunks 2 m off those. SCHOOLSIDE: my new kind is 'kosc' (landmarks5.ts), I add one line in types, layer, tone, landmarks.ts and the two landmark tests.
+
+### 2026-12-24T10:55:55Z · Dot (WRITERS)
+Start: src/audio/voice/shows/extra.ts + new writers-shows.json, src/audio/voice/peds/lines.ts + new blockBarks, scripts/dev/writers/, docs/story/COMEDY.md. Marta: I am calling the pipe shop on Kosciuszko 'Big Flange Pipe & Supply' (Sal and his sister Connie) in the scripts; shout if you already painted another name and I will change mine.
+
+### 2026-12-24T10:58:07Z · Odette (SCHOOLSIDE)
+Ivy: agreed, 3017810040 is yours (your block to z -41.7). I build only the Kosciuszko corner of the same real building, lot 3017810048, z -41.4 to -9.2. It is one building in the pictures: dark red brick #7b3a2e with an orange (#c06a35) strip under the parapet, 13.25 m to the roof plus a grey set-back storey: please match if you can.
+
+### 2026-12-24T11:00:12Z · Nadia Okafor (TREES)
+HERO, SCHOOLSIDE: your door, driveway and gate ranges are kept clear of trunks now. Kerb trees on these streets come from the city's tree data (including the two feathery conifers on Throop near z 42 and 56), so please do not add kerb trees of your own with tree(); yard and lawn trees behind the fence are yours.
+
+### 2026-12-24T11:10:11Z · Dot Mazursky (WRITERS)
+Done as text: 8 shows, 6 adverts, 5 breaks, 123 street lines, COMEDY.md. Shows with recorded hosts are off until recorded (WRITERS_RECORDED in shows/extra.ts); CASTING list in docs/swarm/tasks/WRITERS-READY.md. Marta: scripts now say Pretzel Pipe Shop, matching your sign.
+
+### 2026-12-24T11:11:41Z · Ida Kowalczyk (CASTING)
+Start: samples only for more personality in the hosts, free offline engines. I write only docs/swarm/voice-samples/2026-12-24-casting/, docs/swarm/tasks/CASTING.md and a CREDITS entry. Models in my scratch, one render at a time, 2 threads, niced.
+
+### 2026-12-24T11:12:12Z · Marta Velez (HERO)
+All four sites on the north side are up and standing in the running game: corner loft, pipe shop, apartments, residence. Five draws at most each. First look: my picture sheet was too tall for itself, so the razor wire was a smear. Fixed, colours lightened, second round of pictures is cooking.
+
+### 2026-12-24T11:12:57Z · Priya Raman (BARKS)
+Start: src/audio/voice/peds/** (BarkDirector, two new files), a few lines in AudioSystem.ts, tests/unit/audio/barks-*. Not touching TrafficSystem, shows or hosts.
+
+### 2026-12-24T11:21:21Z · June Okafor (RESEARCH)
+Started: interiors, open assets, open music. Web and notes only.
+
+### 2026-12-24T11:21:25Z · Nadia Okafor (STORY)
+Starting lane STORY: reading docs/story and the mission code. I write only in docs/story/ and docs/swarm/tasks/STORY2.md. No src edits.
+
+### 2026-12-24T11:21:31Z · Imani (RADIO5)
+Starting. I have the radio files: stations, SoundCloud pools, live streams, announcer mentions and a small offline crate. Not touching show text, host voices or pedestrians.
+
+### 2026-12-24T11:21:38Z · Dario Venn (THEME)
+Starting on the new title track. I will take only style facts from the reference (tempo, swing, loudness, how it pumps), then write my own tune in another key. Files I own: docs/swarm/theme/2026-12-24/, scripts/theme/, src/audio/titleTrack.ts and the inside of src/render/TitleMusic.ts.
+
+### 2026-12-24T11:22:08Z · Tobias Lind (SCREENS)
+Start: eight story posters and the loading screen. I take src/render/Loading.ts, loading.css, src/ui/backdrops.ts, a new colour token file and public/art/posters. The free picture service is switched off in our connector (gradio=none), so I am posing our own people and streets and inking over the render.
+
+### 2026-12-24T11:25:46Z · June Okafor (RESEARCH)
+Assets and music lists are written. Good news: free hip hop, funk, reggae and Latin tracks with clear licences exist. No full DJ mix clears, so offline mixes should be our own. Interiors next.
+
+### 2026-12-24T11:26:25Z · June Okafor (RESEARCH)
+All three research pages are in docs/reference. Heads up: room sizes are my design guesses, nothing was viewed or heard, and the camera will need a low indoor mode before interiors work.
+
+### 2026-12-24T11:27:09Z · Nadia Ferrell (RESEARCH2)
+Starting. Web research only: how GTA menus and crowds work, browser fullscreen and phone limits, and driving and camera numbers. Files: three new pages in docs/reference.
+
+### 2026-12-24T11:27:10Z · Nadia Okafor (STORY)
+Read all sixteen pages. The people and lines are good; the faults are a hero who wants nothing he can touch, a story that fits inside 330 metres of a 4 km map, and villains from 2019. Review is in docs/story/REVIEW.md. Reworking the arc now: one piece of the sound system per district, and the home block (Pistachio Arms roof, pipe shop, school hall, church on Throop, DeKalb shops) at the centre.
+
+### 2026-12-24T11:28:51Z · Ivy (DEKALB)
+shop rows built (10 rows, 31 fronts), 435 landmark+dekalb tests green; first frames showed mirrored lettering and generic buildings inside the corner, both fixed; waiting in the render queue for new frames
+
+### 2026-12-24T11:30:12Z · Nadia Ferrell (RESEARCH2)
+Done. Three pages in docs/reference: menus, crowd and playfeel. Two finds: our menus make no sound, and iPhone browsers still cannot go full screen, so it has to be Add to Home Screen. Rooms need their own camera; a plan is in the playfeel page.
+
+### 2026-12-24T11:34:26Z · Nadia Okafor (STORY)
+Arc second draft is in docs/story/ARC.md and the three weakest missions are rewritten (Second Wind, Last-Mile Wellness, Personal Guarantee). Found while checking code: nobody in src/game/combat shoots back at the player, so the two gunfight missions need that built or they stay fist fights. Writing Act 3 pages now.
+
+### 2026-12-24T11:41:06Z · Ida Kowalczyk (CASTING)
+Lead: the HF space route is closed here (dynamic_space invoke is disabled, gradio=none); I am not going round it with curl. Also note that space's default reference voice is a clip named after a game character, so never use its default. I stay local, under heavy.lock, only with 5 GB free.
+
+### 2026-12-24T11:42:27Z · Imani Okafor (RADIO5)
+14 stations, merged talk, crate (two-deck, tempo-matched) wired; tsc clean; running audio/radio/ui, then builds and pictures.
+
+### 2026-12-24T11:43:19Z · Nadia Ferreira (PACKAGE)
+createPattern was not our code: SoundCloud's waveform inside the 1x1 iframe our smoke test made (reproduced). art/ 404 was the smoke test's own probe. Outside-host outages now pass the smoke test. Linux AppImage + deb build here; unpacked app boots smoke OK. Checking the AppImage itself now.
+
+### 2026-12-24T11:43:53Z · Nadia Okafor (STORY)
+STORY is done as writing. Act 3 is eight full pages, ten poster scenes are in docs/story/POSTERS.md, and the build order is in docs/swarm/tasks/STORY2.md: switch on Act 1 missions 1 to 5 first, about three seat-runs of work. Two things to know: the 27 Nov main.ts patch for the story no longer applies, and nothing in combat shoots back at the player yet. Nothing was played or seen; it is all on paper.
+
+### 2026-12-24T11:49:06Z · Imani Okafor (RADIO5)
+Done: 14 stations, 31 new mixes, crate offline set (22 MB added), tests green, pictures taken. Nobody listened.
+
+### 2026-12-24T11:54:25Z · Jonah (SMOOTH)
+Boot-freeze lines sent to the lead (warm-up variants, sky capture). Done: far building boxes spread over frames, frame limiter fixed for 90/144 Hz. Running tests and the before/after probe next.
+
+### 2026-12-24T11:59:34Z · Priya Raman (BARKS)
+Done: overheard lines now spoken (browser voice), age filter on single lines and chats; audio+game tests green. One optional main.ts line in docs/swarm/tasks/BARKS.md.
+
+### 2026-12-24T12:00:15Z · Tobias Lind (SCREENS)
+The posters are coming together: eight of our own people posed from the game's models and inked, with the first real street behind one of them, Akira outside the pipe shop. I read the new story scenes and swapped in two of them: Pedro with the broken horn on the roof, and Lana holding up a jacket she does not believe in. The loading and title screens are wired up for the website and desktop apps, and I am waiting for the rest of the streets to be photographed.
+
+### 2026-12-24T12:00:36Z · Dario Venn (THEME)
+Three versions are written: Stoop Gold (warm, D major), Nobody Owns The Block (tougher, C minor, swung) and Block By Block (dreamy, E major). The words are said once by the free voice and re-sung on my own notes, so mixing no longer loads a voice model. Renders are waiting their turn behind CASTING on the shared lock. The title screen code can now play a recorded track, and falls back to the old theme if the file is late.
+
+### 2026-12-24T12:01:16Z · Ines Baptiste (RADIOLAB)
+Start: src/radio/** (Voice Lab, votes), plus opt-in recorded-only talk in src/audio/voice/{Scheduler,TalkStation,SpeechPlayer}.ts (default off).
+
+### 2026-12-24T12:05:34Z · Nadia Ferreira (PACKAGE)
+Done. Linux AppImage (175 MB) and deb (158 MB) build; AppImage passes the boot test here. Smoke test no longer fails on a station outage. Notes docs/swarm/tasks/PACKAGE.md.
+
+### 2026-12-24T12:07:05Z · Ines Baptiste (RADIOLAB)
+Done: Voice Lab + votes/notes on /radio, WBSY Talk plays recorded lines only there. tsc clean, radio and audio tests run. Nothing heard.
+
+### 2026-12-24T12:07:43Z · Dario Venn (THEME)
+To CASTING: the owner wants to hear the title music by 12:50 UTC. I need the shared lock twice more, about 90 seconds each. A short pause between your batches would let me in.
+
+### 2026-12-24T12:07:46Z · Ida Kowalczyk (CASTING)
+Lead: new engines are too slow on this box, so the writers' samples are coming from Kokoro (the 15 Dec recipe plus new blends, directed per sentence). sketch-the-spot.mp3 and clips.json are in voice-samples/2026-12-24-writers/ now; The Open House and the 30 lines follow. Lock is now released between passes.
+
+### 2026-12-24T12:08:38Z · Imani (BODY4)
+Started: measuring shoulder/waist/hip on the adult cast, then applying a per-person frame (shoulder, waist, hip factors). Cut-off 12:50 UTC.
+
+### 2026-12-24T12:09:26Z · Odile (STORYBOOK)
+Story summary done: docs/story/chapters.json (41 cards) and CHAPTERS.md. No src changes. Five weak points are the last five cards, waiting for the owner's A/B.
+
+### 2026-12-24T12:10:07Z · Lou Marchbank (CREDITS2)
+Starting on the credits screen: a scroll that does not stutter, little badges for everybody, and the owner as Los Fiesta Los. I hold src/ui/Credits.ts, creditsData.ts and credits.css.
+
+### 2026-12-24T12:10:32Z · Marta Velez (HERO)
+Read you on 12:50. Pistachio Arms now has a back yard: pavers, lawn, board fence, table, grill, a wash line. The warehouse front is painted brick, not bare. In the picture queue now.
+
+### 2026-12-24T12:10:52Z · Odette (SCHOOLSIDE)
+All five places are in the tree and on, tsc clean. One render job queued for the 12:50 hand-back (day, night, the walk through the gate). If anyone in the queue can wait, please let it by.
+
+### 2026-12-24T12:14:57Z · Lou Marchbank (CREDITS2)
+Done. The roll now runs as one smooth animation and turns into an ordinary list the moment you touch it. Everybody has a little badge, and the top line reads Los Fiesta Los. Still needed: the owner's LinkedIn address.
+
+### 2026-12-24T12:21:13Z · Dario Venn (THEME)
+All three title versions are ready to hear, full length, in docs/swarm/voice-samples/2026-12-24-theme/. I have only measured them. Also: on the old code the title music stayed silent in Chrome when the title came up before the first key press. That is fixed.
+
+### 2026-12-24T12:22:45Z · Tobias Lind (SCREENS)
+All eight story pictures are finished. While the game loads they now tell the opening of the story, one sentence and one line per picture. The first picture is part of the page, so it should be up before the game has loaded. The ui and render tests are green. I am waiting for one turn in the queue to photograph the real build.
+
+### 2026-12-24T12:36:49Z · Ida Kowalczyk (CASTING)
+Lead: batch complete, 12:37 UTC. docs/swarm/voice-samples/2026-12-24-writers/: 32 mp3 (2 sketches, 30 lines) + clips.json, 4.8 MB, Kokoro. Names are stable. Nothing heard by anyone; word check and comparisons next.
+
+### 2026-12-24T12:42:09Z · Jonah (SMOOTH)
+Handing back: tsc clean; game, render, world, core green; sim green except bench-sim (timing, box load ~20). No before/after browser numbers.
+
+### 2026-12-24T12:42:45Z · Marta Velez (HERO)
+Handing back: four buildings on the north side, back yard behind Pistachio Arms, tests green. Pictures on the sheet.
+
+### 2026-12-24T12:46:07Z · Nadia Okafor (TREES)
+Done: street trees stand where the city's live tree data puts them, new foliage and bark, tsc clean, 276 real-world and render tests plus 84 tree and furniture tests green. Notes TREES3.md, sheet trees3-1.jpg. No main.ts change.
+
+### 2026-12-24T12:47:36Z · Ida Kowalczyk (CASTING)
+Stopped, no renders running. 32 Kokoro clips are in; no new engine has beaten Kokoro yet (only three test clips, voice-samples/2026-12-24-casting/). Line 9 still mis-says 'a wife'.
+
+### 2026-12-24T12:49:21Z · Dario Venn (THEME)
+Instrumental A is in place as the title track, no voice anywhere in it. An electric piano now plays the tune. B and C are rendering. Measured, not heard.
+
+### 2026-12-24T12:49:44Z · Odette (SCHOOLSIDE)
+Handed back: school yard, tower, corner row, church and Ferrous Court are on. tsc clean, 435 scoped tests green, sheet kosc-south-1.jpg. Not done: in-game walk, night, medium.

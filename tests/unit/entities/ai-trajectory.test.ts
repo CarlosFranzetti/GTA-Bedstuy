@@ -1,9 +1,10 @@
 // CARS3: AI-driven cars (driver 'traffic' / 'cop') must keep the trajectories they had BEFORE the player handling profile existed.
-// The fixture was recorded from the unmodified Vehicle.ts on 21 Nov 2026. Regenerate it only on purpose: UPDATE_AI_TRAJ=1.
+// The fixture was recorded from the unmodified Vehicle.ts on 21 Nov 2026, at the sizes of that day: CARSIZE (29 Nov) made the cars bigger,
+// so this test replays the OLD sizes (OLD_VEHICLE_SPECS): what it guards is that the AI path is unchanged by the player handling profile, not the sizes. Regenerate it only on purpose: UPDATE_AI_TRAJ=1.
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { writeFileSync, readFileSync, existsSync } from 'node:fs';
-import { Vehicle, VEHICLE_SPECS } from '@/entities/Vehicle';
+import { Vehicle, OLD_VEHICLE_SPECS as VEHICLE_SPECS } from '@/entities/Vehicle';
 import { EventBus } from '@/core/Events';
 import type { IMaterialLibrary, VehicleInput, VehicleType } from '@/world/types';
 

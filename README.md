@@ -18,13 +18,22 @@ It is not affiliated with Rockstar Games or Take-Two Interactive (see the discla
 |---|---|
 | Desktop browser | The main way to play. Needs WebGL 2. The game picks a quality tier from your graphics card. The owner has played it in Chrome on a Mac. |
 | Phone browser | Starts on a reduced "phone" tier with on-screen controls. It works but it is rough, and a pass on phones is in progress. It has not been tested on a real iPhone by the studio yet. |
-| Mac (Apple Silicon) and Windows apps | **Downloads: [the Releases page](https://github.com/CarlosFranzetti/GTA-Bedstuy/releases/latest)** (Mac `.dmg`, Windows Setup `.exe` and a portable `.exe`), once a release is published there; until then each build is under "Artifacts" on the latest green run of [the native workflow](https://github.com/CarlosFranzetti/GTA-Bedstuy/actions/workflows/native.yml) (needs a GitHub login). Electron builds, unsigned, so the first start needs an "Open anyway" step: [docs/NATIVE.md](docs/NATIVE.md). The studio has not run them on real hardware. |
-| Radio page | [gta-bedstuy.vercel.app/radio](https://gta-bedstuy.vercel.app/radio/): the car radio without the game. Every station (SoundCloud DJ mixes in SoundCloud's own player, live streams, the two talk stations), the announcer naming the DJ, and what the radio shows. Hosted site only. Nobody at the studio has heard it yet. |
+| Mac (Apple Silicon) and Windows apps | **No public release exists yet.** The owner has to run [the native workflow](https://github.com/CarlosFranzetti/GTA-Bedstuy/actions/workflows/native.yml) by hand with a release tag to publish one on [the Releases page](https://github.com/CarlosFranzetti/GTA-Bedstuy/releases) (a tag push from the studio's machine is refused). Until then each build is under "Artifacts" on a green run of the workflow (needs a GitHub login). A draft release on that page was not made by the studio and is not published. Electron builds, unsigned, so the first start needs an "Open anyway" step: [docs/NATIVE.md](docs/NATIVE.md). An app only gets the game and audio fixes made after its build, so an old download does not have them. The studio has not run the apps on real hardware. |
+| Radio page | [gta-bedstuy.vercel.app/radio](https://gta-bedstuy.vercel.app/radio/): the car radio without the game, drawn as a boombox on a stoop and laid out for phones first (the SoundCloud player, the status and the caption fit on the first phone screen). Every station (SoundCloud DJ mixes in SoundCloud's own player, live streams, the two talk stations), the announcer naming the DJ, captions with a PARODY tag where a host is a parody, and a log. Only WBSY Talk's voice is analysed for the visualiser; the rest is labelled simulated. Hosted site only. In a phone-sized browser all 17 stations showed "On air"; nobody at the studio has heard it, and it has not been tried on a real iPhone. |
 
 On the title screen press Space (or Enter, tap the screen, click the prompt, or press A or Start on a gamepad).
 
-Some things below are marked "in development". The live site is built from an older commit than the source in this
-repository; the source holds work that has not been checked in the running game and has not been released.
+Some things below are marked "in development". The live site was last built on 27 Nov 2026 (car entry and the stuck fixes,
+with the Classic camera and the audio fixes of that week). The source in this repository holds more that is not live and not
+yet seen in the running game: larger, wider cars in the proportions of the owner's reference pack, shrunk by 5 percent to fit the real street widths (trucks and the bus keep their old size), recorded
+voices for three talk hosts, the radio voice polish, the bars and venues, and the Pedro Martinez story. None of that is on the
+live site, so do not look for it there.
+
+What changed in the live game on 27 Nov: the camera is the "Classic" one by default (fixed far chase, lazy follow; switch to
+the modern over-the-shoulder camera in Settings, Controls); getting in or out of a car cuts the camera on the key press and
+takes about half a second; cars and people that used to wedge in tight gaps are freed; the loading screen is silent; the
+always-on city sound beds loop over 6 to 8 seconds instead of 1 to 2. Nobody at the studio has heard or driven any of it:
+they were measured with scripts and tests.
 
 ## Controls
 
@@ -52,7 +61,8 @@ names; a PlayStation pad shows Cross, Circle, Square, Triangle, L1, R1, L2, R2. 
 | Aim, take cover (reserved, no function yet) | Right click, Q | LT, RB | |
 | Next, previous item in hand | Tab or wheel down, wheel up | LB or d-pad right, d-pad left | Tap the item icon |
 | Enter or exit a vehicle | F | Y | CAR |
-| Camera view (tap twice to swap the last two) | V | View or Select | VIEW |
+| Camera view (tap twice to swap the last two; in a car: near, middle, far, bumper, cinematic) | V | View or Select | VIEW |
+| First-person look on foot, look left, look right (Classic camera; keys not remappable yet) | Hold T, hold [ , hold ] | | |
 | Swap over-the-shoulder side | B | RB on foot | |
 | Look behind | Hold C | R3 | LOOK |
 | Horn (car) | G, hold | L3, hold | HORN |
@@ -77,17 +87,19 @@ or X abandon use those keys too.
   iPhone (it is heavier in memory). Each map keeps its own save slots; a first visit to the real map with only grid saves starts
   fresh and brings the cash, records and look along.
 - **People.** Pedestrians built from open MakeHuman data, with their own clothes, hair, hats and bags, moving with
-  captured walking and running motion. Twenty-one body types and a large wardrobe are in development.
+  captured walking and running motion. Thirty body types and about 60 outfits that mix by age and formality were deployed on 23 Nov.
 - **Vehicles.** The source defines 37 vehicle types (`VEHICLE_SPECS` in `src/entities/Vehicle.ts`): sedans, SUVs, vans,
   pickups, a bus, box, garbage and ice-cream trucks, taxis, police cars, an ambulance, a limo, sports and electric cars.
   The live game has fewer, because the new types are in development.
 - **Traffic, police and fighting.** Cars obey signals on the grid map. Crimes raise a wanted level of up to three stars
-  and patrol cops chase you. On foot the action button punches, or throws a bottle or brick, or fires a pistol once you
-  have picked one up. Nobody is hurt on screen: people go down, get up and run.
+  and patrol cops chase you; a bust sends you to a station house. On foot the action button punches, or swings a bat or pipe,
+  throws a bottle or brick, or fires a pistol or shotgun once you have picked one up. Anyone adult on the street can be hit;
+  there is blood (it can be switched off in Settings) and people go down hurt or knocked out. Children and teenagers are
+  never hurt: they run. There is no dismemberment and no gore beyond blood.
 - **Missions and story.** Jobs are offered at gold markers on the street. There are three openers (Bodega Run,
   Laundromat Getaway, Block Party), a three-act story called "Air Rights" ([docs/reference/STORY.md](docs/reference/STORY.md)),
   a DJ chain, and optional side jobs. A phone with messages, contacts, goals, a map and settings sits in the game.
-- **Radio.** A dial of 15 stations: SoundCloud sets played through SoundCloud's own player, live public radio streams,
+- **Radio.** A dial of 17 stations: SoundCloud sets played through SoundCloud's own player, live public radio streams,
   and a scripted talk show, WBSY Talk. Nothing is bundled. DJs and hosts speak with synthesized voices.
   See [docs/RADIO.md](docs/RADIO.md).
 - **Places to go in.** HOME, the WAX DELI record shop, and the AFTERSLOTH club (open at night, once a mission unlocks it) with
@@ -172,7 +184,7 @@ The owner's standing rules are in [MEMORY.md](MEMORY.md). The short version:
 - No assets, fonts, logos, sounds or traced art from any game. GTA is a style reference only.
 - Open data and CC0, CC-BY or CC-BY-SA assets only, each recorded in `docs/CREDITS.md`. No Google Maps or Street View.
 - Shops, brands and liveries are parodies with invented names. No lettering or logos on clothes.
-- No blood or gore; nobody dies on screen.
+- Blood and weapons are in (the owner's call of 22 Nov); no dismemberment and no gore beyond blood.
 - Keep `src/` compiling (`npx tsc --noEmit`). Only the lead edits `src/main.ts`. Never `git stash`.
 - A commit message containing "work in progress" is not deployed; a plain message deploys to production.
 - Say what is verified and what is not. Never quote frame rates measured on a software renderer.

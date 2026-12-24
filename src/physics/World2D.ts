@@ -6,7 +6,7 @@
  * frame, then calls `step(dt)`; read `pos`/`vel` back afterwards. Anti-tunnelling reconstructs each body's
  * motion this frame as `pos - vel*dt -> pos` and probes along it (see `processDynamic`).
  */
-import { hyp } from '@/core/Math2';
+import { angleDiff, hyp } from '@/core/Math2';
 import type { Vec2 } from '@/core/Math2';
 import type { Body2D, Circle, Contact, IWorld2D, Polygon, Segment } from '@/world/types';
 import { overlapRaw, rayShape, SEGMENT_HALF_THICKNESS } from './Collider2D';
@@ -53,6 +53,22 @@ const GENTLE_DEPTH = 0.3;
 const GENTLE_STEP = 0.05;
 /** A vehicle slower than this (m/s) is immovable for people leaning on it. */
 const PARKED_SPEED2 = 0.6 * 0.6;
+/**
+ * Backstop for anything the solver cannot settle (a person squeezed between a car and a wall, a car wedged in a notch narrower than
+ * itself): a body still overlapped by more than RESCUE_DEPTH (m) after RESCUE_AFTER seconds in a row is moved to the nearest free spot.
+ * Ordinary contact (pushing on a wall, a bump) is resolved to a sliver in the same step and never reaches this.
+ */
+export const RESCUE_DEPTH = 0.04;
+export const RESCUE_AFTER = 0.5;
+/**
+ * Wedge relief for a car a person is driving (`body.driveIn`): throttle held, touching something, and less than RELIEF_PROGRESS metres of
+ * progress in RELIEF_AFTER seconds, with no way to back off by RELIEF_BACK metres: the car glides (RELIEF_GLIDE s) to the nearest free pose.
+ * A car merely pressed against a wall can still reverse, so it is left alone.
+ */
+export const RELIEF_AFTER = 1;
+export const RELIEF_PROGRESS = 0.35;
+export const RELIEF_BACK = 0.35;
+const RELIEF_GLIDE = 0.35;
 /** Dynamic hash is rebuilt once per step; bodies move after that, so queries between steps are padded. */
 const DYN_QUERY_PAD = 2;
 const RAY_LINEAR_FALLBACK_CELLS = 400;
@@ -85,6 +101,11 @@ interface Entry {
   yielded: Entry[] | null;
   /** dynamics sleep: position at the end of the previous step, consecutive calm steps, and whether anything touched it this step */
   sx: number; sz: number; calm: number; touched: boolean;
+  /** seconds in a row this body has stayed overlapped by more than RESCUE_DEPTH after resolution */
+  ovT: number;
+  /** wedge relief: where the car started its last progress window, how long ago, how long since it last touched anything, and a glide in progress */
+  px: number; pz: number; pT: number; touchAge: number;
+  glide: { x: number; z: number; h: number; left: number } | null;
 }
 
 class SpatialHash {
@@ -162,7 +183,7 @@ function newEntry(body: Body2D, idx: number, isStatic: boolean): Entry {
     body, idx, isStatic, stamp: 0, r: 0,
     minX: 0, minZ: 0, maxX: 0, maxZ: 0,
     cx0: 0, cz0: 0, cx1: 0, cz1: 0, hashed: false, processed: false, soft: false, low: false, yields: false, yielded: null,
-    sx: NaN, sz: NaN, calm: 0, touched: false,
+    sx: NaN, sz: NaN, calm: 0, touched: false, ovT: 0, px: NaN, pz: NaN, pT: 0, touchAge: 9, glide: null,
   };
 }
 
@@ -314,6 +335,7 @@ export class World2D implements IWorld2D {
       const e = dyn[i];
       const b = e.body;
       e.processed = false;
+      if (e.glide !== null) this.stepGlide(e, dt);
       this.dynHash.update(e, b.pos.x - e.r, b.pos.z - e.r, b.pos.x + e.r, b.pos.z + e.r);
     }
     // A body that has not moved, has no velocity and was not touched for SLEEP_AFTER steps skips its own collision pass
@@ -328,10 +350,131 @@ export class World2D implements IWorld2D {
     }
     for (let i = 0; i < dyn.length; i++) {
       const e = dyn[i];
-      if (e.touched) { e.calm = 0; e.touched = false; }
+      if (e.touched) { e.calm = 0; e.touched = false; e.touchAge = 0; this.watchOverlap(e, dt); } else { e.ovT = 0; e.touchAge += dt; }
+      if (e.body.driveIn !== undefined) this.watchProgress(e, dt);
       e.sx = e.body.pos.x; e.sz = e.body.pos.z;
     }
     return this.contacts;
+  }
+
+  /** Bodies moved by the rescue backstop since construction, and a hook that sees each one (soak tests, debug). */
+  rescues = 0;
+  /** Wedged driven cars freed by gliding to a free pose. */
+  reliefs = 0;
+  /** The rescue backstop switch (tests compare with and without it). */
+  static rescueEnabled = typeof process === 'undefined' || process.env.STUCK_NORESCUE !== '1';
+  onRescue: ((body: Body2D, fromX: number, fromZ: number, other: Body2D | null) => void) | null = null;
+
+  private watchOverlap(e: Entry, dt: number): void {
+    const b = e.body;
+    if (!World2D.rescueEnabled || b.vehiclePass) { e.ovT = 0; return; }
+    const o = this.deepestOverlap(b);
+    if (o.depth <= RESCUE_DEPTH) { e.ovT = 0; return; }
+    e.ovT += dt;
+    if (e.ovT >= RESCUE_AFTER) { e.ovT = 0; this.rescue(e, o.other); }
+  }
+
+  /** Wedge relief bookkeeping for a driven car (see RELIEF_AFTER). */
+  private watchProgress(e: Entry, dt: number): void {
+    const b = e.body;
+    const di = b.driveIn ?? 0;
+    if (!World2D.rescueEnabled || Math.abs(di) < 0.3 || e.glide !== null) { e.px = NaN; e.pT = 0; return; }
+    if (!(e.px === e.px) || hyp(b.pos.x - e.px, b.pos.z - e.pz) > RELIEF_PROGRESS) { e.px = b.pos.x; e.pz = b.pos.z; e.pT = 0; return; }
+    e.pT += dt;
+    if (e.pT < RELIEF_AFTER || e.touchAge > 0.3) return;
+    e.pT = 0; e.px = b.pos.x; e.pz = b.pos.z;
+    // can it back off? then it is only pressed against something
+    const f = { x: Math.sin(b.heading), z: -Math.cos(b.heading) };
+    const sgn = di > 0 ? -1 : 1;
+    const x0 = b.pos.x, z0 = b.pos.z;
+    b.pos.x = x0 + f.x * sgn * RELIEF_BACK; b.pos.z = z0 + f.z * sgn * RELIEF_BACK;
+    const back = this.deepestOverlap(b).depth;
+    b.pos.x = x0; b.pos.z = z0;
+    if (back <= 0.01) return;
+    this.relieve(e);
+  }
+
+  /** The nearest pose (rings out to 3.2 m, three headings) that is free with a hand of clearance, reachable without crossing a wall. */
+  private relieve(e: Entry): void {
+    const b = e.body;
+    const x0 = b.pos.x, z0 = b.pos.z, h0 = b.heading;
+    const shape = b.shape;
+    if (shape.kind !== 'obb') return;
+    const startDepth = this.deepestOverlap(b, true).depth;
+    const hw = shape.halfW, hl = shape.halfL;
+    let found: { x: number; z: number; h: number } | null = null;
+    shape.halfW = hw + 0.08; shape.halfL = hl + 0.08;
+    for (let r = 0.4; r <= 3.2 && !found; r += r < 1.4 ? 0.3 : 0.6) {
+      for (let i = 0; i < 24 && !found; i++) {
+        const a = (i / 24) * Math.PI * 2;
+        for (const dh of [0, 0.22, -0.22]) {
+          const x = x0 + Math.cos(a) * r, z = z0 + Math.sin(a) * r, h = h0 + dh;
+          b.pos.x = x; b.pos.z = z; b.heading = h;
+          if (this.deepestOverlap(b).depth > 0) continue;
+          const clear = this.pathClear(b, x0, z0, h0, x, z, h, Math.max(0.1, startDepth + 0.05));
+          if (clear) { found = { x, z, h }; break; }
+        }
+      }
+    }
+    shape.halfW = hw; shape.halfL = hl;
+    b.pos.x = x0; b.pos.z = z0; b.heading = h0;
+    if (!found) return;
+    e.glide = { x: found.x, z: found.z, h: found.h, left: RELIEF_GLIDE };
+    this.reliefs++;
+  }
+
+  private stepGlide(e: Entry, dt: number): void {
+    const g = e.glide!, b = e.body;
+    const f = Math.min(1, dt / Math.max(g.left, dt));
+    b.pos.x += (g.x - b.pos.x) * f; b.pos.z += (g.z - b.pos.z) * f;
+    b.heading += angleDiff(b.heading, g.h) * f;
+    b.vel.x = 0; b.vel.z = 0;
+    g.left -= dt;
+    if (g.left <= 1e-6) e.glide = null;
+  }
+
+  /** True when `b`, moved in 4 steps from (x0, z0, h0) to its current pose (x, z, h), never overlaps a static by more than `tol`. */
+  private pathClear(b: Body2D, x0: number, z0: number, h0: number, x: number, z: number, h: number, tol: number): boolean {
+    for (let k = 1; k <= 4; k++) {
+      b.pos.x = x0 + (x - x0) * k / 5; b.pos.z = z0 + (z - z0) * k / 5; b.heading = h0 + (h - h0) * k / 5;
+      if (this.deepestOverlap(b, true).depth > tol) return false;
+    }
+    b.pos.x = x; b.pos.z = z; b.heading = h;
+    return true;
+  }
+
+  /**
+   * Nearest free spot, rings outward, starting on the side away from what it overlaps. The body keeps its heading and loses its velocity.
+   * First pass: only spots reachable without crossing a wall (a thin wall must not be the nearest way out); second pass (a body that is
+   * wholly inside something, e.g. teleported there): the nearest free spot at all. A car overlapping a person leaves it to the person.
+   */
+  private rescue(e: Entry, other: Body2D | null): void {
+    const b = e.body;
+    const x0 = b.pos.x, z0 = b.pos.z, h0 = b.heading;
+    const car = b.kind === 'vehicle' || b.kind === 'cop';
+    if (car && other && (other.kind === 'ped' || other.kind === 'player')) return;
+    const startDepth = this.deepestOverlap(b, true).depth;
+    const away = other ? Math.atan2(z0 - other.pos.z, x0 - other.pos.x) : 0;
+    const maxR = car ? 8 : 4, step = car ? 0.4 : 0.25, n = 24;
+    for (let pass = 0; pass < 2; pass++) {
+      for (let r = step; r <= maxR + 1e-6; r += step) {
+        for (let i = 0; i < n; i++) {
+          const a = away + (i % 2 === 0 ? 1 : -1) * Math.ceil(i / 2) * (2 * Math.PI / n);
+          b.pos.x = x0 + Math.cos(a) * r; b.pos.z = z0 + Math.sin(a) * r; b.heading = h0;
+          if (this.deepestOverlap(b).depth > 0) continue;
+          const x = b.pos.x, z = b.pos.z;
+          if (pass === 0 && !this.pathClear(b, x0, z0, h0, x, z, h0, Math.max(0.1, startDepth + 0.05))) continue;
+          b.pos.x = x; b.pos.z = z; b.heading = h0;
+          b.vel.x = 0; b.vel.z = 0;
+          e.calm = 0; e.sx = b.pos.x; e.sz = b.pos.z;
+          this.dynHash.update(e, b.pos.x - e.r, b.pos.z - e.r, b.pos.x + e.r, b.pos.z + e.r);
+          this.rescues++;
+          this.onRescue?.(b, x0, z0, other);
+          return;
+        }
+      }
+    }
+    b.pos.x = x0; b.pos.z = z0; b.heading = h0;
   }
 
   private processDynamic(e: Entry, dt: number): void {
@@ -527,6 +670,33 @@ export class World2D implements IWorld2D {
     }
     cand.length = 0;
     return out;
+  }
+
+  /**
+   * The deepest overlap (m) between `body` and anything it collides with right now (statics, and other dynamics unless `staticsOnly`),
+   * with that other body. Read only: nothing moves. For soak tests, spawn checks and the depenetration backstop.
+   */
+  deepestOverlap(body: Body2D, staticsOnly = false): { depth: number; other: Body2D | null } {
+    const cand = this.cand;
+    cand.length = 0;
+    const r = (this.entries.get(body.id)?.r ?? boundRadius(body)) + 0.5;
+    const stamp = ++this.stamp;
+    this.staticHash.query(body.pos.x - r, body.pos.z - r, body.pos.x + r, body.pos.z + r, stamp, cand);
+    if (!staticsOnly) this.dynHash.query(body.pos.x - r, body.pos.z - r, body.pos.x + r, body.pos.z + r, stamp, cand);
+    let best = 0, other: Body2D | null = null;
+    for (let i = 0; i < cand.length; i++) {
+      const c = cand[i];
+      if (c.body === body) continue;
+      if (c.isStatic) {
+        if (c.soft && (body.kind === 'vehicle' || body.kind === 'cop')) continue;
+        if (c.yields && (body.kind === 'vehicle' || body.kind === 'cop')) continue;
+        if (c.low && body.height !== undefined && body.height >= LOW_CLEAR_HEIGHT) continue;
+      } else if ((body.vehiclePass && (c.body.kind === 'vehicle' || c.body.kind === 'cop')) || (c.body.vehiclePass && (body.kind === 'vehicle' || body.kind === 'cop'))) continue;
+      const h = overlapRaw(body, c.body);
+      if (h && h.depth > best) { best = h.depth; other = c.body; }
+    }
+    cand.length = 0;
+    return { depth: best, other };
   }
 
   /** True when a circle at `center` overlaps any STATIC body (wall, tree, pole). For spawn / exit spot checks. */

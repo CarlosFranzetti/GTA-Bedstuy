@@ -166,6 +166,18 @@ export class DjScheduler {
 
 export interface TalkBlock { show: Show; lines: ResolvedLine[]; at: number; ad: boolean }
 
+/** RADIOLAB: share of a show's lines that must be recorded for it to air when only recordings may play. */
+export const RECORDED_MIN = 0.6;
+/**
+ * RADIOLAB: the lines of a show that can play from recordings, or null when too few can. A parody show needs every line,
+ * so the lines that frame it as a parody are never the ones left out.
+ */
+export function keepRecorded(lines: ResolvedLine[], recorded: (l: ResolvedLine) => boolean): ResolvedLine[] | null {
+  const out = lines.filter(recorded);
+  const min = lines.some((l) => l.parodyOf) ? 1 : RECORDED_MIN;
+  return out.length > 0 && out.length >= lines.length * min ? out : null;
+}
+
 export class TalkSchedule {
   private readonly shows: Rotation<Show>;
   private readonly ads: Rotation<Show>;
@@ -175,6 +187,8 @@ export class TalkSchedule {
   private upcoming: TalkBlock | null = null;
   /** Everything that went on air, newest last (tests and the transcript). */
   readonly aired: string[] = [];
+  /** RADIOLAB: when set, a block holds only the lines it returns; a show it refuses (null) is passed over. */
+  keep: ((lines: ResolvedLine[]) => ResolvedLine[] | null) | null = null;
 
   constructor(private readonly random: Random = Math.random, shows: readonly Show[] = TALK_SHOWS, ads: readonly Show[] = ADS,
     private readonly opts: { midStart?: boolean } = {}) {
@@ -193,7 +207,7 @@ export class TalkSchedule {
   /** The block on air (starting one if needed). `ctx` resolves slots when a block starts. */
   ensure(ctx: Partial<VoiceContext>): TalkBlock {
     if (!this.block) {
-      this.block = this.start(this.shows.next(), ctx, false);
+      this.block = this.pick(this.shows, ctx, false);
       // TALK3: the first tune-in joins a show already under way (a line in its first three quarters), as the music stations start mid-mix.
       if (this.opts.midStart && this.block.lines.length > 4) this.block.at = Math.floor(this.random() * this.block.lines.length * 0.75);
     }
@@ -214,8 +228,13 @@ export class TalkSchedule {
   private build(ctx: Partial<VoiceContext>): TalkBlock {
     const wasAd = this.block?.ad ?? true;
     if (!wasAd) { this.adsLeft = this.breakLen; this.breakLen = this.breakLen === 2 ? 1 : 2; }
-    if (this.adsLeft > 0) { this.adsLeft--; return this.start(this.ads.next(), ctx, true); }
-    return this.start(this.shows.next(), ctx, false);
+    if (this.adsLeft > 0) {
+      this.adsLeft--;
+      const ad = this.pick(this.ads, ctx, true);
+      if (ad.lines.length || !this.keep) return ad;
+      this.adsLeft = 0;
+    }
+    return this.pick(this.shows, ctx, false);
   }
 
   /** The line now on air; a later `ensure()` resumes by replaying it. */
@@ -223,9 +242,16 @@ export class TalkSchedule {
 
   get fraction(): number { return this.block && this.block.lines.length ? this.block.at / this.block.lines.length : 0; }
 
-  private start(show: Show, ctx: Partial<VoiceContext>, ad: boolean): TalkBlock {
-    this.aired.push(show.id);
-    return { show, lines: resolveShow(show, ctx, this.random), at: 0, ad };
+  /** The next item of a rotation that may air. With `keep` set and nothing airable, an empty block. */
+  private pick(from: Rotation<Show>, ctx: Partial<VoiceContext>, ad: boolean): TalkBlock {
+    let show = from.next();
+    for (let tries = 1; ; tries++) {
+      const all = resolveShow(show, ctx, this.random);
+      const lines = this.keep ? this.keep(all) : all;
+      if (lines) { this.aired.push(show.id); return { show, lines, at: 0, ad }; }
+      if (tries >= from.size * 2) return { show, lines: [], at: 0, ad };
+      show = from.next();
+    }
   }
 }
 

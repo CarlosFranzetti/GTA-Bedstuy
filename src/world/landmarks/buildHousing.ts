@@ -6,6 +6,7 @@ import type { BuildCtx } from './buildPark';
 import { localRing, playground, court } from './buildPark';
 import { band, bench, flatRoof, lampPost, rectCornice, signBoard, tree, windowBand } from './parts';
 import type { Kit } from './kit';
+import { colorOf } from './kit';
 
 type Pt = [number, number];
 
@@ -18,10 +19,10 @@ function inRing(p: Pt, ring: Pt[]): boolean {
 }
 
 /** one brick slab: walls, window bands, cornice, flat roof with a bulkhead, doors with canopies, optional name board */
-export function slab(k: Kit, x: number, z: number, sx: number, sz: number, floors: number, floorH: number, brickVariant: number, detail: number, name?: string, nameOut: [number, number] = [0, -1]): void {
+export function slab(k: Kit, x: number, z: number, sx: number, sz: number, floors: number, floorH: number, brickVariant: number, detail: number, name?: string, nameOut: [number, number] = [0, -1], tint?: number): void {
   const brick = k.m('brickRed', brickVariant), stone = k.m('limestone'), roof = k.m('tarRoof', (brickVariant + 1) % 3);
   const h = floors * floorH;
-  k.box(brick, x, 0, z, x + sx, h, z + sz, { top: roof });
+  k.box(brick, x, 0, z, x + sx, h, z + sz, { top: roof, color: tint });
   // long sides carry the windows; both long axes are handled by testing which dimension is longer
   const longX = sx >= sz;
   const pitch = 3.1;
@@ -70,6 +71,8 @@ export function* buildHousing(c: BuildCtx): Generator<void> {
   const ring = localRing(row);
   const W = s.w, D = s.d;
   const bv = look.brick === 'tanBrick' ? 1 : 0;
+  // REALBLOCKS3: `look.tints` "#hex|#hex|..." gives each slab its own wall colour (campuses vary building by building)
+  const tints = typeof look.tints === 'string' ? look.tints.split('|').map(colorOf) : [];
   const floors = Number(look.floors ?? 6);
   const floorH = 3.05;
   k.floor(k.grassM, ring, 0.02, { uvScale: 1 / 4 });
@@ -117,7 +120,7 @@ export function* buildHousing(c: BuildCtx): Generator<void> {
     const tsx = isTall ? (horiz ? 40 : 15) : sx, tsz = isTall ? (horiz ? 15 : 40) : sz;
     const bx = sl.x + (sx - tsx) / 2, bz = sl.z + (sz - tsz) / 2;
     const frontOut: [number, number] = [0, -1];
-    slab(k, bx, bz, tsx, tsz, fl, isTall ? 3.1 : floorH, isTall ? (bv + 2) & 3 : (bv + (i % 3 === 0 ? 1 : 0)) & 3, detail, !namedOne && bz < D / 2 ? row.name.toUpperCase() : undefined, frontOut);
+    slab(k, bx, bz, tsx, tsz, fl, isTall ? 3.1 : floorH, isTall ? (bv + 2) & 3 : (bv + (i % 3 === 0 ? 1 : 0)) & 3, detail, !namedOne && bz < D / 2 ? row.name.toUpperCase() : undefined, frontOut, tints.length ? tints[i % tints.length] : undefined);
     if (!namedOne && bz < D / 2) namedOne = true;
     placed.push({ x: bx, z: bz, sx: tsx, sz: tsz });
     yield;

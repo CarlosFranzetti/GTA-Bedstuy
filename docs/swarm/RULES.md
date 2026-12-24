@@ -1,6 +1,6 @@
 # Rules for every lane (read this first; it is short)
 
-Status: current (checked 21 Nov 2026)
+Status: current (checked 21 Nov 2026; section "Working rules from 27 Nov" added 29 Nov)
 
 Repo: /home/user/GTA-Bedstuy. GTA Bed-Stuy is a non-commercial fan-tribute GTA-style browser game (Three.js, Vite, TypeScript,
 vitest). The owner is Carlos Franzetti. Fable Hart (the CEO, the session that started you) directs; you report to Fable.
@@ -36,6 +36,22 @@ vitest). The owner is Carlos Franzetti. Fable Hart (the CEO, the session that st
 9. **Honesty.** Say what you did not verify. If a test is red, say so. If you could not see or hear the result, say so.
 10. **Final report** to Fable: what landed, what is not verified, main.ts lines if any, byte delta, evidence paths, decisions
     you need. 250 words at most plus a file list.
+
+## Working rules from 27 Nov (the owner's way of working, added 29 Nov)
+- **Consult first.** No new change starts without the owner's answer to a question with options. Lanes that find a choice stop and write the options
+  (with pictures or listening files) instead of choosing. The lead brings those to him at the end of each wave.
+- **Nothing deploys without his yes.** A lane never writes a plain commit message. A "work in progress" message keeps a push from deploying (check the whole
+  message, body included). The 27 Nov audio-only deploy went out from a branch (`audio-only`) because `master` held unfinished car work.
+- **Listening and looking pages.** A voice or sound lane makes a folder with `index.html` and mp3 files under `docs/swarm/voice-samples/<date>-<name>/`
+  with a README of settings and measures; a picture lane makes sheets under `docs/swarm/teams/sheets/`. Say plainly that nobody on the team heard or
+  played it: measures are signal measures only.
+- **Browser jobs with the network open.** Radio page checks (`scripts/dev/radiopage-live.mjs`) need the network; run them alone and say what was reachable.
+- **Tools now in `scripts/dev/`:** `carentry-shoot.mjs` (car entry strips), `camera-shoot.mjs`, `carscale-sheet.*`, `carsize-sheet.*` and `carsize-arith.mjs`
+  (car sizes and street fit), `carcabin-sheet.*`, `stuck-chart.py`, `radiopage-ux.mjs`, `radiopage-live.mjs`, `radiopage-mock.mjs`, `radiopage-shoot.mjs`.
+  Audio: `scripts/ambient-render.mjs` (one sound source at a time through the real classes), `scripts/voice/` (host baking, radio chain comparison).
+  `?debug=audio` and `?mute=` in the game find an audio fault by source.
+- **Keep a lane's note current early.** A lane that is paused leaves only its files: write the status line (what exists, what does not, how to
+  continue) near the top of the note, as VOICETUNE does.
 
 ## Deployments (12 Nov)
 Vercel builds a production deployment for every push to master unless the commit message says otherwise (`ignoreCommand` in

@@ -4,6 +4,8 @@ import { EventBus } from '@/core/Events';
 import { Rng } from '@/core/Rng';
 import { TrafficAgent } from '@/entities/TrafficAgent';
 import { TrafficSystem } from '@/game/TrafficSystem';
+import { VEHICLE_SPECS } from '@/entities/Vehicle';
+import { parkedCentreFor } from '@/world/streetFit';
 import type {
   Body2D, Graph, GridModel, IMaterialLibrary, IVehicle, IWorld2D, LaneGraph, LaneNode, VehicleInput, VehicleType,
 } from '@/world/types';
@@ -311,8 +313,9 @@ describe('TrafficSystem', () => {
     expect(parked.length).toBeLessThan(70);
     for (const v of parked) {
       const { x, z } = v.body.pos;
-      expect(Math.abs(z)).toBeGreaterThan(4.3);
-      expect(Math.abs(z)).toBeLessThan(4.9); // 2.0 lane offset + 2.6
+      // CARSIZE: the parked centre depends on the car's width (flush to the kerb or a clear gap past the lane car): src/world/streetFit.ts, street 14 m wide
+      expect(Math.abs(z)).toBeCloseTo(parkedCentreFor(14, VEHICLE_SPECS[v.spec.type].width), 3);
+      expect(Math.abs(z) + VEHICLE_SPECS[v.spec.type].width / 2).toBeLessThanOrEqual(7);  // inside the kerb
       expect(Math.abs(x)).toBeLessThanOrEqual(190);
       // south curb: eastbound (pi/2); north curb: westbound (-pi/2)
       const expected = z > 0 ? Math.PI / 2 : -Math.PI / 2;

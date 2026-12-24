@@ -10,7 +10,9 @@ import { Mixer } from '@/audio/Mixer';
 const SR = 44100;
 const STEP = 768;
 const DT = STEP / SR;
-const STEMS = ['master', 'sfx', 'voices', 'ambience', 'radio', 'engine_player', 'engine_traffic'] as const;
+const STEMS = ['master', 'sfx', 'voices', 'ambience', 'radio', 'engine_player', 'engine_traffic', 'road'] as const;
+// SOUNDS (1 Dec): ch 5 and 6 are taken BEFORE the engine bus; the report adds engine_player_bus and engine_traffic_bus (stem x the engine bus gain).
+// ch 7 'road' = tyre roll + cabin wind + wet hiss + rain hiss (what sits beside the engine on the effects bus); squeal is left out.
 
 function lcg(seed: number) { let s = seed >>> 0; return () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296); }
 
@@ -141,6 +143,7 @@ async function street(o: Scene) {
     // tap new traffic voices once they exist (slots are pooled; the first update creates them)
     const slots: any[] = (va.traffic as any)?.slots ?? [];
     for (const s of slots) if (!s.__tapped) { s.__tapped = true; s.g.connect(merger, 0, 6); }
+    if (va.roll && !va.__roadTapped) { va.__roadTapped = true; for (const n of [va.roll, va.wind, va.wetN, va.rainN]) n?.g.connect(merger, 0, 7); }
     const eng = va.eng; if (eng && !eng.__tapped) { eng.__tapped = true; eng.out.connect(merger, 0, 5); eng.acc.connect(merger, 0, 5); }
     sys.update(DT);
     k++;
@@ -160,7 +163,12 @@ async function street(o: Scene) {
   const win = (a: number, b: number) => Object.fromEntries(STEMS.map((s) => [s, +lufs(K[s], a, b).toFixed(1)]));
   const windows: Record<string, [number, number]> = { foot_before: [0.5, 5.5], idle: [6.5, 9], wot_pullaway: [10, 14], cruise: [20, 26], cruise_late: [29, 33], wot_burst: [34.5, 38], dj_speech: [15.3, 19.5], bark_in_car: [25.2, 27.5], bark_on_foot: [52.2, 54.6], foot_after: [55.5, 59.5], traffic_pass_a: [16.5, 19.5], traffic_pass_b: [26.5, 29.5], traffic_pass_c: [40.5, 43.5] };
   const report: Record<string, Record<string, number>> = {};
-  for (const [w, [a, b]] of Object.entries(windows)) report[w] = win(a, b) as Record<string, number>;
+  const ebDb = 20 * Math.log10(Math.max(1e-6, g.engineBus.gain.value));
+  for (const [w, [a, b]] of Object.entries(windows)) {
+    const r = win(a, b) as Record<string, number>;
+    r.engine_player_bus = +(r.engine_player + ebDb).toFixed(1); r.engine_traffic_bus = +(r.engine_traffic + ebDb).toFixed(1);
+    report[w] = r;
+  }
   const peaks = Object.fromEntries(STEMS.map((s) => [s, +peakDb(stems[s]).toFixed(1)]));
   // short-term (3 s) series every 1 s, for the engine, radio, voices
   const series: Record<string, number[]> = {};

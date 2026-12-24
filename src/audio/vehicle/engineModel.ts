@@ -168,7 +168,7 @@ export const shiftTime = (v: EngineVoice): number => SHIFT_TIME * Math.min(1, 5 
  */
 export const ENGINE_TRIM = 0.15;
 /** Share of the body level that follows load and revs, and how late it rises (a power on the load-and-revs term): idle stays a presence, cruise is low, full throttle is clearly louder (about 7 dB from cruise). */
-export const ENGINE_LOAD_SPAN = 0.7;
+export const ENGINE_LOAD_SPAN = 0.79; // SOUNDS (1 Dec): was 0.7; the idle floor (1 - span) 0.30 -> 0.21 is 3 dB lower
 export const ENGINE_LOAD_CURVE = 1.4;
 
 /** Per-frame engine mix targets (gain / cutoff values) that EngineNodes.apply schedules; pure so the shift dip can be tested. */

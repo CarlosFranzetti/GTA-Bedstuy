@@ -163,3 +163,27 @@ describe('pipeline builds per tier', () => {
     expect(fakeRenderer().getPixelRatio()).toBe(1);
   });
 });
+
+describe('GFXFIX: the haze never reads depth the AO G-buffer does not hold', () => {
+  it('fades to zero inside the proxy reach (AoProxy AO_REACH plus its hysteresis)', async () => {
+    const { HAZE_TRUST_START, HAZE_TRUST_END } = await import('@/render/ssr');
+    const { AO_REACH, PROXY_REACH_HYSTERESIS } = await import('@/render/AoProxy');
+    expect(HAZE_TRUST_START).toBeLessThan(HAZE_TRUST_END);
+    expect(HAZE_TRUST_END).toBeLessThanOrEqual(AO_REACH + PROXY_REACH_HYSTERESIS);
+    expect(FX_COMPOSITE_SHADER.fragmentShader).toContain('smoothstep(' + HAZE_TRUST_START.toFixed(1) + ', ' + HAZE_TRUST_END.toFixed(1) + ', dist)');
+  });
+});
+
+describe('GFXFIX: AO blend fades with distance', () => {
+  it('swaps the blend shader and exposes the camera uniforms; a foreign material is left alone', async () => {
+    const { fadeAoBlendWithDistance, AO_BLEND_FADE_SHADER, HAZE_TRUST_START: s0, HAZE_TRUST_END: s1 } = await import('@/render/ssr');
+    const m = new THREE.ShaderMaterial({ uniforms: { intensity: { value: 0.8 }, tDiffuse: { value: null } }, fragmentShader: 'void main(){}' });
+    const tex = new THREE.Texture();
+    const u = fadeAoBlendWithDistance(m, tex);
+    expect(u).not.toBeNull();
+    expect(m.fragmentShader).toBe(AO_BLEND_FADE_SHADER);
+    expect(m.uniforms.tDepth.value).toBe(tex);
+    expect(AO_BLEND_FADE_SHADER).toContain(`smoothstep(${s0.toFixed(1)}, ${s1.toFixed(1)}, viewDist`);
+    expect(fadeAoBlendWithDistance(new THREE.ShaderMaterial({ fragmentShader: 'x' }), tex)).toBeNull();
+  });
+});

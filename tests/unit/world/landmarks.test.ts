@@ -9,6 +9,7 @@ import type { IMaterialLibrary } from '@/world/types';
 import { LANDMARKS, OWNED_BBLS } from '@/world/landmarks/landmarks';
 import { LANDMARKS2 } from '@/world/landmarks/landmarks2';
 import { LANDMARKS3 } from '@/world/landmarks/landmarks3';
+import { LANDMARKS4 } from '@/world/landmarks/landmarks4';
 import { LandmarkLayer, LANDMARK_RANGES } from '@/world/landmarks/layer';
 import { loadRoadNet } from '@/world/roadnet/MapSource';
 import { deriveGeometry } from '@/world/roadnet/derive';
@@ -26,7 +27,7 @@ function stubLib(): IMaterialLibrary {
   } as IMaterialLibrary;
 }
 
-const KINDS = ['park', 'pool', 'playground', 'housing', 'church', 'armory', 'school', 'hospital', 'library', 'stationhouse', 'firehouse', 'depot', 'garden', 'subway', 'plaza', 'theatre', 'brewery', 'market', 'rowhouses', 'eatery', 'mural'];
+const KINDS = ['park', 'pool', 'playground', 'housing', 'church', 'armory', 'school', 'hospital', 'library', 'stationhouse', 'firehouse', 'depot', 'garden', 'subway', 'plaza', 'theatre', 'brewery', 'market', 'rowhouses', 'eatery', 'mural', 'avenue', 'elstation', 'kosc'];
 
 describe('landmark table', () => {
   it('has about twenty rows with unique ids and names', () => {
@@ -117,7 +118,7 @@ describe('landmark sites against the real-map data', async () => {
 });
 
 describe('landmark builders stay within budget', () => {
-  const BUDGET: Record<string, number> = { theatre: 20000, brewery: 25000, market: 8000, rowhouses: 16000, eatery: 8000, mural: 12000, park: 60000, housing: 70000, hospital: 40000, armory: 30000, school: 30000, church: 20000, pool: 15000, playground: 20000, library: 12000, stationhouse: 12000, firehouse: 6000, depot: 12000, garden: 6000, subway: 2500 };
+  const BUDGET: Record<string, number> = { avenue: 16000, theatre: 20000, brewery: 25000, market: 8000, rowhouses: 16000, eatery: 8000, mural: 12000, park: 60000, housing: 70000, hospital: 40000, armory: 30000, school: 30000, church: 20000, pool: 15000, playground: 20000, library: 12000, stationhouse: 12000, firehouse: 6000, depot: 12000, garden: 6000, subway: 2500, elstation: 6000, kosc: 24000 };
   for (const tier of ['phone', 'low'] as const) {
     it(`near and far builds per landmark, tier ${tier}`, () => {
       const lib = stubLib();
@@ -213,8 +214,10 @@ describe('landmarks in the real world', () => {
 describe('LANDMARKS2 rows', () => {
   it('has fourteen rows after the first twenty', () => {
     expect(LANDMARKS2.length).toBe(14);
-    expect(LANDMARKS.slice(-14 - LANDMARKS3.length, -LANDMARKS3.length).map((l) => l.id)).toEqual(LANDMARKS2.map((l) => l.id));
-    expect(LANDMARKS.slice(-LANDMARKS3.length).map((l) => l.id)).toEqual(LANDMARKS3.map((l) => l.id));
+    const n4 = LANDMARKS4.length;
+    expect(LANDMARKS.slice(-14 - LANDMARKS3.length - n4, -LANDMARKS3.length - n4).map((l) => l.id)).toEqual(LANDMARKS2.map((l) => l.id));
+    expect(LANDMARKS.slice(-LANDMARKS3.length - n4, -n4).map((l) => l.id)).toEqual(LANDMARKS3.map((l) => l.id));
+    expect(LANDMARKS.slice(-n4).map((l) => l.id)).toEqual(LANDMARKS4.map((l) => l.id));
   });
   it('every photograph a row cites carries an open licence', () => {
     for (const l of LANDMARKS2) for (const src of l.sources) {

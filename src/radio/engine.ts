@@ -6,6 +6,7 @@
  * Differences from the car radio, on purpose: `autoSkip` is off (a listener testing a station wants to see it fail, with the
  * reason, not be moved on), time is the wall clock, the hour is the real hour, and there is no dial static or station jingle.
  */
+import { Crate } from '@/audio/crate';
 import { RadioDirector, type DirectorOptions, type LastStationStore, type RadioStationEntry } from '@/audio/RadioDirector';
 import { Library } from '@/audio/library/Library';
 import { VoiceHub } from '@/audio/voice/VoiceHub';
@@ -76,6 +77,10 @@ export interface EngineEnv {
   random?: () => number;
   /** Group Chat script (tests). Absent = fetched, hosted build only. */
   groupChatScript?: TalkSegment[];
+  /** RADIOLAB: WBSY Talk plays recorded lines only and The Group Chat (browser voice only) stays off. */
+  recordedOnly?: boolean;
+  /** Folder of the crate's clips, relative to the page ("../records/" from /radio/). Null = no crate. */
+  crateBase?: string | null;
   /** Extra director options (tests: scEnv, liveEnv, feed). */
   director?: Partial<DirectorOptions>;
   now?: () => number;
@@ -107,6 +112,9 @@ export class RadioPage {
   private seen = 0;
   private shown: { line: Line; seenAt: number; live: boolean; hold: number } | null = null;
   private analyserN: AnalyserNode | null = null;
+  get recordedOnly(): boolean { return !!this.env.recordedOnly; }
+  /** RADIOLAB: the page's audio context and output for the Voice Lab, made and resumed here. Call from a tap. */
+  audioOut(): { ctx: AudioContext; dest: AudioNode } | null { this.unlockAudio(); return this.ctx && this.master ? { ctx: this.ctx, dest: this.master } : null; }
 
   constructor(private readonly env: EngineEnv) {
     this.now = env.now ?? (() => Date.now());
@@ -116,14 +124,15 @@ export class RadioPage {
       ctx: () => this.ctx, dest: () => this.master, speech, makeUtterance, volume: () => this.vol,
       hosted: false, phone: false, packBase: env.packBase ?? null, storage: null, persist: null, warn: () => undefined,
     });
-    this.talk = new TalkStation({ hub: this.hub, context: () => this.director.broadcastContext, setBed: () => undefined, random: env.random });
+    this.talk = new TalkStation({ hub: this.hub, context: () => this.director.broadcastContext, setBed: () => undefined, random: env.random, recordedOnly: env.recordedOnly });
     this.chat = new TalkPlayer({
       speech, makeUtterance,
       audio: { sting: (kind) => this.sting(talkSting(kind)), setBed: () => undefined, volume: () => this.vol },
     }, env.groupChatScript ?? [], { name: GROUPCHAT_NAME, random: env.random ?? Math.random });
-    if (!env.groupChatScript) void loadGroupChatScript().then((segs) => { if (segs.length) this.chat.setScript(segs); this.emit(); }).catch(() => undefined);
+    if (!env.groupChatScript && !env.recordedOnly) void loadGroupChatScript().then((segs) => { if (segs.length) this.chat.setScript(segs); this.emit(); }).catch(() => undefined);
     this.director = new RadioDirector(new Library(null), this.talk, undefined, undefined, {
-      talk2: this.chat,
+      talk2: env.recordedOnly ? undefined : this.chat,
+      crate: env.crateBase ? new Crate({ base: env.crateBase }) : null,
       autoSkip: false,
       shuffleStart: false,
       random: env.random ?? Math.random,
@@ -265,11 +274,12 @@ export class RadioPage {
     const base = { stationId: c.id, station: info?.name ?? c.name };
     if (c.kind === 'live') { const l = d.liveHost; return l.line ? { ...base, who: l.name || 'Host', text: l.line, kind: 'host', parodyOf: '' } : null; }
     if (c.kind === 'talk') {
-      if (c.info?.script === 'groupchat') {
+      if (d.activeTalk === this.chat) {
         const t = this.chat.lineText;
         return t ? { ...base, who: this.chat.progress.speaker || 'The Group Chat', text: t, kind: 'talk', parodyOf: this.chat.lineParodyOf } : null;
       }
-      const t = this.talk.lineText;
+      /* RADIOLAB: recorded lines report the script text; its stage directions are not for the caption */
+      const t = this.talk.lineText.replace(/\[[^\]]*\]|\*/g, '').replace(/\s+/g, ' ').trim();
       return t ? { ...base, who: this.talk.progress.speaker || this.talk.caption, text: t, kind: 'talk', parodyOf: this.talk.lineParodyOf } : null;
     }
     if (c.kind === 'sc') { const a = d.announcer; return a.line ? { ...base, who: a.name || info?.host || 'Announcer', text: a.line, kind: a.currentKind ?? 'id', parodyOf: '' } : null; }
@@ -347,12 +357,14 @@ export class RadioPage {
       title = live.trackName;
       source = live.sourceName;
     } else if (c.kind === 'talk') {
-      const entry = c.info?.script === 'groupchat' ? this.chat : this.talk;
+      const entry = d.activeTalk === this.chat ? this.chat : this.talk;
       const p = entry.progress;
       const show = entry === this.talk ? (this.talk.schedule.current ? TALK_SHOWS.find((s) => s.id === this.talk.schedule.current!.show.id)?.title ?? '' : '') : '';
       title = entry.caption;
       talk = { fraction: p.fraction, speaker: p.speaker || entry.caption, show };
     }
+    // RADIO5: while the crate covers a station that is not up yet, say what is really playing.
+    if (d.crateCovers) { const l = d.nowLink; title = l?.label ?? title; source = 'In the crate'; dj = ''; pos = null; length = null; }
     const spoken = d.djMentions.spoken;
     const marks: Mark[] = d.djMentions.tracker.key && clock && d.djMentions.tracker.key === clock.key
       ? d.djMentions.tracker.mentions.map((m): Mark => ({
@@ -400,10 +412,15 @@ export class RadioPage {
       return { level: 'wait', text: l.notice || 'Connecting to the stream...', reason: l.streamUrl };
     }
     if (c.kind === 'talk') {
-      if (c.info?.script === 'groupchat') {
+      if (d.activeTalk === this.chat) {
         if (!this.chat.voiceAvailable) return { level: 'fail', text: 'No speech voice on this device', reason: 'This station is spoken by the browser\'s speech synthesis, and none is available here.' };
         if (this.chat.segmentCount === 0) return { level: 'fail', text: 'Script not loaded', reason: 'The Group Chat script is part of the hosted build and did not load.' };
         return { level: 'ok', text: 'On air', reason: '' };
+      }
+      if (this.env.recordedOnly) {
+        return this.talk.noRecordings
+          ? { level: 'fail', text: 'No recordings to play', reason: 'WBSY Talk plays recorded lines only on this page, and they could not be loaded.' }
+          : { level: 'ok', text: 'On air', reason: '' };
       }
       if (!this.hub.canSpeak) return { level: 'fail', text: 'No speech voice on this device', reason: 'WBSY Talk is spoken by the voice pack or the browser\'s speech synthesis, and neither is available here.' };
       return { level: 'ok', text: 'On air', reason: '' };

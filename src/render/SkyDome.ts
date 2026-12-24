@@ -16,6 +16,27 @@ const ENV_REBUILD_HOURS = 0.25;
 /** ...and this often while the sky changes quickly (sun elevation sine in TWILIGHT_RANGE), so glass and paint do not pop. */
 const ENV_REBUILD_HOURS_TWILIGHT = 0.05;
 const TWILIGHT_RANGE = { lo: -0.3, hi: 0.35 };
+/**
+ * A PMREM generator that redraws into the target `current()` returns instead of allocating one per capture. A new texture object makes
+ * three.js look up the shader program of every lit material again, and at dusk (a capture every 0.05 game hours = 3 s) that was a visible
+ * stop on the owner's M4. `_allocateTargets` is three's own private step (0.186): if it is ever renamed, the old behaviour returns.
+ */
+function reusingPmrem(renderer: THREE.WebGLRenderer, current: () => THREE.WebGLRenderTarget | null): THREE.PMREMGenerator {
+  const gen = new THREE.PMREMGenerator(renderer);
+  const priv = gen as unknown as { _allocateTargets?: () => THREE.WebGLRenderTarget };
+  const allocate = priv._allocateTargets;
+  if (typeof allocate !== 'function') return gen;
+  priv._allocateTargets = () => {
+    const target = current();
+    if (!target) return allocate.call(gen);
+    const prev = renderer.getRenderTarget();
+    renderer.setRenderTarget(target); // a reused target still holds the last capture's colour and depth
+    renderer.clear();
+    renderer.setRenderTarget(prev);
+    return target;
+  };
+  return gen;
+}
 /** Cloud drift speed in sky `time` units per game hour. */
 const CLOUD_TIME_PER_HOUR = 600;
 /**
@@ -499,12 +520,13 @@ export class SkyDome {
   private captureEnvironment(): void {
     this.lastCaptureHour = this.lastHour;
     try {
-      this.pmrem ??= new THREE.PMREMGenerator(this.renderer);
+      this.pmrem ??= reusingPmrem(this.renderer, () => this.envTarget);
       // Hide the sun disc so the cube map has no blown-out hot spot.
       const prevDisc = this.uniforms.showSunDisc.value;
       this.uniforms.showSunDisc.value = 0;
       const target = this.pmrem.fromScene(this.skyScene, 0, 0.1, 100);
       this.uniforms.showSunDisc.value = prevDisc;
+      if (target === this.envTarget) return; // redrawn in place: every material already points at this texture
       const old = this.envTarget;
       this.envTarget = target;
       this.scene.environment = target.texture;

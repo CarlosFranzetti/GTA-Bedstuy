@@ -37,11 +37,11 @@ beforeEach(() => { clock = 0; vi.useFakeTimers(); });
 afterEach(() => { vi.useRealTimers(); });
 
 describe('catalog', () => {
-  it('has 17 stations: 9 SoundCloud/RA, 5 live music, 3 talk, one 80s, https only, unique ids, hip hop first', () => {
-    expect(CATALOG).toHaveLength(17);
-    expect(new Set(CATALOG.map((e) => e.id)).size).toBe(17);
-    expect(CATALOG.map((e) => e.id).slice(0, 3)).toEqual(['bkhouse', 'hiphop', 'beat']);
-    expect(CATALOG.filter((e) => e.talk).map((e) => e.id)).toEqual(['talk', 'groupchat', 'wnyc']);
+  it('has 15 stations: 9 SoundCloud/RA, 4 live music, 2 talk (scripted and news), one 80s, https only, unique ids, hip hop first', () => {
+    expect(CATALOG).toHaveLength(15);
+    expect(new Set(CATALOG.map((e) => e.id)).size).toBe(15);
+    expect(CATALOG.map((e) => e.id).slice(0, 3)).toEqual(['bkhouse', 'hiphop', 'dublab']);
+    expect(CATALOG.filter((e) => e.talk).map((e) => e.id)).toEqual(['talk', 'wnyc']);
     expect(CATALOG.filter((e) => e.group === '80s')).toHaveLength(1);
     for (const e of CATALOG) {
       for (const u of [...(e.streams ?? []), ...(e.scUrls ?? []), ...(e.pool ?? []).flatMap((x) => x.streams)]) expect(u.startsWith('https://')).toBe(true);

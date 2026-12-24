@@ -91,3 +91,10 @@ wheels: 16,596 triangles built (was 35,036). No `wheel_*` light frames carry ato
 reverselights, indicators and exhaust are frames only (nothing to draw).
 Still open: 16.6k triangles is over a normal car's budget; "5" texture; automatic paint-colour guess; Xbox / PS2 files;
 the model with its textures was not looked at in the running game.
+
+## PACKMEASURE (27 Nov): no new parser fault
+Measuring the owner's Drive folder (two `.dff` cars, about 35 `.txd` sets, no people or buildings) found no new bug in `src/mods/rw/`. Two facts for
+anyone who touches `dff.ts` again: geometry flags hold the number of UV sets in their upper 16 bits (`dff.ts` line 208 reads them), and the library
+stamp 0x0800FFFF decodes to a version below 0x34000, so a 12-byte lighting block precedes the vertex data (line 206 skips it). Both were already in the
+code when this note was written; the lane's own note is `docs/swarm/tasks/PACKMEASURE.md`. The earlier texture-dictionary fault is MODS3, above. Nothing
+from the pack is in the repository.

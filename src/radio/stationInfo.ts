@@ -25,12 +25,11 @@ export function spokenFreq(s: string): string {
   return n > 0 && d !== undefined ? `${n}.${d}` : '';
 }
 
-/** Dial text where the game has one: the SoundCloud stations' announcer frequency, WNYC's and the Group Chat's own. Empty otherwise. */
+/** Dial text where the game has one: the SoundCloud stations' announcer frequency, WNYC's own. Empty otherwise. */
 export function freqOf(e: CatalogEntry): string {
   const sc = (SC_FREQ as Record<string, string>)[e.id];
   if (sc) return spokenFreq(sc);
   if (e.id === 'wnyc') return '93.9';
-  if (e.id === 'groupchat') return '99.9';
   return '';
 }
 

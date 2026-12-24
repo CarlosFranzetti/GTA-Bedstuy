@@ -102,6 +102,8 @@ import { ShopUi } from '@/ui/ShopUi';
 import { Interiors, FadeOverlay, WebAmbient } from '@/world/interiors';
 import { Phone, savePhoneData, loadPhoneData, clearPhoneData } from '@/game/Phone';
 import { PhoneHud } from '@/ui/PhoneHud';
+import { CarFireSim } from '@/entities/vehicleFire';
+import { VehicleFireView } from '@/render/fx/vehicleFireView';
 import type { MissionHudState } from '@/game/missions/types';
 
 startAnalytics(); // live site only: counts page views (no cookies); off in the single-file and desktop builds and on localhost
@@ -334,9 +336,12 @@ const missionMarkers = new MissionMarkerView();
 scene.add(missionMarkers.group);
 const lights = new TrafficLights(grid); // clocked by TrafficSystem only; main just mirrors it onto the signal meshes
 const rt = realWorld?.traffic ?? null; // real map: lanes, sidewalks, crossings and signals in the shape TrafficSystem reads
-const traffic = new TrafficSystem(rt ? rt.grid : grid, physics, events, rng.fork('traffic'), scene, materials, rt ? rt.fitVehicles(makeVehicle) : makeVehicle, makePed, rt ? rt.lights : lights, world.lots, rt ? rt.density(tier0.traffic) : tier0.traffic, rt ? { x: HOME.x, z: HOME.z } : undefined);
+// real map: makePed and world.lots belong to the GRID map (its sidewalk graph, its stoops and doors). People built on them never took a step there, so
+// TrafficSystem builds them on the real sidewalks itself, as the real-map sims do (tests/unit/sim/realtraffic-run.ts)
+const traffic = new TrafficSystem(rt ? rt.grid : grid, physics, events, rng.fork('traffic'), scene, materials, rt ? rt.fitVehicles(makeVehicle) : makeVehicle, rt ? undefined : makePed, rt ? rt.lights : lights, rt ? undefined : world.lots, rt ? rt.density(tier0.traffic) : tier0.traffic, rt ? { x: HOME.x, z: HOME.z } : undefined);
 const cops = new CopSystem(rt ? rt.grid : grid, physics, events, rng.fork('cops'), scene, makeVehicle, wanted, { lights: rt ? rt.lights : lights, patrolCount: tier0.traffic.cops });
 const audio = new AudioSystem(events);
+audio.setStoryProgress({ isDone: (id) => missions.isCompleted(id), has: (f) => missions.story.has(f) });
 audio.radio.onToast = (m) => hud.showToast(m); // a station that fails to play skips ahead and says so
 const phone = new Phone();
 phone.restore(loadPhoneData());
@@ -373,7 +378,7 @@ const hud = new Hud(overlay);
 const hittable: Victim[] = [];
 const blood = new Blood(quality);
 const vitals = new PlayerVitals();
-const combat = new Combat({ events, world: physics, blood, vitals, noteAttacked: () => police.noteAttacked(), onKnockedOut: () => knockedOut(),
+const combat = new Combat({ nudge: (a) => cam.addShake(a), events, world: physics, blood, vitals, noteAttacked: () => police.noteAttacked(), onKnockedOut: () => knockedOut(),
   peds: () => { hittable.length = 0; for (const p of traffic.peds) hittable.push(p); for (const o of police.officers) hittable.push(o); return hittable; }, player, fx: new CombatView(scene, blood), sfx: new CombatSfx(() => audio.sfxHost), pickups: realWorld ? placeRealPickups({ home: HOME, shops: (realGame?.mapPlaces ?? []).filter((m) => m.kind === 'shop'), lots: world.lots }, (p, r) => physics.overlapsSolid(p, r)) : placePickups(world.lots, HOME, (p, r) => physics.overlapsSolid(p, r)), onHands: (s) => hud.setHands(s) });
 hud.onCycleHands = () => combat.cycle(1);
 // Title theme: plays on the title screen once the browser lets audio start (a click during loading, or the native app),
@@ -518,6 +523,7 @@ let gameDay = 0;
 let prevHour = dayNight.timeOfDay;
 
 // ---- quality switching (debug hook and the automatic drop share this path)
+let recompiling = false; // an "Applying" card is up: drawFrame waits
 function applyQuality(q: Quality): void {
   const prev = quality;
   quality = q;
@@ -563,6 +569,26 @@ function applyGraphics(): void {
   setNormalMaps(scene, gfx.normalMaps); setAnisotropy(scene, Math.min(gfx.anisotropy, renderer.capabilities.getMaxAnisotropy()));
   pipeline.setPostOptions(gfx.post); cam.fovOffset = gfx.fovOffset; game.maxFps = gfx.maxFps;
 }
+/** Runs a settings change that alters the shaders behind a card: the canvas keeps its last picture while the new set compiles. */
+async function withApplyingCard(change: () => void): Promise<void> {
+  if (recompiling || !window.__gtaReady) { change(); return; } // while loading, the warm-up compiles whatever is set by then
+  recompiling = true;
+  const card = document.createElement('div');
+  card.textContent = 'Applying...';
+  card.setAttribute('role', 'status');
+  card.style.cssText = 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(12,9,7,.82);color:#f4ead8;font:600 28px "Barlow Condensed",sans-serif;z-index:1000';
+  document.body.appendChild(card);
+  const target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
+  try {
+    await nextPaint();
+    change();
+    renderer.setRenderTarget(target);
+    const compiled = renderer.extensions.has('KHR_parallel_shader_compile') ? renderer.compileAsync(scene, cam.camera) : void renderer.compile(scene, cam.camera);
+    renderer.setRenderTarget(null);
+    if (compiled) await withTimeout(compiled, 30_000, undefined);
+    pipeline.render();
+  } catch (e) { console.warn('settings warm-up failed', e); renderer.setRenderTarget(null); } finally { target.dispose(); card.remove(); recompiling = false; }
+}
 const setTier = (q: Quality): void => { if (blinkProbe) blinkProbe.tierSwitches++; applyQuality(q); applyGraphics(); };
 // Explicit ?q= (review scripts, bug reports) or ?perf=0 keeps the requested quality for the whole session.
 const perf = new PerfMonitor({
@@ -586,6 +612,18 @@ const allVehicles = (): IVehicle[] => {
   for (const v of cops.cops) vehicleScratch.push(v);
   return vehicleScratch;
 };
+// CARFIRE (15 Dec): smoke, fire, explosion and burnt shells for wrecked cars. The view's particle caps follow the tier at boot.
+const blastVictims: unknown[] = [];
+const fireView = new VehicleFireView(scene, quality);
+const carFire = new CarFireSim({
+  events, fx: fireView, tier: quality,
+  vehicles: () => allVehicles() as never,
+  peds: () => { blastVictims.length = 0; for (const p of traffic.peds) blastVictims.push(p); for (const o of police.officers) blastVictims.push(o); return blastVictims as never; },
+  hurt: (p, from, dmg) => combat.hurt(p as never, 'blast' as never, 'shot', from, false, dmg),
+  player: { get body() { return player.body; }, get inVehicle() { return player.inVehicle; }, get vehicle() { return player.vehicle as never; } },
+  vitals, nudge: (a) => cam.addShake(a),
+  wind: () => weather.windVector(),
+});
 const entityById = new Map<string, Entity>();
 let fps = 60, frames = 0, fpsClock = 0;
 let lastNight = dayNight.isNight;
@@ -610,11 +648,11 @@ function updateCamera(dt = 1 / 60): void {
   if (freeCam) { cam.camera.position.copy(freeCam.pos); cam.camera.lookAt(freeCam.look); }
   else if (world.transit.ride) { const c = world.transit.ride.cam; cam.camera.position.set(c.px, c.py, c.pz); cam.camera.lookAt(c.lx, c.ly, c.lz); }
   else {
-    camCtx.vehicle = player.vehicle;
-    camCtx.ignoreId = player.enteringId; // the lens does not shy from the car being entered
+    camCtx.vehicle = player.camVehicle; // the car being driven, or the one being entered once the camera has cut to it
+    camCtx.ignoreId = player.cameraIgnoreId; // only a car being vaulted: the lens stays outside the car being entered
     cam.holdView = combat.holdView; // aiming: the view stays where the player put it
     cam.aimBias = combat.aimBias; // over the shoulder while the action button is held with something to aim
-    cam.update(dt, camTarget, camHeading, player.inVehicle ? 'vehicle' : 'foot', input, camCtx);
+    cam.update(dt, camTarget, camHeading, player.camVehicle ? 'vehicle' : 'foot', input, camCtx);
     player.setFirstPerson(!player.inVehicle && cam.firstPersonAmount > 0.85);
     // consumed here: otherwise frames that run no fixed step (display > 60 Hz) would re-apply the same mouse delta
     input.mouseDX = 0; input.mouseDY = 0;
@@ -630,13 +668,14 @@ function placeInterpolated(e: Entity, alpha: number): BlendedPose {
 function interpolateAll(alpha: number, refX: number, refY: number, refZ: number): void {
   const pedRange = gfx.pedDistance;
   const veh = player.vehicle;
+  const camVeh = player.camVehicle;
   carLod.setView(cam.camera);
   carLod.beginFrame();
   proxies.beginFrame();
   blobs.beginFrame();
   for (const v of traffic.vehicles) {
     const b = placeInterpolated(v, alpha);
-    if (v === veh) { carLod.release(v); v.object3D.visible = true; proxies.addCar(hullKey(v.spec.type), b.x, b.z, b.h); blobs.addCar(b.x, b.z, b.h, v.spec.length, v.spec.width); continue; }
+    if (v === veh || v === camVeh) { carLod.release(v); v.object3D.visible = true; proxies.addCar(hullKey(v.spec.type), b.x, b.z, b.h); blobs.addCar(b.x, b.z, b.h, v.spec.length, v.spec.width); continue; }
     if (culler.applyTo(v.object3D, b.x, b.z, refX, refZ, v.spec.length)) continue;
     const dy = refY - 0.8, dx = b.x - refX, dz = b.z - refZ;
     carLod.place(v, b.x, b.z, b.h, Math.sqrt(dx * dx + dy * dy + dz * dz));
@@ -657,6 +696,8 @@ function interpolateAll(alpha: number, refX: number, refY: number, refZ: number)
     proxies.addPed(b.x, b.z);
     blobs.addPed(b.x, b.z, player.shadowScale);
   }
+  // the camera follows the car being entered from the key press
+  if (camVeh && camVeh !== veh) { const b = poses.blend(camVeh.body, alpha, blended); camTarget.x = b.x; camTarget.z = b.z; camHeading = b.h; }
   proxies.endFrame();
   blobs.endFrame();
 }
@@ -675,6 +716,7 @@ window.__gtaStats = stats;
 
 /** Draws one frame (interpolation, camera, culling, shadow box, post chain). Also used by `__gtaDebug.renderOnce`. */
 function drawFrame(alpha: number, frameDt: number): void {
+    if (recompiling || (window.__gtaReady && credits.isOpen)) return; // the credits are opaque: do not draw the city behind them
     // reference for distance culling: the camera, so free-cam review shots are unaffected
     interpolateAll(alpha, cam.camera.position.x, cam.camera.position.y, cam.camera.position.z);
     updateCamera(frameDt);
@@ -771,7 +813,7 @@ const game = new Game(
 
 // pause menu, gamepad, settings (Menu fires its persisted-setting callbacks once at construction)
 let lastPad = performance.now();
-const gamepad = new GamepadInput(input, { onBumper: (d) => { if (phoneHud.isOpen || shopUi?.isOpen || djUi?.isOpen || !menu.isOpen) return false; menu.tab(d); return true; }, onToast: (m) => hud.showToast(m), onStart: () => { if (splashUp) { startGame(); return; } if (panels.anyOpen && panels.top !== 'menu') panels.back(); else menu.toggle(); }, onNav: (d) => { if (panels.top === 'radio') { if (d === 'back') panels.back(); return; } if (phoneHud.isOpen) phoneHud.navigate(d); else if (shopUi?.isOpen) shopUi.navigate(d); else if (djUi?.isOpen) djUi.navigate(d); else menu.navigate(d); } });
+const gamepad = new GamepadInput(input, { onBumper: (d) => { if (phoneHud.isOpen || shopUi?.isOpen || djUi?.isOpen || !menu.isOpen) return false; menu.tab(d); return true; }, onToast: (m) => hud.showToast(m), onStart: () => { if (splashUp) { startGame(); return; } if (panels.anyOpen && panels.top !== 'menu') panels.back(); else menu.toggle(); }, onNav: (d) => { if (panels.top === 'radio') { if (d === 'back') panels.back(); else radioUi.navigate(d); return; } if (phoneHud.isOpen) phoneHud.navigate(d); else if (shopUi?.isOpen) shopUi.navigate(d); else if (djUi?.isOpen) djUi.navigate(d); else menu.navigate(d); } });
 events.on('gunshot', () => gamepad.rumble(0.45, 0.2, 90)); // a pad shivers with a shot
 events.on('pedHit', (e) => { if (e.by !== 'shot') gamepad.rumble(0.3, 0.5, 120); }); // and thumps with a punch or a thrown brick
 const radioUi = new RadioUi(overlay, audio, { onToggle: () => panels.sync() });
@@ -788,9 +830,9 @@ const tutorial = new Tutorial({
 panels.register({ id: 'radio', isOpen: () => radioUi.isOpen, close: () => radioUi.close() });
 const menu = new Menu(overlay, {
   onPause: (p) => { game.paused = p || document.hidden; gamepad.paused = p; audio.setPaused(p); if (!p) input.endFrame(); }, // the PanelManager gives the pointer back to the game from the Resume click or key
-  onQuality: (q) => setTier(q),
+  onQuality: (q) => { void withApplyingCard(() => setTier(q)); },
   onAuto: (a) => perf.setAutoDrop(a),
-  onGraphics: () => applyGraphics(),
+  onGraphics: (_g, changed) => { if (changed.includes('shadows') || changed.includes('textures')) void withApplyingCard(applyGraphics); else applyGraphics(); },
   onCredits: () => credits.open(),
   onMasterVolume: (v) => audio.setMasterVolume(v),
   onRadioVolume: (v) => audio.setRadioVolume(v),
@@ -822,7 +864,7 @@ saves.bind({
   getBusts: () => police.busts, setBusts: (n) => police.setBusts(n),
   getWanted: () => wanted.stars, setWanted: (n) => { wanted.stars = n; events.emit('wantedChanged', { stars: n }); },
   getWeather: () => weather.state, setWeather: (w) => weather.setState(w as 'dry' | 'rain' | 'wet' | 'drying', true),
-  getStation: () => audio.stationName, setStation: (st) => { for (let i = 0; i < 12 && audio.stationName !== st; i++) audio.nextStation(); },
+  getStation: () => audio.stationName, setStation: (st) => { audio.setStation(st); },
   getLook: () => ({ seed: 0, ...(pendingLook ?? bootLook) }),
   setLook: (l) => { const r = l as unknown as Partial<RosterLook> | null; if (r && typeof r.group === 'string' && typeof r.variant === 'number' && (r.group !== bootLook.group || r.variant !== bootLook.variant)) pendingLook = r as RosterLook; },
   getStreet: () => streetName,
@@ -877,9 +919,9 @@ game.add({
         const fpos = player.body.pos;
         if (!player.inVehicle && interiors.interact(fpos)) { /* door / shop / decks / bar handled */ }
         else if (missions.interact(fpos)) { /* mission talk / knock / crank handled */ }
-        else if (player.inVehicle) player.exit();
+        else if (player.inVehicle) { player.exit(); poses.capture(player.body); }
         else if (!away && world.transit.tryBoard(fpos.x, fpos.z)) { const m = world.transit.takeMessage(); if (m) hud.showToast(m); }
-        else if (!away) player.tryEnter(allVehicles());
+        else if (!away) { player.tryEnter(allVehicles()); poses.capture(player.body); }
       }
     }
 
@@ -889,6 +931,7 @@ game.add({
     wanted.update(dt);
     police.update(dt); // after player.control, before player.update: a held player's velocity is zeroed here
     combat.update(dt, { viewYaw: cam.yaw, blocked: blocked || away || phoneHud.isOpen || map.isOpen, input });
+    carFire.update(dt, player.body.pos); fireView.update(dt, weather.windVector());
     {
       const pv = player.vehicle; const mb = (pv ?? player).body;
       missions.update(uiOpen() ? 0 : dt, mb.pos, player.inVehicle, wanted.stars, pv ? Math.abs(pv.speed) : Math.hypot(mb.vel.x, mb.vel.z), dayNight.timeOfDay, pv?.spec.type ?? '');
@@ -1030,7 +1073,7 @@ document.addEventListener('visibilitychange', () => { game.paused = document.hid
   step(n: number) { for (let i = 0; i < n; i++) { for (const sys of game.systems) sys.update(game.step); input.endFrame(); } },
   settle(n: number) {
     // review scripts call this after teleport/step without a render: align the camera target with the bodies first
-    const veh = player.vehicle;
+    const veh = player.camVehicle;
     camTarget.x = (veh ? veh.body : player.body).pos.x; camTarget.z = (veh ? veh.body : player.body).pos.z;
     camHeading = (veh ? veh.body : player.body).heading;
     for (let i = 0; i < n; i++) updateCamera();
@@ -1048,18 +1091,36 @@ else loading.done('textures');
 loading.begin('shaders');
 await nextPaint();
 applyDetail(); // strips normal maps / lowers anisotropy for the phone tier before the first compile
+applyGraphics(); // saved graphics settings, BEFORE the compile: shadows and post switches are part of every shader's variant
 updateCamera();
+sky.update(dayNight.timeOfDay, sunDir, dayNight.isNight, cam.camera.position); // first environment capture: the environment map is part of every lit shader's variant
+// Shader variants depend on where the scene is drawn: into the composer's float buffer it is linear and not tone mapped, straight to
+// the screen it is neither. Compiling with no target bound built the wrong set, and the first frame then built the right one in one block.
+const warmTarget = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
 try {
-  if (renderer.extensions.has('KHR_parallel_shader_compile')) await withTimeout(renderer.compileAsync(scene, cam.camera), 20_000, undefined);
-  else renderer.compile(scene, cam.camera);
-  pipeline.render(); // builds the post-processing targets/programs once
-} catch (e) { console.warn('shader warm-up failed', e); }
+  renderer.setRenderTarget(warmTarget);
+  const compiled = renderer.extensions.has('KHR_parallel_shader_compile') ? renderer.compileAsync(scene, cam.camera) : void renderer.compile(scene, cam.camera);
+  renderer.setRenderTarget(null); // compile() has read the target by now; only the waiting is asynchronous
+  if (compiled) await withTimeout(compiled, 30_000, undefined);
+  await nextPaint();
+  // upload the textures in slices; otherwise they all go up at the first turn of the head
+  const textures = new Set<THREE.Texture>();
+  scene.traverse((o) => {
+    const mat = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
+    for (const m of mat ? (Array.isArray(mat) ? mat : [mat]) : []) {
+      for (const k of ['map', 'normalMap', 'roughnessMap', 'emissiveMap', 'alphaMap'] as const) { const t = (m as THREE.MeshStandardMaterial)[k]; if (t?.image) textures.add(t); }
+    }
+  });
+  let sliceStart = performance.now();
+  for (const t of textures) { renderer.initTexture(t); if (performance.now() - sliceStart > 50) { await nextPaint(); sliceStart = performance.now(); } }
+  pipeline.render(); // builds the post-processing, shadow and AO targets/programs once
+} catch (e) { console.warn('shader warm-up failed', e); renderer.setRenderTarget(null); }
+warmTarget.dispose();
 renderer.info.reset();
 loading.done('shaders');
 
 loadMusic.stop(0.8);
 hud.showSplash(); // starts the title theme (hud.onSplash)
-applyGraphics(); // saved advanced graphics settings take effect from the first frame
 void loading.hide();
 window.__gtaReady = true;
 game.start();

@@ -1032,7 +1032,7 @@ export class Menu {
     });
     mixRow('radiovol', 'radio', { get: () => this.state.radio, set: (v) => this.setRadio(v) });
     mixRow('sfxvol', 'sfx'); mixRow('enginevol', 'engine', undefined, 'Engine volume'); mixRow('voicevol', 'voices'); mixRow('ambvol', 'ambience');
-    S.set('radiolib', { id: 'radiolib', label: 'Radio library', kind: 'action', desc: 'Opens the radio library: tracks, stations and the playlist.', press: () => { this.cb.onRadioLibrary?.(); } });
+    S.set('radiolib', { id: 'radiolib', label: 'Radio stations', kind: 'action', desc: 'Opens the radio screen: what is on, the stations, your own music.', press: () => { this.cb.onRadioLibrary?.(); } });
     S.set('mods', { id: 'mods', label: 'Mods', kind: 'action', desc: 'Load your own car models and textures from files on this device.', visible: () => !!this.cb.onMods, press: () => { this.cb.onMods?.(); } }); // MODS
     S.set('credits', { id: 'credits', label: 'Credits', kind: 'action', desc: 'Who made the game, and who we thank.', visible: () => !!this.cb.onCredits, press: () => { this.cb.onCredits?.(); } });
     S.set('quit', {

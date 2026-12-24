@@ -101,10 +101,13 @@ export function supports(tier: Quality): TierSupport {
   const phone = tier === 'phone';
   const full = tier === 'medium' || tier === 'high';
   const keys = new Set<GraphicsKey>(['resolution', 'shadows', 'drawDistance', 'treeRange', 'crowd', 'traffic', 'bloom', 'vignette', 'textures', 'fpsCap', 'fov', 'showFps']);
-  if (!phone) { keys.add('nativeDpr'); keys.add('aa'); keys.add('grain'); }
-  if (full) { keys.add('ao'); keys.add('dof'); }
+  // Heavy choices are not offered where they cost smoothness (owner, 24 Dec): the menu hides them and an old saved value is ignored.
+  if (!phone) keys.add('grain');
+  if (full) { keys.add('aa'); keys.add('ao'); keys.add('dof'); }
+  if (tier === 'high') keys.add('nativeDpr');
+  if (phone) { keys.delete('drawDistance'); keys.delete('treeRange'); }
   // The phone shadow map is fed by the blob casters only (no proxy stand-ins), so it can only be blob or off.
-  return { keys, shadows: phone ? ['off', 'blob'] : SHADOW_MODES };
+  return { keys, shadows: phone ? ['off', 'blob'] : SHADOW_MODES.filter((m) => m !== 'high' || tier === 'high').filter((m) => m !== 'medium' || full) };
 }
 
 const num = (min: number, max: number, step = 0) => (v: unknown): number | undefined => {
@@ -140,7 +143,7 @@ export function sanitize<K extends GraphicsKey>(key: K, v: unknown): GraphicsSet
 export function mergeGraphics(tier: Quality, overrides: Partial<GraphicsSettings>): GraphicsSettings {
   const out: GraphicsSettings = presetFor(tier);
   for (const k of GRAPHICS_KEYS) {
-    if (!(k in overrides)) continue;
+    if (!(k in overrides) || !supports(tier).keys.has(k)) continue;
     const v = sanitize(k, overrides[k]);
     if (v !== undefined) (out as unknown as Record<string, unknown>)[k] = v;
   }

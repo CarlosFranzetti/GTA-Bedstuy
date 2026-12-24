@@ -27,14 +27,14 @@ beforeEach(() => { clock = 0; vi.useFakeTimers(); });
 afterEach(() => { vi.useRealTimers(); });
 
 describe('live pools in the catalogue', () => {
-  it('every pool stream is https, every pool has two to four streams, and the 181.FM hip hop stream is its own station', () => {
+  it('every pool stream is https, every pool has two to four streams, and the 181.FM hip hop stream is in the soul pool (RADIO5)', () => {
     for (const e of CATALOG.filter((x) => x.pool)) {
       expect(e.pool!.length, e.id).toBeGreaterThanOrEqual(2);
       expect(e.pool!.length, e.id).toBeLessThanOrEqual(4);
       expect(new Set(e.pool!.map((x) => x.id)).size).toBe(e.pool!.length);
       for (const p of e.pool!) { expect(p.site).toMatch(/^https:\/\//); for (const u of p.streams) expect(u).toMatch(/^https:\/\//); }
     }
-    expect(catalogEntry('beat')!.streams![0]).toBe('https://listen.181fm.com/181-beat_128k.mp3');
+    expect(catalogEntry('rnsoul')!.pool!.flatMap((x) => x.streams)).toContain('https://listen.181fm.com/181-beat_128k.mp3');
   });
 });
 
@@ -101,29 +101,35 @@ describe('two scripted talk stations', () => {
     plain.setActive(true);
     expect(plain.progress.segment).toBe(0);
   });
-  it('the director runs both: each keeps its own place, only the tuned one is active', () => {
+  it('RADIO5: one talk station runs both shows: they alternate on each tune-in, each keeps its place, only one is active', () => {
     const wbsy = new TalkPlayer(audioEnv(), script(8));
     const chat = new TalkPlayer(audioEnv(), script(8), { name: 'The Group Chat 99.9', random: () => 0.75 });
     const dir = new RadioDirector(new Library(), wbsy, undefined, undefined, { feed: null, talk2: chat, scEnv: { canLoad: () => false }, liveEnv: mkEnv(() => 0) });
-    expect(dir.stations.map((s) => s.id)).toContain('groupchat');
+    expect(dir.stations.map((s) => s.id)).not.toContain('groupchat');
     dir.setOn(true);
-    dir.selectById('groupchat');
-    expect(wbsy.isActive).toBe(false);
-    expect(chat.isActive).toBe(true);
-    expect(dir.stationName).toMatch(/Group Chat/);
+    dir.selectById('talk');
+    expect([wbsy.isActive, chat.isActive]).toEqual([true, false]);
+    dir.selectById('hiphop');
+    dir.selectById('talk');
+    expect([wbsy.isActive, chat.isActive]).toEqual([false, true]);
     expect(dir.current.badge).toBe('TALK');
     const at = chat.progress.segment;
     dir.update(2);
+    dir.selectById('hiphop');
     dir.selectById('talk');
-    expect(wbsy.isActive).toBe(true);
-    expect(chat.isActive).toBe(false);
-    expect(dir.stationName).toMatch(/WBSY Talk/);
-    dir.selectById('groupchat');
+    expect([wbsy.isActive, chat.isActive]).toEqual([true, false]);
+    expect(dir.selectById('groupchat')).toBe(true); // an old save or link still lands on that show
+    expect(chat.isActive).toBe(true);
     expect(chat.progress.segment).toBeGreaterThanOrEqual(at);
+    for (let i = 0; i < 17 * 60; i++) dir.update(1); // a long listen: the other show takes over
+    expect([wbsy.isActive, chat.isActive]).toEqual([true, false]);
   });
-  it('without a second talk player the Group Chat is not on the dial', () => {
-    const dir = new RadioDirector(new Library(), new TalkPlayer(audioEnv(), []), undefined, undefined, { feed: null, scEnv: { canLoad: () => false } });
-    expect(dir.stations.map((s) => s.id)).not.toContain('groupchat');
+  it('without a second talk player the talk station plays its own shows every time', () => {
+    const wbsy = new TalkPlayer(audioEnv(), script(8));
+    const dir = new RadioDirector(new Library(), wbsy, undefined, undefined, { feed: null, scEnv: { canLoad: () => false } });
+    dir.setOn(true);
+    dir.selectById('talk'); dir.selectById('hiphop'); dir.selectById('talk');
+    expect(wbsy.isActive).toBe(true);
   });
   it('the shipped Group Chat script parses in the talk schema', async () => {
     const raw = (await import('@/audio/talk/script-groupchat.json')).default;

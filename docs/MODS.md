@@ -155,6 +155,16 @@ a crash. If a mod ever breaks the game, open it with `?mods=off` at the end of t
 - `.img` archives and zip files; collision, handling and sound files; damage parts and doors that open; mod buildings and props.
 - Texture slots for the shared "wall sheet" are replaced layer by layer through the material library: unverified in the running game.
 
+## Old community files: what the parsers expect (24 and 27 Nov)
+
+Files from the early-2000s packs can carry wrong sizes. The `.txd` reader (`src/mods/rw/txd.ts`) walks a dictionary by what each
+record holds, not by the sizes it states, because one real 2002 file stated sizes of textures it had replaced. A last mip level
+short by up to 64 bytes is padded and reported as a warning; a file cut shorter than that stops with a "cut short" message. In
+the `.dff` reader a geometry's flags carry the number of texture-coordinate sets in the upper 16 bits, and a library stamp of
+0x0800FFFF is read as an old version (below 0x34000), where a 12-byte lighting block sits before the vertex data. The `.dff`
+reader already did both when the 27 Nov measurement of the owner's reference folder looked for parser faults; it found none new.
+Two things are still open: a model's own automatic paint-colour guess, and Xbox or PS2 files.
+
 ## How it is built
 
 Parsers written from the publicly documented chunk layout of the two RenderWare formats (a chunk is a type, a size and a library

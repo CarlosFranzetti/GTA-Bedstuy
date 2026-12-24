@@ -8,7 +8,8 @@
  * clock. Time only advances through `update(dt)` (game time), so the radio pauses with the game.
  */
 import { SC_STATIONS, type ScStationDef, type Station } from './radio';
-import { CATALOG, SOURCE_BADGE, type CatalogEntry, type RadioSourceKind } from './stations';
+import { CATALOG, SOURCE_BADGE, resolveStationId, type CatalogEntry, type RadioSourceKind } from './stations';
+import type { Crate } from './crate';
 import { LiveStation, type LiveEnv } from './live/LiveStation';
 import { LIBRARY_STATIONS } from './library/genres';
 import type { Library } from './library/Library';
@@ -21,6 +22,7 @@ import type { SpeechLike, UtteranceLike } from './talk/TalkPlayer';
 import { ScStation, SC_STORAGE_KEY } from './sc/ScStation';
 import { RaFeed, matcherFor } from './sc/RaFeed';
 import { mixesFor } from './sc/mixes';
+import { autoFillFor, prewarmAllowed } from './sc/radio2';
 import { Announcer, DEFAULT_BROADCAST, speakable, type BroadcastContext } from './announcer/Announcer';
 import { LiveHost } from './announcer/LiveHost';
 import { DjMentionRunner } from './sc/djMentions';
@@ -40,6 +42,13 @@ export const TOAST_SECONDS = 6;
  */
 export const START_RETRY_S = 20;
 export const START_GIVEUP_S = 40;
+/** RADIO5: a SoundCloud or live station still silent after this long (game seconds) is covered by the crate. */
+export const CRATE_WAIT_S = 0.6;
+/** RADIO5: the crate mix is introduced once it has played this long, then no more often than CRATE_AGAIN_S. */
+export const CRATE_ANNOUNCE_S = 12;
+export const CRATE_AGAIN_S = 35 * 60;
+/** RADIO5: the merged talk station hands over to its other show after this long (at the next line), and on each tune-in. */
+export const TALK_BLOCK_S = 15 * 60;
 
 /** Where the last tuned station id is kept (localStorage by default; null in tests). */
 export interface LastStationStore { get(): string | null; set(id: string): void }
@@ -82,16 +91,22 @@ export interface DirectorOptions {
   voice?: { speech: SpeechLike | null; makeUtterance: (text: string) => UtteranceLike; volume: () => number; random?: () => number; /** VOX: DJ copy + HD/system voice hub. */ dj?: DjScheduler; hub?: VoiceHub };
   /** Ready-made announcer (tests). */
   announcer?: Announcer;
+  /** RADIOAIR test seam: replaces the check that the tuned station is audibly playing (the announcers wait for it). */
+  audible?: () => boolean;
   /** Live-stream environment (tests: fake audio element, clock). */
   liveEnv?: Partial<LiveEnv>;
+  /** Phone tier: no prewarming of neighbouring SoundCloud stations (RADIOREAL). */
+  phone?: boolean;
   /** Move to the next station when the tuned one fails (default true). */
   autoSkip?: boolean;
   /** Remembers the last station across sessions. Absent = not persisted. */
   lastStore?: LastStationStore;
-  /** RADIO3: the second scripted talk station (The Group Chat). Absent = it is not on the dial. */
+  /** RADIO3/5: the talk station's second show (The Group Chat). Absent = the station plays its own shows only. */
   talk2?: TalkLike;
   /** RADIO3: start on a random music or live station instead of the remembered one (a session's first car). */
   shuffleStart?: boolean;
+  /** RADIO5: openly licensed tracks mixed while a station connects or there is no network. Absent = silence, as before. */
+  crate?: Crate | null;
   /** Random numbers 0..1 for the shuffled start (tests). */
   random?: () => number;
 }
@@ -123,6 +138,7 @@ export class RadioDirector {
   /** Every SoundCloud station, in dial order. */
   readonly scStations: ScStation[] = [];
   private readonly scMap = new Map<string, ScStation>();
+  private readonly audibleOverride: (() => boolean) | null;
   /** Radio SC itself (the last SoundCloud station). */
   readonly sc: ScStation;
   /** Live internet-radio stations by id. */
@@ -142,6 +158,15 @@ export class RadioDirector {
   private readonly handledFail = new Set<string>();
   private readonly lastStore: LastStationStore | null;
   private readonly talk2: TalkLike | null;
+  private talkHalf: 0 | 1 = 0;
+  private talkHeard = false;
+  private talkClock = 0;
+  private talkLine = '';
+  private readonly crate: Crate | null;
+  private crateWait = 0;
+  private crateHeard = 0;
+  private crateSince = Infinity;
+  private wasOffline = false;
   private readonly autoSkip: boolean;
   private readonly changeListeners = new Set<() => void>();
   /** Hour, weather and street that the announcers talk about. */
@@ -154,6 +179,7 @@ export class RadioDirector {
   private readonly unsubLib: () => void;
 
   constructor(readonly library: Library, readonly talk: TalkLike, synthStations: Station[] = [], sc?: ScStation, opts: DirectorOptions = {}) {
+    this.audibleOverride = opts.audible ?? null;
     this.feed = opts.feed !== undefined ? opts.feed : (sc?.feed ?? new RaFeed());
     const classic = opts.feed !== undefined;
     for (const def of SC_STATIONS) {
@@ -163,7 +189,7 @@ export class RadioDirector {
         // Production: only the RA station draws on the RA NYC pool and every other station plays its own account.
         // An injected feed (tests) is shared by all stations as before, without catalog sources.
         feed: def.usesPool || classic ? this.feed : null,
-        config: { id: def.id, name: def.name, match: def.usesPool || classic ? match : null, storageKey: stationStorageKey(def.id), sources: classic ? [] : def.sources, randomStart: !classic, mixes: classic ? [] : mixesFor(def.id) },
+        config: { id: def.id, name: def.name, match: def.usesPool || classic ? match : null, storageKey: stationStorageKey(def.id), sources: classic ? [] : def.sources, randomStart: !classic, mixes: classic ? [] : mixesFor(def.id), autoFill: classic ? undefined : autoFillFor(def.id) },
         storage: opts.scEnv?.storage,
       } as Partial<import('./sc/ScStation').ScEnv>);
       this.scStations.push(st);
@@ -179,7 +205,9 @@ export class RadioDirector {
     this.sc.onGameHour = (h) => { if (h !== null) this.broadcast.hour = h; };
     this.lastStore = opts.lastStore ?? null;
     this.talk2 = opts.talk2 ?? null;
+    this.crate = opts.crate ?? null;
     this.autoSkip = opts.autoSkip !== false;
+    this.phoneTier = opts.phone === true;
     for (const e of CATALOG) {
       if (e.kind !== 'live-stream') continue;
       const ls = new LiveStation(e, opts.liveEnv);
@@ -190,7 +218,7 @@ export class RadioDirector {
     }
     this.baseDial = [
       ...synthStations.map((s, i): RadioStationEntry => ({ id: `synth${i}`, kind: 'synth', name: s.name, synth: s })),
-      ...CATALOG.filter((e) => !(e.kind === 'scripted' && e.script === 'groupchat' && !opts.talk2)).map((e): RadioStationEntry => {
+      ...CATALOG.map((e): RadioStationEntry => {
         const base = { id: e.id, name: e.name, source: e.kind, info: e, badge: SOURCE_BADGE[e.kind] };
         if (e.kind === 'live-stream') return { ...base, kind: 'live' };
         if (e.kind === 'scripted') return { ...base, kind: 'talk' };
@@ -202,20 +230,24 @@ export class RadioDirector {
       speech: v?.speech ?? null,
       makeUtterance: v?.makeUtterance ?? (() => { throw new Error('no speech'); }),
       volume: v?.volume ?? (() => 1),
-      setDuck: (level) => { for (const s of this.scStations) s.setDuck(level); for (const l of this.liveStations.values()) l.setDuck(level); },
+      setDuck: (level) => { for (const s of this.scStations) s.setDuck(level); for (const l of this.liveStations.values()) l.setDuck(level); this.crate?.setDuck(level); },
       talkBusy: () => this.current.kind === 'talk' || this.talk.isActive || !!this.talk2?.isActive,
       context: () => this.broadcast,
       random: v?.random ?? Math.random,
       dj: v?.dj,
       hub: v?.hub,
+      // RADIOAIR: the announcer speaks only over a station that is audibly playing, and never cuts another voice off.
+      ready: () => this.audibleNow(),
+      voiceBusy: () => !!v?.hub?.player.busy,
     });
     this.liveHost = new LiveHost({
       speech: v?.speech ?? null,
       makeUtterance: v?.makeUtterance ?? (() => { throw new Error('no speech'); }),
       volume: v?.volume ?? (() => 1),
-      setDuck: (level) => { for (const l of this.liveStations.values()) l.setDuck(level); },
+      setDuck: (level) => { for (const l of this.liveStations.values()) l.setDuck(level); this.crate?.setDuck(level); },
       talkBusy: () => this.current.kind === 'talk' || this.talk.isActive || !!this.talk2?.isActive,
       random: v?.random ?? Math.random,
+      ready: () => this.audibleNow(),
     });
     this.djMentions = new DjMentionRunner({
       clock: () => (this.on && !this.paused ? this.currentSc?.djClock ?? null : null),
@@ -225,7 +257,9 @@ export class RadioDirector {
       speakable: (n) => speakable(n, 80),
     });
     this.refreshDial();
-    const saved = this.lastStore?.get();
+    const stored = this.lastStore?.get();
+    if (stored === 'groupchat') this.talkHalf = 1;
+    const saved = stored ? resolveStationId(stored) : stored;
     const si = saved && !opts.shuffleStart ? this.dial.findIndex((e) => e.id === saved) : -1;
     if (si >= 0) this.idx = si;
     else if (opts.shuffleStart) {
@@ -292,6 +326,7 @@ export class RadioDirector {
   setScVolume(v: number): void {
     for (const s of this.scStations) s.setVolume(v);
     for (const l of this.liveStations.values()) l.setVolume(v);
+    this.crate?.setVolume(v);
   }
 
   /** Fires when the tuned station, a station's state or the toast changes (the station list repaints). */
@@ -299,11 +334,59 @@ export class RadioDirector {
   private emitChange(): void { this.changeListeners.forEach((fn) => fn()); }
 
   /** Tunes to a station by id (false when it is not on the dial). */
+  /** RADIOCLEAN (`?radio2=1`): a few seconds after a SoundCloud station is tuned, the next and previous SoundCloud stations on the dial build their players (hidden, silent). */
+  private readonly phoneTier: boolean;
+  private warmTimer: ReturnType<typeof setTimeout> | null = null;
+  private warmNeighbours(): void {
+    if (this.warmTimer) clearTimeout(this.warmTimer);
+    this.warmTimer = setTimeout(() => {
+      this.warmTimer = null;
+      const n = this.dial.length;
+      for (const d of [1, -1]) {
+        for (let k = 1; k < n; k++) {
+          const e = this.dial[(this.idx + d * k + n * n) % n];
+          if (e.kind !== 'sc') continue;
+          this.scMap.get(e.id)?.prewarm();
+          break;
+        }
+      }
+    }, 4000);
+  }
+
   selectById(id: string): boolean {
-    const i = this.dial.findIndex((e) => e.id === id);
+    const i = this.dial.findIndex((e) => e.id === resolveStationId(id));
     if (i < 0) return false;
+    const wasHeard = this.talkHeard;
     this.select(i);
+    if (id === 'groupchat' || id === 'The Group Chat 99.9') this.setTalkHalf(1);
+    else if (this.current.kind === 'talk' && !wasHeard) this.setTalkHalf(0);
     return true;
+  }
+
+  /** Tunes by station name, as a game save holds it (retired names go to their new home). */
+  selectByName(name: string): boolean {
+    const e = this.dial.find((x) => x.name === name) ?? (name.startsWith('WBSY Talk') ? this.dial.find((x) => x.id === 'talk') : undefined);
+    return this.selectById(e ? e.id : name);
+  }
+
+  /** The show that the talk station is playing now. */
+  get activeTalk(): TalkLike { return this.talkHalf === 1 && this.hasSecondShow ? this.talk2! : this.talk; }
+  private get hasSecondShow(): boolean { return !!this.talk2 && (this.talk2 as { segmentCount?: number }).segmentCount !== 0; }
+  private setTalkHalf(h: 0 | 1): void {
+    this.talkClock = 0;
+    this.talkLine = '';
+    if (h === this.talkHalf) return;
+    this.talkHalf = h;
+    this.syncActive();
+    this.emitChange();
+  }
+  private tickTalk(dt: number): void {
+    if (!this.on || this.current.kind !== 'talk' || !this.hasSecondShow) return;
+    this.talkClock += dt;
+    const line = (this.activeTalk as { lineText?: string }).lineText ?? '';
+    const newLine = line !== this.talkLine;
+    this.talkLine = line;
+    if (this.talkClock >= TALK_BLOCK_S && (newLine || this.talkClock >= TALK_BLOCK_S + 60)) this.setTalkHalf(this.talkHalf === 0 ? 1 : 0);
   }
 
   /** The live stream that is tuned in, or null. */
@@ -322,6 +405,7 @@ export class RadioDirector {
 
   /** Credit link of what is on now (mix page on SoundCloud, or the live stream's site), or null. */
   get nowLink(): { label: string; url: string } | null {
+    if (this.crateCovers) return this.crate!.link;
     const sc = this.currentSc;
     if (sc) {
       const url = sc.mixUrl;
@@ -334,9 +418,6 @@ export class RadioDirector {
     return null;
   }
 
-  /** The scripted talk station behind a dial entry (WBSY Talk, or The Group Chat). */
-  private talkOf(e: RadioStationEntry): TalkLike { return e.info?.script === 'groupchat' && this.talk2 ? this.talk2 : this.talk; }
-
   get index(): number { return this.idx; }
   get current(): RadioStationEntry { return this.dial[this.idx] ?? this.dial[0]; }
 
@@ -344,7 +425,7 @@ export class RadioDirector {
     const c = this.current;
     if (c.kind === 'sc') return this.currentSc!.stationName;
     if (c.kind === 'live') return c.name;
-    return c.kind === 'talk' ? this.talkOf(c).stationName : c.name;
+    return c.kind === 'talk' ? this.talk.stationName : c.name;
   }
 
   /**
@@ -354,12 +435,17 @@ export class RadioDirector {
   get trackName(): string {
     const c = this.current;
     if (this.toastText && this.toastLeft > 0) return this.toastText;
+    if ((c.kind === 'live' || c.kind === 'sc') && this.crateCovers) {
+      if (c.kind === 'live' && this.liveHost.speaking) return this.liveHost.name;
+      if (c.kind === 'sc' && this.announcer.speaking) return this.announcer.name;
+      return this.crate!.line;
+    }
     if (c.kind === 'live') {
       if (this.on && this.liveHost.speaking) return this.liveHost.name;
       const l = this.currentLive!;
       return l.notice && !l.needsTap ? l.notice : l.trackName;
     }
-    if (c.kind === 'talk') return this.talkOf(c).caption;
+    if (c.kind === 'talk') return this.activeTalk.caption;
     if (c.kind === 'sc') {
       if (this.on && this.announcer.speaking) return this.announcer.name;
       const sc = this.currentSc!;
@@ -374,7 +460,7 @@ export class RadioDirector {
 
   /** 0..1 through the talk show loop while WBSY Talk is tuned in, otherwise 0. */
   get talkProgress(): number {
-    return this.current.kind === 'talk' ? this.talkOf(this.current).progress.fraction : 0;
+    return this.current.kind === 'talk' ? this.activeTalk.progress.fraction : 0;
   }
 
   /** Virtual clock of My Library in seconds (for tests). */
@@ -414,6 +500,7 @@ export class RadioDirector {
     this.liveHost.tuneAway();
     this.djMentions.reset();
     this.idx = target;
+    if (this.current.kind === 'talk') { if (this.talkHeard) this.talkHalf = this.talkHalf === 0 ? 1 : 0; this.talkClock = 0; this.talkLine = ''; }
     this.lastStore?.set(this.current.id);
     this.synthEpoch++;
     this.synthKey = '';
@@ -438,6 +525,7 @@ export class RadioDirector {
       this.retireActive(0.15);
       this.playingKey = null;
       this.synth = null;
+      this.stopCrate();
     }
     this.syncActive();
     if (on) { this.announcerTune(); this.reconcile(); }
@@ -452,6 +540,7 @@ export class RadioDirector {
     this.liveHost.setPaused(p);
     for (const s of this.scStations) s.setPaused(p);
     for (const l of this.liveStations.values()) l.setPaused(p);
+    this.crate?.setPaused(p);
     this.decks?.forEach((d) => { if (p) d.pause(); else d.resume(); });
   }
 
@@ -470,6 +559,8 @@ export class RadioDirector {
     if (this.toastLeft > 0) { this.toastLeft -= dt; if (this.toastLeft <= 0) this.toastText = ''; }
     this.checkFailures();
     this.checkStart(dt);
+    this.tickTalk(dt);
+    this.tickCrate(dt);
     for (let i = 0; i < 2; i++) {
       const r = this.retire[i];
       if (r !== null) {
@@ -482,6 +573,7 @@ export class RadioDirector {
 
   dispose(): void {
     this.unsubLib();
+    this.crate?.dispose();
     this.announcer.dispose();
     this.liveHost.dispose();
     this.talk.dispose();
@@ -496,9 +588,13 @@ export class RadioDirector {
 
   private syncActive(): void {
     const c = this.current;
-    this.talk.setActive(this.on && c.kind === 'talk' && this.talkOf(c) === this.talk);
-    this.talk2?.setActive(this.on && c.kind === 'talk' && this.talkOf(c) === this.talk2);
+    const talking = this.on && c.kind === 'talk';
+    if (talking) this.talkHeard = true;
+    // the show that stops goes first: both speak through the same speech queue
+    if (this.activeTalk === this.talk) { this.talk2?.setActive(false); this.talk.setActive(talking); }
+    else { this.talk.setActive(false); this.talk2?.setActive(talking); }
     for (const s of this.scStations) s.setActive(this.on && c.kind === 'sc' && c.id === s.id);
+    if (this.on && c.kind === 'sc' && prewarmAllowed(this.phoneTier)) this.warmNeighbours();
     for (const l of this.liveStations.values()) l.setActive(this.on && c.kind === 'live' && c.id === l.id);
   }
 
@@ -550,9 +646,50 @@ export class RadioDirector {
     this.skipFailed(c);
   }
 
+  /* ---------- RADIO5: the crate ---------- */
+
+  /** True while the crate is what the listener hears instead of the tuned station. */
+  get crateCovers(): boolean {
+    if (!this.on || !this.crate?.audible) return false;
+    const st = this.currentSc ?? this.currentLive;
+    return !!st && st.playState !== 'playing' && !st.needsTap;
+  }
+
+  private stopCrate(): void {
+    this.crate?.stop();
+    this.crateWait = 0;
+    this.crateHeard = 0;
+    for (const s of this.scStations) s.setFade(1);
+    for (const l of this.liveStations.values()) l.setFade(1);
+  }
+
+  private tickCrate(dt: number): void {
+    const crate = this.crate;
+    if (!crate) return;
+    const st = this.on ? this.currentSc ?? this.currentLive : null;
+    if (!st) { this.stopCrate(); return; }
+    const offline = crate.offline();
+    if (this.wasOffline && !offline && st.playState !== 'playing') st.restart();
+    this.wasOffline = offline;
+    const playing = st.playState === 'playing';
+    this.crateWait = playing ? 0 : this.crateWait + Math.min(dt, 1);
+    crate.want(!playing && this.crateWait >= CRATE_WAIT_S);
+    crate.update(dt);
+    st.setFade(playing ? 1 - crate.level : 1);
+    this.crateSince += dt;
+    this.crateHeard = this.crateCovers ? this.crateHeard + dt : 0;
+    // The station's host introduces the crate mix, by the artist's name, over the ducked music.
+    const t = crate.track;
+    if (t && this.current.kind === 'sc' && this.crateHeard >= CRATE_ANNOUNCE_S && this.crateSince >= CRATE_AGAIN_S) {
+      if (this.announcer.djMention(`${this.current.name}, from our own crate while the line is out. This one is ${speakable(t.artist, 80)}.`)) this.crateSince = 0;
+    }
+  }
+
   /** Tunes to the next station that has not failed in this run, with a toast. Stops when every station has failed. */
   private skipFailed(from: RadioStationEntry): void {
     if (!this.autoSkip) return;
+    // No network at all: there is nowhere better on the dial. Stay, and the crate plays.
+    if (this.crate?.offline()) { this.toast(`No network. ${from.name} will come back with it.`); return; }
     this.failWave.add(from.id);
     const n = this.dial.length;
     for (let k = 1; k < n; k++) {
@@ -572,6 +709,18 @@ export class RadioDirector {
     this.toastLeft = TOAST_SECONDS;
     this.onToast?.(msg);
     this.emitChange();
+  }
+
+  /** RADIOAIR: true when the tuned SoundCloud or live station is on, not paused and its player reports "playing" (the announcers wait for this). */
+  private audibleNow(): boolean { return this.audibleOverride ? this.audibleOverride() : this.stationAudible(); }
+
+  private stationAudible(): boolean {
+    if (!this.on || this.paused) return false;
+    if (this.crateCovers) return true;
+    const c = this.current;
+    if (c.kind === 'sc') { const s = this.scMap.get(c.id); return !!s && s.status === 'ready' && s.playState === 'playing'; }
+    if (c.kind === 'live') { const l = this.liveStations.get(c.id); return !!l && l.playState === 'playing'; }
+    return false;
   }
 
   private announcerTune(): void {

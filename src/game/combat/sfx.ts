@@ -9,7 +9,7 @@
  */
 export const LEVELS = {
   whoosh: 5.1, punch: 0.43, punchHeavy: 0.33, thud: 0.46, carThud: 0.33, glass: 0.34, crack: 0.52, tick: 0.65, click: 2.55, reload: 1.87, pickup: 0.75, throwAway: 6.7,
-  swing: 4.2, club: 0.5, slap: 0.5, bang: 0.55, pump: 1.9, body: 0.5, grunt: 0.35,
+  swing: 4.2, club: 0.5, slap: 0.5, bang: 0.55, pump: 1.9, body: 0.5, grunt: 0.35, kick: 0.5, guard: 0.4,
 } as const;
 
 export interface SfxHost { ctx: AudioContext; dest: AudioNode }
@@ -36,6 +36,9 @@ export interface CombatSounds {
   pump?(): void;
   body?(): void;
   grunt?(): void;
+  /** COMBAT3 (optional): a boot landing (heavier = the finisher), and a blow turned aside by a raised guard */
+  kick?(heavy: boolean): void;
+  guard?(): void;
 }
 
 export class CombatSfx implements CombatSounds {
@@ -156,5 +159,13 @@ export class CombatSfx implements CombatSounds {
   /** someone hitting the ground */
   body(): void { this.lv(LEVELS.body, () => { this.tone('sine', 85, 38, 0.2, 0.6); this.burst('lowpass', 420, 120, 0.16, 0.35); }); }
   /** a short pained "hnh" from the player (a low voiced noise, no words) */
+  kick(heavy: boolean): void {
+    this.lv(LEVELS.kick, () => {
+      this.tone('sine', heavy ? 120 : 140, 42, heavy ? 0.2 : 0.14, heavy ? 0.8 : 0.55);
+      this.burst('lowpass', 700, 160, heavy ? 0.14 : 0.1, 0.4);
+      this.tone('triangle', 260, 120, 0.05, 0.25);
+    });
+  }
+  guard(): void { this.lv(LEVELS.guard, () => { this.burst('bandpass', 1200, 700, 0.06, 0.3, 2); this.tone('sine', 210, 120, 0.06, 0.3); }); }
   grunt(): void { this.lv(LEVELS.grunt, () => { this.tone('sawtooth', 130, 95, 0.16, 0.18); this.burst('bandpass', 700, 500, 0.12, 0.2, 2); }); }
 }

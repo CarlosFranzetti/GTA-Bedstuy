@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/Events';
 import { Rng } from '@/core/Rng';
 import { Pedestrian } from '@/entities/Pedestrian';
-import { Vehicle } from '@/entities/Vehicle';
+import { Vehicle, VEHICLE_SPECS } from '@/entities/Vehicle';
 import { overlap } from '@/physics/Collider2D';
 import type { Body2D, Graph } from '@/world/types';
 import {
@@ -143,7 +143,7 @@ describe('on foot', () => {
   it('squeezes between two parked cars when the gap is wider than the body, and is stopped when it is not', () => {
     const run = (gap: number) => {
       const f = footSim(0, 8);
-      const w = 0.92;
+      const w = VEHICLE_SPECS.sedan.width / 2; // CARSIZE: was 0.92 (the old sedan's half width)
       const a = driven('sedan', -(w + gap / 2), 0, 0, 'ca', null), b = driven('sedan', w + gap / 2, 0, 0, 'cb', null);
       f.sim.add(a); f.sim.add(b);
       f.walk(5, 'N');

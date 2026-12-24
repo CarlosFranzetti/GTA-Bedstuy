@@ -7,6 +7,7 @@
  */
 import type { EventBus } from '@/core/Events';
 import { Rng } from '@/core/Rng';
+import { boomBrightness, boomLevel } from './boom';
 import { engineFrequency, gearForSpeed, gearShiftFactor, hornFrequencies, impactGain, squealLevel, scJingle, stationJingle, stingDuration, talkSting, TALK_BED_FREQS, type StingNote, type TalkStingKind } from './synth';
 import { patternAt, stepSeconds, type Note } from './radio';
 import { Library, localLibraryStorage, type LibraryStorage } from './library/Library';
@@ -24,14 +25,16 @@ import type { TtsEngine } from './voice/types';
 import type { PersistentStore } from './voice/ClipCache';
 import { VehicleAudio } from './vehicle/VehicleAudio';
 import { BarkDirector, normalizeBark, type SpeechEventName } from './voice/peds/BarkDirector';
+import { OVERHEARD_ON, type StoryProgress } from './voice/peds/overheardBarks';
 import { PedVoicePlayer } from './voice/peds/PedVoicePlayer';
 import { CityBed } from './ambient/CityBed';
 import { NOISE_LOOP_SECONDS, loopOffset, seamlessWhite } from './ambient/noise';
 import { sourceMutes } from './ambient/mutes';
 import { AudioDebug, audioDebugWanted, patchAudioForDebug } from './ambient/AudioDebug';
-import { Mixer, engineBusGain, type MixKey } from './Mixer';
+import { Mixer, engineBusGain, ambienceBusGain, type MixKey } from './Mixer';
 import type { Surface } from './vehicle/fx';
 import type { Listener, TrafficCar } from './vehicle/nodes';
+import { Crate } from './crate';
 import { loadBundledScript, loadGroupChatScript, GROUPCHAT_NAME, type TalkSegment } from './talk/script';
 import { loadGroupChatRotation } from './talk/rotation';
 import { loadExtraShows } from './voice/shows/extra';
@@ -138,6 +141,12 @@ export class AudioSystem {
   private readonly hub: VoiceHub;
   /** VOICE14: pedestrian, story and mission speech (barks, subtitles, visemes). Driven by the `pedBark` and `mission:subtitle` events. */
   private readonly peds: BarkDirector;
+  /** Overheard lines that wait for a mission or a flag: the host's answer (saves included), else what this session saw happen. */
+  private storyProgress: StoryProgress | null = null;
+  private readonly seenDone = new Set<string>();
+  private readonly seenFlags = new Set<string>();
+  private readonly heardProgress: StoryProgress = { isDone: (id) => this.seenDone.has(id), has: (f) => this.seenFlags.has(f) };
+  setStoryProgress(p: StoryProgress): void { this.storyProgress = p; }
   private inCar = false;
   /** Radio dial, music library decks and the talk show. */
   readonly radio: RadioDirector;
@@ -208,6 +217,7 @@ export class AudioSystem {
       subtitleMode: () => { try { const v = localStorage.getItem('wbsy.subtitles'); return v === 'story' || v === 'off' ? v : 'all'; } catch { return 'all'; } },
       radioSpeechInCar: () => this.inCar && this.radioOn && this.hub.player.busy,
       idle: () => !this.hub.player.busy,
+      story: () => this.storyProgress ?? this.heardProgress, overheard: OVERHEARD_ON,
       backend: new PedVoicePlayer({
         ctx: () => this.g?.ctx ?? null, dest: () => this.g?.voiceBus ?? null, pack: () => this.hub.pack, cache: this.hub.cache,
         engine: () => this.hub.engine, speech, makeUtterance: makeUtt, volume: () => this.mixer.level('voices'),
@@ -222,6 +232,7 @@ export class AudioSystem {
         volume: () => this.mixer.level('voices'),
       },
     }, opts.script) : new TalkStation({
+      recordedOnly: import.meta.env.VITE_HOSTED === '1', // no recording, no line: never the browser's own voice (owner, 24 Dec)
       hub: this.hub,
       context: () => this.radio.broadcastContext,
       setBed: (level) => this.setBed(level),
@@ -250,10 +261,12 @@ export class AudioSystem {
     }
     this.radio = new RadioDirector(library, talk, undefined, opts.sc, {
       talk2: chat,
+      crate: hostedBuild() ? new Crate() : null,
       shuffleStart: opts.shuffleStart === undefined ? opts.lastStore === undefined : opts.shuffleStart,
       random: Math.random,
       feed: opts.feed,
       scEnv: opts.scEnv,
+      phone: vo.phone ?? detectPhone(),
       liveEnv: opts.liveEnv,
       lastStore: opts.lastStore === undefined ? localLastStation() : opts.lastStore ?? undefined,
       voice: { speech, makeUtterance: makeUtt, volume: () => this.mixer.level('voices'), dj: new DjScheduler(), hub: this.hub },
@@ -274,12 +287,17 @@ export class AudioSystem {
       events.on('userGesture', () => { void this.start(); void this.libraryController.autoReconnect().catch(() => undefined); }),
       events.on('horn', (e) => { if (this.pauseReasons.size > 0) return; if (this.vehicle.typed) this.vehicle.hornEvent(e.pos); else this.playHorn(); }),
       events.on('impact', (e) => { if (this.pauseReasons.size > 0) return; if (this.vehicle.typed) this.vehicle.playCrash(e.strength); else this.playImpact(e.strength); }),
+      events.on('explosion', (e) => { if (this.pauseReasons.size === 0) this.playExplosion(e.dist); }),
       events.on('enterVehicle', () => { this.inCar = true; this.setRadioOn(true); }),
       events.on('exitVehicle', () => { this.inCar = false; this.setRadioOn(false); }),
+      // DOORS: main.ts already plays the shut on getting in and the open on getting out; these are the other two, timed to the door's swing
+      events.on('carDoor', (e) => { if (this.pauseReasons.size === 0 && e.entering === e.open) this.playDoor(e.open, e.type); }),
       // VOICE14: Leila's pedBark request and every mission / story subtitle line get a voice.
       bus.on('pedBark', (e) => { if (sourceMutes.muted('peds')) return; const ev = normalizeBark(e); if (ev) this.peds.request(ev); }),
       events.on('mission:subtitle', (e) => { this.peds.speakStory(e.who, e.text, 'mission'); }),
       events.on('radioNext', () => this.nextStation()),
+      events.on('mission:completed', (e) => { this.seenDone.add(e.id); }),
+      events.on('mission:choice', (e) => { this.seenFlags.add(e.flag); }),
     );
     if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
       document.addEventListener('visibilitychange', this.onVisibility);
@@ -449,6 +467,7 @@ export class AudioSystem {
     const t = g.ctx.currentTime, tc = 0.017;
     if (k === 'radio') this.applyRadioGain(g, tc);
     else if (k === 'engine') { this.vehicle.setEngineEnabled(this.mixer.get('engine') > 0); g.engineBus.gain.setTargetAtTime(engineBusGain(this.mixer.get('engine')), t, tc); this.applyEngine(g); }
+    else if (k === 'ambience') g.ambBus.gain.setTargetAtTime(ambienceBusGain(this.mixer.get('ambience')), t, tc);
     else (k === 'master' ? g.master : k === 'sfx' ? g.sfxBus : k === 'voices' ? g.voiceBus : g.ambBus).gain.setTargetAtTime(this.mixer.gain(k), t, tc);
   }
 
@@ -468,6 +487,8 @@ export class AudioSystem {
 
   /** All eight SoundCloud stations in dial order (for the Radio library panel). */
   get scStations(): readonly ScStation[] { return this.radio.scStations; }
+  /** Tunes by the station name a game save holds (retired stations go to their new home). */
+  setStation(name: string): boolean { return this.radio.selectByName(name); }
 
   /** Hour (0..24), weather ('dry' | 'rain' | 'wet' | 'drying'), rain 0..1 and street name for the announcers' time and weather lines. */
   /** VOICE14: say a line in a character's voice at a place (story walk-ons, scripted beats). Returns false when that speaker has no voice (subtitle only). */
@@ -581,7 +602,7 @@ export class AudioSystem {
     const sfxBus = bus(master, this.mixer.gain('sfx'));
     const voiceBus = bus(master, this.mixer.gain('voices'));
     const hubBus = bus(voiceBus, MUSIC_GAIN); // radio hosts keep the level they had on the music bus
-    const ambBus = bus(master, this.mixer.gain('ambience'));
+    const ambBus = bus(master, ambienceBusGain(this.mixer.get('ambience')));
     const engineBus = bus(sfxBus, engineBusGain(this.mixer.get('engine')));
 
     // White noise for drums, impacts, radio mumble and every noise bed of the vehicle layer. AMBIENT: 6 s with a crossfaded loop
@@ -690,6 +711,18 @@ export class AudioSystem {
     if (peak < 0.01) return;
     const t = g.ctx.currentTime;
     this.noiseBurst(g, { t, dur: 0.25, type: 'lowpass', hz: 2400, sweepTo: 200, peak, dest: g.sfxBus });
+  }
+
+  /** CARFIRE: a car blows up: a low sine drop (the thump), a crack of noise and a rumbling tail; level and brightness fall with distance (boom.ts). */
+  private playExplosion(dist: number): void {
+    const g = this.g;
+    if (!g) return;
+    const peak = boomLevel(dist);
+    if (peak < 0.01) return;
+    const t = g.ctx.currentTime;
+    this.tone(g, { type: 'sine', freq: 95, sweepTo: 28, sweepDur: 0.9, t, dur: 1.1, peak: peak * 1.1, dest: g.sfxBus });
+    this.noiseBurst(g, { t, dur: 0.35, type: 'lowpass', hz: boomBrightness(dist), sweepTo: 180, peak, dest: g.sfxBus });
+    this.noiseBurst(g, { t: t + 0.04, dur: 2.2, type: 'lowpass', hz: 420, sweepTo: 70, peak: peak * 0.7, dest: g.sfxBus });
   }
 
   private playSiren(g: Graph, t: number): void {

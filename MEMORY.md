@@ -2,7 +2,7 @@
 
 Read this first. It is the project's standing memory: the owner's rules, how we work, where things are, and what is open.
 Update it when a rule changes or a decision is made. Keep it short; history lives in `docs/swarm/transcript.md` and the PRD.
-Last full update: 27 Nov 2026 (see "State on 27 Nov 2026").
+Last full update: 27 Nov 2026; newest state: "State on 24 Dec 2026", its first part.
 
 ## The project in one paragraph
 
@@ -53,6 +53,68 @@ https://github.com/CarlosFranzetti/GTA-Bedstuy.
 10. Reports to the owner: lead with the outcome, short sentences, no em-dashes, bullets for parallel items.
 
 ## What the owner wants (his words, newest first)
+
+- 24 Dec, SECOND MESSAGE, with ten style pictures and a track for the title music (neither may enter the repository). Full list and seats:
+  `docs/swarm/teams/WAVE-DEC24.md`. HOW HE WANTS US TO WORK NOW: "deploy all new changes to vercel now and after every incremental update" (the lead's
+  reading: a standing yes to deploy each update once the release check is clean; it replaces asking each time); "ask me things show me updates"; run
+  persistently, semi round the clock, but conservatively; "use lower token agents for the work and use fable ... for the more complex tasks"; always one
+  seat on research; saves every 30 minutes; a zip every 6 hours; code review, security and refactoring about every 12 hours; transcripts as conversation.
+  LEAD'S LIMITS, told to him: the title track is original music in that spirit, no sample and no copied melody; SoundCloud is never cached or recorded
+  (its terms bar copying), so instant offline radio comes from openly licensed tracks; ElevenLabs' free plan needs its credit in the title and bars
+  commercial use, so it stays off.
+
+- 24 Dec, with twenty Street View and satellite pictures (look-only, rule 2; never in the repository): "lets start doing our multi agent super dev team
+  wonderwork"; "get the voice actors to have more personality"; "upgrade our writing team. the humor should be on par with GTA 5"; "better graphics smoother
+  gameplay for the native versions and look into how i can package this into an executable for mac pc and linux"; "the streets and stores to actually resemble
+  the real ones and use parody names": the DeKalb supermarket "Bravado Market or Encore Market", DeKalb's market "DeKale Market", the Brazilian place "Petiski
+  Brasiski", the dispensary at Throop and DeKalb "Handy Kush Tush"; the 329 Kosciuszko apartments "looking legit", "and the whole surrounding area", "the
+  buildings the colors the textures window placement"; the pipe shop and the school across the street get parody names, and part of the school can be entered;
+  trees accurate and better looking; the corner buildings and the church; "make the buildings geometry yourself"; car and street sizes checked against the
+  pictures. Brief and seats: `docs/swarm/teams/KOSCIUSZKO-TEAM.md`.
+  VOICES, his answer the same day: "Free voices first". Open, offline engines only; ElevenLabs stays off (rule 8). Lane CASTING starts when WRITERS hands over
+  its delivery notes, and makes samples for him to hear before any recording is switched on.
+
+- 15 Dec, HIS ANSWERS to the lead's questions, asked one at a time as he wanted ("ask me regarding everything else one by
+  one"): LOUDNESS: keep the full cut (engine bus 0.33, ambience about 7 dB down). FIGHT FEEL: quick, as built.
+  ANNOUNCER: the fault he hears is "Music is missing when he talks" (the announcer plays, the station's music does
+  not): RADIOAIR's first job. STREET LIFE (NPCLIFE): stays off until he has seen pictures. DEPLOY: "Straight to the
+  live site" once the release check is clean. VOICES: "You pick for me": the lead chooses the retakes and accents
+  closest to his notes, records them and switches them on (by measurement only: say so). SCREEN ARTIFACTS: "Not sure,
+  check them all": a lane renders every quality setting on both maps and shows what it finds. NEXT JOB FIRST: more real
+  places (a second batch after REALBLOCKS2). CAR DAMAGE NEXT: "Smoke, fire and an explosion" (lane CARFIRE).
+  PEOPLE SIZE: keep people at 100 percent beside the 0.95 cars. Also: "do what we can about the single file build size" (see Builds).
+
+- 15 Dec (his words): "let's run up the swarm and get as much as we can done; let me know what's done and what remains;
+  make sure the audio plays with the announcer; and do more work recreating the actual streets and locations as
+  parodies." Lead's reading of the announcer line: on every radio station the announcer is HEARD together with the
+  station's audio (music ducked under the voice, never stopped). The 1 Dec lanes were all cut off by the usage limit on
+  1 Dec and left partial files (no agent survived): restarted on 15 Dec as fresh seats SOUNDS, DOORS, DAMAGE, COMBAT3,
+  NPCLIFE, VAULTCAM, plus RADIOAIR (announcers heard, the radio screen seen: continues RADIOLOOK) and REALBLOCKS2 (12
+  more real places as parodies, street feel on three corridors). On 15 Dec the tree did not compile (carDamage.ts line
+  542, tests/unit/audio/sounds-levels.test.ts): DAMAGE and SOUNDS were told to fix those first.
+
+- 1 Dec (his words): "Run the swarm and work on the engine and ambience sounds, they're too loud; also I want the car
+  door to open when entering a car; and beating up [people] like Vice City, active; and NPCs have various voices and
+  sayings, and they have affiliations and objectives or tasks; more interaction in the world; and better horn sounds;
+  also the car damage should be less polygon-like, make it like Vice [City]." Lanes started that day: SOUNDS (levels
+  and horns), DOORS, COMBAT3, NPCLIFE, DAMAGE. Other games stay STYLE references only (rule 1); minors are never hurt
+  (rule 5, the lead's line). Nothing deploys without the release check (the push guard enforces it).
+
+- 27 Nov, afternoon, THE NEW MISSION (his words): "forget interiors for now; make sure enter exit car is smooth and no
+  glitching camera showing in between the models; for the car should be instant like gta; there are collision issues,
+  the car and player get stuck sometimes, and controls aren't as smooth as gta yet; let's do another round of models
+  making them more realistic and using the specs from what you have access to"; the Drive pack again (one file,
+  GTAREF.zip, 15.5 MB, the same pack as 24 Nov): "use the models and textures you can from here and make the existing
+  models follow these models in size, dimensions, use of textures and geometry"; "there are screen artifacts in some
+  graphics modes and lighting and shadow issues"; "the talk radio and some hosts sound very digital: use whatever
+  sources we used that approximate elevenlabs or even the free web elevenlabs if possible"; "the audio stutter glitch is
+  heard on the native versions and sometimes the web one and I believe it's the environment audio"; "don't have the
+  theme song playing while loading cuz the buffering stops it".
+  HOW HE WANTS US TO WORK FROM NOW: "multiple subagents in parallel, delegate to conserve usage, you orchestrate; I want
+  to be CONSULTED BEFORE ANY NEW CHANGES and also while developing, and give me options; don't make any mistakes;
+  optimize usage so we can work longer; give me a transcript and demo images and new voice options as we go."
+  So: no new change starts without his answer to a question with options; the lead does little itself and briefs
+  narrow seats; every wave ends with pictures, a transcript in `docs/swarm/transcripts/` and questions.
 
 - 26 to 27 Nov: get everything good enough and deploy, then resume the tasks; "interior of cars should be slightly
   [different] for each car"; "make sure the cameras are working well and follow GTA's lead"; a radio preview (done as
@@ -252,9 +314,16 @@ The full list with dates is in `docs/swarm/PRD.md` (Stage 13 onwards).
 - Two seats may share one file when the lead names the regions: in `src/entities/models/pedMesh.ts` BASE owns the body
   above `if (dress)` in `dressLodBody` (shape parsing, the grid, the rig) and FIT owns the garment code from there down.
   Small Edits only, re-read before each edit, never rewrite the file.
-- AUTOSAVE: while lanes run, a background loop commits and pushes "Lanes' work in progress: autosave" every four minutes
+- AUTOSAVE: while lanes run, a background loop commits and pushes "Lanes' work in progress: autosave" every 30 minutes (owner, 24 Dec; it was four)
   (start it at the top of every session; it dies with the container). Tools worth keeping live in `scripts/dev/`.
 - A stop hook asks for a commit and push after every turn.
+- CLAUDE CODE SETUP (owner: "install all" of the automation recommendations, 1 Dec): `.claude/settings.json` runs two
+  PreToolUse hooks on Bash: `.claude/hooks/block-stash.sh` refuses `git stash`; `.claude/hooks/guard-push.sh` refuses a
+  push of master whose head commit would deploy unless `scripts/dev/release-check.sh` passed on it (or on an ancestor
+  with only document changes since; the pass is recorded in `$(git rev-parse --git-common-dir)/release-ok`). Skills:
+  `release-check` (the full pre-deploy check on a frozen copy) and `deploy` (user-only). Agents: `lane` (a standard seat
+  with the studio's rules built in: brief only the task) and `scribe` (transcripts, cheapest model). Hooks and agents load
+  when a session starts.
 
 ## Records (21 Nov, reworked by RECORDS2)
 
@@ -286,6 +355,13 @@ The full list with dates is in `docs/swarm/PRD.md` (Stage 13 onwards).
 
 ## Builds and checks
 
+- SINGLE-FILE SIZE (15 Dec, owner: "do what we can about the single file build size"): the build was 11,996,783 bytes
+  of the 12,000,000 budget with every lane's work in. What is in it: script 4.17 MB, 65 JPEG textures 4.57 MB as base64,
+  25 people glb 3.2 MB. `vite.config.ts` (`liteArtifactTextures`, single file only) now re-encodes every inlined JPEG
+  at quality 72 (`LITE_JPEG_QUALITY`; 60 saves another 0.6 MB; measured PSNR 32 to 39 dB on three textures): 10,966,768
+  bytes, about 1.03 MB free. Hosted and native builds are untouched (sharp is imported lazily; without it files inline
+  as before). NOT LOOKED AT in the running single file. 12 MB is OUR budget; the platform's hard limit is 16 MB.
+  Next levers if needed: new features hosted-only by dynamic import, quality 60, talk-radio text out of the single file.
 - Hosted build: `VITE_HOSTED=1 npx vite build` (what Vercel runs). Single-file build: `npx vite build` (one HTML file,
   12 MB budget; world normal maps flattened; no real-map code or data; no files from `public/` inlined).
 - Native apps: `native/` (Electron), built by GitHub Actions. See `docs/NATIVE.md`.
@@ -334,7 +410,7 @@ The full list with dates is in `docs/swarm/PRD.md` (Stage 13 onwards).
 
 - THE CONTAINER CAN RESTART AT ANY TIME AND WIPES EVERYTHING NOT PUSHED, including the scratch folder (22 Nov, 23:54 UTC:
   a wardrobe of 65 outfits, the owner's reference pictures and every capture script were lost). So: a background loop
-  commits and pushes work in progress every four minutes while lanes run (start it at the top of every session; it dies
+  commits and pushes work in progress every 30 minutes while lanes run (owner, 24 Dec) (start it at the top of every session; it dies
   with the container); tools worth keeping live in `scripts/dev/`, not the scratch folder; after a restart run `npm ci`.
   The owner's reference pictures may not go in the repository (rule 1), so ask him to re-send them after a restart.
 - Bodies: a girth table is not a silhouette. Round 2's limb pass matched the survey numbers and looked worse. Build comes
@@ -363,6 +439,115 @@ The full list with dates is in `docs/swarm/PRD.md` (Stage 13 onwards).
   `docs/swarm/tasks/SURFACES2.md`); low home 269 -> 223 draws. New wall classes join as sheet layers, not as materials.
 - Free image generators reachable from here refuse without a token; a keyless one stamps a watermark. Not used.
 
+## State on 24 Dec 2026 (newest; where it disagrees with the sections below, this one is right)
+
+### Saved at the owner's cut-off, 24 Dec about 13:00 UTC (read this first)
+
+- HIS LIST of 24 Dec 12:05 UTC, numbered, with the lead's readings: `docs/swarm/teams/WAVE-DEC24.md`. After the cut-off "we will startup again tackling piece by piece".
+  He answered: Pedro may live in Pistachio Arms and the finale may be on that street; 329's inside is built without pictures for now; there is a back yard; NO VOCALS on the title music.
+  More agents after his usage reset at 8:50 a.m. New York; his MacBook Air may join through Remote Control for real graphics measurements (no folder was visible at 12:35 UTC).
+- DONE and in the tree: speed fixes (warm-up compiles the right shader variants, sky map redrawn in place, crowd placement indexed, far boxes spread); graphics options hidden per tier (`supports()`);
+  title and loading screens with eight story posters; title music A, B, C (instrumental; `scripts/theme/use.sh a|b|c`); credits "Los Fiesta Los" with badges (LinkedIn address still needed: `OWNER.linkedin`);
+  15 stations with Dekmantel back; `/radio` with Voice Lab; talk radio plays recorded lines only (`recordedOnly`, 10 of 24 shows and 41 of 53 ads until more is recorded); street speech keeps the old lines, the
+  overheard ones wait for recordings (`OVERHEARD_ON`); north side of Kosciuszko with the yard (HERO), DeKalb shops (DEKALB), school side (SCHOOLSIDE), 23,687 surveyed street trees (TREES3), wider shoulders (BODY4, first step).
+- NOT MEASURED: whether any of it feels smoother. Only a real computer can say; nobody here hears sound.
+- NEXT, piece by piece: (1) speed, from SMOOTH's ranked list and view distance table (`docs/swarm/tasks/SMOOTH.md`), with pictures; (2) bodies: tapered trousers, waists (BODY4); (3) WEAR: dirt, dents, misfits, potholes, less brick;
+  (4) story rewrite after his notes on the deck's Story cards (`docs/story/chapters.json`, five weak spots with A and B), then STORYBUILD and short skippable cutscenes; (5) menus, then the phone; (6) recordings in the order in WAVE-DEC24.
+- KNOWN: "Controls" crosses Pedro's hair on the desktop title; street views on the new row are 299 to 401 draws on low against 220; no way into the back yard on foot; the start view may be blocked by the HOME marker (seen in the native smoke frame).
+- PROPOSED to him, no answer yet: raise SUV, crossover and pickup heights 0.16 to 0.4 m (TREES3); captions for street speech (BARKS); Hugging Face image route needs `gradio=none` removed from his connector.
+
+### Earlier the same day
+
+
+- OWNER'S REPORT, 24 Dec about 11:45 UTC, M4 Mac, tier high: a stop every 3 s or so, and the page frozen 5 to 22 s round loading. Causes of the first found in
+  code: the sky's reflection map rebuilt every 3.0 s at dusk as a NEW texture, which sent every lit material back through program lookup (`SkyDome.ts`, now redrawn
+  in place), and the sidewalk scan in `TrafficSystem.ts` (SMOOTH). The freeze is still open. Real numbers can only come from him.
+- REVIEW DECK (owner's idea, 24 Dec): https://claude.ai/artifact/5vP4FubzfjnYKatx6YNdBA, thumbs up or down and a note on each voice, skit, station, person, vehicle and building. At the start of a
+  session and at each check-in read his votes into `docs/swarm/REVIEW-VOTES.md` (how: `docs/swarm/teams/WAVE-DEC24.md`, last lines) and act on them. No talk line may fall back to the browser's robotic voice.
+- LIVE since 11:29 UTC: `6fcabb0`, PR 4 merged by the owner: unfinished work, no release check. Last fully checked version: `cf6d6bd`.
+- BEFORE THAT, live: `cf6d6bd` (24 Dec, owner: "Deploy to live site"). On the live files, booted headless on desktop low: 35 of 35 people walk, no page errors. It carries everything built since 27 Nov except NPCLIFE, the venues and Pedro's story.
+  Release check clean on `cd833d0`: 5,833 tests, four boots (desktop real 434k triangles, 250 draw calls; phone real 247k, 72), single file 10,985,848 bytes.
+  NOT checked: anything heard, a real phone or graphics card, hands on keys, car fire in the running game, the new night light on the grid map.
+- The container was reset after 16 Dec; nothing was lost. This session works on branch `claude/laughing-volta-47hi3v`; its autosave pushes there, not to
+  `master`. After the 24 Dec deploy `master` and the branch stood level.
+- GFXFIX (`docs/swarm/tasks/GFXCHECK.md`): fault 2 (night walls crushed to black) fixed, checked on all four tiers of the real map. Fault 1 (haze band) mostly
+  fixed; a faint step stays because buildings streamed in after boot never enter the AO depth buffer (`ensureProxies` in `src/main.ts` runs once).
+- PEOPLE WALK ON THE REAL MAP again in the tree (owner, 24 Dec: "Fix walking first"); the version of 27 Nov had everyone standing. `src/main.ts` gave them the
+  grid map's sidewalks and stoops; now `TrafficSystem` builds them on the real ones. Moved 2 m in 600 steps, desktop low: 0 of 31 before, 34 of 34 after;
+  emulated phone 12 of 12. `scripts/dev/boot-check.mjs` now fails when nobody walks.
+- Applied since the lanes' notes were written, whatever those notes say: car fire and the punch camera shake are in `src/main.ts`; the recorded hosts and the
+  radio polish are ON (`BAKED_HOSTS_ON`, `RADIO_POLISH_DEFAULT`). Still off: NPCLIFE, venues, Pedro's story.
+- `release-check.sh` runs boots 2 and test folders 3 at a time; `bench-sim` (a timing test) runs alone, and it now covers `harness`, `math2` and `rng`.
+- `gfx-sweep.mjs` and `gfx-toggle.mjs` photograph before the detailed blocks are built; `gfx-shade.mjs` waits for them.
+
+## PAUSED AGAIN on 30 Nov 2026 by the owner ("Pause for now"); read this first, then the 29 Nov section below
+
+- LIVE is STILL the fourth deploy of 27 Nov (`8c32323`). Nothing since has been deployed. A PREVIEW of the tree as it
+  stood mid-work on 30 Nov is on branch `preview-now` (https://gta-bedstuy-1e0m3i1zs-carlosfranzettis-projects.vercel.app).
+- His words on 30 Nov: "Confused with SoundCloud stations: I want links to auto populate [the] last 20 or so streams;
+  don't know why I have to add them; the stations are looking a bit complex in options, clean it up; SoundCloud links
+  should play seamlessly; the stations being blocked by [the] browser, maybe move those to the side" (the lead's reading
+  confirmed: "yes that's right go ahead"); "I want this pushed asap so finish up the most important things and deploy,
+  then continue maximizing usage"; "Let's deploy a preview"; then "Pause for now".
+- WHAT STANDS BETWEEN MASTER AND A DEPLOY (do these, run the full release check, then deploy: he has said deploy):
+  1. CARS at the final size (`STREET_FIT_SCALE = 0.95`; `docs/swarm/tasks/CARFINISH.md`): the knocked-down pedestrian is
+     fixed (`TrafficAgent.coneGap`: real map only, walkers within 5 m of the line are predicted); sim 272 green, physics
+     118 green. RED: four entities tests, all camfix `vault-walk-into-hood` (after landing the lens jumps 0.62 m against
+     0.5 and the view turns 553 deg/s against 240; cause not found: print the CamRig frames t=2.0 to 2.3, check the vault
+     set-down point against the shorter hood in `src/entities/vault.ts`). NOT RUN at the final sizes: game, world, core,
+     render, ui, textures, transit, mods, assets, the boot checks, the car-entry check, the single-file bytes, the three
+     sheets (street, family, people at 100 and 95 percent), the stuck soak.
+  2. RADIO (`docs/swarm/tasks/RADIOCLEAN.md`, `RADIOREAL.md`): ON BY DEFAULT in the tree: SoundCloud stations fill
+     themselves from the account's newest uploads through the widget (30 minutes or longer, shuffled among the newest 20,
+     hand pools as fallback and for hip hop; `?radio2=0` is the old way), prewarm on desktop tiers, a NEW in-game radio
+     screen (`src/ui/RadioUi.ts` rewritten: now playing, volume, stations, "More stations" from failing ones, "My
+     music", "Advanced" with the paste box). Tests green (radio 35, audio 704, ui 474) but NOBODY HAS SEEN the new screen
+     in a browser or the auto-fill in the running game: render it (`scripts/dev/radioclean/now.ts`) and run an in-game
+     check with the network open before deploying; measure the single-file bytes. One line for `src/main.ts`, NOT applied:
+     in the gamepad `onNav`, `if (panels.top === 'radio') { radioUi.navigate(d); return; }`.
+  3. VOICES are switched OFF for players (`BAKED_HOSTS_ON = false` in `src/audio/voice/bakedHosts.ts`,
+     `RADIO_POLISH_DEFAULT = false` in `fx.ts`; `?voicefx=on` to listen): the tree sounds like the live site. Matching the
+     old loudness with the polish would clip (trim 1.32 puts the loudest clip at +0.7 dBFS).
+- WAITING ON HIS EARS: retakes for Candace, Buck, Abernathy (https://claude.ai/artifact/1sbQfUbh3J2ELP4hGfr2dM); the
+  other 27 hosts (https://claude.ai/artifact/7pyrQgCzMYrttHcZsjK4uC); the stronger accents for Boris, Marisol, Luiz,
+  Lucho, Rico (https://claude.ai/artifact/3JgtMoDpdWjAc4UMajSHjf; notes `docs/swarm/tasks/ACCENTS2.md`: the multilingual
+  engine set to a language does colour English, mildly for Russian and strongly for Spanish and Portuguese; the
+  reshaped-sounds route is clearer). Also asked of him: a live hip hop SoundCloud account for that station.
+
+## PAUSED on 29 Nov 2026 by the owner ("push all and deploy and pause for now", "update [the .mds]")
+
+- LIVE is still the fourth deploy of 27 Nov (`8c32323`). Every later commit is work in progress and was NOT deployed:
+  the lead told the owner why (the bigger cars are half fitted and one traffic test is red; the three recorded hosts are
+  in voices he then asked to change). He has not answered on that. Do not deploy master until both are resolved and he
+  says yes.
+- Documents were brought up to date by DOCS (README, `docs/swarm/PRD.md` Stage 21, CREDITS, NATIVE, MODS, ORG, RULES,
+  transcript `docs/swarm/transcripts/2026-11-29-cars-voices-accents.md`, index `docs/swarm/tasks/INDEX.md`).
+- TO RESUME, in this order, each with his yes first:
+  1. CARS (`docs/swarm/tasks/CARSIZE2.md`): pack proportions shrunk 5 percent (`STREET_FIT_SCALE = 0.95` in
+     `src/entities/carSize.ts`; sedan 5.10 x 1.96 x 1.40 m), heavy vehicles at their old sizes, grid traffic sims green
+     again. Still to do: realtraffic-5min seed 4242 knocks one pedestrian down (read `R.knockedDown`), re-run entities,
+     physics, game, world, core, render, boot checks, the three sheets (`scripts/dev/carsize-sheet.*`, `?sheet=people`),
+     then show him the street and the people picture (100 against 95 percent) and ask about deploying.
+  2. VOICES: he must pick from the retakes page https://claude.ai/artifact/1sbQfUbh3J2ELP4hGfr2dM (Candace C1 to C4,
+     Buck B1 to B4, Abernathy A1 to A4; notes `docs/swarm/tasks/VOICETUNE.md`; Buck B3 lacks its long line), then
+     re-record those hosts (`docs/swarm/tasks/VOICEBAKE.md` section 8) and ask about voice loudness (`RADIO_TRIM`) and
+     deploying. The other 27 hosts wait for his picks (https://claude.ai/artifact/7pyrQgCzMYrttHcZsjK4uC) and for the
+     accents proposal (`docs/swarm/tasks/ACCENTS.md`, `docs/swarm/voice-samples/2026-11-29-accents/`).
+     ACCENTS paused, partial: casting draft and 16 samples (page https://claude.ai/artifact/Rn1HWd4ew9fXS8sTZLZVEr; see the lead's
+     message); Russian, Arabic and Puerto Rican have no true accent route yet (written into the line only); the
+     multilingual Chatterbox was too slow to render on the loaded box (about 15 minutes a line); the best-matching
+     non-native English voices (L2-ARCTIC) are CC BY-NC, which fails rule 3: ask the owner before any use.
+     HIS NOTES on the accents page (29 Nov, during the pause): "Russian Boards (Boris), producer: more Eastern
+     European"; "the Puerto Rican and Brazilian more pronounced, all the Latin American more pronounced". So the
+     foreign-preset route is too mild for him: the next try is the multilingual Chatterbox (built-in voice, language set)
+     on a quiet box, and stronger writing; then new samples for Boris, Marisol, Lou, Lucho and Rico.
+  3. Not started from his 27 Nov mission: the car models round beyond size, the screen artifacts and light and shadow
+     faults (he has not yet said which quality setting shows them), a door that opens on entry.
+  4. Only he can do: the desktop release (Actions, "native", Run workflow, tag `v0.2.0`).
+- CREDITS gap to close before any sample folder is made public: the sample-only voice engines are not credited (DOCS'
+  report). The scratch folder holds about 8 GB of voice models and the lanes' render scripts: they are NOT in the
+  repository and are lost if the container is replaced; the notes say how to rebuild.
+
 ## State on 27 Nov 2026
 
 - LIVE: the owner's two commits from another session (`525e2d4`, `4fbfa3d`, fixes to `native/scripts/webcheck.mjs`) had plain
@@ -384,6 +569,67 @@ The full list with dates is in `docs/swarm/PRD.md` (Stage 13 onwards).
   rest as above), 17 of 17 stations "On air" on the built page in a phone-sized browser with the network open
   (`scripts/dev/radiopage-live.mjs`; the clock was seen moving for SoundCloud stations only), a car frame from the game.
   NOT checked: anything heard, a real iPhone (safe areas, the real sound-blocked flow), cabins seen from inside the car.
+- THIRD DEPLOY of 27 Nov, AUDIO ONLY (owner's choice): branch `audio-only`, commit `623b53e` = the second deploy's tree
+  plus AMBIENT's files (silent loading, title theme 2.5 s lookahead, 5 to 8 s crossfaded environment loops, `?debug=audio`
+  panel, `?mute=`). Verified by the lead on that tree: typecheck, both builds (single file 11,947,330), native web check,
+  four boots, every test folder. Not heard. HOW: promoting a preview was refused (422); a production build of the branch
+  commit through Vercel's create-deployment worked. `master` holds the same audio files PLUS unfinished car work
+  (CARENTRY, STUCK, the CARENTRY lines in `src/main.ts`): do not deploy master until CARFIT's joined tree is checked
+  and the owner has seen it. Notes: `docs/swarm/tasks/AMBIENT.md`, SOUNDCHECK section 6.
+- FOURTH DEPLOY of 27 Nov (owner: "Deploy the car work now"; the commit after `3c080c4`, from master): car entry with a
+  camera cut on the press and a 0.5 s get-in, the stuck rescue and wedge relief, in-between steering (`FEEL` 4.5 / 9.5 /
+  0.72 in `src/entities/handling.ts`), the sprint wall slide, plus the audio work. Verified by the lead on `3c080c4`:
+  typecheck, both builds (single file 11,953,778 of 12,000,000: 46 kB left), native web check, four clean boots
+  (desktop real 411k triangles, 230 draw calls; desktop grid 435k, 229; phone real 247k, 72; phone grid 187k, 98), every
+  test folder green (entities 1,210, sim 257, audio 679, the rest as before); CARFIT's 12 in-game entry cases (lens never
+  inside a car, two cuts per case; strip `docs/swarm/teams/sheets/carfit-entry.jpg`). NOT checked: hands on keys, medium
+  and high tiers, a real phone, anything heard; the 2,000-trial stuck soak was not re-run under the in-between steering.
+  Known and shown to the owner: no door opens (the character slides from door to seat); with the Modern camera the car's
+  flank fills part of the frame on leaving. Notes: `docs/swarm/tasks/CARFIT.md`.
+- VOICE DIRECTION from the owner, 29 Nov, after hearing the three recorded hosts: Candace more feminine (brighter,
+  lighter, higher); Buck more traditionally masculine (deeper, chestier, gruffer); Abernathy "deeper, slightly less
+  English". And for the other hosts: "I want the added hosts to have more individuality, maybe some accents like French,
+  an African American male with deep voice, Asian accent, Russian accent, Middle Eastern accent and also Spaniards and
+  then Latin Puerto Rican and other South Americans, finally a Canadian with 'ey' and 'whereaboots'." Lead's reading:
+  each such host is an invented character with a home and a manner written into the cast, the accent is part of who they
+  are and never the joke (rule 4: habits are teased, people are not demeaned); no voice imitates a real person. Lanes
+  VOICETUNE (options for the three) and ACCENTS (what can be made offline, a casting proposal, samples): samples only
+  until he picks.
+- CAR SIZE, in progress, NOT deployed (29 Nov): CARSIZE applied the pack size (`src/entities/carSize.ts`, street fit in
+  `src/world/streetFit.ts`, notes `docs/swarm/tasks/CARSIZE.md`). It does not fit the 9.1 m real streets (0.19 m to the
+  centre line and to parked cars) and the grid traffic sims went red (gridlock, kerb mounting, collisions). Shown to the
+  owner, who answered: size the cars to the REAL street widths, "find the best median sizes but retain the new car
+  dimensions overall; keep the real street sizes and adjust the overall car dimensions to compensate; if need be shrink
+  car dimensions as a whole by up to 5%, and if it's deemed necessary shrink the character models as a whole up to 5% as
+  well." Lead's reading: keep the pack proportions and the lowered SUV and pickup, never touch street widths, shrink every
+  car uniformly by the smallest amount up to 5 percent that makes lanes and traffic work, trucks and bus at today's size
+  unless he says otherwise, people shrunk only if pictures show the cars now look small beside them (ask him with
+  pictures). MASTER IS NOT DEPLOYABLE until CARSIZE2 is green.
+- VOICES, built, NOT deployed (29 Nov; VOICEBAKE, `docs/swarm/tasks/VOICEBAKE.md`): Buck (Chatterbox built-in voice),
+  Abernathy (blend) and Candace (current) recorded, 205 sentences, 2.1 MB in `public/voice/banks/talk-*` with
+  `manifest-talk.json`, loaded on first use; they no longer fall back to the browser voice, line by line. Radio polish
+  `radioChain()` in `src/audio/voice/fx.ts` on 23 cast voices (hosted and native only; `?voicefx=off`); it makes voices
+  about 3 dB quieter than the old chain (`RADIO_TRIM`). Not reachable: anything the browser's own voice speaks. Buck's
+  clips carry Resemble's inaudible watermark (in CREDITS). Listening folder `docs/swarm/voice-samples/2026-11-29-three-hosts/`.
+  Samples for 27 other hosts: `docs/swarm/voice-samples/2026-11-29-other-hosts/`, page
+  https://claude.ai/artifact/7pyrQgCzMYrttHcZsjK4uC: waiting for his picks.
+- First wave of the new mission (27 Nov; transcript `docs/swarm/transcripts/2026-11-27-car-audio-voices.md`):
+  CARENTRY (camera cuts on the press, 0.5 s get-in, nearest door then across: `docs/swarm/tasks/CARENTRY.md`), STUCK
+  (rescue and wedge relief in `World2D`, braking yaw cap, sprint wall slide: `STUCK.md`), VOICES (samples in
+  `docs/swarm/voice-samples/2026-11-27/`: the talk stations speak through the browser's own speech voice, which is the
+  main cause of "digital"), REF34 (`docs/reference/gta3-4-conventions.md`), PACKMEASURE
+  (`docs/reference/pack-measurements.md`: the Drive folder holds two car models and textures only; the zip is over the
+  connector's 10 MB limit). OWNER'S CHOICES: measure the pack and rebuild, ship nothing from it; camera cuts with a short
+  animation; free open voices first; steering IN BETWEEN quick and weighty; nearest door then slide across; exit camera
+  behind the car's direction; loading silent. VOICES HE PICKED (27 Nov, from the clips page
+  https://claude.ai/artifact/GuQHQhZroZqrxW6d4Ayhx8): Buck Mercer = Chatterbox; Mr. Abernathy = Blend (mixed Kokoro
+  presets); Candace Prowse = Current. CAR SCALE: he leans to the pack's scale ("a bit bigger and wider, like the old
+  games"). DECIDED on 29 Nov after the sheets (`docs/swarm/teams/sheets/carscale-*.png`, notes `docs/swarm/tasks/CARSCALE.md`):
+  PACK SIZE WITH THE SUV AND PICKUP LOWERED (length x1.114, width x1.126, height x1.021 from today's specs; SUV and pickup
+  about 10 percent taller than the sedan). VOICES, also 29 Nov: record ONLY Buck, Abernathy and Candace's shows first in
+  the voices he picked, then he listens; for every other host he wants to hear samples before choosing; the free radio
+  polish goes on EVERY host. OPEN WITH HIM: which
+  graphics setting shows the screen artifacts.
 - Radio page on phones (RADIOUX, `docs/swarm/tasks/RADIOUX.md`; owner: "has to work on phone", "use UX skills"): first
   screen holds console, status row, caption and the SoundCloud player; a pinned mini player; sections collapsed; page
   4,905 to 2,172 px; tap targets under 44 px 134 to 0. Tools: `scripts/dev/radiopage-ux.mjs`, `radiopage-live.mjs`,

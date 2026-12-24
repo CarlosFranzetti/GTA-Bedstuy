@@ -3,12 +3,18 @@
  * Each pinned scene (vault-scenes.ts) is first shown to hold the player (they cannot leave by walking), then Jump takes them over a
  * hood or a deck onto clear ground, at 30, 60 and 144 frames a second, with the car still and rolling. Refusals: too tall, no landing.
  */
-import { describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { World2D } from '@/physics/World2D';
 import { PINNED_AFTER } from '@/entities/Player';
 import { vaultSettings, VAULT_MAX_HEIGHT, topProfile } from '@/entities/vault';
 import { VEHICLE_SPECS } from '@/entities/Vehicle';
 import { ALL_SCENES, SEALED_VANS, STOPPED_AGAINST, build, type SceneDef } from './vault-scenes';
 import type { VaultScene } from './vault-harness';
+
+// STUCK (27 Nov): World2D now frees a body overlapped for half a second (a person squeezed between a stopped car and a wall is moved to the
+// nearest free ground). These scenes test the player's OWN way out (Jump), so the backstop is off here; the backstop has its own tests.
+beforeAll(() => { World2D.rescueEnabled = false; });
+afterAll(() => { World2D.rescueEnabled = true; });
 
 const NEUTRAL = { throttle: 0, steer: 0, brake: false, handbrake: false, horn: false };
 
@@ -69,6 +75,26 @@ describe('pinned: sealed in by cars too tall to climb: squeeze out sideways', ()
     expect(s.inside).toBe(false);
     expect(s.freeRun).toBeGreaterThanOrEqual(1.5);
   });
+});
+
+// CARFIT (27 Nov): switching the backstop off above is honest only because the SAME scenes are also run with it on. With the rescue on, a player
+// pinned in any of these scenes must end clear: either the rescue moved them out, or Jump (pressed once the prompt shows) took them over.
+describe('pinned, with the STUCK rescue switched on: the player always ends clear of every collider', () => {
+  for (const def of ALL_SCENES) {
+    it(def.name, () => {
+      World2D.rescueEnabled = true;
+      try {
+        const s = build(def);
+        prepare(def, s);
+        s.run(PINNED_AFTER + 1.5, def.escapeKeys);
+        s.run(0.05, {}, 0); // Jump, as a player would once the prompt shows (a no-op if the rescue has already freed them)
+        s.run(3.0, {});
+        expect(s.player.isVaulting).toBe(false);
+        expect(s.inside, 'left inside a collider').toBe(false);
+        expect(s.freeRun, 'clear ground').toBeGreaterThanOrEqual(1.5);
+      } finally { World2D.rescueEnabled = false; }
+    });
+  }
 });
 
 describe('the profile comes from the spec at run time', () => {

@@ -5,6 +5,7 @@ import { GAME_BINDINGS, glyphFor } from '@/core/Bindings';
 import { controlsLines } from '@/core/ControlsHelp';
 import { DISCLAIMER } from './creditsData';
 import { BACKDROPS, backdropUrl } from './backdrops';
+import { POSTERS_ON, PosterStage } from './posters';
 import { HAND_ICONS } from '@/game/combat/icons';
 import type { HandsHudState } from '@/game/combat/items';
 
@@ -539,6 +540,8 @@ export class Hud {
 
   /** Title illustration (public/art, hosted and native builds). Missing files (the single-file artifact) leave the graded dark backdrop. */
   private loadArt(host: HTMLElement): void {
+    this.artHost = host;
+    if (this.storyPosters) return; // the story posters are built when the title screen opens (showSplash) and let go when it closes
     for (const shot of TITLE_ART) {
       const img = this.doc.createElement('img');
       img.alt = '';
@@ -554,6 +557,10 @@ export class Hud {
     }
   }
 
+  /** Hosted and native builds: the title screen shows the story posters (src/ui/posters.ts), not the in-engine shots. */
+  private readonly storyPosters: boolean = POSTERS_ON;
+  private artHost: HTMLElement | null = null;
+  private posters: PosterStage | null = null;
   /** Title pictures that have loaded, and which one is up. */
   private readonly artReady: HTMLImageElement[] = [];
   private artAt = 0;
@@ -570,7 +577,8 @@ export class Hud {
     this.clearFadeTimer();
     this.splashEl.classList.remove('fading');
     this.splashEl.style.display = '';
-    if (this.artTimer === null) this.artTimer = setInterval(() => this.cycleArt(), TITLE_ART_MS);
+    if (this.storyPosters) { if (this.artHost && !this.posters) this.posters = new PosterStage(this.doc, this.artHost, { bleed: true }); }
+    else if (this.artTimer === null) this.artTimer = setInterval(() => this.cycleArt(), TITLE_ART_MS);
     this.onSplash?.(true);
   }
 
@@ -580,6 +588,7 @@ export class Hud {
     this.splashEl.classList.add('fading');
     this.fadeTimer = setTimeout(() => {
       this.fadeTimer = null;
+      this.posters?.release(); this.posters = null;
       this.splashEl.style.display = 'none';
     }, FADE_MS);
     this.onSplash?.(false);

@@ -11,6 +11,7 @@ import { ClipCache } from './ClipCache';
 import { FxBank, playLaugh, playSfx, type FxHost } from './fx';
 import { fadeOutAndStop, gate, type Gated } from './fade';
 import { clipKey, lineSeconds } from './script';
+import { HOSTED, isBakedHost, packVoiceFor } from './bakedHosts';
 import { planLine, shapeClip, turnGap } from './prosody';
 import { rhythmFor } from './rhythm';
 import { playbackRateFor, tuneFor } from './tune';
@@ -28,6 +29,9 @@ export interface PlayCallbacks {
   /** Finished or failed over to nothing; not called after cancel(). */
   onEnd?: () => void;
 }
+
+/** RADIOLAB: `recordedOnly` never reaches for the browser's speech voice; a clip that fails is skipped. */
+export interface PlayOptions { recordedOnly?: boolean }
 
 export interface PlayHandle { cancel(): void; readonly mode: 'neural' | 'system' | 'silent' }
 
@@ -53,6 +57,9 @@ export interface SpeechPlayerEnv {
 /** A sentence the pack and the cache do not hold while no live engine can render it. Not an engine failure. */
 export class ClipMiss extends Error {}
 
+/** Clip key of a phrase in the voice pack: the recorded hosts have their own voice name (bakedHosts.ts), everyone else the Kokoro preset's. */
+const packKeyOf = (i: { text: string; cast: CastMember; speed: number }): string => clipKey(i.text, packVoiceFor(i.cast.id, i.cast.voice), i.speed);
+
 type Item =
   /** `speed` is the phrase's own Kokoro speed; `gap` the silence after it; `lead` the turn gap before a line (negative: a quick pickup). */
   | { k: 'say'; cast: CastMember; text: string; line: number; first: boolean; speed: number; gap: number; lead: number }
@@ -70,7 +77,8 @@ export function expand(lines: readonly ResolvedLine[], castMap: ReadonlyMap<stri
   lines.forEach((l, li) => {
     const cast = castMap.get(l.who);
     if (!cast) return;
-    const items = planLine(l.text, cast.id, cast.speed, rhythmFor(cast.id), whole);
+    // the recorded hosts' sentences stay whole: their voices were chosen (and baked) reading whole sentences
+    const items = planLine(l.text, cast.id, cast.speed, rhythmFor(cast.id), whole || isBakedHost(cast.id));
     const lead = prev ? turnGap({ text: prev.text, laugh: prev.laugh, same: prev.who === l.who }, l.text, rhythmFor(cast.id)) : 0;
     const before = out.length;
     for (const d of items) {
@@ -116,7 +124,8 @@ export class SpeechPlayer {
   /** Background pre-render of a segment's sentences (neural only; harmless otherwise). */
   prefetch(lines: readonly ResolvedLine[], max = 12): void {
     const pack = this.env.pack?.();
-    if (pack && pack.state === 'ready') pack.warm(expand(lines).filter((i): i is Extract<Item, { k: 'say' }> => i.k === 'say').map((i) => clipKey(i.text, i.cast.voice, i.speed)));
+    if (HOSTED && pack?.ensureTalk && lines.some((l) => isBakedHost(l.who))) void pack.ensureTalk().then(() => { if (pack.state === 'ready') pack.warm(expand(lines).filter((i): i is Extract<Item, { k: 'say' }> => i.k === 'say').map(packKeyOf)); }, () => undefined);
+    if (pack && pack.state === 'ready') pack.warm(expand(lines).filter((i): i is Extract<Item, { k: 'say' }> => i.k === 'say').map(packKeyOf));
     const e = this.env.engine();
     if (!e || !e.usable) return;
     let n = 0;
@@ -127,27 +136,76 @@ export class SpeechPlayer {
     }
   }
 
-  play(lines: readonly ResolvedLine[], cb: PlayCallbacks = {}): PlayHandle {
+  /** RADIOLAB: loads the pack and the talk hosts' manifest; true when recordings can be looked up. */
+  async loadRecorded(): Promise<boolean> {
+    const pack = this.env.pack?.();
+    if (!pack) return false;
+    if (pack.ensureTalk) await pack.ensureTalk();
+    return pack.state === 'ready';
+  }
+
+  /** RADIOLAB: true when the pack holds every sentence of the line (after `loadRecorded`). */
+  isRecorded(line: ResolvedLine): boolean {
+    const pack = this.env.pack?.();
+    const says = expand([line]).filter((i): i is Extract<Item, { k: 'say' }> => i.k === 'say');
+    return !!pack && says.length > 0 && says.every((i) => pack.has(packKeyOf(i)));
+  }
+
+  play(lines: readonly ResolvedLine[], cb: PlayCallbacks = {}, opts: PlayOptions = {}): PlayHandle {
     this.cancel();
     const my = ++this.token;
     this.active = true;
+    // The recorded hosts' clips live in manifest-talk.json, fetched the first time a line of theirs is about to play (never before).
+    const pack = this.env.pack?.();
+    if (HOSTED && pack?.ensureTalk && !pack.talkReady && lines.some((l) => isBakedHost(l.who))) {
+      let timer: ReturnType<typeof setTimeout> | null = null;
+      const go = () => { if (timer) clearTimeout(timer); timer = null; if (my === this.token) this.begin(lines, cb, my, opts); };
+      const wait = new Promise<void>((res) => { timer = setTimeout(res, 6000); });
+      void Promise.race([pack.ensureTalk(), wait]).then(go, go);
+      return { cancel: () => this.cancelIf(my), mode: this.mode };
+    }
+    return this.begin(lines, cb, my, opts);
+  }
+
+  private begin(lines: readonly ResolvedLine[], cb: PlayCallbacks, my: number, opts: PlayOptions = {}): PlayHandle {
     let mode = this.mode;
     const items = expand(lines, CAST_MAP, mode !== 'neural');
     // Pack-only playback (no usable live engine): every sentence must be in the pack or the memory cache, otherwise the
     // whole segment is spoken by one system voice instead of switching voices in the middle of a line.
+    // Exception (VOICEBAKE): a segment that holds a recorded host's lines plays those from the pack on every device and
+    // speaks only the lines the pack lacks (callers, co-hosts, a line with the street in it) with the system voice, line by line.
     let run = items;
-    if (mode === 'neural' && !this.env.engine()?.usable && !this.covered(items)) { mode = this.env.speech ? 'system' : 'silent'; run = expand(lines, CAST_MAP, true); }
+    let sysLines: ReadonlySet<number> | null = null;
+    const only = !!opts.recordedOnly;
+    if (only && mode === 'system') mode = 'silent';
+    if (!only && mode === 'neural' && !this.env.engine()?.usable && !this.covered(items)) {
+      const miss = HOSTED ? this.uncoveredLines(items) : null;
+      const hostLine = !!miss && lines.some((l, i) => isBakedHost(l.who) && !miss.has(i));
+      if (hostLine && this.env.speech) sysLines = miss;
+      else { mode = this.env.speech ? 'system' : 'silent'; run = expand(lines, CAST_MAP, true); }
+    }
     const finish = () => { if (my !== this.token) return; this.active = false; cb.onEnd?.(); };
     if (run.length === 0) { queueMicrotask(finish); return { cancel: () => this.cancelIf(my), mode }; }
-    if (mode === 'neural') void this.runNeural(run, lines, cb, my, finish);
+    if (mode === 'neural') void this.runNeural(run, lines, cb, my, finish, sysLines, only);
     else if (mode === 'system') void this.runSystem(run, cb, my, finish);
     else this.startSilent(run, lines, cb, my, finish);
     return { cancel: () => this.cancelIf(my), mode };
   }
 
+  /** Indices of script lines that have at least one sentence neither the pack nor the cache holds. */
+  private uncoveredLines(items: readonly Item[]): Set<number> {
+    const pack = this.env.pack?.();
+    const out = new Set<number>();
+    for (const i of items) {
+      if (i.k !== 'say') continue;
+      if (!this.env.cache.has(clipKey(i.text, i.cast.voice, i.speed)) && !pack?.has(packKeyOf(i))) out.add(i.line);
+    }
+    return out;
+  }
+
   private covered(items: readonly Item[]): boolean {
     const pack = this.env.pack?.();
-    return items.every((i) => i.k !== 'say' || this.env.cache.has(clipKey(i.text, i.cast.voice, i.speed)) || !!pack?.has(clipKey(i.text, i.cast.voice, i.speed)));
+    return items.every((i) => i.k !== 'say' || this.env.cache.has(clipKey(i.text, i.cast.voice, i.speed)) || !!pack?.has(packKeyOf(i)));
   }
 
   cancel(): void {
@@ -194,7 +252,8 @@ export class SpeechPlayer {
     const e = this.env.engine();
     const key = clipKey(it.text, it.cast.voice, it.speed);
     const pack = this.env.pack?.();
-    const fromPack: Promise<Clip | null> = pack && pack.has(key) ? pack.get(key) : Promise.resolve(null);
+    const pkey = packKeyOf(it);
+    const fromPack: Promise<Clip | null> = pack && pack.has(pkey) ? pack.get(pkey) : Promise.resolve(null);
     return fromPack.then((baked) => baked ?? this.env.cache.get(key)).then((hit) => {
       if (hit) return hit;
       if (!e || !e.usable) throw new ClipMiss('clip not in the voice pack or cache');
@@ -202,14 +261,15 @@ export class SpeechPlayer {
     }).then((c) => c, (err) => { throw err; }) as Promise<Clip>;
   }
 
-  private async runNeural(items: Item[], lines: readonly ResolvedLine[], cb: PlayCallbacks, my: number, finish: () => void): Promise<void> {
+  private async runNeural(items: Item[], lines: readonly ResolvedLine[], cb: PlayCallbacks, my: number, finish: () => void, sysLines: ReadonlySet<number> | null = null, only = false): Promise<void> {
     const host = this.host();
-    if (!host) { void this.runSystem(items, cb, my, finish); return; }
+    if (!host) { if (only) this.startSilent(items, lines, cb, my, finish); else void this.runSystem(items, cb, my, finish); return; }
     const says = items.filter((i): i is Extract<Item, { k: 'say' }> => i.k === 'say');
     const promises = new Map<Extract<Item, { k: 'say' }>, Promise<Clip>>();
     const request = (upto: number) => {
       for (let i = 0; i < Math.min(says.length, upto); i++) {
         const s = says[i];
+        if (sysLines?.has(s.line)) continue;
         if (!promises.has(s)) { const p = this.render(s, 0); p.catch(() => undefined); promises.set(s, p); }
       }
     };
@@ -227,12 +287,31 @@ export class SpeechPlayer {
       if (it.k === 'pause') { cursor += it.s; continue; }
       if (it.k === 'laugh') { const d = playLaugh(host, Math.max(cursor, host.ctx.currentTime)); cursor += d * 0.5; continue; }
       if (it.k === 'sfx') { const d = playSfx(host, it.name, Math.max(cursor, host.ctx.currentTime)); cursor += d * 0.6; continue; }
+      if (HOSTED && sysLines?.has(it.line)) {
+        // a line the pack lacks, spoken by the system voice between recorded lines: wait for the audio already scheduled, speak, carry on
+        let end = idx;
+        const parts = [it.text];
+        while (end + 1 < items.length) { const n = items[end + 1]; if (n.k === 'say' && n.line === it.line) { parts.push(n.text); end++; } else break; }
+        while (host.ctx.currentTime < cursor - 0.02) { if (my !== this.token) return; await this.sleep(Math.min(250, Math.max(20, (cursor - host.ctx.currentTime) * 1000)), my); }
+        if (my !== this.token) return;
+        if (it.lead > 0) await this.sleep(it.lead * 1000, my);
+        if (my !== this.token) return;
+        if (!started) { started = true; cb.onStart?.(); }
+        cb.onLine?.(it.cast, lines[it.line]?.text ?? it.text);
+        await this.speakOne(it, parts.join(' '), my);
+        idx = end;
+        sayIndex += parts.length;
+        overlap = false;
+        cursor = clipEnd = host.ctx.currentTime + (items[end] as Extract<Item, { k: 'say' }>).gap;
+        continue;
+      }
       request(sayIndex + AHEAD + 1);
       let clip: Clip;
       try {
         clip = await withTimeout(promises.get(it)!, stall);
       } catch (err) {
         if (my !== this.token) return;
+        if (only) { sayIndex++; continue; }
         this.trouble(err);
         // Fall back to system voices for what is left of this segment.
         const rest = items.slice(idx);
@@ -300,26 +379,33 @@ export class SpeechPlayer {
       if (it.lead > 0) await this.sleep(it.lead * 1000, my);
       if (!started) { started = true; cb.onStart?.(); }
       if (it.first && it.line !== announceLine) { announceLine = it.line; cb.onLine?.(it.cast, it.text); }
-      await new Promise<void>((resolve) => {
-        const list = speech.getVoices();
-        if (!this.voices || list.length !== this.voiceCount) { this.voices = pickVoices(list); this.voiceCount = list.length; }
-        const u = this.env.makeUtterance(it.text);
-        const fb = it.cast.fallback;
-        u.voice = this.voices[fb.role] ?? this.voices.host ?? null;
-        u.pitch = Math.min(2, Math.max(0.1, fb.pitch));
-        u.rate = Math.min(10, Math.max(0.1, fb.rate * it.speed / it.cast.speed));
-        u.volume = Math.min(1, Math.max(0, this.env.volume()));
-        u.lang = u.voice?.lang ?? 'en-US';
-        let done = false;
-        const end = () => { if (done) return; done = true; clearTimeout(guard); resolve(); };
-        const guard = setTimeout(end, Math.max(8000, lineSeconds(it.text, fb.rate) * 3000));
-        u.onend = end;
-        u.onerror = end;
-        try { speech.speak(u); } catch { end(); }
-      });
+      await this.speakOne(it, it.text, my);
       if (it.gap > 0) await this.sleep(it.gap * 1000, my);
     }
     finish();
+  }
+
+  /** One utterance of the browser's speech voice for a cast member (slot, pitch and rate from the cast's `fallback`). */
+  private speakOne(it: Extract<Item, { k: 'say' }>, text: string, my: number): Promise<void> {
+    const speech = this.env.speech;
+    if (!speech || my !== this.token) return Promise.resolve();
+    return new Promise<void>((resolve) => {
+      const list = speech.getVoices();
+      if (!this.voices || list.length !== this.voiceCount) { this.voices = pickVoices(list); this.voiceCount = list.length; }
+      const u = this.env.makeUtterance(text);
+      const fb = it.cast.fallback;
+      u.voice = this.voices[fb.role] ?? this.voices.host ?? null;
+      u.pitch = Math.min(2, Math.max(0.1, fb.pitch));
+      u.rate = Math.min(10, Math.max(0.1, fb.rate * it.speed / it.cast.speed));
+      u.volume = Math.min(1, Math.max(0, this.env.volume()));
+      u.lang = u.voice?.lang ?? 'en-US';
+      let done = false;
+      const end = () => { if (done) return; done = true; clearTimeout(guard); resolve(); };
+      const guard = setTimeout(end, Math.max(8000, lineSeconds(text, fb.rate) * 3000));
+      u.onend = end;
+      u.onerror = end;
+      try { speech.speak(u); } catch { end(); }
+    });
   }
 
   private sleep(ms: number, my: number): Promise<void> {

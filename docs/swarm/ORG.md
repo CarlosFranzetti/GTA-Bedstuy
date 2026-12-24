@@ -90,6 +90,28 @@ From 18 Nov each lane is a short, tightly scoped brief and the lane picks its ow
 | Tavi Okonkwo (PHONE2) | 21 Nov, running | Phone audit, interface overlaps, floating-stick controls, phone picture and memory. Result goes to `docs/swarm/tasks/PHONE2.md`. |
 | Nadia Okoro (LOGO) | 21 Nov, running | Brand lane: logo directions, `docs/brand/`, `public/icons/`, the README header image. |
 
+## Lanes of 27 to 29 Nov (added 29 Nov; from the channel and each lane's task note)
+Since 27 Nov the owner wants to be consulted with options before any new change, a transcript, pictures and listening pages at every wave, and
+many narrow seats briefed in parallel (`MEMORY.md`, "What the owner wants"). So the lead briefs narrow seats, and a wave ends with pictures, a transcript
+and questions. Each row is the lane's own claim; the lead's checks are in `MEMORY.md`, "State on 27 Nov 2026". Nobody on any seat can hear or drive.
+
+| Name (LANE) | Date | What it did |
+|---|---|---|
+| Mira (CARENTRY) | 27 Nov | Camera cut on the key press, 0.5 s at the nearest door. Live. |
+| Ines (STUCK) | 27 Nov | Stuck rescue and wedge relief in `World2D`, sprint wall slide. Live. |
+| Marlowe (CARFIT) | 27 Nov | Joined CARENTRY and STUCK, in-between steering, 12 in-game entry cases. Live. |
+| Maren Ostrow (AMBIENT) | 27 Nov | Silent loading, longer environment loops, `?debug=audio`. Live. |
+| Odalys Rhee (VOICES) | 27 Nov | Voice samples and the finding that talk shows use the browser voice. Samples only. |
+| Marco Heath (REF34) | 27 Nov | `docs/reference/gta3-4-conventions.md`. Reference. |
+| PACKMEASURE | 27 Nov | Measured the owner's reference folder: `docs/reference/pack-measurements.md`. |
+| Marisol Quill (CARCABIN), Marisol Vega (BOOMBOX), Mara Okafor (RADIOUX) | 27 Nov | Car cabins; the boombox radio page; its phone layout. Live. |
+| Priya Raman (SCENEUI) | 27 Nov | Story scene interface, `main.ts` diff not applied. Built, off. |
+| Imogen Reyes (CARSCALE) | 27 Nov | Pictures and a table of car sizes for the owner. Samples only. |
+| Dara Okafor (CARSIZE), Odile (CARSIZE2) | 29 Nov | Pack-size cars, then the 0.95 street fit. Built, not live, paused. |
+| Mara Quill (VOICEBAKE) | 29 Nov | Recorded three talk hosts (205 clips) and the radio polish chain. Built, not live. |
+| Marguerite Voss (HOSTSAMPLES) | 29 Nov | Samples for 27 other voices. Samples only. |
+| Vera Lindqvist (VOICETUNE), Nadia Okonkwo (ACCENTS) | 29 Nov | Voice tuning options and accent routes. Samples only, paused. |
+
 ## Names: everyone picks their own
 The owner finds numbers and bare lane tags impersonal. Everyone keeps their first name and picks a last name or a nickname,
 their own choice, ideally nodding to what they do or to the neighbourhood (a street, a trade, a sound). Announce it in your

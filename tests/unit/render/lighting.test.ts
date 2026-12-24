@@ -69,6 +69,26 @@ describe('time cycle', () => {
   });
 });
 
+describe('GFXFIX fault 2: walls turned from the moon', () => {
+  // a vertical face with no direct light gets half sky, half ground of the hemisphere fill
+  const lum = (c: THREE.Color): number => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+  const wallFill = (h: number): number => { const t = timeCycleAt(h); return ((lum(t.hemiSky) + lum(t.hemiGround)) / 2) * t.hemiI; };
+
+  it('get enough fill at every night hour that brick does not crush to black (the old keys gave 0.16 to 0.19)', () => {
+    for (let h = 19.5; h <= 29.5; h += 0.25) expect(wallFill(h % 24), `hour ${h % 24}`).toBeGreaterThan(0.3);
+  });
+
+  it('do not dip at sunset and brighten again as night falls', () => {
+    const at = wallFill(19.5);
+    expect(at).toBeGreaterThanOrEqual(Math.min(wallFill(19), wallFill(20)));
+    expect(at).toBeLessThanOrEqual(Math.max(wallFill(19), wallFill(20)));
+  });
+
+  it('stay darker at night than in the golden hour, so night still reads as night', () => {
+    for (let h = 20; h <= 29; h += 0.5) expect(wallFill(h % 24), `hour ${h % 24}`).toBeLessThan(wallFill(18));
+  });
+});
+
 describe('sun and moon path', () => {
   it('peaks near 60 degrees, is on the horizon at 06:00 and 19:30 and below it at night', () => {
     const peak = Math.max(...Array.from({ length: 48 }, (_, i) => sunDirectionAt(6 + i * 0.25).y));

@@ -12,7 +12,7 @@ import type { Pass } from 'three/addons/postprocessing/Pass.js';
 import type { Quality } from './Shadows';
 import { newTimeCycle, timeCycleAt, hazeAt, grainAmount } from './LightingConfig';
 import { EXPOSURE_BY_PRESET, HOUR_KEYS, buildLut, lutKeysForHour, phoneGrade } from './lut';
-import { FxPass, FX_TIERS, fxPassCosts, type PassCost } from './ssr';
+import { FxPass, FX_TIERS, fxPassCosts, fadeAoBlendWithDistance, type PassCost } from './ssr';
 import { signBloomGate } from './QualityTier';
 import { setCarPaintTier, setCarPaintWet } from './CarPaintFx';
 import { setBounceTier, setBounceWet } from './NightBounce';
@@ -282,6 +282,8 @@ export class RenderPipeline {
   private bloom: UnrealBloomPass | null = null;
   private grading: ShaderPass | null = null;
   private gtao: GTAOPass | null = null;
+  /** camera near / far uniforms of the AO blend's distance fade (ssr.ts, GFXFIX) */
+  private aoFade: { near: THREE.IUniform; far: THREE.IUniform } | null = null;
   private dof: DofPass | null = null;
   private fx: FxPass | null = null;
   private sunLight: THREE.DirectionalLight | null | undefined;
@@ -436,6 +438,7 @@ export class RenderPipeline {
     const dt = Math.min(0.25, Math.max(0, (now - this.lastT) / 1000));
     this.lastT = now;
     this.updateDof(dt);
+    if (this.aoFade) { this.aoFade.near.value = this.camera.near; this.aoFade.far.value = this.camera.far; }
     this.updateGrade();
     this.updateExposure();
     this.updateSignBloom();
@@ -521,6 +524,7 @@ export class RenderPipeline {
     this.bloom = null;
     this.grading = null;
     this.gtao = null;
+    this.aoFade = null;
     this.dof = null;
     this.fx = null;
     this.smaa = null;
@@ -644,6 +648,7 @@ export class RenderPipeline {
         samples: this.q === 'high' ? 16 : 8,
       });
       this.gtao = this.add(gtao);
+      this.aoFade = fadeAoBlendWithDistance((gtao as unknown as { blendMaterial: THREE.ShaderMaterial }).blendMaterial, gtao.depthTexture);
 
       // Screen-space reflections (wet ground), contact darkening and aerial haze: reuses the GTAO depth + normal G-buffer.
       if (FX_TIERS[this.q].enabled) {

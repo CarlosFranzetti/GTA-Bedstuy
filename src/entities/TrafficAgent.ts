@@ -63,6 +63,9 @@ const CROSS_MIN_SPEED = 0.8;
 /** Pedestrians faster than this (running / fleeing) beside the lane are predicted forward to the car's arrival (+ lookahead s) instead of judged where they stand. */
 const RUN_PED_SPEED = 2;
 const RUN_PED_LATERAL = 14;
+/** real map: a pedestrian walking at least this fast within WALK_PED_LATERAL of the lane line is predicted forward like a runner */
+const WALK_PED_SPEED = 0.6;
+const WALK_PED_LATERAL = 5;
 const RUN_PED_LOOKAHEAD = 0.5;
 /** the hardest braking a driver commits to when deciding whether a yellow can still be stopped for */
 const YELLOW_BRAKE = 0.85;
@@ -80,7 +83,7 @@ const BACK_MAX_TIME = 1.8;
 /** steering lock (|input|) used when backing out of a repeated wedge */
 const BACK_LOCK_MIN = 0.6;
 const BACK_LOCK_MAX = 1;
-const OVERTAKE_SHIFT = 3.1;
+const OVERTAKE_SHIFT = 3.3;
 const OVERTAKE_PARKED_AFTER = 0.8;
 const OVERTAKE_STALLED_AFTER = 3;
 /** a stopped player's car (or the player on foot) blocking the lane: go round after this long (must stay under 3 s) */
@@ -102,7 +105,7 @@ const PASS_BLOCKER_MAX_SPEED = 0.3;
 const PASS_REAR_CLEAR = 10;
 /** oncoming traffic is fast and a pass is slow: look this far down the passing lane, on three lines across the car */
 const PASS_ATTEMPT_PERIOD = 0.25;
-const PASS_LANE_LINES = [2.4, 3.1, 3.9] as const;
+const PASS_LANE_LINES = [2.6, 3.3, 4.2] as const;
 /** turning: speed through the box, and how sharp a turn counts */
 const TURN_SPEED = 6;
 const TURN_SPEED_FAST = 13;
@@ -115,7 +118,7 @@ const TURN_LEN_MIN_SCALE = 0.4;
 /** Vehicle wheelbase as a share of its length (as Vehicle.ts), turning circles below this radius (m) never limit a turn, slack on the needed arc */
 const TURN_WHEELBASE_SHARE = 0.6;
 const TURN_RADIUS_FREE = 6;
-const TURN_RADIUS_SLACK = 1.2;
+const TURN_RADIUS_SLACK = 1.15;
 /** left turns yield to oncoming traffic that reaches the middle of the box within this many seconds */
 const LEFT_YIELD_TTC = 3.5;
 const LEFT_YIELD_WIDTH = 7;
@@ -524,6 +527,12 @@ export class TrafficAgent {
     let creeping = false;
     if (this.ignoreRayTimer > 0) {
       this.ignoreRayTimer -= dt;
+      // CARSIZE2: the rays are off so a car that has just backed off a pole is not held by it, but a car, a cop or a person right ahead still stops us
+      // (a patrol car that backed out of a red-light queue drove at 7 m/s into the stopped car 1 m in front)
+      this.rayDir.x = Math.sin(v.body.heading);
+      this.rayDir.z = -Math.cos(v.body.heading);
+      const near = this.world.raycast(pos, this.rayDir, 2.5 + Math.max(0, speed) * 0.9 + this.extraHalfL(), v.body.id);
+      if (near && near.body.kind !== 'static') { blocked = true; blocker = near.body; }
     } else {
       const f = Math.max(0, speed);
       const reach = 6 + f + this.extraHalfL();
@@ -1068,7 +1077,10 @@ export class TrafficAgent {
       if (lateral > PED_LATERAL) {
         // a running or fleeing pedestrian beside the lane: where will it be when the car gets there?
         const pv = hyp(b.vel.x, b.vel.z);
-        if (pv < RUN_PED_SPEED || lateral > RUN_PED_LATERAL) continue;
+        // CARFINISH: real map only, a WALKER 2.4 to 5 m beside the line who is heading toward it counts too (a car leaving a turn at 7 m/s met one on the exit crosswalk
+        // that the cone only saw 2 m before it: the narrower cars of CARSIZE2 changed the timing of an old near miss)
+        const walker = this.lanes.signalLookAheadM !== undefined && pv >= WALK_PED_SPEED && lateral <= WALK_PED_LATERAL;
+        if (!walker && (pv < RUN_PED_SPEED || lateral > RUN_PED_LATERAL)) continue;
         const tArr = Math.max(0, along - 2) / Math.max(2, carSpeed) + RUN_PED_LOOKAHEAD;
         lateral = Math.abs(sl + (b.vel.x * -fz + b.vel.z * fx) * tArr);
         if (lateral > PED_LATERAL) continue;

@@ -4,7 +4,7 @@ Status: current (checked 21 Nov 2026). Completeness was checked on 21 Nov agains
 
 ## Studio
 
-**Created and directed by Carlos Franzetti**, the owner and the only human on the project.
+**Created and directed by Los Fiesta Los** (Carlos Franzetti), the owner and the only human on the project.
 Studio lead: **Fable Hart**.
 
 Fable Hart and the studio team are AI agents working under Carlos Franzetti's direction.
@@ -14,10 +14,10 @@ The same list is rolled in the game (Credits on the title screen and in Settings
 
 | Team | People |
 |---|---|
-| Streetscape (map, streets, buildings, environment) | Rafael Stoop, Chidi Okafor, Gus Calloway, Noor, Bea |
-| Inkwell (characters, cars, interface, controls) | Leila Seamstress, Priya Ink, Kenji Okafor-Lyle, Dmitri Volkov, Sam, Zadie Okafor, Ines, Rocco |
-| Airwaves (radio, voices, effects, music) | Jules Okonkwo-Reyes, Andre, Mei Vance, Cal, Otis "Crate" Digger |
-| Foundry (stability, performance, platforms, QA) | Omar Quill, Lena "Hashmark", Hana, Viktor, Ash, Theo Greenwave, June Crosswalk, Wren |
+| Streetscape (map, streets, buildings, environment) | Rafael Stoop, Chidi Okafor, Gus Calloway, Noor, Bea, Ivy, Marta Velez, Odette, Iris, Rowan |
+| Inkwell (characters, cars, interface, controls) | Leila Seamstress, Priya Ink, Kenji Okafor-Lyle, Dmitri Volkov, Sam, Zadie Okafor, Ines, Rocco, Nadia Okafor, Tobias Lind, Nell, Ward, Lou Marchbank |
+| Airwaves (radio, voices, effects, music) | Jules Okonkwo-Reyes, Andre, Mei Vance, Cal, Otis "Crate" Digger, Ada, Dario Venn, Dot Mazursky, Ida Kowalczyk, Imani Okafor, Ines Baptiste, Priya Raman |
+| Foundry (stability, performance, platforms, QA) | Omar Quill, Lena "Hashmark", Hana, Viktor, Ash, Theo Greenwave, June Crosswalk, Wren, Jonah, Nadia Ferreira, Quinn, Remy, June Okafor, Nadia Ferrell |
 
 A fan tribute, not affiliated with Rockstar Games or Take-Two. Third-party sources are listed below.
 
@@ -213,6 +213,7 @@ Each landmark is a real kind of place in the neighbourhood built under an invent
 |---|---|---|
 | NYC Parks Properties `enfh-gkve`, NYC Open Data | acreage, kind and bounding streets of parks and playgrounds (fetched 21 Nov 2026, Socrata, no token) | NYC Open Data terms of use (public data) |
 | NYC Facilities Database `ji82-xba5`, NYC Open Data | kind and position of libraries, firehouses, schools, hospitals, gardens, plazas, historic sites; also the list of real names to avoid | NYC Open Data terms of use (public data) |
+| NY State open data (data.ny.gov): retail food stores `9a8c-vfzj`, liquor licences `9s3h-dpkz`, cannabis licences `jskf-tt3q`, appearance enhancement and barber licences `y3u4-jbgh` | which kind of shop stands where on DeKalb Avenue (fetched 24 Dec 2026); names are not used, every shop has an invented one | State of New York open data terms of use (public data) |
 | NYC MapPLUTO `64uk-42ks` and NYC Building Footprints `5zhs-2jue`, NYC Open Data | lot class, storeys, year built and roof height of every landmark lot (already in the real-map import above) | NYC Open Data terms of use (public data) |
 | Wikipedia articles on Boys High School (Brooklyn), 83rd Precinct Police Station, St. George's Protestant Episcopal Church (Brooklyn), Marcy Houses, Sumner Houses, Herbert Von King Park, Maria Hernandez Park and the list of armories in New York City | year, style, materials, storey counts and boundaries only; paraphrased, no sentence, image or table copied | CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/) |
 | Bushwiki (bushwiki.nyc), page on the Bushwick Avenue church at Madison Street | that the corner tower is octagonal and part of a 1901 addition | facts only; no text or image used |
@@ -249,6 +250,15 @@ Photos were looked at (and measured by eye) only; nothing is cut from them. No t
 | File:Decatur_Stuyvesant_Heights_HD_1.JPG | Smallbones | CC BY-SA 3.0 | colour, arches and bay of the Stuyvesant Heights house row |
 | MapPLUTO, Building Footprints | NYC Open Data | NYC Open Data terms of use | lot sites, floors, years |
 
+## Landmarks, fourth set (REALBLOCKS2, 15 Dec 2026; `src/world/landmarks/landmarks4.ts`, `buildAvenue.ts`)
+
+No photograph was looked at or used for this set (the Commons API refused this machine). Places are built from NYC Open Data lot facts and written facts only.
+
+| Source | Author | Licence | Used for |
+|---|---|---|---|
+| MapPLUTO (64uk-42ks), Building Footprints (5zhs-2jue), Parks Properties (enfh-gkve) | NYC Open Data | NYC Open Data terms of use | lot sites, frontage widths, floors, years, building classes |
+| Wikipedia articles on a 1907 branch library, an 1889 church and a historic district | Wikipedia contributors | CC BY-SA 4.0 | facts only (year, style); no text or image used |
+
 ## People base mesh (HUMAN)
 
 | Asset | Source | Licence | Where |
@@ -284,6 +294,21 @@ eSpeak NG is GPL-3.0. We do not copy or redistribute it: the user's browser down
 Candidates not used, with the reason, are in `docs/reference/VOICES.md` (Piper: GPL-3.0 engine and per-voice dataset licences; Supertonic: OpenRAIL; KittenTTS: Apache-2.0 but fewer voices).
 
 All DJs, hosts, callers, shows and commercials (`src/audio/voice/**`) are original fiction written for this fan tribute. No real person, station or brand is named or imitated; a lint test (`tests/unit/audio/voice-content.test.ts`) enforces a deny-list of real brands, outlets and public figures.
+
+### Recorded talk hosts (VOICEBAKE, 29 Nov 2026)
+
+Thirteen talk hosts' lines are recorded offline on the maintainer's machine and shipped as MP3 clips (`public/voice/banks/talk-*.mp3`, `public/voice/manifest-talk.json`); no text left the machine (VOICEPICK, 15 Dec 2026; the owner said "You pick for me"; picks and numbers in `docs/swarm/tasks/VOICEPICK.md`). Every voice is Kokoro-82M (Apache-2.0, table above): single presets or style vectors mixed by weight (Buck `am_onyx`; Candace `af_bella`, `af_heart`, `af_sarah`; Mr. Abernathy `am_onyx`, `am_adam`, `bm_lewis`; Lorraine, Trent, Dana, Noelle, Juniper, Declan blends; Garrett `am_eric`). Three accented hosts (Boards, Marisol Quinones, Rico Valdez) are Kokoro's own foreign-language presets (`am_liam`, `ef_dora`, `em_alex`) reading an English sentence after a written substitution of sounds (`scripts/voice/accent_rules.py`, plain descriptions, no recording of any speaker); the English sentence is phonemised with eSpeak NG through kokoro-onnx on the rendering machine only (eSpeak NG is GPL-3.0; its code is not in the clips or the build). Candace's clips are lifted half a semitone with ffmpeg's `rubberband` filter (Rubber Band library, GPL-2.0-or-later, used offline; the audio is not a copy of the library). Word error of the accent hosts was checked with openai/whisper-base.en (MIT), measurement only, nothing shipped. The earlier Chatterbox clips (Buck, 29 Nov) are no longer in the pack; `docs/swarm/tasks/VOICEBAKE.md` tells of them. Chatterbox (MIT) and its Perth watermark therefore no longer apply to the shipped clips. The L2-ARCTIC voices (CC BY-NC) were not used.
+
+### Casting samples (CASTING, 24 Dec 2026; listening files only, nothing in the game)
+
+Rendered offline on the build machine; all lines are original; no recording of any real person was used as a reference.
+
+| Engine | Used for | Licence (code and weights) | Source |
+| --- | --- | --- | --- |
+| Kokoro-82M v1.0 (kokoro-onnx; eSpeak NG, GPL-3.0, on the build machine only) | `docs/swarm/voice-samples/2026-12-24-writers/` | Apache-2.0 | as above |
+| Qwen3-TTS 12Hz 1.7B VoiceDesign (`qwen-tts` 0.1.1), voices designed from a written description | two test clips in `2026-12-24-casting/` | Apache-2.0 (model card; GitHub `LICENSE`) | https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign , https://github.com/QwenLM/Qwen3-TTS |
+| Chatterbox Turbo (`chatterbox-tts`, Resemble AI), built-in voice; output carries the inaudible Perth watermark | one test clip in `2026-12-24-casting/` | MIT (model card; GitHub `LICENSE`) | https://huggingface.co/ResembleAI/chatterbox-turbo , https://github.com/resemble-ai/chatterbox |
+| openai/whisper-base.en | word check (measurement only) | as listed for the recorded talk hosts above | https://huggingface.co/openai/whisper-base.en |
 
 ## Radio stations (RADIO15, as rebalanced on 11 Nov; table corrected 21 Nov from `src/audio/stations.ts`)
 Nothing is bundled. SoundCloud sets play only through SoundCloud's official widget (`https://w.soundcloud.com/player/api.js`); internet radio plays as each station's own public stream. Real set and artist names come from SoundCloud or the station and are shown as published. The dial has 15 stations; the "My Library" station appears only when the player adds their own files.
@@ -394,6 +419,19 @@ built by `scripts/anim/build-clips.mjs` from the trials listed in `scripts/anim/
 
 `public/art/shot-*.webp` (five files) are screenshots taken from the game's own renderer with a free camera, then graded. They contain nothing from outside the project. The six illustrated loading posters described in `docs/swarm/art/loading-prompts.md` were never made, so no generated image is in the repository.
 
+### Story posters (SCREENS, added 24 Dec 2026; hosted and native builds)
+
+`public/art/posters/*.webp` (24 files: a cut-out figure, a landscape and a portrait background for each of eight pictures) are original
+to this project. The figures are the game's own cast models, posed and rendered by `scripts/dev/posters/figure.html`; five backgrounds
+are pictures of the game's own streets (four of them the title pictures `public/art/shot-*.webp`) and three are small sets built in `scripts/dev/posters/props.js`; all are turned into ink and flat
+colour by our own filters (`ink.py`, `place.py`). No picture generator was used, and nothing was traced or sampled from any other
+picture. What the models and streets are themselves made of is credited in the sections above.
+
+## Title track (THEME, 24 Dec 2026)
+
+`public/theme/title-*.mp3` (hosted and native builds; one file ships) and the three versions in `docs/swarm/theme/2026-12-24/` and `docs/swarm/voice-samples/2026-12-24-theme/`: original instrumental music
+written for this game, rendered offline by `scripts/theme/`. Every sound is computed by our own code: no samples, no loops, no voice and no voice model.
+
 ## Build and test tooling (added 21 Nov)
 
 Run-time dependencies of the game: three.js 0.186 (MIT), and on the live site only `@vercel/analytics` 2.0.1 (MIT), which
@@ -414,7 +452,7 @@ The macOS (Apple Silicon) and Windows (x64) apps are the hosted web build inside
 | Fonts Anton, Barlow, Barlow Condensed | `resources/web/fonts/` | SIL OFL 1.1 (texts beside the fonts) | see Fonts above |
 | Textures, car and character models, MakeHuman base mesh | inside the game files | CC0 1.0 | see Textures, Models, People above |
 | Captured body motion (CMU) | `resources/web/anim/*.bin` | CMU mocap terms (free for all uses) | see Body motion above |
-| Baked DJ and talk-show voice clips (Kokoro-82M output, 8 MP3 banks plus `manifest.json`) | `resources/web/voice/` | the model is Apache-2.0; the clips are audio rendered by it. eSpeak NG ran only on the machine that rendered them; its code is not in the clips or the installer. | see HD voices above |
+| Baked DJ and talk-show voice clips (Kokoro-82M output, 8 MP3 banks plus `manifest.json`; from the next build also 13 talk-host banks plus `manifest-talk.json`) | `resources/web/voice/` | the model is Apache-2.0; the clips are audio rendered by them. eSpeak NG ran only on the machine that rendered them; its code is not in the clips or the installer. | see HD voices and Recorded talk hosts above |
 | Brooklyn overview map layer (street centrelines `inkn-q76z`, borough boundaries `gthc-hcne`, neighbourhood label points `9nt8-h7nd`) and real-map street furniture | `resources/web/data/*.json` | NYC Open Data public datasets (credit: City of New York). The terms page was not re-read by NATIVE2; the rows above treat these datasets the same way. | https://opendata.cityofnewyork.us |
 
 Not in the installer, fetched by the player's machine at run time (never bundled): the SoundCloud player, the live radio streams, the radio schedule API, and (opt-in "HD voices") kokoro-js with its eSpeak NG phonemizer from jsDelivr and the Kokoro model from Hugging Face. Where each comes from is listed in `docs/NATIVE.md`.
@@ -473,3 +511,27 @@ item's own page on 24 Nov 2026; each folder has a `SOURCE.md` (page, author, lic
 | `awning-canvas` | surface | CC0 | ambientCG (ambientcg.com), CC0 | `src/assets/open/ambientcg/awning-canvas/` |
 | `awning-navy` | surface | CC0 | ambientCG (ambientcg.com), CC0 | `src/assets/open/ambientcg/awning-navy/` |
 | `grate-storm` | surface | CC0 | ambientCG (ambientcg.com), CC0 | `src/assets/open/ambientcg/grate-storm/` |
+
+### REALBLOCKS3 (16 Dec 2026): 11 more places in `landmarks4.ts` (avenue runs, Cinderwick Court, Gantry Junction Station)
+Same sources as the fourth set above (NYC Open Data MapPLUTO and Building Footprints, terms of use); no photograph or image used; shop and place names invented.
+
+## Street tree positions on the real map (TREES3, fetched 24 Dec 2026)
+
+NYC Parks **Forestry Tree Points** (`hn5i-inap`), NYC Open Data, City of New York: the Parks Department's live tree inventory (it carries on from the 2015 Street Tree Census). Only position, trunk diameter and species of standing trees near a street are kept, in `public/data/real/trees.bin` (hosted and native builds only), written by `scripts/fetch-tree-points.mjs`. NYC Open Data terms of use (public data, credit kept). The leaf and bark textures of those trees are painted in code (`src/world/props/treeReal.ts`); no photograph or map image is used.
+
+## Radio crate tracks (RADIO5, 24 Dec 2026)
+
+Played by the radio while a station connects or without a network (`public/records/cr-*.mp3`, hosted and native builds). Changes made: level adjusted (-16 LUFS) and re-encoded to 96 kbit/s MP3; played with small tempo changes and cross-fades. The crate also plays the `dc-*` dance clips credited above. Licences read on each track's own page on 24 Dec 2026.
+
+| file | title | author | source | licence |
+|---|---|---|---|---|
+| cr-busted-ac-unit.mp3 | Busted AC Unit | HoliznaCC0 | https://freemusicarchive.org/music/holiznacc0/city-slacker/busted-ac-unit/ | CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/ |
+| cr-bus-stop.mp3 | Bus Stop | HoliznaCC0 | https://freemusicarchive.org/music/holiznacc0/city-slacker/bus-stop/ | CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/ |
+| cr-hooptie-with-the-windows-down.mp3 | Hooptie With The Windows Down | HoliznaCC0 | https://freemusicarchive.org/music/holiznacc0/city-slacker/hooptie-with-the-windows-down/ | CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/ |
+| cr-bouncing.mp3 | Bouncing | HoliznaCC0 | https://freemusicarchive.org/music/holiznacc0/power-pop/bouncing/ | CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/ |
+| cr-funky-pop.mp3 | Funky Pop | HoliznaCC0 | https://freemusicarchive.org/music/holiznacc0/power-pop/funky-pop/ | CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/ |
+| cr-funky-chunk.mp3 | Funky Chunk | Kevin MacLeod (incompetech.com) | https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1500054 | CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ |
+| cr-disco-con-tutti.mp3 | Disco con Tutti | Kevin MacLeod (incompetech.com) | https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1200091 | CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ |
+| cr-montego.mp3 | Montego | Kevin MacLeod (incompetech.com) | https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100808 | CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ |
+| cr-wepa.mp3 | Wepa | Kevin MacLeod (incompetech.com) | https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700020 | CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ |
+| cr-peppy-pepe.mp3 | Peppy Pepe | Kevin MacLeod (incompetech.com) | https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100115 | CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ |

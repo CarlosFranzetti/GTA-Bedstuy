@@ -1,0 +1,43 @@
+== real low: start {'x': -8.322344354088253, 'z': -97.22779226686256, 'h': 1.57322350649457, 'triangles': 438787, 'draws': 249, 'shadowTris': 60762, 'quality': ''}
+view      cond   black%  blown%  mean  speckles | diff>40%  diff>12%
+street    aft      0.49    0.00    57      634
+street    dusk     1.78    0.00    48      495
+street    night   17.53    0.00    20      302
+street    rain     1.77    0.00    57      568
+street    smaa     1.71    0.00    49      166
+street    b        1.82    0.00    48      463 |    2.91    11.83
+building  aft      0.20    0.00    73       46
+building  dusk     0.11    0.00    65       48
+building  night    5.70    0.00    23      474
+building  rain     0.12    0.00    66       61
+building  smaa     0.15    0.00    65        8
+building  b        0.20    0.00    64       60 |    6.02    15.08
+park      aft      0.43    0.01    80      585
+park      dusk     0.01    0.01    76      449
+park      night    6.17    0.00    36      524
+park      rain     0.02    0.00    80      493
+park      smaa     0.04    0.00    74      216
+park      b        0.03    0.00    74      490 |    3.66    15.08
+junction  aft      0.02    0.00    74      430
+junction  dusk     0.00    0.00    76      219
+junction  night    1.17    0.00    38      351
+junction  rain     0.00    0.00    87      281
+junction  smaa     0.01    0.00    74       65
+junction  b        0.01    0.00    73      270 |    2.67    12.20
+alley     aft      0.10    0.00    63      454
+alley     dusk     0.02    0.00    57      330
+alley     night    2.95    0.00    31      274
+alley     rain     0.01    0.00    62      329
+alley     smaa     0.02    0.00    57      118
+alley     b        0.03    0.00    56      348 |    1.85     7.19
+car       aft      0.43    0.00    60      251
+car       dusk     0.17    0.00    52      411
+car       night    7.94    0.00    19      275
+car       rain     0.16    0.00    59      401
+car       smaa     0.15    0.00    53      106
+car       b        0.18    0.00    52      417 |    0.20     0.94
+triangles / draws at dusk: street 466588/248, building 451644/186, park 356853/197, junction 421972/208, alley 496065/248, car 481864/246
+== real medium: start {'x': -8.322344354088253, 'z': -97.22779226686256, 'h': 1.57322350649457, 'triangles': 601197, 'draws': 365, 'shadowTris': 124413, 'quality': ''}
+view      cond   black%  blown%  mean  speckles | diff>40%  diff>12%
+street    dusk     0.06    0.00    51       71
+street    night   12.62    0.00    19       32

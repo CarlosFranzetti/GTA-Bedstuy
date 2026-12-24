@@ -1,5 +1,5 @@
 /**
- * The 15-station dial as data. Every station has a source rule (a `RadioSource` kind) so the director treats them alike:
+ * The 15-station dial as data (RADIO5, 24 Dec; GTA V had 17 at release: docs/swarm/tasks/RADIO5.md). Every station has a source rule (a `RadioSource` kind) so the director treats them alike:
  *   sc-account   SoundCloud account tracks, played through the official widget (load the account URL, getSounds, skip to a random set)
  *   sc-playlist  SoundCloud playlist, same widget path
  *   ra-pool      the RA NYC event pool (src/audio/sc/RaFeed.ts), optionally blended with an account
@@ -72,25 +72,24 @@ export const CATALOG: readonly CatalogEntry[] = [
   /* hip hop: second on the dial, early because this is Bed-Stuy. 13 DJ mixes from src/audio/sc/mixes.json (the old Universal Hip Hop Radio account holds two tracks from 2017: folded in) */
   { id: 'hiphop', name: 'Stoop Hip Hop Radio', kind: 'sc-account', group: 'hiphop', genre: 'hip hop DJ mixes', dj: 'tayo', site: 'https://soundcloud.com',
     about: 'Hip hop DJ mixes by a dozen different DJs, each from its own SoundCloud page through the official player, shuffled.', scUrls: ['https://soundcloud.com/uhhmradio/tracks'] },
-  { id: 'beat', name: '181.FM The Beat', kind: 'live-stream', group: 'hiphop', genre: 'hip hop / R&B', site: 'https://www.181.fm',
-    about: '181.FM The Beat, hip hop and R&B. Live public stream.', streams: ['https://listen.181fm.com/181-beat_128k.mp3'] },
   { id: 'dublab', name: 'Dekmantel Podcast', kind: 'sc-account', group: 'club', genre: 'techno / house / leftfield', dj: 'odell', site: 'https://www.dekmantel.com',
-    about: 'The Dekmantel podcast series (Amsterdam), from their SoundCloud through the official player.', scUrls: ['https://soundcloud.com/dkmntl/tracks'] },
-  { id: 'sc', name: 'Resident Advisor', kind: 'ra-pool', group: 'club', genre: 'RA NYC events + RA Podcast', dj: 'cass', site: 'https://ra.co',
-    about: 'DJ sets by artists playing New York events (RA NYC) plus the RA Podcast, through the official SoundCloud player.', scUrls: ['https://soundcloud.com/resident-advisor/tracks'] },
+    about: 'Dekmantel podcast mixes and festival sets (Amsterdam), from their SoundCloud through the official player.', scUrls: ['https://soundcloud.com/dkmntl/tracks'] },
+  { id: 'sc', name: 'Resident Advisor', kind: 'ra-pool', group: 'club', genre: 'RA mixes and RA NYC events', dj: 'cass', site: 'https://ra.co',
+    about: 'DJ sets by artists playing New York events (RA NYC) plus RA mixes and live recordings, through the official SoundCloud player.', scUrls: ['https://soundcloud.com/resident-advisor/tracks'] },
   { id: 'flashback', name: 'Rinse FM', kind: 'sc-account', group: 'bass', genre: 'UK grime / garage / bass', dj: 'tommy', site: 'https://rinse.fm',
     about: 'Rinse FM shows from the Rinse SoundCloud, through the official player.', scUrls: ['https://soundcloud.com/rinsefm/tracks'] },
   /* soul / funk / disco */
   { id: 'boogie', name: 'Soulection', kind: 'sc-account', group: 'soul', genre: 'soul / beats / future funk', dj: 'lou', site: 'https://soulection.com',
     about: 'Soulection Radio episodes from the Soulection SoundCloud, through the official player.', scUrls: ['https://soundcloud.com/soulection/tracks'] },
-  { id: 'rnsoul', name: 'Soul & Funk Live', kind: 'live-stream', group: 'soul', genre: 'soul / funk / R&B (live)', site: 'https://wfmu.org/',
-    about: 'Three live public soul streams, one picked at random each time you tune in: WFMU Rock\'n\'Soul, 181.FM Soul and SomaFM Seven Inch Soul.',
+  { id: 'rnsoul', name: 'Soul & Funk Live', kind: 'live-stream', group: 'soul', genre: 'soul / funk / R&B / hip hop (live)', site: 'https://wfmu.org/',
+    about: 'Four live public streams of soul, R&B and hip hop, one picked at random each time you tune in: WFMU Rock\'n\'Soul, 181.FM Soul, SomaFM Seven Inch Soul and 181.FM The Beat.',
     streams: ['https://stream0.wfmu.org/rocknsoul'],
     pool: [
       { id: 'rnsoul-wfmu', name: "WFMU Rock'n'Soul", site: 'https://wfmu.org/', streams: ['https://stream0.wfmu.org/rocknsoul'] },
       { id: 'rnsoul-181', name: '181.FM Soul', site: 'https://www.181.fm', streams: ['https://listen.181fm.com/181-soul_128k.mp3'] },
       { id: 'rnsoul-7inch', name: 'SomaFM Seven Inch Soul', site: 'https://somafm.com/7soul/', streams: ['https://ice2.somafm.com/7soul-128-mp3', 'https://ice6.somafm.com/7soul-128-mp3'],
         nowPlaying: { url: 'https://api.somafm.com/channels.json', shape: 'somafm', channel: '7soul' } },
+      { id: 'rnsoul-beat', name: '181.FM The Beat', site: 'https://www.181.fm', streams: ['https://listen.181fm.com/181-beat_128k.mp3'] },
     ] },
   /* Caribbean */
   { id: 'yard', name: 'SilverStarSound', kind: 'sc-account', group: 'caribbean', genre: 'dancehall / reggae / soca', dj: 'pearl', site: 'https://soundcloud.com/silver-star-sound',
@@ -129,13 +128,20 @@ export const CATALOG: readonly CatalogEntry[] = [
       { id: 'u80s-181', name: '181.FM Awesome 80s', site: 'https://www.181.fm', streams: ['https://listen.181fm.com/181-awesome80s_128k.mp3'] },
     ] },
   /* talk */
-  { id: 'talk', name: 'WBSY Talk', kind: 'scripted', group: 'talk', genre: 'satire talk (scripted)', talk: true, site: '',
-    about: 'Our own parody talk station: invented hosts, callers and ads, spoken by on-device synthesized voices.' },
-  { id: 'groupchat', name: 'The Group Chat 99.9', kind: 'scripted', group: 'talk', genre: 'comedy group chat (scripted)', talk: true, script: 'groupchat', site: '',
-    about: 'Our own parody comedy talk station: a group chat that went on the air, with invented voices. Own script.' },
+  { id: 'talk', name: 'WBSY Talk', kind: 'scripted', group: 'talk', genre: 'satire talk and comedy (scripted)', talk: true, site: '',
+    about: 'Our own parody talk station: two shows take turns, the WBSY hosts and The Group Chat. Invented people, spoken by synthesized voices.' },
   { id: 'wnyc', name: 'WNYC 93.9 FM', kind: 'live-stream', group: 'talk', genre: 'New York public radio: news and talk', talk: true, site: 'https://www.wnyc.org',
     about: 'WNYC New York Public Radio, live news and talk. Public stream.', streams: ['https://fm939.wnyc.org/wnycfm', 'https://stream.wnyc.org/wnycfm'] },
 ];
+
+/** Stations that left the dial (RADIO5) and where their listeners go: by old id and by the old name a game save may hold. */
+export const RETIRED_STATIONS: Readonly<Record<string, string>> = {
+  beat: 'hiphop', '181.FM The Beat': 'hiphop',
+  groupchat: 'talk', 'The Group Chat 99.9': 'talk',
+  stoop: 'hiphop',
+};
+/** The dial id for an id that may be retired. */
+export function resolveStationId(id: string): string { return Object.prototype.hasOwnProperty.call(RETIRED_STATIONS, id) ? RETIRED_STATIONS[id] : id; }
 
 export function catalogEntry(id: string): CatalogEntry | undefined { return CATALOG.find((e) => e.id === id); }
 export const LIVE_ENTRIES: readonly CatalogEntry[] = CATALOG.filter((e) => e.kind === 'live-stream');

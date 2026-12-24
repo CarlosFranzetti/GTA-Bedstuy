@@ -40,7 +40,14 @@ export function* buildRowhouses(c: BuildCtx): Generator<void> {
     // LANDMARKS3: `look.pale` (a colour) paints the house at index `look.paleAt` in that colour, with dark string courses; the others stay brick
     const isPale = tenement && typeof look.pale === 'string' && i === Number(look.paleAt ?? 0);
     const wallM = tenement ? (typeof look.pale === 'string' ? (isPale ? painted : brick) : i % 4 === 2 ? painted : brick) : brown;
-    k.box(wallM, x0, 0, 0, x1, H, depth, { top: k.m('tarRoof', 1) });
+    // REALBLOCKS3: a brownstone row is never one colour: each house takes the row's wall colour a few percent lighter or darker (Kit tint -> tone.ts)
+    let tint: number | undefined;
+    if (!tenement && typeof look.wall === 'string' && /^#[0-9a-f]{6}$/i.test(look.wall)) {
+      const f = 0.9 + ((i * 7 + 3) % 5) * 0.05, hx = parseInt(look.wall.slice(1), 16);
+      const ch = (sh: number, w = 0): number => Math.max(0, Math.min(255, Math.round(((hx >> sh) & 255) * f + w)));
+      tint = (ch(16, i % 2 ? 4 : 0) << 16) | (ch(8) << 8) | ch(0, i % 3 === 2 ? -4 : 0);
+    }
+    k.box(wallM, x0, 0, 0, x1, H, depth, { top: k.m('tarRoof', 1), color: tint });
     k.solidRect(x0, 0, x1, depth);
     // party-wall parapet and bracketed cornice
     band(k, cornice, x0, 0, x1, 0, H - (tenement ? 0.9 : 1.0), tenement ? 0.9 : 1.0, tenement ? 0.55 : 0.6, [0, -1]);

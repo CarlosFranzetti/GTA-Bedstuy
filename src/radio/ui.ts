@@ -4,9 +4,12 @@ import { kindLabel } from './engine';
 import type { StationInfo } from './stationInfo';
 import { boomboxHtml } from './boombox';
 import { emblemSvg } from './emblems';
-import { dialMarks, nearestMark, stepAlong, type DialMark } from './dial';
+import { dialMarks, nearestMark, stepAlong, stripOrder, type DialMark } from './dial';
 import { Visualiser, tempoGuess, BARS, type Frame } from './viz';
 import { playStatic } from './static';
+import { Notes, notesBar, rateBar } from './notes';
+import { mountLab } from './lab';
+import type { LabList } from './labItems';
 
 export function fmtTime(s: number): string {
   const t = Math.max(0, Math.floor(Number.isFinite(s) ? s : 0));
@@ -42,7 +45,7 @@ const MARK_LABEL: Record<Mark['kind'], string> = { intro: 'Opening line', listen
 const SOURCE_NOTE = (s: StationInfo): string => `${s.kindLabel}${s.host ? `; announcer ${s.host}` : ''}`;
 const clamp01 = (n: number): number => Math.min(1, Math.max(0, n));
 
-export interface MountOptions { reduced?: boolean; raf?: boolean; /** Force the phone layout (tests); by default it follows the media query. */ phone?: boolean }
+export interface MountOptions { reduced?: boolean; raf?: boolean; /** Force the phone layout (tests); by default it follows the media query. */ phone?: boolean; /** Voice Lab list (tests); by default it is loaded from the voice pack. */ labLoad?: () => Promise<LabList> }
 const STATIC_KEY = 'gta-bedstuy.radiopage.static.v1';
 const readStatic = (): boolean => { try { return localStorage.getItem(STATIC_KEY) !== 'off'; } catch { return true; } };
 const writeStatic = (on: boolean): void => { try { localStorage.setItem(STATIC_KEY, on ? 'on' : 'off'); } catch { /* private mode */ } };
@@ -104,6 +107,40 @@ export function mount(root: HTMLElement, page: RadioPage, opts: MountOptions = {
     return b;
   });
   listCard.appendChild(dial);
+  /* RADIOLAB: the last entry on the dial is the Voice Lab. A page tool, not a station of the game, so it is not a preset. */
+  const labTile = h('button', 'labtile', '', { type: 'button' });
+  const labIcon = h('span', 'lab-ic', '', { 'aria-hidden': 'true' });
+  labIcon.textContent = 'LAB';
+  const labText = h('span', 'pt');
+  labText.append(h('span', 'n', 'Voice Lab'), h('span', 'k', 'voices and skits, vote on each'));
+  labTile.append(labIcon, labText);
+  dial.appendChild(labTile);
+  /* "More stations": built at run time from the stations failing right now (the tuned one stays in the list); they move back when they recover */
+  const moreD = h('details', 'sec more');
+  moreD.hidden = true;
+  const moreSum = h('summary', '', 'More stations');
+  const moreCnt = h('span', 'more-n', '');
+  moreSum.appendChild(moreCnt);
+  const moreBody = h('div', 'secbody');
+  moreBody.append(h('p', 'empty', 'These did not answer just now: a stream that is down, or one your browser or network blocked. They come back to the list when they work. Tap one to try it again.'));
+  const moreDial = h('div', 'dial', '', { role: 'group', 'aria-label': 'More stations' });
+  moreBody.appendChild(moreDial);
+  moreD.append(moreSum, moreBody);
+  listCard.appendChild(moreD);
+  let moreSig = '';
+  const sortOut = (tunedIdx: number): void => {
+    const off = stations.map((s, i) => (i !== tunedIdx && page.director.isFailed(s.id) ? i : -1));
+    const sig = off.join(',');
+    if (sig === moreSig) return;
+    moreSig = sig;
+    presets.forEach((b, i) => { (off[i] >= 0 ? moreDial : dial).appendChild(b); });
+    /* keep each group in station order */
+    for (const box of [dial, moreDial]) [...box.children].sort((a, b) => presets.indexOf(a as HTMLButtonElement) - presets.indexOf(b as HTMLButtonElement)).forEach((c) => box.appendChild(c));
+    dial.appendChild(labTile);
+    const n = off.filter((x) => x >= 0).length;
+    moreD.hidden = n === 0;
+    moreCnt.textContent = n ? `${n} off the air` : '';
+  };
 
   /* ---- the SoundCloud player (frames are put here by ScStation). Shown for SoundCloud stations only. ---- */
   const wcard = h('section', 'card wide sccard');
@@ -185,7 +222,8 @@ export function mount(root: HTMLElement, page: RadioPage, opts: MountOptions = {
       d.appendChild(ul);
     }
     if (s.djLines) d.appendChild(h('p', 'note', `Announcer lines naming the DJ: ${s.djLines.intro} opening, ${s.djLines.mid} mid-set, ${s.djLines.thanks} thank-you.`));
-    if (s.kind === 'scripted') d.appendChild(h('p', 'note', s.id === 'groupchat' ? 'The station plays its own script on a loop, spoken by on-device voices.' : 'Seven invented shows and ad breaks in rotation, spoken by the game\'s cast of voices.'));
+    if (s.kind === 'scripted' && page.recordedOnly) d.appendChild(h('p', 'note', 'Invented shows and ad breaks in recorded voices. Only recorded lines play here: a line without a recording is skipped, and a show with too little recorded is left out.'));
+    else if (s.kind === 'scripted') d.appendChild(h('p', 'note', 'Two shows take turns: invented shows and ad breaks spoken by the game\'s cast of voices, and The Group Chat. They change on each tune-in and every quarter hour.'));
     details.set(s.id, d);
     allSec.body.appendChild(d);
   }
@@ -204,7 +242,28 @@ export function mount(root: HTMLElement, page: RadioPage, opts: MountOptions = {
   const cols = h('div', 'cols');
   cols.append(lSec.d, aSec.d);
   const mini = buildMini();
-  root.append(scene, ctlRow, wcard, noSc, listCard, tSec.d, cols, allSec.d, setSec.d, mini.el);
+  /* RADIOLAB: votes and notes for the station that is tuned and the talk show that is on; the Voice Lab; the export */
+  const notes = new Notes();
+  const stationRate = rateBar(notes, 'Rate this station');
+  const showRate = rateBar(notes, 'Rate the show on air');
+  const rateBox = h('section', 'card wide c-rate');
+  rateBox.append(stationRate.el, showRate.el);
+  let labOpen = false;
+  const lab = mountLab({ notes, audioOut: () => page.audioOut(), load: opts.labLoad, onClose: () => closeLab() });
+  const openLab = (): void => {
+    if (labOpen) return;
+    if (pendTimer) { clearTimeout(pendTimer); pendTimer = null; }
+    pending = null;
+    page.off();
+    labOpen = true;
+    root.classList.add('lab-open');
+    lab.open();
+    try { lab.el.scrollIntoView?.({ block: 'start' }); } catch { /* old browsers */ }
+  };
+  const closeLab = (): void => { labOpen = false; lab.close(); root.classList.remove('lab-open'); paint(); };
+  labTile.addEventListener('click', openLab);
+  const bottomBar = notesBar(notes);
+  root.append(lab.el, scene, ctlRow, wcard, noSc, rateBox, listCard, tSec.d, cols, allSec.d, setSec.d, bottomBar, mini.el);
   scene.classList.add('c-scene'); ctlRow.classList.add('c-ctl'); wcard.classList.add('c-sc'); noSc.classList.add('c-nosc'); listCard.classList.add('c-st');
 
   /* ---- phone layout: the caption sits under the status row instead of inside the boombox ---- */
@@ -256,6 +315,9 @@ export function mount(root: HTMLElement, page: RadioPage, opts: MountOptions = {
     paint();
   };
   const stepTo = (d: 1 | -1, now = false): void => {
+    /* RADIOLAB: the Voice Lab sits between the last station and the first */
+    const order = stripOrder(marks);
+    if ((pending ?? page.currentId) === order[d > 0 ? order.length - 1 : 0]) { openLab(); return; }
     pending = stepAlong(pending ?? page.currentId, d, marks);
     burst();
     paint();
@@ -343,7 +405,8 @@ export function mount(root: HTMLElement, page: RadioPage, opts: MountOptions = {
   const onKey = (e: KeyboardEvent): void => {
     const t = e.target as HTMLElement | null;
     const tag = t?.tagName ?? '';
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (labOpen) { lab.key(e); return; }
+    if (e.ctrlKey || e.metaKey || e.altKey || tag === 'TEXTAREA' || tag === 'INPUT') return;
     if (e.key === 'ArrowRight') { e.preventDefault(); stepTo(1); }
     else if (e.key === 'ArrowLeft') { e.preventDefault(); stepTo(-1); }
     else if (e.key === ' ' && tag !== 'BUTTON' && tag !== 'INPUT' && tag !== 'SUMMARY' && tag !== 'A' && t?.getAttribute('role') !== 'slider') { e.preventDefault(); kPlay.click(); }
@@ -389,6 +452,9 @@ export function mount(root: HTMLElement, page: RadioPage, opts: MountOptions = {
     lastView = v;
     const sid = shownId();
     const si = infoOf.get(sid) ?? v.info;
+    stationRate.show({ id: `station:${si.id}`, kind: 'Stations', title: si.name, n: stations.findIndex((s) => s.id === si.id) });
+    const block = v.on && v.info.id === 'talk' && page.director.activeTalk === page.talk ? page.talk.schedule.current : null;
+    showRate.show(block && block.lines.length ? { id: `show:${block.show.id}`, kind: block.ad ? 'Ads' : 'Skits', title: block.show.title, n: 1000 } : null);
     const preview = sid !== v.info.id;
     if (emblemFor !== sid) { emblemFor = sid; emblemEl.innerHTML = emblemSvg(sid, { name: true, label: `${si.name} emblem` }); }
     freqEl.textContent = si.freq || si.badge;
@@ -397,6 +463,7 @@ export function mount(root: HTMLElement, page: RadioPage, opts: MountOptions = {
     badgeEl.hidden = !si.freq;
     stnEl.textContent = preview ? si.name : v.stationName;
     presets.forEach((b, i) => { b.setAttribute('aria-pressed', String(v.on && i === v.index)); });
+    sortOut(v.index);
     npEl.textContent = '';
     if (preview) npEl.textContent = 'Tuning...';
     else if (v.title) npEl.append('NOW: ', h('b', '', v.title));
@@ -413,7 +480,7 @@ export function mount(root: HTMLElement, page: RadioPage, opts: MountOptions = {
     /* the SoundCloud card is for SoundCloud stations only; the others get one line about what is playing */
     const isSc = v.info.kind !== 'live-stream' && v.info.kind !== 'scripted';
     wcard.hidden = !isSc; noSc.hidden = isSc;
-    noScText.textContent = v.info.kind === 'live-stream' ? `${v.stationName} is a live stream: it plays straight from the station's own server, so there is no player to press.` : `${v.stationName} is spoken on this page by on-device voices: nothing else to start.`;
+    noScText.textContent = v.info.kind === 'live-stream' ? `${v.stationName} is a live stream: it plays straight from the station's own server, so there is no player to press.` : page.recordedOnly ? `${v.stationName} plays its recorded voices: nothing else to start.` : `${v.stationName} is spoken on this page by on-device voices: nothing else to start.`;
     for (const row of [scLink, noScLink]) { row.textContent = ''; if (v.link && !preview) row.appendChild(link(v.link.label, v.link.url)); }
     /* the mini player */
     if (miniFor !== sid) { miniFor = sid; mini.em.innerHTML = emblemSvg(sid); }

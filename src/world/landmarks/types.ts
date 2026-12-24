@@ -4,7 +4,13 @@ export type LandmarkKind =
   | 'park' | 'pool' | 'playground' | 'housing' | 'church' | 'armory' | 'school' | 'hospital'
   | 'library' | 'stationhouse' | 'firehouse' | 'depot' | 'garden' | 'subway' | 'plaza'
   // LANDMARKS2
-  | 'theatre' | 'brewery' | 'market' | 'rowhouses' | 'eatery' | 'mural';
+  | 'theatre' | 'brewery' | 'market' | 'rowhouses' | 'eatery' | 'mural'
+  // REALBLOCKS2
+  | 'avenue'
+  // REALBLOCKS3
+  | 'elstation'
+  // HERO: the hand-built side of the Kosciuszko block (look.plan)
+  | 'kosc';
 
 /** A frame in world metres (x east, z south). Local x runs from (ax, az) along (fx, fz); local z runs INTO the site along (nx, nz). */
 export interface Site {

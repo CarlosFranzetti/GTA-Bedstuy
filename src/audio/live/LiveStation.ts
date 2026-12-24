@@ -97,6 +97,8 @@ export class LiveStation {
   private paused = false;
   private volume = 1;
   private duck = 1;
+  /** RADIO5: cross-fade with the crate (1 = the stream alone). */
+  private fade = 1;
   private streamIdx = 0;
   private reconnects = 0;
   private lastProgAt = 0;
@@ -187,7 +189,8 @@ export class LiveStation {
 
   setVolume(v: number): void { this.volume = Math.max(0, Math.min(1, Number.isFinite(v) ? v : 0)); this.pushVolume(); }
   setDuck(level: number): void { this.duck = Math.max(0, Math.min(1, Number.isFinite(level) ? level : 1)); this.pushVolume(); }
-  private pushVolume(): void { if (this.audio) this.audio.volume = this.volume * this.duck; }
+  setFade(level: number): void { const f = Math.max(0, Math.min(1, level)); if (f !== this.fade) { this.fade = f; this.pushVolume(); } }
+  private pushVolume(): void { if (this.audio) this.audio.volume = this.volume * this.duck * this.fade; }
 
   /** Call from a user gesture: starts playback inside it. */
   userStart(): void {

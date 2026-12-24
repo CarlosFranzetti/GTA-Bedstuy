@@ -64,7 +64,7 @@ async function loadPlan() {
   const { build } = await import(pathToFileURL(join(root, 'node_modules/vite/dist/node/index.js')).href);
   const outDir = join(WORK, 'plan-bundle');
   await build({
-    root, configFile: false, logLevel: 'error', resolve: { alias: { '@': join(root, 'src') } },
+    root, configFile: false, define: { 'import.meta.env.VITE_HOSTED': '"1"' }, logLevel: 'error', resolve: { alias: { '@': join(root, 'src') } },
     build: { ssr: join(here, 'plan-entry.ts'), outDir, emptyOutDir: true, target: 'node20', minify: false, rolldownOptions: { output: { format: 'es', entryFileNames: 'plan.mjs' } } },
     ssr: { noExternal: true },
   });

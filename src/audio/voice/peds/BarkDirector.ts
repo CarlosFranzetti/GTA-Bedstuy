@@ -13,6 +13,8 @@ import { pedRhythmId, turnGap } from '../prosody';
 import { rhythmFor } from '../rhythm';
 import { storyPresets, storyVoice } from '../StoryVoices';
 import type { FxPreset, KokoroVoice } from '../types';
+import { mayVoice, type Minor } from './ageFilter';
+import { OVERHEARD_REPEAT_SEC, OVERHEARD_SHARE, pickOverheardLine, type StoryProgress } from './overheardBarks';
 import { assignVoice, PedVoiceRegistry, playbackFor, systemFor, type PedVoice, seededRandom } from './assign';
 import type { AgeBand, Gender } from './groups';
 import { BARK_KINDS, type BarkKind } from './barks';
@@ -49,8 +51,13 @@ export interface PedBarkEvent {
   seed?: number;
   age?: AgeBand;
   gender?: Gender;
+  /** Set when the pedestrian is a child or a teenager (`age` alone cannot say: teenagers share the 'young' band). */
+  minor?: Minor;
   /** Chat partner: this ped answers. */
   with?: string;
+  /** The partner's age. Unknown is treated as a child's. */
+  withAge?: AgeBand;
+  withMinor?: Minor;
   toPlayer?: boolean;
   /** Metres to the player. */
   dist?: number;
@@ -72,12 +79,15 @@ export function normalizeBark(raw: unknown): PedBarkEvent | null {
   const pedId = String(e.pedId ?? e.id ?? '');
   if (!pedId || typeof e.kind !== 'string') return null;
   const pos = e.pos ? { x: Number(e.pos.x), y: Number(e.pos.y ?? e.pos.z ?? 0) } : undefined;
-  const age = e.age === 'teen' ? 'young' : e.age === 'old' ? 'elder' : e.age;
+  const band = (a: unknown): AgeBand | undefined => (a === 'teen' ? 'young' : a === 'old' ? 'elder' : (a as AgeBand | undefined));
+  const minorOf = (a: unknown): Minor => (a === 'kid' ? 'child' : a === 'teen' ? 'teen' : null);
+  const age = band(e.age);
   const gender = e.gender ?? (e.sex === 'm' || e.sex === 'f' ? e.sex : undefined);
   const mapped = KIND_MAP[e.kind];
   return {
     pedId, kind: mapped ?? e.kind, ...(mapped ? {} : { text: typeof e.text === 'string' ? e.text : undefined }), pos,
-    seed: typeof e.seed === 'number' ? e.seed : undefined, age, gender, with: e.with, toPlayer: !!e.toPlayer, dist: typeof e.dist === 'number' ? e.dist : undefined,
+    seed: typeof e.seed === 'number' ? e.seed : undefined, age, gender, minor: e.minor ?? minorOf(e.age), with: e.with,
+    ...(e.withAge ? { withAge: band(e.withAge), withMinor: minorOf(e.withAge) } : {}), toPlayer: !!e.toPlayer, dist: typeof e.dist === 'number' ? e.dist : undefined,
   };
 }
 
@@ -133,6 +143,10 @@ export interface DirectorEnv {
   radioSpeechInCar(): boolean;
   /** Nothing else needs the CPU (no render in flight, not loading). */
   idle(): boolean;
+  /** Missions done and story flags, for the overheard lines that wait for them. Absent: none of those is said. */
+  story?(): StoryProgress;
+  /** false: the overheard lines stay unsaid (they have no recordings yet). Absent means on. */
+  overheard?: boolean;
   /** Cache check, so a predicted line already rendered is not rendered twice. */
   isReady?(job: SpeakJob): boolean;
 }
@@ -201,8 +215,14 @@ export class BarkDirector {
     const blocked = this.blockedPresets();
     const voice = this.registry.voiceFor(ev.pedId, { seed: ev.seed ?? hashId(ev.pedId), age: ev.age, gender: ev.gender }, pos, blocked);
     const own = (BARK_KINDS as readonly string[]).includes(ev.kind);
-    const line: BarkLine | null = own ? this.pick(ev.kind as BarkKind, voice, undefined, now)
-      : ev.text && this.fresh(extId(ev.text), now) ? { id: extId(ev.text), text: ev.text, personas: [], kind: 'chat', baked: [] } : null;
+    const minor = minorFor(ev.minor, ev.age, voice);
+    let line: BarkLine | null = null;
+    if (ev.kind === 'chat' && this.env.overheard !== false && this.env.random() < OVERHEARD_SHARE) {
+      line = pickOverheardLine(ev.pedId, voice.group, minor, this.env.story?.() ?? NOTHING_DONE, () => this.env.random(), (id) => this.fresh(id, now, OVERHEARD_REPEAT_SEC));
+    }
+    // words from the emitter: a child's are still checked
+    const external: BarkLine | null = !own && ev.text && this.fresh(extId(ev.text), now) ? { id: extId(ev.text), text: ev.text, personas: [], kind: 'chat', baked: [] } : null;
+    line ??= own ? this.pick(ev.kind as BarkKind, voice, undefined, now, minor) : external && mayVoice(external, voice.group, minor) ? external : null;
     if (!line) return this.drop('recent');
     const job = this.makeJob(ev.pedId, line, voice, cls, dist, ev.pos, !!ev.toPlayer, now);
     return this.admit(job, now);
@@ -214,14 +234,18 @@ export class BarkDirector {
     if (lastB !== undefined && now - lastB < LIMITS.perPedSec) return this.drop('ped');
     const blocked = this.blockedPresets();
     const va = this.registry.voiceFor(ev.pedId, { seed: ev.seed ?? hashId(ev.pedId), age: ev.age, gender: ev.gender }, pos, blocked);
-    const vb = this.registry.voiceFor(partner, { seed: hashId(partner) }, pos, blocked);
-    // Prefer a pair whose both halves are baked for these two voices; fall back to any pair (live / system voice).
-    const baked = BARK_LINES.filter((l) => l.kind === 'chat' && l.side === 'a' && l.baked.includes(va.group.id) && this.fresh(l.id, now)
-      && BARK_LINES.some((m) => m.kind === 'chat' && m.side === 'b' && m.pair === l.pair && m.baked.includes(vb.group.id) && this.fresh(m.id, now)));
-    const pool = baked.length ? baked : BARK_LINES.filter((l) => l.kind === 'chat' && l.side === 'a' && this.fresh(l.id, now));
+    const vb = this.registry.voiceFor(partner, { seed: hashId(partner), age: ev.withAge }, pos, blocked);
+    const ma = minorFor(ev.minor, ev.age, va);
+    const mb: Minor = ev.withAge === undefined ? 'child' : minorFor(ev.withMinor, ev.withAge, vb);
+    // Each half must suit its own speaker (age and persona). Prefer a pair baked for both voices.
+    const halves = (side: 'a' | 'b', v: PedVoice, m: Minor) => BARK_LINES.filter((l) => l.kind === 'chat' && l.side === side && this.fresh(l.id, now) && mayVoice(l, v.group, m));
+    const replies = new Map(halves('b', vb, mb).map((l) => [l.pair, l]));
+    const openers = halves('a', va, ma).filter((l) => replies.has(l.pair));
+    const baked = openers.filter((l) => l.baked.includes(va.group.id) && replies.get(l.pair)!.baked.includes(vb.group.id));
+    const pool = baked.length ? baked : openers;
     if (!pool.length) return this.drop('recent');
     const a = pool[Math.floor(this.env.random() * pool.length) % pool.length];
-    const b = BARK_LINES.find((m) => m.kind === 'chat' && m.side === 'b' && m.pair === a.pair)!;
+    const b = replies.get(a.pair)!;
     const jobA = this.makeJob(ev.pedId, a, va, 'ambient', dist, ev.pos, !!ev.toPlayer, now);
     if (!this.admit(jobA, now)) return false;
     this.lastPed.set(partner, now);
@@ -232,15 +256,13 @@ export class BarkDirector {
     return true;
   }
 
-  private fresh(id: string, now: number): boolean { const t = this.recentLines.get(id); return t === undefined || now - t >= LIMITS.repeatSec; }
+  private fresh(id: string, now: number, windowSec: number = LIMITS.repeatSec): boolean { const t = this.recentLines.get(id); return t === undefined || now - t >= windowSec; }
 
-  private pick(kind: BarkKind, voice: PedVoice, side: 'a' | 'b' | undefined, now: number): BarkLine | null {
-    let pool = linesFor(kind, voice.group.id, side).filter((l) => this.fresh(l.id, now));
-    if (!pool.length) {
-      // Nothing baked is fresh: any fitting line (live or system voice), persona-matched when it has personas.
-      pool = BARK_LINES.filter((l) => l.kind === kind && (!side || l.side === side) && this.fresh(l.id, now)
-        && (!l.personas.length || l.personas.some((p) => voice.group.personas.includes(p))));
-    }
+  private pick(kind: BarkKind, voice: PedVoice, side: 'a' | 'b' | undefined, now: number, minor: Minor): BarkLine | null {
+    const ok = (l: BarkLine): boolean => this.fresh(l.id, now) && mayVoice(l, voice.group, minor);
+    let pool = linesFor(kind, voice.group.id, side).filter(ok);
+    // Nothing baked is fresh: any fitting line (live or system voice).
+    if (!pool.length) pool = BARK_LINES.filter((l) => l.kind === kind && (!side || l.side === side) && ok(l));
     if (!pool.length) return null;
     return pool[Math.floor(this.env.random() * pool.length) % pool.length];
   }
@@ -408,6 +430,15 @@ export class BarkDirector {
 }
 
 function extId(text: string): string { return `ext:${hashStr(text)}`; }
+
+const NOTHING_DONE: StoryProgress = { isDone: () => false, has: () => false };
+
+/** The emitter's word wins; with no age at all, a voice that could be a child's is treated as one. */
+function minorFor(minor: Minor | undefined, age: AgeBand | undefined, voice: PedVoice): Minor {
+  if (minor) return minor;
+  if (age === 'kid') return 'child';
+  return age === undefined && voice.group.ages.includes('kid') ? 'child' : null;
+}
 
 export function hashStr(s: string): number {
   let h = 0x811c9dc5;

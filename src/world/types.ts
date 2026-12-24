@@ -245,6 +245,8 @@ export interface Body2D {
   height?: number;
   /** a person who is knocked down and flying: vehicles pass over the body instead of ploughing it along (set by Pedestrian / Player) */
   vehiclePass?: boolean;
+  /** a car a person is steering with the throttle held (signed, -1..1; 0 or absent otherwise): World2D frees it when it is wedged (see World2D `RELIEF_AFTER`) */
+  driveIn?: number;
 }
 
 export interface Contact {
@@ -336,6 +338,12 @@ export interface IVehicle extends Entity {
   setInput(input: VehicleInput): void;
   /** world position of the driver's door, for enter/exit */
   doorPos(): Vec2;
+  /** DOORS (optional): open a front door (side -1 driver's, +1 passenger's) to 0..1 of its swing; `direct` sets it at once. Bodies without doors ignore it. */
+  setDoor?(side: number, open: number, direct?: boolean): void;
+  /** DOORS (optional): hinge (car space, x right, z back), length and largest angle (rad) of a door, or null */
+  doorSwing?(side: number): { x: number; z: number; len: number; max: number } | null;
+  /** DOORS (optional): the largest opening 0..1 a door may reach */
+  setDoorLimit?(side: number, limit: number): void;
 }
 
 export interface Entity {

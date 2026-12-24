@@ -376,11 +376,11 @@ body.ui-panel-open .hud-card { display: none !important; }
 .hud-splash.fading { opacity: 0; pointer-events: none; }
 
 .hud-art { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-.hud-art img {
+.hud-art > img {
   position: absolute; inset: -3%; width: 106%; height: 106%; object-fit: cover; opacity: 0;
   transition: opacity 1400ms ease; animation: hud-drift 30s ease-in-out infinite alternate;
 }
-.hud-art img.on { opacity: 1; }
+.hud-art > img.on { opacity: 1; }
 @keyframes hud-drift { from { transform: scale(1) translate3d(0, 0, 0); } to { transform: scale(1.045) translate3d(-1.2%, -0.6%, 0); } }
 .hud-shade {
   position: absolute; inset: 0; pointer-events: none;
@@ -448,7 +448,7 @@ body.ui-panel-open .hud-card { display: none !important; }
   }
 
   .hud-start,
-  .hud-art img,
+  .hud-art > img,
   .hud-stars.pulse,
   .hud-card.in,
   .hud-toast {

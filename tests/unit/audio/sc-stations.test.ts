@@ -14,11 +14,10 @@ const poolSet = (i: number, title: string, dj = `DJ ${i}`) => ({ url: `https://s
 const cache = (sets: Array<ReturnType<typeof poolSet>>) => mem({ [RA_CACHE_KEY]: JSON.stringify({ v: 1, fetchedAt: NOW, sets, played: [] }) });
 
 const house = scStationDef('bkhouse')!;
-const dub = scStationDef('dublab')!;
 const stoop = scStationDef('hiphop')!;
 
 describe('station table', () => {
-  it('has the eight stations in dial order, Radio SC last', () => {
+  it('has the nine SoundCloud stations in dial order, Radio SC last', () => {
     expect(SC_STATIONS.map((s) => s.name)).toEqual(['Boiler Room', 'Stoop Hip Hop Radio', 'Dekmantel Podcast', 'Soulection', 'The Lot Radio', 'SilverStarSound', 'Rinse FM', 'DJ RubyTunes Latin', 'Resident Advisor']);
     expect(SC_STATIONS.map((s) => s.id)).toEqual(['bkhouse', 'hiphop', 'dublab', 'boogie', 'weird', 'yard', 'flashback', 'latin', 'sc']);
   });

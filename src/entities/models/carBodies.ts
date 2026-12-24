@@ -17,6 +17,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { VehicleSpec, VehicleType } from '@/world/types';
 import type { CabinSpec } from './carCabin';
+import { packSize, widthFactor } from '@/entities/carSize';
 
 export type V2 = [number, number];
 const { lerp, clamp } = THREE.MathUtils;
@@ -605,7 +606,12 @@ export interface CarParts {
   anchors?: CarAnchors;
   /** where the per-car cabin (carCabin.ts) puts the dash, wheel and seats */
   cabin?: CabinSpec;
+  /** DOORS: the front doors that carDoors.ts cuts from the side shell when one opens (one entry per side) */
+  doors?: DoorSpec[];
 }
+
+/** A hinged front door: side -1 the driver's (left, x < 0), +1 the passenger's; zF and zR are the front and rear edges in car space (forward is -z). */
+export interface DoorSpec { side: -1 | 1; zF: number; zR: number }
 
 export interface CarAnchors {
   /** flat roof: height, front / rear u (car space: +u forward, z = -u) and half width at the roof edge */
@@ -1798,7 +1804,7 @@ const BASE_STYLES: Record<Exclude<StyleKey, DerivedKey>, Style> = {
 };
 
 /** CARS2 variants of a base body: the donk (the 1970s sedan raised on 26 inch rims), the police SUV and the ice-cream truck (a shorter step van). */
-export const STYLES: Record<StyleKey, Style> = {
+const STYLES_TODAY: Record<StyleKey, Style> = {
   ...BASE_STYLES,
   donk: { ...BASE_STYLES.classic, sill: 0.3, wheelR: 0.43, wheelW: 0.27, bumperY: 0.42, dims: { L: 5.7, W: 2.0, H: 1.52 }, grille: 'bigbar' },
   copsuv: { ...BASE_STYLES.suv, dims: { L: 5.05, W: 2.0, H: 1.78 }, grille: 'bigbar', chromeBumper: false },
@@ -1835,6 +1841,20 @@ export const STYLES: Record<StyleKey, Style> = {
   // CARS4 "Regent Executive": the livery cab, the Regent body stretched 0.2 m, round twin lamps, chrome bar bumpers, no roof light.
   livery: { ...BASE_STYLES.crown, dims: { L: 5.6, W: 1.99, H: 1.47 }, headLamp: 'round2', tailLamp: 'box2', grille: 'slats', chromeBumper: true },
 };
+
+/** Style key to the vehicle type whose size it carries (for the pack-size rules in carSize.ts). */
+const SIZE_KEY: Partial<Record<StyleKey, string>> = { crown: 'cab', charger: 'cop', cargo: 'cargovan', dollar: 'dollarvan' };
+/** STYLES with every explicit `dims` put through packSize (CARSIZE). Styles without dims take the (already scaled) spec. */
+export const STYLES: Record<StyleKey, Style> = (() => {
+  const out = {} as Record<StyleKey, Style>;
+  for (const k of Object.keys(STYLES_TODAY) as StyleKey[]) {
+    const st = STYLES_TODAY[k];
+    out[k] = st.dims ? { ...st, dims: packSize(SIZE_KEY[k] ?? k, st.dims) } : st;
+  }
+  return out;
+})();
+/** The pre-CARSIZE style table (tests and sheets). */
+export const STYLES_OLD_SIZES = STYLES_TODAY;
 
 /** The CARS14 types: sports cars, the electric wedge pickup and the electric sedan (each has its own style of the same name). */
 export const CARS14_TYPES = ['coupe911', 'exotic', 'jdmcoupe', 'hothatch', 'muscle', 'wedgetruck', 'evsedan'] as const;
@@ -2620,6 +2640,7 @@ export function buildPassengerParts(typeIn: PassengerStyle | 'unmarked', spec: V
     wheelR: R,
     wheelW: wTyre,
     sections: st.secs.length,
+    doors: ([-1, 1] as const).map((side) => ({ side, zF: -doors[0][0], zR: -(st.doorGlass.length > 1 ? (bp[0] + bp[1]) / 2 : doors[0][1]) })),
   };
   for (const s of [-1, 1]) {
     parts.wheels.push({ x: s * wx, z: -axleF, front: true });
@@ -2824,7 +2845,8 @@ export function buildTruckParts(spec: VehicleSpec, kind: TruckKind = 'box'): Car
   const arch = archOf(R, sill);
   const dU = G || N ? (L - 7) / 2 : 0;
   const CAB = TRUCK_CAB_SECS.map(([u, yT, yB, wr]) => [u + dU, G ? yT * 1.08 : yT, yB, wr] as [number, number, number, number]);
-  const Wc2 = G ? 1.12 : 1.03;     // cab half-width (2.06 m cab; the refuse cab is 2.24)
+  const wf = widthFactor(spec.type); // CARSIZE: the cab and the track widen with the body
+  const Wc2 = (G ? 1.12 : 1.03) * wf; // cab half-width (2.06 m cab before CARSIZE; the refuse cab is 2.24)
   const Wg2 = W / 2 - 0.025;       // box half-width
   const uF = L / 2 - 0.1;          // cab nominal front
   const uB = CAB[0][0]; // cab back
@@ -2925,7 +2947,7 @@ export function buildTruckParts(spec: VehicleSpec, kind: TruckKind = 'box'): Car
   }
 
   // ---- wheel liners and interior
-  const wx = G ? 0.98 : BIG ? 0.94 : 0.86;
+  const wx = (G ? 0.98 : BIG ? 0.94 : 0.86) * wf;
   trim.addBoth(wheelLiner(arch, wx - 0.52 * ww - 0.03, Wc2 - 0.01, -axleF));
   // CARCABIN: dash, wheel and seats come from carCabin.ts (`parts.cabin`)
   const cabin: CabinSpec = {
@@ -3015,6 +3037,7 @@ export function buildTruckParts(spec: VehicleSpec, kind: TruckKind = 'box'): Car
     dualRear: !G,
     cabin,
     sections: TRUCK_CAB_SECS.length,
+    doors: ([-1, 1] as const).map((side) => ({ side, zF: -doors[0][0], zR: -doors[0][1] })),
   };
   for (const s of [-1, 1]) {
     parts.wheels.push({ x: s * wx, z: -axleF, front: true });
@@ -3130,7 +3153,7 @@ export function buildBusParts(spec: VehicleSpec, school = false): CarParts {
     }
   }
   // wheel liners
-  const wx = 1.0;
+  const wx = 1.0 * widthFactor(spec.type);
   for (const ax of [axF, axR]) trim.addBoth(wheelLiner(arch, wx - 0.52 * ww - 0.03, wM0 - 0.01, -ax));
 
   // ---- roof gear: air-conditioning pod, two hatches, a destination sign over the screen
@@ -3208,6 +3231,7 @@ export function buildBusParts(spec: VehicleSpec, school = false): CarParts {
     dualRear: true,
     cabin,
     sections: 12,
+    doors: ([-1, 1] as const).map((side) => ({ side, zF: -doorPanes[0][0], zR: -doorPanes[0][1] })), // the front door; the left one is the driver's cab door
     anchors: { roof: { y: H, u0: -1, u1: -1.5, hw: 1 }, rear: { z: tipF, y: 0.46, hw: 1 }, wsQuad: null, rgQuad: null, hoodFront: v3(0, 0, 0), exX: 0, sign: v3(0, H - 0.2, -(uScr - 0.02)) },
   };
   for (const s of [-1, 1]) {

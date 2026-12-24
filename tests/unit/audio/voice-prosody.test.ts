@@ -1,4 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { isBakedHost, packVoiceFor } from '@/audio/voice/bakedHosts';
+import { planHostClips } from '@/audio/voice/hostPlan';
+import { describe, expect, it, vi } from 'vitest';
+// the recorded hosts are a hosted-build feature (the single-file build drops that code): switch it on before the modules load
+vi.hoisted(() => { (import.meta.env as Record<string, string>).VITE_HOSTED = '1'; });
 import { BREAK_GAP, jitterPause, planLine, planSentence, planSpeech, rngFor, shapeClip, splitPhrases, turnGap, pedRhythmId } from '@/audio/voice/prosody';
 import { RHYTHMS, rhythmFor } from '@/audio/voice/rhythm';
 import { CAST, CAST_MAP } from '@/audio/voice/cast';
@@ -165,7 +169,9 @@ describe('live and baked paths agree, and a changed clip changes its key', () =>
     for (const s of [...TALK_SHOWS, ...ADS]) for (const l of s.lines) {
       if (/\{/.test(l.text)) continue; // open slots are not baked
       const c = CAST_MAP.get(l.who)!;
-      for (const p of clipsOf(l.who, l.text)) { expect(keys.has(clipKey(p.text, c.voice, p.speed)), `${s.id}: ${p.text}`).toBe(true); checked++; }
+      // the recorded hosts (bakedHosts.ts) are planned by hostPlan.ts, whole sentences, under their own voice name
+      const hostKeys = isBakedHost(l.who) ? new Set(planHostClips([s]).clips.map((x) => x.key)) : null;
+      for (const p of clipsOf(l.who, l.text)) { expect((hostKeys ?? keys).has(clipKey(p.text, packVoiceFor(l.who, c.voice), p.speed)), `${s.id}: ${p.text}`).toBe(true); checked++; }
     }
     expect(checked).toBeGreaterThan(200);
   });

@@ -19,7 +19,12 @@ export const LIVE_HOST_JINGLE_DELAY_S = 2.2;
 export const LIVE_HOST_TUNE_COOLDOWN_S = 20;
 export const LIVE_HOST_EXTRA_S = 5 * 60;
 export const LIVE_HOST_SONG_WAIT_S = 6 * 60;
-export const LIVE_HOST_DUCK = 0.3;
+/** -11 dB, like the SoundCloud announcers (RADIOAIR). */
+export const LIVE_HOST_DUCK = 0.28;
+const LIVE_DUCK_ATTACK_PER_S = 7;
+const LIVE_DUCK_RELEASE_PER_S = 1.6;
+/** RADIOAIR: a line waits this long for the stream to be audibly playing, then is dropped. */
+export const LIVE_HOST_WAIT_MAX_S = 90;
 
 export interface LiveHostEnv {
   speech: SpeechLike | null;
@@ -28,6 +33,8 @@ export interface LiveHostEnv {
   setDuck: (level: number) => void;
   talkBusy: () => boolean;
   random: () => number;
+  /** RADIOAIR: true while the stream is audibly playing (not connecting, not waiting for a tap, not paused). Absent = always. */
+  ready?: () => boolean;
 }
 
 export class LiveHost {
@@ -48,6 +55,9 @@ export class LiveHost {
   private token = 0;
   private paused = false;
   private songChanged = false;
+  private duck = 1;
+  private duckTarget = 1;
+  private waited = 0;
   private voices: Record<string, VoiceLike | null> | null = null;
   private voiceCount = -1;
   private readonly bags = new Map<string, string[]>();
@@ -77,6 +87,7 @@ export class LiveHost {
     this.sinceTune = 0;
     this.pendingText = this.draw('ident', this.host.idents);
     this.pendingDelay = LIVE_HOST_JINGLE_DELAY_S;
+    this.waited = 0;
   }
 
   tuneAway(): void { this.stop(); this.host = null; }
@@ -93,9 +104,12 @@ export class LiveHost {
   update(dt: number): void {
     if (!(dt > 0) || this.paused) return;
     this.sinceTune += dt;
+    this.stepDuck(dt);
     if (!this.host) return;
     if (this.env.talkBusy()) { if (this.phase !== 'idle') this.stop(); this.pendingDelay = -1; return; }
     if (this.pendingDelay >= 0) {
+      // RADIOAIR: the dial jingle delay only runs while the stream is audibly playing; a stream that never starts drops the line.
+      if (this.env.ready && !this.env.ready()) { this.waited += dt; if (this.waited > LIVE_HOST_WAIT_MAX_S) this.pendingDelay = -1; return; }
       this.pendingDelay -= dt;
       if (this.pendingDelay < 0) this.begin('ident', this.pendingText);
       return;
@@ -106,6 +120,7 @@ export class LiveHost {
       return;
     }
     if (this.phase === 'text') { this.timer -= dt; if (this.timer <= 0) this.finish(); return; }
+    if (this.env.ready && !this.env.ready()) return;
     this.sinceLast += dt;
     if (this.host.speaks !== 'tune-and-timer' || this.sinceLast < this.gap) { if (this.sinceLast < this.gap) this.songChanged = false; return; }
     const late = this.sinceLast >= this.gap + LIVE_HOST_SONG_WAIT_S;
@@ -118,6 +133,8 @@ export class LiveHost {
     this.phase = 'idle';
     this.pendingDelay = -1;
     if (was && !this.env.talkBusy()) { try { this.env.speech?.cancel(); } catch { /* ignore */ } }
+    this.duck = 1;
+    this.duckTarget = 1;
     this.env.setDuck(1);
   }
 
@@ -139,7 +156,7 @@ export class LiveHost {
     try { voices = sp ? sp.getVoices().length : 0; } catch { voices = 0; }
     if (!sp || voices === 0) { this.phase = 'text'; this.timer = Math.max(2.5, estimateSeconds(text)); return; }
     this.phase = 'speaking';
-    this.env.setDuck(LIVE_HOST_DUCK);
+    this.duckTarget = LIVE_HOST_DUCK;
     this.chunks = chunkText(text);
     this.chunkAt = 0;
     this.speakChunk();
@@ -167,7 +184,17 @@ export class LiveHost {
   private finish(): void {
     this.token++;
     this.phase = 'idle';
-    this.env.setDuck(1);
+    this.duckTarget = 1;
+  }
+
+  get duckLevel(): number { return this.duck; }
+
+  private stepDuck(dt: number): void {
+    if (this.duck === this.duckTarget) return;
+    this.duck = this.duck < this.duckTarget
+      ? Math.min(this.duckTarget, this.duck + LIVE_DUCK_RELEASE_PER_S * dt)
+      : Math.max(this.duckTarget, this.duck - LIVE_DUCK_ATTACK_PER_S * dt);
+    this.env.setDuck(this.duck);
   }
 
   private draw(key: string, list: readonly string[]): string {

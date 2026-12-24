@@ -33,6 +33,7 @@ import { legTubes, isCoveredLeg, StripMesh, addStrip, type Row, type LegTube, ty
 import { addCollarStrip, addPolarStrip, collarRows, cuffRows, hemRows, necklineLoop, straightenArms, swingSkirt, type CollarStyle, type CuffStyle } from './pedCuts';
 import { necklineY } from '@/textures/painters/pedPaintBody';
 import { bodyTypeOf, bodyTypeId, bodyBuildOf, type BodyType } from './pedBodyTypes';
+import { frameOf, applyFrame, armShift, frameSplay } from './pedFrame';
 import { gridPointOf } from './pedGrid';
 import { fitMass, replayMass, sexOf, type MassFit } from './pedMass';
 import { applyTorso } from './pedTorso';
@@ -242,7 +243,7 @@ function bodyParts(s: MhShape, spec: PedSpec, hiDetail: boolean): THREE.BufferGe
     const skirtRect = SK_RECTS.pelvis;
     out.push(swingSkirt(loft([
       { y: hem, rx: (top[1] + sk.o1) * hw, rz: top[3] + sk.o1, cz: top[2] }, { y: (hem + top[0]) / 2, rx: (top[1] + sk.o2) * hw, rz: top[3] + sk.o2, cz: top[2] },
-      { y: top[0] - 0.01, rx: (top[1] + 0.022) * hw, rz: top[3] + 0.022, cz: top[2] }, { y: waist[0] + 0.05, rx: waist[1] * 0.985, rz: waist[3] * 0.985, cz: waist[2] },
+      { y: top[0] - 0.01, rx: (top[1] + 0.022) * hw, rz: top[3] + 0.022, cz: top[2] }, { y: waist[0] + 0.05, rx: waist[1] * 0.985 * Math.max(1, frameOf(spec).waist), rz: waist[3] * 0.985, cz: waist[2] },
     ], seg, skirtRect, 1), waist[0] + 0.05, hem));      // PEOPLE5: the hem follows the thighs, so a leg never walks out of the front of a skirt
   }
   return out;
@@ -361,7 +362,9 @@ export function gridCoeffs(b: { weight: number; muscle: number }): Array<[string
 export function gridJoint(s: MhShape, spec: PedSpec, name: string): number[] {
   // arms only: the build widens the shoulders and the arm must turn about the new shoulder; the legs and spine keep the shape's own joints, because the foot
   // planting reads the shape's ankle height and leg lengths (moving them per build made feet slide 6 to 20 cm in tests/unit/entities/gait3-slide.test.ts)
-  const out = [0, 0, 0]; if (!s.gridRig || !/^(shoulder|elbow|wrist)/.test(name)) return out;
+  const out = [0, 0, 0]; if (!/^(shoulder|elbow|wrist)/.test(name)) return out;
+  if (!bodyOld()) out[0] = Math.sign(s.rig[name]?.[0] ?? 0) * armShift(spec);      // BODY4: the arm turns about the framed shoulder
+  if (!s.gridRig) return out;
   for (const [k, c] of gridCoeffs(buildOf(spec))) { const d = s.gridRig[k]?.[name]; if (d) for (let j = 0; j < 3; j++) out[j] += c * d[j]; }
   return out;
 }
@@ -477,6 +480,7 @@ function dressLodBody(s: MhShape, spec: PedSpec, L: MhLod, dress: boolean): MhLo
   const n = L.position.length / 3, pos = new Float32Array(L.position);
   // MakeHuman's own weight and muscle shapes, at the strength of the body type (no inflating)
   applyBuild(s, spec, L, pos);
+  if (!bodyOld()) applyFrame(spec, L, pos, { shY, hipY: R.hipL[1], hipX: Math.abs(R.hipL[0]), kneeY: knY, neckY: lm.chinY - 0.03, K: lm.crownY / 1.78 });      // BODY4: this person's shoulders, waist and hips
   const tor = s.torsoRings, cz0 = tor[Math.floor(tor.length / 2)][2], K = lm.crownY / 1.78;
   const armX = Math.abs(R.shoulderL[0]), hipX = Math.abs(R.hipL[0]), legK = legX(bt), wristX = Math.abs(R.wristL[0]), hipY = R.hipL[1];
   const yBelly = hipY + 0.09 * K, yWaist = hipY + 0.14 * K, yChest = shY - 0.13 * K, neckY = lm.chinY - 0.03;
@@ -545,7 +549,7 @@ function dressLodBody(s: MhShape, spec: PedSpec, L: MhLod, dress: boolean): MhLo
   const covered = isCoveredLeg(spec.bottom.kind), detail: LegDetail = L === s.lods.hi ? 'hi' : L === s.lods.mid ? 'mid' : L === s.lods.far ? 'far' : L.index.length / 3 > 2200 ? 'hi' : L.index.length / 3 > 700 ? 'mid' : 'far';
   if (dress) {
     const top = spec.top, bot = spec.bottom;
-    const tk = (THICK_SKIN[top.kind] ?? 0), tb = (THICK_BOT_SKIN[bot.kind] ?? 0) + (bot.kind === 'shorts' ? (bot.cut === 'long' ? 0.024 : bot.cut === 'pocket' ? 0.012 : 0) : 0), hemTop = topHemY(s, spec);
+    const ease = frameOf(spec).ease, tk = (THICK_SKIN[top.kind] ?? 0) * ease, tb = (THICK_BOT_SKIN[bot.kind] ?? 0) * (0.5 + 0.5 * ease) + (bot.kind === 'shorts' ? (bot.cut === 'long' ? 0.024 : bot.cut === 'pocket' ? 0.012 : 0) : 0), hemTop = topHemY(s, spec);
     const sleeveCut = top.sleeves === 'short' ? elY + (shY - elY) * 0.42 : top.sleeves === 'long' ? wrY + 0.06 : (top.kind === 'jersey' ? shY - 0.05 : 9);
     const baggy = ['puffer', 'hoodie', 'jacket', 'cardigan', 'tracksuit'].includes(top.kind);
     const shortsEnd = knY + shortsLen(bot.cut) + 0.01;
@@ -692,7 +696,7 @@ function skinExtras(s: MhShape, spec: PedSpec, hi: boolean): THREE.BufferGeometr
       { y: kneeY, rx: (top[1] + 0.062) * w, rz: top[3] + 0.05, cz: top[2] },
       { y: (kneeY + top[0]) / 2 + 0.05, rx: (top[1] + 0.04) * w, rz: top[3] + 0.034, cz: top[2] },
       { y: top[0] - 0.01, rx: (top[1] + 0.024) * w, rz: top[3] + 0.024, cz: top[2] },
-      { y: waist[0] + 0.05, rx: waist[1] * 0.985, rz: waist[3] * 0.985, cz: waist[2] },
+      { y: waist[0] + 0.05, rx: waist[1] * 0.985 * Math.max(1, frameOf(spec).waist), rz: waist[3] * 0.985, cz: waist[2] },
     ], seg, coatRect, 1), waist[0] + 0.05, kneeY));
   }
   return out;
@@ -942,7 +946,7 @@ export function buildMhPedModel(materials: IMaterialLibrary, rng: Rng, opts: Ped
   group.userData.pedVariant = spec.id;
   group.userData.pedShape = shape.name;
   // arms hang a little out from a wide body or a flared coat: set on the arm pivots by the pedestrian animation (Pedestrian.reactionPose)
-  group.userData.splay = ((): number => { const b = bodyTypeOf(spec); return Math.min(0.2, Math.max(0.02, (spec.top.long ? 0.12 : 0) + (spec.top.kind === 'puffer' ? 0.07 : 0) + Math.max(0, (Math.max(b.hips, b.chest, 1) - 1)) * 0.3 + (spec.bottom.kind === 'skirt' ? 0.05 : 0) + 0.03)); })();
+  group.userData.splay = ((): number => { const b = bodyTypeOf(spec); return Math.min(0.2, Math.max(0.02, (spec.top.long ? 0.12 : 0) + (spec.top.kind === 'puffer' ? 0.07 : 0) + Math.max(0, (Math.max(b.hips, b.chest, 1) - 1)) * 0.3 + (spec.bottom.kind === 'skirt' ? 0.05 : 0) + frameSplay(spec) + 0.03)); })();
   const bt = bodyTypeOf(spec), R: Record<string, number[]> = {};
   for (const [k, v] of Object.entries(shape.rig)) { const g = gridJoint(shape, spec, k); R[k] = jointFor(k, Array.isArray(v) ? v.map((x, j) => x + g[j]) : v, bt, shape.rig.torso); }
   const rig = new THREE.Bone(); rig.name = 'rig'; group.add(rig);

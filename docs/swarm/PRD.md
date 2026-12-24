@@ -544,3 +544,70 @@ lead. Seat notes: `docs/swarm/tasks/BODY-*.md`; the story: `docs/swarm/transcrip
 - [ ] (not started) A motorbike, and maybe a skateboard.
 - [ ] (not started) Textures: clothing, faces, streets and roads ("next round").
 - [ ] Reference pictures: lost in the container restart of 22 Nov, 23:54 UTC; the owner has been asked to send them again.
+
+
+## Stage 21 asks (owner, 26 to 29 Nov)
+Words are taken from `MEMORY.md`, "What the owner wants". The 29 Nov asks are known only from the lanes' own notes
+(`docs/swarm/tasks/CARSIZE.md`, `CARSIZE2.md`, `VOICEBAKE.md`, `HOSTSAMPLES.md`, `VOICETUNE.md`, `ACCENTS.md`), which paraphrase him: they are
+written below as the lanes read them, not as quotes. Status words: live (deployed with a plain commit message, on the lead's checks; nobody
+here has heard or driven it), built (in the source, not deployed), paused (stopped on the owner's "pause for now" of 29 Nov), samples only
+(files for him to choose from, nothing in `src/` or `public/`), not started. Live as of this writing: the fourth deploy of 27 Nov (commit
+`8c32323`, 22:30 UTC); every later commit is a work-in-progress snapshot and is not deployed.
+
+How he wants us to work from 27 Nov (his words): "multiple subagents in parallel, delegate to conserve usage, you orchestrate; I want to be
+CONSULTED BEFORE ANY NEW CHANGES and also while developing, and give me options; don't make any mistakes; optimize usage so we can work longer;
+give me a transcript and demo images and new voice options as we go."
+
+26 to 27 Nov, the list before the new mission:
+- [x] (live) "get everything good enough and deploy, then resume the tasks"; the two switches `VENUES_ON` and `PEDRO_STORY_ON` stay off.
+- [x] (live) "interior of cars should be slightly [different] for each car": a cabin per car type, seeded per car (`carCabin.ts`, CARCABIN). The lane
+  reports the cabins read as dark shapes through the glass; not seen from inside the car.
+- [x] (live) "make sure the cameras are working well and follow GTA's lead": the Classic camera is the default (CAMERA, 24 Nov notes; the lead looked
+  at still frames on 27 Nov, not the camera in motion). Modern is a choice in Settings, Controls.
+- [x] (live) A radio preview, and "an individual player ... and maybe a link in the readme": the preview is a private page; the `/radio` page is a
+  boombox (BOOMBOX) laid out for phones first (RADIOUX: "has to work on phone", "use UX skills"). 17 of 17 stations "On air" in a phone-sized browser
+  with the network open; nothing heard, no real phone.
+- [x] (live) "I want all radio stations to work; add announcers for the stations that do not have them; multiple skits on our talk radio stations" and the
+  list of topics to tease (TALK3: 9 new WBSY shows, 11 new Group Chat bits, hosts for the six live stations). Nothing heard.
+- [ ] (not started) The 3D model viewer page he asked for on 24 Nov (rotate, with and without texture, alternate textures).
+
+27 Nov, the new mission: "forget interiors for now; make sure enter exit car is smooth and no glitching camera showing in between the models; for
+the car should be instant like gta; there are collision issues, the car and player get stuck sometimes, and controls aren't as smooth as gta yet; let's
+do another round of models making them more realistic and using the specs from what you have access to"; the Drive pack: "use the models and textures
+you can from here and make the existing models follow these models in size, dimensions, use of textures and geometry"; "there are screen artifacts in
+some graphics modes and lighting and shadow issues"; "the talk radio and some hosts sound very digital: use whatever sources we used that approximate
+elevenlabs or even the free web elevenlabs if possible"; "the audio stutter glitch is heard on the native versions and sometimes the web one and I believe
+it's the environment audio"; "don't have the theme song playing while loading cuz the buffering stops it".
+- [x] (live) Car entry and exit: the camera cuts on the key press, 0.5 s at the door, nearest door then across (CARENTRY, CARFIT). The lane's own run: 0 of 96
+  sweep cases and 0 of 12 in-game cases had the lens inside the car. No door opens (the character slides from door to seat). Not driven by hand.
+- [x] (live) Collisions and "controls aren't as smooth": stuck rescue and wedge relief in `World2D`, sprint wall slide, steering in between quick and weighty
+  (STUCK, CARFIT). Not driven by hand; the 2,000-trial stuck soak was not re-run under the new steering.
+- [x] (live) "audio stutter": the engine pitch glide, and the always-on beds as 6 to 8 s crossfaded loops (AMBIENT; SOUNDCHECK sections 5 and 6). Not heard:
+  ask him whether it is gone. A `?debug=audio` panel and `?mute=` switches let him find the source.
+- [x] (live) "don't have the theme song playing while loading": loading is silent; the title theme has a longer lookahead.
+- [~] (built, not live; paused) Models "more realistic ... follow these models in size, dimensions": he chose to measure the pack and ship nothing from it
+  (PACKMEASURE: the folder holds two car models and textures only; no SUV, truck, van or person). On 29 Nov he chose pack proportions with the SUV and pickup
+  lowered (CARSIZE) and then asked that cars fit the real street widths, with streets unchanged, cars shrunk by up to 5 percent and people left alone unless
+  needed (CARSIZE2). In the source: all passenger cars at pack length and width times 0.95 (sedan 5.10 x 1.96 x 1.40 m); trucks and the bus stay at today's
+  size; parked cars sit 3 cm inside the kerb. The lane reports the arithmetic only: 0.95 is the smallest factor that gives 0.35 m to the centre line and 0.25 m
+  to a parked sedan on a 9.1 m street. CARSIZE stopped at its budget with sim tests red or unchecked and no boot check. CARSIZE2 (paused, partial) reports: typecheck clean; the
+  sim test folder green except one test (a pedestrian knocked down by traffic on real-map seed 4242, cause not read); hosted build ok; single-file build
+  11,956,380 of 12,000,000 bytes (43,620 left). NOT run: the entities, physics, game, world, core and render test folders, boot checks, camera frames,
+  triangle and draw counts, any picture. No sheet was rendered, so he has not seen the final sizes. Not in a build, not seen in the running game.
+- [ ] (not started) "screen artifacts in some graphics modes and lighting and shadow issues": still open with him: which graphics setting shows the artifacts.
+- [~] (built, not live; paused) "the talk radio and some hosts sound very digital". Found by VOICES: WBSY Talk and The Group Chat speak only through the browser's
+  speech voice, and the talk shows and ads had no recorded clips. He picked three voices (Buck Mercer = Chatterbox, Mr. Abernathy = a blend of two Kokoro presets,
+  Candace Prowse = Kokoro `af_alloy`) and said to do those three first. VOICEBAKE recorded all 205 clips (Buck 159, Abernathy 13, Candace 33) and added a radio
+  polish chain to DJ and host voices. Not live: it sits in the source with the car work. Nothing heard. The other hosts: 27 voices sampled for him to choose
+  from (HOSTSAMPLES, samples only).
+- [~] (samples only; paused) 29 Nov, on the three voices: Candace brighter and more feminine, Buck deeper and more masculine, Abernathy deeper and less English
+  (VOICETUNE). Options exist for most of it; one Buck option (B3, line c) was never made because the model needed about 35 more minutes when the work stopped.
+- [~] (samples only; in progress when paused) 29 Nov: more individuality for the added hosts: French, a deep-voiced African American man, an Asian accent,
+  Russian, Middle Eastern, Spaniards, Puerto Rican and other South Americans, and a Canadian with "eh" and "whereaboots" (ACCENTS). Each is an invented
+  Brooklyn character; the accent is part of who they are, never the punchline. The lane's note still reads "in progress" with a casting draft and a table of routes and licences; seven sample clips existed when this was read (French, African American deep voice, Japanese, Middle Eastern, Russian), and no folder README or verdict. Nothing is built.
+- [~] (open with him) Car scale: he leaned to the pack's scale ("a bit bigger and wider, like the old games") and wanted side-by-side pictures (CARSCALE, done);
+  he then chose pack size with SUV and pickup lowered. Trucks and the bus are not scaled up: the lead is to tell him.
+
+Story and venues, from the 27 Nov state: built and tested, off. Pedro Act 1 (`PEDRO_STORY_ON`) needs a scene UI, the flyer key, a rack UI and the bridge
+lines in `src/main.ts` (SCENEUI built the scene card, flyer prompt, thrift rack and Settings switch; its `main.ts` diff is not applied); with the story on
+the single-file build is 11,852 bytes over its limit. Venues (`VENUES_ON`) are unseen in the game.
