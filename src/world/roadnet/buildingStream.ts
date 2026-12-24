@@ -26,6 +26,8 @@
  */
 import * as THREE from 'three';
 import { disposeShadowOnly, shadowOnlyMesh } from '@/render/ShadowOnly';
+import { gpuWarmActive, gpuWarmOff, requestWarm } from '@/render/GpuWarm';
+import { flushSheetUploads, holdSheetUploads, keepStorefrontCanvases } from '@/world/buildings/mixeduse';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Vec2 } from '@/core/Math2';
 import { Rng } from '@/core/Rng';
@@ -133,6 +135,8 @@ interface Chunk {
   nearWanted: boolean;
   farWanted: boolean;
   farTried: boolean;
+  /** SPEED2: built, but not yet on the GPU (GpuWarm.ts): the far box stands meanwhile */
+  warming?: boolean;
 }
 
 // ---------------------------------------------------------------- far boxes
@@ -275,7 +279,7 @@ function mergeCasters(group: THREE.Group, meshes: readonly THREE.Mesh[], reach: 
   proxy.userData.chunkCaster = true;
   if (reach) proxy.userData.reach = reach;
   proxy.userData.chunk = group.userData.chunk;
-  for (const m of casters) m.castShadow = false;
+  for (const m of casters) { m.castShadow = false; m.userData.castByProxy = true; }
   group.add(proxy);
 }
 export class RealBuildingStreamer {
@@ -295,8 +299,11 @@ export class RealBuildingStreamer {
   private disposedChunks = 0;
   private buildMs = 0;
   private active: Chunk | null = null;
+  /** true in the per-frame call: a finished block waits for its uploads; tests and loading (explicit budget) show at once */
+  private gate = false;
 
   constructor(private readonly o: StreamerOptions) {
+    keepStorefrontCanvases(); // signs are painted while streaming, after the sheets' first upload
     this.ranges = { ...STREAM_RANGES[o.tier], ...(o.ranges ?? {}) };
     this.budgetMs = o.budgetMs ?? DEFAULT_BUDGET_MS;
     this.now = o.now ?? ((): number => performance.now());
@@ -336,6 +343,7 @@ export class RealBuildingStreamer {
   /** Streams around (px, pz). `py` is the camera height: the far range grows with it (aerials see the skyline). Returns ms spent. */
   update(px: number, pz: number, py = 0, budgetArg?: number, camX?: number, camZ?: number): number {
     const budgetMs = budgetArg ?? this.budgetMs;
+    this.gate = budgetArg === undefined && gpuWarmActive;
     const t0 = this.now();
     // the far massing's windows light up with the detailed windows (same night intensity)
     try { const wm = this.o.materials.get('window', 0) as THREE.MeshStandardMaterial; this.farMaterial.emissiveIntensity = typeof wm.emissiveIntensity === 'number' ? wm.emissiveIntensity : 0; } catch { /* stub library */ }
@@ -392,7 +400,7 @@ export class RealBuildingStreamer {
     }
     // visibility: the near group shows inside near (+margin), the far box fills in until it is there; detail meshes by distance
     for (const c of this.all) {
-      const nearShown = !!c.near && c.dist <= r.near + STREAM_MARGIN;
+      const nearShown = !!c.near && !c.warming && c.dist <= r.near + STREAM_MARGIN;
       if (c.near) {
         c.near.visible = nearShown;
         if (nearShown) {
@@ -418,6 +426,7 @@ export class RealBuildingStreamer {
   /** Builds everything wanted around (px, pz) now (tests, loading screens, renders). Returns the number of update calls used. */
   settle(px: number, pz: number, py = 0): number {
     let n = 0;
+    for (const c of this.all) c.warming = false;
     for (;;) {
       n++;
       this.update(px, pz, py, Infinity);
@@ -449,7 +458,10 @@ export class RealBuildingStreamer {
     if (!job) job = c.job = { next: 0, parts: [], colliders: [], names: null, mergeIdx: 0, buckets: null, merged: [] };
     if (job.next < c.lots.length) {
       const lot = c.lots[job.next++];
-      const res = buildRealBuildings([lot], this.o.materials, new Rng((Rng.hash(lot.id) ^ this.seed) >>> 0), { layout: this.bigLayout, looks: this.o.looks });
+      holdSheetUploads(!gpuWarmOff);
+      let res: ReturnType<typeof buildRealBuildings>;
+      try { res = buildRealBuildings([lot], this.o.materials, new Rng((Rng.hash(lot.id) ^ this.seed) >>> 0), { layout: this.bigLayout, looks: this.o.looks }); }
+      finally { holdSheetUploads(false); }
       job.parts.push(res.group);
       job.colliders.push(...res.colliders);
       return;
@@ -513,6 +525,12 @@ export class RealBuildingStreamer {
     c.job = null;
     this.root.add(g);
     this.builtChunks++;
+    flushSheetUploads();
+    if (this.gate) {
+      c.warming = true;
+      g.visible = false;
+      requestWarm({ object: g, done: () => { if (c.near === g) c.warming = false; } });
+    }
   }
 
   // ------------------------------------------------------------ dispose
@@ -520,6 +538,8 @@ export class RealBuildingStreamer {
   private forget(g: THREE.BufferGeometry): void { g.dispose(); this.geoms.delete(g); }
 
   private disposeNear(c: Chunk): void {
+    c.warming = false;
+    flushSheetUploads(); // tiles of a block that was dropped half built
     if (c.job) {
       for (const part of c.job.parts) part.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.geometry.dispose(); });
       for (const m of c.job.merged) this.forget(m.geometry);

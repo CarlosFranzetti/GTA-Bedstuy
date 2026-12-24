@@ -2,3 +2,11 @@
 
 Order: 1 skirt holes, 2 trouser fork, 3 shoulder puff, 4 hands/hips/stripes/feet, 5 hats/hoods, 6 faces.
 ## Findings and changes
+1. HOLES (done, seen in pictures): cause was the hips and upper thighs (skin, painted skin colour under a skirt) swinging more than the skirt loft, whose hips follow the legs only a little; only leg triangles with leg weight >= .5 were cut.
+   Now `noFoot` cuts every non-arm triangle between the hem and the waist, `tuckLegs` draws in the leg corners left above the cut, the skirt and coat rings go round the person's built hips and belly (`roundBody`), skirts are 5.5 cm deeper front to back,
+   and the cloth follows the legs from higher up (`swingSkirt`). Test `tests/unit/entities/body6-skirt.test.ts` (5 builds x pencil/mini/pleated/wrap/coat x 4 poses x close and mid; allows 2 triangles). Picture tool `scripts/dev/body6-shoot.sh`; `base-sheet.html` got `dresses`, `longs`, `col`, `walk`.
+2. TROUSER FORK (done, seen): the pouch was the baked crotch shadow (vertex AO 0.45, plus paint) on the hollow faces between the legs. AO 0.08 under trousers, crotch normals turned front/back, crotch paint near gone, a clearer fly line with a stitched flap.
+3. SHOULDERS (done, seen): `dropShoulder` in pedMesh.ts: nothing above mid upper arm stands outside the arm's line (tee +5 mm, puffer +24 mm), rounded over the top. Bone width kept.
+4. HANDS/FEET/BAND: arm splay now also measured from the built hips against the hanging hand (`handClear`, capped at .05 rad, about 3 degrees: any more broke the arm-hang tests, so wide women's hands can still touch the hips); shoes close to the wearer's skin colour are painted darker (they read as bare feet); denim fade about halved (the pale band). White sneakers are meant to be white: left. Pear woman's ragged hip sides: see below.
+
+Live at 15:21 (autosave 98c28e9a, merged by the owner): YES, one thing of mine was half finished, the skirt and coat hole fix (item 1: an earlier cut rule that still left small skin patches at the waist, skirts not yet deepened, no test yet run green); it typechecks (checked on that commit), and no other BODY6 item (shoulders, fork, hands, hats, eyes) was in it.

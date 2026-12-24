@@ -10,6 +10,7 @@
  */
 import * as THREE from 'three';
 import { disposeShadowOnly, shadowOnlyMesh } from '@/render/ShadowOnly';
+import { requestWarm } from '@/render/GpuWarm';
 
 export interface BatchItem {
   /** stable id of what is shown, e.g. "bobbin-lofts:near" */
@@ -62,7 +63,7 @@ export class LandmarkBatch {
   constructor(private readonly proxyShadows: boolean) { this.root.name = 'landmark-batch'; }
 
   /** call every frame with what is shown; merges at most `max` cells and returns how many are still waiting */
-  update(items: readonly BatchItem[], max = 1): number {
+  update(items: readonly BatchItem[], max = 1, gate = false): number {
     const wanted = new Map<string, BatchItem[]>();
     for (const it of items) { const l = wanted.get(it.cell); if (l) l.push(it); else wanted.set(it.cell, [it]); }
     // drop what no longer matches: a batch holding a site that left (or changed level) must not be drawn
@@ -79,7 +80,14 @@ export class LandmarkBatch {
       if (have && have.sig === sig) continue;
       if (built >= max || list.some((i) => !i.settled)) { waiting++; continue; }
       this.drop(key);
-      this.cells.set(key, this.build(key, sig, list));
+      const cell = this.build(key, sig, list);
+      this.cells.set(key, cell);
+      // SPEED2: a merged mesh can want a shader variant of its own: the sites draw themselves until it is built
+      if (gate) {
+        cell.group.visible = false;
+        for (const m of cell.hidden) m.visible = true;
+        requestWarm({ object: cell.group, done: () => { if (this.cells.get(key) !== cell) return; cell.group.visible = true; for (const m of cell.hidden) m.visible = false; } });
+      }
       built++;
     }
     // the site loop re-shows its groups every frame; the meshes stay hidden until their cell is dropped
@@ -125,6 +133,7 @@ export class LandmarkBatch {
       const opaque = !b.material.transparent && !(b.material as THREE.MeshStandardMaterial).alphaTest;
       mesh.castShadow = b.cast && !(this.proxyShadows && opaque);
       if (b.cast && this.proxyShadows && opaque) { const l = shadow.get(b.material.side); if (l) l.push(mesh); else shadow.set(b.material.side, [mesh]); }
+      mesh.userData.castByProxy = b.cast && !mesh.castShadow;
       mesh.matrixAutoUpdate = false;
       group.add(mesh);
     }

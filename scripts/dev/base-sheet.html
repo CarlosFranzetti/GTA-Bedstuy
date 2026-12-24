@@ -19,6 +19,8 @@ const q = new URLSearchParams(location.search);
 // &stack=none | all | -arms,-torso | +legs (start from none) : the run-time deformers of pedMesh.bodyStack
 if (q.get('stack')) { const st = q.get('stack').split(','); for (const k of PM.BODY_DEFORMERS) { if (st[0] === 'none' || st[0].startsWith('+')) PM.bodyStack[k] = false; if (st[0] === 'all') PM.bodyStack[k] = true; }
   for (const e of st) { if (e.startsWith('-')) PM.bodyStack[e.slice(1)] = false; if (e.startsWith('+')) PM.bodyStack[e.slice(1)] = true; } }
+import { eyeDebug } from '@/entities/models/pedEyes';
+if (new URLSearchParams(location.search).has('noeyes')) eyeDebug.patch = false;
 await loadPeople();
 setPeopleMode('skin');
 const W = Number(q.get('w') ?? 1400), H = Number(q.get('h') ?? 720);
@@ -45,6 +47,7 @@ people.forEach((e, i) => {
   if (naked) spec.bottom = { ...spec.bottom, kind: 'shorts', cut: 'run' };
   spec.body = t === 'auto' ? undefined : t; spec.id = `${spec.id}-bs${i}`;
   if (bw !== undefined) PM.buildDebug.set(spec.id, { weight: Number(bw), muscle: Number(bm ?? 0) });
+  if (q.get('hats')) { const h = q.get('hats').split(',')[i]; if (h) spec.hat = h; }
   // BODY6: &dresses=1 makes each entry with a skirt cut a one-piece; &longs=0,1 marks a long coat; &col=hex paints skirts and dresses; &walk=0,0.6,.. poses the legs per person (radians)
   if (spec.bottom.kind === 'skirt' && q.get('dresses')) { spec.top = { ...spec.top, kind: 'dress', long: false, style: undefined, open: false, under: undefined, sleeves: 'short' }; }
   if (q.get('longs') && q.get('longs').split(',')[i] === '1') spec.top = { ...spec.top, kind: 'jacket', long: true, open: false, sleeves: 'long' };

@@ -165,7 +165,7 @@ export function updateShadowCamera(sun: THREE.DirectionalLight, target: { x: num
 export function applyShadowFlags(root: THREE.Object3D, cast: boolean, receive: boolean): void {
   root.traverse((o) => {
     if ((o as THREE.Mesh).isMesh) {
-      o.castShadow = cast && !NO_SHADOW_MESH.test(o.name);
+      o.castShadow = cast && !NO_SHADOW_MESH.test(o.name) && !o.userData.castByProxy; // SPEED: casts through a merged mesh (ShadowOnly.ts)
       o.receiveShadow = receive;
     }
   });

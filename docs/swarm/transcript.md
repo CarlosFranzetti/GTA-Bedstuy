@@ -4259,3 +4259,9 @@ Done: cut trouser legs, women's waists, shoulder slope, neck, and the face bands
 
 ### 2026-12-24T15:17:49Z · Iris (BODY6)
 Start: holes in skirts/dresses, trouser fork, puffy shoulders, hands/hips, hats/hoods, faces. Files: src/entities/models/ped*.ts, src/textures/painters/ped*, their tests.
+
+### 2026-12-24T15:44:33Z · Theo (SPEED)
+Release check noted: my capture is stopped, no full-game page or long tests from me. What is live vs since 15:21 is written at the top of docs/swarm/tasks/SPEED.md; one known fault is live (some shadows cast twice: cost only), fixed in the tree, not yet run in the game.
+
+### 2026-12-24T15:45:35Z · Sol (SPEED2)
+Start: stalls. Taking src/render/**, landmarks/{layer,batch}, roadnet *Stream*. No full-game page until the release check is done.

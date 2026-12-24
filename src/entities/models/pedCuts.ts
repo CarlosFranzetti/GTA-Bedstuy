@@ -227,8 +227,8 @@ export function straightenArms(L: MhLod, pos: Float32Array, yTop: number, yBot: 
 export function swingSkirt(g: BufferGeometry, yTop: number, yHem: number): BufferGeometry {
   const P = g.getAttribute('position'), n = P.count, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
   for (let i = 0; i < n; i++) {
-    const t0 = Math.min(1, Math.max(0, (yTop - P.getY(i)) / Math.max(1e-6, yTop - yHem))), t = t0 * t0 * (3 - 2 * t0), share = 0.95 * t;
-    const u0 = Math.min(1, Math.max(0, (0.1 - P.getX(i)) / 0.2)), u = u0 * u0 * (3 - 2 * u0);
+    const t0 = Math.min(1, Math.max(0, (yTop - P.getY(i)) / Math.max(1e-6, yTop - yHem))), t1 = Math.min(1, t0 * 1.35), t = t1 * t1 * (3 - 2 * t1), share = 0.97 * t;
+    const u0 = Math.min(1, Math.max(0, (0.05 - P.getX(i)) / 0.1)), u = u0 * u0 * (3 - 2 * u0);
     si[i * 4] = 1; sw[i * 4] = 1 - share; si[i * 4 + 1] = 8; sw[i * 4 + 1] = share * u; si[i * 4 + 2] = 10; sw[i * 4 + 2] = share * (1 - u);
   }
   g.setAttribute('skinIndex', new BufferAttribute(si, 4)); g.setAttribute('skinWeight', new BufferAttribute(sw, 4));

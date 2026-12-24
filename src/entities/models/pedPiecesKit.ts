@@ -369,12 +369,17 @@ export function patch(ctx: Ctx, mb: MeshBuilder, o: PatchOpts): void {
     for (let i = 0; i < R; i++) Rr[i] = nx[i];
   }
   for (let i = 0; i < R; i++) for (let j = 0; j < C; j++) Rr[i][j] = Math.max(Rr[i][j], raw[i][j] * 0.998);
+  // BODY6: a hat is its own shape, not a cast of the skull: the radius runs smoothly up and round it (a lumpy skull under it gave caps and beanies hard corners and a notched crown)
+  if (o.rect === SWATCH.hat) for (let it = 0; it < 3; it++) {
+    const nx = Rr.map((row, i) => row.map((r, j) => { const up = Rr[Math.min(R - 1, i + 1)][j], dn = Rr[Math.max(0, i - 1)][j]; return Math.max(raw[i][j] * 0.985, r * 0.4 + 0.15 * (row[(j + 1) % C] + row[(j + C - 1) % C] + up + dn)); }));
+    for (let i = 0; i < R; i++) Rr[i] = nx[i];
+  }
   const P: V3[][] = D.map((row, i) => row.map((d, j) => add(ctx.C, mul(d, Rr[i][j]))));
   // offset along the normal of the bare surface, so thickness reads as thickness on a slope too
   const { N } = gridNormals(P, true, ctx.C);
   const Q: V3[][] = P.map((row, i) => row.map((p, j) => {
     const be = (j / C) * Math.PI * 2, u = ease(i / (R - 1));
-    let q = add(p, mul(N[i][j], Th[i][j]));
+    let q = add(p, mul(o.rect === SWATCH.hat && i === R - 1 && !o.inner ? B.a : N[i][j], Th[i][j]));      // BODY6: the crown of a hat goes straight up
     if (o.post) q = o.post(q, be, u);
     return q;
   }));

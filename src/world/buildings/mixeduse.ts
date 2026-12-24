@@ -457,7 +457,18 @@ const SHEET_H_FULL = 1024;
 const sheetW = (): number => texSize(SHEET_W_FULL, 'atlas');
 const sheetH = (): number => texSize(SHEET_H_FULL, 'atlas');
 /** The real map streams storefronts after the first frame, so its sheets keep their canvases. */
-const keepSheetCanvases = (): boolean => typeof location !== 'undefined' && /[?&]map=real\b/.test(location.search);
+const keepSheetCanvases = (): boolean => keepAlways || (typeof location !== 'undefined' && /[?&]map=real\b/.test(location.search));
+/** SPEED2: the streamer asks for this itself: the real map is the default, so the URL alone does not say which map runs */
+let keepAlways = false;
+export function keepStorefrontCanvases(): void { keepAlways = true; }
+/**
+ * SPEED2: a sheet is several megabytes and goes up whole, so while a streamed block is being built (one lot per step, many frames)
+ * the sheets it paints on are only marked; `flushSheetUploads` sends each once, when the block is about to be shown.
+ */
+let holding = false;
+const held = new Set<THREE.Texture>();
+export function holdSheetUploads(on: boolean): void { holding = on; }
+export function flushSheetUploads(): void { for (const t of held) t.needsUpdate = true; held.clear(); }
 const SHEET_PAD = 4;
 
 type CanvasFactory = (w: number, h: number) => HTMLCanvasElement;
@@ -534,7 +545,7 @@ class Atlas {
     ctx.translate(rect.x, rect.y);
     painter(ctx, rect.w, rect.h, new Rng(seed >>> 0), 0);
     ctx.restore();
-    sheet.tex.needsUpdate = true;
+    if (holding) held.add(sheet.tex); else sheet.tex.needsUpdate = true;
   }
 
   uv(rect: { x: number; y: number; w: number; h: number }): UvRect {

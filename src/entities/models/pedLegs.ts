@@ -286,6 +286,16 @@ export function legTubes(s: MhShape, spec: PedSpec, L: MhLod, pos: Float32Array,
   const idx = new Uint32Array(rest.length + out.idx.length);
   idx.set(rest); for (let i = 0; i < out.idx.length; i++) idx[rest.length + i] = out.idx[i] + n;
   const lod = compact(pos2, nrm2, uv2, j2, w2, idx);
+  // BODY6: the crotch is plain cloth. What is left of the pelvis between the two legs is a hollow of small faces turned every way (down and inward), which read as a dark pouch:
+  // their shading normals are turned to face front or back with the rest of the seat. No vertex moves.
+  for (let i = 0; i < lod.position.length / 3; i++) {
+    const x = lod.position[i * 3], y = lod.position[i * 3 + 1];
+    const w = 0.85 * sstep(0.14 * K, 0.075 * K, Math.abs(x)) * sstep(ySeat - 0.09 * K, ySeat - 0.04 * K, y) * sstep(yTop + 0.06, yTop + 0.02, y);
+    if (w <= 0) continue;
+    const nx = x * 2.5, ny = 0.12, nz = lod.position[i * 3 + 2] < czTop ? -1 : 1, l = Math.hypot(nx, ny, nz);
+    const a = lod.normal[i * 3] * (1 - w) + (nx / l) * w, b = lod.normal[i * 3 + 1] * (1 - w) + (ny / l) * w, c = lod.normal[i * 3 + 2] * (1 - w) + (nz / l) * w, m2 = Math.hypot(a, b, c) || 1;
+    lod.normal[i * 3] = a / m2; lod.normal[i * 3 + 1] = b / m2; lod.normal[i * 3 + 2] = c / m2;
+  }
   // the shoes stand on this: the depth is held at the old value whatever the cut, so a narrow or wide hem does not move the foot
   return { lod, tube: { xL: -cx, xR: cx, cz: czAt(yh + 0.05), rx: rxS * radius(yh), rz: rzS * 0.85, yHem: yh, ySeat, yKnee: kneeY } };
 }

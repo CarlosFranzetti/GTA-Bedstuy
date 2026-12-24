@@ -24,6 +24,7 @@ export interface EyePatch {
   uv: Float32Array; index: Uint32Array; joints: Uint16Array; weights: Float32Array;
   /** the skin triangle corners under each vertex and their weights (3 each), so the skin's vertex colours (its baked ambient occlusion) can be carried onto the patch */ hitV: Uint32Array; hitW: Float32Array;
   /** triangles (of the skin's index, by triangle number) that lie wholly under the patch */ hide: Set<number>;
+  /** skin vertices to push back behind the patch (BODY6) */ sink: Set<number>;
 }
 
 /** inputs the shape's landmarks give: hs and wsx are the painter's head scales */
@@ -33,7 +34,7 @@ export function buildEyePatch(s: Pick<MhShape, 'landmarks'>, spec: PedSpec, L: M
   const P0 = new Float32Array(L.position); if (L.faceDelta) for (let i = 0; i < L.faceDelta.length && i < P0.length; i++) P0[i] -= L.faceDelta[i];      // (the leg tubes are appended after the morph: no delta for them)
   const nv1 = 1 + (RINGS.length - 1) * NA, nvT = nv1 * 2;
   const pos = new Float32Array(nvT * 3), nrm = new Float32Array(nvT * 3), pos0 = new Float32Array(nvT * 3), nrm0 = new Float32Array(nvT * 3), uv = new Float32Array(nvT * 2);
-  const idx: number[] = [], hide = new Set<number>(), hitV = new Uint32Array(nvT * 3), hitW = new Float32Array(nvT * 3);
+  const idx: number[] = [], hide = new Set<number>(), sink = new Set<number>(), hitV = new Uint32Array(nvT * 3), hitW = new Float32Array(nvT * 3);
   void n;
   for (let sd = 0; sd < 2; sd++) {
     const side = sd === 0 ? -1 : 1, rect = EYE_RECTS[sd], rcx = rect.x + rect.w / 2, rcy = rect.y + rect.h / 2;
@@ -110,8 +111,11 @@ export function buildEyePatch(s: Pick<MhShape, 'landmarks'>, spec: PedSpec, L: M
     // the skin triangles wholly under the patch (all corners, edge midpoints and the centre inside the outer ring, with a margin) are not drawn at the hi level
     const rhoOf = (X: number, Y: number): number => {
       const exm = (side * X - lm.eyeX) / wsx, eym = (Y - lm.eyeY) / hs;
-      const ed = eyeEdges(E, 0), hh = eym > EYE_EYC ? ed.yu - EYE_EYC : EYE_EYC - ed.yl;
-      return Math.hypot(exm / E.a, (eym - EYE_EYC) / hh);
+      // BODY6: the ring through this point, with the same outline the patch is built from. An ellipse here reached past the pinched corners of the patch, and the skin hidden there left a bright hole beside the nose.
+      const inside = (rho: number): boolean => { const u = exm / (rho * E.a); if (Math.abs(u) > 1) return false; const ed = eyeEdges(E, u), by = eym > EYE_EYC ? ed.yu : ed.yl; return Math.abs(eym - EYE_EYC) <= rho * Math.abs(by - EYE_EYC) + 1e-9; };
+      let lo = 0, hi = 8;
+      for (let k = 0; k < 14; k++) { const m = (lo + hi) / 2; if (inside(m)) hi = m; else lo = m; }
+      return hi;
     };
     for (const t of cand) {
       const v = [L.index[t * 3], L.index[t * 3 + 1], L.index[t * 3 + 2]];
@@ -122,9 +126,11 @@ export function buildEyePatch(s: Pick<MhShape, 'landmarks'>, spec: PedSpec, L: M
       pts.push([(P0[v[0] * 3] + P0[v[1] * 3] + P0[v[2] * 3]) / 3, (P0[v[0] * 3 + 1] + P0[v[1] * 3 + 1] + P0[v[2] * 3 + 1]) / 3]);
       // a skin triangle that touches the opening would cover part of the recessed eye, so it goes; one wholly inside ρ 2.3 goes too (the old lid ring and its folds would poke through the patch). Everything else stays under the patch (which
       // sits on or above it), so a triangle that reaches past the patch's rim can never leave a hole.
-      let near = false;
-      for (const p of pts) { const rr = rhoOf(p[0], p[1]); if (rr > 2.3) ok = false; if (rr < 0.95) near = true; }
-      if (ok || near || rhoOf(pts[pts.length - 1][0], pts[pts.length - 1][1]) < 1.7) hide.add(t);       // (the last point is the centroid)
+      let near = false, past = false;
+      for (const p of pts) { const rr = rhoOf(p[0], p[1]); if (rr > 2.3) ok = false; if (rr > EYE_RHO_MAX - 0.45) past = true; if (rr < 0.95) near = true; }
+      if (ok || ((near || rhoOf(pts[pts.length - 1][0], pts[pts.length - 1][1]) < 1.7) && !past)) hide.add(t);       // (the last point is the centroid)
+      // BODY6: a triangle that reaches toward the patch's rim cannot be dropped (that left a bright hole beside the nose): it stays, with its corners near the eye sunk behind the patch
+      else if (near || rhoOf(pts[pts.length - 1][0], pts[pts.length - 1][1]) < 1.7) for (const q of v) if (rhoOf(P0[q * 3], P0[q * 3 + 1]) < 2.3) sink.add(q);
     }
   }
   // orientation: each eye's patch faces out like the skin it sits on (the two eyes are mirror images, so each is checked on its own: flip its triangles when its first one faces in)
@@ -163,7 +169,7 @@ export function buildEyePatch(s: Pick<MhShape, 'landmarks'>, spec: PedSpec, L: M
   }
   const joints = new Uint16Array(nvT * 4), weights = new Float32Array(nvT * 4);
   for (let k = 0; k < nvT; k++) { joints[k * 4] = HEAD_BONE; weights[k * 4] = 1; }
-  return { position: pos, normal: nrm, position0: pos0, normal0: nrm0, uv, index: ix, joints, weights, hide, hitV, hitW };
+  return { position: pos, normal: nrm, position0: pos0, normal0: nrm0, uv, index: ix, joints, weights, hide, sink, hitV, hitW };
 }
 
 const cache = new WeakMap<MhLod, EyePatch | null>();

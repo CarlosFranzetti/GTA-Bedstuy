@@ -16,6 +16,7 @@ import { FxPass, FX_TIERS, fxPassCosts, fadeAoBlendWithDistance, type PassCost }
 import { signBloomGate } from './QualityTier';
 import { setCarPaintTier, setCarPaintWet } from './CarPaintFx';
 import { setBounceTier, setBounceWet } from './NightBounce';
+import { stepGpuWarm } from './GpuWarm';
 
 export type { Quality } from './Shadows';
 
@@ -437,6 +438,7 @@ export class RenderPipeline {
     const now = performance.now();
     const dt = Math.min(0.25, Math.max(0, (now - this.lastT) / 1000));
     this.lastT = now;
+    stepGpuWarm(this.renderer, this.scene, this.camera); // SPEED2: a slice of the uploads and shader builds streamed work waits on
     this.updateDof(dt);
     if (this.aoFade) { this.aoFade.near.value = this.camera.near; this.aoFade.far.value = this.camera.far; }
     this.updateGrade();

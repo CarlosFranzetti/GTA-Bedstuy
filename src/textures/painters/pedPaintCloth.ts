@@ -130,7 +130,7 @@ export function paintBottom(K: Look, t: Tex, c: Px, leg: boolean): void {
     c.mul(1 + 0.03 * Math.sin((U + y) * 760) + 0.1 * (vn2(U * 38, y * 90, 71) - 0.5));
     // fades: thighs, knees, a lighter seat and whiskers at the crotch, honeycomb behind the knee
     const fade = 0.2 * g2(y - (K.knY + 0.16), 0.085) * sst(1.9, 0.4, Math.abs(phi)) + 0.16 * g2(y - K.knY, 0.04) * sst(1.2, 0.0, Math.abs(phi)) + 0.1 * g2(y - (K.hipY - 0.1), 0.05) * (leg ? 1 : 0);
-    c.mix([180, 198, 222], Math.min(0.3, fade * (0.85 + 0.3 * vn2(U * 30, y * 30, 72))));
+    c.mix([180, 198, 222], Math.min(0.16, fade * 0.65 * (0.85 + 0.3 * vn2(U * 30, y * 30, 72))));      // BODY6: the strong fade read as a pale band across the hips
     if (leg) {
       const wh = 0.07 * Math.max(0, Math.sin((y - K.hipY + 0.1) * 90 - (ax * 20))) * g2(y - (K.hipY - 0.08), 0.06) * sst(1.5, 0.3, Math.abs(phi));
       c.lite(wh * 0.6);
@@ -237,7 +237,8 @@ export function paintBottom(K: Look, t: Tex, c: Px, leg: boolean): void {
       } else if (y < wy - 0.04 && fr > 0.2 && ax < 0.17) {
         // fly and pockets on the front, back pockets behind
         if (kind === 'jeans' || kind === 'trousers' || kind === 'cargo' || kind === 'shorts') {
-          c.mul(1 - 0.12 * ln(ax - 0.0, 0.0028) * sst(wy - 0.04, wy - 0.12, y));                                                  // fly line
+          c.mul(1 - 0.22 * ln(ax - 0.0, 0.003) * sst(wy - 0.012, wy - 0.03, y) * sst(wy - 0.2, wy - 0.17, y));                      // fly line, down to the seam
+          c.mul(1 - 0.2 * ln(ax - 0.017, 0.0025) * sst(wy - 0.012, wy - 0.03, y) * sst(wy - 0.15, wy - 0.12, y) * (x > 0 ? 1 : 0));   // the fly's stitched flap
           if (denim) c.mix(GOLD_STITCH, 0.5 * stitch(ax - 0.0095, 0.0013, y) * sst(wy - 0.035, wy - 0.045, y) * sst(wy - 0.12, wy - 0.1, y) * sst(0.0, 0.0001, 1));
           const pe = 0.068 + 0.55 * Math.max(0, wy - 0.012 - y) * (kind === 'trousers' ? 0.6 : 1);
           if (y > wy - 0.15) { c.mul(1 - 0.16 * ln(ax - pe, 0.0035)); if (denim) c.mix(GOLD_STITCH, 0.45 * stitch(ax - pe - 0.006, 0.0013, y)); }
@@ -262,7 +263,7 @@ export function paintBottom(K: Look, t: Tex, c: Px, leg: boolean): void {
       c.mix([226, 222, 210], 0.85 * g2(Math.hypot(ax - 0.014, (y - (K.hemTop - 0.03)) * 1.2), 0.0055) * fr);
     }
     // crotch and seat: shadow between the legs, soft folds at the hip
-    c.mul(1 - 0.07 * g2(ax, 0.045) * sst(K.hipY - 0.02, K.hipY - 0.1, y));
+    c.mul(1 - 0.02 * g2(ax, 0.045) * sst(K.hipY - 0.02, K.hipY - 0.1, y));
     c.mul(1 - 0.1 * g2(y - (K.hipY + 0.02), 0.05) * sst(0.1, 0.17, ax));
   }
   c.mul(0.93 + 0.1 * (t.nx * LIGHT.x + t.ny * LIGHT.y + t.nz * LIGHT.z));

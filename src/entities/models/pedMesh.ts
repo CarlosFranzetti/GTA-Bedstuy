@@ -243,7 +243,7 @@ function bodyParts(s: MhShape, spec: PedSpec, hiDetail: boolean, L: MhLod): THRE
     const skirtRect = SK_RECTS.pelvis;
     // BODY6: the upper rings go round THIS person's built hips and belly (the skin under the skirt is cut away, so the skirt is their silhouette)
     out.push(swingSkirt(loft([
-      { y: hem, rx: (top[1] + sk.o1) * hw, rz: top[3] + sk.o1, cz: top[2] }, roundBody(L, { y: (hem + top[0]) / 2, rx: (top[1] + sk.o2) * hw, rz: top[3] + sk.o2, cz: top[2] }, 0.014),
+      { y: hem, rx: (top[1] + sk.o1) * hw, rz: top[3] + sk.o1 + 0.055, cz: top[2] }, roundBody(L, { y: (hem + top[0]) / 2, rx: (top[1] + sk.o2) * hw, rz: top[3] + sk.o2 + 0.055, cz: top[2] }, 0.014),
       roundBody(L, { y: top[0] - 0.01, rx: (top[1] + 0.022) * hw, rz: top[3] + 0.022, cz: top[2] }, 0.012), roundBody(L, { y: waist[0] + 0.05, rx: waist[1] * 0.985 * Math.max(1, frameOf(spec).waist), rz: waist[3] * 0.985, cz: waist[2] }, 0.004, 0.025),
     ], seg, skirtRect, 1), waist[0] + 0.05, hem));      // PEOPLE5: the hem follows the thighs, so a leg never walks out of the front of a skirt
   }
@@ -265,7 +265,7 @@ function roundBody(L: MhLod, r: R, margin: number, band = 0.05): R {
 
 const smooth = (a: number, b: number, x: number): number => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** vertex colour = baked ambient occlusion (armpits, under the chin, crotch, eye sockets, soles), in this shape's own landmarks */
-function bodyAo(s: MhShape, pos: Float32Array): Float32Array {
+function bodyAo(s: MhShape, pos: Float32Array, trousers = false): Float32Array {
   const lm = s.landmarks, H = lm.crownY, g2 = (d: number, w: number): number => Math.exp(-(d / w) * (d / w));
   const sx = Math.abs(s.rig.shoulderL[0]), sy = s.rig.shoulderL[1];
   const eyeRing = s.headRings.reduce((b, r) => (Math.abs(r[0] - lm.eyeY) < Math.abs(b[0] - lm.eyeY) ? r : b));
@@ -276,7 +276,7 @@ function bodyAo(s: MhShape, pos: Float32Array): Float32Array {
     let f = 1;
     f *= 1 - 0.38 * g2(y - (sy - 0.11 * k), 0.065 * k) * g2(ax - (sx - 0.02), 0.045);
     f *= 1 - 0.42 * g2(y - lm.chinY, 0.04) * smooth(frontZ + 0.1, frontZ + 0.02, z) * (ax < 0.09 ? 1 : 0.4);
-    f *= 1 - 0.45 * (1 - Math.min(1, ax / 0.075)) * g2(y - H * 0.47, 0.06 * k);
+    f *= 1 - (trousers ? 0.08 : 0.45) * (1 - Math.min(1, ax / 0.075)) * g2(y - H * 0.47, 0.06 * k);
     if (z < frontZ + 0.03) for (const e of [-1, 1]) f *= 1 - 0.16 * g2(Math.hypot(x - e * lm.eyeX, y - lm.eyeY), 0.016);
     f *= 1 - 0.2 * smooth(0.05, 0, y);
     f = Math.max(0.35, f);
@@ -583,12 +583,39 @@ function dressLodBody(s: MhShape, spec: PedSpec, L: MhLod, dress: boolean): MhLo
     }
     // the clothed arm is a straight cut: its radius never grows from the shoulder down to the cuff (pedCuts.straightenArms)
     if (top.sleeves === 'long' || top.sleeves === 'short') straightenArms(L, out, shY - 0.08 * K, (top.sleeves === 'long' ? wrY + 0.03 : sleeveCut + 0.01), sleeveEase(top.kind, baggy));
+    if (top.sleeves === 'long' || top.sleeves === 'short') dropShoulder(L, out, shY, elY, K, DROP_MARGIN[top.kind] ?? 0.008);
     normal = shadeNormals(L, out);
     const r = covered ? withTubes(s, spec, L, out, normal, bt, legK, detail) : { ...L, position: out, normal };
     womanWaist(spec, r, r.position, hipY, K);      // after the trousers, so the hips it is measured against are the ones seen
     return r;
   }
   return covered ? withTubes(s, spec, L, pos, normal, bt, legK, detail) : { ...L, position: pos, normal };
+}
+/** BODY6: how far a sleeve may stand outside the line of the upper arm (metres): a tee lies on the arm, padded things keep their loft */
+const DROP_MARGIN: Partial<Record<PedSpec['top']['kind'], number>> = { tee: 0.005, blouse: 0.005, dress: 0.005, jersey: 0.006, scrubs: 0.007, puffer: 0.024, hoodie: 0.012, jacket: 0.012, tracksuit: 0.01, cardigan: 0.01 };
+/**
+ * BODY6 (owner: tops bulged outside the arm like padded puff sleeves): the sleeve drops from the point of the shoulder and lies on the arm. The outline is measured where the upper arm
+ * has stopped swelling (half way to the elbow); above that nothing stands further out than it, and over the top of the shoulder the limit rounds in toward the neck. Bone width stays.
+ */
+function dropShoulder(L: MhLod, pos: Float32Array, shY: number, elY: number, K: number, margin: number): void {
+  const yRef = shY - (shY - elY) * 0.62, n = pos.length / 3;
+  for (const side of [-1, 1] as const) {
+    // the outer side of the arm at the reference height, cut through the triangles (the coarse levels have no vertex there)
+    let ref = 0;
+    for (let t = 0; t < L.index.length; t += 3) for (let k = 0; k < 3; k++) {
+      const a = L.index[t + k], b = L.index[t + (k + 1) % 3], ya = pos[a * 3 + 1], yb = pos[b * 3 + 1];
+      if ((ya - yRef) * (yb - yRef) > 0 || ya === yb) continue;
+      ref = Math.max(ref, side * (pos[a * 3] + (pos[b * 3] - pos[a * 3]) * ((yRef - ya) / (yb - ya))));
+    }
+    if (!ref) continue;
+    for (let i = 0; i < n; i++) {
+      const y = pos[i * 3 + 1], x = side * pos[i * 3];
+      if (y < yRef || y > shY + 0.09 * K) continue;
+      const up = Math.max(0, (y - (shY - 0.035 * K)) / K);
+      const lim = ref + margin - 9 * up * up;
+      if (x > lim && x > ref - 0.08 * K) pos[i * 3] = side * (lim + (x - lim) * 0.15);
+    }
+  }
 }
 /** BODY5: how much of a woman's waist each top shows (1 = it follows her, 0 = it hangs straight) */
 const WAIST_FIT: Partial<Record<PedSpec['top']['kind'], number>> = { tee: 0.85, blouse: 0.9, dress: 1, scrubs: 0.45, uniform: 0.65, jersey: 0.35, jacket: 0.65, cardigan: 0.55, tracksuit: 0.4, hoodie: 0.3, puffer: 0.1, vest: 0.7, apron: 0.7 };
@@ -864,20 +891,29 @@ export function legCutY(s: MhShape, spec: PedSpec): number | undefined {
 }
 /** BODY6: `legCut`..the waist is inside a closed skirt or coat: every trunk and leg triangle wholly in that band goes (the hips swing differently from the cloth and came through it in a walk) */
 function noFoot(s: MhShape, L: MhLod, hide?: Set<number>, legCut?: number): Uint32Array {
-  const coverTop = s.torsoRings[0][0];
+  const coverTop = s.torsoRings[0][0] + 0.052;
   const cut = s.landmarks.ankleY + 0.035, keep: number[] = [];
   for (let t = 0; t < L.index.length; t += 3) {
     if (hide?.has(t / 3)) continue;
     // wholly under the waist, its middle above the cut and no corner below the hem itself (a corner just under the cut used to leave a long thigh triangle that poked out)
     if (legCut !== undefined) {
       const y0 = L.position[L.index[t] * 3 + 1], y1 = L.position[L.index[t + 1] * 3 + 1], y2 = L.position[L.index[t + 2] * 3 + 1];
-      if (Math.min(y0, y1, y2) > legCut - 0.03 && (y0 + y1 + y2) / 3 > legCut && Math.max(y0, y1, y2) < coverTop && [0, 1, 2].every((k) => wsumAt(L, L.index[t + k], W_ARMS) < 0.5)) continue;
+      if (Math.min(y0, y1, y2) > legCut + 0.05 && (y0 + y1 + y2) / 3 > legCut + 0.07 && Math.max(y0, y1, y2) < coverTop && [0, 1, 2].every((k) => wsumAt(L, L.index[t + k], W_ARMS) < 0.5)) continue;
     }
     let foot = true;
     for (let k = 0; k < 3; k++) { const v = L.index[t + k]; if (!(L.position[v * 3 + 1] < cut && (wsumAt(L, v, [9]) + wsumAt(L, v, [11])) > 0.5)) foot = false; }
     if (!foot) keep.push(L.index[t], L.index[t + 1], L.index[t + 2]);
   }
   return Uint32Array.from(keep);
+}
+/** BODY6: what is left of a leg above the cut (the upper corners of the triangles that cross it) is drawn in toward the leg's own axis: it is inside the cloth and never seen, and no thigh can reach out of the front of it */
+function tuckLegs(s: MhShape, L: MhLod, legCut: number): void {
+  const P = L.position, ax = Math.abs(s.rig.kneeL[0]), az = s.rig.kneeL[2];
+  for (let i = 0, n = P.length / 3; i < n; i++) {
+    if (P[i * 3 + 1] <= legCut - 0.012 || wsumAt(L, i, W_LEGS) < 0.5) continue;
+    const c = Math.sign(P[i * 3]) * ax;
+    P[i * 3] = c + (P[i * 3] - c) * 0.55; P[i * 3 + 2] = az + (P[i * 3 + 2] - az) * 0.55;
+  }
 }
 /** hair, beard, hat, glasses and bags as separate pieces fitted to the dressed skin (pedPieces.ts); at the mid level only the big forms (no earbuds, chain, glasses). The hi level hijab is the drape of hijabShell. */
 const MID_SKIP = new Set(['earbuds', 'chain', 'glasses', 'sunglasses']);
@@ -916,11 +952,14 @@ function geometryFor(s: MhShape, variant: number, detail: PedDetail): { geo: THR
   base.setAttribute('uv', new THREE.BufferAttribute(L.uv, 2));
   base.setAttribute('skinIndex', new THREE.BufferAttribute(L.joints, 4));
   base.setAttribute('skinWeight', new THREE.BufferAttribute(L.weights, 4));
-  const ao = bodyAo(s, L0.position);
+  const ao = bodyAo(s, L0.position, isCoveredLeg(spec.bottom.kind));
+  const cut = legCutY(s, spec);
+  if (cut !== undefined && detail !== 'far') tuckLegs(s, L, cut);
   const veil = detail === 'hi' && spec.hat === 'hijab' ? hijabShell(s, L0, ao, spec) : null;      // the hijab at the hi level is a drape made from the head and shoulders
   const eyes = detail === 'hi' ? eyePatchFor(s, spec, L0) : null;      // FACES4: real eyes on the hi level (pedEyes.ts)
+  if (eyes) for (const v of eyes.sink) for (let k = 0; k < 3; k++) L.position[v * 3 + k] -= L0.normal[v * 3 + k] * 0.0045;      // BODY6
   const hide = eyes ? new Set<number>([...(veil?.hide ?? []), ...eyes.hide]) : veil?.hide;
-  base.setIndex(new THREE.BufferAttribute(detail === 'far' ? L.index : noFoot(s, L, hide, legCutY(s, spec)), 1));
+  base.setIndex(new THREE.BufferAttribute(detail === 'far' ? L.index : noFoot(s, L, hide, cut), 1));
   const parts = detail === 'far' ? [] : [...separatePieces(s, spec, bt, L0, detail, !!veil), ...bodyParts(s, spec, detail === 'hi', L0), ...skinExtras(s, spec, detail === 'hi', L0), ...clothExtras(s, spec, L0, detail === 'hi')];
   if (eyes) parts.push(eyePatchGeometry(eyes, ao));
   if (detail === 'hi' && veil) parts.push(...veil.shell);
@@ -989,6 +1028,19 @@ function peopleRig(s: MhShape, spec: PedSpec): Record<string, number[]> {
 
 // ---------------------------------------------------------------- the model
 
+/** BODY6: how far the arms must be lifted (rad) for the hanging hands to clear this person's hips as built (wide hips held the hands inside them) */
+function handClear(L: MhLod, wristY: number, shoulderY: number): number {
+  let hip = 0, hand = Infinity;
+  for (let i = 0, n = L.position.length / 3; i < n; i++) {
+    const x = Math.abs(L.position[i * 3]), y = L.position[i * 3 + 1];
+    if (y > wristY + 0.06 || y < wristY - 0.17) continue;
+    const arm = wsumAt(L, i, W_ARMS);
+    if (arm > 0.7) hand = Math.min(hand, x); else if (arm < 0.3 && y > wristY - 0.15) hip = Math.max(hip, x);
+  }
+  const over = hip + 0.016 - hand, len = shoulderY - wristY + 0.05;
+  return over > 0 && isFinite(over) ? Math.min(0.05, Math.asin(Math.min(0.5, over / len))) : 0;
+}
+
 /** stature in head heights (chin to crown) by age: 7.2 for an adult, the GTA IV figure; a bigger head on a body type (short, petite, teen, kid) takes a share of it */
 export const HEADS_OF_STATURE: Record<'adult' | 'old' | 'teen' | 'kid', number> = { adult: 7.5, old: 7.5, teen: 7.1, kid: 6.2 };
 export function headsOf(spec: PedSpec, bt: BodyType): number {
@@ -1023,6 +1075,7 @@ export function buildMhPedModel(materials: IMaterialLibrary, rng: Rng, opts: Ped
   group.userData.splay = ((): number => { const b = bodyTypeOf(spec); return Math.min(0.2, Math.max(0.02, (spec.top.long ? 0.12 : 0) + (spec.top.kind === 'puffer' ? 0.07 : 0) + Math.max(0, (Math.max(b.hips, b.chest, 1) - 1)) * 0.3 + (spec.bottom.kind === 'skirt' ? 0.05 : 0) + frameSplay(spec) + 0.03)); })();
   const bt = bodyTypeOf(spec), R: Record<string, number[]> = {};
   for (const [k, v] of Object.entries(shape.rig)) { const g = gridJoint(shape, spec, k); R[k] = jointFor(k, Array.isArray(v) ? v.map((x, j) => x + g[j]) : v, bt, shape.rig.torso); }
+  group.userData.splay = Math.max(group.userData.splay as number, handClear(dressedFor(shape, variant, phone ? 'mid' : 'hi'), R.wristL[1], R.shoulderL[1]));
   const rig = new THREE.Bone(); rig.name = 'rig'; group.add(rig);
   const bone = (name: string, parent: THREE.Object3D, world: number[], pw: number[]): THREE.Bone => { const b = new THREE.Bone(); b.name = name; b.position.set(world[0] - pw[0], world[1] - pw[1], world[2] - pw[2]); parent.add(b); return b; };
   const O = [0, 0, 0];

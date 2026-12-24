@@ -114,7 +114,9 @@ export function paintSwatches(img: Uint8ClampedArray, size: number, K: Look, R: 
 }
 
 function shoeSwatch(img: Uint8ClampedArray, size: number, K: Look, r: PxRect): void {
-  const sh = K.s.shoes, up = offWhite(rgb(sh.color)), so = offWhite(rgb(sh.sole)), ac = rgb(sh.accent), style = K.shoeStyle;
+  const sh = K.s.shoes, c0 = offWhite(rgb(sh.color));
+  // BODY6: a shoe near the wearer's own skin colour read as a bare foot: it is taken darker
+  const bare = Math.hypot(c0[0] - K.skin[0], c0[1] - K.skin[1], c0[2] - K.skin[2]) < 70, up: RGB = bare ? [c0[0] * 0.5, c0[1] * 0.45, c0[2] * 0.45] : c0, so = offWhite(rgb(sh.sole)), ac = rgb(sh.accent), style = K.shoeStyle;
   const upper = style === 'sneaker' ? up : up;
   const welt = style === 'boot' ? 0.2 : style === 'dress' ? 0.1 : 0.15;
   const midsole = style === 'sneaker' ? mixc(so, [232, 228, 218], 0.4) : so;

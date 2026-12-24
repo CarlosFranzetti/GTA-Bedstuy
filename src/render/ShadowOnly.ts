@@ -39,6 +39,7 @@ export function shadowOnlyMesh(parts: readonly THREE.BufferGeometry[], side: THR
  */
 export function shadowOnlyInReach(mesh: THREE.Mesh, x: number, z: number): boolean {
   const reach = mesh.userData.reach as number | undefined, b = mesh.geometry.boundingBox;
+  if (mesh.userData.retired) return false;
   if (!reach || !b) return true;
   const dx = Math.max(b.min.x - x, 0, x - b.max.x), dz = Math.max(b.min.z - z, 0, z - b.max.z);
   return dx * dx + dz * dz <= reach * reach;

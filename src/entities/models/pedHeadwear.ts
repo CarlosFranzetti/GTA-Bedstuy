@@ -63,7 +63,7 @@ const CAP_LINE: Knots = [[0, 0.64], [0.9, 0.63], [1.57, 0.61], [2.4, 0.56], [Mat
 const seams = (n: number) => (u: number, be: number): number => 0.82 + 0.18 * (1 - Math.pow(Math.abs(Math.cos(be * n * 0.5)), 10) * sstep(0.1, 0.8, u)) * (0.9 + 0.1 * sstep(0, 0.4, u));
 
 function cap(ctx: Ctx, mb: MeshBuilder, snap: boolean): void {
-  const rim = dome(ctx, mb, { line: CAP_LINE, thick: (_be, u) => (snap ? 0.011 + 0.02 * sstep(0.35, 0.75, u) : 0.0085 + 0.007 * sstep(0, 0.5, u)) + 0.004 * sstep(0.88, 1, u), rows: rowsOf(ctx, 5, 3), shade: seams(6) });
+  const rim = dome(ctx, mb, { line: CAP_LINE, thick: (_be, u) => (snap ? 0.011 + 0.02 * sstep(0.35, 0.75, u) : 0.0085 + 0.007 * sstep(0, 0.5, u)) + 0.004 * sstep(0.88, 1, u), rows: rowsOf(ctx, 6, 3), shade: seams(6) });
   brim(ctx, mb, rim, { t: 0.0085, arc: 0.95, cols: ctx.detail === 'hi' ? 7 : 5, rows: 3, width: (be) => 0.062 * Math.cos(be * 0.95) + 0.01, droop: () => (snap ? 0.01 : 0.022) });
 }
 
@@ -91,7 +91,7 @@ function drape(ctx: Ctx, mb: MeshBuilder, o: DrapeOpts): void {
 const toTorso = (ctx: Ctx): Wfn => (p) => { const t = sstep(ctx.lm.chinY - 0.02, ctx.lm.chinY - 0.12, p[1]); return [BONE.head, 1 - t, BONE.torso, t]; };
 
 function hijab(ctx: Ctx, mb: MeshBuilder, hood: boolean): void {
-  const line: Knots = hood ? [[0, 0.8], [0.45, 0.74], [0.8, 0.46], [1.1, 0.3], [1.57, 0.27], [Math.PI, 0.25]] : [[0, 0.74], [0.5, 0.66], [0.78, 0.42], [1.05, 0.3], [1.57, 0.28], [Math.PI, 0.26]];
+  const line: Knots = hood ? [[0, 0.8], [0.45, 0.74], [0.8, 0.56], [1.1, 0.4], [1.57, 0.3], [Math.PI, 0.25]] : [[0, 0.74], [0.5, 0.66], [0.78, 0.42], [1.05, 0.3], [1.57, 0.28], [Math.PI, 0.26]];
   const tf = knots(line);
   const th = hood ? 0.024 : 0.012;
   const rim = dome(ctx, mb, { line, thick: (be, u) => th + (hood ? 0.012 * sstep(0, 0.5, u) + 0.02 * back(be) * Math.sin(Math.min(1, u * 1.15) * Math.PI * 0.8) : 0.006 * sstep(0, 0.5, u) + 0.012 * back(be) * Math.sin(Math.min(1, u * 1.15) * Math.PI * 0.8)), rows: rowsOf(ctx, 5, 3), shade: (u) => 0.85 + 0.15 * sstep(0, 0.6, u), W: hood ? headW : headW, uvv: [0.4, 0.9] });
@@ -104,7 +104,7 @@ function hijab(ctx: Ctx, mb: MeshBuilder, hood: boolean): void {
   const sh = ctx.rig.shoulderL[1];
   drape(ctx, mb, {
     yBot: sh - (hood ? 0.07 : 0.17), rows: rowsOf(ctx, 6, 4), cols: ctx.detail === 'hi' ? 14 : 8,
-    top: (be) => { const b = be > Math.PI ? Math.PI * 2 - be : be, side = sstep(0.55, 1.05, b); return lerp(ctx.lm.chinY - 0.02, ctx.Y(tf(be)) + 0.002, side); },
+    top: (be) => { const b = be > Math.PI ? Math.PI * 2 - be : be, side = sstep(0.4, 1.45, b); return lerp(ctx.lm.chinY - 0.02, ctx.Y(tf(be)) + 0.002, side); },
     off0: hood ? 0.026 : 0.016, off1: hood ? 0.03 : 0.024, bulge: (be, s) => (hood ? 0.03 : 0.016) * back(be) * Math.sin(Math.min(1, s * 1.4) * Math.PI * 0.6) + (hood ? 0.01 : 0.008) * Math.abs(Math.sin(be)) * sstep(0.3, 1, s), fold: hood ? 0.012 : 0.01, W: toTorso(ctx),
   });
 }
@@ -115,10 +115,10 @@ const BUILD: Record<HatId, (ctx: Ctx, mb: MeshBuilder) => void> = {
   fitted: (ctx, mb) => cap(ctx, mb, false),
   snapback: (ctx, mb) => cap(ctx, mb, true),
   beanie: (ctx, mb) => {
-    const line: Knots = [[0, 0.64], [0.9, 0.55], [1.57, 0.42], [2.4, 0.36], [Math.PI, 0.34]];
-    dome(ctx, mb, { line, thick: (be, u) => 0.0155 + 0.012 * sstep(0.2, 0.9, u) + 0.016 * back(be) * sstep(0.5, 1, u), rows: rowsOf(ctx, 5, 3), shade: (u) => 0.85 + 0.15 * sstep(0, 0.5, u) });
+    const line: Knots = [[0, 0.66], [0.9, 0.6], [1.57, 0.53], [2.4, 0.46], [Math.PI, 0.44]];      // BODY6: the edge passes above the ears (rays onto an ear drew two flaps)
+    dome(ctx, mb, { line, thick: (be, u) => 0.0135 + 0.008 * sstep(0.2, 0.9, u) + 0.012 * back(be) * sstep(0.5, 1, u), rows: rowsOf(ctx, 6, 3), shade: (u) => 0.85 + 0.15 * sstep(0, 0.5, u) });
     // the folded cuff: a thicker band with its own hard edge
-    dome(ctx, mb, { line, thick: () => 0.0265, rows: 2, inner: (_be, rim) => rim - 0.2, shade: (u) => 0.9 + 0.1 * u, uvv: [0.5, 0.6] });
+    dome(ctx, mb, { line, thick: () => 0.0185, rows: 2, inner: (_be, rim) => rim - 0.2, shade: (u) => 0.9 + 0.1 * u, uvv: [0.5, 0.6] });
   },
   bucket: (ctx, mb) => {
     const line: Knots = [[0, 0.62], [1.57, 0.62], [Math.PI, 0.62]];

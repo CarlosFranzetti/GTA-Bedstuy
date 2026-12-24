@@ -24,6 +24,8 @@ import { CHUNK_RANGE_PER_M_HEIGHT } from '@/render/Culling';
 import { Kit, type Frame } from './kit';
 import { applyTone, landmarkColourway } from './tone';
 import { LandmarkBatch, type BatchItem } from './batch';
+import { gpuWarmActive, gpuWarmOff, requestWarm } from '@/render/GpuWarm';
+import { koscMats } from './koscArt';
 import { LANDMARKS, OWNED_BBLS } from './landmarks';
 import type { Entrance, LandmarkRow } from './types';
 import { buildGarden, buildPark, buildPlayground, buildPool, type BuildCtx } from './buildPark';
@@ -35,7 +37,7 @@ import { buildEatery, buildMuralWalls, buildRowhouses } from './buildStreet2';
 import { buildElStation } from './buildElStation';
 import { buildKosc } from './buildKosc';
 import { buildShopRun } from './buildAvenue';
-import { buildDekalb } from './buildDekalb';
+import { buildDekalb, dekalbMaterial } from './buildDekalb';
 import { buildFoldedChurch, buildModernCorner, buildPodiumTower, buildThroopCorner, buildYardSchool } from './buildKoscSouth';
 import { buildGothicGable, buildGothicSchool, buildMoorish } from './buildCivic3';
 
@@ -88,6 +90,8 @@ interface Entry {
   colliderIds: string[];
   farTried: boolean;
   nearTriangles: number;
+  /** SPEED2: built, but its textures and shaders are not on the GPU yet (GpuWarm.ts) */
+  warming: boolean;
 }
 
 /** a stair entrance as a small site of its own: the frame is kept right-handed (local z points away from the kerb) */
@@ -116,6 +120,7 @@ export class LandmarkLayer {
   private readonly detail: number;
   private builtCount = 0;
   private readonly batch: LandmarkBatch | null;
+  private settling = false;
 
   constructor(private readonly o: LandmarkLayerOptions) {
     this.ranges = { ...LANDMARK_RANGES[o.tier], ...(o.ranges ?? {}) };
@@ -136,11 +141,24 @@ export class LandmarkLayer {
       const s = row.site;
       const frame: Frame = { ox: s.ax, oz: s.az, fx: s.fx, fz: s.fz, nx: s.nx, nz: s.nz };
       const cx = s.ax + s.fx * s.w / 2 + s.nx * s.d / 2, cz = s.az + s.fz * s.w / 2 + s.nz * s.d / 2;
-      this.entries.push({ row, frame, cx, cz, radius: Math.hypot(s.w, s.d) / 2, dist: Infinity, near: null, far: null, job: null, colliderIds: [], farTried: false, nearTriangles: 0 });
+      this.entries.push({ row, frame, cx, cz, radius: Math.hypot(s.w, s.d) / 2, dist: Infinity, near: null, far: null, job: null, colliderIds: [], farTried: false, nearTriangles: 0, warming: false });
     }
+    if (o.batch) this.prepaint(rows);
   }
 
   get rows(): readonly LandmarkRow[] { return this.entries.map((e) => e.row); }
+
+  /**
+   * SPEED2: the two big painted atlases (up to 2048 px) are painted here, on the loading screen, not in the frame their first site
+   * is built, and go to the GPU through the warm-up queue a frame at a time. In the game only (`batch`).
+   */
+  private prepaint(rows: readonly LandmarkRow[]): void {
+    if (typeof document === 'undefined' || gpuWarmOff) return;
+    const mats: (THREE.MeshStandardMaterial | undefined)[] = [];
+    if (rows.some((r) => r.kind === 'kosc')) { const k = koscMats(this.o.materials); mats.push(k.stucco, k.atlas); }
+    if (rows.some((r) => r.kind === 'avenue' && r.look.style === 'dekalb')) mats.push(dekalbMaterial(this.o.materials, this.detail === 0) as THREE.MeshStandardMaterial);
+    for (const m of mats) if (m) requestWarm({ textures: [m.map, m.emissiveMap] });
+  }
 
   /** labelled map blips (kind 'venue': the map draws it gold with the name) */
   get mapPlaces(): MapPlaceOut[] {
@@ -215,9 +233,16 @@ export class LandmarkLayer {
     e.near = g;
     this.root.add(g);
     this.builtCount++;
+    // SPEED2: in the game the silhouette stands until the site's textures and shaders are ready
+    if (this.batch && gpuWarmActive && !this.settling) {
+      e.warming = true;
+      g.visible = false;
+      requestWarm({ object: g, done: () => { if (e.near === g) e.warming = false; } });
+    }
   }
 
   private disposeNear(e: Entry): void {
+    e.warming = false;
     if (e.job) { e.job = null; }
     if (e.near) {
       e.near.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.geometry.dispose(); });
@@ -267,7 +292,7 @@ export class LandmarkLayer {
       if (this.now() - t0 >= budgetMs) break;
     }
     for (const e of this.entries) {
-      const nearShown = !!e.near && e.dist <= r.near + LANDMARK_MARGIN;
+      const nearShown = !!e.near && !e.warming && e.dist <= r.near + LANDMARK_MARGIN;
       if (e.near) e.near.visible = nearShown;
       if (e.far) e.far.visible = !nearShown;
     }
@@ -280,20 +305,23 @@ export class LandmarkLayer {
     const items: BatchItem[] = [];
     const busy = new Set<string>();
     const cellOf = (e: Entry, size: number): string => `${Math.floor(e.cx / size)}_${Math.floor(e.cz / size)}`;
-    for (const e of this.entries) if (!e.near && e.dist <= r.near) busy.add(cellOf(e, BATCH_CELL));
+    for (const e of this.entries) if ((!e.near || e.warming) && e.dist <= r.near) busy.add(cellOf(e, BATCH_CELL));
     for (const e of this.entries) {
       if (e.near?.visible) { const c = cellOf(e, BATCH_CELL); items.push({ id: `${e.row.id}:near`, cell: c, meshes: e.near.children as THREE.Mesh[], settled: !busy.has(c) }); }
       else if (e.far?.visible) items.push({ id: `${e.row.id}:far`, cell: `far:${cellOf(e, BATCH_CELL_FAR)}`, meshes: [e.far], settled: true });
     }
-    this.batchWaiting = this.batch!.update(items);
+    this.batchWaiting = this.batch!.update(items, 1, gpuWarmActive && !this.settling);
   }
 
   /** build everything wanted around (px, pz) now (tests, renders) */
   settle(px: number, pz: number, py = 0): void {
+    this.settling = true; // tools want it on screen now: nothing waits for the GPU queue
+    for (const e of this.entries) e.warming = false;
     for (let i = 0; i < 200; i++) {
       this.update(px, pz, py, Infinity);
-      if (!this.batchWaiting && !this.entries.some((e) => e.dist <= this.ranges.near && !e.near)) return;
+      if (!this.batchWaiting && !this.entries.some((e) => e.dist <= this.ranges.near && !e.near)) break;
     }
+    this.settling = false;
   }
 
   stats(): { sites: number; near: number; far: number; built: number; triangles: number; colliders: number } {

@@ -243,8 +243,9 @@ export function buildStaticProxies(roots: THREE.Object3D[], cellX: number, cellZ
     root.updateWorldMatrix(true, true);
     root.traverse((o) => {
       const mesh = o as THREE.Mesh;
-      // a chunk's merged caster stands for meshes that are about to be covered here: it must stop casting, or they cast twice
-      if (mesh.userData.chunkCaster) mesh.castShadow = false;
+      // a chunk's merged caster stands for meshes that are about to be covered here: it retires, or they cast twice (a flag:
+      // applyShadowFlags writes castShadow again later)
+      if (mesh.userData.chunkCaster) mesh.userData.retired = true;
       if (!mesh.isMesh || mesh.userData.shadowOnly) return;
       if (!isProxyable(mesh.material)) { skipped.push(mesh); return; }
       const side = (mesh.material as THREE.Material).side;
