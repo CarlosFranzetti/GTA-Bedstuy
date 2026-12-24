@@ -32,6 +32,8 @@ export interface PeoplePrewarmOptions {
 /** shortest rest between two builds (ms), and the rest as a share of the time the last build took */
 export const PREWARM_MIN_REST_MS = 30;
 export const PREWARM_REST_SHARE = 1;
+/** in the pause menu, where a hand is on the mouse, the rests are longer */
+export const PREWARM_REST_SHARE_MENU = 5;
 
 export class PeoplePrewarm {
   /** people made so far */
@@ -54,7 +56,7 @@ export class PeoplePrewarm {
   }
 
   /** Makes at most one person. Call once a frame while nobody is playing. Returns true when it made one. */
-  step(): boolean {
+  step(restShare = PREWARM_REST_SHARE): boolean {
     if (this.done || !this.ready()) return false;
     const t0 = this.now();
     if (t0 < this.restUntil) return false;
@@ -62,7 +64,7 @@ export class PeoplePrewarm {
     if (before <= 0) { this.done = true; return false; }
     try { this.build(this.rng); } catch { this.done = true; return false; } // a failed bake must never stop the title screen
     const t1 = this.now();
-    this.restUntil = t1 + Math.max(PREWARM_MIN_REST_MS, (t1 - t0) * PREWARM_REST_SHARE);
+    this.restUntil = t1 + Math.max(PREWARM_MIN_REST_MS, (t1 - t0) * restShare);
     // one pick in five is a named person who may exist already: no new look, and nearly free. Give up if that keeps happening.
     if (this.room() < before) { this.built++; this.misses = 0; } else if (++this.misses > 40) this.done = true;
     if (this.room() <= 0) this.done = true;

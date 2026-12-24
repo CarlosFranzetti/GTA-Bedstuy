@@ -30,7 +30,7 @@ export function necklineY(p: NeckParams, x: number, z: number): number {
 }
 /** BODY7: how far the painted cloth runs on under the collar ring, above the neckline (m) */
 // NAPE: behind the neck it runs on sooner beside the middle: the ring is smoothed and cuts the corner where the line starts to climb (4 to 6 cm out), and skin showed under its lower edge there
-export const clothPad = (K: Look, ax: number, z: number): number => { const b = sst(-0.01, 0.03, z); return K.k === 'vest' || K.k === 'apron' || K.s.hat === 'hijab' ? 0 : (0.008 + 0.01 * sst(0.035 - 0.02 * b, 0.075 - 0.035 * b, ax)) * K.hs; };
+export const clothPad = (K: Look, ax: number, z: number): number => { const b = sst(-0.01, 0.03, z); return K.k === 'apron' || K.s.hat === 'hijab' ? 0 : (0.008 + 0.01 * sst(0.035 - 0.02 * b, 0.075 - 0.035 * b, ax)) * K.hs; };
 /** BODY7: 1 where the neck is bare, 0 where the top covers it (the soft join of face and neck used to paint skin over the cloth on top of the shoulders) */
 export const bareNeck = (K: Look, t: Tex): number => {
   const y = necklineY({ shY: K.shY, hs: K.hs, kind: K.k, style: K.top.style, neck: K.top.neck, open: K.open }, t.x, t.z) + clothPad(K, Math.abs(t.x), t.z);

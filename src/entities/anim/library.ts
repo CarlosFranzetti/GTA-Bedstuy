@@ -39,9 +39,9 @@ export class ClipLibrary {
 /** Where the street pack lives, or '' in the single-file build (no file to fetch there). */
 export function streetUrl(): string {
   try {
-    const env = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
-    if (env?.VITE_HOSTED !== '1') return '';
-    return `${env.BASE_URL ?? './'}anim/street.bin`;
+    // read by name, never `import.meta.env` whole: that puts every build variable of the host (ids, commit, owner) into the page's script
+    if (import.meta.env?.VITE_HOSTED !== '1') return '';
+    return `${import.meta.env?.BASE_URL ?? './'}anim/street.bin`;
   } catch { return ''; }
 }
 

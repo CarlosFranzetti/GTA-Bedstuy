@@ -67,6 +67,8 @@ export interface CombatDeps {
   blood?: BloodFx & { update?(dt: number): void };
   /** the player's health (people who fight back can hurt him) */
   vitals?: PlayerVitals;
+  /** True while a cutscene plays. */
+  inScene?: () => boolean;
   /** the player was hit first: `police.noteAttacked` (fighting back is self-defence) */
   noteAttacked?: () => void;
   /** the player's health ran out and he has been on the ground a moment: the game takes him to the hospital */
@@ -681,7 +683,7 @@ export class Combat {
   /** A person's punch landed on the player. */
   private playerHit(damage: number, from: Vec2): void {
     const v = this.deps.vitals;
-    if (!v) return;
+    if (!v || this.deps.inScene?.()) return; // in a cutscene he cannot act, so nobody hurts him
     this.deps.noteAttacked?.();
     const p = this.deps.player.body;
     const r = v.hurt(damage);

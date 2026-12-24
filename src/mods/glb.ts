@@ -25,6 +25,7 @@ export function readGlbJson(data: Uint8Array): GltfJson {
   const dv = new DataView(data.buffer, data.byteOffset, data.byteLength);
   let text: string;
   if (data.length >= 12 && dv.getUint32(0, true) === 0x46546c67) { // "glTF"
+    if (data.length < 20) throw new ModError('The .glb is cut short.', 'truncated');
     if (dv.getUint32(4, true) !== 2) throw new ModError('Only glTF 2.0 files are supported.', 'format');
     if (dv.getUint32(8, true) > data.length) throw new ModError('The .glb is cut short.', 'truncated');
     const len = dv.getUint32(12, true), type = dv.getUint32(16, true);
@@ -42,6 +43,8 @@ export function checkGltf(json: GltfJson, limits: ModLimits): { vertices: number
   for (const b of json.buffers ?? []) if (b.uri !== undefined && !/^data:/i.test(b.uri)) throw new ModError('This .gltf points at an outside buffer file. Use a .glb (everything inside one file).', 'format');
   for (const im of json.images ?? []) if (im.uri !== undefined && !/^data:/i.test(im.uri)) throw new ModError('This glTF points at an outside image file. Use a .glb with the images inside it.', 'format');
   const acc = json.accessors ?? [];
+  // every accessor, not only the positions: a normals count of two billion would ask for gigabytes
+  for (const a of acc) if (!Number.isInteger(a?.count) || a.count! < 0 || a.count! > limits.maxTriangles * 3 + limits.maxVertices) throw new ModError('The glTF has an unusable accessor count.', 'format');
   let vertices = 0, triangles = 0;
   for (const m of json.meshes ?? []) for (const p of m.primitives ?? []) {
     const pos = p.attributes?.POSITION;

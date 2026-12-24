@@ -64,6 +64,20 @@ one new look per call from a random stream of its own, rests as long as the buil
 player presses Space is made on demand as before: a player who starts at once gets today's stops. NOT DONE: cutting the bake itself into slices or
 moving it to a worker (the real cure for a player who never waits), the first car of a type.
 
+BEFORE AND AFTER (same probe, same 741 m, 2,224 frames; after = a scratch copy of the tree with the `src/main.ts` lines applied, the probe waiting on
+the title screen until `PeoplePrewarm` was done: it made 33 people there). The box was quieter in the after run (median frame 21.4 -> 14.3 ms), so
+read the ratios to the median, not the milliseconds:
+| | before | after |
+|---|---|---|
+| worst frame, outside the draw | 3,961 ms (185 medians) | 700 ms (49 medians) |
+| frames over 50 medians | 13 | 0 |
+| frames over 30 medians | 16 | 3 |
+| frames over 10 medians | 38 | 26 |
+| worst `traffic` step (people and cars spawn there) | 3,862 ms | 242 ms |
+| frames in which a new look was built | 13 | 0 |
+What is left at the top after the fix: one building lot built in a single frame (566 ms here, 83 percent of it `bakeVertexAo` in `flush`), a furniture
+tile (`buildRealProps`, 220 ms), traffic steps of 170 to 240 ms (not attributed), a physics step of 118 ms. Files: `docs/swarm/tasks/picfix/`.
+
 ## 3. Event listeners rising by 22 at a time
 NOT A LEAK. `slow-soak.mjs --listeners` (medium, 984 m): every one of the +154 was `SavePanel.refresh` (`src/ui/SavePanel.ts`): the pause menu's and
 the phone's save panels rebuild all their slot rows (11 buttons each) at every autosave, while closed. The old rows leave the page (DOM nodes stayed
@@ -76,6 +90,19 @@ growth. Left alone (another seat's file); the tidy fix is to rebuild only when t
 - `scripts/dev/picfix-stream.mjs`: a drive at 20 m/s, one step and one drawn frame per 1/60 s, CPU profile on: frames whose main-thread time outside
   the draw is over 8 ms, split by part, with the functions that ran in them. NOT RUN YET.
 - `scripts/dev/slow-soak.mjs --listeners`: who calls addEventListener and removeEventListener during the drive. NOT RUN YET.
+
+## Tests (one worker)
+render 374 (37 files), core 277, world 1,150 (5 skipped), textures 427: green. New: `tests/unit/render/ao-people.test.ts` (4),
+`tests/unit/entities/people-prewarm.test.ts` (5). The entities, sim and game folders were NOT run (only the new entities test). `npx tsc --noEmit` clean at 20:25 UTC.
+No pinned number changed. Build sizes not measured (about 6 kB of new source).
+
+## Not done, not verified
+- Nothing was seen on a real graphics card or on tier high (the high page crashed twice in the drive probe; the pictures are medium, where the same
+  passes run). The lead's own two-picture check on high is still worth making after the `src/main.ts` lines are in.
+- The sidewalk fix was not looked at on the grid map, at night, or on the roadway (the asphalt branch got the same snap; no dots were seen there before).
+- `PeoplePrewarm` in the real `src/main.ts`: checked only in the scratch copy. How long the title screen is busy on the owner's Mac: not known (33 people
+  took several minutes here with software drawing between them).
+- GpuWarm: not judged. Streamed buildings are still missing from the AO depth buffer (GFXCHECK's open item): same soft-edge effect on them, not touched.
 
 ## Found beside the task
 - `npx tsc --noEmit` at 18:30 UTC: one error, not mine: `tests/unit/game/combat/feel.test.ts(37,43)`.

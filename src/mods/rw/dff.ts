@@ -87,7 +87,7 @@ export function parseDff(data: ArrayBuffer | Uint8Array, limits: ModLimits): Dff
   eachChunk(r, top.body, top.end, (h) => {
     if (h.type === RW.FRAME_LIST) out.frames = parseFrameList(r, h, limits);
     else if (h.type === RW.GEOMETRY_LIST) out.geometries = parseGeometryList(r, h, version, limits);
-    else if (h.type === RW.ATOMIC) out.atomics.push(parseAtomic(r, h));
+    else if (h.type === RW.ATOMIC) { if (out.atomics.length >= limits.maxFrames) throw new ModError('The model has too many parts for this device.', 'oversize'); out.atomics.push(parseAtomic(r, h)); }
   });
   if (!out.geometries.length) throw new ModError('The .dff has no geometry.', 'format');
   if (!out.frames.length) out.frames.push({ name: '', rotation: [1, 0, 0, 0, 1, 0, 0, 0, 1], position: [0, 0, 0], parent: -1 });

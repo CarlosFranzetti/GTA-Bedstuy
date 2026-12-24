@@ -42,15 +42,18 @@ describe('the collar follows the neck', () => {
           b: near.map((i) => skin(L.position[i * 3], L.position[i * 3 + 1], L.position[i * 3 + 2], (k) => L.joints[i * 4 + k], (k) => L.weights[i * 4 + k], out).clone()),
         };
       };
-      const rest = pose(), pick = rest.c.map((c) => { let b = 0, d = 9; rest.b.forEach((p, i) => { const e = p.distanceTo(c); if (e < d) { d = e; b = i; } }); return b; });
-      const gap = (a: ReturnType<typeof pose>): number[] => a.c.map((c, i) => v.copy(c).distanceTo(a.b[pick[i]]));
+      // each ring vertex's closest point of the skin at rest (a triangle and the shares of its corners), then how far the vertex stands off that same point in a pose
+      const at = new Map(near.map((i, k) => [i, k])), tris: number[][] = [];
+      for (let t = 0; t < L.index.length; t += 3) { const k = [0, 1, 2].map((e) => at.get(L.index[t + e])); if (k.every((e) => e !== undefined)) tris.push(k as number[]); }
+      const rest = pose(), T = new THREE.Triangle(), cp = new THREE.Vector3(), bc = new THREE.Vector3();
+      const pick = rest.c.map((c) => { let d = 9, best = { t: tris[0], s: [1, 0, 0] }; for (const t of tris) { T.set(rest.b[t[0]], rest.b[t[1]], rest.b[t[2]]); if (T.getArea() < 1e-9) continue; T.closestPointToPoint(c, cp); const e = cp.distanceTo(c); if (e < d) { d = e; T.getBarycoord(cp, bc); best = { t, s: [bc.x, bc.y, bc.z] }; } } return best; });
+      const gap = (a: ReturnType<typeof pose>): number[] => a.c.map((c, i) => { const { t, s: w } = pick[i]; return v.set(0, 0, 0).addScaledVector(a.b[t[0]], w[0]).addScaledVector(a.b[t[1]], w[1]).addScaledVector(a.b[t[2]], w[2]).distanceTo(c); });
       const g0 = gap(rest); let worst = 0;
       for (const [speed, yaw] of [[0, 0], [1.6, 0], [5.4, 0], [0, 0.9], [0, -0.9]]) {
         const ctl = new AnimController(m, PLAYER_GAIT, fullLib());
         for (let i = 0; i < 180; i++) ctl.update(1 / 60, { speed, look: yaw ? { yaw, pitch: 0 } : null });
         gap(pose()).forEach((d, i) => { worst = Math.max(worst, Math.abs(d - g0[i])); });
       }
-      console.log(id, (worst * 1000).toFixed(1), 'mm');
       expect(worst).toBeLessThan(0.012);
     }, 120_000);
   }

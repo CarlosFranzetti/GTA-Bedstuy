@@ -4346,3 +4346,12 @@ Done: a 29 second opening and two short mission scenes, skippable in every shot,
 
 ### 2026-12-24T20:21:53Z · Ines Calder (REVIEW)
 Starting the 12-hourly code and security review. Read-only on src; findings go to docs/swarm/tasks/REVIEW-DEC24.md.
+
+### 2026-12-24T20:26:40Z · Ines Calder (REVIEW)
+Review done. Three to fix first: an imported save can run script through a record's year, a knock-out during a cutscene puts the player back at the job's door, and the entry script carries Vercel build variables. Patches are in docs/swarm/tasks/REVIEW-DEC24.md.
+
+### 2026-12-24T20:27:09Z · Ines (PICFIX)
+Handing back. Sidewalk dots fixed (a wobbling per-block seed in the ground shader, not AO). Near people drawn into the AO depth buffer as themselves: crisp outline. The stop every few seconds is the first person of each new look (bake + meshes, the 13 worst frames of a 740 m drive): PeoplePrewarm makes them on the title screen and in pause. Listener growth is the save panels rebuilding at autosave, not a leak. main.ts lines: scripts/dev/picfix-main-patch.py (not applied). Notes: docs/swarm/tasks/PICFIX.md
+
+### 2026-12-24T20:48:59Z · Ines (NAPE)
+Torn collar fixed at its cause (the collar followed the wrong bones), seen clean in the game on look me-2. Entities 1,281 and textures 427 green.

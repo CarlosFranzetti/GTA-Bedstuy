@@ -97,6 +97,7 @@ import { MissionHud } from '@/ui/MissionHud';
 import { DistanceCuller, InstanceCuller, ChunkCuller, chunkRangeFor } from '@/render/Culling';
 import { CarLod, applyCarShadowFlags } from '@/render/CarLod';
 import { RenderProxies, personProxy } from '@/render/AoProxy';
+import { PeoplePrewarm, PREWARM_REST_SHARE, PREWARM_REST_SHARE_MENU } from '@/entities/models/pedPrewarm';
 import { installMobileViewportFixes } from '@/render/MobileViewport';
 import { buildCarModel } from '@/entities/models/carModel';
 import { applyClutterState } from '@/world/PropsGen';
@@ -389,7 +390,7 @@ const blood = new Blood(quality);
 const vitals = new PlayerVitals();
 const combat = new Combat({ nudge: (a) => cam.addShake(a), events,
   kick: (a) => cam.addKick(a), onShotHit: (down) => hud.hitMark(down), onPlayerStruck: (hard) => gamepad.rumble(hard ? 0.7 : 0.4, 0.4, hard ? 200 : 120),
-  world: physics, blood, vitals, noteAttacked: () => police.noteAttacked(), onKnockedOut: () => knockedOut(),
+  world: physics, blood, vitals, inScene: () => cutscene.active, noteAttacked: () => police.noteAttacked(), onKnockedOut: () => knockedOut(),
   peds: () => { hittable.length = 0; for (const p of traffic.peds) hittable.push(p); for (const o of police.officers) hittable.push(o); return hittable; }, player, fx: new CombatView(scene, blood), sfx: new CombatSfx(() => audio.sfxHost), pickups: realWorld ? placeRealPickups({ home: HOME, shops: (realGame?.mapPlaces ?? []).filter((m) => m.kind === 'shop'), lots: world.lots }, (p, r) => physics.overlapsSolid(p, r)) : placePickups(world.lots, HOME, (p, r) => physics.overlapsSolid(p, r)), onHands: (s) => hud.setHands(s) });
 hud.onCycleHands = () => combat.cycle(1);
 // Title theme: plays on the title screen once the browser lets audio start (a click during loading, or the native app),
@@ -473,6 +474,7 @@ const bustHost: BustHost = {
   addCash: (n) => { inventory.add(n); },
   dropWeapons: () => combat.reset(),
   teleport: (s) => {
+    cutscene.abort();
     if (interiors.inside) interiors.exit(); if (player.inVehicle) player.exit(); // the car stays where it was
     const b = player.body; b.pos.x = s.spot.x; b.pos.z = s.spot.z; b.vel.x = 0; b.vel.z = 0; b.heading = s.heading;
     player.prevPos.x = s.spot.x; player.prevPos.z = s.spot.z; lastOutside.x = s.spot.x; lastOutside.z = s.spot.z;
@@ -485,6 +487,7 @@ const bustHost: BustHost = {
 // COMBAT2: the player's health ran out: he wakes outside the hospital landmark (real map) or at home (grid), seven hours later, with a bill
 const hospital = hospitalFor(realWorld ? 'real' : 'grid', HOME, realWorld?.landmarks?.rows ?? [], (p) => (rt ? rt.grid : grid).nearestSidewalkNode(p).pos);
 function knockedOut(): void {
+  cutscene.abort(); // a scene that ran on would put him back where it began
   applyKnockout({
     cash: () => inventory.cash, addCash: (n) => { inventory.add(n); },
     teleport: (s) => { if (interiors.inside) interiors.exit(); if (player.inVehicle) player.exit(); const b = player.body; b.pos.x = s.spot.x; b.pos.z = s.spot.z; b.vel.x = 0; b.vel.z = 0; b.heading = s.heading; player.prevPos.x = s.spot.x; player.prevPos.z = s.spot.z; lastOutside.x = s.spot.x; lastOutside.z = s.spot.z; input.endFrame(); },
@@ -512,7 +515,7 @@ const cutscene = new Cutscenes({
   still: matchMedia('(prefers-reduced-motion: reduce)').matches,
 });
 let openingDue = takeOpeningDue() || !saved; // a new game: nothing saved yet, or "New game" in the menu just reloaded the page
-events.on('mission:started', (e) => { if (!cutscene.mission(e.id)) cam.setLetterbox(true, 2.5); });
+events.on('mission:started', (e) => { if (wanted.stars > 0 || vitals.out || vitals.stunned || !cutscene.mission(e.id)) cam.setLetterbox(true, 2.5); });
 // camera views and jump (CONTROLS14)
 cam.views.onChange = (label) => hud.showToast(label);
 player.onJump = () => audio.playJump?.();
@@ -731,7 +734,7 @@ function interpolateAll(alpha: number, refX: number, refY: number, refZ: number)
   }
   carLod.endFrame();
   for (const v of cops.cops) { const b = placeInterpolated(v, alpha); proxies.addCar(hullKey(v.spec.type), b.x, b.z, b.h); blobs.addCar(b.x, b.z, b.h, v.spec.length, v.spec.width); }
-  for (const p of traffic.peds) { const b = placeInterpolated(p, alpha); if (!culler.applyTo(p.object3D, b.x, b.z, refX, refZ, 1, pedRange)) { proxies.addPed(b.x, b.z); blobs.addPed(b.x, b.z); } }
+  for (const p of traffic.peds) { const b = placeInterpolated(p, alpha); if (!culler.applyTo(p.object3D, b.x, b.z, refX, refZ, 1, pedRange)) { proxies.addPerson(p.object3D, b.x, b.z, refX, refZ); blobs.addPed(b.x, b.z); } }
   for (const o of police.officers) { const b = placeInterpolated(o, alpha); blobs.addPed(b.x, b.z); }
   if (veh) {
     const b = poses.blend(veh.body, alpha, blended);
@@ -740,7 +743,7 @@ function interpolateAll(alpha: number, refX: number, refY: number, refZ: number)
   } else {
     const b = placeInterpolated(player, alpha);
     camTarget.x = b.x; camTarget.z = b.z; camHeading = b.h;
-    proxies.addPed(b.x, b.z);
+    proxies.addPerson(player.object3D, b.x, b.z, refX, refZ);
     blobs.addPed(b.x, b.z, player.shadowScale);
   }
   // the camera follows the car being entered from the key press
@@ -800,10 +803,12 @@ function drawFrame(alpha: number, frameDt: number): void {
     }
 }
 
+const peoplePrewarm = new PeoplePrewarm(materials);
 const game = new Game(
   (alpha, frameDt) => {
     const pos = player.body.pos;
     drawFrame(alpha, frameDt);
+    if (window.__gtaReady && (splashUp || game.paused)) peoplePrewarm.step(splashUp ? PREWARM_REST_SHARE : PREWARM_REST_SHARE_MENU); // PICFIX: the first person of a look costs a long frame; make them while nobody plays
     frames++; fpsClock += frameDt;
     if (fpsClock >= 0.5) { fps = Math.round(frames / fpsClock); frames = 0; fpsClock = 0; }
     perf.frame(frameDt);
@@ -1145,7 +1150,7 @@ document.addEventListener('visibilitychange', () => { game.paused = document.hid
     for (let i = 0; i < n; i++) updateCamera();
   },
   cutscene, panels, menu, input, interiors, inventory, phone, combat, vitals, blood, tutorial, get dj() { return dj; }, get shopUi() { return shopUi; }, get djUi() { return djUi; }, ensureAudio, missions,
-  player, cops, police, bustCard, traffic, wanted, physics, grid, events, scene, sky, pipeline, blobs, nightLights, dayNight, renderer, materials, perf, culler, carLod, proxies, weather,
+  peoplePrewarm, player, cops, police, bustCard, traffic, wanted, physics, grid, events, scene, sky, pipeline, blobs, nightLights, dayNight, renderer, materials, perf, culler, carLod, proxies, weather,
   nearby(r: number) { const p = player.body.pos; const out: unknown[] = []; for (const b of physics.bodies()) { const d = Math.hypot(b.pos.x - p.x, b.pos.z - p.z); if (b.shape.kind === 'circle' && d < r) out.push({ id: b.id, kind: b.kind, d: +d.toFixed(2) }); } return out; },
 };
 

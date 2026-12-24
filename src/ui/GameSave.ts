@@ -131,9 +131,29 @@ function cleanHands(o: unknown): SavedHands | undefined {
   return h.serialize();
 }
 
+/**
+ * One owned record from a save, which may be a file somebody else made: the sleeve is drawn from these fields. Text must be text, numbers
+ * numbers; a wrong optional field is dropped and a wrong number gets a plain default, so no old save loses a record over it.
+ */
+function cleanRecord(r: unknown): RecordDef | null {
+  const str = (v: unknown): v is string => typeof v === 'string' && v.length <= 400;
+  if (!isObj(r) || !str(r.id) || !r.id || !str(r.title) || !str(r.artist)) return null;
+  const out: Record<string, unknown> = { ...r };
+  if (!str(r.genre)) out.genre = 'house';
+  if (!finite(r.price) || r.price < 0) out.price = 0;
+  if (!finite(r.bpm) || r.bpm <= 0) out.bpm = 120;
+  if (!Array.isArray(r.colors) || r.colors.length < 2 || !r.colors.every(str)) out.colors = ['#3a3a3a', '#d9c9a3'];
+  if (r.year !== undefined && !finite(r.year)) delete out.year;
+  for (const k of ['ref', 'rarity', 'label', 'cat', 'sleeve']) if (r[k] !== undefined && !str(r[k])) delete out[k];
+  return out as unknown as RecordDef;
+}
+
+/** An import larger than this is not a save (a real one is a few hundred kB at most). */
+const MAX_IMPORT_CHARS = 2_000_000;
+
 function cleanInventory(o: unknown): SaveInventory | undefined {
   if (!isObj(o)) return undefined;
-  const records = Array.isArray(o.records) ? (o.records.filter((r) => isObj(r) && typeof r.id === 'string') as unknown as RecordDef[]) : [];
+  const records = Array.isArray(o.records) ? o.records.map(cleanRecord).filter((r): r is RecordDef => r !== null).slice(0, 1000) : [];
   const items: Record<string, number> = {};
   if (isObj(o.items)) for (const [k, v] of Object.entries(o.items)) if (finite(v) && v > 0) items[k] = v;
   const flags = Array.isArray(o.flags) ? o.flags.filter((f): f is string => typeof f === 'string') : [];
@@ -467,6 +487,7 @@ export class SaveManager {
 
   /** Parses an exported file (or a bare save) without storing it. Null when it is not a usable save. */
   parseImport(text: string): SaveData | null {
+    if (text.length > MAX_IMPORT_CHARS) return null;
     try {
       const o = JSON.parse(text) as unknown;
       if (isObj(o) && o.format === EXPORT_FORMAT) return migrateSave(o.data);

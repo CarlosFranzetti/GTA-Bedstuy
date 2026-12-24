@@ -1,0 +1,81 @@
+{
+ "samples": [
+  {
+   "m": 0,
+   "listeners": 1119,
+   "domNodes": 1429,
+   "canvases": 306,
+   "textures": 433,
+   "geometries": 624
+  },
+  {
+   "m": 150,
+   "listeners": 1141,
+   "domNodes": 1429,
+   "canvases": 311,
+   "textures": 448,
+   "geometries": 804
+  },
+  {
+   "m": 300,
+   "listeners": 1163,
+   "domNodes": 1429,
+   "canvases": 313,
+   "textures": 463,
+   "geometries": 896
+  },
+  {
+   "m": 450,
+   "listeners": 1185,
+   "domNodes": 1429,
+   "canvases": 312,
+   "textures": 472,
+   "geometries": 874
+  },
+  {
+   "m": 600,
+   "listeners": 1207,
+   "domNodes": 1429,
+   "canvases": 317,
+   "textures": 473,
+   "geometries": 893
+  },
+  {
+   "m": 750,
+   "listeners": 1207,
+   "domNodes": 1429,
+   "canvases": 320,
+   "textures": 476,
+   "geometries": 1021
+  },
+  {
+   "m": 900,
+   "listeners": 1229,
+   "domNodes": 1429,
+   "canvases": 323,
+   "textures": 477,
+   "geometries": 1048
+  },
+  {
+   "m": 984,
+   "listeners": 1251,
+   "domNodes": 1429,
+   "canvases": 324,
+   "textures": 478,
+   "geometries": 1095
+  },
+  {
+   "m": 984,
+   "listeners": 1273,
+   "domNodes": 1429,
+   "canvases": 330,
+   "textures": 483,
+   "geometries": 1155
+  }
+ ],
+ "listenerSites": [
+  "+56 -0 click on HTMLButtonElement < SavePanel.btn (main-DRxqwIZG.js:35785:5) < SavePanel.row (main-DRxqwIZG.js:35642:21) < SavePanel.refresh (main-DRxqwIZG.js:35607:67) < main-DRxqwIZG.js:35596:38",
+  "+56 -0 click on HTMLButtonElement < SavePanel.btn (main-DRxqwIZG.js:35785:5) < SavePanel.row (main-DRxqwIZG.js:35644:20) < SavePanel.refresh (main-DRxqwIZG.js:35607:67) < main-DRxqwIZG.js:35596:38",
+  "+42 -0 click on HTMLButtonElement < SavePanel.btn (main-DRxqwIZG.js:35785:5) < SavePanel.row (main-DRxqwIZG.js:35641:49) < SavePanel.refresh (main-DRxqwIZG.js:35607:67) < main-DRxqwIZG.js:35596:38"
+ ]
+}

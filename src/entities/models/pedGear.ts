@@ -198,7 +198,7 @@ function collar(ctx: Ctx, mb: MeshBuilder): void {
 function chain(ctx: Ctx, mb: MeshBuilder): void {
   // NAPE: from collar to collar over the chest, its ends under the collar ring: it ran on level round the back and came through the cloth of the shoulders in gold dashes
   const path: V3[] = [], n = ctx.detail === 'hi' ? 10 : 7, y0 = ctx.lm.chinY - 0.05, neck = ringDist(ctx, ctx.lm.chinY - 0.01, Math.PI / 2) + 0.012;
-  for (let k = 0; k <= n; k++) { const b = (2 * k / n - 1) * 1.75; path.push(lieOn(ctx, ringPoint(ctx, y0 - 0.12 * Math.pow(front(b), 1.5), b, 0.009), neck + 0.1 * front(b), 0.006)); }
+  for (let k = 0; k <= n; k++) { const b = (2 * k / n - 1) * 1.5; path.push(lieOn(ctx, ringPoint(ctx, y0 + 0.022 * (1 - front(b)) - 0.12 * Math.pow(front(b), 1.5), b, 0.009), neck - 0.006 + 0.1 * front(b), 0.006)); }
   tube(mb, path, () => [0.0035, 0.0035], 3, { rect: NEUTRAL, W: torsoW, tint: [0.95, 0.6, 0.12], uv: () => [0.5, 0.5] });
 }
 

@@ -727,11 +727,11 @@ function stripGeometry(m: StripMesh): THREE.BufferGeometry {
  */
 export function neckCollar(s: MhShape, spec: PedSpec, L: MhLod, hi: boolean): THREE.BufferGeometry | null {
   const top = spec.top, k = top.kind;
-  if (k === 'apron' || k === 'vest' || spec.hat === 'hijab') return null;
+  if (k === 'apron' || spec.hat === 'hijab') return null;      // NAPE: a vest has a thin ring too: its bare painted edge was ragged behind the neck
   const R = peopleRig(s, spec), hs = (s.landmarks.crownY - s.landmarks.chinY) / 0.2285, shY = R.shoulderL[1];
   const style: CollarStyle = top.neck === 'roll' ? 'turtle' : top.neck === 'band' || top.neck === 'henley' ? 'rib'
     : k === 'jacket' || k === 'uniform' || k === 'blouse' || ['shirt', 'workshirt', 'polo', 'blazer', 'denim'].includes(top.style ?? '') ? 'shirt'
-    : k === 'dress' || k === 'scrubs' || k === 'jersey' ? 'roll' : 'rib';
+    : k === 'dress' || k === 'scrubs' || k === 'jersey' || k === 'vest' ? 'roll' : 'rib';
   const prm = { shY, hs, kind: k, style: top.style, neck: top.neck, open: !!top.open && !!top.under };
   const loop = necklineLoop(L, L.position, L.normal, (x, z) => necklineY(prm, x, z), hi ? 28 : 16, shY - 0.02, shY + 0.3);
   if (!loop) return null;
@@ -1112,7 +1112,7 @@ function bakeWithEyes(L: MhLod, p0: Float32Array, e: EyePatch): Pick<BakeInput, 
   const idx = new Uint32Array(L.index.length + e.index.length); idx.set(L.index, 0); for (let i = 0; i < e.index.length; i++) idx[L.index.length + i] = e.index[i] + n;
   return { position: cat(Float32Array.from(p0), e.position0), normal: cat(Float32Array.from(L.normal), e.normal0), uv: cat(Float32Array.from(L.uv), e.uv), index: idx, joints: cat(Uint16Array.from(L.joints), e.joints), weights: cat(Float32Array.from(L.weights), e.weights) };
 }
-export function peopleRig(s: MhShape, spec: PedSpec): Record<string, number[]> {
+function peopleRig(s: MhShape, spec: PedSpec): Record<string, number[]> {
   const bt = bodyTypeOf(spec), R: Record<string, number[]> = {};
   for (const [k, v] of Object.entries(s.rig)) { const g = gridJoint(s, spec, k); R[k] = jointFor(k, Array.isArray(v) ? v.map((x, j) => x + g[j]) : v, bt); }
   return R;

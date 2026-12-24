@@ -11,3 +11,13 @@
 ## To do / open
 - all 40 looks and 12+ pedestrians in every pose; tests; in-game pictures; sheet nape-1.jpg.
 - ba-3: the sleeve stripe swirls on the forearm (as before; shape ba_m's forearm map).
+## Checked on the harness from behind (24 Dec, 20:35 UTC)
+- All 40 player looks (8 groups x 5) idle, walking, running, head left, head right, aiming: no torn or sunk collar. 40 roster people in mixed poses: collars clean.
+- Vests had no ring (ragged painted edge): thin `roll` ring added (`neckCollar`), close level only grows by the ring.
+- Test: `tests/unit/entities/nape-collar.test.ts` (ring against the skin under it, limit 12 mm): old code 50 to 105 mm, new 4 to 9 mm.
+## Still wrong (not collars)
+- Long hair of wh-1 and ea-2 (cloth comes through when running, walking, turned); same on some women pedestrians.
+- Scarves of ba-hoodie-fade, ba-work, ba-denim-open: neck comes through with the head turned (scarf follows the chest only, as the ring did).
+- Vest armholes ragged; bag straps; sleeve stripe swirl on ba-3; dark flecks at the shoulder when aiming.
+- Neck chain: runs over the chest only, ends under the collar ring (first try sank 1.8 to 2.5 cm into the shoulder of `broad` and `elder`; `pedpieces` caught it; ends now stop at 1.5 rad).
+- In game: `scripts/dev/nape-ingame.mjs` (`--look me-2` needs a scratch build whose `initLook` reads `?look=`). Sheet: `docs/swarm/teams/sheets/nape-1.jpg`.

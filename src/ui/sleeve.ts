@@ -153,7 +153,7 @@ export function sleeveSvg(def: RecordDef): string {
       + `<text x="12" y="${34 + lines.length * (size + 1)}" font-family="${BARLOW}" font-weight="700" font-size="11" fill="#f4ecd8" opacity=".9">${esc(clip(def.artist.toUpperCase(), 28))}</text>`
       + `<g transform="rotate(${(-8 + rng.next() * 16).toFixed(1)} 160 160)"><circle cx="160" cy="160" r="26" fill="#f4ecd8"/><circle cx="160" cy="160" r="23" fill="none" stroke="${esc(c1)}" stroke-width="1.5"/>`
       + `<text x="160" y="157" text-anchor="middle" font-family="${ANTON}" font-size="13" fill="${esc(c1)}">${bpm}</text><text x="160" y="168" text-anchor="middle" font-family="${BARLOW}" font-weight="700" font-size="8" fill="${esc(c1)}">${def.kind === 'procedural' ? 'EXACT BPM' : 'BPM'}</text></g>`
-      + `<text x="12" y="192" font-family="${BARLOW}" font-size="8" fill="#f4ecd8" opacity=".8">${esc(clip(label.toUpperCase(), 26))}${year ? ' · ' + year : ''}</text>`;
+      + `<text x="12" y="192" font-family="${BARLOW}" font-size="8" fill="#f4ecd8" opacity=".8">${esc(clip(label.toUpperCase(), 26))}${year ? ' · ' + esc(String(year)) : ''}</text>`;
   }
   return head + body + '</svg>';
 }
