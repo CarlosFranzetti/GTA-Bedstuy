@@ -210,7 +210,7 @@ function assignTrees(net: RoadNet, d: Derived, trees: TreeData): Map<number, Sur
 
 // ---------------------------------------------------------------- shared geometries (built once, shared by every chunk)
 
-function buildGeometries(tier?: Quality): Record<'trunk' | 'leaves' | 'lamp' | 'lampHead' | 'hydrant' | 'trash' | 'signLampDisc' | 'stopPole', THREE.BufferGeometry> {
+export function buildGeometries(tier?: Quality): Record<'trunk' | 'leaves' | 'lamp' | 'lampHead' | 'hydrant' | 'trash' | 'signLampDisc' | 'stopPole', THREE.BufferGeometry> {
   const merge = (parts: THREE.BufferGeometry[]): THREE.BufferGeometry => {
     const g = mergeGeometries(parts, false);
     if (!g) throw new Error('propsReal: could not merge geometry');
@@ -234,11 +234,11 @@ function buildGeometries(tier?: Quality): Record<'trunk' | 'leaves' | 'lamp' | '
 // ---------------------------------------------------------------- signals: geometry of one rig, lamp colours
 
 const SIG = { headY: 5.15, headW: 0.36, headH: 1.05, headD: 0.3, lampR: 0.125, lampDy: 0.33, pedY: 2.75, pedW: 0.3, pedH: 0.42, pedD: 0.2, pedLampR: 0.09, pedLampDy: 0.1, armY: SIGNAL_POLE_HEIGHT - 0.25 };
-const LIT: Record<'red' | 'yellow' | 'green' | 'hand' | 'walk', THREE.Color> = {
+export const LIT: Record<'red' | 'yellow' | 'green' | 'hand' | 'walk', THREE.Color> = {
   red: new THREE.Color().setRGB(2.4, 0.12, 0.08), yellow: new THREE.Color().setRGB(2.6, 1.7, 0.1), green: new THREE.Color().setRGB(0.12, 2.2, 0.8),
   hand: new THREE.Color().setRGB(2.4, 0.9, 0.05), walk: new THREE.Color().setRGB(2.0, 2.1, 2.2),
 };
-const DARK: Record<keyof typeof LIT, THREE.Color> = {
+export const DARK: Record<keyof typeof LIT, THREE.Color> = {
   red: new THREE.Color().setRGB(0.1, 0.015, 0.015), yellow: new THREE.Color().setRGB(0.1, 0.075, 0.01), green: new THREE.Color().setRGB(0.01, 0.08, 0.04),
   hand: new THREE.Color().setRGB(0.08, 0.035, 0.005), walk: new THREE.Color().setRGB(0.08, 0.08, 0.09),
 };
@@ -251,7 +251,7 @@ interface SignalSet { lamps: THREE.InstancedMesh; rigs: Rig[] }
 interface SignalPole { x: number; z: number; out: Vec2; roadSide: Vec2; reach: number; cluster: string; group: number }
 
 /** Pole, mast arm, vehicle head and ped head of one approach (merged-geometry parts) and its five lamp matrices (3 vehicle, hand, walk). */
-function signalRig(p: SignalPole, solid: THREE.BufferGeometry[]): THREE.Matrix4[] {
+export function signalRig(p: SignalPole, solid: THREE.BufferGeometry[]): THREE.Matrix4[] {
   solid.push(xform(cyl(0.08, 0.1, SIGNAL_POLE_HEIGHT, 8), p.x, SIGNAL_POLE_HEIGHT / 2, p.z));
   solid.push(xform(cyl(0.15, 0.15, 0.5, 8), p.x, 0.25, p.z));
   const head = { x: p.x + p.roadSide.x * p.reach, z: p.z + p.roadSide.z * p.reach };

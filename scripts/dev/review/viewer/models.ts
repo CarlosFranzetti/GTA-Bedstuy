@@ -15,14 +15,26 @@ import { castSpec, outfitOf } from '@/game/story/cast/specs';
 import { castMember } from '@/game/story/cast/cast';
 import { OUTFIT_KEYS, type CastId } from '@/game/story/cast/types';
 import { assignVoice } from '@/audio/voice/peds/assign';
+import { LandmarkLayer } from '@/world/landmarks/layer';
+import { LANDMARKS } from '@/world/landmarks/landmarks';
+import { buildRealCloud, buildRealTrunk, realPartsFor, realScaleForDbh, treeMaterials } from '@/world/props/treeReal';
+import { buildGeometries, signalRig, LIT, DARK } from '@/world/roadnet/propsReal';
+import { CLUTTER_MODELS } from '@/world/props/clutter';
+import anton from '../../../../public/fonts/Anton-Regular.woff2?inline';
+import barlow from '../../../../public/fonts/BarlowCondensed-Bold.woff2?inline';
 import type { VehicleType } from '@/world/types';
 
-export interface ModelRef { t: 'car' | 'cast' | 'street'; v: string }
+/** v: car type, cast id, landmark row ids joined by commas, or prop name; back: look at a place from behind */
+export interface ModelRef { t: 'car' | 'cast' | 'street' | 'place' | 'prop'; v: string; back?: boolean }
 export interface Pick { label: string; options: string[]; value: number }
 export interface Model {
   object: THREE.Object3D; centre: THREE.Vector3; radius: number;
   /** camera direction for the first view */
   from?: [number, number, number];
+  /** which light: 'sheet' is the cast sheet's (people), 'street' the game's noon and night (places, props); none is the showroom */
+  light?: 'sheet' | 'street';
+  /** 1 fits the whole model in; less comes closer */
+  fill?: number;
   picks?: Pick[];
   /** the deck card whose clips this one speaks with, or none */
   voice?: { card?: string; rate?: number; about?: string; none?: string };
@@ -87,7 +99,7 @@ async function person(spec: PedSpec, seed: number, renderer: THREE.WebGLRenderer
   if (lod) { lod.update = () => {}; const top = Math.max(0, lod.levels.findIndex((l) => l.object.name === 'body')); lod.levels.forEach((l, k) => { l.object.visible = k === top; }); }
   const object = new THREE.Group(); object.add(m.group);
   object.updateMatrixWorld(true);
-  return { object, centre: new THREE.Vector3(0, 0.9, 0), radius: 1.05, from: [-0.35, 0.12, -1], setNight: (night) => lib.setNight(night) };
+  return { object, centre: new THREE.Vector3(0, 0.9, 0), radius: 1.05, from: [-0.35, 0.12, -1], light: 'sheet', setNight: (night) => lib.setNight(night) };
 }
 
 const WEAR: Record<string, string> = { day: 'Day clothes', night: 'Night clothes', gig: 'Gig clothes' };
@@ -124,4 +136,78 @@ async function street(_ref: ModelRef, picked: number[], renderer: THREE.WebGLRen
   };
 }
 
-export const MODELS: Record<ModelRef['t'], (ref: ModelRef, picked: number[], renderer: THREE.WebGLRenderer) => Promise<Model>> = { car, cast, street };
+// ---------------------------------------------------------------- places: the game's own landmark builders, no city round them
+let fonts: Promise<unknown> | null = null;
+const signFonts = (): Promise<unknown> => (fonts ??= Promise.all([new FontFace('Anton', `url(${anton})`), new FontFace('Barlow Condensed', `url(${barlow})`, { weight: '700' })].map(async (f) => document.fonts.add(await f.load()))).catch(() => {}));
+
+async function place(ref: ModelRef, _picked: number[], renderer: THREE.WebGLRenderer): Promise<Model> {
+  const lib = await materials(renderer);
+  await signFonts();
+  const rows = ref.v.split(',').map((id) => {
+    const row = LANDMARKS.find((r) => r.id === id);
+    if (!row) throw Error(`no place ${id}`);
+    return row.entrances ? { ...row, entrances: row.entrances.slice(0, 1) } : row; // one subway stair, not one on every corner
+  });
+  const layer = new LandmarkLayer({ materials: lib, tier: 'high', rows, ranges: { near: 1e6, far: 0 } });
+  layer.settle(0, 0, 0);
+  const object = layer.root;
+  const s = rows[0].site, side = ref.back ? -1 : 1;
+  const flat = s.poly ? 0.75 : 0.36;
+  // the site runs INTO the block along (nx, nz): the street is the other way
+  const from: [number, number, number] = [-s.nx * side + s.fx * 0.45, ref.back ? 0.85 : flat, -s.nz * side + s.fz * 0.45];
+  return { object, ...frame(object), from, fill: 1, light: 'street', setNight: (night) => lib.setNight(night), dispose: () => layer.dispose() };
+}
+
+// ---------------------------------------------------------------- street props
+const SPECIES: Array<[string, string, number]> = [['plane', 'London plane', 1], ['locust', 'Honey locust', 2], ['broadleaf', 'Oak, linden or maple', 0], ['pear', 'Pear', 3], ['conifer', 'Dawn redwood', 9]];
+const SIZES: Array<[string, number]> = [['Young', 6], ['Grown', 15], ['Old', 27]];
+async function prop(ref: ModelRef, picked: number[], renderer: THREE.WebGLRenderer): Promise<Model> {
+  const lib = await materials(renderer);
+  const object = new THREE.Group(), own: Array<{ dispose(): void }> = [];
+  const mesh = (g: THREE.BufferGeometry, m: THREE.Material): THREE.Mesh => { own.push(g); const x = new THREE.Mesh(g, m); object.add(x); return x; };
+  const inst = (g: THREE.BufferGeometry, m: THREE.Material, list: THREE.Matrix4[]): THREE.InstancedMesh => {
+    own.push(g);
+    const x = new THREE.InstancedMesh(g, m, list.length); list.forEach((mm, i) => x.setMatrixAt(i, mm)); x.computeBoundingSphere(); x.computeBoundingBox(); object.add(x); return x;
+  };
+  let picks: Pick[] | undefined, night: ((n: boolean) => void) | undefined;
+  const sp = SPECIES.findIndex(([id]) => id === ref.v);
+  if (sp >= 0 || ref.v === 'trees') {
+    const kind = ref.v === 'trees' ? picked[0] ?? 0 : sp, at = ref.v === 'trees' ? 1 : 0, size = picked[at] ?? 1, one = picked[at + 1] ?? 0;
+    const mats = treeMaterials(lib, false), scale = realScaleForDbh(SIZES[size][1]);
+    const parts = realPartsFor(SPECIES[kind][2], scale, [0.13, 0.47, 0.81][one], false);
+    const base = new THREE.Matrix4().makeScale(scale, scale, scale);
+    inst(buildRealTrunk(false), mats.trunk, [new THREE.Matrix4().makeScale(...parts.trunk).premultiply(base)]);
+    inst(buildRealCloud(false), mats.leaves, parts.clouds.map(([x, y, z, r, sq]) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion(), new THREE.Vector3(r, r * sq, r)).premultiply(base)));
+    picks = [{ label: 'Size', options: SIZES.map(([n]) => n), value: size }, { label: 'Tree', options: ['First', 'Second', 'Third'], value: one }];
+    if (ref.v === 'trees') picks.unshift({ label: 'Kind', options: SPECIES.map(([, n]) => n), value: kind });
+  } else if (ref.v === 'hydrant' || ref.v === 'bin' || ref.v === 'lamp') {
+    const geo = buildGeometries('high');
+    if (ref.v === 'hydrant') mesh(geo.hydrant, lib.get('hydrant'));
+    else if (ref.v === 'bin') mesh(geo.trash, lib.get('trash'));
+    else {
+      mesh(geo.lamp, lib.get('metalDark'));
+      const head = new THREE.MeshStandardMaterial({ color: '#3b3b3b', roughness: 0.5, metalness: 0.2, emissive: '#ffd9a0', emissiveIntensity: 0 });
+      own.push(head); mesh(geo.lampHead, head);
+      night = (n) => { head.emissiveIntensity = n ? 3 : 0; };
+    }
+  } else if (ref.v === 'signal') {
+    const solid: THREE.BufferGeometry[] = [];
+    const lamps = signalRig({ x: 0, z: 0, out: { x: 0, z: -1 }, roadSide: { x: 1, z: 0 }, reach: 4.2, cluster: '', group: 0 }, solid);
+    for (const g of solid) mesh(g, lib.get('metalDark'));
+    const phase = picked[0] ?? 0, glass = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }); own.push(glass);
+    const x = inst(new THREE.CircleGeometry(1, 14), glass, lamps);
+    x.userData.lamp = true;
+    lamps.forEach((_, i) => x.setColorAt(i, i === phase ? LIT[(['red', 'yellow', 'green'] as const)[phase]] : i < 3 ? DARK[(['red', 'yellow', 'green'] as const)[i]] : i === 3 ? (phase === 2 ? DARK.hand : LIT.hand) : (phase === 2 ? LIT.walk : DARK.walk)));
+    picks = [{ label: 'Light', options: ['Red', 'Yellow', 'Green'], value: phase }];
+  } else {
+    const paint = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, metalness: 0.12 }); own.push(paint);
+    const one = picked[0] ?? 0, rng = new Rng(11 + one * 5);
+    const make = ref.v === 'mailbox' ? CLUTTER_MODELS.mailbox() : ref.v === 'newsbox' ? CLUTTER_MODELS.newsbox(rng) : CLUTTER_MODELS.bikeRack(rng, 2);
+    for (const g of make) mesh(g, paint);
+    if (ref.v !== 'mailbox') picks = [{ label: 'Colours', options: ['First', 'Second', 'Third'], value: one }];
+  }
+  const f = frame(object);
+  return { object, ...f, picks, fill: 1.2, from: ref.v === 'signal' ? [-0.3, 0.1, -1] : [-0.6, 0.25, -0.75], light: 'street', setNight: (n) => { lib.setNight(n); night?.(n); }, dispose: () => { for (const x of own) x.dispose(); } };
+}
+
+export const MODELS: Record<ModelRef['t'], (ref: ModelRef, picked: number[], renderer: THREE.WebGLRenderer) => Promise<Model>> = { car, cast, street, place, prop };

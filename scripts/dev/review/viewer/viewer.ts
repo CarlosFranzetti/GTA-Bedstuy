@@ -70,6 +70,7 @@ function makeUi() {
         noteBox)),
     bigBox);
   dlg.setAttribute('aria-labelledby', 'vtitle');
+  dlg.append(audio);
   document.body.append(dlg);
 
   // ---------------------------------------------------------------- the 3D
@@ -99,9 +100,9 @@ function makeUi() {
   };
   const home = (): void => {
     const c = model!.centre, aspect = Math.max(0.3, canvas.clientWidth / Math.max(1, canvas.clientHeight));
-    const half = THREE.MathUtils.degToRad(camera.fov / 2), fit = radius / Math.sin(Math.min(half, Math.atan(Math.tan(half) * aspect)));
+    const half = THREE.MathUtils.degToRad(camera.fov / 2), fit = (model!.fill ?? 1) * radius / Math.sin(Math.min(half, Math.atan(Math.tan(half) * aspect)));
     const dir = new THREE.Vector3(...(model!.from ?? [-0.6, 0.28, -0.75])).normalize();
-    controls.target.copy(c); camera.position.copy(c).addScaledVector(dir, fit * 0.92);
+    controls.target.copy(c); camera.position.copy(c).addScaledVector(dir, fit * (aspect < 1 ? 1.02 : 0.92));
     camera.near = Math.max(0.02, radius / 200); camera.far = radius * 60; camera.updateProjectionMatrix();
     controls.minDistance = radius * 0.15; controls.maxDistance = fit * 2.5; controls.update(); dirty = true;
   };
@@ -111,6 +112,7 @@ function makeUi() {
   const clays = new Map<string, THREE.Material>();
   const clayFor = (m: THREE.Material): THREE.Material => {
     const map = (m as THREE.MeshStandardMaterial).map, cut = m.alphaTest > 0 && !!map;
+    const tree = cut && /:real$/.test(m.name); // the trees pick their leaf from one sheet in their own shader: keep that part
     const key = `${m.side}:${cut ? map!.uuid : ''}`;
     let c = clays.get(key) as THREE.MeshStandardMaterial | undefined;
     if (!c) {
@@ -119,6 +121,11 @@ function makeUi() {
         c.map = map; c.alphaTest = m.alphaTest;
         c.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'diffuseColor.a *= texture2D( map, vMapUv ).a;'); };
         c.customProgramCacheKey = () => 'clay-cut';
+        if (tree) {
+          c.vertexColors = m.vertexColors;
+          c.onBeforeCompile = (s, r) => { m.onBeforeCompile(s, r); s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'diffuseColor.a *= texture2D( map, vMapUv ).a;').replace('#include <color_fragment>', ''); };
+          c.customProgramCacheKey = () => 'clay-tree';
+        }
       }
       clays.set(key, c);
     }
@@ -130,19 +137,34 @@ function makeUi() {
     for (const m of meshes()) {
       let orig = originals.get(m); if (!orig) originals.set(m, orig = m.material);
       const list = Array.isArray(orig) ? orig : [orig];
+      const use = on.textures || m.userData.lamp ? list : list.map(clayFor); // signal lamps stay lit
       for (const x of list) (x as THREE.MeshStandardMaterial).wireframe = on.wire;
-      const use = on.textures ? list : list.map(clayFor);
       for (const x of use) (x as THREE.MeshStandardMaterial).wireframe = on.wire;
       m.material = Array.isArray(orig) ? use : use[0];
     }
     const night = on.night;
-    sun.intensity = night ? 0.18 : 2.2; hemi.intensity = night ? 0.28 : 0.8; scene.environmentIntensity = night ? 0.12 : 0.5;
-    scene.background = new THREE.Color(night ? 0x0b1222 : 0xa9bfd6);
+    light(night);
     model?.setNight?.(night);
     controls.autoRotate = on.turn;
     if (!on.voice) audio.pause();
     for (const b of sounds.querySelectorAll('button')) b.disabled = !on.voice;
     dirty = true;
+  }
+  /** showroom for cars; the cast sheet's light for people; the game's own noon and night numbers (LightingConfig) for the street */
+  function light(night: boolean): void {
+    const kind = model?.light, r = radius;
+    const [tone, exposure, sunC, sunI, sky, ground, hemiI, envI] =
+      kind === 'sheet' ? [night ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping, 1, night ? 0xcfd6e6 : 0xfff2dc, night ? 0.3 : 2.2, 0xbfd8ff, 0x6a5a48, night ? 0.35 : 0.6, night ? 0.12 : 0.55]
+      : kind === 'street' ? [THREE.ACESFilmicToneMapping, night ? 1.1 : 1.05, night ? 0xcfd6e6 : 0xffedde, night ? 1.2 : 3, night ? 0x4a5a82 : 0xbccedd, night ? 0x73583c : 0x7b7268, night ? 2 : 0.9, night ? 0.12 : 0.35]
+      : [THREE.ACESFilmicToneMapping, 1, 0xfff0d8, night ? 0.18 : 2.2, 0xbfd8ff, 0x6a5a48, night ? 0.28 : 0.8, night ? 0.12 : 0.5];
+    renderer.toneMapping = tone as THREE.ToneMapping; renderer.toneMappingExposure = exposure;
+    sun.color.set(sunC); sun.intensity = sunI; hemi.color.set(sky); hemi.groundColor.set(ground); hemi.intensity = hemiI; scene.environmentIntensity = envI;
+    scene.background = new THREE.Color(night ? 0x0b1222 : 0xa9bfd6);
+    if (!model) return;
+    // the sun stands on the side the first view looks from, so a front is never only in shade
+    const d = new THREE.Vector3(...(model.from ?? [-0.6, 0.28, -0.75])).setY(0).normalize();
+    d.applyAxisAngle(new THREE.Vector3(0, 1, 0), kind === 'sheet' ? 0.15 : 0.6).setY(kind === 'sheet' ? 0.75 : 1.1).normalize();
+    sun.position.copy(model.centre).addScaledVector(d, r * 3); sun.target.position.copy(model.centre);
   }
   function count(): void {
     let n = 0;
@@ -284,8 +306,7 @@ function makeUi() {
       scene.add(model.object);
       model.object.updateMatrixWorld(true);
       radius = model.radius;
-      floor.scale.setScalar(radius * 1.7); floor.position.set(model.centre.x, -0.01, model.centre.z);
-      sun.position.copy(model.centre).add(new THREE.Vector3(-radius * 1.5, radius * 2.2, -radius * 1.2)); sun.target.position.copy(model.centre);
+      floor.scale.setScalar(radius * 1.7); floor.position.set(model.centre.x, new THREE.Box3().setFromObject(model.object).min.y - 0.03, model.centre.z);
       apply(); count(); voices();
       picks.replaceChildren(...(model.picks ?? []).map((p, i) => {
         const s = el('select', {}, ...p.options.map((o, k) => el('option', { value: String(k), textContent: o })));

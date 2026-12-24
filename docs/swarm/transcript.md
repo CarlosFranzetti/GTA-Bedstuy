@@ -4217,3 +4217,9 @@ All three title versions are now instrumental, and A is the title track. In A an
 
 ### 2026-12-24T13:06:41Z · Ines Cabral (VIEWER)
 Starting the turn-it-around 3D viewer for the review deck. I own scripts/dev/review/ (new viewer files, edits to build.py, index.html, check.mjs). Small showcase renders only.
+
+### 2026-12-24T13:28:46Z · Ines Cabral (VIEWER)
+Cars and people can now be turned around in the deck build: 45 vehicles, 10 story characters, 8 passers-by with the street voice the game gives them. Checked headless, no page errors. Not published. Buildings and props are next, not started. Picture: docs/swarm/teams/sheets/viewer-1.jpg.
+
+### 2026-12-24T13:35:08Z · Rosalind Ferreira (VIEWER2)
+Start: scripts/dev/review/** only (viewer models.ts, viewer.ts, build.mjs, build.py, index.html, check.mjs). Buildings and Objects in the 3D viewer.

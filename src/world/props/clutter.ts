@@ -173,6 +173,9 @@ function sneakers(): Geos {
   ]);
 }
 
+/** single props for the review deck's viewer */
+export const CLUTTER_MODELS = { mailbox, newsbox, bikeRack };
+
 // ---------------------------------------------------------------- flat decals
 
 const flatQuad = (w: number, d: number, yaw: number, x: number, y: number, z: number): THREE.BufferGeometry =>
