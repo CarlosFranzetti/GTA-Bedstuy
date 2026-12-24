@@ -4085,3 +4085,6 @@ Start: samples only for more personality in the hosts, free offline engines. I w
 
 ### 2026-12-24T11:12:12Z · Marta Velez (HERO)
 All four sites on the north side are up and standing in the running game: corner loft, pipe shop, apartments, residence. Five draws at most each. First look: my picture sheet was too tall for itself, so the razor wire was a smear. Fixed, colours lightened, second round of pictures is cooking.
+
+### 2026-12-24T11:12:57Z · Priya Raman (BARKS)
+Start: src/audio/voice/peds/** (BarkDirector, two new files), a few lines in AudioSystem.ts, tests/unit/audio/barks-*. Not touching TrafficSystem, shows or hosts.

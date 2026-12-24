@@ -46,11 +46,11 @@ function layout(): { rects: Map<string, Rect>; shops: Shop[] } {
   };
   const flush = (): void => { x = 0; y += rowH; rowH = 0; };
   for (const sh of shops) if (BIG.has(sh.id)) { put(`f:${sh.id}`, 1024, 128); flush(); }
-  for (const sh of shops) if (!BIG.has(sh.id)) put(`f:${sh.id}`, 512, 60);
+  for (const sh of shops) if (!BIG.has(sh.id)) put(`f:${sh.id}`, 512, 56);
   flush();
   for (const sh of shops) if (sh.blade) put(`b:${sh.id}`, 170, 80);
   flush();
-  for (const t of TRADES) put(`w:${t}`, 204, 128);
+  for (const t of TRADES) put(`w:${t}`, 192, 120);
   flush();
   for (const k of Object.keys(EXTRAS)) put(`x:${k}`, 256, 44);
   flush();

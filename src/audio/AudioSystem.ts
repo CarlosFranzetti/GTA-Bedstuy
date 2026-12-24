@@ -25,6 +25,7 @@ import type { TtsEngine } from './voice/types';
 import type { PersistentStore } from './voice/ClipCache';
 import { VehicleAudio } from './vehicle/VehicleAudio';
 import { BarkDirector, normalizeBark, type SpeechEventName } from './voice/peds/BarkDirector';
+import type { StoryProgress } from './voice/peds/overheardBarks';
 import { PedVoicePlayer } from './voice/peds/PedVoicePlayer';
 import { CityBed } from './ambient/CityBed';
 import { NOISE_LOOP_SECONDS, loopOffset, seamlessWhite } from './ambient/noise';
@@ -139,6 +140,12 @@ export class AudioSystem {
   private readonly hub: VoiceHub;
   /** VOICE14: pedestrian, story and mission speech (barks, subtitles, visemes). Driven by the `pedBark` and `mission:subtitle` events. */
   private readonly peds: BarkDirector;
+  /** Overheard lines that wait for a mission or a flag: the host's answer (saves included), else what this session saw happen. */
+  private storyProgress: StoryProgress | null = null;
+  private readonly seenDone = new Set<string>();
+  private readonly seenFlags = new Set<string>();
+  private readonly heardProgress: StoryProgress = { isDone: (id) => this.seenDone.has(id), has: (f) => this.seenFlags.has(f) };
+  setStoryProgress(p: StoryProgress): void { this.storyProgress = p; }
   private inCar = false;
   /** Radio dial, music library decks and the talk show. */
   readonly radio: RadioDirector;
@@ -209,6 +216,7 @@ export class AudioSystem {
       subtitleMode: () => { try { const v = localStorage.getItem('wbsy.subtitles'); return v === 'story' || v === 'off' ? v : 'all'; } catch { return 'all'; } },
       radioSpeechInCar: () => this.inCar && this.radioOn && this.hub.player.busy,
       idle: () => !this.hub.player.busy,
+      story: () => this.storyProgress ?? this.heardProgress,
       backend: new PedVoicePlayer({
         ctx: () => this.g?.ctx ?? null, dest: () => this.g?.voiceBus ?? null, pack: () => this.hub.pack, cache: this.hub.cache,
         engine: () => this.hub.engine, speech, makeUtterance: makeUtt, volume: () => this.mixer.level('voices'),
@@ -285,6 +293,8 @@ export class AudioSystem {
       bus.on('pedBark', (e) => { if (sourceMutes.muted('peds')) return; const ev = normalizeBark(e); if (ev) this.peds.request(ev); }),
       events.on('mission:subtitle', (e) => { this.peds.speakStory(e.who, e.text, 'mission'); }),
       events.on('radioNext', () => this.nextStation()),
+      events.on('mission:completed', (e) => { this.seenDone.add(e.id); }),
+      events.on('mission:choice', (e) => { this.seenFlags.add(e.flag); }),
     );
     if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
       document.addEventListener('visibilitychange', this.onVisibility);

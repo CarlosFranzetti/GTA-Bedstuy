@@ -5,6 +5,9 @@
  * open city and state business records. The real names are studio notes only (docs/swarm/tasks/DEKALB.md). No photograph was
  * used: every front is this project's own drawing of a shop of that trade.
  *
+ * A few fronts are moved by up to 18 m from the lot's surveyed centre, into the gap the game itself leaves for that lot (the
+ * generic buildings are packed along the block face, not placed at surveyed x): tests/unit/world/dekalb.test.ts.
+ *
  * Frames (metres, grid frame, origin Throop x Kosciuszko): the north side of the avenue faces south, its local x runs WEST from
  * `ax`; the south side faces north, its local x runs EAST. The building lines are the block rings' (z = -93.1 and -71.8).
  */
@@ -30,6 +33,8 @@ export interface Shop {
 export interface Building {
   /** tax lot */
   bbl: string;
+  /** further lots whose generic buildings stand where this one does */
+  also?: string[];
   /** site-local frontage from x0 to x1 (m) */
   x0: number; x1: number;
   floors: number;
@@ -59,23 +64,23 @@ const DEFS: Def[] = [
   {
     id: 'dekale-market', name: 'DeKale', side: 'n', west: -51.6, east: -23.3, d: 30, block: 380,
     blurb: 'A greengrocer under a seven-storey new build: crates of greens on the pavement and far too much kale.',
-    b: [{ bbl: '3017767504', w: -51.6, e: -23.3, floors: 7, depth: 29, style: 'modern', tint: '#8d8880', shops: [s('dekale', 'DeKale Market', 'KALE YEAH. ORGANIC-ISH.', 'produce', '#2f6b33', '#f4f1d8', { blade: true })] }],
+    b: [{ bbl: '3017767504', w: -51.6, e: -23.3, floors: 7, depth: 14.5, style: 'modern', tint: '#8d8880', shops: [s('dekale', 'DeKale Market', 'KALE YEAH. ORGANIC-ISH.', 'produce', '#2f6b33', '#f4f1d8', { blade: true })] }],
   },
   {
     id: 'petiski-brasiski', name: 'Petiski Brasiski', side: 'n', west: -23.3, east: -10.7, d: 28, block: 380,
     blurb: 'A Brazilian lunch counter in green and yellow, with cheese bread, and a tired grill next door.',
     b: [
       { bbl: '3017760047', w: -23.3, e: -17.4, floors: 3, depth: 12, style: 'painted', tint: '#e0b53a', shops: [s('petiski', 'Petiski Brasiski', 'PAO DE QUEIJO, FEIJOADA, NO REGRETS', 'brazil', '#14703c', '#ffdf2e', { blade: true })] },
-      { bbl: '3017760046', w: -17.4, e: -10.7, floors: 3, depth: 26, style: 'brick', tint: '#8f4e3c', shops: [s('hearty', 'The Barely Hearty Grill', 'PORTIONS UNDER REVIEW', 'diner', '#7a2a1e', '#f7e6bf', { blade: true })] },
+      { bbl: '3017760046', w: -17.4, e: -10.7, floors: 3, depth: 14.5, style: 'brick', tint: '#8f4e3c', shops: [s('hearty', 'The Barely Hearty Grill', 'PORTIONS UNDER REVIEW', 'diner', '#7a2a1e', '#f7e6bf', { blade: true })] },
     ],
   },
   {
-    id: 'brake-down-kush', name: 'Handy Kush Tush', side: 's', west: -79.3, east: -11.9, d: 32, block: 404,
+    id: 'brake-down-kush', name: 'Handy Kush Tush', side: 's', west: -61.3, east: -11.9, d: 32, block: 404,
     blurb: 'The avenue corner at Throop: a licensed dispensary for grown-ups, a wine shop, a brunch room and a garage down the block.',
     b: [
-      { bbl: '3017810030', w: -79.3, e: -61.5, floors: 1, depth: 24, style: 'painted', tint: '#9a968c', shops: [s('brake', 'Brake Down Auto', 'WE FOUND THE NOISE. IT IS EXPENSIVE.', 'garage', '#23344f', '#ffd84a', { awning: false, blade: true })] },
+      { bbl: '3017810030', w: -61.3, e: -43.4, floors: 1, depth: 24, style: 'painted', tint: '#9a968c', shops: [s('brake', 'Brake Down Auto', 'WE FOUND THE NOISE. IT IS EXPENSIVE.', 'garage', '#23344f', '#ffd84a', { awning: false, blade: true })] },
       {
-        bbl: '3017810040', w: -36.6, e: -11.9, floors: 5, depth: 30, style: 'modern', tint: '#a8735a', corner: 'x1',
+        bbl: '3017810040', also: ['3017810034', '3017810036', '3017810037'], w: -36.6, e: -11.9, floors: 5, depth: 30, style: 'modern', tint: '#a8735a', corner: 'x1',
         shops: [
           s('swill', 'Swill & Testament Wines', 'PAIRS WELL WITH BAD NEWS', 'wine', '#5a1730', '#f1dfc0', { share: 8, blade: true }),
           s('brunch', 'Sohn of a Brunch', 'EGGS. ALL DAY. SORRY.', 'diner', '#c9822b', '#2b1a0a', { share: 7.5 }),
@@ -97,15 +102,16 @@ const DEFS: Def[] = [
     blurb: 'A slice counter and a two-brother deli past Tompkins.',
     b: [
       { bbl: '3017750046', w: -275.2, e: -267.6, floors: 3, depth: 15, style: 'brick', tint: '#7d4536', shops: [s('bros', 'Two Bros One Roll', 'DELI. ONLY ONE ROLL LEFT.', 'deli', '#b3261a', '#ffe9c2')] },
+      { bbl: '3017750045', w: -267.6, e: -259.6, floors: 3, depth: 15, style: 'painted', tint: '#b8ab94', shops: [s('rent', 'Rent Me Maybe', 'RETAIL. FOR LEASE. HELP.', 'garage', '#eeeae0', '#14306b', { awning: false })] },
       { bbl: '3017750044', w: -259.6, e: -252.0, floors: 3, depth: 17, style: 'brick', tint: '#9a5a42', shops: [s('rocko', 'The Crusty Rocko', 'PIZZA. BRING YOUR OWN DENTIST.', 'pizza', '#1f5b35', '#fff2d0', { blade: true })] },
     ],
   },
   {
-    id: 'blaze-row', name: 'Blaze It Bodega Row', side: 'n', west: 47.2, east: 79.0, d: 30, block: 381,
+    id: 'blaze-row', name: 'Blaze It Bodega Row', side: 'n', west: 52.3, east: 81.0, d: 30, block: 381,
     blurb: 'Two narrow corner-shop fronts between the walk-ups.',
     b: [
-      { bbl: '3017770064', w: 47.2, e: 56.3, floors: 4, depth: 18, style: 'brick', tint: '#8a4535', shops: [s('blaze', 'Blaze It Bodega', 'ROLLING PAPERS AND LIFE ADVICE', 'smoke', '#3a2766', '#ffd257', { blade: true })] },
-      { bbl: '3017770061', w: 71.4, e: 79.0, floors: 3, depth: 11, style: 'painted', tint: '#b9b2a2', shops: [s('chopper', 'Fade to Broke Barbers', 'A CUT ABOVE YOUR BUDGET', 'barber', '#1d2a44', '#f2f2f2', { blade: true })] },
+      { bbl: '3017770064', w: 52.3, e: 60.2, floors: 4, depth: 18, style: 'brick', tint: '#8a4535', shops: [s('blaze', 'Blaze It Bodega', 'ROLLING PAPERS AND LIFE ADVICE', 'smoke', '#3a2766', '#ffd257', { blade: true })] },
+      { bbl: '3017770061', w: 74.4, e: 81.0, floors: 3, depth: 11, style: 'painted', tint: '#b9b2a2', shops: [s('chopper', 'Fade to Broke Barbers', 'A CUT ABOVE YOUR BUDGET', 'barber', '#1d2a44', '#f2f2f2', { blade: true })] },
     ],
   },
   {
@@ -113,19 +119,20 @@ const DEFS: Def[] = [
     blurb: 'A long run of low stores and narrow walk-ups east of the next corner.',
     b: [
       { bbl: '3017770049', w: 140.0, e: 162.9, floors: 1, depth: 26, style: 'painted', tint: '#8f8b80', shops: [s('spin', 'Loads of Regret Laundry', 'SOCKS ENTER. SOCKS DO NOT LEAVE.', 'dollar', '#1f6f8b', '#eafcff', { awning: false })] },
-      { bbl: '3017770046', w: 162.9, e: 185.6, floors: 1, depth: 26, style: 'painted', tint: '#b7a68a', shops: [s('hollar', 'Family Hollar', 'EVERYTHING $1.25. SORT OF.', 'dollar', '#c2410c', '#fff3d0')] },
-      { bbl: '3017770045', w: 185.8, e: 193.4, floors: 4, depth: 20, style: 'brick', tint: '#7a3f33', shops: [s('diaz', 'Diaz & Confused', 'ELECTRONICS. SOME WORK.', 'electronics', '#141414', '#4ad8ff', { blade: true })] },
+      { bbl: '3017770046', w: 162.9, e: 184.1, floors: 1, depth: 26, style: 'painted', tint: '#b7a68a', shops: [s('hollar', 'Family Hollar', 'EVERYTHING $1.25. SORT OF.', 'dollar', '#c2410c', '#fff3d0')] },
+      { bbl: '3017770045', w: 191.2, e: 198.8, floors: 4, depth: 20, style: 'brick', tint: '#7a3f33', shops: [s('diaz', 'Diaz & Confused', 'ELECTRONICS. SOME WORK.', 'electronics', '#141414', '#4ad8ff', { blade: true })] },
       { bbl: '3017770042', w: 200.6, e: 212.6, floors: 1, depth: 16, style: 'painted', tint: '#c8beac', shops: [s('mary', 'Mary Go Ground Coffee', 'ONE MORE FOR THE ROAD', 'coffee', '#4a2c1a', '#f5deb3', { share: 6.5, blade: true }), s('nature', "Nature's Back Alley", 'SMOKES. VERY NATURAL.', 'smoke', '#2f4a2f', '#e8e2c4', { share: 5.5 })] },
-      { bbl: '3017770041', w: 212.8, e: 218.8, floors: 4, depth: 20, style: 'brick', tint: '#944f3e', shops: [s('sajo', 'Sajomama', 'MOM SAYS SIT DOWN', 'diner', '#a31621', '#fff0d6', { blade: true })] },
-      { bbl: '3017770040', w: 219.0, e: 225.0, floors: 4, depth: 20, style: 'painted', tint: '#b56a45', shops: [s('blossom', 'Soul Survivor Kitchen', 'SEASONED SINCE FOREVER', 'diner', '#5b2a86', '#ffe27a', { blade: true })] },
+      { bbl: '3017770041', w: 212.8, e: 218.8, floors: 4, depth: 15, style: 'brick', tint: '#944f3e', shops: [s('sajo', 'Sajomama', 'MOM SAYS SIT DOWN', 'diner', '#a31621', '#fff0d6', { blade: true })] },
+      { bbl: '3017770040', w: 219.0, e: 225.0, floors: 4, depth: 15, style: 'painted', tint: '#b56a45', shops: [s('blossom', 'Soul Survivor Kitchen', 'SEASONED SINCE FOREVER', 'diner', '#5b2a86', '#ffe27a', { blade: true })] },
+      { bbl: '3017770039', w: 225.1, e: 231.0, floors: 4, depth: 15, style: 'brick', tint: '#7c4638', shops: [s('fish', 'Gone Fishin Forever', 'BACK IN 5 MINUTES SINCE 2019', 'garage', '#1e3a5f', '#f0f4ff', { awning: false })] },
     ],
   },
   {
-    id: 'dough-row', name: "Doughmino's Row", side: 's', west: 101.5, east: 231.0, d: 30, block: 405,
+    id: 'dough-row', name: "Doughmino's Row", side: 's', west: 101.3, east: 231.0, d: 30, block: 405,
     blurb: 'Pizza, nails, threading and a deli along the south side of the avenue.',
     b: [
-      { bbl: '3017827502', w: 101.5, e: 124.4, floors: 6, depth: 24, style: 'brick', tint: '#8c4a38', shops: [s('lease', 'Space For Lease', 'PRICELESS. TO US.', 'garage', '#eeeae0', '#8a1c1c', { awning: false })] },
-      { bbl: '3017820026', w: 148.6, e: 154.8, floors: 3, depth: 14, style: 'painted', tint: '#c3b59a', shops: [s('brow', 'Brow & Behold', 'THREADING. TEARS OPTIONAL.', 'salon', '#7b2d5e', '#ffe3f1', { blade: true })] },
+      { bbl: '3017827502', w: 101.3, e: 122.2, floors: 6, depth: 24, style: 'brick', tint: '#8c4a38', shops: [s('lease', 'Space For Lease', 'PRICELESS. TO US.', 'garage', '#eeeae0', '#8a1c1c', { awning: false })] },
+      { bbl: '3017820026', w: 144.7, e: 150.2, floors: 3, depth: 14, style: 'painted', tint: '#c3b59a', shops: [s('brow', 'Brow & Behold', 'THREADING. TEARS OPTIONAL.', 'salon', '#7b2d5e', '#ffe3f1', { blade: true })] },
       { bbl: '3017820030', w: 178.2, e: 193.0, floors: 2, depth: 30, style: 'brick', tint: '#7f4a3a', shops: [s('stoopk', 'Stoop Scoop Bodega', 'CHOPPED CHEESE, CHOPPED PRICES', 'deli', '#14532d', '#fde68a', { blade: true })] },
       { bbl: '3017820032', w: 193.2, e: 212.9, floors: 1, depth: 30, style: 'painted', tint: '#dcd6c8', shops: [s('dough', "Doughmino's Pizza", 'DELIVERY IN 30 MINUTES. OR LATER.', 'pizza', '#1b4fa0', '#ffffff', { share: 11, blade: true }), s('nails', 'Maximum Nailage', 'NAILS. NO HAMMERS.', 'salon', '#e0447c', '#fff6fa', { share: 8.7 })] },
       { bbl: '3017820035', w: 213.0, e: 219.0, floors: 3, depth: 9, style: 'brick', tint: '#8a4a3c', shops: [s('liam', 'Liam, Not That One', 'DELI. NO, THE OTHER LIAM.', 'deli', '#c99a06', '#1b1300', { blade: true })] },
@@ -151,7 +158,7 @@ export const DEKALB_BUILDINGS: ReadonlyMap<string, readonly Building[]> = new Ma
 
 export const LANDMARKS7: readonly LandmarkRow[] = DEFS.map((def): LandmarkRow => ({
   id: def.id, name: def.name, kind: 'avenue', district: def.name, blurb: def.blurb,
-  lots: def.b.map((b) => b.bbl),
+  lots: def.b.flatMap((b) => [b.bbl, ...(b.also ?? [])]),
   site: def.side === 'n'
     ? { ax: def.east, az: DEKALB_NORTH_Z, fx: -1, fz: 0, nx: 0, nz: -1, w: def.east - def.west, d: def.d, block: def.block }
     : { ax: def.west, az: DEKALB_SOUTH_Z, fx: 1, fz: 0, nx: 0, nz: 1, w: def.east - def.west, d: def.d, block: def.block },
