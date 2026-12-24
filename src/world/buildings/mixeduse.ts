@@ -450,6 +450,51 @@ interface Sheet {
   x: number;
   y: number;
   rowH: number;
+  /** SLOWDOWN: streamed blocks that hold a tile of this sheet (see `storefrontStreaming`) */
+  refs: number;
+  /** used by something that never reports back (boot buildings of the grid map, tools): the sheet is kept for good */
+  pinned: boolean;
+}
+
+/**
+ * SLOWDOWN (24 Dec): sheets used to be kept for ever. The real map paints new awnings and signs on every new street, so a long
+ * drive piled up sheets (measured: 5 -> 19 sheets of 2048 x 1024 over 4.8 km, an 8 MB canvas plus the GPU copy each) that were never
+ * given back. Now the building streamer names an owner (a block) while it builds; every tile placed or reused then counts for that
+ * owner, and when the block is dropped (`releaseStorefrontUse`) a sheet no block holds is freed and its tiles forgotten: they are
+ * painted again if the player comes back. Anything built with no owner named pins its sheets, as before.
+ */
+let streamOwner: object | null = null;
+const ownerSheets = new WeakMap<object, Set<Sheet>>();
+const sheetOf = new WeakMap<THREE.Material, { sheet: Sheet; atlas: Atlas }>();
+/** the streamer brackets a block's build with this (owner = the block; null ends the bracket) */
+export function storefrontStreaming(owner: object | null): void { streamOwner = owner; }
+/** a block was dropped: its tiles no longer count, and sheets nobody holds are freed */
+export function releaseStorefrontUse(owner: object): void {
+  const set = ownerSheets.get(owner);
+  if (!set) return;
+  ownerSheets.delete(owner);
+  for (const sh of set) { sh.refs--; sheetOf.get(sh.mat)?.atlas.collect(sh); }
+}
+/**
+ * A cached tile is reused by a streamed block only from the newest few sheets of its atlas; from an older one it is painted again
+ * on the sheet being filled. Old sheets so gain no new users and are freed as the blocks that hold them are left behind: without
+ * this, one shop name repeated across the map kept a sheet alive from each part of the city.
+ */
+export const SHEETS_REUSED = 2;
+function reusable(mat: THREE.Material): boolean {
+  const e = sheetOf.get(mat);
+  if (!e || !streamOwner || e.sheet.pinned) return true;
+  if (ownerSheets.get(streamOwner)?.has(e.sheet)) return true; // this block already holds the sheet
+  return e.atlas.sheets.indexOf(e.sheet) >= e.atlas.sheets.length - SHEETS_REUSED;
+}
+/** count a use of the sheet behind `mat` for the block being built (or pin it when nobody is named) */
+function touch(mat: THREE.Material): void {
+  const e = sheetOf.get(mat);
+  if (!e) return;
+  if (!streamOwner) { e.sheet.pinned = true; return; }
+  let set = ownerSheets.get(streamOwner);
+  if (!set) ownerSheets.set(streamOwner, (set = new Set()));
+  if (!set.has(e.sheet)) { set.add(e.sheet); e.sheet.refs++; }
 }
 
 const SHEET_W_FULL = 2048;
@@ -488,6 +533,12 @@ function defaultFactory(): CanvasFactory | null {
 /** Shelf-packed texture sheets; every sheet has one material. */
 class Atlas {
   readonly sheets: Sheet[] = [];
+  /** sheets made so far (names stay unique after one is freed) */
+  private made = 0;
+  /** freed sheets (probes) */
+  freed = 0;
+  /** called with the material of a freed sheet, so the kit forgets the tiles on it */
+  onFree: ((mat: THREE.MeshStandardMaterial) => void) | null = null;
   constructor(
     private readonly factory: CanvasFactory,
     private readonly makeMat: (tex: THREE.CanvasTexture, index: number) => THREE.MeshStandardMaterial,
@@ -507,9 +558,25 @@ class Atlas {
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 8;
     if (!keepSheetCanvases()) releaseCanvasAfterUpload(tex); // phone and low: the 8 MB canvas is emptied once the sheet is on the GPU (all tiles are painted at build time)
-    const sheet: Sheet = { canvas, ctx, tex, mat: this.makeMat(tex, this.sheets.length), x: 0, y: 0, rowH: 0 };
+    const sheet: Sheet = { canvas, ctx, tex, mat: this.makeMat(tex, this.made++), x: 0, y: 0, rowH: 0, refs: 0, pinned: false };
     this.sheets.push(sheet);
+    sheetOf.set(sheet.mat, { sheet, atlas: this });
     return sheet;
+  }
+
+  /** frees `sheet` when no streamed block holds it; the sheet being filled is kept (its next tile is a moment away) */
+  collect(sheet: Sheet): void {
+    if (sheet.refs > 0 || sheet.pinned || sheet === this.sheets[this.sheets.length - 1]) return;
+    const i = this.sheets.indexOf(sheet);
+    if (i < 0) return;
+    this.sheets.splice(i, 1);
+    this.freed++;
+    held.delete(sheet.tex);
+    this.onFree?.(sheet.mat);
+    sheetOf.delete(sheet.mat);
+    sheet.tex.dispose();
+    sheet.mat.dispose();
+    try { sheet.canvas.width = 1; sheet.canvas.height = 1; } catch { /* a fake canvas */ } // gives the pixel memory back at once
   }
 
   /** Place all `sizes` on one sheet (a new one when they do not fit); returns inner rects (px) and the sheet. */
@@ -535,6 +602,9 @@ class Atlas {
       if (!r) throw new Error('storefront atlas: tile larger than a sheet');
     }
     s.x = r.x; s.y = r.y; s.rowH = r.rowH;
+    touch(s.mat);
+    // a sheet that filled up while nobody held it (its blocks were dropped before the next one began)
+    if (this.sheets.length > 1) for (const old of this.sheets.slice(0, -1)) this.collect(old);
     return { sheet: s, rects: r.rects };
   }
 
@@ -577,6 +647,8 @@ export function signFaceWidth(avail: number): number {
 }
 
 const KITS = new Set<StorefrontKit>();
+/** `StorefrontKit.tiles` is a record for tests and tools: it stops growing here (tiles are repainted after a sheet is freed) */
+const TILE_RECORDS_MAX = 20000;
 
 /**
  * Per-MaterialLibrary storefront materials: awning / sign / sticker atlases, gate variants, flat tile colours, and the
@@ -612,7 +684,8 @@ export class StorefrontKit {
         return m;
       });
       this.lit = new Atlas(factory, (tex, i) => {
-        const m = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: new THREE.Color(0xffffff), emissiveIntensity: 0, roughness: 0.6, metalness: 0 });
+        // a sheet begun after dark is lit from its first frame (sheets are now made and freed all through a drive)
+        const m = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: new THREE.Color(0xffffff), emissiveIntensity: this.night ? LIGHTBOX_NIGHT : 0, roughness: 0.6, metalness: 0 });
         m.name = `sf:sign:${i}`;
         this.glowMats.push(m);
         m.userData.storefrontGlow = LIGHTBOX_NIGHT;
@@ -623,6 +696,7 @@ export class StorefrontKit {
         m.name = `sf:board:${i}`;
         return m;
       });
+      for (const a of [this.awnings, this.lit, this.boards]) a.onFree = (mat) => this.forget(mat);
     } else {
       this.awnings = this.lit = this.boards = null;
     }
@@ -674,7 +748,23 @@ export class StorefrontKit {
   }
 
   private record(kind: TileRecord['kind'], text: string, widthM: number, heightM: number, w: number, h: number): void {
-    this.tiles.push({ kind, text, widthM, heightM, w, h });
+    if (this.tiles.length < TILE_RECORDS_MAX) this.tiles.push({ kind, text, widthM, heightM, w, h });
+  }
+
+  /** SLOWDOWN: a sheet was freed: drop every cached tile that points at it (it is painted again on demand) */
+  private forget(mat: THREE.Material): void {
+    for (const [k, t] of this.awningCache) if (t.valance.mat === mat || t.plainValance.mat === mat) this.awningCache.delete(k);
+    for (const [k, t] of this.plainCache) if (t.valance.mat === mat) this.plainCache.delete(k);
+    for (const [k, t] of this.signCache) if (t.mat === mat) this.signCache.delete(k);
+    const i = this.glowMats.indexOf(mat as THREE.MeshStandardMaterial);
+    if (i >= 0) this.glowMats.splice(i, 1);
+  }
+
+  /** live sheets and how many were given back (probes, `?debug=perf`) */
+  get sheetStats(): { live: number; freed: number; pinned: number } {
+    let live = 0, freed = 0, pinned = 0;
+    for (const a of [this.awnings, this.lit, this.boards]) { if (!a) continue; live += a.sheets.length; freed += a.freed; for (const sh of a.sheets) if (sh.pinned) pinned++; }
+    return { live, freed, pinned };
   }
 
   /** Style a name's awning is painted in (vinyl or corrugated metal). */
@@ -686,7 +776,7 @@ export class StorefrontKit {
   private plainPieces(color: string, style: AwningStyle): { valance: Piece; slope: Piece; fringe: Piece } | null {
     const key = `${color}|${style}`;
     const hit = this.plainCache.get(key);
-    if (hit) return hit;
+    if (hit && reusable(hit.valance.mat)) { touch(hit.valance.mat); return hit; }
     if (!this.awnings) return null;
     const vh = Math.round((AWN_VAL + AWN_FRINGE) * awnValPpm());
     const vw = Math.round(PLAIN_W * awnValPpm());
@@ -719,7 +809,7 @@ export class StorefrontKit {
     const textW = full ? fullW : need;
     const key = `${color}|${text}|${full ? textW.toFixed(1) : 'n'}`;
     const hit = this.awningCache.get(key);
-    if (hit) return hit;
+    if (hit && reusable(hit.valance.mat) && reusable(hit.plainValance.mat)) { touch(hit.valance.mat); touch(hit.plainValance.mat); return hit; }
     let tile: AwningTile;
     const style = this.styleOf(text);
     const plain = this.awnings && !full ? this.plainPieces(color, style) : null;
@@ -755,7 +845,7 @@ export class StorefrontKit {
   signTile(text: string, bg: string, fg: string, widthM: number, heightM: number, lit: boolean, style: SignStyle = 'box'): SignTile {
     const key = `${text}|${bg}|${fg}|${widthM.toFixed(2)}|${lit ? 1 : 0}${style === 'box' ? '' : `|${style}`}`;
     const hit = this.signCache.get(key);
-    if (hit) return hit;
+    if (hit && reusable(hit.mat)) { touch(hit.mat); return hit; }
     let tile: SignTile;
     const atlas = lit ? this.lit : this.boards;
     if (atlas) {

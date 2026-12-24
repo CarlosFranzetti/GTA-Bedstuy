@@ -27,7 +27,7 @@
 import * as THREE from 'three';
 import { disposeShadowOnly, shadowOnlyMesh } from '@/render/ShadowOnly';
 import { gpuWarmActive, gpuWarmOff, requestWarm } from '@/render/GpuWarm';
-import { flushSheetUploads, holdSheetUploads, keepStorefrontCanvases } from '@/world/buildings/mixeduse';
+import { flushSheetUploads, holdSheetUploads, keepStorefrontCanvases, releaseStorefrontUse, storefrontStreaming } from '@/world/buildings/mixeduse';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Vec2 } from '@/core/Math2';
 import { Rng } from '@/core/Rng';
@@ -459,9 +459,10 @@ export class RealBuildingStreamer {
     if (job.next < c.lots.length) {
       const lot = c.lots[job.next++];
       holdSheetUploads(!gpuWarmOff);
+      storefrontStreaming(c); // SLOWDOWN: the awning and sign tiles this block uses count for it until it is dropped
       let res: ReturnType<typeof buildRealBuildings>;
       try { res = buildRealBuildings([lot], this.o.materials, new Rng((Rng.hash(lot.id) ^ this.seed) >>> 0), { layout: this.bigLayout, looks: this.o.looks }); }
-      finally { holdSheetUploads(false); }
+      finally { holdSheetUploads(false); storefrontStreaming(null); }
       job.parts.push(res.group);
       job.colliders.push(...res.colliders);
       return;
@@ -540,6 +541,7 @@ export class RealBuildingStreamer {
   private disposeNear(c: Chunk): void {
     c.warming = false;
     flushSheetUploads(); // tiles of a block that was dropped half built
+    releaseStorefrontUse(c);
     if (c.job) {
       for (const part of c.job.parts) part.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.geometry.dispose(); });
       for (const m of c.job.merged) this.forget(m.geometry);

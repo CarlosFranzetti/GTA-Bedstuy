@@ -509,9 +509,13 @@ export const TINY_PROP_FRACTION = 0.32;
  * dynamic objects (parked cars, peds) are tested through `applyTo`, which only restores visibility it removed itself
  * (so objects other systems hide on purpose stay hidden).
  */
+/** DistanceCuller.update calls between two sweeps for objects that left the scene while hidden (about 2 s of frames). */
+export const PRUNE_EVERY = 120;
+
 export class DistanceCuller {
   private readonly entries: Entry[] = [];
   private readonly hiddenDyn = new Set<THREE.Object3D>();
+  private sincePrune = 0;
   private readonly sphere = new THREE.Sphere();
   constructor(public maxDist = DEFAULT_CULL_DISTANCE) {}
   /** Changes the range (quality switch); the next `update` / `applyTo` shows or hides accordingly. */
@@ -528,6 +532,7 @@ export class DistanceCuller {
   get hiddenCount(): number { let n = this.hiddenDyn.size; for (const e of this.entries) if (e.hidden) n++; return n; }
   /** Updates all static entries. (px, pz) = reference point, usually the player. */
   update(px: number, pz: number): void {
+    if (++this.sincePrune >= PRUNE_EVERY) this.prune();
     for (let i = 0; i < this.entries.length; i++) {
       const e = this.entries[i];
       const hide = shouldHide(e.hidden, e.cx, e.cz, e.r, px, pz, this.maxDist * e.k);
@@ -542,6 +547,19 @@ export class DistanceCuller {
     else if (!hide && was) { obj.visible = true; this.hiddenDyn.delete(obj); }
     return hide;
   }
+  /**
+   * SLOWDOWN: forget dynamic objects that left the scene while hidden. A car or a person despawned beyond the cull range (cars go at
+   * 190 m, the low tier culls at 190 m) stayed in the set for good, and with it its whole object tree. Runs by itself every
+   * PRUNE_EVERY updates; an object taken out is made visible again, as a pooled one would expect.
+   */
+  prune(): number {
+    this.sincePrune = 0;
+    let n = 0;
+    for (const o of this.hiddenDyn) if (!o.parent) { o.visible = true; this.hiddenDyn.delete(o); n++; }
+    return n;
+  }
+  /** dynamic objects currently held as hidden (probes) */
+  get heldDynamic(): number { return this.hiddenDyn.size; }
   /** Make everything visible again and forget all entries. */
   clear(): void {
     for (const e of this.entries) e.obj.visible = true;

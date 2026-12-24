@@ -5,7 +5,7 @@
  * Rules (FLICKER lane, 11 Nov):
  *  - iPhone / iPad / Android (incl. iPadOS pretending to be a Mac) -> `phone` (reduced world by design).
  *  - Apple Silicon Macs (Chrome/Firefox: "ANGLE Metal Renderer: Apple M4"; Safari only says "Apple GPU" on a Mac without touch) -> `high`,
- *    pixel ratio 1.5 (M1/M2/M3 base) to 1.75 (M4+, Pro/Max/Ultra), SMAA on.
+ *    pixel ratio 1.25 (M1/M2/M3 base) to 1.5 (M4+, Pro/Max/Ultra) in a browser, 1.5 to 1.75 in the desktop app.
  *  - Windows / Linux through ANGLE D3D11 / GL: discrete NVIDIA RTX, GTX >= 1060, AMD RX >= 5500 and Intel Arc A-series -> `high`;
  *    older discrete (GTX 1050, RX 5xx, MX) and integrated Iris Xe / Arc iGPU / Radeon Graphics -> `medium`;
  *    Intel UHD / HD Graphics and software renderers (SwiftShader, llvmpipe, Basic Render Driver) -> `low`.
@@ -155,8 +155,12 @@ export function classifyGpu(info: GpuInfo): GpuProfile {
 
   if (c.gpu === 'apple-silicon') {
     // M4 and the Pro / Max / Ultra parts hold 1.75; base M1-M3 start at 1.5 (a Retina 2x post chain is 78% more pixels)
-    const strong = c.m !== undefined && (c.m >= 4 || !!c.big);
-    maxPixelRatio = c.m === undefined ? ((info.cores ?? 8) >= 10 ? 1.75 : 1.5) : strong ? 1.75 : 1.5;
+    const strong = c.m === undefined ? (info.cores ?? 8) >= 10 : c.m >= 4 || !!c.big;
+    // SLOWDOWN (24 Dec): in a browser tab the caps are a step lower (1.5 and 1.25): a 13 to 16 inch Retina panel at 1.75 is 4.3 to
+    // 5.8 megapixels through the whole post chain, and the owner's M4 laptop slowed down over a session at that size. The frame
+    // governor only ever lowers from here. The desktop app keeps 1.75 and 1.5; Settings > Native resolution lifts either.
+    maxPixelRatio = native ? (strong ? 1.75 : 1.5) : strong ? 1.5 : 1.25;
+    if (!native) maxBufferWidth = 2880;
     if (c.m === undefined && (info.cores ?? 8) < 8) tier = 'medium'; // a masked GPU on a weak 4-core machine is more likely an old Intel Mac
   } else if (c.gpu === 'software') {
     maxPixelRatio = 1; maxBufferWidth = 1280; base.smaa = false;

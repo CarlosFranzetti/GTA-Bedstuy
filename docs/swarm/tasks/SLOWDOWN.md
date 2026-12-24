@@ -22,8 +22,22 @@ Status (start, about 16:00 UTC): reading code; nothing changed yet. Takes over f
 4. Not growing in the Node walk (same numbers at the same place on lap 1 and lap 2): scene objects, meshes, geometries, streamed chunks, colliders,
    landmark sites, shadow-only casters. Lots and chunk records grow to the map's size once (13,956 -> 20,340 lots) and stop.
 
-## Changed files
-(none yet)
+## Browser soak BEFORE any fix (16:20 UTC; tier high, real map, 1.2 km out and back, `scripts/dev/slow-soak.mjs`, file scratch slowdown/soak-before-high.json)
+start -> back at start -> after standing still 15 s of game time (heap is after a forced collection):
+- JS heap 1,150 -> 1,698 -> 1,753 MB: +65 MB per 300 m, EVERY segment, never down. THE BIGGEST GROWTH. Cause being attributed (allocation sampling run).
+- GPU textures 450 -> 522 -> 529; GPU geometries 696 -> 1,021 -> 1,027; canvases 304 -> 373 (54 -> 76 megapixels); storefront sheets in view 5 -> 10.
+- event listeners 1,103 -> 1,257 (+22 per 300 m); programs 113 -> 117; scene objects 30.4k -> 31.8k; draws and triangles do not trend.
+- people 35 -> 39, cars 991 -> 1,013, physics bodies 22.6k -> 28.6k (lots loaded), DOM nodes 1,419 flat, timers 0, storage writes 6 -> 13.
+- CPU per iteration: step median 11.8 -> 13.5, preparation 20.2 -> 23.5 (this box; +15 percent over 2.4 km).
+
+## Changed files (so far)
+- `src/world/buildings/mixeduse.ts`: storefront sheets are counted per streamed block and freed when no block holds them (`storefrontStreaming`,
+  `releaseStorefrontUse`, `Atlas.collect`); a cached tile is reused only from the newest 2 sheets (`SHEETS_REUSED`), else repainted, so old sheets drain.
+  Node walk after: live sheets 8 to 11 at every sample over two laps (was 19 and rising), 35 freed, no mesh drawn with a freed sheet.
+  Test `tests/unit/world/storefront-sheets-soak.test.ts` (84 s; fails before: 19 > 12). A lit-sign sheet begun at night is lit at once.
+- `src/world/roadnet/buildingStream.ts`: names the block while it builds, releases at dispose.
+- `src/render/Culling.ts`: `DistanceCuller.prune()` every 120 updates; test `tests/unit/render/culler-prune.test.ts`.
+- `scripts/dev/slow-soak.mjs` (new): the browser soak; `--alloc` lists what is still alive by allocation site.
 
 ## Not verified
 Everything on a real graphics card.

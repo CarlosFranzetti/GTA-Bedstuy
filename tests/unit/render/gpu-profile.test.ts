@@ -15,12 +15,12 @@ const win = (renderer: string, cores = 12, mem = 8): GpuInfo => ({ renderer, use
 
 describe('classifyGpu: recorded renderer strings', () => {
   const cases: Array<[string, GpuInfo, string, number]> = [
-    ['M1 Chrome', mac('ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)', 8), 'high', 1.5],
-    ['M2 Pro Chrome', mac('ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)', 12), 'high', 1.75],
-    ['M3 Firefox', mac('Apple M3', 8), 'high', 1.5],
-    ['M4 Chrome', mac('ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)', 10), 'high', 1.75],
-    ['M4 Max Chrome', mac('ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Max, Unspecified Version)', 16), 'high', 1.75],
-    ['Safari masked Apple GPU on a Mac', mac('Apple GPU', 10), 'high', 1.75],
+    ['M1 Chrome', mac('ANGLE (Apple, ANGLE Metal Renderer: Apple M1, Unspecified Version)', 8), 'high', 1.25],
+    ['M2 Pro Chrome', mac('ANGLE (Apple, ANGLE Metal Renderer: Apple M2 Pro, Unspecified Version)', 12), 'high', 1.5],
+    ['M3 Firefox', mac('Apple M3', 8), 'high', 1.25],
+    ['M4 Chrome', mac('ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)', 10), 'high', 1.5],
+    ['M4 Max Chrome', mac('ANGLE (Apple, ANGLE Metal Renderer: Apple M4 Max, Unspecified Version)', 16), 'high', 1.5],
+    ['Safari masked Apple GPU on a Mac', mac('Apple GPU', 10), 'high', 1.5],
     ['Intel Mac Iris Plus', mac('ANGLE (Intel Inc., ANGLE Metal Renderer: Intel(R) Iris(TM) Plus Graphics 655, Unspecified Version)', 8), 'medium', 1.25],
     ['Intel Mac + Radeon Pro 5500M', mac('ANGLE (AMD, ANGLE Metal Renderer: AMD Radeon Pro 5500M, Unspecified Version)', 12), 'high', 1.75],
     ['Intel UHD 620', win('ANGLE (Intel, Intel(R) UHD Graphics 620 (0x00005917) Direct3D11 vs_5_0 ps_5_0, D3D11)', 8), 'low', 1],
@@ -115,9 +115,12 @@ describe('handheld render size', () => {
 describe('profilePixelRatio', () => {
   it('Retina DPR 2 on a 1512 px laptop lands on the profile cap, a 5K display is held by the buffer width', () => {
     const m4 = classifyGpu(mac('Apple M4'));
-    expect(profilePixelRatio(1.75, m4, 1512)).toBe(1.75);
+    expect(profilePixelRatio(1.75, m4, 1512)).toBe(1.5);
     const m1 = classifyGpu(mac('Apple M1', 8));
-    expect(profilePixelRatio(1.75, m1, 1512)).toBe(1.5);
+    expect(profilePixelRatio(1.75, m1, 1512)).toBe(1.25);
+    // the desktop app keeps the higher caps
+    expect(classifyGpu({ ...mac('Apple M4'), native: true }).maxPixelRatio).toBe(1.75);
+    expect(classifyGpu({ ...mac('Apple M1', 8), native: true }).maxPixelRatio).toBe(1.5);
     expect(profilePixelRatio(1.75, m4, 2560) * 2560).toBeLessThanOrEqual(3840);
     expect(profilePixelRatio(1.75, m4, 3840) * 3840).toBeLessThanOrEqual(3840 + 1);
   });

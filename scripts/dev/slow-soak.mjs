@@ -44,6 +44,21 @@ try {
     const set = Storage.prototype.setItem;
     Storage.prototype.setItem = function (k, v) { c.storageWrites++; c.storageBytes += String(v).length; return set.call(this, k, v); };
   });
+  // --arrays: every typed array of 16 kB or more is followed to its death; what is alive at the end is listed by the code that made it
+  if (a.includes('--arrays')) await page.addInitScript(() => {
+    const live = new Map(); let seq = 0;
+    const reg = new FinalizationRegistry((id) => live.delete(id));
+    window.__arrays = { live, on: false };
+    for (const name of ['Float32Array', 'Uint8Array', 'Uint16Array', 'Uint32Array', 'Uint8ClampedArray', 'Int8Array', 'Int16Array', 'Float64Array', 'ArrayBuffer']) {
+      const C = window[name];
+      const P = new Proxy(C, { construct(t, args, nt) {
+        const o = Reflect.construct(t, args, nt === P ? t : nt);
+        if (window.__arrays.on && o.byteLength >= 16384 && !(args[0] instanceof ArrayBuffer)) { const id = ++seq; live.set(id, { bytes: o.byteLength, stack: (new Error().stack || '').split('\n').slice(2, 9).map((l) => l.trim().replace(/^at /, '').replace(/https?:\/\/[^/]+\/assets\//, '')).join(' < ') }); reg.register(o, id); }
+        return o;
+      } });
+      window[name] = P;
+    }
+  });
   await page.goto(`http://localhost:${port}/?perf=0&q=${q}&map=real${extra ? '&' + extra : ''}`, { waitUntil: 'load', timeout: 180_000 });
   await page.waitForFunction(() => window.__gtaReady === true, null, { timeout: 12 * 60_000 });
   note('booted');
@@ -51,6 +66,10 @@ try {
   await page.waitForTimeout(1500);
   await page.keyboard.press('Space');
   await page.waitForTimeout(1000);
+  const alloc = a.includes('--alloc');
+  const cdp = await page.context().newCDPSession(page);
+  // --alloc: allocation sampling WITHOUT the collected objects: what is listed at the end is still alive, by the site that made it
+  if (alloc) { await cdp.send('HeapProfiler.enable'); await cdp.send('HeapProfiler.startSampling', { samplingInterval: 32768 }); }
   const run = await page.evaluate(async ({ metres, laps, every }) => {
     const d = window.__gtaDebug, rw = window.__gtaRealWorld(), soak = window.__soak;
     d.stopLoop(); d.setHour(15); d.step(120); d.settle(30); d.renderOnce(); d.renderOnce();
@@ -116,6 +135,7 @@ try {
         lmNear: lm.near, lmFar: lm.far, lmBuilt: lm.built, ringTiles: rw.ringProps?.groups?.().length ?? -1, domNodes: document.getElementsByTagName('*').length,
       };
     };
+    if (window.__arrays) window.__arrays.on = true;
     const samples = [sample('start', 0)], segs = [];
     let seg = { step: [], prep: [], parts: {} }, nextAt = every;
     const closeSeg = (m) => {
@@ -143,11 +163,32 @@ try {
     for (let i = 0; i < 300; i++) { d.step(3); d.renderOnce(1, 1 / 20); if (i % 50 === 0) await yld(); }
     samples.push(sample('rested at start', path.length));
     d.pipeline.render = realRender;
-    return { routeM: line.length, samples, segs };
+    let arrays = null;
+    if (window.__arrays) {
+      window.__arrays.on = false;
+      for (let i = 0; i < 4; i++) { window.gc?.(); await new Promise((r) => setTimeout(r, 300)); }
+      const by = {}; let total = 0;
+      for (const v of window.__arrays.live.values()) { by[v.stack] = (by[v.stack] ?? 0) + v.bytes; total += v.bytes; }
+      arrays = { totalMB: +(total / 1048576).toFixed(1), top: Object.entries(by).sort((u, v) => v[1] - u[1]).slice(0, 25).map(([k, v]) => `${(v / 1048576).toFixed(1)}MB ${k}`) };
+    }
+    return { routeM: line.length, samples, segs, arrays };
   }, { metres, laps, every });
   const first = run.samples[0], last = run.samples[run.samples.length - 1], growth = {};
   for (const k of Object.keys(first)) if (typeof first[k] === 'number' && first[k] !== last[k]) growth[k] = `${first[k]} -> ${last[k]}`;
-  const report = { q, routeM: run.routeM, laps, growth, samples: run.samples, segs: run.segs, errors };
+  const report = { q, routeM: run.routeM, laps, growth, samples: run.samples, segs: run.segs, arraysAliveMadeDuringTheDrive: run.arrays, errors };
+  if (alloc) {
+    const { profile: heap } = await cdp.send('HeapProfiler.stopSampling');
+    const sites = {}, stacks = {};
+    const walk = (n, path) => {
+      const l = `${n.callFrame.functionName || '(anon)'} ${(n.callFrame.url || '').split('/').pop()}:${n.callFrame.lineNumber + 1}`;
+      const here = [...path, l];
+      if (n.selfSize) { sites[l] = (sites[l] ?? 0) + n.selfSize; const k = here.slice(-6).join(' < '); stacks[k] = (stacks[k] ?? 0) + n.selfSize; }
+      for (const c of n.children) walk(c, here);
+    };
+    walk(heap.head, []);
+    const top = (o, k) => Object.entries(o).sort((u, v) => v[1] - u[1]).slice(0, k).map(([n, v]) => `${(v / 1048576).toFixed(1)}MB ${n}`);
+    report.liveAllocSites = top(sites, 40); report.liveAllocStacks = top(stacks, 30);
+  }
   writeFileSync(out, JSON.stringify(report, null, 1));
   console.log(JSON.stringify({ q, routeM: run.routeM, growth, firstSeg: run.segs[0], lastSeg: run.segs[run.segs.length - 1], errors }, null, 1));
 } catch (e) { console.log(JSON.stringify({ fatal: String(e).slice(0, 600) })); code = 1; }
