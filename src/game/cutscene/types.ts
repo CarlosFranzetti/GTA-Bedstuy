@@ -8,8 +8,8 @@ export type P3 = readonly [out: number, up: number, south: number];
 export type P2 = readonly [out: number, south: number];
 
 export type MapName = 'real' | 'grid';
-/** `junction`: the middle of Throop Ave x Kosciuszko St, out = east. The others: the sidewalk in front of the door. */
-export type AnchorId = 'junction' | 'home' | 'deli' | 'laundromat';
+/** `junction`: the middle of Throop Ave x Kosciuszko St, out = east. The others: the sidewalk in front of the door; `tay` is where he waits, along from the laundromat. */
+export type AnchorId = 'junction' | 'home' | 'deli' | 'laundromat' | 'tay';
 export interface Anchor { x: number; z: number; outX: 1 | -1 }
 
 export type Ease = 'linear' | 'inOut' | 'out';

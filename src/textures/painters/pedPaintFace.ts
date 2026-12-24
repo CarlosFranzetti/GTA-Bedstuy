@@ -243,12 +243,12 @@ export function paintHead(K: Look, t: Tex, o: Px): void {
     let yRim = lm.chinY + (knotsAt(kn, az) + 0.014 * Math.sin(az * 3 + 1.3) + 0.008 * Math.sin(az * 6 + 0.7)) * (lm.crownY - lm.chinY);
     if (K.h.fr < 0.2 || K.h.mol < 0.1) yRim -= 0.014 * Math.exp(-Math.pow(az / 0.24, 2)) * sst(0.1, 0.3, (K.zc - z) / Math.max(0.05, K.rzH));   // a widow's peak on a few
     const d = yRim - y, nz = vn3(x * 300 + 4, y * 300, z * 300, 31), nz2 = vn3(x * 90, y * 90 + 2, z * 90, 32);
-    if (d < 0.022) {
+    if (d < 0.026) {
       const grey = K.old ? 0.45 : 0, stub = mixc(mixc(K.skin, K.hairC, 0.8), [150, 146, 142], grey);
-      const wide = 0.0075 * (0.65 + 0.7 * nz2) * (K.old ? 1.1 : 1) * sst(0.1, 0.45, az + 0.2);                       // the front line is the finest
-      const fade = 1 - sst(0.004, 0.004 + wide, d);
-      o.mix(stub, d < 0.004 ? 0.96 : Math.min(0.9, fade * (0.55 + 0.6 * sst(0.3, 0.75, nz)) * 0.9));
-      if (d >= 0.004 && d < 0.004 + wide) o.tint(K.skinSh, 0.1 * fade);                                              // the roots show as a faint shadow
+      const wide = 0.016 * (0.65 + 0.7 * nz2) * (K.old ? 1.1 : 1);                       // the front line is the finest
+      const fade = 1 - sst(-0.004, wide, d);      // BODY7: one long fade from hair to skin; the solid band and its short edge read as a dark line round the forehead
+      o.mix(stub, 0.96 * Math.min(1, fade * fade * (1 - 0.35 * (1 - fade) * (1 - sst(0.3, 0.75, nz)))));
+      if (d >= 0 && d < wide) o.tint(K.skinSh, 0.1 * fade);                                              // the roots show as a faint shadow
     }
   }
 

@@ -8,6 +8,7 @@
 // it for ever and look like a leak (it did, on 24 Dec: +1 GB that was the probe's own doing). The page is therefore opened with
 // warm=0 unless --warm is given. --alloc lists live JS objects by allocation site; --arrays follows typed arrays of 16 kB or more
 // (it cannot see arrays three.js makes through `new array.constructor`); heapSplitStart/End is V8's own split.
+// --listeners lists who called addEventListener and removeEventListener during the drive (a `once` listener is never removed by a call).
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
@@ -41,8 +42,11 @@ try {
     window.setInterval = (...r) => { const id = si(...r); c.intervals.add(id); return id; };
     window.clearInterval = (id) => { c.intervals.delete(id); return ci(id); };
     const ael = EventTarget.prototype.addEventListener, rel = EventTarget.prototype.removeEventListener;
-    EventTarget.prototype.addEventListener = function (...r) { c.listeners++; return ael.apply(this, r); };
-    EventTarget.prototype.removeEventListener = function (...r) { c.listeners--; return rel.apply(this, r); };
+    // c.trace (set by --listeners once the drive starts): who adds and who removes, by event type, target class and calling code
+    c.by = {};
+    const site = (t, r, sign) => { if (!c.trace) return; const o = r[2]; const k = `${r[0]} on ${t?.constructor?.name}${o && typeof o === 'object' && o.once ? ' (once)' : ''} < ` + (new Error().stack || '').split('\n').slice(3, 7).map((l) => l.trim().replace(/^at /, '').replace(/https?:\/\/[^/]+\/assets\//, '')).join(' < '); const e = (c.by[k] ??= { add: 0, remove: 0 }); if (sign > 0) e.add++; else e.remove++; };
+    EventTarget.prototype.addEventListener = function (...r) { c.listeners++; site(this, r, 1); return ael.apply(this, r); };
+    EventTarget.prototype.removeEventListener = function (...r) { c.listeners--; site(this, r, -1); return rel.apply(this, r); };
     const con = AudioNode.prototype.connect;
     AudioNode.prototype.connect = function (...r) { c.audioNodes++; return con.apply(this, r); };
     const set = Storage.prototype.setItem;
@@ -78,7 +82,7 @@ try {
   // V8's own split: JS objects, typed-array storage (backingStorage) and the embedder's share
   const heapSplit = async () => { await cdp.send('HeapProfiler.collectGarbage').catch(() => {}); const u = await cdp.send('Runtime.getHeapUsage'); return { jsObjectsMB: +(u.usedSize / 1048576).toFixed(1), typedArraysMB: +((u.backingStorageSize ?? 0) / 1048576).toFixed(1), embedderMB: +((u.embedderHeapUsedSize ?? 0) / 1048576).toFixed(1) }; };
   const split0 = await heapSplit();
-  const run = await page.evaluate(async ({ metres, laps, every }) => {
+  const run = await page.evaluate(async ({ metres, laps, every, listenersOn }) => {
     const d = window.__gtaDebug, rw = window.__gtaRealWorld(), soak = window.__soak;
     d.stopLoop(); d.setHour(15); d.step(120); d.settle(30); d.renderOnce(); d.renderOnce();
     // route: the straightest next edge at every node, as scripts/dev/smooth-probe.mjs
@@ -144,6 +148,7 @@ try {
       };
     };
     if (window.__arrays) window.__arrays.on = true;
+    soak.trace = listenersOn;
     const samples = [sample('start', 0)], segs = [];
     let seg = { step: [], prep: [], parts: {} }, nextAt = every;
     const closeSeg = (m) => {
@@ -179,12 +184,12 @@ try {
       for (const v of window.__arrays.live.values()) { by[v.stack] = (by[v.stack] ?? 0) + v.bytes; total += v.bytes; }
       arrays = { totalMB: +(total / 1048576).toFixed(1), top: Object.entries(by).sort((u, v) => v[1] - u[1]).slice(0, 25).map(([k, v]) => `${(v / 1048576).toFixed(1)}MB ${k}`) };
     }
-    return { routeM: line.length, samples, segs, arrays };
-  }, { metres, laps, every });
+    return { routeM: line.length, samples, segs, arrays, listenerSites: listenersOn ? Object.entries(soak.by).sort((u, v) => (v[1].add - v[1].remove) - (u[1].add - u[1].remove)).slice(0, 30).map(([k, v]) => `+${v.add} -${v.remove} ${k}`) : undefined };
+  }, { metres, laps, every, listenersOn: a.includes('--listeners') });
   const split1 = await heapSplit();
   const first = run.samples[0], last = run.samples[run.samples.length - 1], growth = {};
   for (const k of Object.keys(first)) if (typeof first[k] === 'number' && first[k] !== last[k]) growth[k] = `${first[k]} -> ${last[k]}`;
-  const report = { q, routeM: run.routeM, laps, heapSplitStart: split0, heapSplitEnd: split1, growth, samples: run.samples, segs: run.segs, arraysAliveMadeDuringTheDrive: run.arrays, errors };
+  const report = { q, routeM: run.routeM, laps, heapSplitStart: split0, heapSplitEnd: split1, growth, samples: run.samples, segs: run.segs, arraysAliveMadeDuringTheDrive: run.arrays, listenerSites: run.listenerSites, errors };
   if (alloc) {
     const { profile: heap } = await cdp.send('HeapProfiler.stopSampling');
     const sites = {}, stacks = {};

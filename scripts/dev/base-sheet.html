@@ -87,5 +87,6 @@ if (q.get('zoom')) { const z = q.get('zoom').split(',').map(Number); cx = z[0]; 
 const span = camH * W / H;
 const cam = new THREE.OrthographicCamera(-span / 2, span / 2, camH / 2, -camH / 2, 0.1, 50); cam.position.set(cx, cy, 10); cam.lookAt(cx, cy, 0);
 for (let i = 0; i < 3; i++) renderer.render(scene, cam);
+if (q.get('atlas')) { let k = 0; scene.traverse((o) => { if (o.isSkinnedMesh && o.name === 'body' && k++ === Number(q.get('atlas'))) document.body.prepend(o.material.map.image); }); }      // BODY7: the painted map of person n instead of the sheet
 window.__ready = { people: info, tris: renderer.info.render.triangles };
 </script></body></html>

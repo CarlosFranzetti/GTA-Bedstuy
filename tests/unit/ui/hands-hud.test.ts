@@ -67,3 +67,15 @@ describe('the hands widget', () => {
     expect(ret.textContent).toBe('');                  // drawn, no lettering
   });
 });
+
+describe('the hit mark on the reticle (FEEL)', () => {
+  const gun = { item: 'pistol' as const, count: 9, reserve: 12, reloading: false, aim: true };
+  const setup = () => { const root = document.createElement('div'); document.body.appendChild(root); const hud = new Hud(root); return { hud, el: root.querySelector('.hud-hitmark') as HTMLElement }; };
+  it('shows on a hit, red on a knock-down, and never without a reticle', () => {
+    const { hud, el } = setup();
+    hud.hitMark(); expect(el.classList.contains('on')).toBe(false);
+    hud.setHands(gun); hud.hitMark(); expect(el.className).toBe('hud-hitmark on');
+    hud.hitMark(true); expect(el.classList.contains('down')).toBe(true);
+    hud.hitMark(false); expect(el.classList.contains('down')).toBe(true); // the same shotgun load: the lighter hit does not hide the knock-down
+  });
+});

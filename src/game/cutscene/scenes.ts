@@ -12,7 +12,7 @@ export const SCENES: readonly Scene[] = [
     id: OPENING,
     shots: [
       {
-        id: 'junction', anchor: 'junction', from: [-13, 9.5, 27], to: [-10, 7.5, 21], look: [16, 5.5, -14], seconds: 5.2, ease: 'linear', fov: 54,
+        id: 'junction', anchor: 'junction', from: [-13, 9.5, 27], to: [-10, 7.5, 21], look: [13, 5.5, -14], seconds: 5.2, ease: 'linear', fov: 54,
         line: 'You left Bed-Stuy for a while. The dollar slice went to $4.50 without you.',
       },
       {
@@ -74,16 +74,16 @@ export const SCENES: readonly Scene[] = [
     shots: [
       {
         id: 'mat', anchor: 'laundromat', from: [11, 2, -7], to: [10, 1.9, -6], look: [-1, 2.6, 1], seconds: 3.4, ease: 'linear', fov: 50,
-        actors: [{ who: 'tay', cast: 'man', at: [0.2, -1.5], face: [1, 0] }, { who: 'player', at: [0.6, -6], to: [0.5, -2.9], face: [0.2, -1.5] }],
+        actors: [{ who: 'neighbour', cast: 'woman', at: [0.5, 5], to: [0.5, -3] }],
         line: 'KOSCIUSZ-K-O-MAT. They wash, they dry, they fold, they remember.',
       },
       {
-        id: 'tay', anchor: 'laundromat', from: [1.5, 1.65, -3.2], look: [0.2, 1.58, -1.5], seconds: 4, fov: 38,
+        id: 'tay', anchor: 'tay', from: [1.5, 1.65, -3.2], look: [0.2, 1.58, -1.5], seconds: 4, fov: 38,
         actors: [{ who: 'tay', cast: 'man', at: [0.2, -1.5], face: [0.5, -2.9] }, { who: 'player', at: [0.5, -2.9], face: [0.2, -1.5] }],
         who: 'Tay', line: 'They took my duffel over a $14 ticket. I dispute at least six of those dollars.',
       },
       {
-        id: 'plan', anchor: 'laundromat', from: [2.8, 1.5, 0], to: [2.6, 1.5, -0.3], look: [0.3, 1.4, -2.2], seconds: 3.6, fov: 44,
+        id: 'plan', anchor: 'tay', from: [2.8, 1.5, 0], to: [2.6, 1.5, -0.3], look: [0.3, 1.4, -2.2], seconds: 3.6, fov: 44,
         actors: [{ who: 'tay', cast: 'man', at: [0.2, -1.5], face: [0.5, -2.9] }, { who: 'player', at: [0.5, -2.9], face: [0.2, -1.5] }],
         who: 'Tay', line: 'Walk in, grab it, drive away. If it goes wrong, those are your socks.',
       },

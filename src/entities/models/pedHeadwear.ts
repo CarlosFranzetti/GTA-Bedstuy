@@ -4,7 +4,7 @@
  * church hat. No letters, no logos. A hat is a dome (a patch of the skull plus a thickness), a brim (two thin sheets, so its upper face and
  * its underside shade differently) and, where it has one, a trim row that takes the person's trim colour from the swatch.
  */
-import { BONE, MeshBuilder, NEUTRAL, hexLin, clearAny, SWATCH, add, basisOf, bodyRingAt, clamp, done, relax, dirOf, lerp, loftY, mul, norm, one, patch, ringDist, ringPoint, rimAtHeight, sstep, skullR, tube, type Ctx, type Piece, type V3, type Wfn } from './pedPiecesKit';
+import { BONE, MeshBuilder, NEUTRAL, hexLin, clearAny, SWATCH, add, basisOf, bodyRingAt, clamp, done, relax, dirOf, lerp, lieOn, loftY, mul, norm, one, patch, ringDist, ringPoint, rimAtHeight, sstep, skullR, tube, type Ctx, type Piece, type V3, type Wfn } from './pedPiecesKit';
 
 export const HAT_IDS = ['fitted', 'snapback', 'beanie', 'bucket', 'flatCap', 'kufi', 'kippah', 'fedora', 'headscarf', 'hijab', 'durag', 'hoodUp', 'hoodDown', 'hardHat', 'bikeHelmet', 'policeCap', 'churchHat'] as const;
 export type HatId = typeof HAT_IDS[number];
@@ -21,13 +21,13 @@ const headW = one(BONE.head);
 const front = (be: number): number => Math.max(0, Math.cos(be));
 const back = (be: number): number => Math.max(0, -Math.cos(be));
 const rowsOf = (ctx: Ctx, hi: number, mid = Math.max(3, hi - 2)): number => (ctx.detail === 'hi' ? hi : mid);
-const rimFn = (ctx: Ctx, line: Knots): ((be: number) => number) => { const f = knots(line), memo = new Map<number, number>(); return (be) => { const key = Math.round(be * 1000); let v = memo.get(key); if (v === undefined) { v = rimAtHeight(ctx, ctx.Y(f(be)), be); memo.set(key, v); } return v; }; };
+const rimFn = (ctx: Ctx, line: Knots, wide?: number): ((be: number) => number) => { const f = knots(line), memo = new Map<number, number>(); return (be) => { const key = Math.round(be * 1000); let v = memo.get(key); if (v === undefined) { v = rimAtHeight(ctx, ctx.Y(f(be)), be, wide); memo.set(key, v); } return v; }; };
 const HAT = SWATCH.hat;
 const trimFt = 0.09;
 
 interface DomeOpts { line: Knots; noEars?: boolean; thick: (be: number, u: number) => number; rows?: number; cols?: number; inner?: (be: number, rim: number) => number; shade?: (u: number, be: number) => number; post?: (p: V3, be: number, u: number) => V3; ease?: (x: number) => number; uvv?: [number, number]; W?: Wfn; rect?: typeof HAT; axis?: V3 }
 function dome(ctx: Ctx, mb: MeshBuilder, o: DomeOpts): (be: number) => number {
-  const rim = rimFn(ctx, o.line);
+  const rim = rimFn(ctx, o.line, o.noEars ? ringDist(ctx, ctx.Y(0.72), Math.PI / 2) + 0.008 : undefined);
   patch(ctx, mb, { rows: o.rows ?? rowsOf(ctx, 4, 3), cols: o.cols, rim, thick: o.thick, inner: o.inner ? (be) => o.inner!(be, rim(be)) : undefined, shade: o.shade, post: o.post, ease: o.ease, uvv: o.uvv ?? [0.45, 0.92], rect: o.rect ?? HAT, W: o.W ?? headW, axis: o.axis, noEars: o.noEars });
   return rim;
 }
@@ -69,7 +69,7 @@ function cap(ctx: Ctx, mb: MeshBuilder, snap: boolean): void {
 
 // ---------------------------------------------------------------- drapes: hijab, hood, over the neck and shoulders
 
-interface DrapeOpts { yBot: number; top: (be: number) => number; rows: number; cols: number; off0: number; off1: number; bulge?: (be: number, s: number) => number; fold?: number; W?: Wfn; shade?: (s: number) => number }
+interface DrapeOpts { yBot: number; /** BODY7: the furthest it may stand from the neck's axis, by azimuth and row (0 top .. 1 hem) */ lim?: (be: number, s: number) => number; top: (be: number) => number; rows: number; cols: number; off0: number; off1: number; bulge?: (be: number, s: number) => number; fold?: number; W?: Wfn; shade?: (s: number) => number }
 /** a skirt of cloth round the neck, from a top edge (per azimuth) down over the shoulders; radius by horizontal rays against the dressed body */
 function drape(ctx: Ctx, mb: MeshBuilder, o: DrapeOpts): void {
   const P: V3[][] = [];
@@ -82,7 +82,8 @@ function drape(ctx: Ctx, mb: MeshBuilder, o: DrapeOpts): void {
     const row: V3[] = [];
     for (let j = 0; j < o.cols; j++) {
       const be = (j / o.cols) * Math.PI * 2, off = lerp(o.off0, o.off1, sstep(0, 1, s)) + (o.bulge ? o.bulge(be, s) : 0) + (o.fold ?? 0) * Math.sin(Math.min(1, s * 2.4) * Math.PI) * (0.5 + 0.5 * Math.cos(be * 3)), r = Math.max(sm[j], ts[j] - 0.004) + off;
-      row.push([Math.sin(be) * r, ys[j], ctx.C[2] - Math.cos(be) * r]);
+      const p: V3 = [Math.sin(be) * r, ys[j], ctx.C[2] - Math.cos(be) * r];
+      row.push(o.lim ? lieOn(ctx, p, o.lim(be, s), 0.012) : p);
     }
     P.push(row);
   }
@@ -159,7 +160,7 @@ const BUILD: Record<HatId, (ctx: Ctx, mb: MeshBuilder) => void> = {
   hoodUp: (ctx, mb) => hijab(ctx, mb, true),
   hoodDown: (ctx, mb) => {
     // PEOPLE7: a hood lying on the shoulders is a thick rolled cowl at the neck (a roll one third of the way down, fuller at the back where the bag of the hood lies) and a soft hem, not a flat sheet over the shoulder slope
-    drape(ctx, mb, { yBot: ctx.rig.shoulderL[1] + 0.04, top: () => ctx.lm.chinY - 0.03, rows: rowsOf(ctx, 5, 3), cols: ctx.detail === 'hi' ? 16 : 8, off0: 0.024, off1: 0.024, bulge: (be, s) => 0.034 * back(be) * Math.sin(Math.min(1, s * 1.5) * Math.PI * 0.7) + 0.016 * Math.sin(Math.min(1, s * 3) * Math.PI) + 0.008 * Math.abs(Math.sin(be)) * sstep(0.3, 0.8, s), fold: 0.012, W: toTorso(ctx) });
+    drape(ctx, mb, { yBot: ctx.rig.shoulderL[1] + 0.04, lim: (be, s) => ringDist(ctx, ctx.lm.chinY - 0.03, be) + 0.026 + (0.034 + 0.03 * back(be)) * s, top: () => ctx.lm.chinY - 0.03, rows: rowsOf(ctx, 5, 3), cols: ctx.detail === 'hi' ? 16 : 8, off0: 0.024, off1: 0.024, bulge: (be, s) => 0.034 * back(be) * Math.sin(Math.min(1, s * 1.5) * Math.PI * 0.7) + 0.016 * Math.sin(Math.min(1, s * 3) * Math.PI) + 0.008 * Math.abs(Math.sin(be)) * sstep(0.3, 0.8, s), fold: 0.012, W: toTorso(ctx) });
   },
   durag: (ctx, mb) => {
     dome(ctx, mb, { line: [[0, 0.7], [0.9, 0.6], [1.57, 0.5], [2.4, 0.4], [Math.PI, 0.38]], thick: (_be, u) => 0.0055 + 0.003 * sstep(0, 0.5, u), rows: rowsOf(ctx, 4, 3), shade: (u) => 0.9 + 0.1 * u });

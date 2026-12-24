@@ -2,6 +2,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { Mixer } from '@/audio/Mixer';
 import { SaveManager, SaveStore } from '@/ui/GameSave';
+import { loadAimView, loadCameraStyle, setAimView } from '@/core/CameraViews';
+import { rawMouseOn, setRawMouse } from '@/core/Input';
 import { Menu, SETTINGS_KEY, MENU_TABS, missionLogOf, type MenuCallbacks, type MapEmbed, type MenuTab } from '@/ui/Menu';
 
 function memStore(initial: Record<string, string> = {}) {
@@ -185,6 +187,19 @@ describe('Menu (open-world pause layout)', () => {
       expect(val(menu, 'invert')).toBe('ON');
       expect(cb.onInvertLookY).toHaveBeenLastCalledWith(true);
       expect(JSON.parse(store.data[SETTINGS_KEY])).toMatchObject({ quality: 'high', auto: false, master: 0.95, radio: 1, invertY: true });
+    });
+
+    it('FEEL: Aim view and Raw mouse are in Controls, both off until chosen; Aim view belongs to the classic camera', () => {
+      const menu = new Menu(parent, cbs(), { storage: null, fullscreen: null });
+      enter(menu, 'aimview');
+      expect(menu.settingsGroup).toBe('controls');
+      expect(val(menu, 'aimview')).toBe('Off');
+      press('ArrowRight'); expect(val(menu, 'aimview')).toBe('Over the shoulder'); expect(loadAimView()).toBe('shoulder');
+      goto(menu, 'rawmouse'); expect(val(menu, 'rawmouse')).toBe('OFF');
+      press('ArrowRight'); expect(val(menu, 'rawmouse')).toBe('ON'); expect(rawMouseOn()).toBe(true);
+      row(menu, 'camstyle').click(); expect(loadCameraStyle()).toBe('modern'); expect(row(menu, 'aimview').hidden).toBe(true);
+      row(menu, 'camstyle').click(); expect(row(menu, 'aimview').hidden).toBe(false);
+      setAimView('off'); setRawMouse(false);
     });
 
     it('arrows, a click on a row and Enter on the keyboard all edit the value at once', () => {

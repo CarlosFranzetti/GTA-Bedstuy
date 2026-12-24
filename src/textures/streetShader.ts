@@ -35,7 +35,9 @@ export const ASPHALT_GLSL = `
 vec3 gdCol = diffuseColor.rgb * 3.1;
 float gdSeed = 0.37; float gdCls = 0.0; bool gdRoad = false; vec4 gdRd = vec4( 0.0 );
 #ifdef USE_COLOR_ALPHA
-  gdRd = vColor; gdCls = floor( gdRd.y ); gdSeed = fract( gdRd.y ); gdRoad = gdRd.x > 1.5 && gdRd.w > gdRd.z;
+  // PICFIX: the class and seed are the same at every vertex of a road, but an interpolated "constant" still wobbles in its last
+  // bits from pixel to pixel (most on a long triangle), and the hashes below turn that wobble into dots. Snap it to its 0.001 step.
+  gdRd = vColor; float gdY = floor( gdRd.y * 1000.0 + 0.5 ); gdCls = floor( gdY * 0.001 + 0.0002 ); gdSeed = ( gdY - gdCls * 1000.0 ) * 0.001; gdRoad = gdRd.x > 1.5 && gdRd.w > gdRd.z;
 #endif
 float gdPx = length( fwidth( gw ) );
 float gdTone = ( gdCls > 0.5 ? 0.9 : 1.08 ) * ( 0.78 + 0.44 * gdSeed );
@@ -274,7 +276,9 @@ export const SIDEWALK_GLSL = `
 vec3 gdCol = diffuseColor.rgb;
 float gdSeed = 0.0; bool gdSw = false; vec4 gdRd = vec4( 0.0 );
 #ifdef USE_COLOR_ALPHA
-  gdRd = vColor; gdSeed = gdRd.y; gdSw = true;
+  // PICFIX: the block seed snapped to its 0.001 step (see the asphalt branch): unsnapped, every slab whose hash sat near a threshold
+  // flipped between two looks from pixel to pixel: dark dotted patches on the sidewalk that moved with the camera
+  gdRd = vColor; gdSeed = floor( gdRd.y * 1000.0 + 0.5 ) * 0.001; gdSw = true;
 #endif
 #ifdef GD_FLAG
   vec2 sg = vec2( vGdUv.x * 3.0, vGdUv.y * 3.0 );

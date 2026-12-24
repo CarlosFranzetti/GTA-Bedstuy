@@ -75,6 +75,8 @@ export interface CombatDeps {
   nudge?: (amount: number) => void;
   /** FEEL: a gun went off: tilt the view up a touch (0..1): `cam.addKick(a)`. Must not move the aim. */
   kick?: (amount: number) => void;
+  /** FEEL: a shot of the player's hit somebody (`down`: they went down): `hud.hitMark(down)`. Not raised by an explosion, which also counts as 'shot'. */
+  onShotHit?: (down: boolean) => void;
   /** FEEL: a person's blow landed on the player (`hard`: he went down): the pad thumps. */
   onPlayerStruck?: (hard: boolean) => void;
   /** Called when the HUD has something new to show. */
@@ -84,6 +86,8 @@ export interface CombatDeps {
 export interface CombatFrame {
   /** camera heading: throws and shots go this way */
   viewYaw: number;
+  /** FEEL: the aim view is in and the reticle shows the exact line (`cam.aimAmount > 0.5`): a person under it is not passed over for a nearer one beside it */
+  exact?: boolean;
   /** true while a menu, the phone, a room or the title is up: the button does nothing and pickups stay on the ground */
   blocked: boolean;
   input: CombatInput;
@@ -540,7 +544,7 @@ export class Combat {
     if (held && h.guns[id].mag <= 0 && this.reloadLeft <= 0 && h.guns[id].reserve > 0) this.startReload(id);
     if (held && this.reloadLeft <= 0 && this.fireCool <= 0) {
       const facing = Math.abs(angleDiff(p.body.heading, frame.viewYaw)) < 0.3;
-      if (h.guns[id].mag > 0 && facing) this.fire(frame.viewYaw, id);
+      if (h.guns[id].mag > 0 && facing) this.fire(frame.viewYaw, id, frame.exact === true);
       else if (h.guns[id].mag <= 0 && h.guns[id].reserve <= 0 && !this.dryClicked) { this.dryClicked = true; this.deps.sfx?.click(); this.fireCool = 0.25; }
     }
     if (!aiming) p.actionPose = null;
@@ -555,7 +559,13 @@ export class Combat {
   }
 
   /** Fire one round (or one shotgun load) along `yaw` (camera heading). Public for scripted review. */
-  fire(yaw: number, id: GunId = this.gunInHand()): ReturnType<typeof resolveShot> | null {
+  fire(yaw: number, id: GunId = this.gunInHand(), exact = false): ReturnType<typeof resolveShot> | null {
+    this.firing = true;
+    try { return this.fireNow(yaw, id, exact); } finally { this.firing = false; }
+  }
+  private firing = false;
+
+  private fireNow(yaw: number, id: GunId, exact: boolean): ReturnType<typeof resolveShot> | null {
     const p = this.deps.player, h = this.hands, world = this.deps.world;
     const def = GUNS[id];
     if (!h.fireRound(id)) return null;
@@ -566,7 +576,7 @@ export class Combat {
     this.deps.kick?.(VIEW_KICK[id]);
     const origin = { x: p.body.pos.x, z: p.body.pos.z };
     const peds = this.nearbyPedBodies(origin, def.range);
-    const aim = def.pellets > 1 ? yaw : assistYaw(world, origin, yaw, peds, def.range);
+    const aim = def.pellets > 1 || (exact && resolveShot(world, origin, yaw, def.range).target === 'ped') ? yaw : assistYaw(world, origin, yaw, peds, def.range);
     const shot = resolveShot(world, origin, aim, def.range);
     const from: V3 = this.deps.fx?.muzzlePoint?.() ?? { x: origin.x + shot.dir.x * 0.5, y: CHEST, z: origin.z + shot.dir.z * 0.5 };
     const fx = this.deps.fx, sfx = this.deps.sfx;
@@ -644,6 +654,7 @@ export class Combat {
     const down = res === 'knockedDown' || res === 'knockedOut';
     this.bleed(ped, res, force, from);
     this.deps.events.emit('pedHit', { id: ped.id, pos, by, down });
+    if (this.firing) this.deps.onShotHit?.(down);
     if (down) this.deps.sfx?.body?.();
     const person = isPed(ped) ? ped : null;
     if (down && person) this.pendingFlee.push({ ped, from: { x: from.x, z: from.z }, seenDown: false, wait: 10 + (res === 'knockedOut' ? 40 : 0), out: res === 'knockedOut' });

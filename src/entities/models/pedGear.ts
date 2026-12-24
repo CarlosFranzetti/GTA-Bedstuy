@@ -4,7 +4,7 @@
  * on (their straps follow the shoulder ridge), the hand pieces take the wrist of the shifted rig.
  */
 import { necklineY } from '@/textures/painters/pedPaintBody';
-import { BONE, MeshBuilder, NEUTRAL, SWATCH, rnd, add, blend, clearAny, cross, done, relax, hexLin, lerp, loftY, mul, norm, one, outerX, ribbon, ringDist, ringPoint, sstep, sub, surfPt, topY, tube, type Ctx, type Piece, type V3, type Wfn } from './pedPiecesKit';
+import { BONE, MeshBuilder, NEUTRAL, SWATCH, rnd, add, blend, clearAny, cross, done, relax, hexLin, lieOn, lerp, loftY, mul, norm, one, outerX, ribbon, ringDist, ringPoint, sstep, sub, surfPt, topY, tube, type Ctx, type Piece, type V3, type Wfn } from './pedPiecesKit';
 
 export const ACCESSORY_IDS = ['glasses', 'sunglasses', 'headphones', 'earbuds', 'backpack', 'tote', 'messenger', 'shoppingBag', 'handbag', 'cane', 'scarf', 'chain', 'collar'] as const;
 export type AccessoryId = typeof ACCESSORY_IDS[number];
@@ -108,7 +108,9 @@ function messenger(ctx: Ctx, mb: MeshBuilder): void {
   const ridge = topY(ctx, -0.085, ctx.C[2] + 0.01, 0.012), a = hy + 0.2;
   const fp: V3[] = [[0.1, a, 0], [0.07, lerp(a, ridge, 0.3), 0], [0.02, lerp(a, ridge, 0.65), 0], [-0.07, ridge - 0.05, 0]].map(([x, y]) => surfPt(ctx, x, y, 'front', 0.012));
   const bp: V3[] = [[-0.09, ridge - 0.04, 0], [-0.05, lerp(ridge, a, 0.35), 0], [0.02, lerp(ridge, a, 0.7), 0], [0.1, a, 0]].map(([x, y]) => surfPt(ctx, x, y, 'back', 0.012));
-  const top: V3 = [-0.085, ridge, ctx.C[2] + 0.01], pts = [...fp, top, ...bp], nrm: V3[] = [...fp.map((): V3 => [0, 0, -1]), [0, 1, 0], ...bp.map((): V3 => [0, 0, 1])];
+  // BODY7: the strap goes over the shoulder on three points that lie on it (one point left the ends buried in the shoulder's slope)
+  const over = [-0.045, 0.005, 0.05].map((dz): V3 => [-0.085, topY(ctx, -0.085, ctx.C[2] + dz, 0.012), ctx.C[2] + dz]);
+  const pts = [...fp, ...over, ...bp], nrm: V3[] = [...fp.map((): V3 => [0, 0, -1]), [0, 0.7, -0.7], [0, 1, 0], [0, 0.7, 0.7], ...bp.map((): V3 => [0, 0, 1])];
   ribbon(mb, pts, widthsAlong(pts, nrm), 0.014, { rect: GEAR, centre: [0, hy + 0.3, ctx.C[2]], W: blend(BONE.torso, BONE.hips, (p) => sstep(sh - 0.2, hy, p[1])), shade: 0.72, uvt: [0.5, 0.2] });
 }
 
@@ -141,7 +143,7 @@ function scarf(ctx: Ctx, mb: MeshBuilder): void {
       const be = (j / cols) * Math.PI * 2, q = ringPoint(ctx, lerp(y0, y1, t), be, off + 0.004 * Math.sin(be * 2 + t * 3) + 0.008 * (1 - front(be)) * t);
       // a wrap hangs from the neck: the shoulder slope below must not drag it out into a bib, so it never stands more than 3.5 cm further from the neck axis than the ring at its top
       const tx = top[j][0] - ctx.C[0], tz = top[j][2] - ctx.C[2], qx = q[0] - ctx.C[0], qz = q[2] - ctx.C[2], rt = Math.hypot(tx, tz) + 0.028 + 0.012 * (1 - t), rq = Math.hypot(qx, qz), k = rq > rt ? rt / rq : 1;
-      row.push([ctx.C[0] + qx * k, q[1], ctx.C[2] + qz * k]);
+      row.push(lieOn(ctx, q, rq > rt ? rt : 9, 0.004 + off * 0.6)); void k;
     }
     P.push(row);
   }
@@ -173,7 +175,7 @@ function collar(ctx: Ctx, mb: MeshBuilder): void {
   const lim = c.fur ? ringDist(ctx, y0 + c.h, Math.PI) + 0.04 : 0;
   for (const [u, off] of rows) {
     const row: V3[] = [];
-    for (let j = 0; j < cols; j++) { const be = c.gap + (j / (cols - 1)) * (2 * A); row.push(ringPoint(ctx, y0 + u * c.h, be, Math.min(off, lim - ringDist(ctx, y0 + u * c.h, be)) + 0.004 * Math.sin(be * 5))); }
+    for (let j = 0; j < cols; j++) { const be = c.gap + (j / (cols - 1)) * (2 * A); row.push(lieOn(ctx, ringPoint(ctx, y0 + u * c.h, be, off + 0.004 * Math.sin(be * 5)), lim, 0.02)); }
     P.push(row);
   }
   if (P.length) mb.grid(P, { rect: rectC, tint, center: [0, y0, ctx.C[2]], W: torsoW, uv: () => [0.5, 0.5], shade: (i, j) => (c.fur ? 0.9 + 0.1 * Math.sin(j * 2.1) : 0.92 + 0.08 * i) });

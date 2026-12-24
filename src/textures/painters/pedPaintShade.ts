@@ -5,7 +5,7 @@
  */
 import { Px, sst, type Look, type Tex, makeLook } from './pedPaintShared';
 import { paintHead, hijabCloth } from './pedPaintFace';
-import { paintBody } from './pedPaintBody';
+import { bareNeck, paintBody } from './pedPaintBody';
 import type { BakeInput } from './pedSkinPaint';
 import { rgb } from './pedPaintShared';
 
@@ -30,10 +30,12 @@ export function makeShader(b: BakeInput): Shader {
     const l = Math.hypot(nx, ny, nz) || 1;
     T.x = x; T.y = y; T.z = z; T.nx = nx / l; T.ny = ny / l; T.nz = nz / l; T.wh = wh; T.wt = wt; T.wa = wa; T.wl = wl; T.q = q;
     if ((y > lm.chinY - 0.012 && wh > 0.55) || (y > lm.chinY + 0.012 && Math.abs(x) < 0.16)) { paintHead(K, T, o); if ((globalThis as any).__dbg) o.set([255, 0, 0]); return; }
+    // BODY7: the armhole of a vest or a sleeveless top is a clean line set by place, not by bone weight (the weights run piecewise over big triangles: a torn edge at the shoulder)
+    if (K.k === 'vest' || K.k === 'apron' || K.top.sleeves === 'none') { const m = sst(K.shY - 0.1, K.shY - 0.045, y); if (m > 0) T.wa = wa + (Math.min(1, Math.max(0, 0.5 + (Math.abs(x) - K.shX * 0.93) / 0.05)) - wa) * m; }
     paintBody(K, T, o);
     // FACES: the join of face and neck is positional, a wide soft band under the jaw (the old one followed the bone weights, which are piecewise linear over big triangles and
     // left a ragged lighter patch at the ear, cheek and jaw). The weights only nudge the band; the face painter is skin-tone compatible with the neck's.
-    if (y > lm.chinY - 0.05 && y > K.shY + 0.06) { const m = sst(lm.chinY - 0.05, lm.chinY + 0.012, y) * (0.6 + 0.4 * sst(0.0, 0.3, wh)); if (m > 0) { paintHead(K, T, B); o.mixP(B, m); } }
+    if (y > lm.chinY - 0.05 && y > K.shY + 0.06) { const m = sst(lm.chinY - 0.05, lm.chinY + 0.012, y) * (0.6 + 0.4 * sst(0.0, 0.3, wh)) * bareNeck(K, T); if (m > 0) { paintHead(K, T, B); o.mixP(B, m); } }
   };
   void sst; void hijabCloth; void rgb;
   return { K, shade };

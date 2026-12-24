@@ -228,7 +228,7 @@ export function swingSkirt(g: BufferGeometry, yTop: number, yHem: number): Buffe
   const P = g.getAttribute('position'), n = P.count, si = new Uint16Array(n * 4), sw = new Float32Array(n * 4);
   for (let i = 0; i < n; i++) {
     const t0 = Math.min(1, Math.max(0, (yTop - P.getY(i)) / Math.max(1e-6, yTop - yHem))), t1 = Math.min(1, t0 * 1.35), t = t1 * t1 * (3 - 2 * t1), share = 0.97 * t;
-    const u0 = Math.min(1, Math.max(0, (0.05 - P.getX(i)) / 0.1)), u = u0 * u0 * (3 - 2 * u0);
+    const u0 = Math.min(1, Math.max(0, (0.1 - P.getX(i)) / 0.2)), u = 0.15 + 0.7 * u0 * u0 * (3 - 2 * u0);      // BODY7: each side takes a share of the other leg, so the hem steps less in a stride
     si[i * 4] = 1; sw[i * 4] = 1 - share; si[i * 4 + 1] = 8; sw[i * 4 + 1] = share * u; si[i * 4 + 2] = 10; sw[i * 4 + 2] = share * (1 - u);
   }
   g.setAttribute('skinIndex', new BufferAttribute(si, 4)); g.setAttribute('skinWeight', new BufferAttribute(sw, 4));
@@ -258,7 +258,9 @@ export function necklineLoop(L: MhLod, pos: ArrayLike<number>, nrm: ArrayLike<nu
     for (let e = 0; e < 3; e++) {
       const p = v[e], q = v[(e + 1) % 3];
       if ((f[p] > 0) === (f[q] > 0)) continue;
-      const u = f[p] / (f[p] - f[q]);
+      // BODY7: the line is steep beside the neck: find its crossing on the edge itself (a straight interpolation of f put the ring up to 16 mm off the painted line)
+      let u = 0.5, lo = 0, hi = 1;
+      for (let i = 0; i < 12; i++) { u = (lo + hi) / 2; const m = [0, 1, 2].map((k) => pos[p * 3 + k] + (pos[q * 3 + k] - pos[p * 3 + k]) * u); if ((m[1] - fn(m[0], m[2]) > 0) === (f[p] > 0)) lo = u; else hi = u; }
       hit.push({ p: [0, 1, 2].map((k) => pos[p * 3 + k] + (pos[q * 3 + k] - pos[p * 3 + k]) * u), n: [0, 1, 2].map((k) => nrm[p * 3 + k] + (nrm[q * 3 + k] - nrm[p * 3 + k]) * u), v: u < 0.5 ? p : q });
     }
     if (hit.length === 2) segs.push({ a: hit[0].p, b: hit[1].p, na: hit[0].n, nb: hit[1].n, va: hit[0].v, vb: hit[1].v });

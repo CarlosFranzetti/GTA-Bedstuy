@@ -356,7 +356,7 @@ export function patch(ctx: Ctx, mb: MeshBuilder, o: PatchOpts): void {
   const dirAt = (al: number, be: number): V3 => add(mul(B.a, Math.cos(al)), mul(add(mul(B.u, Math.cos(be)), mul(B.v, Math.sin(be))), Math.sin(al)));
   // BODY7: with `noEars` the radius is held to the width of the skull above the ears: a ray onto an ear drew a wing on each side of a beanie
   const wide = o.noEars ? ringDist(ctx, ctx.Y(0.72), Math.PI / 2) + 0.002 : Infinity;
-  if (o.noEars) mb.earX = wide - 0.004;
+  if (o.noEars) mb.earX = wide * 0.55;
   const rad0 = o.radius ?? ((d: V3): number => { const r = skullR(ctx, d), x = Math.abs(d[0]) * r; return x > wide ? (r * wide) / x : r; });
   // the radius is the envelope of the surface over the cell (centre and four neighbours), so a coarse grid never dips under a bump of the skull
   const dA = Math.max(0.05, o.rim(0) / (o.rows - 1) * 0.6), dB = (Math.PI * 2 / C) * 0.6;
@@ -381,6 +381,8 @@ export function patch(ctx: Ctx, mb: MeshBuilder, o: PatchOpts): void {
     const nx = Rr.map((row, i) => row.map((r, j) => { const up = Rr[Math.min(R - 1, i + 1)][j], dn = Rr[Math.max(0, i - 1)][j]; return Math.max(raw[i][j] * 0.985, r * 0.4 + 0.15 * (row[(j + 1) % C] + row[(j + C - 1) % C] + up + dn)); }));
     for (let i = 0; i < R; i++) Rr[i] = nx[i];
   }
+  // BODY7: the envelope took the longer radius of a cell further front and drew it out sideways: hold the final width too
+  if (o.noEars) for (let i = 0; i < R; i++) for (let j = 0; j < C; j++) { const x = Math.abs(D[i][j][0]); if (x * Rr[i][j] > wide + 0.006) Rr[i][j] = (wide + 0.006) / x; }
   const P: V3[][] = D.map((row, i) => row.map((d, j) => add(ctx.C, mul(d, Rr[i][j]))));
   // offset along the normal of the bare surface, so thickness reads as thickness on a slope too
   const { N } = gridNormals(P, true, ctx.C);
@@ -395,10 +397,10 @@ export function patch(ctx: Ctx, mb: MeshBuilder, o: PatchOpts): void {
     shade: (i, j, _p) => (o.shade ? o.shade(ease(i / (R - 1)), (j / C) * Math.PI * 2) : 0.8 + 0.2 * sstep(0, 0.45, ease(i / (R - 1)))) });
 }
 /** polar angle of the rim at azimuth beta so that the rim lies at height y (found by a few ray casts) */
-export function rimAtHeight(ctx: Ctx, y: number, beta: number): number {
+export function rimAtHeight(ctx: Ctx, y: number, beta: number, wide = Infinity): number {
   const cy = ctx.C[1];
   let th = Math.acos(clamp((y - cy) / 0.1, -0.99, 0.99));
-  for (let k = 0; k < 3; k++) { const r = skullR(ctx, dirOf(th, beta)); th = Math.acos(clamp((y - cy) / r, -0.99, 0.99)); }
+  for (let k = 0; k < 3; k++) { const d = dirOf(th, beta), r = Math.min(skullR(ctx, d), wide / Math.max(1e-6, Math.abs(d[0]))); th = Math.acos(clamp((y - cy) / r, -0.99, 0.99)); }
   return th;
 }
 
@@ -436,6 +438,13 @@ export function ringPoint(ctx: Ctx, y: number, beta: number, off: number): V3 {
   return [d[0] * (t + off), y, ctx.C[2] + d[2] * (t + off)];
 }
 
+/** BODY7: cloth round the neck lies ON the shoulders: a point further than `lim` from the neck's axis is brought in to it and up onto the top of the shoulder there (level rays ran out along the slope and made wings and flat plates) */
+export function lieOn(ctx: Ctx, p: V3, lim: number, off: number): V3 {
+  const dx = p[0], dz = p[2] - ctx.C[2], r = Math.hypot(dx, dz);
+  if (r <= lim) return p;
+  const x = (dx / r) * lim, z = ctx.C[2] + (dz / r) * lim, y = topY(ctx, x, z, off);
+  return [x, Number.isFinite(y) ? Math.min(ctx.lm.chinY - 0.012, Math.max(p[1], y)) : p[1], z];
+}
 /** a colour string (#rgb or #rrggbb) as a linear vertex tint */
 export function hexLin(hex: string, k = 1): V3 {
   const h = hex.replace('#', ''), f = h.length === 3 ? h.split('').map((x) => x + x).join('') : h.padEnd(6, '0');

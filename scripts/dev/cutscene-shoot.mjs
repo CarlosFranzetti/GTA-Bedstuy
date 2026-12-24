@@ -1,6 +1,6 @@
 // CUTSCENE: plays a scene in the RUNNING game (hosted build, canvas hidden, loop stopped) and photographs the middle of every shot, bars and caption drawn on.
 // Also checks: input shut out, no NaN lens, lens clear of walls, player and camera restored after watching and after skipping at every shot.
-// Usage: scripts/swarm-render.sh node scripts/dev/cutscene-shoot.mjs <outDir> --dist <hostedDist> [--scene opening] [--map real|grid] [--q medium] [--hour 17.5] [--shots junction,deli] [--port 4493]
+// Usage: scripts/swarm-render.sh node scripts/dev/cutscene-shoot.mjs <outDir> --dist <hostedDist> [--scene opening] [--map real|grid] [--q medium] [--hour 17.5] [--shots 1,3] [--no-checks --n 6] [--port 4493]
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -13,9 +13,12 @@ const out = resolve(a[0]); mkdirSync(out, { recursive: true });
 const port = Number(arg('port', 4493)), id = arg('scene', 'opening'), map = arg('map', 'real'), q = arg('q', 'medium'), only = arg('shots', '').split(',').filter(Boolean);
 const srv = spawn('node', [`${ROOT}/node_modules/vite/bin/vite.js`, 'preview', '--outDir', resolve(arg('dist', 'dist')), '--port', String(port), '--strictPort'], { cwd: ROOT, stdio: 'ignore' });
 for (let i = 0; i < 80; i++) { try { if ((await fetch(`http://localhost:${port}/`)).ok) break; } catch { /* wait */ } await new Promise((r) => setTimeout(r, 250)); }
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+const launch = () => chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const errors = [];
-try {
+let browser;
+// one browser for each picture (a second frame read back in one page can kill it for memory), and a last one with no picture for the checks
+async function run(pick) {
+  browser = await launch();
   const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
   await page.route('**/*', (r) => (new URL(r.request().url()).hostname === 'localhost' ? r.continue() : r.abort()));
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 300)));
@@ -32,10 +35,10 @@ try {
     if (c.id !== id) c.play(id);
     return { started, now: c.id, gate: d.input.blocked, hud: getComputedStyle(document.querySelector('.hud-root')).opacity };
   }, { id, hour: arg('hour', '') });
-  console.log(JSON.stringify(st));
+  if (pick < 0) console.log(JSON.stringify(st));
   const report = []; let guard = 0;
   for (;;) {
-    const s = await page.evaluate((only) => {
+    const s = await page.evaluate(({ pick, n }) => {
       const d = window.__gtaDebug, c = d.cutscene; if (!c.active) return null;
       const sh = c.shot, name = sh.id;
       const cams = []; const cc = d.cam.camera, f = { x: 0, z: 0 };
@@ -46,29 +49,37 @@ try {
       for (let i = 0; i < half; i++) { d.step(1); if (i % 10 === 0) look(); }
       window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW', bubbles: true }));
       let url = null, info = null;
-      if (!only.length || only.includes(name)) { const rw = window.__gtaRealWorld?.(); look(); if (rw) { const p = d.player.body.pos; rw.streamer.settle(p.x, p.z, cc.position.y); rw.landmarks.settle(p.x, p.z, cc.position.y); } for (let i = 0; i < 3; i++) info = d.renderOnce(1, 1 / 60); url = d.renderer.domElement.toDataURL('image/jpeg', 0.92); }
+      if (pick === n) { const rw = window.__gtaRealWorld?.(); look(); if (rw) { const p = d.player.body.pos; rw.streamer.settle(p.x, p.z, cc.position.y); rw.landmarks.settle(p.x, p.z, cc.position.y); } for (let i = 0; i < 3; i++) info = d.renderOnce(1, 1 / 60); url = d.renderer.domElement.toDataURL('image/jpeg', 0.92); }
       const line = document.querySelector('.cs-line').textContent, who = document.querySelector('.cs-who').textContent;
       let g = 0; while (c.active && c.shot === sh && g++ < 900) { d.step(1); if (g % 10 === 0) look(); }
       return { name, line, who, hits, bad, tris: info?.triangles, draws: info?.total, url };
-    }, only);
+    }, { pick, n: report.length });
     if (!s || guard++ > 20) break;
     if (s.url) writeFileSync(`${out}/${id}-${map}-${String(guard).padStart(2, '0')}-${s.name}.jpg`, Buffer.from(s.url.split(',')[1], 'base64'));
-    delete s.url; report.push(s); console.log(JSON.stringify(s));
+    const got = !!s.url; delete s.url; report.push(s); if (got || pick < 0) console.log(JSON.stringify(s));
+    if (got) { await browser.close(); return null; }
   }
   // the same end state watched and skipped, from every shot
   const ends = await page.evaluate(async ({ id, n }) => {
     const d = window.__gtaDebug, c = d.cutscene, p = d.player.body, cc = d.cam.camera, f = { x: 0, z: 0 }, res = [];
     const snap = () => [p.pos.x, p.pos.z, p.heading, ...cc.position.toArray(), ...cc.quaternion.toArray(), cc.fov];
     for (let i = 0; i <= n; i++) {
-      const a0 = snap(), bodies = d.physics.bodies ? [...d.physics.bodies()].length : 0, peds = d.traffic.peds.length;
+      const a0 = snap();
       if (!c.play(id)) { res.push('no start'); continue; }
       let g = 0; const target = i; let shots = 0, last = c.shot;
       while (c.active && g++ < 4000) { d.step(1); c.camera(f, 1); if (c.shot !== last) { shots++; last = c.shot; } if (i < n && shots === target && c.time > 0.5) { window.dispatchEvent(new KeyboardEvent('keydown', { code: ['Space', 'Enter', 'Escape'][i % 3], bubbles: true })); window.dispatchEvent(new KeyboardEvent('keyup', { code: ['Space', 'Enter', 'Escape'][i % 3], bubbles: true })); } }
       const a1 = snap(); await new Promise((r) => setTimeout(r, 5));
-      res.push({ i, off: +Math.max(...a0.map((v, k) => Math.abs(v - a1[k]))).toFixed(6), bodies: ([...d.physics.bodies()].length - bodies) - (d.traffic.peds.length - peds), gate: d.input.blocked, scripted: d.traffic.peds.filter((x) => x.script).length, paused: d.menu.isOpen });
+      res.push({ i, off: +Math.max(...a0.map((v, k) => Math.abs(v - a1[k]))).toFixed(6), lost: (() => { const have = new Set([...d.physics.bodies()].map((b) => b.id)); return [d.player, ...d.traffic.peds, ...d.traffic.vehicles].filter((x) => !have.has(x.body.id)).length; })(), gate: d.input.blocked, scripted: d.traffic.peds.filter((x) => x.script).length, paused: d.menu.isOpen });
     }
     return res;
   }, { id, n: report.length });
   console.log(JSON.stringify(ends)); console.log('errors', JSON.stringify(errors));
+  await browser.close();
   writeFileSync(`${out}/${id}-${map}.json`, JSON.stringify({ st, report, ends, errors }, null, 1));
-} catch (e) { console.error(String(e)); process.exitCode = 1; } finally { await browser.close(); srv.kill(); }
+  return report;
+}
+try {
+  const all = a.includes('--no-checks') ? null : await run(-1);
+  const n = all ? all.length : Number(arg('n', 6));
+  for (let i = 0; i < n; i++) if (!only.length || only.includes(String(i + 1))) { try { await run(i); } catch (e) { console.log('shot', i + 1, String(e).split('\n')[0]); await browser.close().catch(() => {}); } }
+} catch (e) { console.error(String(e)); process.exitCode = 1; } finally { await browser?.close().catch(() => {}); srv.kill(); }

@@ -132,10 +132,13 @@ describe('input and screen', () => {
   const press = (code: string, init: KeyboardEventInit = {}): void => { window.dispatchEvent(new KeyboardEvent('keydown', { code, key: code === 'Escape' ? 'Escape' : code, bubbles: true, cancelable: true, ...init })); };
   let open: { dispose(): void }[] = [];
   afterEach(() => { for (const p of open) p.dispose(); open = []; });
-  function real() {
-    const input = new Input(document.body), panels = new PanelManager(document), pauses = vi.fn();
+  function real(viewFirst = false) {
+    
+    const early = viewFirst ? new CutsceneView(document.body, () => 'keyboard') : null;
+    const input = new Input(document.body);
+    const panels = new PanelManager(document), pauses = vi.fn();
     open.push(panels);
-    const view = new CutsceneView(document.body, () => input.mode);
+    const view = early ?? new CutsceneView(document.body, () => input.mode);
     const w = world('real', { view, gate: (c) => { input.blocked = c || panels.anyOpen; } });
     panels.configure({ input, openPause: pauses, canOpenPause: () => !w.cs.active });
     return { ...w, input, pauses };
@@ -152,6 +155,20 @@ describe('input and screen', () => {
       press(code); expect(w.cs.active).toBe(false); expect(w.pauses).not.toHaveBeenCalled(); expect(w.input.pressed('Space')).toBe(false);
       vi.runAllTimers(); expect(w.input.blocked).toBe(false);
       press(code, { repeat: true }); expect(w.input.isDown('Space')).toBe(false);
+    } finally { vi.useRealTimers(); }
+  });
+  it('Escape opens no menu whichever listener came first', () => {
+    const w = real(true); w.cs.opening(); for (let i = 0; i < 40; i++) w.step();
+    press('Escape'); expect(w.cs.active).toBe(false); expect(w.pauses).not.toHaveBeenCalled();
+  });
+  it('a browser that eats Escape and lets the pointer go skips too, without pausing', () => {
+    vi.useFakeTimers();
+    try {
+      for (const first of [false, true]) {
+        const w = real(first), lock = (el: Element | null): void => { Object.defineProperty(document, 'pointerLockElement', { value: el, configurable: true }); document.dispatchEvent(new Event('pointerlockchange')); };
+        lock(document.body); w.cs.opening(); for (let i = 0; i < 40; i++) w.step();
+        lock(null); vi.runAllTimers(); expect(w.cs.active).toBe(false); expect(w.pauses).not.toHaveBeenCalled();
+      }
     } finally { vi.useRealTimers(); }
   });
   it('a tap skips, a mouse click does not; the caption shows, then the screen is clean', () => {

@@ -17,6 +17,13 @@ const cam = arg('cam', '') ? arg('cam').split(',').map(Number) : null;
 const W = Number(arg('w', 960)), H = Number(arg('h', 540));
 // each variant: code run in the page with d = __gtaDebug; returns an undo function or nothing
 const VAR = {
+  noGum: "return d.__gnd((f) => f.replace('if ( gdHash( gi + 41.0 ) >', 'if ( false && gdHash( gi + 41.0 ) >'));",
+  noCrack: "return d.__gnd((f) => f.replace('if ( ch > 0.78 )', 'if ( false )'));",
+  noStain: "return d.__gnd((f) => f.replace('vec3( 0.8, 0.77, 0.72 ), stainAmt', 'vec3( 0.8, 0.77, 0.72 ), 0.0 * stainAmt'));",
+  noJoint: "return d.__gnd((f) => f.replace('float jd = min(', 'float jd = 9.0 + min('));",
+  noSlab: "return d.__gnd((f) => f.replace('if ( sd > 0.9 )', 'if ( false )').replace('else if ( sd < 0.12 )', 'else if ( false )').replace('if ( sd2 > 0.94 )', 'if ( false )'));",
+  noKerb: "return d.__gnd((f) => f.replace('float kerbG = 1.0 - smoothstep(', 'float kerbG = 0.0 * smoothstep(').replace('gdTone *= 1.0 - bldT *', 'gdTone *= 1.0 - 0.0 * bldT *'));",
+  snapSeed: "return d.__gnd((f) => f.replace('gdRd = vColor; gdSeed = gdRd.y; gdSw = true;', 'gdRd = vColor; gdSeed = floor( gdRd.y * 1000.0 + 0.5 ) * 0.001; gdSw = true;'));",
   // ground materials (sidewalk, bluestone): shader text edits and map switches; each rebuilds the program
   noSand: "return d.__gnd((f) => f.replace('gdHash( floor( gw * 55.0 ) )', '0.5'));",
   noGdetail: "return d.__gnd((f) => f.replace('diffuseColor.rgb = gdCol * gdTone;', ''));",

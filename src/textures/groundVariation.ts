@@ -216,7 +216,7 @@ ${id === 5 ? '#define GD_FLAG\n#define GD_UVM_X 2.7\n#define GD_UVM_Y 3.0' : '#d
 }`);
   };
   const prevKey = m.customProgramCacheKey;
-  m.customProgramCacheKey = () => `${prevKey ? prevKey.call(m) : ''}|gdetail3-${id}`;
+  m.customProgramCacheKey = () => `${prevKey ? prevKey.call(m) : ''}|gdetail4-${id}`;
   m.needsUpdate = true;
 }
 

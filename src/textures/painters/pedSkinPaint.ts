@@ -122,7 +122,7 @@ function bakeSkinInner(b: BakeInput, size: number): HTMLCanvasElement {
     img[q * 4] = px.r; img[q * 4 + 1] = px.g; img[q * 4 + 2] = px.b; img[q * 4 + 3] = 255; filled[q] = 1;
   }
   // pad the charts outward so filtering and mip levels never pull in the background
-  for (let pass = 0; pass < 3; pass++) {
+  for (let pass = 0; pass < 9; pass++) {      // BODY7: 3 to 9: seen at a slant the top of a shoulder takes a coarse mip, and skin colour from beyond the chart glowed through the cloth beside the neck
     const add: number[] = [];
     for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
       const q = y * size + x;

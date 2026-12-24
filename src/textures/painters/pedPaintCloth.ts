@@ -503,7 +503,7 @@ export function paintTop(K: Look, t: Tex, c: Px, arm: boolean, leg: boolean, nec
       const crew = k === 'tee' || k === 'jersey';
       const bandW = crew ? 0.018 : k === 'scrubs' ? 0.014 : k === 'hoodie' ? 0.026 : 0.016;
       // BODY7: only where no collar ring lies over it (pedMesh.neckCollar): the painted band came out from under the ring in scraps
-      if ((k === 'vest' || k === 'apron') && dn >= -0.003 && dn < bandW) {
+      if (['vest', 'apron'].includes(k) && dn >= -0.003 && dn < bandW) {
         const tt2 = sst(bandW, bandW - 0.004, dn);
         if (crew || k === 'scrubs') c.mix(mulc(k === 'scrubs' ? K.trimC : fabric, k === 'scrubs' ? 1 : 0.78), 0.9 * tt2).mul(1 + (crew ? 0.02 * Math.sin(U * 760) : 0)).mul(1 - 0.25 * ln(dn - bandW, 0.003) );
         else if (k === 'hoodie') c.mul(0.72 + 0.06 * rib(0.011, U) ).mul(1 - 0.18 * ln(dn - bandW, 0.004)).mix(K.trimC, 0.25 * tt2);

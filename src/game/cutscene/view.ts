@@ -31,10 +31,12 @@ export class CutsceneView implements SceneView {
     this.hint = el('cs-hint', low);
     el('cs-black', this.root);
     this.root.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' || e.pointerType === 'pen') this.onSkip?.(); });
-    // not swallowed: the game's input sees the key too, with its gate closed, and so knows to ignore it until it is let go
-    window.addEventListener('keydown', (e) => { if (this.onSkip && !e.repeat && SKIP_KEYS.has(e.code)) { e.preventDefault(); this.onSkip(); } }, true);
+    // Not swallowed: the game's input sees the key too, with its gate closed, and so knows to ignore it until it is let go. Except Esc,
+    // which would open the pause menu if a panel listener came after this one.
+    window.addEventListener('keydown', (e) => { if (this.onSkip && !e.repeat && SKIP_KEYS.has(e.code)) { e.preventDefault(); if (e.code === 'Escape') e.stopImmediatePropagation(); this.onSkip(); } }, true);
     // Esc while the pointer is captured never reaches the page as a key: the browser lets the pointer go instead
-    document.addEventListener('pointerlockchange', () => { const on = !!document.pointerLockElement; if (this.locked && !on) this.onSkip?.(); this.locked = on; });
+    // (a tick later, so the panel listener for the same event still finds the scene running and does not pause)
+    document.addEventListener('pointerlockchange', () => { const on = !!document.pointerLockElement; if (this.locked && !on) setTimeout(() => this.onSkip?.(), 0); this.locked = on; });
   }
 
   begin(onSkip: () => void): void {

@@ -157,7 +157,7 @@ function shell(ctx: Ctx, mb: MeshBuilder, o: ShellOpts): void {
   if (hang) {
     // relax the bend where the skull turns into the drop, then keep every hanging vertex out of the body
     for (let it = 0; it < 2; it++) for (let j = 0; j < n; j++) { const prev: V3[] = []; for (let i = 0; i < Rn; i++) prev.push(P[i][j]); for (let i = Math.max(1, Ns - 1); i < Rn - 1; i++) P[i][j] = [0, 1, 2].map((c) => prev[i - 1][c] * 0.25 + prev[i][c] * 0.5 + prev[i + 1][c] * 0.25) as V3; }
-    for (let i = Ns; i < Rn; i++) for (let j = 0; j < n; j++) if (!free[j]) P[i][j] = clearAny(ctx, P[i][j], i === Rn - 1 ? 0.002 : 0.004);
+    for (let i = Ns; i < Rn; i++) for (let j = 0; j < n; j++) if (!free[j]) P[i][j] = clearAny(ctx, P[i][j], P[i][j][1] < ctx.lm.chinY - 0.03 ? 0.016 : i === Rn - 1 ? 0.002 : 0.004);      // BODY7: over the shoulders the cells are coarse: the back of a coat came through long hair in patches
   }
   const ax = o.uvAxis ? norm(o.uvAxis) : undefined, bu = ax ? norm(cross(ax, [1, 0, 0])) : ([0, 0, 0] as V3), bv = ax ? cross(ax, bu) : ([0, 0, 0] as V3);
   mb.grid(P, { rect: SWATCH.hair, wrap: true, center: ctx.C, W: o.W, uv: (i, j, R, C) => {

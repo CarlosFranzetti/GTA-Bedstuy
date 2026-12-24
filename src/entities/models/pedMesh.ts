@@ -234,7 +234,7 @@ function ringAt(rings: Ring[], y: number): { rx: number; cz: number; rz: number 
 
 function bodyParts(s: MhShape, spec: PedSpec, hiDetail: boolean, L: MhLod): THREE.BufferGeometry[] {
   const out: THREE.BufferGeometry[] = [];
-  const seg = hiDetail ? 16 : 9;
+  const seg = hiDetail ? 20 : 9;
   const hip = s.hipRings, tor = s.torsoRings;
   if (spec.bottom.kind === 'skirt') {
     const sk = skirtShape(spec.bottom, spec.top.kind === 'dress'), top = hip[hip.length - 1], hem = s.landmarks.crownY * sk.hem, waist = tor[0];
@@ -242,12 +242,43 @@ function bodyParts(s: MhShape, spec: PedSpec, hiDetail: boolean, L: MhLod): THRE
     // the top ring sits inside the dressed waist so the skirt grows out of the body (no shelf); pleats and hem are the lower rows of the pelvis tile
     const skirtRect = SK_RECTS.pelvis;
     // BODY6: the upper rings go round THIS person's built hips and belly (the skin under the skirt is cut away, so the skirt is their silhouette)
-    out.push(swingSkirt(loft([
+    out.push(swingSkirt(seatRows(loft([
       { y: hem, rx: (top[1] + sk.o1) * hw, rz: top[3] + sk.o1 + 0.055, cz: top[2] }, roundBody(L, { y: (hem + top[0]) / 2, rx: (top[1] + sk.o2) * hw, rz: top[3] + sk.o2 + 0.055, cz: top[2] }, 0.014),
-      roundBody(L, { y: top[0] - 0.01, rx: (top[1] + 0.022) * hw, rz: top[3] + 0.022, cz: top[2] }, 0.012), roundBody(L, { y: waist[0] + 0.05, rx: waist[1] * 0.985 * Math.max(1, frameOf(spec).waist), rz: waist[3] * 0.985, cz: waist[2] }, 0.004, 0.025),
-    ], seg, skirtRect, 1), waist[0] + 0.05, hem));      // PEOPLE5: the hem follows the thighs, so a leg never walks out of the front of a skirt
+      roundBody(L, { y: top[0] - 0.01, rx: (top[1] + 0.022) * hw, rz: top[3] + 0.022, cz: top[2] }, 0.012),
+      { y: (top[0] - 0.01 + waist[0] + 0.05) / 2, rx: waist[1] * 0.96, rz: waist[3] * 0.96, cz: waist[2] }, roundBody(L, { y: waist[0] + 0.05, rx: waist[1] * 0.985 * Math.max(1, frameOf(spec).waist), rz: waist[3] * 0.985, cz: waist[2] }, 0.004, 0.025),
+    ], seg, skirtRect, 1), L, seg, waist[2], 3, 0.006, 0.012), waist[0] + 0.05, hem));      // PEOPLE5: the hem follows the thighs, so a leg never walks out of the front of a skirt
   }
   return out;
+}
+
+/**
+ * BODY7: the upper rows of a skirt or coat follow the body all round, angle by angle: the top row lies on it (an ellipse round the widest point stood off the waist as a shelf with a flat edge), the
+ * rows from the hip up stay at least `clear` outside it (the shirt came through the seat in patches).
+ */
+function seatRows(g: THREE.BufferGeometry, L: MhLod, seg: number, cz: number, rows: number, off: number, clear: number): THREE.BufferGeometry {
+  const P = g.getAttribute('position'), B = L.position, I = L.index;
+  for (let q = 0; q < rows; q++) {
+    const n0 = P.count - (seg + 1) * (q + 1), y = P.getY(n0), cut: number[] = [];
+    for (let t = 0; t < I.length; t += 3) {
+      if (wsumAt(L, I[t], W_ARMS) > 0.3) continue;
+      const h: number[] = [];
+      for (let e = 0; e < 3; e++) { const a = I[t + e] * 3, b = I[t + (e + 1) % 3] * 3, da = B[a + 1] - y, db = B[b + 1] - y; if (da < 0 !== db < 0) { const k = da / (da - db); h.push(B[a] + (B[b] - B[a]) * k, B[a + 2] + (B[b + 2] - B[a + 2]) * k - cz); } }
+      if (h.length === 4) cut.push(h[0], h[1], h[2], h[3]);
+    }
+    for (let j = 0; j <= seg; j++) {
+      const a = (j / seg) * Math.PI * 2, ux = Math.sin(a), uz = Math.cos(a), x0 = P.getX(n0 + j), z0 = P.getZ(n0 + j) - cz; let r = 0;
+      for (let c = 0; c < cut.length; c += 4) {
+        const dx = cut[c + 2] - cut[c], dz = cut[c + 3] - cut[c + 1], den = ux * dz - uz * dx; if (Math.abs(den) < 1e-9) continue;
+        const s = (cut[c + 1] * ux - cut[c] * uz) / -den, d = (cut[c] * dz - cut[c + 1] * dx) / den;
+        if (s >= -0.001 && s <= 1.001 && d > r) r = d;
+      }
+      if (r <= 0.02) continue;
+      const rr = q === 0 ? r + off : Math.max(Math.hypot(x0, z0), r + clear);
+      if (q === 0) P.setXYZ(n0 + j, ux * rr, y, cz + uz * rr); else { const k = rr / Math.max(1e-6, Math.hypot(x0, z0)); P.setXYZ(n0 + j, x0 * k, y, cz + z0 * k); }
+    }
+  }
+  g.computeVertexNormals();
+  return g;
 }
 
 /** BODY6: a skirt or coat ring let out until it goes round the built body (arms left out) in a band about its height */
@@ -754,7 +785,7 @@ function clothExtras(s: MhShape, spec: PedSpec, L: MhLod, hi: boolean): THREE.Bu
   return out;
 }
 function skinExtras(s: MhShape, spec: PedSpec, hi: boolean, L: MhLod): THREE.BufferGeometry[] {
-  const out: THREE.BufferGeometry[] = [], lm = s.landmarks, R = s.rig, seg = hi ? 16 : 9;
+  const out: THREE.BufferGeometry[] = [], lm = s.landmarks, R = s.rig, seg = hi ? 20 : 9;
   const hr = s.headRings, bt = bodyTypeOf(spec);
   // (no hood roll round the neck any more: it read as a black collar block; the neckline and the hood opening are painted into the skin)
   if (spec.top.long && spec.top.kind !== 'dress') {
@@ -770,12 +801,13 @@ function skinExtras(s: MhShape, spec: PedSpec, hi: boolean, L: MhLod): THREE.Buf
       hx = Math.max(hx, Math.abs(bare.position[i * 3])); hz = Math.max(hz, Math.abs(bare.position[i * 3 + 2] - top0[2]));
     }
     const top = [top0[0], Math.min(hx, top0[1] + 0.09), top0[2], Math.min(hz, top0[3] + 0.09)];
-    out.push(swingSkirt(loft([
+    out.push(swingSkirt(seatRows(loft([
       { y: kneeY, rx: (top[1] + 0.062) * w, rz: top[3] + 0.05, cz: top[2] },
       { y: (kneeY + top[0]) / 2 + 0.05, rx: (top[1] + 0.04) * w, rz: top[3] + 0.034, cz: top[2] },
       { y: top[0] - 0.01, rx: (top[1] + 0.024) * w, rz: top[3] + 0.024, cz: top[2] },
+      { y: (top[0] - 0.01 + waist[0] + 0.05) / 2, rx: waist[1] * 0.96, rz: waist[3] * 0.96, cz: waist[2] },
       { y: waist[0] + 0.05, rx: waist[1] * 0.985 * Math.max(1, frameOf(spec).waist), rz: waist[3] * 0.985, cz: waist[2] },
-    ].map((r, i) => (i ? roundBody(L, r, i === 3 ? 0.006 : 0.012) : r)), seg, coatRect, 1), waist[0] + 0.05, kneeY));
+    ].map((r, i) => (i && i !== 3 ? roundBody(L, r, i === 4 ? 0.006 : 0.012) : r)), seg, coatRect, 1), L, seg, waist[2], 3, 0.006, 0.012), waist[0] + 0.05, kneeY));
   }
   return out;
 }
@@ -1029,16 +1061,16 @@ function peopleRig(s: MhShape, spec: PedSpec): Record<string, number[]> {
 // ---------------------------------------------------------------- the model
 
 /** BODY6: how far the arms must be lifted (rad) for the hanging hands to clear this person's hips as built (wide hips held the hands inside them) */
-function handClear(L: MhLod, wristY: number, shoulderY: number): number {
-  let hip = 0, hand = Infinity;
+function handClear(L: MhLod, wristY: number, shoulderY: number, skirtHip = 0): number {
+  let hip = skirtHip, hand = Infinity;
   for (let i = 0, n = L.position.length / 3; i < n; i++) {
     const x = Math.abs(L.position[i * 3]), y = L.position[i * 3 + 1];
     if (y > wristY + 0.06 || y < wristY - 0.17) continue;
     const arm = wsumAt(L, i, W_ARMS);
     if (arm > 0.7) hand = Math.min(hand, x); else if (arm < 0.3 && y > wristY - 0.15) hip = Math.max(hip, x);
   }
-  const over = hip + 0.016 - hand, len = shoulderY - wristY + 0.05;
-  return over > 0 && isFinite(over) ? Math.min(0.05, Math.asin(Math.min(0.5, over / len))) : 0;
+  const cap = skirtHip > 0 ? 0.09 : 0.05, over = hip + 0.016 - hand, len = shoulderY - wristY + 0.05;
+  return over > 0 && isFinite(over) ? Math.min(cap, Math.asin(Math.min(0.5, over / len))) : 0;
 }
 
 /** stature in head heights (chin to crown) by age: 7.2 for an adult, the GTA IV figure; a bigger head on a body type (short, petite, teen, kid) takes a share of it */
@@ -1075,7 +1107,8 @@ export function buildMhPedModel(materials: IMaterialLibrary, rng: Rng, opts: Ped
   group.userData.splay = ((): number => { const b = bodyTypeOf(spec); return Math.min(0.2, Math.max(0.02, (spec.top.long ? 0.12 : 0) + (spec.top.kind === 'puffer' ? 0.07 : 0) + Math.max(0, (Math.max(b.hips, b.chest, 1) - 1)) * 0.3 + (spec.bottom.kind === 'skirt' ? 0.05 : 0) + frameSplay(spec) + 0.03)); })();
   const bt = bodyTypeOf(spec), R: Record<string, number[]> = {};
   for (const [k, v] of Object.entries(shape.rig)) { const g = gridJoint(shape, spec, k); R[k] = jointFor(k, Array.isArray(v) ? v.map((x, j) => x + g[j]) : v, bt, shape.rig.torso); }
-  group.userData.splay = Math.max(group.userData.splay as number, handClear(dressedFor(shape, variant, phone ? 'mid' : 'hi'), R.wristL[1], R.shoulderL[1]));
+  group.userData.splay = Math.max(group.userData.splay as number, handClear(dressedFor(shape, variant, phone ? 'mid' : 'hi'), R.wristL[1], R.shoulderL[1],
+    spec.bottom.kind === 'skirt' && !spec.top.long ? shape.hipRings[shape.hipRings.length - 1][1] * Math.max(0.95, bodyTypeOf(spec).hips) + 0.03 : 0));      // BODY7: under a skirt the hips are cut away, so the skirt's own width counts
   const rig = new THREE.Bone(); rig.name = 'rig'; group.add(rig);
   const bone = (name: string, parent: THREE.Object3D, world: number[], pw: number[]): THREE.Bone => { const b = new THREE.Bone(); b.name = name; b.position.set(world[0] - pw[0], world[1] - pw[1], world[2] - pw[2]); parent.add(b); return b; };
   const O = [0, 0, 0];

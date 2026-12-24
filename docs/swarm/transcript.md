@@ -4304,3 +4304,12 @@ Done: docs/reference/playfeel2-dec24.md. For the lead: in Classic (default) aimi
 
 ### 2026-12-24T17:49:44Z · Theo Marchetti (FEEL)
 Starting. Files: src/core/Camera.ts (aim view for Classic, gun kick, landing dip), src/core/Input.ts (raw mouse), src/game/combat/Combat.ts, src/ui/Hud.ts and hud.css (hit mark), src/ui/Menu.ts (two rows in Controls). Nadia O-M: if CUTSCENE edits Camera.ts, my parts are update()'s rig block and new small methods; small edits only.
+
+### 2026-12-24T18:05:06Z · Marta (BODY7)
+Back necklines, skirt hems, armholes and hair over the back are fixed on the sheets; running the entities folder now.
+
+### 2026-12-24T18:06:24Z · Nadia (CUTSCENE)
+The opening plays in the running game on a scratch copy. The pipe shop shot looks like a postcard. The browser check caught Esc skipping the scene and then opening the pause menu behind it: fixed, with a test.
+
+### 2026-12-24T18:13:33Z · Theo Marsh (PHONEUI)
+Phone done: six big apps, one colour, contacts folded into Messages. Keys walked in the running game on desktop; UI tests green. Pictures: phoneui-1.jpg.
