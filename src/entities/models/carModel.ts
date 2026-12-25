@@ -30,6 +30,7 @@ import { assignSkinUV, buildSkinNormal, carSkinMaterial, skinUse, paintBox, skin
 import { PALETTES, type CarLook, type WheelDesign } from './carLook';
 import { buildExtras } from './carExtras';
 import { createCarDoors, type CarDoors } from './carDoors';
+import { openCarBuilder } from './openCar';
 import { buildCabin, cabinKitFor, LITE_CABIN_TRIS, type CabinKit } from './carCabin';
 import { CAR_COLORWAYS, type SkinLayout, type SkinStyle } from '@/textures/painters/vehicleSkin';
 import {
@@ -745,6 +746,21 @@ export function buildCarModel(type: VehicleType, spec: VehicleSpec, materials: I
   const paintGone = skinUse(materials, paintMat); // STOPS6: the paint cache forgets a paint when its last car leaves
   const glassMat = glassFor(materials, look?.tint ?? 0);
   const tyreMat = materials.get('tireSidewall');
+
+  // OPENCAR: `?opencars=1` on hosted and native, medium and high: the plain sedan's near model is the open mesh; its far level stays ours
+  if (!split && lv === 'full' && type === 'sedan' && st === 'sedan' && carPaintTier() !== 'low' && carPaintTier() !== 'phone') {
+    const oc = openCarBuilder();
+    if (oc) {
+      const headMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff4d6, emissiveIntensity: 0, roughness: 0.2, metalness: 0.1 });
+      const tailMat = new THREE.MeshStandardMaterial({ color: 0x7a1010, emissive: 0xff2020, emissiveIntensity: 0, roughness: 0.35, metalness: 0.1 });
+      const zF = parts.wheels.find((w) => w.front)!.z, zR = parts.wheels.find((w) => !w.front)!.z;
+      const b = oc({ group, length: spec.length, width: spec.width, axleFront: zF, axleRear: zR, paint: materials.carPaint(spec.color), glass: glassMat, headMat, tailMat });
+      group.userData.carLevel = 'lite'; // carDamage.ts: darkening only, no dents on this mesh yet
+      group.userData.openCar = true;
+      return { group, wheels: b.wheels, steerPivots: b.steerPivots, headlights: b.headlights, taillights: b.taillights, paintMeshes: b.paintMeshes, wheelRadius: b.wheelRadius,
+        ownMaterials: [headMat, tailMat, ...b.ownMaterials], style: st, farSource: () => buildCarModel(type, spec, materials, variant, st, true, look, seed), release: paintGone };
+    }
+  }
 
   const mesh = (geo: THREE.BufferGeometry, mat: THREE.Material, name: string, parent: THREE.Object3D = group): THREE.Mesh => {
     const m = new THREE.Mesh(geo, mat);
