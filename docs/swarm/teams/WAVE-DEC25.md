@@ -15,3 +15,5 @@ GTA IV is a STYLE reference only: no file, texture, model, logo, sound or traced
 | SCENES2 | cutscenes: how that era staged them, and a new scene | SCENES2.md |
 | LOADART2 | higher quality loading pictures, several options | LOADART2.md |
 | TIERS | what native, browser and phone each get; a simpler phone game (paper only) | TIERS.md |
+
+Street checklist page: https://claude.ai/artifact/2685uj7tfTSvzccQQMCtEe (private; slug `08d0393c-2572-44c9-afab-bae2eb639fdb`, collection `streets`, digits 1 sent, 2 built, 3 both). Read it at each check-in; page source `scripts/dev/streetlist/`.
