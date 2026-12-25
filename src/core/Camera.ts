@@ -1,3 +1,4 @@
+import { newRoomLens, roomCam, stepRoomCamera, type RoomCamSpec, type RoomLens } from './RoomCamera';
 import { CAMERA_NEAR, CAMERA_FAR } from '@/render/DepthRange';
 import * as THREE from 'three';
 import { angleDiff, clamp, wrapAngle, type Vec2 } from './Math2';
@@ -456,6 +457,9 @@ export class ThirdPersonCamera {
   }
 
   update(dt: number, targetPos: Vec2, targetHeading: number, mode: CameraMode, input: Input, ctx?: CameraContext): void {
+    // INSIDE1: in a room with its own camera the outdoor rig is not run; leaving it starts the rig afresh (a cut, behind the player)
+    if (roomCam.current && mode === 'foot') { this.updateRoom(roomCam.current, dt, targetPos, targetHeading, input); return; }
+    if (this.roomLens) { this.roomLens = null; this.initialised = false; this.lastMode = null; this.initReach = false; this.offX = 0; this.offZ = 0; this.blendOn = false; this.blendT = 1; this.liftS = 0; this.pitch = DEFAULT_PITCH; }
     const veh = ctx?.vehicle ?? null;
     const vehicleMode = mode === 'vehicle';
     const first = !this.initialised;
@@ -861,6 +865,30 @@ export class ThirdPersonCamera {
     this.lbAmount += (lbGoal - this.lbAmount) * (1 - Math.exp(-LETTERBOX_RATE * dt));
     if (Math.abs(lbGoal - this.lbAmount) < 0.002) this.lbAmount = lbGoal;
     this.paintBars();
+  }
+
+  private roomLens: RoomLens | null = null;
+  /** INSIDE1: the room camera (RoomCamera.ts): low and close behind the player, never through a wall, a shelf or the ceiling. */
+  private updateRoom(spec: RoomCamSpec, dt: number, target: Vec2, heading: number, input: Input): void {
+    const entering = !this.roomLens;
+    const lens = this.roomLens ??= newRoomLens();
+    if (entering) { this.yaw = heading; this.idle = 99; }
+    const dx = input.mouseDX, dy = input.mouseDY;
+    if (dx !== 0 || dy !== 0) { this.yaw = wrapAngle(this.yaw + dx * MOUSE_SENS); this.idle = 0; lens.tilt = clamp(lens.tilt + dy * MOUSE_SENS, -0.35, 0.45); }
+    else this.idle += dt;
+    stepRoomCamera(spec, lens, dt, target.x, target.z, this.yaw, heading, this.idle > 1.2 && !this.holdView, entering);
+    if (lens.yawStep !== 0) this.yaw = wrapAngle(this.yaw + lens.yawStep);
+    this.pos.set(lens.x, lens.y, lens.z);
+    this.look.set(lens.lx, lens.ly, lens.lz);
+    const fov = spec.fov + this.fovOffset;
+    if (Math.abs(this.camera.fov - fov) > 0.01) { this.camera.fov = fov; this.camera.updateProjectionMatrix(); }
+    this.fovNow = fov;
+    this.camera.position.copy(this.pos);
+    this.camera.lookAt(this.look);
+    this.snapped = entering;
+    this.firstAmt = 0; this.fade = 1; this.flareSuppress = 0; this.aimAmt = 0; this.roll = 0; this.shake = 0; this.kick = 0; this.dip = 0;
+    this.prevX = target.x; this.prevZ = target.z; this.prevHeading = heading;
+    lensGlare.x = lens.x; lensGlare.y = lens.y; lensGlare.z = lens.z; lensGlare.active = true;
   }
 
   /**

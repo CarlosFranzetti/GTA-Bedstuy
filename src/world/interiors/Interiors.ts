@@ -20,6 +20,7 @@ import { buildHomeDoor } from './homeDoor';
 import { venueOfInterior } from '../venues/interiorDefs';
 import { buildVenueExterior, type VenueExterior } from '../venues/exterior';
 import { hoursText, isOpen as venueIsOpen, venueById } from '../venues/venues';
+import { offsetRoomCam, roomCam } from '@/core/RoomCamera';
 
 export const FADE_SECONDS = 0.28;
 export const DRINK_PRICE = 6;
@@ -44,6 +45,8 @@ export interface InteriorsDeps {
   onMessage?: (text: string) => void;
   /** Black fade, 0..1 (a DOM overlay's opacity). */
   onFade?: (alpha: number) => void;
+  /** INSIDE1: food eaten in a shop restores this much health. */
+  onEat?: (health: number) => void;
   /** Called when the interior changes (id) or the player is back outside (null): start/stop ambience. */
   onChange?: (id: InteriorId | null) => void;
   dancerCount?: number;
@@ -156,6 +159,21 @@ export class Interiors {
     return true;
   }
 
+  /**
+   * INSIDE1: drops the room at once, without fading and without moving the player. For a host that is about to put him somewhere
+   * else itself (a loaded save, a new game): `exit()` would move him to the shop door half a second later.
+   */
+  abandon(): void {
+    if (this.st === 'outside') return;
+    const id = this.cur;
+    this.st = 'outside'; this.cur = null; this.pending = null; this.fadeT = 0; this.swapped = false;
+    for (const r of this.rooms.values()) r.group.visible = false;
+    roomCam.current = null;
+    this.d.onFade?.(0);
+    if (id) this.d.events?.emit('interior:exited', { id: EVENT_ID[id] });
+    this.d.onChange?.(null);
+  }
+
   /** The F key: enter a door, leave by the exit, or use whatever is at hand. */
   interact(pos: Vec2): boolean {
     if (this.locked) return true;
@@ -188,6 +206,9 @@ export class Interiors {
       case 'couch': this.venueSpot(interior, s); this.d.onMessage?.(s.say ?? 'You sink into the couch. Nobody has called. Peaceful.'); return true;
       case 'mark': case 'train': this.venueSpot(interior, s); if (s.say) this.d.onMessage?.(s.say); return true;
       case 'window': this.d.onMessage?.('Throop Ave goes about its business below.'); return true;
+      case 'use':
+        s.use?.({ spend: (n) => this.d.inventory.spend(n), say: (t) => this.d.onMessage?.(t), eat: (n) => this.d.onEat?.(n) });
+        return true;
     }
     return false;
   }
@@ -262,12 +283,14 @@ export class Interiors {
         this.root.add(room.group); this.rooms.set(id, room);
       }
       for (const [rid, r] of this.rooms) r.group.visible = rid === id;
+      roomCam.current = room.camera ? offsetRoomCam(room.camera, def.origin.x, def.origin.z) : null;
       this.d.teleport(def.origin.x + room.spawn.x, def.origin.z + room.spawn.z, room.spawn.heading);
       this.d.events?.emit('interior:entered', { id: EVENT_ID[id] });
       this.d.onChange?.(id);
     } else {
       const id = this.cur!; const def = INTERIORS[id];
       for (const r of this.rooms.values()) r.group.visible = false;
+      roomCam.current = null;
       this.d.teleport(def.door.x + def.door.outX * 1.9, def.door.z + def.door.outZ * 1.9, outwardHeading(def));
       this.d.events?.emit('interior:exited', { id: EVENT_ID[id] });
       this.cur = null;
@@ -287,6 +310,7 @@ export class Interiors {
   }
 
   private buildDoor(id: InteriorId): void {
+    if (INTERIORS[id].build) return; // INSIDE1: the shop front on the street already has its door
     const vid = venueOfInterior(id);
     if (vid) {
       const ext = buildVenueExterior(vid, INTERIORS[id].door, this.d.materials);
@@ -328,6 +352,7 @@ export class Interiors {
   }
 
   dispose(): void {
+    roomCam.current = null;
     this.d.scene.remove(this.root);
     this.root.traverse((o) => { const m = o as THREE.Mesh; m.geometry?.dispose?.(); });
   }

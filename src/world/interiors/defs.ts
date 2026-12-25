@@ -5,7 +5,9 @@
 import { applyVenueDoors, venueEventIds, venueInteriorDefs, type VenueInteriorId } from '../venues/interiorDefs';
 import { VENUE_IDS } from '../venues/venues';
 
-export type InteriorId = 'deli' | 'club' | 'home' | VenueInteriorId; // VENUES: the seven story places join as `venue:<id>`
+/** INSIDE1: shops with their own rooms (`shops/install.ts` adds them on the real map only). */
+export type ShopInteriorId = 'shop:bravado' | 'shop:kush';
+export type InteriorId = 'deli' | 'club' | 'home' | VenueInteriorId | ShopInteriorId; // VENUES: the seven story places join as `venue:<id>`
 
 /**
  * LEAD, 26 Nov: the venues seat was cut off by the usage limit with the seven places half built (no lots on the real map yet).
@@ -39,6 +41,8 @@ export interface InteriorDef {
   /** Room size, metres: width (x), depth (z), ceiling height. */
   w: number; d: number; h: number;
   door: DoorDef;
+  /** INSIDE1: a room with its own builder (set by the module that adds it); the front already has its door, so none is drawn. */
+  build?: (deps: import('./rooms').RoomDeps) => import('./rooms').Room;
   /** Door sign, empty for the unmarked club door. HOME carries one so a new player can spot it from the street. */
   sign: string;
 }
@@ -103,4 +107,4 @@ export function inDoorBand(def: InteriorDef, x: number, z: number): boolean {
 export function outwardHeading(def: InteriorDef): number { return Math.atan2(def.door.outX, -def.door.outZ); }
 
 /** Ids used on the EventBus and by missions (MISS2 agreement): 'wax-deli', 'aftersloth', 'home'. */
-export const EVENT_ID: Record<InteriorId, string> = { deli: 'wax-deli', club: 'aftersloth', home: 'home', ...venueEventIds() };
+export const EVENT_ID: Record<InteriorId, string> = { deli: 'wax-deli', club: 'aftersloth', home: 'home', ...venueEventIds() } as Record<InteriorId, string>; // INSIDE1's shops add theirs on install

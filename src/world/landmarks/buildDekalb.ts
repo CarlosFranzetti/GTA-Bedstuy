@@ -12,7 +12,7 @@ import type { BuildCtx } from './buildPark';
 import type { V3 } from './kit';
 import { Kit, colorOf } from './kit';
 import { band, windowBand } from './parts';
-import { DEKALB_BUILDINGS, type Building, type Shop, type Trade } from './landmarks7';
+import { BIG_FRONTS as BIG, DEKALB_BUILDINGS, doorSpan, type Building, type Shop, type Trade } from './landmarks7';
 
 // ----------------------------------------------------------------------------------------------- the atlas
 
@@ -21,7 +21,6 @@ type Rect = [number, number, number, number]; // x, y, w, h (canvas pixels, y do
 type Uv = [number, number, number, number]; // u0, v0, u1, v1
 
 const TRADES: Trade[] = ['grocery', 'produce', 'brazil', 'dispensary', 'wine', 'diner', 'pizza', 'deli', 'salon', 'barber', 'electronics', 'dollar', 'coffee', 'catering', 'garage', 'smoke'];
-const BIG = new Set(['bravado', 'dekale']); // the two long fronts get a 1024 px board
 /** extra flat boards: id -> [text, ground, lettering] */
 const EXTRAS: Record<string, [string, string, string]> = {
   id21: ['21+ ONLY  ID AT THE DOOR', '#0b0b0b', '#ffd84a'],
@@ -350,8 +349,7 @@ function front(c: BuildCtx, atlas: THREE.Material, sh: Shop, x0: number, x1: num
   // frame behind everything
   k.quad(dark, [sx0 - 0.08, 0, -0.03], [sx1 + 0.08, 0, -0.03], [sx1 + 0.08, 2.95, -0.03], [sx0 - 0.08, 2.95, -0.03], { hint: OUT });
   // door(s): in the middle of a long front, at one side of a narrow one
-  const dw = big ? 3.2 : Math.min(1.25, w * 0.34), dh = 2.45;
-  const dx = big ? (sx0 + sx1 - dw) / 2 : sx1 - dw - 0.1;
+  const { dx, dw } = doorSpan(sh.id, x0, x1), dh = 2.45;
   const glass = k.m('storefrontGlass');
   // door glass shows the lit interior of the shared shop glass; a thin frame, a mid rail and a handle
   k.quad(glass, [dx, 0.05, -0.07], [dx + dw, 0.05, -0.07], [dx + dw, dh, -0.07], [dx, dh, -0.07], { hint: OUT, ru: 0.45, rv: 1 });

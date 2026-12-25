@@ -10,10 +10,13 @@ import { basic, box, gradientPlane, plane, RoomColliders, shell, sleeveRows } fr
 import { PROCEDURAL_RECORDS } from '@/game/records';
 import { venueOfInterior } from '../venues/interiorDefs';
 import { buildVenueRoom } from '../venues/rooms';
+import type { RoomCamSpec } from '@/core/RoomCamera';
 
-export type SpotKind = 'exit' | 'shop' | 'listen' | 'dj' | 'bar' | 'talk' | 'couch' | 'window' | 'mark' | 'train';
+export type SpotKind = 'exit' | 'shop' | 'listen' | 'dj' | 'bar' | 'talk' | 'couch' | 'window' | 'mark' | 'train' | 'use';
+/** INSIDE1: what a `use` spot may do: pay, say a line (caption only), restore health. */
+export interface SpotApi { spend(amount: number): boolean; say(text: string): void; eat(health: number): void }
 /** `say`: toast text for the spot (VENUES). */
-export interface Spot { id: string; kind: SpotKind; x: number; z: number; r: number; label: string; say?: string }
+export interface Spot { id: string; kind: SpotKind; x: number; z: number; r: number; label: string; say?: string; use?: (api: SpotApi) => void }
 
 /** What the room hears: beat phase 0..1, tempo, loudness 0..1. */
 export interface Beat { phase: number; bpm: number; level: number; index: number; dark?: boolean }
@@ -27,6 +30,8 @@ export interface Room {
   update(t: number, beat: Beat): void;
   /** Number of dancing figures (club). */
   dancers: number;
+  /** INSIDE1: a camera for this room (local coordinates); without one the outdoor camera is used as before. */
+  camera?: RoomCamSpec;
 }
 
 export interface RoomDeps { world: IWorld2D; materials: IMaterialLibrary; dancerCount?: number }
@@ -276,6 +281,7 @@ export function buildClub(deps: RoomDeps): Room {
 }
 
 export function buildRoom(id: InteriorId, deps: RoomDeps): Room {
+  const own = INTERIORS[id].build; if (own) return own(deps); // INSIDE1
   const venue = venueOfInterior(id);
   if (venue) { const r = buildVenueRoom(venue, deps); return { ...r, id, dancers: 0 }; } // VENUES
   return id === 'deli' ? buildDeli(deps) : id === 'club' ? buildClub(deps) : buildHome(deps);

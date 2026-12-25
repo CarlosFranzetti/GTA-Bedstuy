@@ -1,0 +1,166 @@
+/**
+ * INSIDE1: what the shop rooms are built from. Everything static of a room goes into three merged meshes (painted solids with
+ * baked face shade, the lettering and packet atlas, glass), so a whole shop is three draws plus its people.
+ */
+import * as THREE from 'three';
+import type { Rng } from '@/core/Rng';
+import type { HumanModel } from '@/entities/models/humanModel';
+import { buildPerson } from '@/entities/models/pedMesh';
+import { pedPhone } from '@/entities/models/pedBodyHi';
+import { PED_SPECS } from '@/textures/painters/ped';
+import type { IMaterialLibrary } from '../../types';
+import { RoomColliders, basic } from '../parts';
+import type { RoomDeps } from '../rooms';
+import type { RoomBlocker } from '@/core/RoomCamera';
+import { atlasMaterial, uvOf, type AtlasDef } from './atlas';
+
+type P = [number, number, number];
+type Facing = 'n' | 's' | 'e' | 'w';
+
+class Soup {
+  pos: number[] = []; col: number[] = []; uv: number[] = [];
+  private readonly c = new THREE.Color();
+  tri(a: P, b: P, c: P, color: string | number, shade: number, uv?: number[]): void {
+    this.pos.push(...a, ...b, ...c);
+    this.c.set(color).multiplyScalar(shade);
+    for (let i = 0; i < 3; i++) this.col.push(this.c.r, this.c.g, this.c.b);
+    if (uv) this.uv.push(...uv);
+  }
+  quad(a: P, b: P, c: P, d: P, color: string | number, shade: number, uv?: [number, number, number, number]): void {
+    const u = uv ? [[uv[0], uv[1]], [uv[2], uv[1]], [uv[2], uv[3]], [uv[0], uv[3]]] : null;
+    this.tri(a, b, c, color, shade, u ? [...u[0], ...u[1], ...u[2]] : undefined);
+    this.tri(a, c, d, color, shade, u ? [...u[0], ...u[2], ...u[3]] : undefined);
+  }
+  mesh(mat: THREE.Material, name: string): THREE.Mesh | null {
+    if (!this.pos.length) return null;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(this.col, 3));
+    if (this.uv.length) g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
+    g.computeBoundingSphere();
+    const m = new THREE.Mesh(g, mat); m.name = name;
+    return m;
+  }
+}
+
+/** light on a box's faces: +x, -x, top, bottom, +z, -z (as parts.box) */
+const SHADE = [0.76, 0.82, 1.0, 0.45, 0.9, 0.64];
+
+export class ShopKit {
+  readonly group = new THREE.Group();
+  readonly solid = new Soup();
+  readonly art = new Soup();
+  readonly glass = new Soup();
+  readonly blockers: RoomBlocker[] = [];
+  readonly col: RoomColliders;
+  readonly phone = pedPhone();
+  readonly people: Array<{ m: HumanModel; seed: number; arms: number }> = [];
+
+  constructor(readonly name: string, readonly deps: RoomDeps, origin: { x: number; z: number }, private readonly atlas: AtlasDef) {
+    this.group.name = `interior-${name}`;
+    this.col = new RoomColliders(deps.world, origin.x, origin.z, name);
+  }
+
+  /** a box standing on y0 */
+  box(x: number, y0: number, z: number, w: number, h: number, d: number, color: string | number, flat = false): void {
+    const a: P = [x - w / 2, y0, z - d / 2], b: P = [x + w / 2, y0 + h, z + d / 2];
+    const s = (i: number): number => (flat ? 1 : SHADE[i]);
+    const S = this.solid;
+    S.quad([b[0], a[1], b[2]], [b[0], a[1], a[2]], [b[0], b[1], a[2]], [b[0], b[1], b[2]], color, s(0));
+    S.quad([a[0], a[1], a[2]], [a[0], a[1], b[2]], [a[0], b[1], b[2]], [a[0], b[1], a[2]], color, s(1));
+    S.quad([a[0], b[1], b[2]], [b[0], b[1], b[2]], [b[0], b[1], a[2]], [a[0], b[1], a[2]], color, s(2));
+    if (y0 > 1) S.quad([a[0], a[1], a[2]], [b[0], a[1], a[2]], [b[0], a[1], b[2]], [a[0], a[1], b[2]], color, s(3));
+    S.quad([a[0], a[1], b[2]], [b[0], a[1], b[2]], [b[0], b[1], b[2]], [a[0], b[1], b[2]], color, s(4));
+    S.quad([b[0], a[1], a[2]], [a[0], a[1], a[2]], [a[0], b[1], a[2]], [b[0], b[1], a[2]], color, s(5));
+  }
+  /** a box the player walks into; `eye` also keeps the camera out of it */
+  block(x: number, z: number, w: number, d: number, top: number, color: string | number | null = null): void {
+    if (color !== null) this.box(x, 0, z, w, top, d, color);
+    this.col.solid(x, z, w, d);
+    if (top > 1.3) this.blockers.push({ x, z, w, d, top });
+  }
+
+  /** flat floor or ceiling tile */
+  flat(x: number, y: number, z: number, w: number, d: number, color: string | number, up = true, shade = 1): void {
+    const a: P = [x - w / 2, y, z + d / 2], b: P = [x + w / 2, y, z + d / 2], c: P = [x + w / 2, y, z - d / 2], e: P = [x - w / 2, y, z - d / 2];
+    if (up) this.solid.quad(a, b, c, e, color, shade); else this.solid.quad(e, c, b, a, color, shade);
+  }
+
+  /** corners of an upright rectangle centred at (x, y, z) facing `f` (the direction it is seen from: 's' = seen from the south) */
+  private upright(x: number, y: number, z: number, w: number, h: number, f: Facing): [P, P, P, P] {
+    const [dx, dz] = f === 's' ? [1, 0] : f === 'n' ? [-1, 0] : f === 'e' ? [0, -1] : [0, 1];
+    const at = (u: number, v: number): P => [x + dx * u * w / 2, y + v * h / 2, z + dz * u * w / 2];
+    return [at(-1, -1), at(1, -1), at(1, 1), at(-1, 1)];
+  }
+  /** a painted rectangle on a wall */
+  face(x: number, y: number, z: number, w: number, h: number, f: Facing, color: string | number, shade = 1): void {
+    this.solid.quad(...this.upright(x, y, z, w, h, f), color, shade);
+  }
+  /** a panel of the atlas (lettering, packets) */
+  label(key: string, x: number, y: number, z: number, w: number, h: number, f: Facing, shade = 1): void {
+    this.art.quad(...this.upright(x, y, z, w, h, f), 0xffffff, shade, uvOf(this.atlas, key));
+  }
+  pane(x: number, y: number, z: number, w: number, h: number, f: Facing, color: string | number = '#bfe0ea'): void {
+    this.glass.quad(...this.upright(x, y, z, w, h, f), color, 1);
+  }
+  /** a small round thing: an octahedron (fruit, a knob, a leaf clump) */
+  ball(x: number, y: number, z: number, r: number, color: string | number): void {
+    const t: P = [x, y + r, z], b: P = [x, y - r, z];
+    const ring: P[] = [[x + r, y, z], [x, y, z - r], [x - r, y, z], [x, y, z + r]];
+    for (let i = 0; i < 4; i++) {
+      const p = ring[i], q = ring[(i + 1) % 4];
+      this.solid.tri(t, p, q, color, [1, 0.9, 0.82, 0.92][i]);
+      this.solid.tri(b, q, p, color, 0.55);
+    }
+  }
+  /** an upright low-poly cylinder (jar, post, pot) */
+  cyl(x: number, z: number, r: number, y0: number, y1: number, color: string | number, sides = 6): void {
+    for (let i = 0; i < sides; i++) {
+      const a = (i / sides) * Math.PI * 2, c = ((i + 1) / sides) * Math.PI * 2;
+      const p: P = [x + Math.sin(a) * r, y0, z + Math.cos(a) * r], q: P = [x + Math.sin(c) * r, y0, z + Math.cos(c) * r];
+      this.solid.quad(p, q, [q[0], y1, q[2]], [p[0], y1, p[2]], color, 0.68 + 0.24 * Math.max(0, Math.cos(a)));
+      this.solid.tri([x, y1, z], [p[0], y1, p[2]], [q[0], y1, q[2]], color, 1);
+    }
+  }
+
+  /** an adult standing at (x, z) facing `heading` (0 north); `near` keeps the close level of detail (the one behind a counter) */
+  person(rng: Rng, x: number, z: number, heading: number, near = false, pose = 0): HumanModel {
+    const adults: number[] = [];
+    PED_SPECS.forEach((s, i) => { if (s.role === 'civilian' && (s.age === 'adult' || s.age === 'old') && s.build !== 'kid') adults.push(i); });
+    const variant = adults[Math.floor(rng.next() * adults.length)] ?? 0;
+    const m = buildPerson(this.deps.materials, rng, { variant });
+    m.group.position.set(x, 0, z); m.group.rotation.y = -heading;
+    const lod = m.group.getObjectByName('pedLod') as THREE.LOD | undefined;
+    if (lod && lod.levels.length > 1) {
+      // one level, chosen once: a room is small enough that distance says nothing, and the triangles are counted
+      lod.autoUpdate = false;
+      const want = near || this.phone ? 0 : 1;
+      lod.levels.forEach((l, i) => { l.object.visible = i === want; });
+    }
+    const splay = (m.group.userData.splay as number | undefined) ?? 0.06;
+    m.arms[0].rotation.z = -splay; m.arms[1].rotation.z = splay;
+    this.group.add(m.group);
+    this.people.push({ m, seed: rng.next() * 9, arms: pose });
+    return m;
+  }
+
+  /** breathing and looking about; `arms` above 0 keeps the hands forward (on a till, holding a basket) */
+  idle(t: number): void {
+    for (const p of this.people) {
+      p.m.rig.position.y = Math.sin(t * 1.6 + p.seed) * 0.006;
+      p.m.torso.rotation.y = Math.sin(t * 0.37 + p.seed) * 0.08;
+      p.m.head.rotation.y = Math.sin(t * 0.5 + p.seed * 2) * 0.35;
+      if (p.arms > 0) { for (let i = 0; i < 2; i++) { p.m.arms[i].rotation.x = -0.35 * p.arms; p.m.elbows[i].rotation.x = 0.55 * p.arms + Math.sin(t * 2.3 + p.seed + i * 2) * 0.06; } }
+    }
+  }
+
+  finish(materials: IMaterialLibrary): THREE.Group {
+    const meshes = [
+      this.solid.mesh(basic({ vertexColors: true }), 'solid'),
+      this.art.mesh(atlasMaterial(this.atlas, materials, this.phone), 'art'),
+      this.glass.mesh(basic({ vertexColors: true, opacity: 0.16 }), 'glass'),
+    ];
+    for (const m of meshes) if (m) this.group.add(m);
+    return this.group;
+  }
+}

@@ -4472,3 +4472,6 @@ Start: row-house variety (colourway.ts, variety.ts, brownstone.ts, apartment.ts,
 
 ### 2026-12-25T11:38:54Z · Imani Brooks (ROWS)
 Rows done in the tree: each house on a block now has its own paint, trim, frames, cornice and roof line; observed colours kept; the home-door building is there from the first frame. Sheet docs/swarm/teams/sheets/rows-1.jpg. Not deployed; phone and night not checked.
+
+### 2026-12-25T12:13:11Z · Nadia Ferro (INSIDE1)
+Starting: Bravado Market and Handy Kush Tush interiors. Files: src/world/interiors/shops/**, core/RoomCamera.ts, small edits in interiors/{defs,rooms,Interiors}.ts, core/Camera.ts.

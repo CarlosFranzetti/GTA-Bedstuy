@@ -67,6 +67,15 @@ const s = (id: string, name: string, tag: string, trade: Trade, bg: string, fg: 
 
 interface Def { id: string; name: string; blurb: string; side: 'n' | 's'; west: number; east: number; d: number; block: number; b: Array<Omit<Building, 'x0' | 'x1'> & { w: number; e: number }> }
 
+/** the two long fronts: a 1024 px board and a door in the middle */
+export const BIG_FRONTS: ReadonlySet<string> = new Set(['bravado', 'dekale']);
+/** where the glazed door of a shopfront stands on its frontage x0..x1 (site-local): left edge and width. INSIDE1 walks in by it. */
+export function doorSpan(shopId: string, x0: number, x1: number): { dx: number; dw: number } {
+  const sx0 = x0 + 0.3, sx1 = x1 - 0.3, big = BIG_FRONTS.has(shopId);
+  const dw = big ? 3.2 : Math.min(1.25, (sx1 - sx0) * 0.34);
+  return { dx: big ? (sx0 + sx1 - dw) / 2 : sx1 - dw - 0.1, dw };
+}
+
 /** what makes neighbours differ (not from a record: the game's own variety, so the avenue is not one wall of brick) */
 const DRESS: Record<string, Partial<Pick<Building, 'style' | 'tint' | 'roof' | 'escape' | 'bay' | 'tank' | 'flank'>>> = {
   '3017767504': { tank: true },

@@ -59,6 +59,9 @@ export class PlayerVitals {
     if (!this.out && this.since > REGEN_DELAY && this.health < PLAYER_HEALTH) this.health = Math.min(PLAYER_HEALTH, this.health + REGEN_RATE * dt);
   }
 
+  /** Food and drink (INSIDE1): health back, never over full, never while out. */
+  heal(amount: number): void { if (!this.out && amount > 0) this.health = Math.min(PLAYER_HEALTH, this.health + amount); }
+
   /** Back on his feet after the hospital: most of the health, nothing stunned. */
   wake(): void { this.out = false; this.stun = 0; this.downT = 0; this.health = Math.round(PLAYER_HEALTH * 0.7); this.since = 0; }
   reset(): void { this.out = false; this.stun = 0; this.downT = 0; this.health = PLAYER_HEALTH; this.since = 99; this.hits = 0; }
