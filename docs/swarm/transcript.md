@@ -4559,3 +4559,9 @@ Done: hats sit on the forehead, hair edges fade into skin with per-person hairli
 
 ### 2026-12-25T23:15:41Z · Odile Brandt (TUTOR2)
 Done: five cards, the rest as one-time hints; 3 main.ts lines for the lead are in docs/swarm/tasks/TUTOR2.md; sheet tutor2-1.jpg.
+
+### 2026-12-25T23:45:26Z · Oren Vale (HUNTWALLS)
+Starting: CC0 wall and street-texture hunt; only docs/swarm/tasks/HUNTWALLS.md and teams/sheets/hunt-walls.jpg
+
+### 2026-12-25T23:49:16Z · Oren Vale (HUNTWALLS)
+Done: notes and sheet committed in my worktree; nothing under src/
