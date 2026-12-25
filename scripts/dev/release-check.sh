@@ -15,8 +15,11 @@ cd "$OUT/wt"; export NODE_PATH=/opt/node-tools/node_modules:$ROOT/node_modules
 R=$OUT/summary.txt; echo "$SHA" > "$R"; FAIL=0
 step() { local name=$1; shift; "$@"; local c=$?; [ $c -ne 0 ] && FAIL=1; echo "$name exit $c" >> "$R"; }
 step tsc sh -c "npx tsc --noEmit > $OUT/tsc.log 2>&1"
+# VITE_VERCEL_CHECK stands in for the variables Vercel sets at build time: code that reads import.meta.env whole would carry them into the page
+export VITE_VERCEL_CHECK=1
 step "hosted build" sh -c "VITE_HOSTED=1 npx vite build --outDir $OUT/dist --emptyOutDir > $OUT/bh.log 2>&1"
 step "single build" sh -c "npx vite build --outDir $OUT/dist-single --emptyOutDir > $OUT/bs.log 2>&1"
+step "no build variables" sh -c "test -d $OUT/dist && test -f $OUT/dist-single/index.html && ! grep -rl VITE_VERCEL $OUT/dist $OUT/dist-single > $OUT/envleak.log"
 BYTES=$(stat -c %s "$OUT/dist-single/index.html" 2>/dev/null || echo 0)
 echo "single-file bytes $BYTES of 12000000" >> "$R"; [ "$BYTES" -gt 12000000 ] || [ "$BYTES" -eq 0 ] && FAIL=1
 step webcheck sh -c "node -e \"import('./native/scripts/webcheck.mjs').then(m=>{const p=m.checkWeb('$OUT/dist');console.log(JSON.stringify(p));process.exit(p.length?1:0)})\" > $OUT/webcheck.log 2>&1"

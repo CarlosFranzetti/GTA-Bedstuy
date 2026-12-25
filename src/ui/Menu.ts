@@ -1022,7 +1022,7 @@ export class Menu {
         this.doc.defaultView?.clearTimeout(this.mapTimer); this.mapArmed = false;
         const info = this.mapSwitchInfo(); const w = this.doc.defaultView;
         const href = w ? w.location.href : 'http://localhost/';
-        this.opts.saves?.autosave(Date.now(), true, true); // the pagehide autosave also fires, but a reload from a menu should not depend on it
+        this.opts.saves?.autosave(Date.now(), this.opts.canSave?.() ?? true, true); // the pagehide autosave also fires, but a reload from a menu should not depend on it.
         info.go(mapSwitchUrl(href, info.current === 'real' ? 'grid' : 'real', info.handheld === true));
       },
     });

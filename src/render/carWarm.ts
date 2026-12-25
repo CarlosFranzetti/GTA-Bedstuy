@@ -5,7 +5,7 @@
  * its far model in that frame (`CarLod.place > typeFor > build > buildCarModel > partsFor`: 1.0 s in one frame of PICFIX's drive
  * on this box, the worst frame not made by a person). The parts and the far models are cached by type and style, so they can be
  * made before they are needed: `step()` makes one per call. Call it once a frame while the title screen is up or the game is
- * paused, and every `CAR_WARM_PLAY_EVERY` frames in play, so the common types (first in the list) are there within seconds.
+ * paused; the common types come first in the list.
  *
  * It reads no random stream and adds nothing to the scene but the (empty) instanced meshes `CarLod` would add at first sight.
  */
@@ -27,9 +27,6 @@ export interface CarWarmOptions {
   now?: () => number;
 }
 
-/** in play one job every this many frames (one job is one type: a few milliseconds on a desktop) */
-export const CAR_WARM_PLAY_EVERY = 45;
-
 interface Job { key: string; type: VehicleType; variant: number; style: CarStyle; styled: boolean }
 
 export class CarWarm {
@@ -37,7 +34,6 @@ export class CarWarm {
   made = 0;
   worstMs = 0;
   private readonly jobs: Job[] = [];
-  private frame = 0;
   private readonly now: () => number;
 
   constructor(private readonly lod: Pick<CarLod, 'has' | 'warm'>, materials: IMaterialLibrary | null, private readonly o: CarWarmOptions) {
@@ -61,9 +57,6 @@ export class CarWarm {
 
   get pending(): number { return this.jobs.length; }
   get done(): boolean { return this.jobs.length === 0; }
-
-  /** In play: does a job only every `CAR_WARM_PLAY_EVERY` calls. */
-  stepSlow(): boolean { return ++this.frame % CAR_WARM_PLAY_EVERY === 0 ? this.step() : false; }
 
   /** Makes the parts and the far model of one type or style. Returns true when it did work. */
   step(): boolean {

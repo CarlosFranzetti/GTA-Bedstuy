@@ -1,5 +1,5 @@
 /** REALWORLD: the assembled real-map world builds, is walkable (spawn on a sidewalk, colliders), and measures. Stub material library. */
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import * as THREE from 'three';
 import { Rng } from '@/core/Rng';
 import type { IMaterialLibrary } from '@/world/types';
@@ -30,6 +30,13 @@ describe('buildRealWorld', () => {
     expect(rw.furnitureGroup).toBe(rw.props!.group);
     expect(rw.spawn).toEqual({ x: rw.homeSpawn.x, z: rw.homeSpawn.z });
     expect(rw.lots.some((l) => (l as { poi?: unknown }).poi)).toBe(true);
+    // in a room (or on the Arms roof) nothing streams, but lamps and signal heads still follow night and the lights
+    if (rw.ringProps) {
+      const stream = vi.spyOn(rw.ringProps, 'update'), heads = vi.spyOn(rw.ringProps, 'groups');
+      rw.update(1 / 60, rw.spawn.x, rw.spawn.z, { x: rw.spawn.x, y: 14, z: rw.spawn.z }, true, true);
+      expect(stream).not.toHaveBeenCalled();
+      expect(heads).toHaveBeenCalled();
+    }
   }, 900000);
 
   it('falls back to stand-ins when asked and still builds', async () => {

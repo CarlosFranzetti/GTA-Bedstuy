@@ -17,6 +17,8 @@ export interface DffOptions {
   paintColors?: Array<[number, number, number]>;
   paintMaterial?: string | null;
   wheelFrames?: string[];
+  /** refuse as soon as the built parts (with wheel copies) pass this many triangles */
+  maxTriangles?: number;
 }
 
 const WHEEL_DUMMY = /^wheel_(lf|rf|lb|rb|lr|rr|lm|rm)_dummy$/;
@@ -89,6 +91,7 @@ export function buildDff(clump: DffClump, textures: Map<string, THREE.Texture>, 
   const scale = opts.scale ?? 1;
   const pre = new THREE.Matrix4().makeScale(scale, scale, scale).multiply(SWAP);
   let triangles = 0, vertices = 0;
+  const maxBuilt = opts.maxTriangles ?? Infinity;
 
   const material = (m: DffMaterial, index: number): THREE.MeshStandardMaterial => {
     const isPaint = (opts.paintMaterial ? m.texture === opts.paintMaterial.toLowerCase() : false) || (m.texture === null && colourMatches(m.color, paintColours));
@@ -120,6 +123,8 @@ export function buildDff(clump: DffClump, textures: Map<string, THREE.Texture>, 
       l.push(t);
     }
     const v = new THREE.Vector3();
+    // counted before anything is built: a file may name the same part over and over
+    if (triangles + g.triMaterial.length > maxBuilt) throw new ModError(`The model's parts add up to more than ${maxBuilt} triangles.`, 'oversize');
     for (const [mi, tris] of byMat) {
       const remap = new Map<number, number>();
       const pos: number[] = [], nor: number[] = [], uv: number[] = [], col: number[] = [], idx: number[] = [];

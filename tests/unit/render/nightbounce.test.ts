@@ -82,6 +82,19 @@ describe('interior doors', () => {
   });
 });
 
+describe('rooms with their own built fronts', () => {
+  it('add no bounce light, so two rooms behind one door do not light it twice', async () => {
+    const { INTERIORS, INTERIOR_IDS } = await import('@/world/interiors/defs');
+    const ids = INTERIOR_IDS as string[], before = ids.length;
+    const { installSchool } = await import('@/world/interiors/school/install');
+    installSchool();
+    try {
+      expect(ids.length).toBe(before + 2);
+      expect(interiorDoorSources()).toHaveLength(3);
+    } finally { for (const id of ids.splice(before)) delete (INTERIORS as Record<string, unknown>)[id]; }
+  });
+});
+
 describe('bounce buffers', () => {
   it('two quads per source, indices in range, tier thinning is deterministic', () => {
     const many = Array.from({ length: 50 }, (_, i) => src({ x: i * 7.3, z: i * 3.1 }));

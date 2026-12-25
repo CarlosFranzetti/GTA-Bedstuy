@@ -51,6 +51,21 @@ const finite = (c: PerspectiveCamera): boolean => [...c.position.toArray(), ...c
 
 beforeEach(() => { localStorage.clear(); resetCutsceneCache(); document.body.innerHTML = ''; document.body.className = ''; });
 
+describe('a scene that cannot start', () => {
+  it('leaves the game as it was: input open, player on the street', () => {
+    const w = world('real', { anchor: () => { throw new Error('no anchor'); } }), before = w.state();
+    vi.useFakeTimers();
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    expect(w.cs.opening()).toBe(false);
+    vi.runAllTimers();
+    expect(w.cs.active).toBe(false);
+    expect(w.gate.closed).toBe(false);
+    expect(w.inWorld.has('player')).toBe(true);
+    expect(w.state()).toBe(before);
+    warn.mockRestore(); vi.useRealTimers();
+  });
+});
+
 describe('playing a scene', () => {
   for (const map of ['real', 'grid'] as const) for (const scene of SCENES) {
     it(`${scene.id} on the ${map} map: watched to the end, the lens is always a number and everything is put back`, () => {

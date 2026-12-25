@@ -104,6 +104,13 @@ export class Interiors {
   /** The room the player is in (or fading into), else null. */
   get current(): InteriorId | null { return this.cur; }
   get inside(): boolean { return this.st === 'inside'; }
+  /** Where leaving this room puts the player, or null on the street. What a save made in a room stores: rooms are off the map, and a save always loads on the street. */
+  get doorway(): { x: number; z: number; heading: number } | null {
+    return this.cur ? this.outsideOf(INTERIORS[this.cur]) : null;
+  }
+  private outsideOf(def: (typeof INTERIORS)[InteriorId]): { x: number; z: number; heading: number } {
+    return { x: def.door.x + def.door.outX * 1.9, z: def.door.z + def.door.outZ * 1.9, heading: outwardHeading(def) };
+  }
   /** True while the fade runs: main should ignore player input. */
   get locked(): boolean { return this.st === 'fadingIn' || this.st === 'fadingOut'; }
   get fade(): number { return this.fadeAlpha(); }
@@ -335,7 +342,7 @@ export class Interiors {
       for (const r of this.rooms.values()) r.group.visible = false;
       this.use(null);
       roomCam.current = null;
-      this.d.teleport(def.door.x + def.door.outX * 1.9, def.door.z + def.door.outZ * 1.9, outwardHeading(def));
+      const out = this.outsideOf(def); this.d.teleport(out.x, out.z, out.heading);
       this.d.events?.emit('interior:exited', { id: EVENT_ID[id] });
       this.cur = null;
       this.d.onChange?.(null);

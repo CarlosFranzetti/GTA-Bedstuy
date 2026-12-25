@@ -503,12 +503,14 @@ export async function buildRealWorld(opts: RealWorldOptions): Promise<RealWorld>
   let ringLit = false, ringBuilt = -1;
   const update: RealWorld['update'] = (dt, px, pz, cam, night, inRoom = false) => {
     trains?.update(dt, cam, night);
-    // INSIDE1: in a room the player stands kilometres off the map; leave the street as it was, or its walls are gone on the way out
-    if (inRoom) return;
-    streamer?.update(px, pz, cam.y, undefined, cam.x, cam.z); landmarks?.update(px, pz, cam.y);
-    if (lotTiles && streamer) lotTiles.update(px, pz, streamer.ranges.far + Math.max(0, cam.y - 3) * CHUNK_RANGE_PER_M_HEIGHT + 160);
+    // INSIDE1: in a room the player stands kilometres off the map; leave the street as it was, or its walls are gone on the way out.
+    // Lamps and signal heads still follow the clock and the lights: the Arms roof looks down on them
+    if (!inRoom) {
+      streamer?.update(px, pz, cam.y, undefined, cam.x, cam.z); landmarks?.update(px, pz, cam.y);
+      if (lotTiles && streamer) lotTiles.update(px, pz, streamer.ranges.far + Math.max(0, cam.y - 3) * CHUNK_RANGE_PER_M_HEIGHT + 160);
+      ringProps?.update(px, pz);
+    }
     if (ringProps) {
-      ringProps.update(px, pz);
       // REALFIX: lamp heads of tiles that streamed in follow the night flag (main.ts sets it on its own group only)
       if (night !== ringLit || ringProps.totalBuilt !== ringBuilt) { ringLit = night; ringBuilt = ringProps.totalBuilt; for (const g of ringProps.groups()) setLampsLit(g, night); }
     }

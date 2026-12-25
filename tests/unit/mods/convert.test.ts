@@ -72,3 +72,13 @@ describe('image sniffing', () => {
     expect(Array.from((t.image.data as Uint8Array).slice(0, 4))).toEqual([2, 2, 2, 255]);
   });
 });
+
+describe('buildDff running total', () => {
+  it('refuses a file that names one part over and over', () => {
+    const geo = cubeGeo(-1, -1, 0, 1, 1, 1);
+    const clump = parseDff(buildDff({ frames: [{ name: 'a' }, { name: 'b', parent: 0 }], geos: [geo], atomics: [[1, 0], [1, 0], [1, 0]] }), L);
+    expect(build(clump, new Map()).triangles).toBe(36);
+    expect(() => build(clump, new Map(), { maxTriangles: 30 })).toThrow(/add up to more than 30/);
+    expect(build(clump, new Map(), { maxTriangles: 36 }).triangles).toBe(36);
+  });
+});

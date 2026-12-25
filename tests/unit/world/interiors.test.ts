@@ -52,6 +52,17 @@ describe('club hours gate', () => {
 });
 
 describe('interior state machine', () => {
+  it('names the spot outside the door for a save made in a room, and leaving puts the player on that same spot', () => {
+    const t = make(12);
+    expect(t.it.doorway).toBeNull();
+    t.it.tryEnter(at('deli')); const early = t.it.doorway;      // already while the screen is fading
+    t.run(FADE_SECONDS * 2.5); expect(t.it.inside).toBe(true);
+    const door = t.it.doorway!; expect(door).toEqual(early);
+    expect(Math.hypot(door.x - INTERIORS.deli.door.x, door.z - INTERIORS.deli.door.z)).toBeCloseTo(1.9, 5);
+    t.it.exit(); t.run(FADE_SECONDS * 2.5);
+    expect(t.tele.at(-1)).toEqual([door.x, door.z, door.heading]);
+    expect(t.it.doorway).toBeNull();
+  });
   it('walks outside -> fadingIn -> inside -> fadingOut -> outside with teleports at full black', () => {
     const t = make(12);
     expect(t.it.prompt(at('deli'))).toBe('F  Enter WAX DELI');

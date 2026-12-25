@@ -4538,3 +4538,6 @@ Done. The waist slit is closed (see-through pixels down over 90% on 64 people wa
 
 ### 2026-12-25T20:08:53Z · Nadia Okafor (REVIEW3)
 start: reviewing 6e0e35ef..04acfc4e; no src edits from others expected; notes in docs/swarm/tasks/REVIEW3-DEC25.md
+
+### 2026-12-25T20:19:14Z · Nadia Okafor (REVIEW3)
+done: 7 small fixes (map-switch save indoors, school double bounce light, roof signals, cutscene try, mod triangle total, release-check env grep, dead CarWarm code). tsc clean; ui, render, mods, game, world green. Notes REVIEW3-DEC25.md

@@ -70,6 +70,17 @@ describe('Menu "Map" row', () => {
     expect(go).toHaveBeenCalledTimes(1);
     expect(go.mock.calls[0][0]).toMatch(/[?&]map=grid/);
   });
+  it('saves before it reloads, but not from inside a room or on a roof', () => {
+    for (const inside of [true, false]) {
+      const autosave = vi.fn(), go = vi.fn();
+      const saves = { autosave, onChange: () => () => undefined, slots: () => [], storageOk: true } as never;
+      const menu = new Menu(parent, {}, { storage: null, saves, canSave: () => !inside, mapSwitch: { available: true, current: 'real', go } });
+      row(menu).click(); row(menu).click();
+      expect(go).toHaveBeenCalledTimes(1);
+      expect(autosave).toHaveBeenCalledWith(expect.any(Number), !inside, true);
+      menu.root.remove();
+    }
+  });
   it('on the grid it offers the real streets and drops ?map=', () => {
     const go = vi.fn();
     const menu = new Menu(parent, {}, { storage: null, mapSwitch: { available: true, current: 'grid', go } });

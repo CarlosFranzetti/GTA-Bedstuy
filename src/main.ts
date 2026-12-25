@@ -505,7 +505,7 @@ function knockedOut(): void {
   }, vitals, hospital);
   police.heat.reset(); wanted.stars = 0; events.emit('wantedChanged', { stars: 0 }); // the police lose interest in a man in a hospital bed
 }
-const phoneHud = new PhoneHud(overlay, phone, { saves, canSave: () => interiors.state === 'outside', apps: { map: () => map.toggle(), radio: () => radioUi.open(), settings: () => { menu.open(); menu.showTab('settings'); } } });
+const phoneHud = new PhoneHud(overlay, phone, { saves, apps: { map: () => map.toggle(), radio: () => radioUi.open(), settings: () => { menu.open(); menu.showTab('settings'); } } });
 map.onOpen = () => { if (phoneHud.isOpen) phoneHud.toggle(); };
 const missionHudScratch = {} as MissionHudState;
 const cam = new ThirdPersonCamera(window.innerWidth / window.innerHeight);
@@ -932,7 +932,7 @@ const menu = new Menu(overlay, {
   onInvertLookY: (b) => { input.invertLookY = b; },
   onReset: () => { clearMissionData(); missions.story.reset(); inventory.reset(PROCEDURAL_RECORDS); clearPhoneData(); phone.messages.length = 0; phone.version++; interiors.abandon(); const b = player.vehicle ? player.vehicle.body : player.body; b.pos.x = HOME.x; b.pos.z = HOME.z; b.vel.x = 0; b.vel.z = 0; },
 }, {
-  touch: isTouch, openOnPointerUnlock: false, initialQuality: quality, ignoreSavedQuality: params.has('q'), saves, canSave: () => interiors.state === 'outside',
+  touch: isTouch, openOnPointerUnlock: false, initialQuality: quality, ignoreSavedQuality: params.has('q'), saves,
   mixer: audio.mixer, graphics: graphicsStore, getQuality: () => quality, auto: !params.has('q') && params.get('perf') !== '0', map,
   info: () => ({ cash: inventory.cash, hour: dayNight.timeOfDay, day: gameDay, street: streetName, station: audio.stationName, stats: [
     ['Missions done', `${missions.missions.filter((m) => missions.isCompleted(m.id)).length} / ${missions.missions.length}`],
@@ -948,7 +948,7 @@ input.onModeChange = (m) => { hud.setInputMode(m); menu.setInputMode(m); };
 hud.setInputMode(input.mode); menu.setInputMode(input.mode);
 let pendingLook: RosterLook | null = null;
 saves.bind({
-  getPose: () => { const b = player.vehicle ? player.vehicle.body : player.body; return { x: b.pos.x, z: b.pos.z, heading: b.heading, inCar: player.inVehicle, vehicleType: player.vehicle?.spec.type, map: mapName }; },
+  getPose: () => { const door = interiors.doorway; if (door) return { ...door, inCar: false, map: mapName }; const b = player.vehicle ? player.vehicle.body : player.body; return { x: b.pos.x, z: b.pos.z, heading: b.heading, inCar: player.inVehicle, vehicleType: player.vehicle?.spec.type, map: mapName }; },
   setPose: (p0) => { const p = poseOnMap(p0, mapName, HOME, BOUNDS); interiors.abandon(); if (player.inVehicle) player.exit(); const b = player.body; b.pos.x = p.x; b.pos.z = p.z; b.vel.x = 0; b.vel.z = 0; b.heading = p.heading; player.prevPos.x = p.x; player.prevPos.z = p.z; lastOutside.x = p.x; lastOutside.z = p.z; if (p.inCar) player.tryEnter(allVehicles()); },
   getHour: () => dayNight.timeOfDay, setHour: (h) => { dayNight.timeOfDay = h; prevHour = h; dayNight.update(0); },
   getDay: () => gameDay, setDay: (d) => { gameDay = d; applyClutterState(world.group, quality, gameDay); },
@@ -974,7 +974,7 @@ saves.bind({
   afterApply: (kind) => { if (kind === 'load') tutorial.cancel(); input.endFrame(); story.resync(); if (pendingLook) { saves.autosave(Date.now(), true, true); location.reload(); } },
 });
 if (canSaveHere) saves.applyCarryOver(); // first visit to the real map with only grid saves: cash, records and look come along, everything else starts fresh
-window.addEventListener('pagehide', () => { cutscene.abort(); if (canSaveHere) saves.autosave(Date.now(), interiors.state === 'outside', true); });
+window.addEventListener('pagehide', () => { cutscene.abort(); if (canSaveHere) saves.autosave(Date.now(), true, true); });
 
 // 1) first system: snapshot every dynamic body's pose before the step moves it (render lerps prev -> current)
 game.add({
@@ -1106,7 +1106,7 @@ game.add({
     audio.setHour(dayNight.timeOfDay);
     audio.setFoot(player.inVehicle || away ? 0 : Math.hypot(player.body.vel.x, player.body.vel.z), player.sprint, !player.inVehicle && !away);
     audio.update(dt);
-    if (++saveTick >= 120 && !cutscene.active && !away && canSaveHere) { saveTick = 0; saves.autosave(Date.now(), true); }
+    if (++saveTick >= 120 && !cutscene.active && canSaveHere) { saveTick = 0; saves.autosave(Date.now(), true); }
   },
 });
 

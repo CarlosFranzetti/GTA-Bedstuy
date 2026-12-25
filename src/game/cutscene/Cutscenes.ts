@@ -103,7 +103,8 @@ export class Cutscenes {
     h.gate(true); h.chrome?.(false);
     this.scene = scene; this.shots = shots; this.total = 0;
     h.view?.begin(() => this.skip());
-    this.cut(0);
+    // a first shot that cannot be set up (a missing anchor) must not leave the input shut and the player off the street
+    try { this.cut(0); } catch (err) { console.warn(`[cutscene] ${id} could not start`, err); this.finish(true); return false; }
     return true;
   }
 

@@ -255,7 +255,7 @@ export class ModRegistry {
           textures.set(f.path.replace(/^.*\//, '').replace(/\.[^.]+$/, '').toLowerCase(), tex);
         }
       }
-      const built = buildDff(clump, textures, { scale: e.scale, paintColors: e.paintColors, paintMaterial: e.paintMaterial, wheelFrames: e.wheelFrames });
+      const built = buildDff(clump, textures, { scale: e.scale, paintColors: e.paintColors, paintMaterial: e.paintMaterial, wheelFrames: e.wheelFrames, maxTriangles: this.limits.maxTriangles * 2 }); // twice: one wheel is copied to four places
       scene = built.root; tris = built.triangles; notes.push(...built.notes);
       const missing = [...new Set(clump.geometries.flatMap((g) => g.materials.map((m) => m.texture).filter((t): t is string => !!t && !textures.has(t))))];
       if (missing.length) notes.push(`${missing.length} texture name(s) are not in the mod and show as plain colour: ${missing.slice(0, 4).join(', ')}${missing.length > 4 ? ' ...' : ''}.`);

@@ -1,7 +1,7 @@
 // STOPS2: the far model and the parts of each car type are made ahead, one per step, in the order given.
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { CarWarm, CAR_WARM_PLAY_EVERY } from '@/render/carWarm';
+import { CarWarm } from '@/render/carWarm';
 import type { CarModel } from '@/entities/models/carModel';
 import type { VehicleSpec, VehicleType } from '@/world/types';
 
@@ -43,13 +43,6 @@ describe('car types made ahead', () => {
     const r = rig(['cop', 'sedan', 'suv']);
     while (r.w.step()) { /* all */ }
     expect(r.log.filter((l) => l.startsWith('far'))).toEqual(['far sedan:coupe styled', 'far cab:cab styled']);
-  });
-
-  it('in play it works only every so many frames', () => {
-    const r = rig(['cop']);
-    let did = 0;
-    for (let i = 0; i < CAR_WARM_PLAY_EVERY * 3; i++) if (r.w.stepSlow()) did++;
-    expect(did).toBe(3);
   });
 
   it('a builder that throws costs that type only', () => {
