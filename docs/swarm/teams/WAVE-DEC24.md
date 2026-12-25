@@ -141,3 +141,5 @@ LEAD, 25 Dec 02:35 UTC: STOPS5 done, read and in the tree, not released: the blo
 LEAD, 25 Dec 04:20 UTC: STOPS6 read and accepted (a leak: every car look's details geometry was kept all session). Its main.ts lines are in (18 MB). Same four views as the live build, no block with a doubled caster; the crash check is clean. Release check running. NEXT, round 8: the 992 parked cars built whole at boot (60 MB of objects, 298 MB of arrays): build them near the player only.
 
 LEAD, 25 Dec 04:26 UTC: ROUND 7 IS LIVE (`7592980e`), release check clean, live script is the checked one. No new votes. Round 8 opens with seat PARKED.
+
+LEAD, 25 Dec 06:16 UTC: ROUND 8 IS LIVE (`4d86e12a`), release check clean, live script is the checked one. Round 9 opens with seat SPIKES. Code and security review is due about 08:00 UTC.
