@@ -44,6 +44,34 @@ export function splitBy(L: Arrays, f: Float32Array, pick: (a: number, b: number,
   };
 }
 
+/** the skin of one point of a surface: up to four bones and their weights */
+export type Skin = Array<[number, number]>;
+
+/**
+ * WAIST: the weights of the body's own cut edge at height `yTop` (the triangles `splitBy` left above it), as a lookup by place round the body. The seat panel ends on that edge: with the hips'
+ * weights alone its top row stayed put while the body above leaned and twisted with the torso, and the street showed through in a slit along the waist in every walk and run.
+ */
+export function edgeSkin(L: Arrays, side: Int8Array, yTop: number): (x: number, z: number) => Skin {
+  const P = L.position, seg: Array<[number, number]> = [];
+  for (let t = 0; t < side.length; t++) {
+    if (side[t] <= 0) continue;
+    const on = [L.index[t * 3], L.index[t * 3 + 1], L.index[t * 3 + 2]].filter((i) => Math.abs(P[i * 3 + 1] - yTop) < 1e-4);
+    if (on.length === 2) seg.push([on[0], on[1]]);
+  }
+  return (x, z) => {
+    let best = Infinity, A = -1, B = -1, u = 0;
+    for (const [a, b] of seg) {
+      const ax = P[a * 3], az = P[a * 3 + 2], dx = P[b * 3] - ax, dz = P[b * 3 + 2] - az, k = Math.min(1, Math.max(0, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+      const d = Math.hypot(x - ax - dx * k, z - az - dz * k);
+      if (d < best) { best = d; A = a; B = b; u = k; }
+    }
+    if (A < 0) return [[1, 1]];
+    const w = new Map<number, number>();
+    for (const [v, s] of [[A, 1 - u], [B, u]] as const) for (let k = 0; k < 4; k++) { const ww = L.weights[v * 4 + k] * s; if (ww > 0) w.set(L.joints[v * 4 + k], (w.get(L.joints[v * 4 + k]) ?? 0) + ww); }
+    return [...w.entries()];
+  };
+}
+
 /** one point of the top edge of a leg: place, shading normal, map place */
 export interface EdgePt { p: [number, number, number]; n: [number, number, number]; uv: [number, number] }
 export interface SeatIn {
@@ -53,6 +81,8 @@ export interface SeatIn {
   cut: (y: number) => number[]; yTop: number; rows: readonly number[];
   /** map place of the panel: u runs round the body from the front, v from 0 (legs) to 1 (top edge) */
   uv: (u: number, v: number) => [number, number];
+  /** the body's weights along the top edge (`edgeSkin`): the upper rows of the panel move with the body above them */
+  edge: (x: number, z: number) => Skin;
 }
 export interface SeatOut { pos: number[]; nrm: number[]; uv: number[]; jnt: number[]; wgt: number[]; idx: number[] }
 
@@ -82,11 +112,16 @@ export function seatPanel(o: SeatIn): SeatOut {
     }
     below = rad;
     for (let i = 0; i <= m; i++) {
-      const k = i % m, p = r === 0 ? ring[k].p : [cx + rad[k] * Math.cos(ang[k]), y, cz - rad[k] * Math.sin(ang[k])];
+      // WAIST: the top row is tucked 7 mm up behind the edge of the body, so the chords of the two outlines never open a crack between them
+      const k = i % m, tuck = r === R - 1 ? 1 : 0, q = rad[k] - 0.003 * tuck;
+      const p = r === 0 ? ring[k].p : [cx + q * Math.cos(ang[k]), y + 0.007 * tuck, cz - q * Math.sin(ang[k])];
       pos.push(p[0], p[1], p[2]); uv.push(...o.uv(i / m, t));
       const leg = r === 0 ? 1 : seatLeg(y, yLeg, o.yTop), hw = 0.004 + 0.075 * sstep(0, 0.6, t), L = r === 0 ? (k < half ? 1 : 0) : 1 - sstep(-hw, hw, p[0]);
-      const by = [[1, 1 - leg], [8, leg * L], [10, leg * (1 - L)]].sort((p1, p2) => p2[1] - p1[1]);      // the strongest bone first, as on the skin itself
-      jnt.push(by[0][0], by[1][0], by[2][0], 0); wgt.push(by[0][1], by[1][1], by[2][1], 0);
+      // WAIST: the top row has the weights of the body's edge, the rows under it a falling share of them
+      const up = sstep(0.3, 1, t), mix = new Map<number, number>([[1, (1 - leg) * (1 - up)], [8, leg * L * (1 - up)], [10, leg * (1 - L) * (1 - up)]]);
+      if (up > 0) for (const [j, w] of o.edge(p[0], p[2])) mix.set(j, (mix.get(j) ?? 0) + w * up);
+      const by = [...mix.entries()].sort((p1, p2) => p2[1] - p1[1]).slice(0, 4), sum = by.reduce((q, e) => q + e[1], 0) || 1;      // the strongest bone first, as on the skin itself
+      for (let n = 0; n < 4; n++) { jnt.push(by[n]?.[0] ?? 0); wgt.push((by[n]?.[1] ?? 0) / sum); }
     }
   });
   for (let r = 0; r + 1 < R; r++) for (let i = 0; i < m; i++) { const a = r * S + i, b = a + 1, c = a + S, d = c + 1; idx.push(a, b, c, b, d, c); }

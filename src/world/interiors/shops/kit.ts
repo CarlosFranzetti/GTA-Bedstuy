@@ -137,8 +137,8 @@ export class ShopKit {
   }
 
   /** an adult standing at (x, z) facing `heading` (0 north); `near` keeps the close level of detail (the one behind a counter) */
-  person(rng: Rng, x: number, z: number, heading: number, near = false, pose = 0, y = 0): void {
-    this.waiting.push(() => this.build(rng, x, z, heading, near, pose, y));
+  person(rng: Rng, x: number, z: number, heading: number, near = false, pose = 0, y = 0, want?: (s: (typeof PED_SPECS)[number]) => boolean): void {
+    this.waiting.push(() => this.build(rng, x, z, heading, near, pose, y, false, want));
   }
   /**
    * ROOMS2: an adult sitting on a seat whose top is `seatY`, hips over (x, z), facing `heading`, the pose set once: thighs on
@@ -153,11 +153,13 @@ export class ShopKit {
     m.head.rotation.x = p.sit.head; m.head.rotation.z = p.sit.tilt;
     m.group.traverse((o) => { o.frustumCulled = false; }); // the skin's bounds are a standing body's
   }
-  private build(rng: Rng, x: number, z: number, heading: number, near: boolean, pose: number, y: number, seated = false): void {
+  private build(rng: Rng, x: number, z: number, heading: number, near: boolean, pose: number, y: number, seated = false, want?: (s: (typeof PED_SPECS)[number]) => boolean): void {
     const adults: number[] = [];
     PED_SPECS.forEach((s, i) => { if (s.role === 'civilian' && (s.age === 'adult' || s.age === 'old') && s.build !== 'kid') adults.push(i); });
     // INSIDE2: somebody whose look the street has already made: painting a new one behind the black screen was the first room's long step
-    const fit = seated ? adults.filter((i) => PED_SPECS[i].bottom.kind !== 'skirt' && !PED_SPECS[i].top.long) : adults;
+    const sits = seated ? adults.filter((i) => PED_SPECS[i].bottom.kind !== 'skirt' && !PED_SPECS[i].top.long) : adults;
+    const dressed = want ? sits.filter((i) => want(PED_SPECS[i])) : []; // SCHOOL: somebody dressed for the job, when the cast has one
+    const fit = dressed.length ? dressed : sits;
     const made = fit.filter((i) => lookReady(this.deps.materials, i)), from = made.length ? made : fit;
     const variant = from[Math.floor(rng.next() * from.length)] ?? 0;
     const m = buildPerson(this.deps.materials, rng, { variant });

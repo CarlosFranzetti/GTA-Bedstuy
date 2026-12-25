@@ -9,7 +9,9 @@ import { VENUE_IDS } from '../venues/venues';
 export type ShopInteriorId = 'shop:bravado' | 'shop:kush' | 'shop:laundry' | 'shop:takeout' | 'shop:church' | 'shop:dekale' | 'shop:petiski';
 /** INSIDE2: Pistachio Arms (`arms/install.ts`, real map only). */
 export type ArmsInteriorId = 'arms:lobby' | 'arms:stair' | 'arms:roof' | 'arms:yard';
-export type InteriorId = 'deli' | 'club' | 'home' | VenueInteriorId | ShopInteriorId | ArmsInteriorId; // VENUES: the seven story places join as `venue:<id>`
+/** SCHOOL: Sparrowhawk Elementary (`school/install.ts`, real map only). */
+export type SchoolInteriorId = 'school:lobby' | 'school:gym';
+export type InteriorId = 'deli' | 'club' | 'home' | VenueInteriorId | ShopInteriorId | ArmsInteriorId | SchoolInteriorId; // VENUES: the seven story places join as `venue:<id>`
 
 /**
  * LEAD, 26 Nov: the venues seat was cut off by the usage limit with the seven places half built (no lots on the real map yet).

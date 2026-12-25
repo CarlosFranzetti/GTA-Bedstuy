@@ -33,6 +33,7 @@ import { hijabShell } from './pedGarments';
 import { peopleMode } from '@/textures/painters/pedMode';
 import { legTubes, isCoveredLeg, StripMesh, addStrip, type Row, type LegTube, type LegDetail } from './pedLegs';
 import { splitBy } from './pedSeat';
+import { BONE, followSkin } from './pedPiecesKit';
 import { addCollarStrip, addPolarStrip, collarRows, cuffRows, hemRows, necklineLoop, straightenArms, swingSkirt, type CollarStyle, type CuffStyle } from './pedCuts';
 import { necklineY } from '@/textures/painters/pedPaintBody';
 import { bodyTypeOf, bodyTypeId, bodyBuildOf, type BodyType } from './pedBodyTypes';
@@ -250,12 +251,12 @@ function bodyParts(s: MhShape, spec: PedSpec, hiDetail: boolean, L: MhLod): THRE
     // the top ring sits inside the dressed waist so the skirt grows out of the body (no shelf); pleats and hem are the lower rows of the pelvis tile
     const skirtRect = SK_RECTS.pelvis;
     // BODY6: the upper rings go round THIS person's built hips and belly (the skin under the skirt is cut away, so the skirt is their silhouette)
-    out.push(swingSkirt(seatRows(loft([
+    out.push(seamTop(swingSkirt(seatRows(loft([
       { y: hem, rx: (top[1] + sk.o1) * hw, rz: top[3] + sk.o1 + 0.055, cz: top[2] }, roundBody(L, { y: (hem + top[0]) / 2, rx: (top[1] + sk.o2) * hw, rz: top[3] + sk.o2 + 0.055, cz: top[2] }, 0.014),
       ...(hiDetail ? [{ y: top[0] - 0.085, rx: (top[1] + 0.024) * hw, rz: top[3] + 0.024, cz: top[2] }] : []),      // BODY8: the widest of the hips and the seat
       roundBody(L, { y: top[0] - 0.01, rx: (top[1] + 0.022) * hw, rz: top[3] + 0.022, cz: top[2] }, 0.012),
       { y: (top[0] - 0.01 + waist[0] + 0.05) / 2, rx: waist[1] * 0.96, rz: waist[3] * 0.96, cz: waist[2] }, roundBody(L, { y: waist[0] + 0.05, rx: waist[1] * 0.985 * Math.max(1, frameOf(spec).waist), rz: waist[3] * 0.985, cz: waist[2] }, 0.004, 0.025),
-    ], seg, skirtRect, 1), L, seg, waist[2], hiDetail ? 4 : 3, 0.007, 0.012), waist[0] + 0.05, hem));      // PEOPLE5: the hem follows the thighs, so a leg never walks out of the front of a skirt
+    ], seg, skirtRect, 1), L, seg, waist[2], hiDetail ? 4 : 3, 0.007, 0.012), waist[0] + 0.05, hem), L, waist[0] + 0.05));      // PEOPLE5: the hem follows the thighs, so a leg never walks out of the front of a skirt
   }
   return out;
 }
@@ -761,6 +762,16 @@ export function neckCollar(s: MhShape, spec: PedSpec, L: MhLod, hi: boolean): TH
   addCollarStrip(m, hi ? rows : rows.filter((_, i) => i % 2 === 0 || i === rows.length - 1), L, (u) => [(q.x + 3 + u * (q.w - 6)) / ATLAS, 1 - (q.y + 3 + 0.5 * (q.h - 6)) / ATLAS]);
   return stripGeometry(m);
 }
+/** WAIST: what closes on the body at the waist (the hem band of a top, the top of a skirt or coat) moves with the skin under it. Weights of their own (the chest's, the hips') parted them from
+ * the body as soon as the torso leaned or twisted, and the street showed through. `keep(p)`: the share of the piece's own weights that stays at a point. */
+function seamSkin(L: MhLod, pos: ArrayLike<number>, si: ArrayLike<number>, sw: ArrayLike<number>, keep?: (p: [number, number, number]) => number): void {
+  followSkin({ skin: L } as Parameters<typeof followSkin>[0], { pos, si, sw } as unknown as Parameters<typeof followSkin>[1], { end: BONE.hips, keep });
+}
+/** `seamSkin` for the upper 10 cm of a skirt or a coat's lower half: all the body's at its top ring, all its own from there down (the stride's swing) */
+function seamTop(g: THREE.BufferGeometry, L: MhLod, yTop: number): THREE.BufferGeometry {
+  seamSkin(L, g.getAttribute('position').array, g.getAttribute('skinIndex').array, g.getAttribute('skinWeight').array, (p) => 1 - Math.min(1, Math.max(0, (p[1] - yTop + 0.1) / 0.1)));
+  return g;
+}
 /** SPIKES: the collar, the hem, each cuff and the trouser ends with a pause between them (together they were one forge slice of up to 55 ms); the same list in the same order. */
 function* clothExtrasSteps(s: MhShape, spec: PedSpec, L: MhLod, hi: boolean): Generator<void, THREE.BufferGeometry[], void> {
   const out: THREE.BufferGeometry[] = [], seg = hi ? 18 : 10, k = spec.top.kind, hemTop = topHemY(s, spec), anY = s.landmarks.ankleY;
@@ -778,6 +789,7 @@ function* clothExtrasSteps(s: MhShape, spec: PedSpec, L: MhLod, hi: boolean): Ge
       // PEOPLE5: the band is lofted along the measured outline of the body (pedCuts.hemRows), so it always stands outside the body: a clean ring, no chips, no diamonds
       const hb = hemRows(L, L.position, hemTop, o, hi ? 20 : 12, hi, style);
       if (hb) for (const rows of hb.rows) addPolarStrip(m, rows, { seg: hi ? 20 : 12, skin: { j: [2, 0, 0, 0], w: [1, 0, 0, 0] }, uv: (u) => uvT(u, 0.5) });
+      seamSkin(L, m.pos, m.jnt, m.wgt);
       out.push(stripGeometry(m));
       if (k === 'hoodie') {
         const zf = r.cz - r.rz;      // the pocket: a soft pad on the front of the belly
@@ -837,13 +849,13 @@ function skinExtras(s: MhShape, spec: PedSpec, hi: boolean, L: MhLod): THREE.Buf
       hx = Math.max(hx, Math.abs(bare.position[i * 3])); hz = Math.max(hz, Math.abs(bare.position[i * 3 + 2] - top0[2]));
     }
     const top = [top0[0], Math.min(hx, top0[1] + 0.09), top0[2], Math.min(hz, top0[3] + 0.09)];
-    out.push(swingSkirt(seatRows(loft([
+    out.push(seamTop(swingSkirt(seatRows(loft([
       { y: kneeY, rx: (top[1] + 0.062) * w, rz: top[3] + 0.05, cz: top[2] },
       { y: (kneeY + top[0]) / 2 + 0.05, rx: (top[1] + 0.04) * w, rz: top[3] + 0.034, cz: top[2] },
       { y: top[0] - 0.01, rx: (top[1] + 0.024) * w, rz: top[3] + 0.024, cz: top[2] },
       { y: (top[0] - 0.01 + waist[0] + 0.05) / 2, rx: waist[1] * 0.96, rz: waist[3] * 0.96, cz: waist[2] },
       { y: waist[0] + 0.05, rx: waist[1] * 0.985 * Math.max(1, frameOf(spec).waist), rz: waist[3] * 0.985, cz: waist[2] },
-    ].map((r, i) => (i && i !== 3 ? roundBody(L, r, i === 4 ? 0.006 : 0.012) : r)), seg, coatRect, 1), L, seg, waist[2], 3, 0.006, 0.012), waist[0] + 0.05, kneeY));
+    ].map((r, i) => (i && i !== 3 ? roundBody(L, r, i === 4 ? 0.006 : 0.012) : r)), seg, coatRect, 1), L, seg, waist[2], 3, 0.006, 0.012), waist[0] + 0.05, kneeY), L, waist[0] + 0.05));
   }
   return out;
 }
@@ -970,7 +982,7 @@ export function legCutY(s: MhShape, spec: PedSpec): number | undefined {
 }
 /** BODY6: `legCut`..the waist is inside a closed skirt or coat: every trunk and leg triangle wholly in that band goes (the hips swing differently from the cloth and came through it in a walk) */
 function noFoot(s: MhShape, L: MhLod, hide?: Set<number>, legCut?: number, feet = false): Uint32Array {
-  const coverTop = s.torsoRings[0][0] + 0.052;
+  const coverTop = s.torsoRings[0][0] + 0.012;      // WAIST: was 0.052, above the top of the coat itself: the gap between the two showed the street through
   const cut = s.landmarks.ankleY + 0.035, keep: number[] = [];
   for (let t = 0; t < L.index.length; t += 3) {
     if (hide?.has(t / 3)) continue;
@@ -1021,9 +1033,9 @@ function farSkirt(s: MhShape, spec: PedSpec, L: MhLod): THREE.BufferGeometry[] {
   const coatToo = !!spec.top.long && spec.top.kind !== 'dress', kinds = [...(spec.bottom.kind === 'skirt' ? [false] : []), ...(coatToo ? [true] : [])];
   return kinds.map((coat) => {
   const sk = skirtShape(spec.bottom, spec.top.kind === 'dress'), top = s.hipRings[s.hipRings.length - 1], waist = s.torsoRings[0], hem = coat ? s.rig.kneeL[1] + 0.05 : s.landmarks.crownY * sk.hem, o1 = coat ? 0.055 : sk.o1, w = Math.max(1, bodyTypeOf(spec).hips), yT = waist[0] + 0.05;
-  return swingSkirt(seatRows(loft([
+  return seamTop(swingSkirt(seatRows(loft([
     { y: hem, rx: (top[1] + o1) * w, rz: top[3] + o1 + 0.04, cz: top[2] }, { y: top[0] - 0.05, rx: (top[1] + 0.024) * w, rz: top[3] + 0.024, cz: top[2] }, { y: yT, rx: waist[1], rz: waist[3], cz: waist[2] },
-  ], 7, coat ? SK_RECTS.torso : SK_RECTS.pelvis, 1), L, 7, waist[2], 2, 0.016 + (coat ? 0.006 : 0), 0.024 + (coat ? 0.006 : 0)), yT, hem);
+  ], 7, coat ? SK_RECTS.torso : SK_RECTS.pelvis, 1), L, 7, waist[2], 2, 0.016 + (coat ? 0.006 : 0), 0.024 + (coat ? 0.006 : 0)), yT, hem), L, yT);
   });
 }
 /** BODY6: what is left of a leg above the cut (the upper corners of the triangles that cross it) is drawn in toward the leg's own axis: it is inside the cloth and never seen, and no thigh can reach out of the front of it */

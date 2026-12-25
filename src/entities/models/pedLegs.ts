@@ -12,7 +12,7 @@ import type { PedSpec } from '@/textures/painters/ped';
 import type { BodyType } from './pedBodyTypes';
 import { SK_TILES } from '@/textures/painters/pedSkinPaint';
 import { cutSegments } from './pedCuts';
-import { seatPanel, splitBy, type EdgePt } from './pedSeat';
+import { edgeSkin, seatPanel, splitBy, type EdgePt } from './pedSeat';
 
 export type LegDetail = 'hi' | 'mid' | 'far';
 export const COVERED_LEGS: ReadonlyArray<PedSpec['bottom']['kind']> = ['jeans', 'trousers', 'cargo', 'sweats', 'leggings'];
@@ -241,6 +241,7 @@ export function legTubes(s: MhShape, spec: PedSpec, L: MhLod, pos: Float32Array,
   const ja = Math.max(1, Math.round(seg / 6)), outerOf = (e: EdgePt[]): EdgePt[] => e.slice(ja, seg - ja + 1), innerOf = (e: EdgePt[]): EdgePt[] => [...e.slice(seg - ja), ...e.slice(1, ja + 1)];
   const trunk = (i: number): boolean => notArm(i), row0 = seatRow(s, yPanel);
   const panel = seatPanel({
+    edge: edgeSkin(B, cutBody.side, yPanel),
     outer: [outerOf(edge[0]), outerOf(edge[1])], inner: [innerOf(edge[0]), innerOf(edge[1])], yTop: yPanel, cut: (y) => cutSegments(body, pos, Math.min(y, yPanel - 1e-4), trunk),
     rows: detail === 'hi' ? [0, 0.17, 0.4, 0.7, 1] : detail === 'mid' ? [0, 0.45, 1] : [0, 1],
     // the back takes six tenths of the width of the tile (it is what the player sees); the rows start below what the body above still uses

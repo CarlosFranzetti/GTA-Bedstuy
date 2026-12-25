@@ -25,6 +25,7 @@ try {
     } catch (e) { if (attempt === 2) throw e; await new Promise((q) => setTimeout(q, 3000)); }
   }
   writeFileSync(`${out}/${name}.json`, JSON.stringify(r.people));
+  for (const p of r.people.filter((x) => x.nans?.length)) console.log('NaN', p.i, p.sex, p.top, p.hat, JSON.stringify(p.hair), p.nans.join('; '));
   if (r.sheet) writeFileSync(`${out}/${name}.png`, Buffer.from(r.sheet.split(',')[1], 'base64'));
   const bad = r.people.filter((p) => p.holes > 0), sum = (k) => r.people.reduce((a, p) => a + (p.by[k] ?? 0), 0);
   console.log(`people ${r.people.length}, with holes ${bad.length}, people with a frame >=10 px ${r.people.filter((p) => p.worst >= 10).length}, hole px walk ${sum('walk')}, run ${sum('run')}, frames ${r.people.reduce((a, p) => a + p.frames, 0)}`);
