@@ -1,6 +1,8 @@
 # STOPS6 (seat Nadia), 25 Dec 2026: what is in the live script heap, and the garbage per frame
 
-Status, start: READING. Nothing changed in `src/` yet. This file is kept current; the status line is the truth.
+Status, 04:25 UTC: HANDING BACK. Item 1 answered (holders named in MB). Item 2: two caches that never let go now do (a leak of about
+20 MB a minute of driving); the big holders are NOT shrunk. Item 3: four garbage fixes, 4,090 -> 3,591 kB a frame. The long
+collections are as long as before. Eight test folders green. One measured proposal for `src/main.ts` (18 MB), not applied.
 Brief: (1) say what is in the ~250 MB live script heap on the real map at medium (after boot, after the drive), by constructor and
 by holder, and whether anything grows (a leak); (2) shrink the largest holders that can go with no visible or behavioural change;
 (3) then the largest sources of the ~4 MB of short-lived objects a frame, only where results stay identical (seeded sims equal).
@@ -126,3 +128,23 @@ The full collections are as long as before (about 55 to 60 ms here, 250 MB live)
 4. Lane, sidewalk and walk graphs as typed arrays (38 MB of point objects; 3 million boxed numbers in the whole heap): a large
    change across traffic code whose seeded results must not move.
 5. Garbage: the lot builder (1.2 MB a frame while blocks are made) and the people painters (1.65 MB a frame while looks are made).
+
+## Tests (04:00 to 04:20 UTC, each folder alone, `--maxWorkers=1`, final tree; `npx tsc --noEmit` clean)
+entities 1,317 passed, 4 skipped (86 files, 3 skipped; 7 new). sim 272 passed, 7 skipped, 2 todo (the same counts as STOPS4 and
+STOPS5: the seeded runs give the same results). world 1,161 passed, 6 skipped (1 new). render 385. core 278 (1 new). textures 427.
+game 684 passed, 7 skipped. physics 118 passed, 1 skipped. No existing test changed. Not run: ui, audio, transit, mods, assets.
+New: `tests/unit/entities/stops6-details.test.ts` (4), `stops6-paints.test.ts` (3), `tests/unit/world/stops6-nearest.test.ts` (1),
+`tests/unit/core/stops6-poses.test.ts` (1).
+Seen with real drawing (software): `boot-check.mjs` desktop, real map, medium, final build: clean, 848k triangles, 360 draw calls,
+35 of 35 people walk, no page error. `crash-shoot.mjs`: two cars crash and dent, no page error; in the picture the cars have paint,
+glass, wheels and lit tail lamps (`scratchpad/stops6/crash/crash-3-after.jpg`).
+
+## Not done, not verified
+- Nothing measured on a real graphics card. The GPU side of the details leak (buffers freed on dispose) is by reading three.js, not measured.
+- No long session was driven: "20 MB a minute" is one 37-second drive scaled. Whether other things grow over ten minutes
+  (streamed blocks are meant to be dropped behind the player) was not tested: a there-and-back drive would say.
+- The second full snapshot (after the drive) killed the page; growth comes from the sampling profile.
+- A paint forgotten and made again costs three.js one more uniform copy at its first draw (a cache hit on the program): not timed.
+- The `src/main.ts` proposal was measured by doing the same thing from the probe, with the draw stubbed afterwards.
+- Other tiers, the phone and the grid map: not probed. Build sizes: not measured (about 60 lines of script added).
+- Slip: a 13-second test run of mine overlapped probe `before 1`.

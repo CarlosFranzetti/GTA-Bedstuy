@@ -640,9 +640,16 @@ async function withApplyingCard(change: () => void): Promise<void> {
     renderer.setRenderTarget(target);
     const compiled = renderer.extensions.has('KHR_parallel_shader_compile') ? renderer.compileAsync(scene, cam.camera) : void renderer.compile(scene, cam.camera);
     renderer.setRenderTarget(null);
-    if (compiled) await withTimeout(compiled, 30_000, undefined);
+    if (compiled) await withTimeout(compiled.then(dropHandleUniforms), 30_000, undefined); else dropHandleUniforms();
     pipeline.render();
   } catch (e) { console.warn('settings warm-up failed', e); renderer.setRenderTarget(null); } finally { target.dispose(); card.remove(); recompiling = false; }
+}
+/** STOPS6: compile() also prepares the lamp handles of merged cars (empty meshes that never draw), each with a full copy of the uniforms: about 18 MB. A handle that ever did draw would simply be prepared again. */
+function dropHandleUniforms(): void {
+  scene.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (m.isMesh && !m.visible && (o.name === 'headlight' || o.name === 'taillight' || o.name === 'lightbarA' || o.name === 'lightbarB') && !m.geometry.getAttribute('position')) renderer.properties.remove(m.material);
+  });
 }
 const setTier = (q: Quality): void => { if (blinkProbe) blinkProbe.tierSwitches++; applyQuality(q); applyGraphics(); governor.restartWindow(3000); };
 // Explicit ?q= (review scripts, bug reports) or ?perf=0 keeps the requested quality for the whole session.
@@ -1200,7 +1207,7 @@ try {
   renderer.setRenderTarget(warmTarget);
   const compiled = renderer.extensions.has('KHR_parallel_shader_compile') ? renderer.compileAsync(scene, cam.camera) : void renderer.compile(scene, cam.camera);
   renderer.setRenderTarget(null); // compile() has read the target by now; only the waiting is asynchronous
-  if (compiled) await withTimeout(compiled, 30_000, undefined);
+  if (compiled) await withTimeout(compiled.then(dropHandleUniforms), 30_000, undefined); else dropHandleUniforms();
   await nextPaint();
   // upload the textures in slices; otherwise they all go up at the first turn of the head
   const textures = new Set<THREE.Texture>();
