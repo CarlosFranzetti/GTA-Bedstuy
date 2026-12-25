@@ -114,7 +114,9 @@ WHAT WOULD HELP WHATEVER THE TRIGGER:
   the draw preparation and the animation are the likely owners. Not done.
 
 ## Tests (each folder alone, `--maxWorkers=1`; `npx tsc --noEmit` clean)
-(filled in below)
+02:45 to 03:20 UTC, on the final tree: render 385 passed (40 files). world 1,160 passed, 6 skipped (58 files; 4 new tests and one timing
+test that only runs with `STOPS5_TIME=1`). entities 1,310 passed, 4 skipped (87 files, 3 skipped). sim 272 passed, 7 skipped, 2 todo
+(the same counts as STOPS4). No existing test changed. Not run: game, physics, core, ui, audio, textures and the rest.
 
 ## Not done, not verified
 - The 21-median merge was not reproduced in the browser, before or after; the cause (cold code) is a reading from node timings.

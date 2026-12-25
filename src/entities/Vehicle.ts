@@ -583,7 +583,9 @@ export class Vehicle implements IVehicle {
     this.ownMaterials.length = 0;
     this.dmgRig?.dispose(); // its geometry clones only; originals are shared per type
     this.dmgRig = null;
-    // geometries are shared per type (see carModel cache) and must not be disposed here
+    // geometries are shared per type (see carModel cache) and must not be disposed here;
+    // STOPS6: the details geometry of this car's look is counted, and goes when its last car does (after the dent rig put the original back)
+    this.model?.release?.();
   }
 
   // ------------------------------------------------------------------ dynamics

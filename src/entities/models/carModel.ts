@@ -66,6 +66,11 @@ export interface CarModel {
   doors?: CarDoors;
   /** merged near models only: rebuilds the split (one mesh per material) structure that CarLod merges into far proxies */
   farSource?: () => CarModel;
+  /**
+   * STOPS6: says this model is gone (call once the car is disposed; safe to call twice). The details geometry of a look and cabin
+   * kit is shared by the cars that have it and dropped, with its GPU buffers, when the last of them leaves.
+   */
+  release?: () => void;
 }
 
 /** Body style of a car: type first, then taxi-yellow paint makes a cab, and plate variant 3 of the plain sedans is the coupe. */
@@ -496,6 +501,31 @@ const KIND_TRIM = 0, KIND_HEAD = 1, KIND_TAIL = 2, KIND_BAR_A = 3, KIND_BAR_B = 
 export const CAR_KINDS = { trim: KIND_TRIM, head: KIND_HEAD, tail: KIND_TAIL, cabin: KIND_CABIN } as const;
 
 const detailsCache = new WeakMap<CarParts, Map<string, THREE.BufferGeometry>>();
+/**
+ * STOPS6: the cache above had no way out: one geometry (about 290 kB of arrays on the full level, and its GPU buffers once drawn)
+ * for every body, look and cabin kit ever built, kept for ever, so memory grew with every new car in play. Models now count as
+ * users (`CarModel.release`); a geometry whose last user left is disposed and forgotten, and built again, identical, if that look
+ * and kit ever come back. A geometry nobody ever released (tools, sheets) stays cached as before.
+ */
+const detailsHome = new WeakMap<THREE.BufferGeometry, { byLook: Map<string, THREE.BufferGeometry>; lk: string; users: number }>();
+function detailsUse(g: THREE.BufferGeometry): () => void {
+  const h = detailsHome.get(g);
+  if (!h) return () => undefined;
+  h.users++;
+  let done = false;
+  return () => {
+    if (done) return;
+    done = true;
+    if (--h.users > 0) return;
+    if (h.byLook.get(h.lk) === g) h.byLook.delete(h.lk);
+    detailsHome.delete(g);
+    g.dispose();
+  };
+}
+/** How many details geometries are cached for a body's parts (tests). */
+export function detailsCachedFor(type: VehicleType, spec: VehicleSpec, style?: CarStyle, variant = 0): number {
+  return detailsCache.get(partsFor(style ?? styleFor(type, spec.color, variant), spec, carNearLevel()))?.size ?? 0;
+}
 /** Trim triangles kept on the lite near model (the smallest ones go first: handle slits, grille slats, badge relief). */
 export const LITE_TRIM_TRIS = 1180;
 
@@ -561,6 +591,7 @@ function detailsGeo(parts: CarParts, lv: CarLevel = 'full', look?: CarLook, styl
   for (const g of list) g.dispose();
   if (!merged) throw new Error('carModel: details merge failed');
   byLook.set(lk, out = merged);
+  detailsHome.set(merged, { byLook, lk, users: 0 });
   return out;
 }
 
@@ -762,11 +793,13 @@ export function buildCarModel(type: VehicleType, spec: VehicleSpec, materials: I
   }
 
   let farSource: (() => CarModel) | undefined;
+  let release: (() => void) | undefined;
   if (!split) {
     const u: LampUniforms = { uHead: { value: new THREE.Color(0, 0, 0) }, uTail: { value: new THREE.Color(0, 0, 0) }, uBarA: { value: new THREE.Color(0, 0, 0) }, uBarB: { value: new THREE.Color(0, 0, 0) } };
     const dm = detailsMaterial(u);
     own.push(dm);
     const details = mesh(detailsGeo(parts, lv, look, st, cabinKitFor(type === 'taxivan' ? 'taxivan' : st, seed)), dm, 'trim');
+    release = detailsUse(details.geometry);
     const barA = lightbar ? (lightbar.red.material as THREE.MeshStandardMaterial) : null;
     const barB = lightbar ? (lightbar.blue.material as THREE.MeshStandardMaterial) : null;
     const lit = (m: THREE.MeshStandardMaterial, out: THREE.Color): void => {
@@ -790,5 +823,5 @@ export function buildCarModel(type: VehicleType, spec: VehicleSpec, materials: I
   if (split && farSource === undefined && look) void look;
   // DOORS: near cars only (the far proxies never open a door); nothing is built until a door first opens
   const doors = split ? undefined : createCarDoors({ group, parts, body: bodyMesh, glass: glassMesh });
-  return { group, wheels, steerPivots, lightbar, headlights, taillights, hood, paintMeshes, wheelRadius: parts.wheelR, ownMaterials: own, style: st, farSource, doors };
+  return { group, wheels, steerPivots, lightbar, headlights, taillights, hood, paintMeshes, wheelRadius: parts.wheelR, ownMaterials: own, style: st, farSource, doors, release };
 }

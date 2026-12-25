@@ -135,3 +135,5 @@ STOPS3 done, 25 Dec 00:05 UTC (`docs/swarm/tasks/STOPS3.md`): hair rays use a tr
 LEAD, 25 Dec 00:20 UTC: ROUND 5 IS LIVE (`54579e63`), release check clean, live files looked at.
 
 LEAD, 25 Dec 01:42 UTC: ROUND 6 IS LIVE (`3add1849`), release check clean, live script is the checked one. Round 7 opens with one seat, STOPS5: the building shadow merge and large buffers.
+
+LEAD, 25 Dec 02:35 UTC: STOPS5 done, read and in the tree, not released: the block shadow merge runs in steps; reusing big buffers was tested as a cure for the long collections and ruled out. STOPS6 starts on what the script heap holds (about 250 MB) and throws away (about 4 MB a frame). Both go out together as round 7 after a look at shadows in the running game.

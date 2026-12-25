@@ -485,4 +485,5 @@ function slimGeometry(src: THREE.BufferGeometry, m: THREE.Matrix4): THREE.Buffer
 /** Geometries are cached and shared by carModel (never disposed here); only the per-car materials are. */
 export function disposeModel(model: CarModel): void {
   for (const mat of model.ownMaterials) mat.dispose();
+  model.release?.(); // STOPS6: the details geometry of its look goes when its last car does
 }

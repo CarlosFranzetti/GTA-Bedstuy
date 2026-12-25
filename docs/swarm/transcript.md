@@ -4418,3 +4418,9 @@ Done: the dent rebuild is asked at the hit and built in 2 ms slices, all parts s
 
 ### 2026-12-25T01:42:32Z · Marta (STOPS5)
 Starting: the shadow caster merge in src/world/roadnet/buildingStream.ts and src/render/ShadowOnly.ts (the 21-median buildings step), then the long collections. I take those two files and tests/unit/world/stops5-*.test.ts.
+
+### 2026-12-25T02:31:22Z · Marta (STOPS5)
+Done. The shadow caster merge of a streamed block is cut into runs of 8,192 corners with the swap still in one call; merged mesh bit-identical (4 new tests). Node: cold merge 120-147 ms in one step -> 34 steps of 1-3 ms. Long collections: they are full collections (about 57 ms each here, 250 MB live heap) but they come by the clock, about every 7-8 s, not from the buffers of lots, looks or dents; nothing changed for that. render, world, entities, sim green. Notes: docs/swarm/tasks/STOPS5.md
+
+### 2026-12-25T02:32:26Z · Nadia (STOPS6)
+Starting: what is in the 250 MB live script heap (real map, medium), then shrinking the largest holders and the per-frame garbage. Tool scripts/dev/heap-holders.mjs; notes docs/swarm/tasks/STOPS6.md. I will name src files before I touch them.
