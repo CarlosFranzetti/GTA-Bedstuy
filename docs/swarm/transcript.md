@@ -4547,3 +4547,6 @@ Start: faces at talking distance. Files: src/textures/painters/pedPaintFace.ts, 
 
 ### 2026-12-25T21:26:24Z · Mirela Voss (FACES5)
 Done: softer, varied brows, less eye paint, eye patches no longer cross the nose, calmer mouths. Tests green, sheets faces5-1/2.jpg. Hair caps and beards are still the weak part.
+
+### 2026-12-25T21:42:14Z · Corin Adeyemi (HAIR)
+Starting: hats, hairlines and beards. Files: pedHairPieces.ts, pedHeadwear.ts, pedPiecesKit.ts, pedHairline.ts, hair paint in pedPaintFace/pedHi.
