@@ -56,3 +56,16 @@ uniform copies, 298 MB of typed arrays). A far parked car should keep only its d
 - Final figures (741 m at 20 m/s, drawing stubbed, off then on): script heap after the drive 232.8 / 178.5 MB; typed arrays 1,101 / 834 MB; full collections median 41.5 / 33.9 ms, longest 54.8 / 52.2 ms. Boot not faster. Frames over 33 ms 120 / 147 on a busier box: being run again, two pairs.
 - Pictures (`parkshots.mjs`, scratch): approach, close, settled, night, and after leaving and coming back: on and off agree (no pixel over 25 of 255 in five of six; 168 pixels in the sixth). One parked car close up only.
 - The 0.9 s frame of the fast drive (both on and off): the first child of the session, built at once because nobody of that age existed. Fixed in `pedForge.ts` (nearest age stands in, then anybody). The first officer is now queued ahead in `src/main.ts`.
+
+## Two pairs on the same build, 25 Dec (741 m at 20 m/s, medium, warm=0, drawing stubbed; order off, on, off, on)
+| | off 1 | on 1 | off 2 | on 2 |
+|---|---|---|---|---|
+| script heap after the drive, MB | 236.0 | 180.7 | 236.5 | 179.9 |
+| typed arrays after the drive, MB | 1,105 | 843 | 1,102 | 837 |
+| full collections: count, sum ms | 29, 1,117 | 26, 825 | 28, 1,357 | 27, 952 |
+| longest full collection, ms | 54 | 44 | 235 | 47 |
+| frames over 33 / 50 / 100 ms | 94 / 36 / 2 | 108 / 40 / 5 | 116 / 50 / 2 | 139 / 51 / 4 |
+| median frame, ms | 12.6 | 13.6 | 14.4 | 15.4 |
+Less memory and about a quarter less collecting; frames over 33 ms are NOT fewer (a little more, and every run was slower than the one before).
+Fast drive (1,446 m at 45 m/s, on): worst frame 911 -> 138 ms, nobody built at once.
+What is on top now: the forge's eye patch in one slice (`eyePatchFor`, 60 to 100 ms), a new moving car built whole in `spawnTraffic` (64 to 87 ms), and with `warm=0` only the far car types (90 to 200 ms).
