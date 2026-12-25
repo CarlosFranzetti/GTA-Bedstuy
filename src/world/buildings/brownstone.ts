@@ -112,8 +112,8 @@ export function buildBrownstone(c: LotCtx, opts: BrownstoneOpts): RowResult {
   const pw = fit(Math.min(1.1, W / bays - 0.7));
   // ROWS: a box bay over the windows beside the door (rows with a front yard to stand over)
   const bay = !lite && !!rs?.bay && bays >= 3 && bh > 0 && S >= 2;
-  const bayX0 = !bay ? 0 : doorBay === 0 ? (xs[0] + xs[1]) / 2 : 0.12;
-  const bayX1 = !bay ? 0 : doorBay === 0 ? W - 0.12 : (xs[bays - 2] + xs[bays - 1]) / 2;
+  const bayX0 = !bay ? 0 : doorBay === 0 ? (xs[0] + xs[1]) / 2 : 0; // to the party line: a set-in bay left a slot of sky
+  const bayX1 = !bay ? 0 : doorBay === 0 ? W : (xs[bays - 2] + xs[bays - 1]) / 2;
   const BAY_P = 0.55;
   const inBay = (x: number): boolean => bay && x > bayX0 && x < bayX1;
   const bayHoles: Hole[] = [];

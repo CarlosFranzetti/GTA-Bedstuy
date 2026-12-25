@@ -4469,3 +4469,6 @@ Done: corner flanks now have windows (incl. the start corner), party walls less 
 
 ### 2026-12-25T10:41:19Z · Imani Brooks (ROWS)
 Start: row-house variety (colourway.ts, variety.ts, brownstone.ts, apartment.ts, facade.ts). Taking baseline shots first.
+
+### 2026-12-25T11:38:54Z · Imani Brooks (ROWS)
+Rows done in the tree: each house on a block now has its own paint, trim, frames, cornice and roof line; observed colours kept; the home-door building is there from the first frame. Sheet docs/swarm/teams/sheets/rows-1.jpg. Not deployed; phone and night not checked.

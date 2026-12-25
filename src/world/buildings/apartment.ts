@@ -87,16 +87,16 @@ export function buildApartment(c: LotCtx): LotOutput {
     const holes: Hole[] = [];
     const door: Hole = { x0: doorX - 0.6, x1: doorX + 0.6, y0: 0, y1: 2.4 };
     holes.push(door);
-    revealFaces(b, spec?.look === 'newBuild' && rowStyle(spec?.bbl, spec?.family ?? 'brick')?.base ? m.stoop : brick, door, 0, 0.3, false);
+    // ROWS: one walk-up from the next: a ground floor in another colour, painted window frames, a step in the roof line, a box bay
+    const rs = W <= 14 ? rowStyle(spec?.bbl, spec?.family ?? 'brick') : null;
+    const newBuild = spec?.look === 'newBuild';
+    const ground = newBuild && rs?.base ? m.stoop : brick;
+    revealFaces(b, ground, door, 0, 0.3, false);
     b.doorLeaf(m.metal, door.x0, 0, -0.28, 1.2, 2.4);
     b.rect(m.window, [door.x0 + 0.15, 0.5, -0.26], [0.9, 0, 0], [0, 1.6, 0], { ru: 1, rv: 1, uvRect: [0.1, 0.55, 0.9, 0.9] });
     b.box(m.limestone, doorX - 1.2, 2.55, 0, doorX + 1.2, 2.75, 1.3, 'frlufd');
     b.box(m.limestone, doorX - 0.8, 0, 0, doorX - 0.6, 2.4, 0.1, 'fl');
     b.box(m.limestone, doorX + 0.6, 0, 0, doorX + 0.8, 2.4, 0.1, 'fr');
-    // ROWS: one walk-up from the next: a ground floor in another colour, painted window frames, a step in the roof line, a box bay
-    const rs = W <= 14 ? rowStyle(spec?.bbl, spec?.family ?? 'brick') : null;
-    const newBuild = spec?.look === 'newBuild';
-    const ground = newBuild && rs?.base ? m.stoop : brick;
     const ww = Math.min(1.1 * (rs?.ww ?? 1), W / bays - 0.4);
     windows(b, m, { xs: xs.filter((x) => Math.abs(x - doorX) > 0.9), y: 0.9, w: ww, h: 1.7, z: 0, holes, wall: ground, sill: true, lintel: 'flat', frame: true, rng, paint: rs?.frame });
     wallWithHoles(b, ground, 0, 0, W, GROUND, 0, holes);
@@ -110,7 +110,7 @@ export function buildApartment(c: LotCtx): LotOutput {
     // the bay takes the window columns on one side of the door (never where the small balconies hang)
     const side = rs?.bay && newBuild && !balconies && W >= 4.6 ? (bays >= 2 ? (spec?.bbl ?? '').charCodeAt((spec?.bbl?.length ?? 1) - 1) % 2 : -1) : -1;
     const half = Math.min(W / 2 - 0.4, W / bays + 0.25);
-    const bay: [number, number] | undefined = side < 0 ? undefined : side === 0 ? [0.12, 0.12 + half] : [W - 0.12 - half, W - 0.12];
+    const bay: [number, number] | undefined = side < 0 ? undefined : side === 0 ? [0, half] : [W - half, W];
     buildUpperFloors(c, { y0: GROUND, floors: floors - 1, wall: brick, bays, fireEscape: balconies ? false : fe, cornice: spec ? spec.cornice : 'bracket', lift: rs?.lift, bay });
     if (balconies) {
       for (let k = 1; k < floors; k++) {
