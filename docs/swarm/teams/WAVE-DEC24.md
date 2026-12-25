@@ -150,3 +150,4 @@ LEAD, 25 Dec 06:16 UTC: ROUND 8 IS LIVE (`4d86e12a`), release check clean, live 
 - 25 Dec, 09:42 UTC, lead: round 10 is live (`cf9c1400`), checked clean. Round 11: FACADE2, item 2 of his list and the building half of item 5; speed waits for numbers from his Mac.
 - 25 Dec, 10:42 UTC, lead: round 11 is live (`e6254964`), checked clean. Round 12: ROWS, because the rows still look alike.
 - 25 Dec, 12:12 UTC, lead: round 12 is live (`1af49abd`), checked clean; the Mac app of round 11 built. Round 13: INSIDE1, first two enterable shops on DeKalb (supermarket, dispensary) and the room camera; scribe on rounds 10 to 12.
+- 25 Dec, 13:20 UTC, lead: round 13 is live (`a5885f28`), checked clean. Round 14: INSIDE2, the lobby, stairs and roof of Pistachio Arms.
