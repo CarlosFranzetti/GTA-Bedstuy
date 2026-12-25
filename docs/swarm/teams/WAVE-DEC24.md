@@ -161,3 +161,4 @@ LEAD, 25 Dec 06:16 UTC: ROUND 8 IS LIVE (`4d86e12a`), release check clean, live 
 - 25 Dec, 21:42 UTC, lead: round 21 is live (`4dc4a3a8`), checked clean: faces and the 60 limit he said yes to. Round 22: HAIR.
 - 25 Dec, owner on the shoulder aiming view: "Keep it as it is". It stays off; closed.
 - 25 Dec, owner on the tutorial: "Make it shorter". Seat TUTOR2 (`docs/swarm/tasks/TUTOR2.md`), round 22 with HAIR.
+- 25 Dec, owner asked to see the difference for less brick on Kosciuszko and DeKalb: `docs/swarm/teams/sheets/brick-choice.jpg` (a trial build, not in the tree). His choice is open.
