@@ -17,6 +17,8 @@ const RINGS = [0, 0.5, 0.85, 0.96, 1.0, 1.12, 1.35, 1.75, 2.2, EYE_RHO_MAX];
 const NA = 20;
 /** every value `rhoOf` is compared with in `buildEyePatch` (keep in step with the comparisons there) */
 const RHO_CUTS = [0.95, 1.7, 2.3, EYE_RHO_MAX - 0.45];
+/** FACES5: is vertex `v` of a patch on the rings that lie on the face round the eye (not the ball or the lid margin) */
+export const eyeOuter = (v: number): boolean => { const k = v % (1 + (RINGS.length - 1) * NA); return k > 0 && RINGS[1 + (((k - 1) / NA) | 0)] >= 1.35; };
 const sst = (a: number, b: number, x: number): number => { const t = Math.min(1, Math.max(0, (x - a) / (b - a || 1e-6))); return t * t * (3 - 2 * t); };
 export const eyeDebug = { patch: true };
 

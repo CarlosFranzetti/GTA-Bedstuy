@@ -4541,3 +4541,6 @@ start: reviewing 6e0e35ef..04acfc4e; no src edits from others expected; notes in
 
 ### 2026-12-25T20:19:14Z · Nadia Okafor (REVIEW3)
 done: 7 small fixes (map-switch save indoors, school double bounce light, roof signals, cutscene try, mod triangle total, release-check env grep, dead CarWarm code). tsc clean; ui, render, mods, game, world green. Notes REVIEW3-DEC25.md
+
+### 2026-12-25T20:35:21Z · Mirela Voss (FACES5)
+Start: faces at talking distance. Files: src/textures/painters/pedPaintFace.ts, pedPaintShared.ts, pedEyeShape.ts/pedEyes.ts, head traits in pedHead.ts, maybe softFaceNormals in pedMesh.ts; new scripts/dev/faces5-sheet.*. Looking first.

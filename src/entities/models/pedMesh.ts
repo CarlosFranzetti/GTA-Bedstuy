@@ -25,7 +25,7 @@ import type { HiTile } from '@/textures/painters/pedHi';
 import { SK_RECTS, SK_TILES, bakeSkinSteps, type BakeInput } from '@/textures/painters/pedSkinPaint';
 import { releasesCanvases, textureTier } from '@/textures/texTier';
 import { faceDebug, faceTraits, morphHead } from './pedHead';
-import { eyePatchFor, patchColor, type EyePatch } from './pedEyes';
+import { eyePatchFor, eyeOuter, patchColor, type EyePatch } from './pedEyes';
 import { PED_SPECS, pedVariantIndex, shortsLen, skirtShape, type PedSpec, type PxRect } from '@/textures/painters/ped';
 import { pickWardrobeVariant } from '@/textures/painters/pedWardrobe';
 import { FAR_DIST, MID_DIST, PedLod, buildPedModel as buildProcedural, pedPhone, type PedDetail } from './pedBodyHi';

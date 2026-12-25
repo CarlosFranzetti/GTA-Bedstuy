@@ -30,18 +30,19 @@ export function paintHead(K: Look, t: Tex, o: Px): void {
   o.mul(0.93 + 0.14 * sst(-0.4, 0.8, t.ny) + 0.05 * sst(0.5, 0.85, tt));
   // skin that is not one flat colour: slow mottling (smooth, never per texel) and a warmer nose, cheeks and ears
   const mott = vn2(x * 42, y * 42 + z * 30, 3) - 0.5;
-  o.mul(1 + 0.07 * mott);
+  o.mul(1 + 0.045 * mott);
   o.mix(K.skinWarm, 0.14 * (vn3(x * 22, y * 22, z * 22, 9)) * fm);
-  o.mix(K.skinCool, 0.1 * sst(0.45, 0.55, vn3(x * 18 + 7, y * 18, z * 18, 10)) * fm);
+  o.mix(K.skinCool, 0.06 * sst(0.4, 0.62, vn3(x * 18 + 7, y * 18, z * 18, 10)) * fm);
   if (fm > 0) {
     const jaw = sst(yChin * 0.55, yChin * 0.95, ym);
-    o.mix(K.blush, (K.female || K.kidish ? 0.24 : 0.14) * g2(xm - 0.043, 0.022) * g2(ym + 0.018, 0.02) * fm);            // cheeks
-    o.mix(K.skinHi, 0.16 * g2(xm - 0.05, 0.016) * g2(ym + 0.0035, 0.011) * fm);                                           // cheekbone catches the light
+    o.mix(K.blush, (K.female || K.kidish ? 0.2 : 0.09) * g2(xm - 0.043, 0.022) * g2(ym + 0.018, 0.02) * fm);            // cheeks
+    o.mix(K.skinHi, 0.3 * g2(xm - 0.047, 0.018) * g2(ym + 0.006, 0.012) * fm);
+    o.mix(K.skinHi, 0.14 * g2(xm, 0.022) * g2(ym - 0.052, 0.018) * fm);                                                       // FACES5: the middle of the forehead                                           // cheekbone catches the light
     o.tint(K.skinSh, 0.2 * g2(xm - 0.052, 0.014) * g2(ym + 0.03, 0.012) * fm);                                           // the hollow under the cheekbone
     o.tint(K.skinSh, 0.34 * (1 - jaw) * sst(0.02, 0.06, xm) * fm);                                                          // jaw underside
     o.tint(K.skinSh, 0.18 * sst(0.062, 0.082, xm) * sst(yChin * 0.5, yChin * 0.2, ym) * fm);                                // the jaw edge turning away
-    o.tint(K.skinSh, 0.3 * g2(xm - 0.03, 0.021) * g2(ym - 0.0105, 0.0085) * fm);                                           // eye sockets
-    o.tint(K.skinSh, 0.34 * g2(xm - 0.035, 0.03) * g2(ym - 0.0315, 0.0075) * fm * (old ? 1.4 : 1));                        // soft shadow under the brow ridge
+    o.tint(K.skinSh, 0.13 * g2(xm - 0.026, 0.018) * g2(ym - 0.0105, 0.0085) * fm);                                          // eye sockets
+    o.tint(K.skinSh, 0.1 * g2(xm - 0.035, 0.03) * g2(ym - 0.0315, 0.0075) * fm * (old ? 1.8 : 1));                       // soft shadow under the brow ridge
     o.mix(K.skinHi, 0.13 * g2(xm - 0.034, 0.028) * g2(ym - 0.0415, 0.007) * fm);                                           // the brow bone above it
     o.tint(K.skinSh, 0.12 * sst(0.07, 0.09, xm) * sst(0.0, 0.04, ym) * fm);                                                // temples
     o.mix(K.skinCool, (0.1 + 0.16 * K.h.bag + (tired ? 0.14 : 0) + 0.1 * Math.min(1.4, ageK)) * g2(xm - 0.03, 0.017) * g2(ym + 0.0105, 0.0055) * fm);   // under-eye
@@ -62,7 +63,7 @@ export function paintHead(K: Look, t: Tex, o: Px): void {
     o.tint(K.skinSh, 0.26 * g2(sx + 0.0125, 0.0055) * band(yN - 0.004, -0.006, ym, 0.004) * fm);                              // the shaded side plane
     o.tint(K.skinSh, 0.12 * g2(sx - 0.0125, 0.0055) * band(yN - 0.004, -0.006, ym, 0.004) * fm);                              // and a lighter one on the lit side
     o.tint(K.skinSh, 0.18 * g2(xm - 0.0135, 0.0045) * g2(ym - (yN + 0.0008), 0.0042) * fm);                                  // the wings
-    o.tint(K.skinSh, 0.55 * g2(xm - 0.0092, 0.0036) * g2(ym - (yN + 0.0006), 0.0024) * fm);                                  // nostrils
+    o.tint(K.skinSh, 0.42 * g2(xm - 0.0092, 0.0036) * g2(ym - (yN + 0.0006), 0.0024) * fm);                                  // nostrils
     o.tint(K.skinSh, 0.24 * g2(ym - (yN - 0.0058), 0.0032) * g2(xm, 0.012) * fm);                                           // under the tip
     o.mix(K.skinHi, 0.16 * g2(xm, 0.0032) * g2(ym - (yN + 0.0042), 0.0026) * fm);                                            // a small highlight on the tip
     o.mix(K.skinWarm, 0.2 * g2(xm, 0.0065) * g2(ym - (yN + 0.0035), 0.005) * fm);                                           // warm tip
@@ -90,8 +91,8 @@ export function paintHead(K: Look, t: Tex, o: Px): void {
     if (Math.abs(u) < 1.5) {
       const { yu, yl } = eyeEdges(E, u), isOpen = Math.abs(u) < 1;
       const dUp = yu - eym, dLo = eym - yl;
-      const lashT = (face.lashes ? 0.0022 : 0.0016) * (1 + 0.5 * sst(0.0, 1.0, u)) * (K.female ? 1.1 : 1);
-      const lashC = mixc(K.hairC, [20, 14, 14], 0.6);
+      const lashT = (face.lashes ? 0.002 : 0.0012) * (1 + 0.5 * sst(0.0, 1.0, u)) * (K.female ? 1.1 : 1);
+      const lashC = mixc(mixc(K.hairC, [20, 14, 14], 0.6), K.skinSh, face.lashes ? 0.08 : 0.3);
       if (isOpen && dUp > 0 && dLo > 0) {
         // inside the opening: the white of the eye (off-white, never pure, yellower with years), shaded under the upper lid and into the corners, then the iris
         const sc = mixc(SCLERA, [224, 210, 182], Math.min(0.6, 0.3 * K.wear));
@@ -124,7 +125,7 @@ export function paintHead(K: Look, t: Tex, o: Px): void {
         if (lidAbove > 0 && lidAbove < 0.0075) {
           o.mix(mixc(K.skin, K.skinHi, 0.5), 0.2 * sst(0.0006, 0.002, lidAbove) * sst(0.0058, 0.0035, lidAbove));
           o.tint(K.skinSh, (0.1 + 0.08 * E.heavy) * sst(0.0, 0.002, lidAbove) * sst(0.0058, 0.0035, lidAbove));                  // the lid itself, a touch shaded
-          o.tint(K.skinSh, 0.46 * g2(lidAbove - 0.0058, 0.0013) * (tired ? 1.25 : 1) * (0.8 + 0.5 * K.h.lid + 0.3 * E.heavy));   // lid crease
+          o.tint(K.skinSh, 0.3 * g2(lidAbove - 0.0058, 0.0013) * (tired ? 1.25 : 1) * (0.8 + 0.5 * K.h.lid + 0.3 * E.heavy));   // lid crease
           o.mix(lashC, 0.92 * sst(lashT * 1.25, 0.0, lidAbove));
         }
         if (lidBelow > 0 && lidBelow < 0.0045) {
@@ -152,20 +153,21 @@ export function paintHead(K: Look, t: Tex, o: Px): void {
       o.tint(K.skinSh, 0.12 * g2(xm - 0.0055, 0.0016) * band(0.014, 0.03, ym, 0.003));                                            // between the brows
     }
 
-    // ---------------------------------------------------------------- brows: strokes of hair, thick at the inner end, thin at the tail
-    const bt = (xm - (0.009 + 0.008 * K.h.bg)) / 0.034;                                                                                               // 0 inner .. 1 tail
-    if (bt > -0.1 && bt < 1.12) {
-      const broad = face.brows === 'thick' ? 1.35 : face.brows === 'thin' ? 0.85 : 1.1;
-      const wB = 0.0030 * broad * (0.66 + 0.82 * K.h.bw) * (1.15 - 0.62 * Math.pow(Math.max(0, bt), 1.3)) * (old ? 0.8 : 1);
-      const lift = (tired ? 0.0009 : amused ? 0.0012 : 0.0003) * (1 - bt * 2) ;
-      const arch = (face.brows === 'arched' ? 0.0033 : 0.0021) * (0.55 + 1.1 * K.h.ba) * Math.sin(Math.PI * Math.min(1, Math.max(0, bt * 0.85 + 0.12)));
-      const yb = 0.0188 + arch + lift - (tired ? 0.0016 : 0.0004) * bt * bt;
-      const d = (ym - yb) / wB;
-      if (d > -1.3 && d < 1.3) {
-        const strands = 0.7 + 0.3 * vn2(xm * 320, ym * 90 + 3, 7);
-        const edge = sst(1.25, 0.35, Math.abs(d)) * strands;
-        const body = edge * sst(1.12, 0.78, bt) * sst(-0.12, 0.08, bt) * (0.7 + 0.3 * sst(1.0, 0.0, bt));
-        o.mix(mixc(mulc(K.hairC, 0.72), K.skin, old ? 0.36 : 0.1), Math.min(0.97, body * 1.3));
+    // ---------------------------------------------------------------- brows (FACES5): hairs with skin showing through, and very different from person to person
+    // (they were the same solid near-black bar on nearly everyone, the strongest part of the mask at 2.6 m). Weight, density, arch, slant, length and gap are each the person's own.
+    const bt = (xm - (0.0075 + 0.01 * K.h.bg)) / (0.031 + 0.008 * K.h.tl);                                                              // 0 inner .. 1 tail
+    if (bt > -0.14 && bt < 1.14) {
+      const broad = face.brows === 'thick' ? 1.3 : face.brows === 'thin' ? 0.7 : 1;
+      const wB = 0.0032 * broad * (0.6 + 0.75 * K.h.bw) * (K.female ? 0.82 : 1) * (1.1 - 0.6 * Math.pow(Math.max(0, bt), 1.3)) * (old ? 0.85 : 1);
+      const lift = (tired ? 0.0007 : amused ? 0.0009 : 0.0002) * (1 - bt * 2);
+      const arch = (face.brows === 'arched' ? 0.0038 : 0.0022) * (0.3 + 1.4 * K.h.ba) * Math.sin(Math.PI * Math.min(1, Math.max(0, bt * 0.85 + 0.12)));
+      const yb = 0.0192 + arch + lift + 0.0026 * (K.h.gz - 0.5) * (2 * bt - 1) - (tired ? 0.0014 : 0.0003) * bt * bt;
+      const d = (ym - yb - 0.0007 * (vn2(xm * 240, 1, 8) - 0.5)) / wB;                                                                 // a ragged edge, not a ruled one
+      if (d > -1.5 && d < 1.5) {
+        const strands = 0.45 + 0.55 * sst(0.2, 0.75, vn2(xm * 520 - ym * 260, ym * 190 + 3, 7));
+        const body = sst(1.45, 0.25, Math.abs(d)) * strands * sst(1.14, 0.7, bt) * sst(-0.14, 0.16, bt);
+        const dens = (0.4 + 0.5 * K.h.pore) * (face.brows === 'thick' ? 1.15 : 1) * (K.female ? 0.92 : 1);
+        o.mix(mixc(mulc(K.hairC, 0.82), K.skin, (old ? 0.42 : 0.16) + (K.lightK < 0.55 ? 0 : 0.08)), Math.min(0.86, body * dens * 1.25));
       }
     }
 
@@ -204,8 +206,8 @@ export function paintHead(K: Look, t: Tex, o: Px): void {
     o.tint(K.skinSh, 0.14 * g2(xm, 0.006) * g2(ym - yChin * 0.86, 0.006));
 
     // ---------------------------------------------------------------- reading the face from 5 to 15 m, where it is a few pixels: broad dark shapes in the places a face keeps them
-    o.tint(K.skinSh, 0.32 * g2(xm - 0.031, 0.03) * g2(ym - 0.006, 0.016) * fm);                                                // the eye band
-    o.tint(K.skinSh, 0.26 * g2(xm - 0.034, 0.032) * g2(ym - 0.022, 0.0075) * fm);                                                // under the brow
+    o.tint(K.skinSh, 0.07 * g2(xm - 0.031, 0.03) * g2(ym - 0.006, 0.016) * fm);                                              // the eye band
+    o.tint(K.skinSh, 0.05 * g2(xm - 0.034, 0.032) * g2(ym - 0.022, 0.0075) * fm);                                                // under the brow
     o.mix(mulc(K.lipDark, 0.8), 0.3 * g2(my, 0.0030) * sst(1.1, 0.4, mx) * (mx < 1.2 ? 1 : 0));                              // the mouth line, wider
     o.tint(K.skinSh, 0.22 * g2(xm, 0.014) * g2(ym - (yN - 0.004), 0.0065) * fm);                                              // the nose underside
 
