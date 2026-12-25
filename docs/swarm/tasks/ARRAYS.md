@@ -1,6 +1,6 @@
 # ARRAYS (seat Mara Quinn), 25 Dec 2026, round 10: who holds the ~840 MB of typed arrays
 
-Status, 09:25 UTC: TABLE DONE, FOUR CUTS IN THE TREE (tsc clean, 11 new tests green), measuring. First census, cuts 1 and 3 only, one real draw every 30 frames: after boot 620 -> 538 MB, after the drive 779 -> 626 MB. Running now (`scratchpad/arrays/chain.sh`): census with all four, picture pairs on medium and low (`scripts/dev/arrays-shoot.mjs`, same build with and without `?keepcpu=1`), then picfix pairs. Off switch: `?keepcpu=1` (or `=skins`, `sheet`, `covered`, `proxynormals`).
+Status, 08:55 UTC by the box's clock (earlier times in this note were guessed and wrong): FOUR CUTS IN THE TREE, ON by default, tsc clean. Measured with one real draw every 30 frames (ledger on): typed arrays after boot 620 -> 425 MB, after the drive 779 -> 533 MB. Tests: textures 435, render 388 passed (11 new). Pictures: see section 4. Running last: picfix pairs (`scratchpad/arrays/pic.sh`), then the lost-context check. Off switch: `?keepcpu=1` (or `=skins`, `sheet`, `covered`, `proxynormals`). Nothing for `src/main.ts`.
 Brief: after the test drive (real map, medium, 741 m at 20 m/s, drawing stubbed) the page holds about 180 MB of script heap and
 about 840 MB of typed arrays; a full collection about every 90 frames. (1) attribute the arrays by owner with a tool in
 `scripts/dev/`, at boot and after the drive; (2) cut the largest safe share, each risky change with an off switch; (3) say
@@ -62,3 +62,43 @@ FOUND ON THE WAY: `finalizeFacadeSheet()` runs at the end of `loadTexturePacks`,
 `LotBatch.flush`), so `finalize` never reaches it: on LOW and PHONE the sheet's pixels and its layers' canvases are therefore never
 freed, whatever the comment says. Not changed (those tiers are not this seat's, and freeing would stop late photo sets reaching the walls):
 for the lead. On medium and high the cut does not wait for `finalize` for that reason.
+
+## 4. Measured (same build, switch on and off; real map, medium, warm=0, drawing stubbed except one real draw every 30 frames, ledger on)
+Files `scratchpad/arrays/own0d.json` (round 9 tree), `own1d.json` (cuts 1 and 3), `own2d.json` (all four).
+| typed arrays, MB (engine's figure) | round 9 | cuts 1 + 3 | all four |
+|---|---|---|---|
+| after boot | 620.3 | 537.9 | 424.5 |
+| after the 741 m drive | 778.7 | 625.6 | 532.8 |
+| script heap after the drive | 186.9 | 186.4 | 186.4 |
+After the drive, all four: car skins 118 -> 19 (the 7 far-model skins nobody has seen yet), wall sheet 56 -> 0, covered 50 -> 0, cell proxies 147 -> 110.
+What holds the 533 MB that are left: streamed blocks 142 (27 of it their shadow casters), cell proxies 110, car geometry and its caches ~70,
+people ~63, roads 26, library normal maps 29, furniture 27, top level 11, the rest ~35.
+NOTE on the probe: `picfix-stream --nodraw` never draws during the drive, so only what was drawn at boot is uploaded there; the
+census has `--draw-every N` for that reason. In real play everything in view is drawn, so the real figure is at least the one above.
+
+### Pictures
+- `scripts/dev/arrays-shoot.mjs` (same build, `?keepcpu=1` against default; six views; medium and low): files `scratchpad/arrays/shots/`.
+  I LOOKED at the medium street pair: the same street, wall, door, trees, shadows and marker; the people stand a step apart (looks are
+  made by the clock) and the player wears another hat. By numbers the pairs are NOT equal (0.04 to 15 percent of pixels over 12 of 255):
+  the difference picture of the house front shows thin lines along every edge and the leaves (a sub-pixel shift between two boots),
+  flat walls black. Two boots of this game do not give the same frame, so this pair cannot prove "identical"; it shows nothing broken
+  (no black car, no grey wall, no missing shadow) on medium and low, day and night.
+- `scripts/dev/arrays-ab.mjs` (ONE page, paused, medium, AO on with 23 cells drawn, 18 shadow cells): pictures before and after the
+  5,153 cell proxies' normals are packed in place, against two frames with nothing changed (colour channels differing / over 2 / worst):
+  street 476,353 / 575 / 26 against 468,826 / 523 / 15; house front 602,535 / 8,830 / 59 against 607,445 / 11,248 / 66; night
+  755,663 / 34,505 / 56 against 750,564 / 33,583 / 54. So the packed normals change the picture no more than one frame differs from the next.
+- Skins and the sheet: the GPU holds the bytes it was sent before they were let go; nothing is sent again (flag `canvasReleased`).
+  Seen: cars and walls have their paint in every picture of the default runs (28 textures on medium, 22 on low without pixels).
+
+## 5. Not done, and the next levers (largest first)
+1. STREAMED BLOCKS, 142 MB and the part that grows as he drives: letting the CPU copy go after upload (three.js' `onUpload`). Readers
+   found: `buildStaticProxies` when a session switches up from the phone tier (`src/main.ts:567`: needs a guard for an empty array);
+   the shadow-only caster merge (done BEFORE the block joins the scene: safe); bounds (computed at the merge: safe); a lost context
+   (the streamer would have to drop and rebuild near chunks); phone sun casters. Not started: too deep for what was left of the budget,
+   and the stubbed probe cannot show it. Roads (26) and furniture (12) are the same case.
+2. CELL PROXIES, still 110 MB, all made at boot though only cells within 45 m (shadow) and 70 m (AO) are ever drawn: build a cell when
+   the player comes near (in slices), or at least drop the normals on low and phone, which have no AO pass (half the bytes there).
+3. LIBRARY NORMAL MAPS, 25 MB on no material once a photo set replaced them (every tier; `applyOverride` `drop` frees only the GPU side,
+   on phone and low only). Safe only with proof that no clone made before the override still shows one: not done.
+4. People: the leg tube arrays (15 MB, 865 arrays held by a cache, not by the scene), the source shapes (15 MB). Module top level: 11 MB in 6 arrays, not opened.
+5. `finalizeFacadeSheet` never reaches the sheet on the real map (see above): low and phone keep its pixels.

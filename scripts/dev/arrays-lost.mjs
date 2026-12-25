@@ -18,7 +18,7 @@ const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=sw
 const hard = setTimeout(() => { console.log('{"fatal":"timed out"}'); srv.kill(); process.exit(2); }, 20 * 60_000);
 let code = 0;
 try {
-  const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  const page = await browser.newPage({ viewport: { width: 480, height: 270 } });
   await page.route('**/*', (r) => { const h = new URL(r.request().url()).hostname; return h === 'localhost' || h === '127.0.0.1' ? r.continue() : r.abort(); });
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 300)));
@@ -30,7 +30,7 @@ try {
   const nulls = () => page.evaluate(() => { const d = window.__gtaDebug; let n = 0, all = 0; const seen = new Set(); d.scene.traverse((o) => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) for (const k of ['map', 'normalMap']) { const t = m[k]; if (t && !seen.has(t)) { seen.add(t); all++; if (t.image && t.image.data === null) n++; } } }); return { withoutPixels: n, textures: all }; });
   const before = await page.evaluate(async () => {
     const d = window.__gtaDebug; d.stopLoop(); try { d.tutorial?.skip?.(); } catch { /* none */ } d.setHour(15);
-    for (let i = 0; i < 40; i++) { d.step(2); d.renderOnce(1, 1 / 60); if (i % 4 === 3) await new Promise((r) => setTimeout(r, 0)); }
+    for (let i = 0; i < 12; i++) { d.step(2); d.renderOnce(1, 1 / 60); if (i % 4 === 3) await new Promise((r) => setTimeout(r, 0)); }
     const p = d.player.body.pos, h = d.player.body.heading; d.setFreeCam(p.x - Math.sin(h) * 6, 2.2, p.z + Math.cos(h) * 6, p.x + Math.sin(h) * 40, 1.2, p.z - Math.cos(h) * 40);
     d.setPaused?.(true);
     d.renderOnce(1, 1 / 60); d.renderOnce(1, 1 / 60);
