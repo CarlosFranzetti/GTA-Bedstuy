@@ -3,6 +3,7 @@
  * in-place pixel type the shader writes into, and `makeLook`, which turns one person (spec + body landmarks) into the
  * numbers the face and cloth painters use. Everything is deterministic by the person's id. No lettering anywhere.
  */
+import type { FacePick } from './pedFaceBake';
 import type { BakeInput } from './pedSkinPaint';
 import { eyeShapeOf } from './pedEyeShape';
 
@@ -151,6 +152,9 @@ export function makeLook(b: BakeInput) {
     eyeRect: null as null | Array<EyeSlot & { x0: number; y0: number; w: number; h: number }>,
     eye: eyeShapeOf(s),
     handTipY: R.wristL[1] - 0.17, handAxis: 0 as 0 | 1,
+    /** FACES6: the two skin pictures this person's face is mixed from (set by the bake when the picture layer is loaded, else null: the painted face) */
+    fb: null as FacePick | null,
+    fbFront: null as null | { x0: number; y0: number; step: number; nx: number; ny: number; d: Float32Array },
     
   };
 }

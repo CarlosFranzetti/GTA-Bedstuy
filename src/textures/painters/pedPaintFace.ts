@@ -4,12 +4,14 @@
  * age lines for the elders, and the painted hairline under the hair pieces. Sizes are in "standard metres" (xm from the
  * midline, ym above the eye line, both divided by the head scale), so a big head and a small one carry the same face.
  */
+import { faceBake, sampleFace } from './pedFaceBake';
 import { eyeEdges } from './pedEyeShape';
 import { hairlineFor, knotsAt } from './pedHairline';
 import { Px, g2, ln, sst, band, hash, vn2, vn3, rnd, mixc, mulc, type Look, type Tex, type RGB } from './pedPaintShared';
 
 const SCLERA: RGB = [232, 226, 216], SCLERA_SH: RGB = [158, 134, 126], CARUNCLE: RGB = [186, 108, 98], PUPIL: RGB = [12, 10, 10];
 
+const FD = new Float32Array(3), LP = new Px();
 export function paintHead(K: Look, t: Tex, o: Px): void {
   const { lm, s, face } = K;
   const x = t.x, y = t.y, z = t.z, ax = Math.abs(x), side = x < 0 ? -1 : 1;
@@ -22,18 +24,48 @@ export function paintHead(K: Look, t: Tex, o: Px): void {
   const old = K.old, expr = K.expr, tired = expr === 'tired', amused = expr === 'amused';
   o.set(K.skin);
   if ((globalThis as { __pedGrid?: boolean }).__pedGrid) { const gx = Math.floor(xm / 0.005 + 0.5) & 1, gy = Math.floor(ym / 0.005 + 0.5) & 1; o.set(gx ^ gy ? [230, 230, 230] : [40, 40, 90]); if (Math.abs(xm - 0.029) < 0.0006) o.set([255, 0, 0]); if (Math.abs(ym) < 0.0006) o.set([0, 255, 0]); return; }
+  // ---------------------------------------------------------------- FACES6: the skin's picture. Where the layer of real skin pictures is loaded, the face is the person's own colour times
+  // the picture's light and dark (sockets, the sides of the nose, nostrils, lips, folds, ears); the painted layers it replaces below are skipped (`pic`).
+  const fpk = K.fb, fbk = fpk ? faceBake() : null;
+  let pic = false;                                                                    // only on the head tile and the eye patch: the neck's and the nape's texels are painted as before, so the two meet as they did
+  if (fbk && fpk) {
+    const S2 = K.size / 2, px0 = t.q % K.size, py0 = (t.q / K.size) | 0, sd = x < 0 ? 0 : 1;
+    let hx = -1, hy = -1;
+    if (px0 < S2 && py0 < S2) { hx = (px0 + 0.5) * 256 / S2; hy = (py0 + 0.5) * 256 / S2; }
+    else {
+      // a texel of the eye patch: the spot of the head tile that lies at the same place on the front of the face
+      const F = K.fbFront;
+      if (F) {
+        const fx = Math.min(F.nx - 1.001, Math.max(0, (x - F.x0) / F.step - 0.5)), fy = Math.min(F.ny - 1.001, Math.max(0, (y - F.y0) / F.step - 0.5)), ix = fx | 0, iy = fy | 0, tx = fx - ix, ty = fy - iy, g = (iy * F.nx + ix) * 2, g2 = g + F.nx * 2, d = F.d;
+        const ax0 = d[g] * (1 - tx) + d[g + 2] * tx, ax1 = d[g2] * (1 - tx) + d[g2 + 2] * tx, ay0 = d[g + 1] * (1 - tx) + d[g + 3] * tx, ay1 = d[g2 + 1] * (1 - tx) + d[g2 + 3] * tx;
+        hx = ax0 * (1 - ty) + ax1 * ty; hy = ay0 * (1 - ty) + ay1 * ty;
+        if (!(hx >= 0)) hx = -1;
+      }
+      void sd;
+    }
+    if (hx >= 0) {
+      pic = true;
+      sampleFace(fbk, fpk, hx, hy, FD);
+      const m = sst(lm.chinY - 0.004, lm.chinY + 0.022, y);                         // meets the neck's plain skin at the chin line: no seam under the jaw
+      o.r *= 1 + (FD[0] - 1) * m; o.g *= 1 + (FD[1] - 1) * m; o.b *= 1 + (FD[2] - 1) * m;
+    }
+  }
+  const oldK = pic ? 0.45 : 1;
   // ---------------------------------------------------------------- large form: forehead catches light, the sides of the head fall into shade
-  o.mix(K.skinHi, 0.3 * sst(0.5, 0.78, tt) * sst(0.0, 0.6, fz));
-  o.tint(K.skinSh, 0.55 * sst(0.55, -0.1, fz) * sst(0.02, 0.4, tt));
-  o.mul(1 + 0.05 * side * sst(0.0, 0.07, ax) * fm);
+  o.mix(K.skinHi, 0.3 * oldK * sst(0.5, 0.78, tt) * sst(0.0, 0.6, fz));
+  o.tint(K.skinSh, 0.55 * oldK * sst(0.55, -0.1, fz) * sst(0.02, 0.4, tt));
+  o.mul(1 + 0.05 * oldK * side * sst(0.0, 0.07, ax) * fm);
   // lit from above: the brow and forehead catch it, the cheek hollows, the jaw and under the chin fall away
-  o.mul(0.93 + 0.14 * sst(-0.4, 0.8, t.ny) + 0.05 * sst(0.5, 0.85, tt));
+  o.mul(1 + oldK * (-0.07 + 0.14 * sst(-0.4, 0.8, t.ny) + 0.05 * sst(0.5, 0.85, tt)));
   // skin that is not one flat colour: slow mottling (smooth, never per texel) and a warmer nose, cheeks and ears
-  const mott = vn2(x * 42, y * 42 + z * 30, 3) - 0.5;
-  o.mul(1 + 0.045 * mott);
-  o.mix(K.skinWarm, 0.14 * (vn3(x * 22, y * 22, z * 22, 9)) * fm);
-  o.mix(K.skinCool, 0.06 * sst(0.4, 0.62, vn3(x * 18 + 7, y * 18, z * 18, 10)) * fm);
+  if (!pic) {
+    const mott = vn2(x * 42, y * 42 + z * 30, 3) - 0.5;
+    o.mul(1 + 0.045 * mott);
+    o.mix(K.skinWarm, 0.14 * (vn3(x * 22, y * 22, z * 22, 9)) * fm);
+    o.mix(K.skinCool, 0.06 * sst(0.4, 0.62, vn3(x * 18 + 7, y * 18, z * 18, 10)) * fm);
+  }
   if (fm > 0) {
+    if (!pic) {
     const jaw = sst(yChin * 0.55, yChin * 0.95, ym);
     o.mix(K.blush, (K.female || K.kidish ? 0.2 : 0.09) * g2(xm - 0.043, 0.022) * g2(ym + 0.018, 0.02) * fm);            // cheeks
     o.mix(K.skinHi, 0.3 * g2(xm - 0.047, 0.018) * g2(ym + 0.006, 0.012) * fm);
@@ -74,6 +106,10 @@ export function paintHead(K: Look, t: Tex, o: Px): void {
     if (ageK > 0.55) o.tint(K.skinSh, 0.07 * Math.min(1.3, ageK) * g2(xm - 0.0215 + (yM - ym) * 0.2, 0.003) * band(yM - 0.026, yM - 0.004, ym, 0.004) * fm);
     // philtrum
     o.tint(K.skinSh, 0.07 * g2(xm - 0.0055, 0.0017) * band(yM + 0.007, yN - 0.002, ym, 0.002) * fm);
+    } else {
+      o.mix(K.blush, (K.female || K.kidish ? 0.1 : 0.03) * g2(xm - 0.043, 0.022) * g2(ym + 0.018, 0.02) * fm);              // a little of the person's own colour in the cheeks
+      o.mix(K.skinCool, (0.1 * K.h.bag + (tired ? 0.1 : 0)) * g2(xm - 0.03, 0.017) * g2(ym + 0.0105, 0.0055) * fm);          // tired eyes stay a trait of the person
+    }
 
     // ---------------------------------------------------------------- eyes (FACES4)
     // the eye is drawn in map space round a slot: the patch rectangle's middle when this texel is in it (pedEyes.ts builds the lids and the eyeball over exactly this curve), else the eye texel
@@ -136,7 +172,7 @@ export function paintHead(K: Look, t: Tex, o: Px): void {
       }
     }
     // crow's feet and under-eye lines
-    if (ageK > 0) {
+    if (ageK > 0 && !pic) {
       const cf = 0.14 * ageK;
       for (let i = 0; i < 3; i++) {
         const ang = -0.45 + i * 0.4, dxr = exm - 0.0145, dyr = ym - 0.001;
@@ -144,7 +180,7 @@ export function paintHead(K: Look, t: Tex, o: Px): void {
         o.tint(K.skinSh, cf * g2(d, 0.0014) * band(0.004, 0.015, r, 0.003) * (0.6 + 0.4 * vn2(r * 300, i, 4)));
       }
     }
-    if (ageK > 0) {
+    if (ageK > 0 && !pic) {
       o.tint(K.skinSh, (0.05 + 0.1 * K.h.bag) * (0.4 + ageK) * g2(xm - 0.03, 0.014) * g2(ym + 0.0185, 0.0035));                                                     // eye bag edge
       for (let i = 0; i < 4; i++) {                                                                                                // forehead lines, broken and wavy
         const yl2 = 0.03 + i * 0.0062, w = vn2(xm * 120 + i * 5, i, 6);
@@ -177,6 +213,7 @@ export function paintHead(K: Look, t: Tex, o: Px): void {
     const my = ym - yM - cornerLift * mx * mx;
     const lf = K.lipFull * (old ? 0.82 : 1), upH = 0.0066 * lf * (1 - 0.45 * mx * mx) * (old ? 0.75 : 1), loH = 0.0094 * lf * (1 - 0.7 * mx * mx) * (old ? 0.8 : 1);
     const upTop = upH * (1 - 0.3 * g2(mx, 0.17) + 0.14 * g2(mx - 0.3, 0.13));                       // the bow: a dip in the middle between two peaks
+    if (pic) LP.copy(o);                                                              // FACES6: the picture's own lips, kept under the painted ones (below)
     if (mx < 1.12) {
       const lipE = sst(1.08, 0.7, mx), pale = Math.min(0.4, 0.28 * Math.min(1.5, ageK));
       const lipUp = mixc(mulc(K.lipC, 0.88), K.skin, pale * 0.7), lipLo = mixc(K.lipC, K.skin, pale);
@@ -200,16 +237,19 @@ export function paintHead(K: Look, t: Tex, o: Px): void {
       o.tint(K.skinSh, 0.12 * g2(my - upTop - 0.0032, 0.0035) * sst(0.8, 0.0, mx));                                                    // under the nose, above the lip
       o.mix(K.skinHi, 0.12 * g2(my - upTop - 0.0006, 0.0006) * sst(0.8, 0.1, mx));                                                     // the border's faint light edge
     }
+    if (pic && mx < 1.2) o.mixP(LP, 0.22);                                              // the person's lip shape and colour over the picture's form: neither a painted sticker nor the pictures' glossy pout
     // the two ridges of the philtrum above the bow
+    if (!pic) {
     o.mix(K.skinHi, 0.07 * g2(xm - 0.0095, 0.0016) * band(yM + upH, yN - 0.002, ym, 0.002) * fm);
     // chin: a faint dimple, and a darker fold above the chin
     o.tint(K.skinSh, 0.14 * g2(xm, 0.006) * g2(ym - yChin * 0.86, 0.006));
+    }
 
     // ---------------------------------------------------------------- reading the face from 5 to 15 m, where it is a few pixels: broad dark shapes in the places a face keeps them
-    o.tint(K.skinSh, 0.07 * g2(xm - 0.031, 0.03) * g2(ym - 0.006, 0.016) * fm);                                              // the eye band
-    o.tint(K.skinSh, 0.05 * g2(xm - 0.034, 0.032) * g2(ym - 0.022, 0.0075) * fm);                                                // under the brow
-    o.mix(mulc(K.lipDark, 0.8), 0.18 * g2(my, 0.0030) * sst(1.1, 0.4, mx) * (mx < 1.2 ? 1 : 0));                              // the mouth line, wider
-    o.tint(K.skinSh, 0.22 * g2(xm, 0.014) * g2(ym - (yN - 0.004), 0.0065) * fm);                                              // the nose underside
+    o.tint(K.skinSh, 0.07 * (pic ? 0 : 1) * g2(xm - 0.031, 0.03) * g2(ym - 0.006, 0.016) * fm);                                              // the eye band
+    o.tint(K.skinSh, 0.05 * (pic ? 0 : 1) * g2(xm - 0.034, 0.032) * g2(ym - 0.022, 0.0075) * fm);                                                // under the brow
+    o.mix(mulc(K.lipDark, 0.8), 0.18 * oldK * g2(my, 0.0030) * sst(1.1, 0.4, mx) * (mx < 1.2 ? 1 : 0));                              // the mouth line, wider
+    o.tint(K.skinSh, 0.22 * oldK * g2(xm, 0.014) * g2(ym - (yN - 0.004), 0.0065) * fm);                                              // the nose underside
 
     // ---------------------------------------------------------------- freckles and a mole, a few people
     if (K.grp === 'wh' || K.grp === 'hj' || K.grp === 'mx' || K.grp === 'la') if (K.h.fr < 0.22) {
@@ -230,7 +270,7 @@ export function paintHead(K: Look, t: Tex, o: Px): void {
 
   // ---------------------------------------------------------------- ears: warm rim, dark bowl, pink lobe
   const earM = sst(0.072, 0.082, ax) * g2(ym + 0.026, 0.034) * g2(fz + 0.02, 0.3);   // FACES: limited front to back to the ear itself (it ran as a pale line across the whole side of the head)
-  if (earM > 0.02) {
+  if (earM > 0.02 && !pic) {
     o.mix(K.skinWarm, 0.32 * earM);
     o.tint(K.skinSh, 0.34 * earM * sst(0.0, 0.6, -t.nz * 0.5 + 0.5 * Math.abs(t.nx) * -1 + 0.4) * g2(ym + 0.026, 0.015));
     o.mix(K.skinWarm, 0.18 * earM * g2(ym + 0.052, 0.008));

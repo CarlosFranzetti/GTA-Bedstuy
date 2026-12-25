@@ -11,6 +11,7 @@ import { Px } from './pedPaintShared';
 import { makeShader, locateEyes } from './pedPaintShade';
 import { paintSwatches } from './pedPaintSwatch';
 import { EYE_RECTS, EYE_SR, EYE_EYC } from './pedEyeShape';
+import { faceBake, pickFace } from './pedFaceBake';
 
 export { rgb } from './pedPaintShared';
 
@@ -38,6 +39,8 @@ export interface BakeInput {
   /** BODY8: where the seat panel of a pair of trousers meets the legs (y); above it the cloth is painted as hips, below it as leg, whatever the bone weights say */
   seatY?: number;
   spec: PedSpec;
+  /** FACES6: the body shape's name (the picture layer's warp is per shape) */
+  shape?: string;
   /** FACES4: the arrays carry the eye patch (pedEyes.ts), whose UVs fall in the atlas rectangles of EYE_RECTS */
   eyePatch?: boolean;
 }
@@ -98,6 +101,33 @@ function rasterise(b: BakeInput, size: number): void {
   }
 }
 
+/**
+ * FACES6: where a spot on the FRONT of the face lies in the head tile, as a grid over (x, y) round the eyes (2 mm cells): the eye patch has its own
+ * rectangle of the atlas, and its texels read the skin picture at the spot of the head tile they cover. Built from the rasterised head tile.
+ */
+const FM_STEP = 0.002, FM_NX = 80, FM_NY = 48;
+function frontMap(K: { lm: { eyeY: number }; zc: number; rzH: number }, size: number): { x0: number; y0: number; step: number; nx: number; ny: number; d: Float32Array } {
+  const d = new Float32Array(FM_NX * FM_NY * 2).fill(NaN), zb = new Float32Array(FM_NX * FM_NY).fill(1e9), x0 = -FM_NX * FM_STEP / 2, y0 = K.lm.eyeY - FM_NY * FM_STEP / 2, S2 = size / 2;
+  for (let py = 0; py < S2; py++) for (let px = 0; px < S2; px++) {
+    const q = py * size + px; if (!cover[q]) continue;
+    const z = posMap[q * 3 + 2]; if ((K.zc - z) / Math.max(0.05, K.rzH) < 0.2) continue;
+    const gx = Math.floor((posMap[q * 3] - x0) / FM_STEP), gy = Math.floor((posMap[q * 3 + 1] - y0) / FM_STEP); if (gx < 0 || gy < 0 || gx >= FM_NX || gy >= FM_NY) continue;
+    const g = gy * FM_NX + gx; if (z > zb[g]) continue;
+    zb[g] = z; d[g * 2] = (px + 0.5) * 256 / S2; d[g * 2 + 1] = (py + 0.5) * 256 / S2;
+  }
+  for (let pass = 0; pass < 6; pass++) {
+    const add: number[] = [];
+    for (let gy = 0; gy < FM_NY; gy++) for (let gx = 0; gx < FM_NX; gx++) {
+      const g = gy * FM_NX + gx; if (d[g * 2] === d[g * 2]) continue;
+      let sx = 0, sy = 0, c = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const xx = gx + dx, yy = gy + dy; if (xx < 0 || yy < 0 || xx >= FM_NX || yy >= FM_NY) continue; const o = (yy * FM_NX + xx) * 2; if (d[o] !== d[o]) continue; sx += d[o]; sy += d[o + 1]; c++; }
+      if (c) add.push(g, sx / c, sy / c);
+    }
+    for (let i = 0; i < add.length; i += 3) { d[add[i] * 2] = add[i + 1]; d[add[i] * 2 + 1] = add[i + 2]; }
+  }
+  return { x0, y0, step: FM_STEP, nx: FM_NX, ny: FM_NY, d };
+}
+
 export interface BakeResult { canvas: HTMLCanvasElement | OffscreenCanvas }
 
 /** bake time of the maps so far (ms, count): the showcase prints it */
@@ -130,6 +160,7 @@ function* bakeSkinOnce(b: BakeInput, size: number, chunk: number, mine: number):
   rasterise(b, size);
   yield; if (bakeSerial !== mine) return null;
   const { K, shade } = makeShader(b), px = new Px();
+  { const fb = faceBake(); K.fb = fb ? pickFace(fb, K, b.shape) : null; K.fbFront = fb && b.eyePatch ? frontMap(K, size) : null; }      // FACES6
   locateEyes(K, size, cover, posMap, wMap);
   if (b.eyePatch) K.eyeRect = EYE_RECTS.map((r) => {
     const f = size / 512, x0 = r.x * f, y0 = r.y * f, w = r.w * f, h = r.h * f, sr = EYE_SR / f;

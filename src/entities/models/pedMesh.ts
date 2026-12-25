@@ -12,6 +12,7 @@
  * Feature flag: VITE_PEOPLE=mh (default) uses these bodies once `loadPeople()` has finished; VITE_PEOPLE=hi, or any failure to
  * load, keeps PEDHI's procedural people (buildPedModel of pedBodyHi.ts) as the fallback.
  */
+import { loadFaceBake } from '@/textures/painters/pedFaceBake';
 import { healHeadUv } from './pedUvFix';
 import { HandShapes, Hands, HOLD, mapHand, mapMitten, settleThumb } from './pedHands';
 import * as THREE from 'three';
@@ -158,6 +159,7 @@ let loading: Promise<number> | null = null;
 export function loadPeople(): Promise<number> {
   if (!loading) {
     loading = (async () => {
+      const faces = loadFaceBake();
       for (const url of Object.values(FILES)) {
         try {
           const buf = await (await fetch(url)).arrayBuffer();
@@ -165,6 +167,7 @@ export function loadPeople(): Promise<number> {
           shapes.set(s.name, s);
         } catch (e) { warnOnce(`people:${url.slice(-24)}`, 'people glb failed, using procedural people', e); }
       }
+      await faces;               // FACES6: the faces' picture layer, before the first person is painted (never rejects; without it faces are painted as before)
       return shapes.size;
     })();
   }
@@ -1168,7 +1171,7 @@ function* skinMaterialSteps(materials: IMaterialLibrary, s: MhShape, variant: nu
       yield;
       const eyes = eyePatchFor(s, spec, L), p0 = L.faceDelta ? L.position.map((v, i) => (i < L.faceDelta!.length ? v - L.faceDelta![i] : v)) : L.position; // the leg tubes are appended after the face delta: without the guard their bake positions were NaN and painted black wedges under every hem
       yield;      // STOPS3: the eye patch and the rasteriser were one slice (5.6 medians in the probe)
-      const canvas = yield* bakeSkinSteps({ ...(eyes ? bakeWithEyes(L, p0, eyes) : { position: p0, normal: L.normal, uv: L.uv, index: L.index, joints: L.joints, weights: L.weights }), eyePatch: !!eyes, landmarks: s.landmarks, rig: peopleRig(s, spec), headRings: s.headRings as number[][], topHem: topHemY(s, spec), seatY: L.tube ? L.tube.ySeat - 0.02 : undefined, spec }, phone || textureTier() === 'phone' ? 256 : 512, chunk);
+      const canvas = yield* bakeSkinSteps({ ...(eyes ? bakeWithEyes(L, p0, eyes) : { position: p0, normal: L.normal, uv: L.uv, index: L.index, joints: L.joints, weights: L.weights }), eyePatch: !!eyes, landmarks: s.landmarks, rig: peopleRig(s, spec), headRings: s.headRings as number[][], topHem: topHemY(s, spec), seatY: L.tube ? L.tube.ySeat - 0.02 : undefined, spec, shape: s.name }, phone || textureTier() === 'phone' ? 256 : 512, chunk);
       const made = byV.get(key);
       if (made) return made; // a bake in slices was overtaken by the street asking for the same person at once
       const tex = new THREE.CanvasTexture(canvas);

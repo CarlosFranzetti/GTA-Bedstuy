@@ -62,6 +62,8 @@ const liteArtifactTextures = {
   async load(id: string) {
     const file = id.split('?')[0];
     if (/[\\/]src[\\/]assets[\\/]textures[\\/][a-z_]+_normal\.jpg$/.test(file)) return `export default ${JSON.stringify(FLAT_NORMAL)};`;
+    // FACES6: the single file carries the small copy of the faces' picture layer (128 px a face, not 256)
+    if (/[\\/]src[\\/]assets[\\/]faces[\\/]faces\.jpg$/.test(file)) return `export default ${JSON.stringify('data:image/jpeg;base64,' + (await readFile(file.replace(/faces\.jpg$/, 'faces-lite.jpg'))).toString('base64'))};`;
     // Single file only (15 Dec): every other inlined JPEG is re-encoded at LITE_JPEG_QUALITY, same pixel size, to win back
     // room under the 12 MB budget. Hosted and native builds never run this plugin and keep the original files.
     if (/[\\/]src[\\/]assets[\\/].+\.jpe?g$/.test(file) && !id.includes('?')) {
