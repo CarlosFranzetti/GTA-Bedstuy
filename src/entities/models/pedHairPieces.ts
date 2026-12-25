@@ -5,7 +5,7 @@
  * the same shell on down the back and over the shoulders to a curved hem, so they are one continuous surface from crown to hem. Ponytail
  * and bun add one tapered tube / one round volume. Ids are the names in `HAIR_IDS`.
  */
-import { cross, dot, norm, sub, topY, BONE, MeshBuilder, penetration, SWATCH, blend, clamp, clearAny, clearUnder, done, followSkin, relax, headRingAt, lerp, loftY, one, patch, rimAtHeight, rnd, sstep, skullR, dirOf, add, mul, tube, ringDist, type Ctx, type Piece, type V3, type Wfn } from './pedPiecesKit';
+import { cross, dot, norm, sub, topY, BONE, MeshBuilder, penetration, SWATCH, blend, clamp, clearAny, clearUnder, done, followSkin, relax, skinTint, headRingAt, lerp, loftY, one, patch, rimAtHeight, rnd, sstep, skullR, dirOf, add, mul, tube, ringDist, type Ctx, type Piece, type V3, type Wfn } from './pedPiecesKit';
 
 export const HAIR_IDS = ['lowFade', 'highTop', 'crop', 'short', 'curls', 'afro', 'afroLarge', 'puff', 'bun', 'ponytail', 'locsShort', 'locs', 'boxBraids', 'cornrows', 'twists', 'bob', 'long', 'wavy', 'receding', 'baldFringe', 'peyos'] as const;
 export type HairId = typeof HAIR_IDS[number];
@@ -13,7 +13,7 @@ export const BEARD_IDS = ['beard', 'goatee', 'stache'] as const;
 export type BeardId = typeof BEARD_IDS[number];
 
 const TAU = Math.PI * 2;
-import { L_FADE, L_SHORT, L_AFRO, L_LONG, type Knots } from '@/textures/painters/pedHairline';
+import { L_FADE, L_SHORT, L_AFRO, L_LONG, hairlineShift, type Knots } from '@/textures/painters/pedHairline';
 /** piecewise linear height fraction (0 chin, 1 crown) by |azimuth| from the front (0) to the back (pi) */
 function knots(k: Knots): (be: number) => number {
   return (be) => {
@@ -24,7 +24,7 @@ function knots(k: Knots): (be: number) => number {
 }
 /** blur a function of the azimuth (0..2pi, wrapped) so a piecewise hairline has no corners */
 const smoothAz = (f: (be: number) => number, w = 0.34) => (be: number): number => { const wt = [1, 3, 6, 8, 6, 3, 1]; let s = 0, t = 0; for (let i = 0; i < 7; i++) { s += wt[i] * f((((be + (i - 3) * w / 3) % TAU) + TAU) % TAU); t += wt[i]; } return s / t; };
-interface LineOpts { wander?: number; /** a widow's peak: the centre of the forehead reaches down by this fraction */ peak?: number; /** baby hairs: a fine irregular fringe along the front line (fraction of a head) */ baby?: number; /** points that hang below the line at n places round the head (fraction), crests at the columns */ scallop?: [number, number] }
+interface LineOpts { /** this person's own change to the line (height fraction by signed azimuth) */ shift?: (be: number) => number; wander?: number; /** a widow's peak: the centre of the forehead reaches down by this fraction */ peak?: number; /** baby hairs: a fine irregular fringe along the front line (fraction of a head) */ baby?: number; /** points that hang below the line at n places round the head (fraction), crests at the columns */ scallop?: [number, number] }
 /** a hairline: a smooth curve through the knots (no corners), a slightly broken edge (not for the straight-cut styles), an optional widow's peak, baby hairs and scallops; the rim height is turned into a polar angle on the real skull */
 const rimFn = (ctx: Ctx, k: Knots, o: LineOpts | number = {}) => {
   const op: LineOpts = typeof o === 'number' ? { wander: o } : o, wd = op.wander ?? 1, f = smoothAz(knots(k)), raw = new Map<number, number>(), memo = new Map<number, number>();
@@ -37,6 +37,7 @@ const rimFn = (ctx: Ctx, k: Knots, o: LineOpts | number = {}) => {
       if (op.peak) h -= op.peak * Math.exp(-Math.pow(az / 0.22, 2));
       if (op.baby) h -= op.baby * fr * (0.5 + 0.5 * Math.sin(be * 9 + 0.4)) * sstep(0.05, 0.3, az);
       if (op.scallop) h -= op.scallop[1] * ridge(be, op.scallop[0], 0);
+      if (op.shift) h += op.shift(be > Math.PI ? be - TAU : be);
       v = rimAtHeight(ctx, ctx.Y(h), be); raw.set(key, v);
     }
     return v;
@@ -49,6 +50,8 @@ const rimFn = (ctx: Ctx, k: Knots, o: LineOpts | number = {}) => {
     return v;
   };
 };
+/** this person's hairline, the same one the scalp paint follows */
+const own = (ctx: Ctx): ((be: number) => number) => (be) => hairlineShift(ctx.spec.id, ctx.spec.hair, ctx.spec.sex === 'f', be);
 const front = (be: number): number => Math.max(0, Math.cos(be));
 const azOf = (be: number): number => (be > Math.PI ? TAU - be : be);
 const rowsOf = (ctx: Ctx, hi: number, mid = Math.max(3, hi - 2)): number => (ctx.detail === 'hi' ? hi : mid);
@@ -118,12 +121,19 @@ interface ShellOpts {
   uvAxis?: V3;
   shade?: (be: number, u: number, s: number) => number;
   W?: Wfn;
+  /** 0..1: how far the edge (the rim, and the inner edge of a band) is tinted towards the skin, so the hair thins out into the face and has no ruled line */
+  feather?: number;
 }
 /** one welded surface: crown -> hairline, and on down to a hem where the style hangs. Vertex normals are averaged over the whole surface. */
 function shell(ctx: Ctx, mb: MeshBuilder, o: ShellOpts): void {
   const hang = o.hang;
   if (ctx.underHat && !hang) return;
-  const F = fieldOf(ctx), Ns = ctx.underHat ? 1 : o.rows, Nh = hang ? hang.rows : 0, Rn = Ns + Nh, n = o.be.length;
+  const F = fieldOf(ctx), base = ctx.underHat ? 1 : o.rows;
+  // the close level gets one more ring just above the hairline, so the feathered edge is narrow (and the outline rounder)
+  const ts = Array.from({ length: base }, (_, k) => (base === 1 ? 1 : o.inner ? k / (base - 1) : Math.pow(k / (base - 1), 1.15)));
+  const fe = o.feather ?? 1;
+  if (ctx.detail === 'hi' && fe >= 0.5 && !o.inner && base > 4) ts.splice(base - 1, 0, 0.91);
+  const Ns = ts.length, Fw: number[][] = [], Nh = hang ? hang.rows : 0, Rn = Ns + Nh, n = o.be.length;
   const free: boolean[] = [], P: V3[][] = Array.from({ length: Rn }, () => []), S: number[][] = Array.from({ length: Rn }, () => []);
   const poleTh = o.inner ? 0 : (() => { let t = 0; for (let k = 0; k < 8; k++) t += o.thick((k / 8) * TAU, 1); return t / 8; })();
   const poleUp = o.inner || !o.up ? 0 : (() => { let t = 0; for (let k = 0; k < 8; k++) t += o.up!((k / 8) * TAU, 1); return t / 8; })();
@@ -131,7 +141,7 @@ function shell(ctx: Ctx, mb: MeshBuilder, o: ShellOpts): void {
     const be = o.be[j], rimA = o.rim(be), inA = o.inner ? o.inner(be) : 0, hemJ = hang ? hang.hem(be) : null;
     let last: V3 = ctx.C;
     for (let k = 0; k < Ns; k++) {
-      const t = Ns === 1 ? 1 : o.inner ? k / (Ns - 1) : Math.pow(k / (Ns - 1), 1.25), u = 1 - t, al = lerp(inA, rimA, t), d = dirOf(al, be);
+      const t = ts[k], u = 1 - t, al = lerp(inA, rimA, t), d = dirOf(al, be);
       // where the style hangs, the hairline is no edge: the hair goes on down, so it keeps its full thickness (and clears the ear) at the rim
       const hw = hemJ === null ? 0 : clamp((ctx.C[1] + Math.cos(rimA) * 0.095 - hemJ) / 0.05);
       const w = Math.max(hw, sstep(0, 0.4, o.inner ? Math.min(u, 1 - u) : u)), R =
@@ -144,28 +154,31 @@ function shell(ctx: Ctx, mb: MeshBuilder, o: ShellOpts): void {
       last = [ctx.C[0] + d[0] * rad, ctx.C[1] + d[1] * rad + up, ctx.C[2] + d[2] * rad];
       const yt = o.flat ? o.flat(be) : undefined;
       if (yt !== undefined) { const dy = last[1] - ctx.C[1], kk = 0.012; if (dy > yt - kk) last = [last[0], ctx.C[1] + (yt - kk) + kk * Math.tanh((dy - (yt - kk)) / kk), last[2]]; }
-      P[k].push(last); S[k].push(o.shade ? o.shade(be, u, 0) : 0.8 + 0.2 * sstep(0, 0.45, u));
+      const isEdge = k === Ns - 1 ? hemJ === null : !!o.inner && k === 0 && Ns > 1;
+      const w8 = isEdge && !ctx.underHat ? fe * (ctx.detail === 'hi' ? 0.72 + 0.28 * rnd(ctx.seed, 300 + j) : 0.55) : 0;
+      const sh = o.shade ? o.shade(be, u, 0) : 0.8 + 0.2 * sstep(0, 0.45, u);
+      P[k].push(last); S[k].push(lerp(sh, 1, w8)); (Fw[k] ??= []).push(w8);
     }
     if (hang) {
       const hem = hang.hem(be); free[j] = hem === null; const yRim = last[1], yEnd = hem === null ? yRim : Math.min(yRim, hem), r0 = Math.hypot(last[0], last[2] - ctx.C[2]), hx = Math.sin(be), hz = -Math.cos(be);
       for (let m = 1; m <= Nh; m++) {
         const s = m / Nh, y = lerp(yRim, yEnd, s), bes = hang.az && hem !== null ? hang.az(be, s) : be, hxs = Math.sin(bes), hzs = -Math.cos(bes), hrad = hang.tuck ? lerp(hangR(ctx, y, bes), ringDist(ctx, y, bes), hang.tuck) : hangR(ctx, y, bes), rr = lerp(r0, hrad + hang.thick(be, s), hem === null ? 0 : sstep(0, 0.45, s));
-        P[Ns - 1 + m].push(hem === null ? [hx * rr, y, ctx.C[2] + hz * rr] : [hxs * rr, y, ctx.C[2] + hzs * rr]); S[Ns - 1 + m].push(o.shade ? o.shade(be, 0, s) : 0.9 - 0.12 * s);
+        P[Ns - 1 + m].push(hem === null ? [hx * rr, y, ctx.C[2] + hz * rr] : [hxs * rr, y, ctx.C[2] + hzs * rr]); S[Ns - 1 + m].push(o.shade ? o.shade(be, 0, s) : 0.9 - 0.12 * s); (Fw[Ns - 1 + m] ??= []).push(hem === null ? Fw[Ns - 1][j] : 0);
       }
     }
   }
   if (hang) {
     // relax the bend where the skull turns into the drop, then keep every hanging vertex out of the body
     for (let it = 0; it < 2; it++) for (let j = 0; j < n; j++) { const prev: V3[] = []; for (let i = 0; i < Rn; i++) prev.push(P[i][j]); for (let i = Math.max(1, Ns - 1); i < Rn - 1; i++) P[i][j] = [0, 1, 2].map((c) => prev[i - 1][c] * 0.25 + prev[i][c] * 0.5 + prev[i + 1][c] * 0.25) as V3; }
-    for (let i = Ns; i < Rn; i++) for (let j = 0; j < n; j++) if (!free[j]) P[i][j] = clearAny(ctx, P[i][j], P[i][j][1] < ctx.lm.chinY - 0.03 ? 0.016 : i === Rn - 1 ? 0.002 : 0.004);      // BODY7: over the shoulders the cells are coarse: the back of a coat came through long hair in patches
+    for (let i = Ns; i < Rn; i++) for (let j = 0; j < n; j++) if (!free[j]) P[i][j] = clearAny(ctx, P[i][j], P[i][j][1] < ctx.lm.chinY - 0.03 ? 0.016 : i === Rn - 1 && P[i][j][1] < ctx.lm.chinY ? 0.002 : i === Rn - 1 ? 0.007 : 0.004);      // BODY7: over the shoulders the cells are coarse: the back of a coat came through long hair in patches
   }
   const ax = o.uvAxis ? norm(o.uvAxis) : undefined, bu = ax ? norm(cross(ax, [1, 0, 0])) : ([0, 0, 0] as V3), bv = ax ? cross(ax, bu) : ([0, 0, 0] as V3);
-  const i0 = mb.idx.length, v0 = mb.pos.length / 3;
+  const i0 = mb.idx.length, v0 = mb.pos.length / 3, tint = skinTint(ctx, 0.55);
   mb.grid(P, { rect: SWATCH.hair, wrap: true, center: ctx.C, W: o.W, uv: (i, j, R, C) => {
     if (!ax) return [j / (C - 1), lerp(0.85, 0.2, i / (R - 1))];
     const d = norm(sub(P[i][j % n], ctx.C)), psi = Math.acos(clamp(dot(d, ax), -1, 1)), chi = Math.atan2(dot(d, bv), dot(d, bu));
     return [Math.abs(chi) / Math.PI, lerp(0.85, 0.2, clamp(psi / 2.2))];
-  }, shade: (i, j) => S[i][j] });
+  }, shade: (i, j) => { const s = S[i][j], w = Fw[i]?.[j] ?? 0; return w > 0 ? [s * lerp(1, tint[0], w), s * lerp(1, tint[1], w), s * lerp(1, tint[2], w)] : s; } });
   // BODY9: the inside of the curtain behind the neck (close level): from the front the hair was two thin blades with the street showing between them
   if (hang && ctx.detail === 'hi' && hang.rows > 3) for (let t = i0, e = mb.idx.length; t < e; t += 3) {
     const v = [mb.idx[t], mb.idx[t + 1], mb.idx[t + 2]], rows = v.map((q) => Math.floor((q - v0) / (n + 1))), cols = v.map((q) => ((q - v0) % (n + 1)) % n);
@@ -174,11 +187,12 @@ function shell(ctx: Ctx, mb: MeshBuilder, o: ShellOpts): void {
 }
 
 /** the skull cap of most styles; `line` is a hairline (knots, or a ready rim function) */
-interface CapOpts extends LineOpts { radius?: (be: number, u: number, skull: number, al: number, rimA: number) => number; rows?: number; cols?: number; up?: (be: number, u: number) => number; shade?: (be: number, u: number, s: number) => number; inner?: (be: number, rim: number) => number; flat?: () => number; uvAxis?: V3 }
+interface CapOpts extends LineOpts { radius?: (be: number, u: number, skull: number, al: number, rimA: number) => number; rows?: number; cols?: number; up?: (be: number, u: number) => number; shade?: (be: number, u: number, s: number) => number; inner?: (be: number, rim: number) => number; flat?: () => number; uvAxis?: V3; feather?: number }
 function cap(ctx: Ctx, mb: MeshBuilder, line: Knots | ((be: number) => number), thick: (be: number, u: number) => number, o: CapOpts = {}): void {
   if (ctx.underHat) return;
-  const rim = typeof line === 'function' ? line : rimFn(ctx, line, o);
-  shell(ctx, mb, { be: unif(o.cols ?? colsOf(ctx, 19, 11)), rim, rows: o.rows ?? rowsOf(ctx, 5, 4), thick, radius: o.radius, up: o.up, shade: o.shade, inner: o.inner ? (be) => o.inner!(be, rim(be)) : undefined, flat: o.flat ? () => o.flat!() : undefined, uvAxis: o.uvAxis, W: headW });
+  const rim = typeof line === 'function' ? line : rimFn(ctx, line, { shift: own(ctx), ...o });
+  const vol = 0.85 + 0.45 * rnd(ctx.seed, 51);      // HAIR: the same cut is fuller on one head than on another
+  shell(ctx, mb, { feather: o.feather, be: unif(o.cols ?? colsOf(ctx, 19, 11)), rim, rows: o.rows ?? rowsOf(ctx, 5, 4), thick: (be, u) => thick(be, u) * lerp(1, vol, sstep(0.3, 0.8, u)), radius: o.radius, up: o.up, shade: o.shade, inner: o.inner ? (be) => o.inner!(be, rim(be)) : undefined, flat: o.flat ? () => o.flat!() : undefined, uvAxis: o.uvAxis, W: headW });
 }
 /** a lift from nothing at the hairline: no step at the edge */
 const rise = (u: number, w = 0.3): number => sstep(0, w, u);
@@ -239,7 +253,7 @@ interface LockOpts { back: number; front: number; rad: number; drop: number; sta
 function locks(ctx: Ctx, mb: MeshBuilder, o: LockOpts): void {
   const sh = ctx.rig.shoulderL[1], n = o.capCols;
   cap(ctx, mb, L_SHORT, (be, u) => rise(u, 0.3) * (0.011 + 0.006 * sstep(0.3, 1, u)) - 0.004 * groove(be, 0) * sstep(0.15, 0.6, u), {
-    cols: n, rows: rowsOf(ctx, 4, 3), wander: 0.3,
+    cols: n, rows: rowsOf(ctx, 4, 3), wander: 0.3, feather: 0.6,
     shade: (be, u) => (0.72 + 0.28 * sstep(0, 0.45, u)) * (1 - 0.45 * groove(be, 0) * sstep(0.1, 0.5, u)),
   });
   const W = WNECK(ctx), segs = rowsOf(ctx, o.segs, Math.max(2, o.segs - 1)), specs: Array<{ be0: number; be1: number; y1: number; rad: number }> = [];
@@ -274,7 +288,7 @@ function locks(ctx: Ctx, mb: MeshBuilder, o: LockOpts): void {
 function afroBall(ctx: Ctx, mb: MeshBuilder, extra: number, wide: number): void {
   const hw = headRingAt(ctx, ctx.Y(0.62)).rx, Ra = (hw + 0.012 + extra) * wide;
   cap(ctx, mb, L_AFRO, (be, u) => rise(u, 0.3) * 0.004 * lumps(be, u, 8), {
-    cols: colsOf(ctx, 22, 12), rows: rowsOf(ctx, 6, 5), wander: 0.5,
+    cols: colsOf(ctx, 22, 12), rows: rowsOf(ctx, 6, 5), wander: 0.5, feather: 0.5,
     radius: (be, u, R, al, rimA) => lerp(Ra * (1 - 0.08 * sstep(1.9, 3.14, azOf(be))) + 0.0025 * lumps(be, u, 8), R + 0.003, sstep(rimA - 1.25, rimA, al)),
     up: (_be, u) => 0.012 * sstep(0.2, 1, u),
   });
@@ -314,7 +328,7 @@ function fringe(ctx: Ctx, mb: MeshBuilder): void {
   const rim = rimFn(ctx, [[0, 0.76], [0.9, 0.75], [1.3, 0.62], [1.8, 0.56], [2.4, 0.46], [Math.PI, 0.4]], { wander: 0.5 });
   const wid = (be: number): number => lerp(0, 0.62, sstep(0.95, 1.7, azOf(be))) * (1 - 0.25 * sstep(2.5, 3.14, azOf(be)));
   cap(ctx, mb, rim, (be, u) => (0.0075 * Math.pow(Math.sin(clamp(u) * Math.PI), 0.7) + 0.002) * sstep(0.02, 0.22, wid(be)), {
-    rows: rowsOf(ctx, 3, 3), cols: colsOf(ctx, 18, 14),
+    rows: rowsOf(ctx, 3, 3), cols: colsOf(ctx, 18, 14), feather: 0.8,
     inner: (be, rm) => rm - wid(be),
   });
 }
@@ -332,7 +346,7 @@ const STYLES: Record<HairId, (ctx: Ctx, mb: MeshBuilder) => void> = {
     cap(ctx, mb, L_SHORT, (be, u) => rise(u, 0.28) * (0.006 + 0.01 * sstep(0.3, 0.9, u)) + 0.008 * front(be) * sstep(0.45, 1, u) * (0.6 + 0.4 * Math.cos(be - part)) - 0.004 * groove(be, part) * sstep(0.2, 0.7, u), { cols: n, rows: rowsOf(ctx, 5, 4), peak: 0.01, up: (be, u) => 0.004 * front(be) * sstep(0.5, 1, u), shade: (be, u) => (0.8 + 0.2 * sstep(0, 0.45, u)) * (1 - 0.4 * groove(be, part) * sstep(0.1, 0.5, u)) });
   },
   // a bumpy round outline: curls piled all over
-  curls: (ctx, mb) => cap(ctx, mb, L_SHORT, (be, u) => rise(u, 0.3) * (0.01 + 0.011 * (0.5 + 0.5 * Math.sin(be * 12 + u * 5)) * (0.6 + 0.4 * Math.cos(u * 9 + be * 2))), { cols: colsOf(ctx, 26, 14), rows: rowsOf(ctx, 5, 4), wander: 0.3, shade: (be, u) => 0.72 + 0.28 * (0.5 + 0.5 * Math.sin(be * 12 + u * 5)) * sstep(0, 0.35, u) + 0.06 * sstep(0.3, 1, u) }),
+  curls: (ctx, mb) => cap(ctx, mb, L_SHORT, (be, u) => rise(u, 0.3) * (0.01 + 0.011 * (0.5 + 0.5 * Math.sin(be * 12 + u * 5)) * (0.6 + 0.4 * Math.cos(u * 9 + be * 2))), { cols: colsOf(ctx, 22, 14), rows: rowsOf(ctx, 5, 4), wander: 0.3, feather: 0.4, shade: (be, u) => 0.72 + 0.28 * (0.5 + 0.5 * Math.sin(be * 12 + u * 5)) * sstep(0, 0.35, u) + 0.06 * sstep(0.3, 1, u) }),
   afro: (ctx, mb) => afroBall(ctx, mb, 0.05, 1),
   afroLarge: (ctx, mb) => afroBall(ctx, mb, 0.09, 1.08),
   puff: (ctx, mb) => {
@@ -355,10 +369,10 @@ const STYLES: Record<HairId, (ctx: Ctx, mb: MeshBuilder) => void> = {
     tube(mb, path, (_i, t) => { const r = 0.004 + 0.02 * (1 - 0.8 * Math.pow(t, 1.5)) * (0.7 + 0.3 * Math.sin(Math.min(1, t * 4) * Math.PI * 0.5)); return [r, r]; }, ctx.detail === 'hi' ? 7 : 5, { rect: SWATCH.hair, W, capEnd: true, capStart: true, uv: (i, j, R, C) => [j / (C - 1), lerp(0.2, 0.85, i / (R - 1))], shade: (i) => 0.82 + 0.18 * Math.sin((i / (N + 1)) * Math.PI * 0.9) });
   },
   // short locs and twists: rolled knots all over a close cap, the ends hanging as a scalloped line; twists: short rods radiating from the crown
-  locsShort: (ctx, mb) => cap(ctx, mb, L_SHORT, (be, u) => rise(u, 0.3) * (0.014 + 0.016 * lumps(be, u, 11, 0.6)), { cols: colsOf(ctx, 24, 14), rows: rowsOf(ctx, 6, 4), scallop: [12, 0.035], wander: 0.6, shade: (be, u) => 0.74 + 0.26 * lumps(be, u, 11, 0.6) * sstep(0, 0.3, u) + 0.1 * sstep(0.3, 1, u) }),
+  locsShort: (ctx, mb) => cap(ctx, mb, L_SHORT, (be, u) => rise(u, 0.3) * (0.014 + 0.016 * lumps(be, u, 11, 0.6)), { cols: colsOf(ctx, 22, 14), rows: rowsOf(ctx, 5, 4), scallop: [11, 0.035], wander: 0.6, feather: 0.45, shade: (be, u) => 0.74 + 0.26 * lumps(be, u, 11, 0.6) * sstep(0, 0.3, u) + 0.1 * sstep(0.3, 1, u) }),
   twists: (ctx, mb) => {
     const n = colsOf(ctx, 26, 14), nr = n / 2, f = (be: number): number => ridge(be, nr, 0);
-    cap(ctx, mb, L_SHORT, (be, u) => 0.006 * sstep(0, 0.25, u) + 0.016 * f(be) * (0.3 + 0.7 * sstep(0, 0.35, u)) + 0.006 * sstep(0.5, 1, u), { cols: n, rows: rowsOf(ctx, 6, 4), wander: 0.4, shade: (be, u) => 0.62 + 0.38 * f(be) * sstep(0, 0.2, u) + 0.06 * sstep(0.3, 1, u) });
+    cap(ctx, mb, L_SHORT, (be, u) => 0.006 * sstep(0, 0.25, u) + 0.016 * f(be) * (0.3 + 0.7 * sstep(0, 0.35, u)) + 0.006 * sstep(0.5, 1, u), { cols: n, rows: rowsOf(ctx, 5, 4), wander: 0.4, feather: 0.55, shade: (be, u) => 0.62 + 0.38 * f(be) * sstep(0, 0.2, u) + 0.06 * sstep(0.3, 1, u) });
   },
   locs: (ctx, mb) => locks(ctx, mb, { back: 5, front: 2, rad: 0.026, drop: 0.07, stagger: 0.12, capCols: colsOf(ctx, 10, 8), sides: 4, segs: 3, sway: 0.05 }),
   boxBraids: (ctx, mb) => locks(ctx, mb, { back: 6, front: 2, rad: 0.0155, drop: 0.12, stagger: 0.14, capCols: colsOf(ctx, 10, 8), sides: 4, segs: 3, sway: 0.035 }),
@@ -367,29 +381,29 @@ const STYLES: Record<HairId, (ctx: Ctx, mb: MeshBuilder) => void> = {
   bob: (ctx, mb) => {
     const yb = ctx.lm.chinY - 0.012, n = colsOf(ctx, 22, 12), part = columnAz(n, 1);
     shell(ctx, mb, {
-      be: unif(n), rim: rimFn(ctx, L_LONG, { wander: 0.3, peak: 0.01, baby: 0.008 }), rows: rowsOf(ctx, 5, 4), W: headW,
+      be: unif(n), feather: 0.35, rim: rimFn(ctx, L_LONG, { wander: 0.3, peak: 0.01, baby: 0.008, shift: own(ctx) }), rows: rowsOf(ctx, 5, 4), W: headW,
       thick: (be, u) => rise(u, 0.28) * (0.007 + 0.008 * sstep(0.3, 1, u)) + 0.006 * front(be) * sstep(0.5, 1, u) - 0.004 * groove(be, part) * sstep(0.2, 0.7, u),
       shade: (be, u, s) => (s > 0 ? 0.9 - 0.12 * s : (0.8 + 0.2 * sstep(0, 0.45, u)) * (1 - 0.4 * groove(be, part) * sstep(0.1, 0.5, u))),
-      hang: hangOf(ctx, 1.3, 1.75, (az) => yb + 0.03 * sstep(1.9, 3.14, az) - 0.01 * (1 - sstep(1.9, 3.14, az)) + 0.02 * (1 - sstep(1.0, 2.6, az)), rowsOf(ctx, 3, 2), (_be, s) => bulge(s, 0.008, 0.021, -0.004), { tuck: 0.2, irr: 0.008 }),
+      hang: hangOf(ctx, 1.22 + 0.18 * rnd(ctx.seed, 52), 1.75, (az) => yb + (rnd(ctx.seed, 53) - 0.5) * 0.05 + 0.03 * sstep(1.9, 3.14, az) - 0.01 * (1 - sstep(1.9, 3.14, az)) + 0.02 * (1 - sstep(1.0, 2.6, az)), rowsOf(ctx, 3, 2), (_be, s) => bulge(s, 0.008, 0.021, -0.004), { tuck: 0.2, irr: 0.008 }),
     });
   },
   long: (ctx, mb) => {
     const sh = ctx.rig.shoulderL[1], n = colsOf(ctx, 22, 12), part = columnAz(n, 0);
     shell(ctx, mb, {
-      be: unif(n), rim: rimFn(ctx, L_LONG, { wander: 0.3, baby: 0.012 }), rows: rowsOf(ctx, 5, 4), W: WNECK(ctx),
+      be: unif(n), feather: 0.35, rim: rimFn(ctx, L_LONG, { wander: 0.3, baby: 0.012, shift: own(ctx) }), rows: rowsOf(ctx, 5, 4), W: WNECK(ctx),
       thick: (be, u) => rise(u, 0.28) * (0.007 + 0.008 * sstep(0.3, 1, u)) + 0.005 * front(be) * sstep(0.5, 1, u) - 0.004 * groove(be, part) * sstep(0.15, 0.6, u),
       shade: (be, u, s) => (s > 0 ? 0.92 - 0.14 * s : (0.8 + 0.2 * sstep(0, 0.45, u)) * (1 - 0.45 * groove(be, part) * sstep(0.1, 0.5, u))),
-      hang: hangOf(ctx, 1.4, 1.85, (az) => lerp(sh - 0.04, sh - 0.22, sstep(1.5, 3.14, az)), rowsOf(ctx, 4, 3), (be, s) => bulge(s, 0.008, 0.02, -0.002) + 0.011 * ridge(be, 11) * sstep(0.05, 0.3, s), { az: gatherBack(0.3) /* BODY9: was 0.22, over the points of the shoulders */, tuck: 0.5, irr: 0.03 }),
+      hang: hangOf(ctx, 1.36 + 0.16 * rnd(ctx.seed, 52), 1.85, (az) => lerp(sh - 0.04, sh - 0.22, sstep(1.5, 3.14, az)) + (rnd(ctx.seed, 53) - 0.6) * 0.1, rowsOf(ctx, 4, 3), (be, s) => bulge(s, 0.008, 0.02, -0.002) + 0.011 * ridge(be, 11) * sstep(0.05, 0.3, s), { az: gatherBack(0.3) /* BODY9: was 0.22, over the points of the shoulders */, tuck: 0.5, irr: 0.03 }),
     });
   },
   wavy: (ctx, mb) => {
     const sh = ctx.rig.shoulderL[1], n = colsOf(ctx, 22, 12), part = columnAz(n, 1);
     shell(ctx, mb, {
-      be: unif(n), rim: rimFn(ctx, L_LONG, { wander: 0.3, baby: 0.012 }), rows: rowsOf(ctx, 5, 4), W: WNECK(ctx),
+      be: unif(n), feather: 0.35, rim: rimFn(ctx, L_LONG, { wander: 0.3, baby: 0.012, shift: own(ctx) }), rows: rowsOf(ctx, 5, 4), W: WNECK(ctx),
       thick: (be, u) => rise(u, 0.28) * (0.008 + 0.008 * sstep(0.3, 1, u)) + 0.005 * Math.sin(be * 5 + u * 7) * sstep(0.1, 0.5, u) + 0.006 * front(be) * sstep(0.5, 1, u) - 0.004 * groove(be, part) * sstep(0.15, 0.6, u),
       shade: (be, u, s) => (s > 0 ? 0.92 - 0.14 * s + 0.08 * Math.sin(s * 11 + be * 3) : (0.8 + 0.2 * sstep(0, 0.45, u)) * (1 - 0.45 * groove(be, part) * sstep(0.1, 0.5, u))),
       // an S-curve down the length: the mass sways one way then the other, and swells at each bend
-      hang: hangOf(ctx, 1.4, 1.85, (az) => lerp(sh - 0.02, sh - 0.14, sstep(1.5, 3.14, az)), rowsOf(ctx, 5, 4), (be, s) => bulge(s, 0.008, 0.019, -0.002) + 0.011 * Math.sin(s * 9 + be * 2) * sstep(0.05, 0.3, s) * (1 - sstep(0.85, 1, s)), { az: (be, s) => gatherBack(0.24)(be, s) + 0.3 * Math.sin(s * 6.3 + 0.3) * sstep(0.05, 0.4, s), tuck: 0.4, irr: 0.03 }),
+      hang: hangOf(ctx, 1.36 + 0.16 * rnd(ctx.seed, 52), 1.85, (az) => lerp(sh - 0.02, sh - 0.14, sstep(1.5, 3.14, az)) + (rnd(ctx.seed, 53) - 0.6) * 0.08, rowsOf(ctx, 5, 4), (be, s) => bulge(s, 0.008, 0.019, -0.002) + 0.011 * Math.sin(s * 9 + be * 2) * sstep(0.05, 0.3, s) * (1 - sstep(0.85, 1, s)), { az: (be, s) => gatherBack(0.24)(be, s) + 0.3 * Math.sin(s * 6.3 + 0.3) * sstep(0.05, 0.4, s), tuck: 0.4, irr: 0.03 }),
     });
   },
   receding: (ctx, mb) => {
@@ -415,7 +429,9 @@ const HANGS: ReadonlySet<HairId> = new Set<HairId>(['long', 'wavy', 'locs', 'box
 export function buildHair(id: HairId, ctx: Ctx): Piece {
   const mb = new MeshBuilder(headW);
   STYLES[id](ctx, mb);
-  const lifted = relax(ctx, mb);
+  let lifted = relax(ctx, mb);
+  // a lock of long hair lying over a heavy jaw needs a second pass to come out
+  if (id === 'long' || id === 'wavy') for (let k = 0; k < 3; k++) { const m = relax(ctx, mb); if (!m) break; lifted = Math.max(lifted, m); }
   if (HANGS.has(id)) {      // BODY9: it moves with the shoulders it lies on
     if (id === 'long' || id === 'wavy') {
       clearUnder(ctx, mb, 0.018, ctx.lm.chinY - 0.02, 0, 8, 0.018);
@@ -434,11 +450,15 @@ export function buildBeard(id: BeardId, ctx: Ctx): Piece {
   // It used to be built from the centre of the skull, 17 degrees below level, which is the nose: the cap covered the eyes and the lips.
   const at = (t: number): Ctx => ({ ...ctx, C: [0, ctx.Y(t), headRingAt(ctx, ctx.Y(t)).cz] as V3 });
   const front: V3 = [0, 0, -1];
+  // HAIR: the shell only gives the beard its volume. It sits inside the painted beard and takes the paint's colour (hair with a little skin), its edge thinning into it: it was a
+  // darker plate with a jagged outline beside the painted moustache.
+  const body = skinTint(ctx, 0.06), rim = skinTint(ctx, 0.3);
+  const shade = (u: number, be: number): V3 => { const w = 1 - sstep(0, 0.55, u), g = 0.9 + 0.1 * Math.sin(be * 9 + u * 7); return [g * lerp(body[0], rim[0], w), g * lerp(body[1], rim[1], w), g * lerp(body[2], rim[2], w)]; };
   if (id === 'stache') {
-    patch(at(0.29), mb, { axis: front, rows: 3, cols: ctx.detail === 'hi' ? 10 : 6, rim: (be) => 0.075 + 0.17 * Math.pow(Math.abs(Math.sin(be)), 1.2), thick: (_be, u) => 0.002 + 0.004 * sstep(0, 0.5, u), rect: SWATCH.hair, W: headW });
+    patch(at(0.29), mb, { axis: front, rows: 3, cols: ctx.detail === 'hi' ? 10 : 6, rim: (be) => 0.075 + 0.17 * Math.pow(Math.abs(Math.sin(be)), 1.2), thick: (_be, u) => 0.0015 + 0.003 * sstep(0, 0.5, u), rect: SWATCH.hair, W: headW, shade });
   } else {
     const full = id === 'beard';
-    patch(at(0.1), mb, { axis: front, rows: rowsOf(ctx, 3, 3), rim: (be) => (full ? (Math.cos(be) >= 0 ? 0.5 + 0.4 * Math.abs(Math.sin(be)) - 0.1 * Math.cos(be) : 0.13 + 0.78 * Math.pow(Math.abs(Math.sin(be)), 6)) : 0.34 + 0.06 * Math.abs(Math.sin(be)) - 0.05 * Math.max(0, Math.cos(be))), thick: (_be, u) => edge(u, 0.0025, full ? 0.012 : 0.01, 0.4) + (full ? 0.006 : 0.004) * sstep(0.6, 1, u), rect: SWATCH.hair, W: headW });
+    patch(at(0.1), mb, { axis: front, rows: rowsOf(ctx, 3, 3), rim: (be) => (full ? (Math.cos(be) >= 0 ? 0.47 + 0.36 * Math.abs(Math.sin(be)) - 0.09 * Math.cos(be) : 0.13 + 0.68 * Math.pow(Math.abs(Math.sin(be)), 4)) : 0.32 + 0.05 * Math.abs(Math.sin(be)) - 0.05 * Math.max(0, Math.cos(be))), thick: (_be, u) => edge(u, 0.0015, full ? 0.0075 : 0.0065, 0.5) + 0.002 * sstep(0.6, 1, u), rect: SWATCH.hair, W: headW, shade });
   }
   let lifted = relax(ctx, mb);
   for (let k = 0; k < 3; k++) if (relax(ctx, mb) === 0) break;

@@ -28,7 +28,7 @@ try {
       } catch (e) { if (attempt === 2) throw e; }
     }
     writeFileSync(`${out}/${name}.png`, Buffer.from(r.data.split(',')[1], 'base64'));
-    console.log(name, r.info.W + 'x' + r.info.H, views.indexOf(v) === 0 ? r.info.desc.join(' ') : '');
+    console.log(name, r.info.W + 'x' + r.info.H, 'median build ms', r.info.ms.toFixed(0), views.indexOf(v) === 0 ? r.info.desc.join(' ') : '');
   }
 } finally { await browser.close(); dev.kill(); }
 if (errors.length) console.error('errors', errors.slice(0, 6));

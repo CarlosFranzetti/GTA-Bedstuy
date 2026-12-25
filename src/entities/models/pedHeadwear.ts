@@ -25,26 +25,37 @@ const rimFn = (ctx: Ctx, line: Knots, wide?: number): ((be: number) => number) =
 const HAT = SWATCH.hat;
 const trimFt = 0.09;
 
+interface Dome { /** polar angle of the rim by azimuth */ rim: (be: number) => number; /** the point of the built rim at an azimuth */ ring: (be: number) => V3 }
 interface DomeOpts { line: Knots; noEars?: boolean; thick: (be: number, u: number) => number; rows?: number; cols?: number; inner?: (be: number, rim: number) => number; shade?: (u: number, be: number) => number; post?: (p: V3, be: number, u: number) => V3; ease?: (x: number) => number; uvv?: [number, number]; W?: Wfn; rect?: typeof HAT; axis?: V3 }
-function dome(ctx: Ctx, mb: MeshBuilder, o: DomeOpts): (be: number) => number {
-  const rim = rimFn(ctx, o.line, o.noEars ? ringDist(ctx, ctx.Y(0.72), Math.PI / 2) + 0.008 : undefined);
+function dome(ctx: Ctx, mb: MeshBuilder, o: DomeOpts): Dome {
+  const rim = rimFn(ctx, o.line, o.noEars ? ringDist(ctx, ctx.Y(0.72), Math.PI / 2) + 0.008 : undefined), v0 = mb.pos.length / 3, n = o.cols ?? ctx.cols;
   patch(ctx, mb, { rows: o.rows ?? rowsOf(ctx, 4, 3), cols: o.cols, rim, thick: o.thick, inner: o.inner ? (be) => o.inner!(be, rim(be)) : undefined, shade: o.shade, post: o.post, ease: o.ease, uvv: o.uvv ?? [0.45, 0.92], rect: o.rect ?? HAT, W: o.W ?? headW, axis: o.axis, noEars: o.noEars });
-  return rim;
+  // HAIR: the brim grows out of the dome's own rim vertices. A rim worked out a second time from the bare skull left gaps and slivers between brim and crown.
+  const ring = (be: number): V3 => {
+    const x = ((((be / (Math.PI * 2)) % 1) + 1) % 1) * n, j = Math.floor(x) % n, f = x - Math.floor(x), a = (v0 + j) * 3, b = (v0 + ((j + 1) % n)) * 3;
+    return [lerp(mb.pos[a], mb.pos[b], f), lerp(mb.pos[a + 1], mb.pos[b + 1], f), lerp(mb.pos[a + 2], mb.pos[b + 2], f)];
+  };
+  return { rim, ring };
 }
 /** the point on the rim of a dome at azimuth beta (on the skull, pushed out by the thickness) */
 const rimPointOut = (ctx: Ctx, rim: (be: number) => number, be: number, t: number): V3 => rimPoint(ctx, rim, be, t);
 const rimPoint = (ctx: Ctx, rim: (be: number) => number, be: number, t: number): V3 => { const d = dirOf(rim(be), be); return add(ctx.C, mul(d, skullR(ctx, d) + t)); };
 
+/** hats with a low crown: nothing stands further over the top of the head than `over` */
+const flatTop = (ctx: Ctx, over: number) => (p: V3): V3 => { const top = ctx.lm.crownY + over, k = 0.012; return p[1] > top - k ? [p[0], top - k + k * Math.tanh((p[1] - (top - k)) / k), p[2]] : p; };
+
 /** a brim: two thin sheets (top and underside) from a rim running out and down; open arc for a visor */
-function brim(ctx: Ctx, mb: MeshBuilder, rim: (be: number) => number, o: { t: number; width: (be: number) => number; droop: (be: number) => number; rise?: (be: number) => number; arc?: number; cols?: number; rows?: number; tilt?: (be: number) => number }): void {
+function brim(ctx: Ctx, mb: MeshBuilder, d: Dome, o: { width: (be: number) => number; droop: (be: number) => number; rise?: (be: number) => number; arc?: number; cols?: number; rows?: number; tilt?: (be: number) => number }): void {
   const cols = o.cols ?? (ctx.detail === 'hi' ? 14 : 8), rows = o.rows ?? 3, open = o.arc !== undefined, A = o.arc ?? Math.PI;
   const mk = (dy: number): V3[][] => {
     const P: V3[][] = [];
     for (let i = 0; i < rows; i++) {
       const s = i / (rows - 1), row: V3[] = [];
       for (let j = 0; j < cols; j++) {
-        const be = open ? -A + (2 * A * j) / (cols - 1) : (j / cols) * Math.PI * 2, b = rimPoint(ctx, rim, be, o.t), out: V3 = [Math.sin(be), 0, -Math.cos(be)];
-        const p = add(b, add(mul(out, o.width(be) * s), [0, -o.droop(be) * s * s + (o.rise ? o.rise(be) * s * s * s : 0) + dy + (o.tilt ? o.tilt(be) * s : 0), 0]));
+        const be = open ? -A + (2 * A * j) / (cols - 1) : (j / cols) * Math.PI * 2, out: V3 = [Math.sin(be), 0, -Math.cos(be)], b = add(d.ring(be), mul(out, -0.003));      // the root a little inside the crown
+        // a visor narrows to nothing at its ends (square corners stood out past the crown as slivers); the two sheets close on each other at the outer edge
+        const taper = open ? Math.pow(Math.max(0, Math.cos((be / A) * Math.PI / 2)), 0.6) : 1, lid = dy * (1 - 0.8 * s);
+        const p = add(b, add(mul(out, o.width(be) * s * taper), [0, -o.droop(be) * s * s + (o.rise ? o.rise(be) * s * s * s : 0) + lid + (o.tilt ? o.tilt(be) * s : 0), 0]));
         row.push(p);
       }
       P.push(row);
@@ -59,12 +70,13 @@ function brim(ctx: Ctx, mb: MeshBuilder, rim: (be: number) => number, o: { t: nu
 
 // ---------------------------------------------------------------- caps
 
-const CAP_LINE: Knots = [[0, 0.64], [0.9, 0.63], [1.57, 0.61], [2.4, 0.56], [Math.PI, 0.55]];
+// HAIR: hats sit at a natural height: the front edge on the forehead, clear of the brows (0.64 of chin-to-crown was on them), lower towards the back
+const CAP_LINE: Knots = [[0, 0.75], [0.9, 0.71], [1.57, 0.64], [2.4, 0.56], [Math.PI, 0.54]];
 const seams = (n: number) => (u: number, be: number): number => 0.82 + 0.18 * (1 - Math.pow(Math.abs(Math.cos(be * n * 0.5)), 10) * sstep(0.1, 0.8, u)) * (0.9 + 0.1 * sstep(0, 0.4, u));
 
 function cap(ctx: Ctx, mb: MeshBuilder, snap: boolean): void {
-  const rim = dome(ctx, mb, { line: CAP_LINE, noEars: true, thick: (_be, u) => (snap ? 0.011 + 0.02 * sstep(0.35, 0.75, u) : 0.0085 + 0.007 * sstep(0, 0.5, u)) + 0.004 * sstep(0.88, 1, u), rows: rowsOf(ctx, 6, 3), shade: seams(6) });
-  brim(ctx, mb, rim, { t: 0.0085, arc: 0.95, cols: ctx.detail === 'hi' ? 7 : 5, rows: 3, width: (be) => 0.062 * Math.cos(be * 0.95) + 0.01, droop: () => (snap ? 0.01 : 0.022) });
+  const rim = dome(ctx, mb, { line: CAP_LINE, noEars: true, thick: (_be, u) => (snap ? 0.01 + 0.014 * sstep(0.35, 0.75, u) : 0.0085 + 0.007 * sstep(0, 0.5, u)) + 0.004 * sstep(0.88, 1, u), rows: rowsOf(ctx, 6, 3), shade: seams(6) });
+  brim(ctx, mb, rim, { arc: 0.95, cols: ctx.detail === 'hi' ? 7 : 5, rows: 3, width: (be) => 0.058 * Math.cos(be * 0.95) + 0.016, droop: () => (snap ? 0.004 : 0.011) });
 }
 
 // ---------------------------------------------------------------- drapes: hijab, hood, over the neck and shoulders
@@ -95,7 +107,7 @@ function hijab(ctx: Ctx, mb: MeshBuilder, hood: boolean): void {
   const line: Knots = hood ? [[0, 0.8], [0.45, 0.74], [0.8, 0.56], [1.1, 0.4], [1.57, 0.3], [Math.PI, 0.25]] : [[0, 0.74], [0.5, 0.66], [0.78, 0.42], [1.05, 0.3], [1.57, 0.28], [Math.PI, 0.26]];
   const tf = knots(line);
   const th = hood ? 0.024 : 0.012;
-  const rim = dome(ctx, mb, { line, thick: (be, u) => th + (hood ? 0.012 * sstep(0, 0.5, u) + 0.02 * back(be) * Math.sin(Math.min(1, u * 1.15) * Math.PI * 0.8) : 0.006 * sstep(0, 0.5, u) + 0.012 * back(be) * Math.sin(Math.min(1, u * 1.15) * Math.PI * 0.8)), rows: rowsOf(ctx, 5, 3), shade: (u) => 0.85 + 0.15 * sstep(0, 0.6, u), W: hood ? headW : headW, uvv: [0.4, 0.9] });
+  const { rim } = dome(ctx, mb, { line, thick: (be, u) => th + (hood ? 0.012 * sstep(0, 0.5, u) + 0.02 * back(be) * Math.sin(Math.min(1, u * 1.15) * Math.PI * 0.8) : 0.006 * sstep(0, 0.5, u) + 0.012 * back(be) * Math.sin(Math.min(1, u * 1.15) * Math.PI * 0.8)), rows: rowsOf(ctx, 5, 3), shade: (u) => 0.85 + 0.15 * sstep(0, 0.6, u), W: hood ? headW : headW, uvv: [0.4, 0.9] });
   if (hood && ctx.spec.top.style === 'parka') {
     // a fur trim round the face opening: a fat soft tube along the rim over the forehead and down both sides
     const path: V3[] = [];
@@ -116,28 +128,28 @@ const BUILD: Record<HatId, (ctx: Ctx, mb: MeshBuilder) => void> = {
   fitted: (ctx, mb) => cap(ctx, mb, false),
   snapback: (ctx, mb) => cap(ctx, mb, true),
   beanie: (ctx, mb) => {
-    const line: Knots = [[0, 0.66], [0.9, 0.61], [1.57, 0.57], [2.4, 0.48], [Math.PI, 0.44]];      // BODY6: the edge passes above the ears (rays onto an ear drew two flaps)
+    const line: Knots = [[0, 0.73], [0.9, 0.68], [1.57, 0.59], [2.4, 0.48], [Math.PI, 0.43]];      // BODY6: the edge passes above the ears (rays onto an ear drew two flaps)
     dome(ctx, mb, { line, noEars: true, thick: (be, u) => 0.0135 + 0.008 * sstep(0.2, 0.9, u) + 0.012 * back(be) * sstep(0.5, 1, u), rows: rowsOf(ctx, 6, 3), shade: (u) => 0.85 + 0.15 * sstep(0, 0.5, u) });
     // the folded cuff: a thicker band with its own hard edge
     dome(ctx, mb, { line, noEars: true, thick: () => 0.0185, rows: 2, inner: (_be, rim) => rim - 0.2, shade: (u) => 0.9 + 0.1 * u, uvv: [0.5, 0.6] });
   },
   bucket: (ctx, mb) => {
-    const line: Knots = [[0, 0.62], [1.57, 0.62], [Math.PI, 0.62]];
-    const rim = dome(ctx, mb, { line, thick: (_be, u) => 0.014 + 0.012 * sstep(0.55, 0.9, u), rows: rowsOf(ctx, 5, 3), shade: (u) => 0.9 + 0.1 * u });
-    brim(ctx, mb, rim, { t: 0.014, width: (be) => 0.046 + 0.01 * Math.abs(Math.cos(be)), droop: (be) => 0.022 + 0.012 * Math.abs(Math.cos(be)), cols: ctx.detail === 'hi' ? 14 : 8, rows: 3 });
+    const line: Knots = [[0, 0.73], [1.57, 0.68], [Math.PI, 0.6]];
+    const rim = dome(ctx, mb, { line, noEars: true, thick: (_be, u) => 0.011 + 0.01 * sstep(0.55, 0.9, u), rows: rowsOf(ctx, 5, 3), shade: (u) => 0.9 + 0.1 * u });
+    brim(ctx, mb, rim, { width: (be) => 0.046 + 0.01 * Math.abs(Math.cos(be)), droop: (be) => 0.016 + 0.008 * Math.abs(Math.cos(be)), cols: ctx.detail === 'hi' ? 14 : 8, rows: 3 });
   },
   flatCap: (ctx, mb) => {
-    const rim = dome(ctx, mb, { line: [[0, 0.62], [0.9, 0.61], [1.57, 0.6], [2.4, 0.55], [Math.PI, 0.52]], thick: (be, u) => 0.0105 + (0.012 + 0.014 * front(be)) * sstep(0.15, 0.7, u) + 0.004 * sstep(0.75, 1, u), rows: rowsOf(ctx, 5, 3), shade: (u, be) => 0.85 + 0.15 * sstep(0, 0.6, u) + 0.05 * Math.sin(be * 9) });
-    brim(ctx, mb, rim, { t: 0.0105, arc: 0.8, cols: ctx.detail === 'hi' ? 6 : 4, rows: 3, width: (be) => 0.04 * Math.cos(be * 1.0) + 0.008, droop: () => 0.008 });
+    const rim = dome(ctx, mb, { line: [[0, 0.75], [0.9, 0.71], [1.57, 0.65], [2.4, 0.55], [Math.PI, 0.52]], noEars: true, post: flatTop(ctx, 0.017), thick: (be, u) => 0.0095 + (0.008 + 0.011 * front(be)) * sstep(0.15, 0.7, u) + 0.004 * sstep(0.75, 1, u), rows: rowsOf(ctx, 5, 3), shade: (u, be) => 0.85 + 0.15 * sstep(0, 0.6, u) + 0.05 * Math.sin(be * 9) });
+    brim(ctx, mb, rim, { arc: 0.8, cols: ctx.detail === 'hi' ? 6 : 4, rows: 3, width: (be) => 0.04 * Math.cos(be * 1.0) + 0.008, droop: () => 0.008 });
   },
-  kufi: (ctx, mb) => dome(ctx, mb, { line: [[0, 0.76], [1.57, 0.74], [Math.PI, 0.7]], thick: (_be, u) => 0.0075 + 0.003 * u, rows: rowsOf(ctx, 3, 3), shade: (u) => 0.92 + 0.08 * u, uvv: [0.4, 0.85] }),
+  kufi: (ctx, mb) => dome(ctx, mb, { line: [[0, 0.79], [1.57, 0.75], [Math.PI, 0.7]], thick: (_be, u) => 0.0075 + 0.003 * u, rows: rowsOf(ctx, 3, 3), shade: (u) => 0.92 + 0.08 * u, uvv: [0.4, 0.85] }),
   kippah: (ctx, mb) => {
     const ax = norm([0, 0.93, 0.34]);
     patch(ctx, mb, { axis: ax, rows: 3, cols: ctx.detail === 'hi' ? 14 : 8, rim: () => 0.5, thick: (_be, u) => 0.004 + 0.003 * sstep(0, 0.5, u), rect: HAT, W: headW, uvv: [0.4, 0.8], shade: (u) => 0.9 + 0.1 * u });
   },
   fedora: (ctx, mb) => {
     const f = (t: number): number => ctx.Y(t), rr = (t: number): { cx: number; cz: number; rx: number; rz: number } => { const r = ctx.lm.crownY; void r; return headRingAtSafe(ctx, f(Math.min(t, 0.9))); };
-    const e = 0.016, yb = f(0.6), ytop = ctx.lm.crownY + 0.06, rings = [0.6, 0.72, 0.84, 0.92].map((t, i) => { const r = rr(t); return { y: f(t), rx: r.rx + e + 0.002 * i, rz: r.rz + e + 0.002 * i, cx: r.cx, cz: r.cz, e: 2.3 }; });
+    const e = 0.016, yb = f(0.71), ytop = ctx.lm.crownY + 0.068, rings = [0.71, 0.79, 0.87, 0.94].map((t, i) => { const r = rr(t); return { y: f(t), rx: r.rx + e + 0.002 * i, rz: r.rz + e + 0.002 * i, cx: r.cx, cz: r.cz, e: 2.3 }; });
     const rt = rr(0.9);
     rings.push({ y: ytop - 0.02, rx: rt.rx + 0.022, rz: rt.rz + 0.026, cx: rt.cx, cz: rt.cz, e: 2.6 }, { y: ytop, rx: rt.rx + 0.014, rz: rt.rz + 0.016, cx: rt.cx, cz: rt.cz, e: 2.6 });
     loftY(mb, rings, ctx.detail === 'hi' ? 16 : 10, { rect: HAT, capTop: true, lift: 0.002, uv: (i, j, R, C) => [j / (C - 1), i === 1 ? trimFt : 0.55], shade: (i) => (i <= 2 ? 0.9 : 1) });
@@ -148,7 +160,7 @@ const BUILD: Record<HatId, (ctx: Ctx, mb: MeshBuilder) => void> = {
     mb.grid(P.map((r) => r.map((p) => [p[0], p[1] - 0.003, p[2]] as V3)), { rect: HAT, wrap: true, center: [0, yb + 0.3, r0.cz], uv: (i, j, R, C) => [j / (C - 1), 0.3], shade: () => 0.6 });
   },
   headscarf: (ctx, mb) => {
-    dome(ctx, mb, { line: [[0, 0.72], [0.9, 0.62], [1.57, 0.45], [2.4, 0.32], [Math.PI, 0.28]], thick: (be, u) => 0.013 + 0.01 * sstep(0.15, 0.8, u) + 0.008 * back(be) * sstep(0.3, 1, u) + 0.004 * Math.sin(be * 5 + u * 7), rows: rowsOf(ctx, 5, 3), shade: (u, be) => 0.82 + 0.18 * sstep(0, 0.7, u) + 0.06 * Math.sin(be * 7), uvv: [0.4, 0.9] });
+    dome(ctx, mb, { line: [[0, 0.77], [0.9, 0.64], [1.57, 0.45], [2.4, 0.32], [Math.PI, 0.28]], thick: (be, u) => 0.013 + 0.01 * sstep(0.15, 0.8, u) + 0.008 * back(be) * sstep(0.3, 1, u) + 0.004 * Math.sin(be * 5 + u * 7), rows: rowsOf(ctx, 5, 3), shade: (u, be) => 0.82 + 0.18 * sstep(0, 0.7, u) + 0.06 * Math.sin(be * 7), uvv: [0.4, 0.9] });
     // the knot at the nape and its two tails
     const kz = ctx.C[2] + skullR(ctx, dirOf(Math.PI * 0.62, Math.PI)) + 0.012, ky = ctx.Y(0.34);
     const n = ctx.detail === 'hi' ? 4 : 3, rings = [];
@@ -163,30 +175,30 @@ const BUILD: Record<HatId, (ctx: Ctx, mb: MeshBuilder) => void> = {
     drape(ctx, mb, { yBot: ctx.rig.shoulderL[1] + 0.04, lim: (be, s) => ringDist(ctx, ctx.lm.chinY - 0.03, be) + 0.026 + (0.034 + 0.03 * back(be)) * s, top: () => ctx.lm.chinY - 0.03, rows: rowsOf(ctx, 5, 3), cols: ctx.detail === 'hi' ? 16 : 8, off0: 0.024, off1: 0.024, bulge: (be, s) => 0.034 * back(be) * Math.sin(Math.min(1, s * 1.5) * Math.PI * 0.7) + 0.016 * Math.sin(Math.min(1, s * 3) * Math.PI) + 0.008 * Math.abs(Math.sin(be)) * sstep(0.3, 0.8, s), fold: 0.012, W: toTorso(ctx) });
   },
   durag: (ctx, mb) => {
-    dome(ctx, mb, { line: [[0, 0.7], [0.9, 0.6], [1.57, 0.5], [2.4, 0.4], [Math.PI, 0.38]], thick: (_be, u) => 0.0055 + 0.003 * sstep(0, 0.5, u), rows: rowsOf(ctx, 4, 3), shade: (u) => 0.9 + 0.1 * u });
+    dome(ctx, mb, { line: [[0, 0.76], [0.9, 0.65], [1.57, 0.52], [2.4, 0.4], [Math.PI, 0.38]], thick: (_be, u) => 0.0055 + 0.003 * sstep(0, 0.5, u), rows: rowsOf(ctx, 4, 3), shade: (u) => 0.9 + 0.1 * u });
     const rz = ctx.C[2] + skullR(ctx, dirOf(Math.PI * 0.68, Math.PI)) + 0.004, ry = ctx.Y(0.4);
     for (const sx of [-1, 1]) tube(mb, [0, 1, 2, 3].map((k) => clearAny(ctx, [sx * (0.008 + 0.012 * k), ry - 0.075 * k, rz + 0.012 + 0.012 * Math.sin(k * 0.9)], 0.008)), (_i, t) => [0.011 * (1 - t * 0.35), 0.0035], 4, { rect: HAT, W: toTorso(ctx), capEnd: true, uv: (i, j, R, C) => [j / (C - 1), 0.55] });
   },
   hardHat: (ctx, mb) => {
-    const rim = dome(ctx, mb, { line: [[0, 0.62], [1.57, 0.6], [Math.PI, 0.56]], thick: (_be, u) => 0.016 + 0.014 * sstep(0.1, 0.6, u) + 0.008 * Math.exp(-((u - 1) * (u - 1)) / 0.03) * 0, rows: rowsOf(ctx, 5, 3), shade: (u, be) => 0.9 + 0.1 * u - 0.1 * Math.exp(-(Math.sin(be * 2) ** 2) * 6) * sstep(0.7, 1, u) });
-    brim(ctx, mb, rim, { t: 0.016, width: (be) => 0.022 + 0.034 * front(be), droop: () => 0.008, cols: ctx.detail === 'hi' ? 14 : 8, rows: 2 });
+    const rim = dome(ctx, mb, { noEars: true, line: [[0, 0.75], [1.57, 0.65], [Math.PI, 0.55]], thick: (_be, u) => 0.016 + 0.014 * sstep(0.1, 0.6, u) + 0.008 * Math.exp(-((u - 1) * (u - 1)) / 0.03) * 0, rows: rowsOf(ctx, 5, 3), shade: (u, be) => 0.9 + 0.1 * u - 0.1 * Math.exp(-(Math.sin(be * 2) ** 2) * 6) * sstep(0.7, 1, u) });
+    brim(ctx, mb, rim, { width: (be) => 0.022 + 0.034 * front(be), droop: () => 0.008, cols: ctx.detail === 'hi' ? 14 : 8, rows: 2 });
   },
   bikeHelmet: (ctx, mb) => {
-    const rim = dome(ctx, mb, { line: [[0, 0.66], [0.9, 0.6], [1.57, 0.5], [2.4, 0.4], [Math.PI, 0.36]], thick: (_be, u) => 0.02 + 0.016 * sstep(0.1, 0.6, u), rows: rowsOf(ctx, 5, 3), shade: (u, be) => 0.78 + 0.22 * (0.5 + 0.5 * Math.cos(be * 6)) * sstep(0.12, 0.6, u) + 0.05 });
-    brim(ctx, mb, rim, { t: 0.02, arc: 0.7, cols: ctx.detail === 'hi' ? 5 : 3, rows: 2, width: (be) => 0.03 * Math.cos(be) + 0.008, droop: () => 0.004 });
+    const rim = dome(ctx, mb, { noEars: true, line: [[0, 0.76], [0.9, 0.69], [1.57, 0.57], [2.4, 0.44], [Math.PI, 0.4]], post: flatTop(ctx, 0.032), thick: (_be, u) => 0.015 + 0.013 * sstep(0.1, 0.6, u), rows: rowsOf(ctx, 5, 3), shade: (u, be) => 0.78 + 0.22 * (0.5 + 0.5 * Math.cos(be * 6)) * sstep(0.12, 0.6, u) + 0.05 });
+    brim(ctx, mb, rim, { arc: 0.7, cols: ctx.detail === 'hi' ? 5 : 3, rows: 2, width: (be) => 0.03 * Math.cos(be) + 0.008, droop: () => 0.004 });
     // chin straps: thin strips from the rim at each ear to the chin
     for (const sx of [-1, 1]) {
-      const p0 = rimPoint(ctx, rim, sx * 1.75 + (sx < 0 ? Math.PI * 2 : 0), 0.012);
-      tube(mb, [p0, [p0[0] * 0.95, lerp(p0[1], ctx.lm.chinY, 0.55), p0[2] - 0.035], [p0[0] * 0.42, ctx.lm.chinY - 0.012, ctx.C[2] - 0.075]], () => [0.0045, 0.0018], 3, { rect: HAT, W: headW, capEnd: true, uv: () => [0.5, 0.3], tint: [0.6, 0.6, 0.6] });
+      const p0 = rim.ring(sx * 1.75 + (sx < 0 ? Math.PI * 2 : 0));
+      tube(mb, [p0, [p0[0] * 0.84, lerp(p0[1], ctx.lm.chinY, 0.55), p0[2] - 0.035], [p0[0] * 0.42, ctx.lm.chinY - 0.012, ctx.C[2] - 0.075]], () => [0.0045, 0.0018], 3, { rect: HAT, W: headW, capEnd: true, uv: () => [0.5, 0.3], tint: [0.6, 0.6, 0.6] });
     }
   },
   policeCap: (ctx, mb) => {
     const rim = dome(ctx, mb, { line: CAP_LINE, noEars: true, thick: (be, u) => 0.0095 + 0.026 * sstep(0.35, 0.62, u) + 0.006 * front(be) * sstep(0.4, 0.9, u), rows: rowsOf(ctx, 6, 4), shade: (u) => 0.9 + 0.1 * sstep(0.5, 1, u) });
-    brim(ctx, mb, rim, { t: 0.0095, arc: 0.9, cols: ctx.detail === 'hi' ? 7 : 5, rows: 3, width: (be) => 0.06 * Math.cos(be * 1.0) + 0.01, droop: () => 0.014 });
+    brim(ctx, mb, rim, { arc: 0.9, cols: ctx.detail === 'hi' ? 7 : 5, rows: 3, width: (be) => 0.06 * Math.cos(be * 1.0) + 0.01, droop: () => 0.014 });
   },
   churchHat: (ctx, mb) => {
-    const rim = dome(ctx, mb, { line: [[0, 0.64], [1.57, 0.62], [Math.PI, 0.58]], thick: (_be, u) => 0.013 + 0.015 * sstep(0.2, 0.8, u), rows: rowsOf(ctx, 5, 3), shade: (u) => 0.9 + 0.1 * u });
-    brim(ctx, mb, rim, { t: 0.013, width: (be) => 0.075 + 0.015 * front(be) - 0.02 * back(be), droop: (be) => 0.012 + 0.018 * front(be), rise: (be) => 0.03 * Math.abs(Math.sin(be)), cols: ctx.detail === 'hi' ? 16 : 10, rows: 3 });
+    const rim = dome(ctx, mb, { line: [[0, 0.75], [1.57, 0.67], [Math.PI, 0.58]], thick: (_be, u) => 0.013 + 0.015 * sstep(0.2, 0.8, u), rows: rowsOf(ctx, 5, 3), shade: (u) => 0.9 + 0.1 * u });
+    brim(ctx, mb, rim, { width: (be) => 0.075 + 0.015 * front(be) - 0.02 * back(be), droop: (be) => 0.012 + 0.018 * front(be), rise: (be) => 0.03 * Math.abs(Math.sin(be)), cols: ctx.detail === 'hi' ? 16 : 10, rows: 3 });
   },
 };
 function headRingAtSafe(ctx: Ctx, y: number): { cx: number; cz: number; rx: number; rz: number } {

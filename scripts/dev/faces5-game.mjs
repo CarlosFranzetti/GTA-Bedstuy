@@ -62,7 +62,8 @@ try {
     const list = want ? want.split(',').map((id) => peds.find((p) => p.model.spec.id === id)).filter(Boolean) : peds.sort((a, b) => by(a) - by(b)).filter((p, i, l) => l.findIndex((q) => q.model.spec.id === p.model.spec.id) === i).slice(0, 8);
     d.renderer.domElement.style.visibility = 'hidden';
     return list.map((p) => {
-      const h = p.body.heading ?? 0, fx = Math.sin(h), fz = Math.cos(h), x = p.body.pos.x, z = p.body.pos.z, y = 0.15 + (p.model.spec.age === 'teen' ? 1.45 : 1.53);
+      // HAIR: the camera goes where the head is looking (the head's -z), so the face is in the picture
+      const e = p.model.head.matrixWorld.elements, n = Math.hypot(e[8], e[10]) || 1, fx = -e[8] / n, fz = -e[10] / n, x = p.body.pos.x, z = p.body.pos.z, y = 0.15 + (p.model.spec.age === 'teen' ? 1.45 : 1.53);
       d.setFreeCam(x + fx * 2.6, y + 0.08, z + fz * 2.6, x, y, z); d.renderOnce(); d.renderOnce();
       const c = document.createElement('canvas'); c.width = c.height = 440; const g = c.getContext('2d'), W = d.renderer.domElement.width, H = d.renderer.domElement.height;
       g.drawImage(d.renderer.domElement, W / 2 - W * 0.0625, H / 2 - W * 0.0625, W * 0.125, W * 0.125, 0, 0, 440, 440);
@@ -72,6 +73,7 @@ try {
   for (const s of shots) { const f = `${out}/${s.id}.jpg`; writeFileSync(f, Buffer.from(s.url.split(',')[1], 'base64')); report.frames.push(s.id); }
 } catch (e) { if (e !== 'noframes') errors.push('script: ' + String(e).slice(0, 400)); }
 report.errors = errors; report.nanWarnings = warnings;
+report.splashGone = splashGone;
 report.clean = errors.length === 0 && warnings.length === 0 && report.nonFiniteMatrices === 0 && report.splashGone === true ;
 console.log(JSON.stringify(report, null, 1));
 writeFileSync(`${out}/${tag}.json`, JSON.stringify(report, null, 1));

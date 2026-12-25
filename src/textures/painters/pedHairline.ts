@@ -25,3 +25,22 @@ export function hairlineFor(style: string): Knots | null {
     default: return L_SHORT;
   }
 }
+
+const hashOf = (id: string, salt: number): number => { let h = 2166136261 ^ salt; for (let k = 0; k < id.length; k++) { h ^= id.charCodeAt(k); h = Math.imul(h, 16777619); } h ^= h >>> 15; h = Math.imul(h, 2246822519); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
+const bump = (x: number, w: number): number => Math.exp(-(x * x) / (w * w));
+/**
+ * HAIR: how one person's hairline differs from the style's table, as a height fraction at the azimuth `be` (-pi..pi, + towards the model's +x). The hair shell and the
+ * painted scalp under it both add it: a higher or lower forehead, temples that go back on some men, a widow's peak, a front swept to one side on some long hair.
+ */
+export function hairlineShift(id: string, style: string, female: boolean, be: number): number {
+  const az = Math.abs(be), front = az < 1.2 ? 1 - (az / 1.2) * (az / 1.2) : 0;
+  if (style === 'fade' || style === 'crop') return (hashOf(id, 41) - 0.5) * 0.024 * front;      // a line-up is a straight cut: only its height differs
+  let d = (hashOf(id, 41) - 0.45) * 0.05 * front;
+  if (!female && hashOf(id, 42) < 0.45) d += (0.02 + 0.035 * hashOf(id, 43)) * bump(az - 0.72, 0.24);
+  if (hashOf(id, 44) < 0.25) d -= 0.022 * bump(be, 0.2);
+  if (female && (style === 'long' || style === 'bob' || style === 'waves' || style === 'braids' || style === 'locs')) {
+    const side = hashOf(id, 45);
+    if (side < 0.6) d -= 0.07 * bump(be - (side < 0.3 ? 0.62 : -0.62), 0.42);      // a side sweep
+  }
+  return d;
+}

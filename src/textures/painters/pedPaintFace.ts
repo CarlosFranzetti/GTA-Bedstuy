@@ -5,7 +5,7 @@
  * midline, ym above the eye line, both divided by the head scale), so a big head and a small one carry the same face.
  */
 import { eyeEdges } from './pedEyeShape';
-import { hairlineFor, knotsAt } from './pedHairline';
+import { hairlineFor, hairlineShift, knotsAt } from './pedHairline';
 import { Px, g2, ln, sst, band, hash, vn2, vn3, rnd, mixc, mulc, type Look, type Tex, type RGB } from './pedPaintShared';
 
 const SCLERA: RGB = [232, 226, 216], SCLERA_SH: RGB = [158, 134, 126], CARUNCLE: RGB = [186, 108, 98], PUPIL: RGB = [12, 10, 10];
@@ -241,8 +241,8 @@ export function paintHead(K: Look, t: Tex, o: Px): void {
   // also covers the few mm the morph moves the rim), then hair-coloured stubble that fades into skin over about 8 mm, irregular, a widow's peak on some, grey with age.
   const kn = hairlineFor(s.hair);
   if (kn) {
-    const az = Math.abs(Math.atan2(x, K.zc - z));
-    let yRim = lm.chinY + (knotsAt(kn, az) + 0.014 * Math.sin(az * 3 + 1.3) + 0.008 * Math.sin(az * 6 + 0.7)) * (lm.crownY - lm.chinY);
+    const be = Math.atan2(x, K.zc - z), az = Math.abs(be);
+    let yRim = lm.chinY + (knotsAt(kn, az) + 0.014 * Math.sin(az * 3 + 1.3) + 0.008 * Math.sin(az * 6 + 0.7) + hairlineShift(s.id, s.hair, K.female, be)) * (lm.crownY - lm.chinY);
     if (K.h.fr < 0.2 || K.h.mol < 0.1) yRim -= 0.014 * Math.exp(-Math.pow(az / 0.24, 2)) * sst(0.1, 0.3, (K.zc - z) / Math.max(0.05, K.rzH));   // a widow's peak on a few
     const d = yRim - y, nz = vn3(x * 300 + 4, y * 300, z * 300, 31), nz2 = vn3(x * 90, y * 90 + 2, z * 90, 32);
     if (d < 0.026) {
@@ -251,6 +251,14 @@ export function paintHead(K: Look, t: Tex, o: Px): void {
       const fade = 1 - sst(-0.004, wide, d);      // BODY7: one long fade from hair to skin; the solid band and its short edge read as a dark line round the forehead
       o.mix(stub, 0.96 * Math.min(1, fade * fade * (1 - 0.35 * (1 - fade) * (1 - sst(0.3, 0.75, nz)))));
       if (d >= 0 && d < wide) o.tint(K.skinSh, 0.1 * fade);                                              // the roots show as a faint shadow
+    }
+    // HAIR: single hairs below the line, so the edge is broken and not a ruled band
+    if (d > -0.004 && d < 0.015 && vn3(x * 800, y * 130, z * 800, 33) > 0.6 + 0.25 * sst(0, 0.015, d)) o.mix(mixc(K.skin, K.hairC, 0.65), 0.34 * (1 - sst(0.008, 0.015, d)));
+    // sideburns: in front of the ear on most men and boys past childhood, each to his own length
+    if (!K.female && !K.kidish && az > 1.05 && az < 1.6 && d > 0) {
+      const len = hashLen(s.id), foot = lm.chinY + (0.38 + 0.16 * len) * (lm.crownY - lm.chinY), mid = 1.3 + 0.05 * (nz2 - 0.5);
+      const a = sst(0.13 + 0.05 * nz, 0.05, Math.abs(az - mid)) * sst(foot - 0.006, foot + 0.012, y) * sst(0.75 * (yRim - foot), 0, d - 0.25 * (yRim - foot));
+      if (a > 0.01) o.mix(mixc(K.skin, K.old ? mixc(K.hairC, [150, 146, 142], 0.45) : K.hairC, 0.62 + 0.25 * nz), 0.85 * a);
     }
   }
 
@@ -280,6 +288,8 @@ export function paintHead(K: Look, t: Tex, o: Px): void {
   }
 }
 
+/** a stable 0..1 for how long one person's sideburns are */
+const hashLen = (id: string): number => { let h = 2166136261; for (let k = 0; k < id.length; k++) { h ^= id.charCodeAt(k); h = Math.imul(h, 16777619); } return ((h >>> 7) % 1000) / 1000; };
 const clampStep = (x: number): number => (x < 0 ? 0 : x > 1 ? 1 : x * x * (3 - 2 * x));
 const exmL = (xm: number): number => xm - 0.029;
 /** beard, moustache and stubble: a texture with an edge, not a box (its own function: it reaches further round the head than the front-of-face features) */
