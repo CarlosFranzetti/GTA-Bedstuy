@@ -20,7 +20,7 @@ const AW = 1024, AH = 2048;
 type Rect = [number, number, number, number]; // x, y, w, h (canvas pixels, y down)
 type Uv = [number, number, number, number]; // u0, v0, u1, v1
 
-const TRADES: Trade[] = ['grocery', 'produce', 'brazil', 'dispensary', 'wine', 'diner', 'pizza', 'deli', 'salon', 'barber', 'electronics', 'dollar', 'coffee', 'catering', 'garage', 'smoke'];
+const TRADES: Trade[] = ['grocery', 'produce', 'brazil', 'dispensary', 'wine', 'diner', 'pizza', 'deli', 'salon', 'barber', 'electronics', 'dollar', 'coffee', 'catering', 'garage', 'smoke', 'laundry', 'takeout'];
 /** extra flat boards: id -> [text, ground, lettering] */
 const EXTRAS: Record<string, [string, string, string]> = {
   id21: ['21+ ONLY  ID AT THE DOOR', '#0b0b0b', '#ffd84a'],
@@ -112,7 +112,7 @@ function display(g: CanvasRenderingContext2D, [x, y, w, h]: Rect, t: Trade): voi
   let seed = t.length * 977 + t.charCodeAt(0);
   const rnd = (): number => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const pick = (c: string[]): string => c[Math.floor(rnd() * c.length)];
-  const back: Record<Trade, string> = { grocery: '#d9d3bd', produce: '#cdd8b4', brazil: '#d9b44a', dispensary: '#1d1230', wine: '#3a1c1c', diner: '#b98a55', pizza: '#c9894a', deli: '#cfc4a4', salon: '#e8c7d4', barber: '#b7c3cc', electronics: '#1a222c', dollar: '#e6dcc0', coffee: '#6e4a30', catering: '#c9c9c4', garage: '#4a4a48', smoke: '#2b2440' };
+  const back: Record<Trade, string> = { grocery: '#d9d3bd', produce: '#cdd8b4', brazil: '#d9b44a', dispensary: '#1d1230', wine: '#3a1c1c', diner: '#b98a55', pizza: '#c9894a', deli: '#cfc4a4', salon: '#e8c7d4', barber: '#b7c3cc', electronics: '#1a222c', dollar: '#e6dcc0', coffee: '#6e4a30', catering: '#c9c9c4', garage: '#4a4a48', smoke: '#2b2440', laundry: '#cfe0e4', takeout: '#e8ddc0' };
   g.fillStyle = back[t];
   g.fillRect(x, y, w, h);
   const rect = (rx: number, ry: number, rw: number, rh: number, c: string): void => { g.fillStyle = c; g.fillRect(x + rx, y + ry, rw, rh); };
@@ -185,6 +185,13 @@ function display(g: CanvasRenderingContext2D, [x, y, w, h]: Rect, t: Trade): voi
     case 'garage':
       for (let r = 0; r < 12; r++) rect(0, r * 14, w, 7, '#6c6c68');
       for (let i = 0; i < 4; i++) { disc(38 + i * 58, 130, 26, '#151515'); disc(38 + i * 58, 130, 11, '#9aa0a6'); }
+      break;
+    case 'laundry':
+      for (let r = 0; r < 2; r++) for (let i = 0; i < 4; i++) { const px = 10 + i * 60, py = 22 + r * 66; rect(px, py, 52, 62, '#d8dcdc'); rect(px + 4, py + 3, 44, 9, '#5a6268'); disc(px + 26, py + 36, 21, '#aeb6bb'); disc(px + 26, py + 36, 16, '#1b2a34'); for (let j = 0; j < 4; j++) disc(px + 26 + (rnd() - 0.5) * 18, py + 39 + (rnd() - 0.5) * 14, 5, pick(['#c8372a', '#2b6c9e', '#e8c21a', '#f1ede0', '#35764a'])); }
+      break;
+    case 'takeout':
+      for (let i = 0; i < 3; i++) { const px = 14 + i * 76; rect(px, 14, 66, 56, '#fff4d8'); rect(px, 14, 66, 12, '#a5262a'); for (let r = 0; r < 3; r++) { disc(px + 14, 35 + r * 12, 5, pick(['#c9772e', '#7a3f1d', '#3f7f2c'])); rect(px + 24, 33 + r * 12, 34, 4, '#5a2a1a'); } }
+      rect(0, 108, w, 52, '#a5262a'); rect(0, 104, w, 6, '#b9bfc4'); for (let i = 0; i < 4; i++) { rect(20 + i * 54, 86, 22, 20, '#f7f3e6'); rect(22 + i * 54, 82, 18, 5, '#c8b890'); }
       break;
     case 'smoke':
       shelves(['#e74c3c', '#ecf0f1', '#f1c40f', '#1abc9c', '#34495e'], 3, 8, 18);

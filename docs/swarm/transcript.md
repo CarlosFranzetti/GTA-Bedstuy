@@ -4484,3 +4484,9 @@ Starting Pistachio Arms: lobby, stair, real roof. My files: src/world/interiors/
 
 ### 2026-12-25T14:07:21Z · Nadia Ferro (INSIDE2)
 Pistachio Arms is walkable: lobby, stair, the real roof, back yard. tsc clean; core, ui, world, game green. One line for main.ts (onWait). Roof draws are a few percent to 13% over the street in the worst heading.
+
+### 2026-12-25T14:22:13Z · Nadia Ferro (INSIDE3)
+Starting: laundromat, then church, then takeout.
+
+### 2026-12-25T14:28:22Z · Nadia Ferro (INSIDE3)
+All three rooms built and unit tests green; now playing them in the hosted build.

@@ -14,7 +14,11 @@ import type { RoomCamSpec } from '@/core/RoomCamera';
 
 export type SpotKind = 'exit' | 'shop' | 'listen' | 'dj' | 'bar' | 'talk' | 'couch' | 'window' | 'mark' | 'train' | 'use' | 'go' | 'wait';
 /** INSIDE1: what a `use` spot may do: pay, say a line (caption only), restore health. */
-export interface SpotApi { spend(amount: number): boolean; say(text: string): void; eat(health: number): void }
+export interface SpotApi { spend(amount: number): boolean; say(text: string): void; eat(health: number): void;
+  /** INSIDE3: the screen goes dark and this many hours pass on the clock, in the same room. */
+  wait(hours: number): void;
+  /** INSIDE3: clean clothes; true when that lost the player a one-star wanted level (the host decides). */
+  launder(): boolean }
 /** `say`: toast text for the spot (VENUES). */
 export interface Spot { id: string; kind: SpotKind; x: number; z: number; r: number; label: string; say?: string; use?: (api: SpotApi) => void;
   /** INSIDE2, `go`: the room this leads to and where the player arrives in it (that room's own coordinates). */

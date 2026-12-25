@@ -1,16 +1,28 @@
 /**
- * INSIDE1: puts the DeKalb shops you can walk into on the door list. Called by the real map only (roadnet/realWorld.ts), so the
+ * INSIDE1 and 3: puts the shops you can walk into, and the Mossbell church, on the door list. Called by the real map only (roadnet/realWorld.ts), so the
  * grid map and the single-file build never carry them. The door positions come from the same lot data the fronts are built from.
  */
 import { EVENT_ID, INTERIORS, INTERIOR_IDS, type InteriorDef, type InteriorId, type ShopInteriorId } from '../defs';
 import { DEKALB_BUILDINGS, LANDMARKS7, doorSpan } from '../../landmarks/landmarks7';
 import { BRAVADO, buildBravado } from './bravado';
 import { KUSH, buildKush } from './kush';
+import { LAUNDRY, buildLaundry } from './laundry';
+import { TAKEOUT, buildTakeout } from './takeout';
+import { CHURCH, buildChurch } from './church';
+import { LANDMARKS6 } from '../../landmarks/landmarks6';
 
 const SHOPS = [
   { id: 'shop:bravado', site: 'bravado-market', shop: 'bravado', name: 'Bravado Market', event: 'bravado-market', room: BRAVADO, build: buildBravado },
   { id: 'shop:kush', site: 'brake-down-kush', shop: 'kush', name: 'Handy Kush Tush', event: 'handy-kush', room: KUSH, build: buildKush },
+  { id: 'shop:laundry', site: 'hollar-row', shop: 'spin', name: 'Loads of Regret Laundry', event: 'loads-of-regret', room: LAUNDRY, build: buildLaundry },
+  { id: 'shop:takeout', site: 'brake-down-kush', shop: 'tenmin', name: 'Ten More Minutes Kitchen', event: 'ten-more-minutes', room: TAKEOUT, build: buildTakeout },
 ] as const;
+
+/** the church's own double doors, on the north face of the wing that grows out of the folded roof (`buildFoldedChurch`: face north(2.6, 12.5, 7.6), u 3.6) */
+export function churchDoor(): { x: number; z: number; outX: number; outZ: number } {
+  const s = LANDMARKS6.find((r) => r.id === 'mossbell-church')!.site, u = 6.2, v = 7.6;
+  return { x: s.ax + s.fx * u + s.nx * v, z: s.az + s.fz * u + s.nz * v, outX: -s.nx || 0, outZ: -s.nz || 0 };
+}
 
 /** the middle of a shop's glazed door on the built front, and the way out of it */
 export function shopDoor(siteId: string, shopId: string): { x: number; z: number; outX: number; outZ: number } {
@@ -30,6 +42,11 @@ export function shopDoor(siteId: string, shopId: string): { x: number; z: number
   throw new Error(`no shop ${shopId} at ${siteId}`);
 }
 
+function add(def: InteriorDef, event: string): void {
+  INTERIORS[def.id] = def; EVENT_ID[def.id] = event;
+  if (!INTERIOR_IDS.includes(def.id)) (INTERIOR_IDS as InteriorId[]).push(def.id);
+}
+
 export function installShops(): void {
   for (const s of SHOPS) {
     const id = s.id as ShopInteriorId;
@@ -38,7 +55,8 @@ export function installShops(): void {
       // the doorstep reaches 0.6 m behind the face; goods and ropes stand in front of it
       door: { ...shopDoor(s.site, s.shop), radius: 2.0 },
     };
-    INTERIORS[id] = def; EVENT_ID[id] = s.event;
-    if (!INTERIOR_IDS.includes(id)) (INTERIOR_IDS as InteriorId[]).push(id);
+    add(def, s.event);
   }
+  const c = CHURCH;
+  add({ id: 'shop:church', name: 'Mossbell Christian Fellowship', origin: { ...c.origin }, w: c.w, d: c.d, h: c.h, sign: '', build: buildChurch, door: { ...churchDoor(), radius: 2.0 } }, 'mossbell');
 }

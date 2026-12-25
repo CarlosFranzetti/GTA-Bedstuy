@@ -49,6 +49,8 @@ export interface InteriorsDeps {
   onEat?: (health: number) => void;
   /** INSIDE2: an hour (or so) spent sitting: move the clock on. Without it the clock stays. */
   onWait?: (hours: number) => void;
+  /** INSIDE3: clothes washed: lose a one-star wanted level if the host's police allow it; true when a star went. */
+  onLaunder?: () => boolean;
   /** Called when the interior changes (id) or the player is back outside (null): start/stop ambience. */
   onChange?: (id: InteriorId | null) => void;
   dancerCount?: number;
@@ -217,7 +219,8 @@ export class Interiors {
       case 'wait': this.waiting = s.hours ?? 1; this.begin(interior); if (s.say) this.d.onMessage?.(s.say); return true;
       case 'window': this.d.onMessage?.('Throop Ave goes about its business below.'); return true;
       case 'use':
-        s.use?.({ spend: (n) => this.d.inventory.spend(n), say: (t) => this.d.onMessage?.(t), eat: (n) => this.d.onEat?.(n) });
+        s.use?.({ spend: (n) => this.d.inventory.spend(n), say: (t) => this.d.onMessage?.(t), eat: (n) => this.d.onEat?.(n),
+          wait: (h) => { this.waiting = h; this.begin(interior); }, launder: () => this.d.onLaunder?.() ?? false });
         return true;
     }
     return false;

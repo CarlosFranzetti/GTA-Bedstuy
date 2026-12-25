@@ -14,7 +14,7 @@
 import type { LandmarkRow } from './types';
 
 /** what a shop sells: picks the window display painted in the atlas */
-export type Trade = 'grocery' | 'produce' | 'brazil' | 'dispensary' | 'wine' | 'diner' | 'pizza' | 'deli' | 'salon' | 'barber' | 'electronics' | 'dollar' | 'coffee' | 'catering' | 'garage' | 'smoke';
+export type Trade = 'grocery' | 'produce' | 'brazil' | 'dispensary' | 'wine' | 'diner' | 'pizza' | 'deli' | 'salon' | 'barber' | 'electronics' | 'dollar' | 'coffee' | 'catering' | 'garage' | 'smoke' | 'laundry' | 'takeout';
 
 export interface Shop {
   id: string;
@@ -118,14 +118,14 @@ const DEFS: Def[] = [
   },
   {
     id: 'brake-down-kush', name: 'Handy Kush Tush', side: 's', west: -61.3, east: -11.9, d: 32, block: 404,
-    blurb: 'The avenue corner at Throop: a licensed dispensary for grown-ups, a wine shop, a brunch room and a garage down the block.',
+    blurb: 'The avenue corner at Throop: a licensed dispensary for grown-ups, a wine shop, a Chinese takeout and a garage down the block.',
     b: [
       { bbl: '3017810030', w: -61.3, e: -43.4, floors: 1, depth: 24, style: 'painted', tint: '#9a968c', shops: [s('brake', 'Brake Down Auto', 'WE FOUND THE NOISE. IT IS EXPENSIVE.', 'garage', '#23344f', '#ffd84a', { awning: false, blade: true })] },
       {
         bbl: '3017810040', also: ['3017810034', '3017810036', '3017810037'], w: -36.6, e: -11.9, floors: 5, depth: 30, style: 'modern', tint: '#a8735a', corner: 'x1',
         shops: [
           s('swill', 'Swill & Testament Wines', 'PAIRS WELL WITH BAD NEWS', 'wine', '#5a1730', '#f1dfc0', { share: 8, blade: true }),
-          s('brunch', 'Sohn of a Brunch', 'EGGS. ALL DAY. SORRY.', 'diner', '#c9822b', '#2b1a0a', { share: 7.5 }),
+          s('tenmin', 'Ten More Minutes Kitchen', 'CHINESE TAKEOUT. IT IS COMING.', 'takeout', '#a5262a', '#fff4d8', { share: 7.5 }),
           s('kush', 'Handy Kush Tush', '21+ ONLY. NO ID, NO KUSH.', 'dispensary', '#14231a', '#8dff9a', { share: 9.2, blade: true, awning: false }),
         ],
       },
@@ -162,7 +162,7 @@ const DEFS: Def[] = [
     id: 'hollar-row', name: 'Hollar Row', side: 'n', west: 140.0, east: 231.0, d: 26, block: 381,
     blurb: 'A long run of low stores and narrow walk-ups east of the next corner.',
     b: [
-      { bbl: '3017770049', w: 140.0, e: 162.9, floors: 1, depth: 26, style: 'painted', tint: '#8f8b80', shops: [s('spin', 'Loads of Regret Laundry', 'SOCKS ENTER. SOCKS DO NOT LEAVE.', 'dollar', '#1f6f8b', '#eafcff', { awning: false })] },
+      { bbl: '3017770049', w: 140.0, e: 162.9, floors: 1, depth: 26, style: 'painted', tint: '#8f8b80', shops: [s('spin', 'Loads of Regret Laundry', 'SOCKS ENTER. SOCKS DO NOT LEAVE.', 'laundry', '#1f6f8b', '#eafcff', { awning: false })] },
       { bbl: '3017770046', w: 162.9, e: 184.1, floors: 1, depth: 26, style: 'painted', tint: '#b7a68a', shops: [s('hollar', 'Family Hollar', 'EVERYTHING $1.25. SORT OF.', 'dollar', '#c2410c', '#fff3d0')] },
       { bbl: '3017770045', w: 191.2, e: 198.8, floors: 4, depth: 20, style: 'brick', tint: '#7a3f33', shops: [s('diaz', 'Diaz & Confused', 'ELECTRONICS. SOME WORK.', 'electronics', '#141414', '#4ad8ff', { blade: true })] },
       { bbl: '3017770042', w: 200.6, e: 212.6, floors: 1, depth: 16, style: 'painted', tint: '#c8beac', shops: [s('mary', 'Mary Go Ground Coffee', 'ONE MORE FOR THE ROAD', 'coffee', '#4a2c1a', '#f5deb3', { share: 6.5, blade: true }), s('nature', "Nature's Back Alley", 'SMOKES. VERY NATURAL.', 'smoke', '#2f4a2f', '#e8e2c4', { share: 5.5 })] },

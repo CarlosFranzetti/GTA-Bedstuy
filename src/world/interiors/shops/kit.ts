@@ -136,17 +136,17 @@ export class ShopKit {
   }
 
   /** an adult standing at (x, z) facing `heading` (0 north); `near` keeps the close level of detail (the one behind a counter) */
-  person(rng: Rng, x: number, z: number, heading: number, near = false, pose = 0): void {
-    this.waiting.push(() => this.build(rng, x, z, heading, near, pose));
+  person(rng: Rng, x: number, z: number, heading: number, near = false, pose = 0, y = 0): void {
+    this.waiting.push(() => this.build(rng, x, z, heading, near, pose, y));
   }
-  private build(rng: Rng, x: number, z: number, heading: number, near: boolean, pose: number): void {
+  private build(rng: Rng, x: number, z: number, heading: number, near: boolean, pose: number, y: number): void {
     const adults: number[] = [];
     PED_SPECS.forEach((s, i) => { if (s.role === 'civilian' && (s.age === 'adult' || s.age === 'old') && s.build !== 'kid') adults.push(i); });
     // INSIDE2: somebody whose look the street has already made: painting a new one behind the black screen was the first room's long step
     const made = adults.filter((i) => lookReady(this.deps.materials, i)), from = made.length ? made : adults;
     const variant = from[Math.floor(rng.next() * from.length)] ?? 0;
     const m = buildPerson(this.deps.materials, rng, { variant });
-    m.group.position.set(x, 0, z); m.group.rotation.y = -heading;
+    m.group.position.set(x, y, z); m.group.rotation.y = -heading;
     const lod = m.group.getObjectByName('pedLod') as THREE.LOD | undefined;
     if (lod && lod.levels.length > 1) {
       // one level, chosen once: a room is small enough that distance says nothing, and the triangles are counted
