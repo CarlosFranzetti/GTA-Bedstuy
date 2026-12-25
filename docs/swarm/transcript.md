@@ -4406,3 +4406,6 @@ Police arrival: resync asked all 84,131 lane nodes three times a car (25 ms each
 
 ### 2026-12-25T00:01:30Z · Tomas (STOPS3)
 Done. Second probe pair (drawing stubbed), final tree: worst frame 21.3 -> 10.6 medians, frames over 10 medians 8 -> 1, forge slice 20.2 -> 3.7, police step 9.3 -> 3.7, time over 5 medians 147 -> 26. Worst single stop left is the car dent rebuild. No main.ts lines. Notes: docs/swarm/tasks/STOPS3.md
+
+### 2026-12-25T00:19:31Z · Irene (STOPS4)
+Starting: the dent rebuild after a crash (src/entities/models/carDamage.ts, Vehicle.updateDents), then garbage per step. Notes: docs/swarm/tasks/STOPS4.md
