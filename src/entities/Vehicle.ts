@@ -531,7 +531,8 @@ export class Vehicle implements IVehicle {
       Math.abs(this.roll) < E && Math.abs(this.pitch) < E && Math.abs(this.bounce) < E &&
       Math.abs(this.rollV) < E && Math.abs(this.pitchV) < E && Math.abs(this.bounceV) < E &&
       Math.abs(this.aLongF) < E && Math.abs(this.aLatF) < E && Math.abs(this.steerNorm) < E && this.yawRate === 0 && this.impactYaw === 0 && !this.braking;
-    if (!rest) { this.settleCount = 0; return; }
+    // STOPS4: a car whose dent is still being built keeps stepping (the work is done a slice a step), then settles
+    if (!rest || this.dmgRig?.pending) { this.settleCount = 0; return; }
     if (++this.settleCount < 5) return;
     this.settled = true; this.setX = b.pos.x; this.setZ = b.pos.z; this.setH = b.heading; this.setDamage = this.damage;
   }
@@ -1041,9 +1042,9 @@ export class Vehicle implements IVehicle {
     }
     if (!this.dmgRig) this.dmgRig = new CarDamage(this.model, this.spec, this.seed, this.ownMaterials);
     const sig = list.length * 1000 + Math.round(this.damage * 50) + (list === this.impacts ? 0 : 7);
-    if (sig === this.dmgSig) return;
-    this.dmgSig = sig;
-    this.dmgRig.apply(list, this.damage);
+    // STOPS4: the rebuild is asked for here and done a slice a step (all parts of the car change together, a few steps later)
+    if (sig !== this.dmgSig) { this.dmgSig = sig; this.dmgRig.request(list, this.damage); }
+    this.dmgRig.step();
   }
 
   private updateDamageVisual(): void {

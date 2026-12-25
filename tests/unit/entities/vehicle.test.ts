@@ -314,7 +314,7 @@ describe('Vehicle', () => {
     v.update(1 / 60);
     expect(mesh.geometry).toBe(original);
     v.damage = 0.8;
-    v.update(1 / 60);
+    for (let i = 0; i < 400 && mesh.geometry === original; i++) v.update(1 / 60); // STOPS4: the dent lands a few steps after it is asked
     expect(mesh.geometry).not.toBe(original);
     const dented = mesh.geometry.getAttribute('position').array as Float32Array;
     let moved = 0;

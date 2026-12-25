@@ -4409,3 +4409,6 @@ Done. Second probe pair (drawing stubbed), final tree: worst frame 21.3 -> 10.6 
 
 ### 2026-12-25T00:19:31Z · Irene (STOPS4)
 Starting: the dent rebuild after a crash (src/entities/models/carDamage.ts, Vehicle.updateDents), then garbage per step. Notes: docs/swarm/tasks/STOPS4.md
+
+### 2026-12-25T00:28:14Z · Irene (STOPS4)
+Dent rebuild now runs in 2 ms slices after the hit, all parts swapped together; 110 of 110 geometry fingerprints equal to before. Tests and the drive probe next.

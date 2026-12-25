@@ -265,18 +265,102 @@ function toSoup(g: THREE.BufferGeometry, wantColor: boolean): Soup {
   return { names, sizes, stride, data, normalAt: at('normal'), kindAt: at('carKind') };
 }
 
-function fromSoup(s: Soup): THREE.BufferGeometry {
+function fromSoup(s: Soup): THREE.BufferGeometry { return runAll(fromSoupSteps(s)); }
+function* fromSoupSteps(s: Soup): Generator<void, THREE.BufferGeometry> {
   const g = new THREE.BufferGeometry();
   const count = s.data.length / s.stride;
   let off = 0;
   for (let k = 0; k < s.names.length; k++) {
     const size = s.sizes[k], st = s.stride, d = s.data, arr = new Float32Array(count * size);
-    for (let i = 0; i < count; i++) for (let c = 0; c < size; c++) arr[i * size + c] = d[i * st + off + c];
+    for (let i0 = 0; i0 < count; i0 += PAUSE_COPY) {
+      if (i0 > 0) yield;
+      const i1 = Math.min(count, i0 + PAUSE_COPY);
+      for (let i = i0; i < i1; i++) for (let c = 0; c < size; c++) arr[i * size + c] = d[i * st + off + c];
+    }
     g.setAttribute(s.names[k], new THREE.BufferAttribute(arr, size));
     off += s.sizes[k];
+    yield;
   }
-  g.computeBoundingBox(); g.computeBoundingSphere();
+  yield;
+  // The box and the sphere as three.js works them out (`computeBoundingBox`, `computeBoundingSphere`: the box, its centre, the
+  // farthest corner), in one pass each with pause points; three.js walks the positions three times in one go.
+  const pos = g.getAttribute('position').array as Float32Array, n3 = count * 3;
+  let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
+  for (let j0 = 0; j0 < n3; j0 += PAUSE_COPY * 3) {
+    if (j0 > 0) yield;
+    const j1 = Math.min(n3, j0 + PAUSE_COPY * 3);
+    for (let i = j0; i < j1; i += 3) {
+      const x = pos[i], y = pos[i + 1], z = pos[i + 2];
+      x0 = Math.min(x0, x); y0 = Math.min(y0, y); z0 = Math.min(z0, z); x1 = Math.max(x1, x); y1 = Math.max(y1, y); z1 = Math.max(z1, z);
+    }
+  }
+  if (count === 0 || !Number.isFinite(x0 + y0 + z0 + x1 + y1 + z1)) { g.computeBoundingBox(); g.computeBoundingSphere(); return g; } // empty or broken: three.js' own handling
+  g.boundingBox = new THREE.Box3(new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y1, z1));
+  yield;
+  const cx = (x0 + x1) * 0.5, cy = (y0 + y1) * 0.5, cz = (z0 + z1) * 0.5;
+  let far = 0;
+  for (let j0 = 0; j0 < n3; j0 += PAUSE_COPY * 3) {
+    if (j0 > 0) yield;
+    const j1 = Math.min(n3, j0 + PAUSE_COPY * 3);
+    for (let i = j0; i < j1; i += 3) {
+      const dx = cx - pos[i], dy = cy - pos[i + 1], dz = cz - pos[i + 2];
+      far = Math.max(far, dx * dx + dy * dy + dz * dz);
+    }
+  }
+  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, cy, cz), Math.sqrt(far));
   return g;
+}
+
+// ---------------------------------------------------------------- scratch buffers and pause points (STOPS4)
+
+/** Corners bent and source triangles split between two pause points of a rebuild done in slices (`CarDamage.step`). */
+const PAUSE_VERTS = 384, PAUSE_TRIS = 512, PAUSE_COPY = 8192;
+
+/**
+ * Work buffers of one rebuild, kept from one rebuild to the next (a rebuild used to allocate about 4 MB of tables and throw
+ * them away). One rebuild holds the scratch from start to end; a second rebuild at the same time (a test, a repair while
+ * another car's job is paused) gets its own.
+ */
+class Scratch {
+  private _out = new Float32Array(0);
+  private _slot = new Int32Array(0);
+  private _px = new Int32Array(0);
+  private _memo = new Float64Array(0);
+  private _rows: Float64Array[] = [];
+  /** the split's output; contents are whatever was left: the caller writes before it reads */
+  out(n: number): Float32Array { if (this._out.length < n) this._out = new Float32Array(Math.ceil(n * 1.25)); return this._out; }
+  /** the corner table, zeroed over its first `n` */
+  slot(n: number): Int32Array { if (this._slot.length < n) this._slot = new Int32Array(n); else this._slot.fill(0, 0, n); return this._slot; }
+  px(n: number): Int32Array { if (this._px.length < n) this._px = new Int32Array(Math.ceil(n * 1.25)); return this._px; }
+  memo(n: number): Float64Array { if (this._memo.length < n) this._memo = new Float64Array(Math.ceil(n * 1.25)); return this._memo; }
+  rows(stride: number, count: number): Float64Array[] {
+    if (this._rows.length < count || (this._rows[0]?.length ?? 0) !== stride) { this._rows = []; for (let i = 0; i < count; i++) this._rows.push(new Float64Array(stride)); }
+    return this._rows;
+  }
+}
+let spareScratch: Scratch | null = null;
+function takeScratch(): Scratch { const s = spareScratch ?? new Scratch(); spareScratch = null; return s; }
+function giveScratch(s: Scratch): void { spareScratch = s; }
+function runAll<T>(g: Generator<void, T>): T { let r = g.next(); while (!r.done) r = g.next(); return r.value; }
+
+/**
+ * The undamaged soup of a geometry, kept for the next hit on a car of that type (every rebuild starts from the undamaged car,
+ * and geometries are shared per type). A few entries, oldest out; an entry is dropped when its geometry's positions changed.
+ * The soup handed out is shared: read it, never write it.
+ */
+const BASE_SOUPS = 10;
+const baseSoups = new Map<THREE.BufferGeometry, { plain: Soup | null; color: Soup | null; pos: unknown; version: number }>();
+function baseSoup(g: THREE.BufferGeometry, wantColor: boolean): Soup {
+  const pos = g.getAttribute('position') as THREE.BufferAttribute;
+  let e = baseSoups.get(g);
+  if (e && (e.pos !== pos.array || e.version !== pos.version)) { baseSoups.delete(g); e = undefined; }
+  if (!e) {
+    e = { plain: null, color: null, pos: pos.array, version: pos.version };
+    if (baseSoups.size >= BASE_SOUPS) baseSoups.delete(baseSoups.keys().next().value as THREE.BufferGeometry);
+  } else baseSoups.delete(g); // put back last: the newest
+  baseSoups.set(g, e);
+  if (wantColor) return (e.color ??= toSoup(g, true));
+  return (e.plain ??= toSoup(g, false));
 }
 
 /** Splits triangles near an impact (midpoints, up to `maxLevel` times) until their longest edge is at most `maxEdge`. Returns the soup and the triangles added. */
@@ -323,8 +407,9 @@ function* subdivideNearSteps(s: Soup, off: readonly number[], f: Field, maxEdge:
     at += 3 * st;
   };
   const ra = rows[0], rb = rows[1], rc = rows[2];
-  for (let t = 0; t < tri0; t++) {
-    if (t > 0 && t % PAUSE_TRIS === 0) yield;
+  // a plain function for the loop (see `deformer`)
+  const run = (t0: number, t1: number): void => {
+  for (let t = t0; t < t1; t++) {
     const i = t * 3 * st;
     // most of a car is nowhere near the hit: those triangles are copied as they are
     if (maxLevel > 0 && !(s.kindAt >= 0 && Math.round(d[i + s.kindAt]) === CAR_KINDS.cabin) && splits(d, i, d, i + st, d, i + 2 * st)) {
@@ -335,7 +420,10 @@ function* subdivideNearSteps(s: Soup, off: readonly number[], f: Field, maxEdge:
     for (let k = 0; k < 3 * st; k++) out[at + k] = d[i + k];
     at += 3 * st;
   }
-  const res = { soup: { ...s, data: out.slice(0, at) }, added };
+  };
+  for (let t0 = 0; t0 < tri0; t0 += PAUSE_TRIS) { if (t0 > 0) yield; run(t0, Math.min(tri0, t0 + PAUSE_TRIS)); }
+  // inside a rebuild the result stays in the scratch (bent in place, then copied out attribute by attribute): no 2 MB copy a part
+  const res = { soup: { ...s, data: giveBack ? out.slice(0, at) : out.subarray(0, at) }, added };
   if (giveBack) giveScratch(sc);
   return res;
 }
@@ -349,6 +437,11 @@ export function deformSoup(s: Soup, off: readonly number[], f: Field, deep = 1):
 }
 /** `deformSoup` with pause points (every `PAUSE_VERTS` corners). */
 function* deformSoupSteps(s: Soup, off: readonly number[], f: Field, deep: number, sc: Scratch): Generator<void, void> {
+  const run = deformer(s, off, f, deep, sc), n = s.data.length / s.stride;
+  for (let i0 = 0; i0 < n; i0 += PAUSE_VERTS) { if (i0 > 0) yield; run(i0, Math.min(n, i0 + PAUSE_VERTS)); }
+}
+/** The bend of corners `i0` to `i1` of the soup, to be called in order over the whole soup. A plain function on purpose: the long loop of a generator is not compiled by the fast compiler until it has been called many times. */
+function deformer(s: Soup, off: readonly number[], f: Field, deep: number, sc: Scratch): (i0: number, i1: number) => void {
   const st = s.stride, n = s.data.length / st, d = s.data;
   const D0 = new Float64Array(3), Dx = new Float64Array(3), Dy = new Float64Array(3), Dz = new Float64Array(3);
   const H = 0.03, half = f.dims.length / 2;
@@ -360,8 +453,8 @@ function* deformSoupSteps(s: Soup, off: readonly number[], f: Field, deep: numbe
   const raw = new Int32Array(d.buffer, d.byteOffset, d.length);
   const px = sc.px(n * 4), memo = sc.memo(n * 13);
   let seen = 0;
-  for (let i = 0; i < n; i++) {
-    if (i > 0 && i % PAUSE_VERTS === 0) yield;
+  return (i0: number, i1: number): void => {
+  for (let i = i0; i < i1; i++) {
     const b = i * st;
     const x = d[b] + off[0], y = d[b + 1] + off[1], z = d[b + 2] + off[2];
     const near = nearField(f, x, y, z);
@@ -415,6 +508,7 @@ function* deformSoupSteps(s: Soup, off: readonly number[], f: Field, deep: numbe
     const k = deep !== 1 && kind === CAR_KINDS.trim ? deep : 1;
     d[b] += memo[m + 1] * k; d[b + 1] += memo[m + 2] * k; d[b + 2] += memo[m + 3] * k;
   }
+  };
 }
 function nearField(f: Field, x: number, y: number, z: number): boolean {
   for (const p of f.imp) { const dx = x - p.c.x, dy = (y - p.c.y) / 0.85, dz = z - p.c.z; if (dx * dx + dy * dy + dz * dz < (p.R + 0.1) * (p.R + 0.1)) return true; }
@@ -428,13 +522,14 @@ export function crackRibbons(glass: THREE.BufferGeometry, goff: readonly number[
   let best = -1, bd = Infinity;
   const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), nrm = new THREE.Vector3(), cen = new THREE.Vector3();
   let bn: THREE.Vector3 | null = null, bc: THREE.Vector3 | null = null;
+  const ca = new THREE.Vector3(), gv = new THREE.Vector3(goff[0], goff[1], goff[2]), bnV = new THREE.Vector3(), bcV = new THREE.Vector3();
   for (let t = 0; t < nT; t++) {
     a.fromBufferAttribute(pos, t * 3); b.fromBufferAttribute(pos, t * 3 + 1); c.fromBufferAttribute(pos, t * 3 + 2);
-    nrm.copy(b).sub(a).cross(c.clone().sub(a)); if (nrm.lengthSq() < 1e-12) continue; nrm.normalize();
+    nrm.copy(b).sub(a).cross(ca.copy(c).sub(a)); if (nrm.lengthSq() < 1e-12) continue; nrm.normalize();
     if (nrm.x * facing[0] + nrm.y * facing[1] + nrm.z * facing[2] < 0.25) continue;
-    cen.copy(a).add(b).add(c).multiplyScalar(1 / 3).add(new THREE.Vector3(goff[0], goff[1], goff[2]));
+    cen.copy(a).add(b).add(c).multiplyScalar(1 / 3).add(gv);
     const d = Math.hypot(cen.x - target[0], (cen.y - target[1]) * 0.6, cen.z - target[2]);
-    if (d < bd) { bd = d; best = t; bn = nrm.clone(); bc = cen.clone(); }
+    if (d < bd) { bd = d; best = t; bn = bnV.copy(nrm); bc = bcV.copy(cen); }
   }
   if (best < 0 || !bn || !bc) return 0;
   // plane basis
@@ -494,6 +589,18 @@ function restOffset(mesh: THREE.Object3D, root: THREE.Object3D): number[] {
   return o;
 }
 
+interface Built { geoms: THREE.BufferGeometry[]; scuffs: (Float32Array | null)[]; extra: number; head: boolean; tail: boolean }
+/** Work (ms) one step gives the rebuild of a dented car; the dent shows when the whole car is done. */
+export const DENT_SLICE_MS = 2;
+/** Calls from waiting cars after which they do the work of a car that is no longer stepped. */
+const DENT_STARVE = 30;
+/** Cars with a rebuild waiting or under way, in the order they asked; only the first is worked. */
+const dentQueue: CarDamage[] = [];
+let dentStarve = 0;
+/** Finishes every rebuild now (tests, picture scripts). */
+export function flushDents(): void { while (dentQueue.length > 0) dentQueue[0].pump(Infinity); }
+const sigOf = (impacts: readonly DamageImpact[]): string => impacts.map((i) => `${i.x.toFixed(2)},${i.y.toFixed(2)},${i.z.toFixed(2)},${i.dx.toFixed(2)},${i.dz.toFixed(2)},${i.e.toFixed(3)}`).join('|');
+
 export class CarDamage {
   private parts: Part[] = [];
   private glass: THREE.Mesh | null = null;
@@ -538,19 +645,91 @@ export class CarDamage {
     this.parts.push({ mesh, orig: mesh.geometry, off: restOffset(mesh, this.model.group), paint, scuffBase: null, own: false });
   }
 
-  /** Brings the meshes to the damage of `impacts` at health lost `damage` (0..1). Cheap when nothing changed. */
+  /** the rebuild in progress (done in slices by `step`), the hit list waiting for the next one, and the health to tint with when it lands */
+  private job: Generator<void, Built> | null = null;
+  private next: DamageImpact[] | null = null;
+  private wantDamage = 0;
+  private queued = false;
+  /** Tools and picture scripts: `request` does the whole rebuild at once (as `apply`). */
+  static immediate = false;
+
+  /** Brings the meshes to the damage of `impacts` at health lost `damage` (0..1), all of it now. Cheap when nothing changed. Drops any rebuild still waiting. */
   apply(impacts: readonly DamageImpact[], damage: number): void {
     this.stage = damageStage(damage);
-    const sig = impacts.map((i) => `${i.x.toFixed(2)},${i.y.toFixed(2)},${i.z.toFixed(2)},${i.dx.toFixed(2)},${i.dz.toFixed(2)},${i.e.toFixed(3)}`).join('|');
+    this.cancel();
+    const sig = sigOf(impacts);
     if (sig !== this.sig) {
       this.sig = sig;
-      if (impacts.length === 0) this.restore(); else this.rebuild(impacts);
+      if (impacts.length === 0) this.restore(); else this.commit(runAll(this.rebuildSteps(impacts)));
     }
     this.tint(damage);
   }
 
+  /**
+   * `apply` spread over the coming steps (STOPS4: a rebuild in a crash's own frame was the worst stop of a drive). The hit list
+   * is COPIED now (later hits change its objects in place). The car's own `step` then does the work a slice at a time and all
+   * parts change together in one call, so no frame shows half a car. A newer request replaces one still waiting (several hits
+   * in a moment make one rebuild); a rebuild already under way finishes first. The shape reached is the one `apply` gives for
+   * the last list asked. An empty list (a repair) is done at once.
+   */
+  request(impacts: readonly DamageImpact[], damage: number): void {
+    if (CarDamage.immediate || impacts.length === 0) { this.apply(impacts, damage); return; }
+    this.stage = damageStage(damage);
+    this.wantDamage = damage;
+    const sig = sigOf(impacts);
+    if (sig !== this.sig) {
+      this.sig = sig;
+      this.next = impacts.map((i) => ({ ...i }));
+      if (!this.queued) { this.queued = true; dentQueue.push(this); }
+    }
+    if (!this.queued) this.tint(damage);
+  }
+
+  /** A rebuild is waiting or under way. */
+  get pending(): boolean { return this.queued; }
+
+  /**
+   * One slice (about `ms` of work) of the rebuild asked by `request`; call every step, it costs nothing when nothing waits.
+   * One car is worked at a time in the whole game, in the order asked. A car whose turn it is but which is no longer stepped
+   * does not hold the others up for long: after `DENT_STARVE` calls from the others, they do its work, a slice a call.
+   */
+  step(ms = DENT_SLICE_MS): void {
+    if (!this.queued) return;
+    const head = dentQueue[0];
+    if (head === this) dentStarve = 0;
+    else if (dentStarve < DENT_STARVE) { dentStarve++; return; } // else: the first car is not being stepped; every waiting car's step does a slice of its work until it is done
+    head.pump(ms);
+  }
+
+  /** @internal the head of the queue works for `ms` */
+  pump(ms: number): void {
+    if (!this.job) { const imp = this.next!; this.next = null; this.job = this.rebuildSteps(imp); }
+    const t0 = performance.now();
+    let r = this.job.next();
+    while (!r.done && performance.now() - t0 < ms) r = this.job.next();
+    if (!r.done) return;
+    this.job = null;
+    this.commit(r.value);
+    this.tint(this.wantDamage);
+    dentQueue.shift(); dentStarve = 0;
+    if (this.next) dentQueue.push(this); else this.queued = false;
+  }
+
+  /** Drops the rebuild waiting or under way (the meshes stay as they are). */
+  private cancel(): void {
+    if (!this.queued) return;
+    this.queued = false;
+    const i = dentQueue.indexOf(this);
+    if (i >= 0) dentQueue.splice(i, 1);
+    if (this.job) { this.job.return(undefined as never); this.job = null; }
+    this.next = null;
+    this.sig = '?'; // what was asked was never built: the next list is built whatever it is
+  }
+
   /** Back to the undamaged car (a repair). */
   restore(): void {
+    this.cancel();
+    this.sig = '';
     for (const p of this.parts) {
       if (p.own) { const g = p.mesh.geometry; p.mesh.geometry = p.orig; g.dispose(); p.own = false; }
       p.scuffBase = null;
@@ -563,44 +742,67 @@ export class CarDamage {
 
   dispose(): void { this.restore(); this.mats.clear(); }
 
-  private rebuild(impacts: readonly DamageImpact[]): void {
-    const f = makeField(impacts, this.dims);
-    const cap = DAMAGE_TRI_CAP[this.level];
-    let budget = cap;
-    let before = 0, after = 0;
-    this.lampsBroken.head = f.endE.front >= 0.25; this.lampsBroken.tail = f.endE.rear >= 0.25;
-    // parts, biggest panels first so the budget goes to the body
-    for (const p of this.parts) {
-      const g0 = p.orig;
-      const tris0 = (g0.index ? g0.index.count : g0.getAttribute('position').count) / 3;
-      before += tris0;
-      let soup = toSoup(g0, p.paint);
-      if (cap > 0 && budget > 0) {
-        const r = subdivideNear(soup, p.off, f, DAMAGE_MAX_EDGE, 3, budget);
-        soup = r.soup; budget -= r.added;
-      }
-      deformSoup(soup, p.off, f);
-      if (!p.paint) this.breakLamps(soup, f, p);
-      // scuff: the paint's colour attribute (1 = clean)
-      let scuff: Float32Array | null = null;
-      if (p.paint) {
-        const n = soup.data.length / soup.stride;
-        const ca = colorAt(soup);
-        scuff = new Float32Array(n);
-        for (let i = 0; i < n; i++) {
-          const b = i * soup.stride;
-          scuff[i] = scuffAt(f, soup.data[b] + p.off[0], soup.data[b + 1] + p.off[1], soup.data[b + 2] + p.off[2]);
-          soup.data[b + ca] = soup.data[b + ca + 1] = soup.data[b + ca + 2] = 1;
-        }
-      }
-      if (!p.paint && cap > 0) soup = this.addCracks(soup, f, p, impacts);
-      const ng = fromSoup(soup);
+  /** The new geometry of every part goes on in one call. */
+  private commit(b: Built): void {
+    for (let i = 0; i < this.parts.length; i++) {
+      const p = this.parts[i];
       if (p.own) p.mesh.geometry.dispose();
-      p.mesh.geometry = ng; p.own = true; p.scuffBase = scuff;
-      after += soup.data.length / (soup.stride * 3);
+      p.mesh.geometry = b.geoms[i]; p.own = true; p.scuffBase = b.scuffs[i];
     }
-    this.extraTris = Math.max(0, after - before);
+    this.lampsBroken.head = b.head; this.lampsBroken.tail = b.tail;
+    this.extraTris = b.extra;
     this.tintSig = -1;
+  }
+
+  /** The rebuild, with pause points. Reads the car, changes nothing on it: `commit` puts the result on. */
+  private *rebuildSteps(impacts: readonly DamageImpact[]): Generator<void, Built> {
+    const sc = takeScratch();
+    try {
+      const f = makeField(impacts, this.dims);
+      const cap = DAMAGE_TRI_CAP[this.level];
+      let budget = cap;
+      let before = 0, after = 0;
+      const geoms: THREE.BufferGeometry[] = [], scuffs: (Float32Array | null)[] = [];
+      // parts, biggest panels first so the budget goes to the body
+      for (const p of this.parts) {
+        const g0 = p.orig;
+        const tris0 = (g0.index ? g0.index.count : g0.getAttribute('position').count) / 3;
+        before += tris0;
+        const base = baseSoup(g0, p.paint); // shared and kept: never written
+        yield;
+        let soup: Soup;
+        if (cap > 0 && budget > 0) {
+          const r = yield* subdivideNearSteps(base, p.off, f, DAMAGE_MAX_EDGE, 3, budget, sc);
+          soup = r.soup; budget -= r.added;
+        } else { const o = sc.out(base.data.length); o.set(base.data); soup = { ...base, data: o.subarray(0, base.data.length) }; }
+        yield;
+        yield* deformSoupSteps(soup, p.off, f, 1, sc);
+        if (!p.paint) this.breakLamps(soup, f, p);
+        yield;
+        // scuff: the paint's colour attribute (1 = clean)
+        let scuff: Float32Array | null = null;
+        if (p.paint) {
+          const n = soup.data.length / soup.stride;
+          const ca = colorAt(soup);
+          scuff = new Float32Array(n);
+          for (let i0 = 0; i0 < n; i0 += PAUSE_VERTS * 8) {
+            if (i0 > 0) yield;
+            const i1 = Math.min(n, i0 + PAUSE_VERTS * 8);
+            for (let i = i0; i < i1; i++) {
+              const b = i * soup.stride;
+              scuff[i] = scuffAt(f, soup.data[b] + p.off[0], soup.data[b + 1] + p.off[1], soup.data[b + 2] + p.off[2]);
+              soup.data[b + ca] = soup.data[b + ca + 1] = soup.data[b + ca + 2] = 1;
+            }
+          }
+        }
+        if (!p.paint && cap > 0) soup = this.addCracks(soup, f, p, impacts);
+        yield;
+        geoms.push(yield* fromSoupSteps(soup)); scuffs.push(scuff);
+        after += soup.data.length / (soup.stride * 3);
+        yield;
+      }
+      return { geoms, scuffs, extra: Math.max(0, after - before), head: f.endE.front >= 0.25, tail: f.endE.rear >= 0.25 };
+    } finally { giveScratch(sc); }
   }
 
   private breakLamps(soup: Soup, f: Field, p: Part): void {

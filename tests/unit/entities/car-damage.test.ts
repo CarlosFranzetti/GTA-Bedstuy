@@ -179,7 +179,9 @@ describe('damage on a car', () => {
     v.onContact({ a: v.body, b: wall, normal: { x: 0, z: -1 }, depth: 0.1, point: { x: 0.2, z: -2.5 }, impulse: 12 }, wall);
     expect(v.impacts.length).toBe(1);
     expect(v.impacts[0].dz).toBeGreaterThan(0.9);
-    (v as unknown as { updateDamageVisual(): void }).updateDamageVisual();
+    // STOPS4: the dent is built a slice a step and lands on the whole car a few steps after the hit
+    const clean = body.geometry;
+    for (let i = 0; i < 400 && body.geometry === clean; i++) (v as unknown as { updateDamageVisual(): void }).updateDamageVisual();
     expect(posOf(body)).not.toEqual(before);
     v.damage = 0;
     (v as unknown as { updateDamageVisual(): void }).updateDamageVisual();

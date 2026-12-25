@@ -186,6 +186,7 @@ describe('Vehicle lights and damage', () => {
     v.damage = 0.9;
     v.update(1 / 60);
     expect(hood.rotation.x).toBeGreaterThan(0.05);
+    for (let i = 0; i < 400 && body.material === original; i++) v.update(1 / 60); // STOPS4: the dented, darkened body lands a few steps later
     expect(body.material).not.toBe(original);
     v.damage = 0;
     v.update(1 / 60);
