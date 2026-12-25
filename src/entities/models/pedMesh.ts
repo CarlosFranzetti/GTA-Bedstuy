@@ -709,7 +709,13 @@ function womanWaist(spec: PedSpec, L: MhLod, pos: Float32Array, hipY: number, K:
   // never more than a sixth off the width; a waist already narrow enough is left alone
   const pull = fit * Math.min(0.18, Math.max(0, 1 - (target * hip) / waist));
   if (pull <= 0) return;
-  const cz = pos.length ? (() => { let a = Infinity, b = -Infinity; for (let i = 0; i < n; i++) if (Math.abs(pos[i * 3 + 1] - yW) < 0.03 * K && trunk(i) > 0.6) { a = Math.min(a, pos[i * 3 + 2]); b = Math.max(b, pos[i * 3 + 2]); } return (a + b) / 2; })() : 0;
+  // the middle of the waist, front to back. The far level may have no vertex in that band (the average of none was NaN, and half of that woman's trunk was not drawn): then a wider band
+  let cz = 0;
+  for (let band = 0.03; band < 0.5; band *= 2) {
+    let a = Infinity, b = -Infinity;
+    for (let i = 0; i < n; i++) if (Math.abs(pos[i * 3 + 1] - yW) < band * K && trunk(i) > 0.6) { a = Math.min(a, pos[i * 3 + 2]); b = Math.max(b, pos[i * 3 + 2]); }
+    if (b >= a) { cz = (a + b) / 2; break; }
+  }
   for (let i = 0; i < n; i++) {
     const y = pos[i * 3 + 1], w = gauss(y - yW, (y > yW ? 0.11 : 0.085) * K) * Math.max(0, trunk(i));
     if (w < 0.02) continue;

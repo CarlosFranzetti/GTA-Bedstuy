@@ -4532,3 +4532,6 @@ Cause found: three kinds of skinning/cover mismatch at the waist (seat panel wei
 
 ### 2026-12-25T18:15:13Z · Odette (SCHOOL)
 Done: Sparrowhawk's lobby and gym are walk-in on the real map (bake sale, custodian, poll worker). Played in the hosted build on medium and phone; world, game, core green; tsc clean. No main.ts lines.
+
+### 2026-12-25T18:31:54Z · Ilse Brandt (WAIST)
+Done. The waist slit is closed (see-through pixels down over 90% on 64 people walking and running). Sheet docs/swarm/teams/sheets/waist-1.jpg. Entities and textures green. Not seen in the running game.

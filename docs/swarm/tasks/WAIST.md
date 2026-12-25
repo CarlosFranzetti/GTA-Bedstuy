@@ -1,6 +1,6 @@
 # WAIST (Ilse Brandt), round 19: pale slit at the front waist
 
-Status: fixed; entities and textures tests running (results below when done). Not deployed, not seen in the running game.
+Status: fixed; tsc clean; entities 1,340 passed + 1 pinned fixture re-written (4 skipped), textures 435 passed. Not deployed, not seen in the running game.
 
 ## Cause (measured, not the paint and not an underlayer: it is see-through)
 1. The trousers' seat panel (`pedSeat.ts`) ends on the cut edge of the body but its rows were weighted to the hips only; the body above is shared between hips and torso. Walking and running, the torso leans and twists and the two part (the slit).
@@ -20,3 +20,11 @@ Status: fixed; entities and textures tests running (results below when done). No
 ## Not fixed
 - The small lighter fold at the trouser fork: it is lit cloth, not a hole, and this change does not touch it.
 - Older, found on the way: NaN positions in the FAR level of some women (harness people 17, a dress, and 35, a tracksuit with no hat); it was there before this change.
+
+## Tests changed
+- `tests/unit/entities/fixtures/spikes-looks.json` re-written with `SPIKES_WRITE=1`: the weights at the waist are meant to change. The test itself is unchanged.
+
+## Lead: the NaN people (25 Dec)
+- Cause: `womanWaist` in `pedMesh.ts` took the middle of the waist from the vertices within 3 cm x K of it. The far level can have none there: the average of none is NaN, written to up to 170 of 388 vertices (1 of 36 women in the sample of 72 people).
+- Fix: the band widens until it holds a vertex; everybody else gets the same numbers as before. Test: `tests/unit/entities/finite-people.test.ts`, red before, green after. Entities folder 1,342 passed.
+- Probably the "computed min/max have NaN" warning of 22 Nov: same message, not proven to be the same person.
