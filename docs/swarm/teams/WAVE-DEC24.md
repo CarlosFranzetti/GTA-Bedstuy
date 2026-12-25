@@ -133,3 +133,5 @@ Needs his yes: a 60 a second cap by default on 120 Hz screens (the setting exist
 STOPS3 done, 25 Dec 00:05 UTC (`docs/swarm/tasks/STOPS3.md`): hair rays use a tree of boxes (200 of 200 pieces identical), police cars find their lane through an index (`laneIndex.ts`), large lots skip a split that never happened. Same 741 m drive, drawing stubbed: worst frame 21.3 -> 10.6 medians, frames over 10 medians 8 -> 1, over 5: 51 -> 20. Left: the dent rebuild (6.6 to 18.6), garbage collection in about a dozen frames, the first car of a type.
 
 LEAD, 25 Dec 00:20 UTC: ROUND 5 IS LIVE (`54579e63`), release check clean, live files looked at.
+
+LEAD, 25 Dec 01:42 UTC: ROUND 6 IS LIVE (`3add1849`), release check clean, live script is the checked one. Round 7 opens with one seat, STOPS5: the building shadow merge and large buffers.
