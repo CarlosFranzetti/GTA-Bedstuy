@@ -16,3 +16,9 @@ Files (mine): `src/world/interiors/shops/**`, `src/core/RoomCamera.ts`, `tests/u
 
 main.ts (lead): see the report: `onEat`, `interiors.abandon()` at the five teleports, `realWorld?.update` position.
 Sheet: `docs/swarm/teams/sheets/inside1-1.jpg`.
+
+## Lead's check, 25 Dec
+- main.ts lines are in: `onEat`; `interiors.abandon()` at the five teleports (a bust, knock-out, loaded save, reset or new game indoors no longer pulls the player back to the door).
+- `realWorld.update` takes `inRoom`: streets, landmarks, lot tiles and furniture stay as they were in EVERY room, the deli, home and club too.
+- Played in the built game on medium (`scripts/dev/inside-play.mjs`): F at both doors, snack (+15) and drink (+10), produce line, no sale before the ID desk, a sale after it, knocked out indoors wakes at the hospital and stays there, no save indoors. Looked at the first frame outside at the deli, home and both shops: walls and fronts are there.
+- Not tried: an arrest or a loaded save indoors in the running game (same `abandon()` call), a phone in the hand, a real graphics card. The deli and the home room now look bare beside these two.

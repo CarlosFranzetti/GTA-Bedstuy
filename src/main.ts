@@ -441,6 +441,7 @@ const interiors = new Interiors({
   scene, world: physics, materials, inventory, getHour: () => dayNight.timeOfDay,
   teleport: (x, z, h) => { const b = player.body; b.pos.x = x; b.pos.z = z; b.vel.x = 0; b.vel.z = 0; b.heading = h; player.prevPos.x = x; player.prevPos.z = z; },
   events, onMessage: (m) => hud.showToast(m), onFade: (a) => fade.set(a),
+  onEat: (n) => vitals.heal(n),
   onChange: (id) => { ensureAudio(); ambient.set(id); },
   onAction: (a) => {
     if (!ensureAudio()) { hud.showToast('Audio is still starting. Try again in a moment.'); return; }
@@ -481,7 +482,7 @@ const bustHost: BustHost = {
   dropWeapons: () => combat.reset(),
   teleport: (s) => {
     cutscene.abort();
-    if (interiors.inside) interiors.exit(); if (player.inVehicle) player.exit(); // the car stays where it was
+    interiors.abandon(); if (player.inVehicle) player.exit(); // the car stays where it was
     const b = player.body; b.pos.x = s.spot.x; b.pos.z = s.spot.z; b.vel.x = 0; b.vel.z = 0; b.heading = s.heading;
     player.prevPos.x = s.spot.x; player.prevPos.z = s.spot.z; lastOutside.x = s.spot.x; lastOutside.z = s.spot.z;
     input.endFrame();
@@ -496,7 +497,7 @@ function knockedOut(): void {
   cutscene.abort(); // a scene that ran on would put him back where it began
   applyKnockout({
     cash: () => inventory.cash, addCash: (n) => { inventory.add(n); },
-    teleport: (s) => { if (interiors.inside) interiors.exit(); if (player.inVehicle) player.exit(); const b = player.body; b.pos.x = s.spot.x; b.pos.z = s.spot.z; b.vel.x = 0; b.vel.z = 0; b.heading = s.heading; player.prevPos.x = s.spot.x; player.prevPos.z = s.spot.z; lastOutside.x = s.spot.x; lastOutside.z = s.spot.z; input.endFrame(); },
+    teleport: (s) => { interiors.abandon(); if (player.inVehicle) player.exit(); const b = player.body; b.pos.x = s.spot.x; b.pos.z = s.spot.z; b.vel.x = 0; b.vel.z = 0; b.heading = s.heading; player.prevPos.x = s.spot.x; player.prevPos.z = s.spot.z; lastOutside.x = s.spot.x; lastOutside.z = s.spot.z; input.endFrame(); },
     advanceClock: (h) => { const t = dayNight.timeOfDay + h; if (t >= 24) { gameDay++; applyClutterState(world.group, quality, gameDay); } dayNight.timeOfDay = t % 24; prevHour = dayNight.timeOfDay; dayNight.update(0); },
     say: (t) => hud.showToast(t, 4200),
   }, vitals, hospital);
@@ -788,7 +789,7 @@ function drawFrame(alpha: number, frameDt: number): void {
     // elevated line: trains on a timetable, station doors, rumble with distance falloff
     world.transit.attachAudio(audio.sfxHost?.ctx, audio.sfxHost?.dest); // trains: on the Sound effects slider
     world.transit.update(frameDt, cam.camera.position, dayNight.isNight);
-    realWorld?.update(frameDt, player.body.pos.x, player.body.pos.z, cam.camera.position, dayNight.isNight); // building streamer and el trains
+    realWorld?.update(frameDt, player.body.pos.x, player.body.pos.z, cam.camera.position, dayNight.isNight, interiors.current !== null); // building streamer and el trains
     weather.inVehicle = player.inVehicle;
     weather.update(frameDt, cam.camera.position);
     Vehicle.roadGrip = weather.roadGrip;
@@ -927,7 +928,7 @@ const menu = new Menu(overlay, {
   onRadioVolume: (v) => audio.setRadioVolume(v),
   onRadioLibrary: () => radioUi.open(),
   onInvertLookY: (b) => { input.invertLookY = b; },
-  onReset: () => { clearMissionData(); missions.story.reset(); inventory.reset(PROCEDURAL_RECORDS); clearPhoneData(); phone.messages.length = 0; phone.version++; if (interiors.inside) interiors.exit(); const b = player.vehicle ? player.vehicle.body : player.body; b.pos.x = HOME.x; b.pos.z = HOME.z; b.vel.x = 0; b.vel.z = 0; },
+  onReset: () => { clearMissionData(); missions.story.reset(); inventory.reset(PROCEDURAL_RECORDS); clearPhoneData(); phone.messages.length = 0; phone.version++; interiors.abandon(); const b = player.vehicle ? player.vehicle.body : player.body; b.pos.x = HOME.x; b.pos.z = HOME.z; b.vel.x = 0; b.vel.z = 0; },
 }, {
   touch: isTouch, openOnPointerUnlock: false, initialQuality: quality, ignoreSavedQuality: params.has('q'), saves, canSave: () => interiors.state === 'outside',
   mixer: audio.mixer, graphics: graphicsStore, getQuality: () => quality, auto: !params.has('q') && params.get('perf') !== '0', map,
@@ -946,7 +947,7 @@ hud.setInputMode(input.mode); menu.setInputMode(input.mode);
 let pendingLook: RosterLook | null = null;
 saves.bind({
   getPose: () => { const b = player.vehicle ? player.vehicle.body : player.body; return { x: b.pos.x, z: b.pos.z, heading: b.heading, inCar: player.inVehicle, vehicleType: player.vehicle?.spec.type, map: mapName }; },
-  setPose: (p0) => { const p = poseOnMap(p0, mapName, HOME, BOUNDS); if (interiors.inside) interiors.exit(); if (player.inVehicle) player.exit(); const b = player.body; b.pos.x = p.x; b.pos.z = p.z; b.vel.x = 0; b.vel.z = 0; b.heading = p.heading; player.prevPos.x = p.x; player.prevPos.z = p.z; lastOutside.x = p.x; lastOutside.z = p.z; if (p.inCar) player.tryEnter(allVehicles()); },
+  setPose: (p0) => { const p = poseOnMap(p0, mapName, HOME, BOUNDS); interiors.abandon(); if (player.inVehicle) player.exit(); const b = player.body; b.pos.x = p.x; b.pos.z = p.z; b.vel.x = 0; b.vel.z = 0; b.heading = p.heading; player.prevPos.x = p.x; player.prevPos.z = p.z; lastOutside.x = p.x; lastOutside.z = p.z; if (p.inCar) player.tryEnter(allVehicles()); },
   getHour: () => dayNight.timeOfDay, setHour: (h) => { dayNight.timeOfDay = h; prevHour = h; dayNight.update(0); },
   getDay: () => gameDay, setDay: (d) => { gameDay = d; applyClutterState(world.group, quality, gameDay); },
   inventory, missions, phone,
@@ -962,7 +963,7 @@ saves.bind({
   newGame: () => {
     newGameScenes();
     clearMissionData(); missions.story.reset(); inventory.reset(PROCEDURAL_RECORDS); clearPhoneData(); phone.messages.length = 0; phone.version++;
-    if (interiors.inside) interiors.exit(); if (player.inVehicle) player.exit();
+    interiors.abandon(); if (player.inVehicle) player.exit();
     const b = player.body; b.pos.x = HOME.x; b.pos.z = HOME.z; b.vel.x = 0; b.vel.z = 0;
     dayNight.timeOfDay = 8; prevHour = 8; gameDay = 0; weather.setState('dry', true); wanted.stars = 0; police.setBusts(0); police.heat.reset(); tutorial.newGame(); vitals.reset(); blood.clear();
     pendingLook = randomPlayerLook(`${Math.random()}:${Date.now()}`);

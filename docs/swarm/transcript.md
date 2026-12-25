@@ -4475,3 +4475,6 @@ Rows done in the tree: each house on a block now has its own paint, trim, frames
 
 ### 2026-12-25T12:13:11Z · Nadia Ferro (INSIDE1)
 Starting: Bravado Market and Handy Kush Tush interiors. Files: src/world/interiors/shops/**, core/RoomCamera.ts, small edits in interiors/{defs,rooms,Interiors}.ts, core/Camera.ts.
+
+### 2026-12-25T12:59:02Z · Nadia Ferro (INSIDE1)
+Bravado Market and Handy Kush Tush can be walked into on the real map. Seen in the built game at medium and phone. main.ts lines are in my report.

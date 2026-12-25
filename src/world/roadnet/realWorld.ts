@@ -15,7 +15,6 @@
  * Traffic lanes and signals (WP2) come from `buildRealLanes(rw)` for when the traffic system is moved over; nothing in the
  * world uses them yet.
  */
-import { roomCam } from '@/core/RoomCamera';
 import * as THREE from 'three';
 import type { Vec2 } from '@/core/Math2';
 import type { Rng } from '@/core/Rng';
@@ -68,7 +67,7 @@ export interface RealWorld {
   /** attach (or replace) the physics collider host: replays every collider currently standing */
   setColliderHost: (h: ColliderHost) => void;
   /** per frame: streams buildings around (px, pz), runs the el trains. cam = camera position. */
-  update: (dt: number, px: number, pz: number, cam: { x: number; y: number; z: number }, night: boolean) => void;
+  update: (dt: number, px: number, pz: number, cam: { x: number; y: number; z: number }, night: boolean, inRoom?: boolean) => void;
   trains: RealTrains | null;
   /** one line for the screen; empty since the real map became the main map */
   notice: string;
@@ -500,10 +499,11 @@ export async function buildRealWorld(opts: RealWorldOptions): Promise<RealWorld>
   if (props && traffic) void import('./propsReal').then((m) => { signalHeads = m.updateRealSignals; });
 
   let ringLit = false, ringBuilt = -1;
-  const update: RealWorld['update'] = (dt, px, pz, cam, night) => {
-    // INSIDE1: inside a shop the player stands kilometres off the map; leave the street as it was, or its walls are gone on the way out
-    if (!roomCam.current) { streamer?.update(px, pz, cam.y, undefined, cam.x, cam.z); landmarks?.update(px, pz, cam.y); }
+  const update: RealWorld['update'] = (dt, px, pz, cam, night, inRoom = false) => {
     trains?.update(dt, cam, night);
+    // INSIDE1: in a room the player stands kilometres off the map; leave the street as it was, or its walls are gone on the way out
+    if (inRoom) return;
+    streamer?.update(px, pz, cam.y, undefined, cam.x, cam.z); landmarks?.update(px, pz, cam.y);
     if (lotTiles && streamer) lotTiles.update(px, pz, streamer.ranges.far + Math.max(0, cam.y - 3) * CHUNK_RANGE_PER_M_HEIGHT + 160);
     if (ringProps) {
       ringProps.update(px, pz);
