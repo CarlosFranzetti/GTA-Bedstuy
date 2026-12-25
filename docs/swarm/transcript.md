@@ -4535,3 +4535,6 @@ Done: Sparrowhawk's lobby and gym are walk-in on the real map (bake sale, custod
 
 ### 2026-12-25T18:31:54Z · Ilse Brandt (WAIST)
 Done. The waist slit is closed (see-through pixels down over 90% on 64 people walking and running). Sheet docs/swarm/teams/sheets/waist-1.jpg. Entities and textures green. Not seen in the running game.
+
+### 2026-12-25T20:08:53Z · Nadia Okafor (REVIEW3)
+start: reviewing 6e0e35ef..04acfc4e; no src edits from others expected; notes in docs/swarm/tasks/REVIEW3-DEC25.md
