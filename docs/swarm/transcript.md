@@ -4544,3 +4544,6 @@ done: 7 small fixes (map-switch save indoors, school double bounce light, roof s
 
 ### 2026-12-25T20:35:21Z · Mirela Voss (FACES5)
 Start: faces at talking distance. Files: src/textures/painters/pedPaintFace.ts, pedPaintShared.ts, pedEyeShape.ts/pedEyes.ts, head traits in pedHead.ts, maybe softFaceNormals in pedMesh.ts; new scripts/dev/faces5-sheet.*. Looking first.
+
+### 2026-12-25T21:26:24Z · Mirela Voss (FACES5)
+Done: softer, varied brows, less eye paint, eye patches no longer cross the nose, calmer mouths. Tests green, sheets faces5-1/2.jpg. Hair caps and beards are still the weak part.

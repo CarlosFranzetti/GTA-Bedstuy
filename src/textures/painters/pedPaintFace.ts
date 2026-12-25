@@ -91,8 +91,8 @@ export function paintHead(K: Look, t: Tex, o: Px): void {
     if (Math.abs(u) < 1.5) {
       const { yu, yl } = eyeEdges(E, u), isOpen = Math.abs(u) < 1;
       const dUp = yu - eym, dLo = eym - yl;
-      const lashT = (face.lashes ? 0.002 : 0.0012) * (1 + 0.5 * sst(0.0, 1.0, u)) * (K.female ? 1.1 : 1);
-      const lashC = mixc(mixc(K.hairC, [20, 14, 14], 0.6), K.skinSh, face.lashes ? 0.08 : 0.3);
+      const lashT = (face.lashes ? 0.0022 : 0.0016) * (1 + 0.5 * sst(0.0, 1.0, u)) * (K.female ? 1.1 : 1);
+      const lashC = mixc(mixc(K.hairC, [20, 14, 14], 0.6), K.skinSh, face.lashes ? 0 : 0.14);
       if (isOpen && dUp > 0 && dLo > 0) {
         // inside the opening: the white of the eye (off-white, never pure, yellower with years), shaded under the upper lid and into the corners, then the iris
         const sc = mixc(SCLERA, [224, 210, 182], Math.min(0.6, 0.3 * K.wear));
@@ -166,8 +166,8 @@ export function paintHead(K: Look, t: Tex, o: Px): void {
       if (d > -1.5 && d < 1.5) {
         const strands = 0.66 + 0.34 * sst(0.2, 0.75, vn2(xm * 520 - ym * 260, ym * 190 + 3, 7));
         const body = sst(1.45, 0.25, Math.abs(d)) * strands * sst(1.14, 0.7, bt) * sst(-0.14, 0.16, bt);
-        const dens = (0.55 + 0.45 * K.h.pore) * (face.brows === 'thick' ? 1.15 : 1) * (K.female ? 0.92 : 1);
-        o.mix(mixc(mulc(K.hairC, 0.82), K.skin, (old ? 0.42 : 0.16) + (K.lightK < 0.55 ? 0 : 0.08)), Math.min(0.86, body * dens * 1.25));
+        const dens = (0.55 + 0.45 * K.h.pore) * (face.brows === 'thick' ? 1.15 : 1) * (K.female ? 1.06 : 1);
+        o.mix(mixc(mulc(K.hairC, 0.82), K.skin, (old ? 0.38 : 0.08) + (K.female || K.lightK < 0.55 ? 0 : 0.08)), Math.min(0.86, body * dens * 1.25));
       }
     }
 
