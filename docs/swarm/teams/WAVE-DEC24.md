@@ -155,3 +155,4 @@ LEAD, 25 Dec 06:16 UTC: ROUND 8 IS LIVE (`4d86e12a`), release check clean, live 
 - 25 Dec, 15:06 UTC, lead: round 15 is live (`56579792`), checked clean. Round 16: ROOMS2, WAX DELI and the home room, and people who can sit.
 - 25 Dec, 16:12 UTC, lead: round 16 is live (`85c86733`), checked clean. Round 17: INSIDE4, DeKale Market and Petiski Brasiski, and the player on the couch.
 - 25 Dec, 16:59 UTC, lead: round 17 is live (`a2dc3a8c`), checked clean. Round 18: WEAR2.
+- 25 Dec, 17:48 UTC, lead: round 18 is live (`68499753`), checked clean. Round 19: SCHOOL and WAIST.
