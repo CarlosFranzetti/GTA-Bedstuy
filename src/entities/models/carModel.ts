@@ -662,6 +662,43 @@ class WheelSet extends THREE.InstancedMesh {
 const NO_GEO = new THREE.BufferGeometry();
 const NEUTRAL_LOOK: CarLook = { wheel: 'steel', lowered: 0, tint: 0, roof: 'none', stickers: [], rideshare: -1, dirt: 0, rust: 0, dents: 0, primer: 0, livery: 0, unmarked: false, key: 'n', condKey: 'n' };
 
+/** The paint of a car (shared and cached by `carSkin.ts`): split out of `buildCarModel` so PARKED can make it a slice ahead. */
+function paintFor(type: VehicleType, spec: VehicleSpec, materials: IMaterialLibrary, st: CarStyle, lv: CarLevel, look: CarLook | undefined, seed: number): THREE.Material {
+  const lkey = layoutKey(st, spec, lv);
+  const layout = layoutCache.get(lkey);
+  const box = boxCache.get(lkey);
+  // livery pack (vans, ambulance, dollar van, bus ads) and the paint overlay of this car's wear
+  let pack: number | undefined;
+  if (look) {
+    if ((st === 'cargo' || st === 'panelvan') && look.livery > 0) pack = 9 + look.livery;
+    else if (st === 'bus') pack = look.livery % 4;
+  }
+  if (st === 'ambulance') pack = 20; else if (st === 'dollar') pack = 21; else if (st === 'schoolbus') pack = 5; // 5: school livery on the bus skin
+  const cond = layout && box && look ? condFor(box, layout, look, seed) : undefined;
+  const paintMat = st === 'cop' ? liveryWithGaps(materials, materials.get('copLivery'), 'cop') : st === 'cab' ? liveryWithGaps(materials, materials.get('taxiLivery'), 'cab')
+    : layout ? carSkinMaterial(materials, skinStyleOf(st), spec.color, layout, { pack, cond, condKey: look?.condKey, type }) : materials.carPaint(spec.color);
+  if (st === 'wedgetruck' && (paintMat as SkinCarPaint).isSkinCarPaint) {
+    // CARS14 satire: unpainted stainless slab: full metal, brushed (anisotropic) highlights, no clearcoat
+    const m = paintMat as SkinCarPaint;
+    m.metalness = 1; m.roughness = 0.35; m.roughnessMap = null; m.clearcoat = 0; m.anisotropy = 0.7; m.anisotropyRotation = Math.PI / 2;
+    m.envMapIntensity = 1.6; m.needsUpdate = true;
+  }
+  return paintMat;
+}
+
+/**
+ * PARKED: the two costly, cached pieces of a near car made ahead of `buildCarModel`, so that the build itself only assembles nodes.
+ * Stage 0: the body parts of the type and the details geometry of this look and cabin kit. Stage 1: the paint. Both land in the
+ * caches the build reads; nothing is added to a scene. Same arguments as the build that follows.
+ */
+export function warmCarModel(type: VehicleType, spec: VehicleSpec, materials: IMaterialLibrary, variant: number, look: CarLook | undefined, seed: number, stage: 0 | 1): void {
+  const st = styleFor(type, spec.color, variant, look?.unmarked);
+  const lv = carNearLevel();
+  const parts = partsFor(st, spec, lv);
+  if (stage === 0) detailsGeo(parts, lv, look, st, cabinKitFor(type === 'taxivan' ? 'taxivan' : st, seed));
+  else paintFor(type, spec, materials, st, lv, look, seed);
+}
+
 // ---------------------------------------------------------------- public
 
 /**
@@ -682,25 +719,7 @@ export function buildCarModel(type: VehicleType, spec: VehicleSpec, materials: I
   const own: THREE.Material[] = [];
   const paintMeshes: THREE.Mesh[] = [];
 
-  const lkey = layoutKey(st, spec, lv);
-  const layout = layoutCache.get(lkey);
-  const box = boxCache.get(lkey);
-  // livery pack (vans, ambulance, dollar van, bus ads) and the paint overlay of this car's wear
-  let pack: number | undefined;
-  if (look) {
-    if ((st === 'cargo' || st === 'panelvan') && look.livery > 0) pack = 9 + look.livery;
-    else if (st === 'bus') pack = look.livery % 4;
-  }
-  if (st === 'ambulance') pack = 20; else if (st === 'dollar') pack = 21; else if (st === 'schoolbus') pack = 5; // 5: school livery on the bus skin
-  const cond = layout && box && look ? condFor(box, layout, look, seed) : undefined;
-  const paintMat = st === 'cop' ? liveryWithGaps(materials, materials.get('copLivery'), 'cop') : st === 'cab' ? liveryWithGaps(materials, materials.get('taxiLivery'), 'cab')
-    : layout ? carSkinMaterial(materials, skinStyleOf(st), spec.color, layout, { pack, cond, condKey: look?.condKey, type }) : materials.carPaint(spec.color);
-  if (st === 'wedgetruck' && (paintMat as SkinCarPaint).isSkinCarPaint) {
-    // CARS14 satire: unpainted stainless slab: full metal, brushed (anisotropic) highlights, no clearcoat
-    const m = paintMat as SkinCarPaint;
-    m.metalness = 1; m.roughness = 0.35; m.roughnessMap = null; m.clearcoat = 0; m.anisotropy = 0.7; m.anisotropyRotation = Math.PI / 2;
-    m.envMapIntensity = 1.6; m.needsUpdate = true;
-  }
+  const paintMat = paintFor(type, spec, materials, st, lv, look, seed);
   const paintGone = skinUse(materials, paintMat); // STOPS6: the paint cache forgets a paint when its last car leaves
   const glassMat = glassFor(materials, look?.tint ?? 0);
   const tyreMat = materials.get('tireSidewall');

@@ -60,8 +60,10 @@ try {
       T.prototype.constructor = window[name]; // `new array.constructor(n)` (three.js' merges) is counted too
     }
   });
+  const tBoot = Date.now();
   await page.goto(`http://localhost:${port}/?perf=0&q=${q}&map=real${nodraw ? '&warm=0' : ''}${arg('url', '') ? '&' + arg('url') : ''}`, { waitUntil: 'load', timeout: 180_000 });
   await page.waitForFunction(() => window.__gtaReady === true, null, { timeout: 12 * 60_000 });
+  const bootMs = Date.now() - tBoot; // PARKED: page open to ready
   await page.evaluate(() => { const d = window.__gtaDebug; d.renderer.domElement.style.visibility = 'hidden'; });
   // --prewarm: stay on the title screen until the people made ahead of time are all there (PeoplePrewarm), as a patient player would
   if (a.includes('--prewarm')) { await page.waitForFunction(() => window.__gtaDebug.peoplePrewarm?.done === true, null, { timeout: 14 * 60_000, polling: 1000 }); console.error('people made on the title screen: ' + await page.evaluate(() => window.__gtaDebug.peoplePrewarm.built)); }
@@ -71,6 +73,10 @@ try {
   await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 1000 });
   // settle at the start first, so the drive measures new ground and not the end of the boot
   await page.evaluate(async () => { const d = window.__gtaDebug; d.stopLoop(); d.setHour(15); try { d.tutorial?.skip?.(); } catch { /* none */ } for (let i = 0; i < 24; i++) { d.step(10); d.renderOnce(1, 1 / 60); if (i % 4 === 0) await new Promise((r) => setTimeout(r, 0)); } });
+  // PARKED: script heap and typed-array stores (outside the heap) after a forced collection, at the start and the end of the drive; the parked-car builder's own numbers
+  const heapNow = async () => { await cdp.send('HeapProfiler.collectGarbage'); const h = await cdp.send('Runtime.getHeapUsage'); const mb = (x) => +((x ?? 0) / 1048576).toFixed(1); return { heapMB: mb(h.usedSize), arraysMB: mb(h.backingStorageSize), embedderMB: mb(h.embedderHeapUsedSize) }; };
+  const parkedNow = () => page.evaluate(() => { const d = window.__gtaDebug, b = d.traffic.parkedBuilder; let models = 0, shells = 0; for (const v of d.traffic.vehicles) { if (v.modelBuilt === false) shells++; else models++; } return { on: !!b, cars: d.traffic.vehicles.length, models, shells, stats: b ? { ...b.stats } : null, programs: d.renderer.info.programs?.length ?? -1 }; });
+  const heapStart = await heapNow(), parkedStart = await parkedNow();
   let traceDone = null;
   if (gcTrace) {
     cdp.on('Tracing.dataCollected', (e) => { for (const v of e.value) if (/GC/.test(v.name)) gcRaw.push({ name: v.name, ph: v.ph, ts: v.ts, dur: v.dur, tid: v.tid, pid: v.pid, args: v.args }); });
@@ -138,6 +144,7 @@ try {
     return { alloc: window.__alloc ? { MB: +(window.__alloc.bytes / 1048576).toFixed(1), arrays: window.__alloc.n, bigMB: +(window.__alloc.big / 1048576).toFixed(1), sites: Object.entries(window.__alloc.sites).sort((u, v) => v[1][0] - u[1][0]).slice(0, 40).map(([k, v]) => [+(v[0] / 1048576).toFixed(1), v[1], k]) } : undefined, frames, sync0, sync1, forge: d.peopleForge ? { enabled: d.peopleForge.enabled, built: d.peopleForge.built, deferred: d.peopleForge.deferred, direct: d.peopleForge.direct, pending: d.peopleForge.pending, worstSliceMs: d.peopleForge.worstSliceMs } : null, carWarm: d.carWarm ? { made: d.carWarm.made, pending: d.carWarm.pending, worstMs: d.carWarm.worstMs } : null };
   }, { metres, speed, nodraw, forgeMs: Number(arg('forge', 1.5)), pauseMs: Number(arg('pause', 0)) });
   const { profile } = await cdp.send('Profiler.stop');
+  const parkedEnd = await parkedNow();
   if (gcTrace) { await cdp.send('Tracing.end'); await traceDone; }
   // line the clocks up on the marker, then give each long frame the functions sampled inside it
   const byId = new Map(profile.nodes.map((n) => [n.id, n])), parent = new Map();
@@ -183,7 +190,9 @@ try {
   const keys = [...new Set(F.flatMap((f) => Object.keys(f.parts)))].filter((k) => k !== 'draw');
   const long = F.filter((f) => f.js > LIMIT);
   const slim = (f) => ({ ...(gcTrace ? { gcs: gcText(f), gcMs: +(f.gcs ?? []).reduce((t, e) => t + Math.max(0, Math.min(e.t + e.ms, f.t2) - Math.max(e.t, f.t0)), 0).toFixed(1) } : {}), frame: f.i, m: f.m, jsMs: +f.js.toFixed(1), stepMs: +f.step.toFixed(1), prepMs: +f.prep.toFixed(1), Mpx: +(f.px / 1e6).toFixed(2), bufKB: Math.round(f.buf / 1024), links: f.links, newPeople: f.peds, parts: Object.fromEntries(keys.filter((k) => (f.parts[k] ?? 0) > 1).map((k) => [k, +f.parts[k].toFixed(1)])) });
+  const heapEnd = await heapNow();
   const report = {
+    bootMs, heapStart, heapEnd, parkedStart, parkedEnd,
     q, nodraw, url: arg('url', ''), forge: run.forge, carWarm: run.carWarm, frames: F.length, metres: F.length ? F[F.length - 1].m : 0, speed, errors, clockOffsetFound: first >= 0,
     jsMs: { median: +med(F.map((f) => f.js)).toFixed(2), p95: +pct(F.map((f) => f.js), 0.95).toFixed(2), p99: +pct(F.map((f) => f.js), 0.99).toFixed(2), max: +Math.max(...F.map((f) => f.js)).toFixed(1) },
     framesOver: { [`${LIMIT}ms`]: long.length, '16ms': F.filter((f) => f.js > 16).length, '33ms': F.filter((f) => f.js > 33).length, '100ms': F.filter((f) => f.js > 100).length },

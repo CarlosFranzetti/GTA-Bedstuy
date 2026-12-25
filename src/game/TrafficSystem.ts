@@ -11,7 +11,8 @@ import { PedSpawnScheduler, LOCAL_RADIUS, NEAR_SHARE, RECYCLE_DIST, RECYCLE_DIST
 import { PedSocial } from '@/game/PedSocial';
 import { Pedestrian, type PedCrossing, type PedEnvironment, type StoopSpot } from '@/entities/Pedestrian';
 import { TrafficAgent } from '@/entities/TrafficAgent';
-import { VEHICLE_SPECS } from '@/entities/Vehicle';
+import { VEHICLE_SPECS, Vehicle } from '@/entities/Vehicle';
+import { ParkedBuilder, parkedBuildOn, parkedNearDist, PARKED_LEAD } from '@/entities/parkedBuild';
 import { parkedCentreFor } from '@/world/streetFit';
 import { pickPaint } from '@/entities/models/carLook';
 import { TrafficLights, type SignalLights } from './TrafficLights';
@@ -551,6 +552,7 @@ export class TrafficSystem {
     this.lights.update(dt);
     { const mx = playerPos.x - this.playerAt.x, mz = playerPos.z - this.playerAt.z, m = hyp(mx, mz); if (m > 0.02 && m < 20) this.facing = { x: mx / m, z: mz / m }; }
     this.playerAt = playerPos;
+    this.parkedBuilder?.update(this.vehicles, playerPos.x, playerPos.z); // PARKED: one slice of one parked car's model a step
     this.social.update(dt, this.peds, playerPos);
     this.npc?.update(dt, this.peds, playerPos);
     this.pedTimer += dt;
@@ -651,14 +653,24 @@ export class TrafficSystem {
     const cap = Math.round(PARKED_CAP * Math.min(1, this.density.parkOccupancy / PARKED_CAP_REF_OCCUPANCY));
     const keepShare = slots.length > cap ? cap / slots.length : 1;
     const thin = new Rng(Rng.hash('parked-thin')); // its own stream: the traffic rng sequence does not depend on how many slots the map offers
+    const lazy = parkedBuildOn(), ring = parkedNearDist() + PARKED_LEAD, seenTypes = new Set<VehicleType>();
     for (const sl of slots) {
       if (spawnCar && sl !== spawnCar && dist(sl.pos, spawnCar.pos) < SPAWN_CAR_CLEAR) continue;
       if (sl !== spawnCar && keepShare < 1 && !thin.chance(keepShare)) continue;
-      const v = this.makeVehicle(sl.type, sl.pos, sl.h, sl.color);
+      // PARKED: a parked car outside the build ring of the start point is made without its model (the builder in `update` makes it
+      // when the player comes near). The first car of each type is made whole, so the boot compile sees every type's materials.
+      const defer = lazy && dist(sl.pos, this.spawnPoint) > ring && seenTypes.has(sl.type);
+      seenTypes.add(sl.type);
+      Vehicle.deferModel = defer;
+      let v: IVehicle;
+      try { v = this.makeVehicle(sl.type, sl.pos, sl.h, sl.color); } finally { Vehicle.deferModel = false; }
       v.driver = null;
       this.register(v);
     }
   }
+
+  /** PARKED: builds the models of parked cars as the player comes near and lets them go behind (null when switched off). */
+  readonly parkedBuilder: ParkedBuilder | null = parkedBuildOn() ? new ParkedBuilder() : null;
 
   // ------------------------------------------------------------------ pedestrians
 

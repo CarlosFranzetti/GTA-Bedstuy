@@ -2,7 +2,8 @@ import { hyp } from '@/core/Math2';
 import { packSize } from '@/entities/carSize';
 import { lensGlareFactor } from '@/core/CameraClearance';
 import * as THREE from 'three';
-import { buildCarModel, type CarModel } from '@/entities/models/carModel';
+import { buildCarModel, styleFor, warmCarModel, wheelRadiusFor, type CarModel } from '@/entities/models/carModel';
+import { PARKED_KEEP_DAMAGE, type ShellCar } from '@/entities/parkedBuild';
 import { lookFor } from '@/entities/models/carLook';
 import { CarDamage, localImpact, recordImpact, type DamageImpact } from '@/entities/models/carDamage';
 import { plateText } from '@/textures/painters/vehicle';
@@ -216,7 +217,12 @@ function seedOf(id: string): number {
   return h | 0;
 }
 
-export class Vehicle implements IVehicle {
+export class Vehicle implements IVehicle, ShellCar {
+  /**
+   * PARKED: while true, a new car is made as a SHELL: everything but its model (see `buildModelStep`, `dropModel`). Set by
+   * `TrafficSystem.spawnParked` round each far parked car it makes; false at every other moment.
+   */
+  static deferModel = false;
   /** Optional real car models (GLB) per type; see src/assets/models/README.md. Set once at boot. */
   static sources: VehicleSources = {};
   /** Speed-dependent steering cap for player-driven cars (see LOW_YAW_CAP). Off only for before/after measurements. */
@@ -242,7 +248,10 @@ export class Vehicle implements IVehicle {
   readonly body: Body2D;
   readonly object3D: THREE.Group;
   damage = 0;
-  driver: 'player' | 'traffic' | 'cop' | null = null;
+  private _driver: 'player' | 'traffic' | 'cop' | null = null;
+  /** Who drives. PARKED: a shell that gets a driver gets its model at once. */
+  get driver(): 'player' | 'traffic' | 'cop' | null { return this._driver; }
+  set driver(d: 'player' | 'traffic' | 'cop' | null) { if (d !== null && !this.built) this.buildModelNow(); this._driver = d; }
   siren = false;
   /** Tyre grip multiplier (1 = dry asphalt). Lower it for wet / ice: understeer and easier drifts. */
   grip = 1;
@@ -261,6 +270,9 @@ export class Vehicle implements IVehicle {
   private braking = false;
   private paintDamaged = false;
   private model!: CarModel;
+  /** PARKED: false while the car is a shell (`model` is then unset and must not be read) */
+  private built = false;
+  private buildStage = 0;
   /** wraps the model: carries body roll / pitch / suspension bounce so the model's own transforms stay untouched */
   private readonly chassis = new THREE.Group();
   private input: VehicleInput = { ...NEUTRAL };
@@ -349,13 +361,13 @@ export class Vehicle implements IVehicle {
     this.object3D = new THREE.Group();
     this.object3D.name = `vehicle:${id}`;
     this.object3D.add(this.chassis);
-    this.buildMesh();
+    if (Vehicle.deferModel && !Vehicle.sources[spec.type]) this.makeShell(); else this.buildMesh();
     applyPose(this.object3D, this.body.pos, this.body.heading);
   }
 
   /** Display name for the HUD / tools: the spec name, refined by the body style the model was built with (Coupe, Taxi). */
   get name(): string {
-    const style = (this.model?.group.userData as { carStyle?: string } | undefined)?.carStyle;
+    const style = ((this.built ? this.model.group.userData : this.object3D.userData) as { carStyle?: string } | undefined)?.carStyle;
     if (style === 'coupe') return 'Coupe';
     if (style === 'cab') return 'Taxi';
     if (style === 'unmarked') return 'Police car';
@@ -365,7 +377,7 @@ export class Vehicle implements IVehicle {
 
   /** Licence plate text of this car (fixed by its id, so it never changes on exit / re-enter or a LOD swap). */
   get plate(): string {
-    const v = (this.model?.group.userData as { carVariant?: number } | undefined)?.carVariant ?? (this.seed >>> 0) % 4;
+    const v = (this.built ? (this.model.group.userData as { carVariant?: number }).carVariant : undefined) ?? (this.seed >>> 0) % 4;
     return plateText(v);
   }
 
@@ -422,6 +434,7 @@ export class Vehicle implements IVehicle {
    */
   setBurnt(): void {
     if (this.burnt) return;
+    if (!this.built) this.buildModelNow();
     this.burnt = true;
     this.damage = 1;
     this.input = { throttle: 0, steer: 0, brake: true, handbrake: true, horn: false };
@@ -474,13 +487,13 @@ export class Vehicle implements IVehicle {
   }
 
   /** DOORS: open a front door (side -1 the driver's, +1 the passenger's) to `open` 0..1 of its swing; `direct` moves it there at once (the caller times it). No-op on bodies without doors. */
-  setDoor(side: number, open: number, direct = false): void { this.model.doors?.set(side, open, direct); }
+  setDoor(side: number, open: number, direct = false): void { if (!this.built) this.buildModelNow(); this.model.doors?.set(side, open, direct); }
   /** DOORS: the hinge and swing of a door in car space (x right, z back), or null. */
-  doorSwing(side: number): { x: number; z: number; len: number; max: number } | null { return this.model.doors?.swing(side) ?? null; }
+  doorSwing(side: number): { x: number; z: number; len: number; max: number } | null { if (!this.built) this.buildModelNow(); return this.model.doors?.swing(side) ?? null; }
   /** DOORS: the largest opening a door may reach (a wall or a car in its swing). */
-  setDoorLimit(side: number, limit: number): void { this.model.doors?.setLimit(side, limit); }
+  setDoorLimit(side: number, limit: number): void { if (this.built) this.model.doors?.setLimit(side, limit); }
   /** DOORS: how far a door stands open now, 0..1. */
-  doorOpen(side: number): number { return this.model.doors?.openOf(side) ?? 0; }
+  doorOpen(side: number): number { return this.built ? this.model.doors?.openOf(side) ?? 0 : 0; }
 
   /** Allocation-free doorPos() for per-frame prompts. */
   doorPosInto(out: Vec2): Vec2 {
@@ -585,7 +598,7 @@ export class Vehicle implements IVehicle {
     this.dmgRig = null;
     // geometries are shared per type (see carModel cache) and must not be disposed here;
     // STOPS6: the details geometry of this car's look is counted, and goes when its last car does (after the dent rig put the original back)
-    this.model?.release?.();
+    if (this.built) this.model?.release?.();
   }
 
   // ------------------------------------------------------------------ dynamics
@@ -981,22 +994,100 @@ export class Vehicle implements IVehicle {
   // ------------------------------------------------------------------ mesh
 
   private buildMesh(): void {
+    const ud = this.object3D.userData;
     this.model = Vehicle.sources[this.spec.type]?.instantiate(this.spec) ?? buildCarModel(this.spec.type, this.spec, this.materials, (this.seed >>> 0) % 4, undefined, false, lookFor(this.spec.type, this.spec.color, this.seed), this.seed >>> 0);
     this.wheelRadius = this.model.wheelRadius;
     this.ownMaterials.push(...this.model.ownMaterials);
     this.chassis.add(this.model.group);
+    const again = ud.carShell === true; // PARKED: a shell that gets its model (the first build of an ordinary car skips all of this)
+    this.built = true;
+    this.buildStage = 0;
+    if (again) {
+      ud.carShell = false; ud.wantModel = false;
+      ud.modelGen = ((ud.modelGen as number | undefined) ?? 0) + 1; // CarLod binds the lamps again
+      // the state a model shows that the shell carried as numbers: wheels, hood and dents (rebuilt from `impacts`, same seed), shadow flags
+      for (const p of this.model.wheels) p.rotation.x = this.wheelRoll;
+      for (const p of this.model.steerPivots) p.rotation.y = -this.steerAngle;
+      if (typeof ud.shadowProxied === 'boolean') applyCarShadowRule(this.model.group, ud.shadowProxied);
+      this.dmgSig = -1;
+      if (this.damage > 0 || this.impacts.length > 0) { this.updateDamageVisual(); this.settled = false; this.settleCount = 0; }
+    }
     this.applyLights();
+  }
+
+  // ------------------------------------------------------------------ PARKED: a car without its model (docs/swarm/tasks/PARKED.md)
+
+  /** PARKED: true when the full model exists; false for a shell (a far parked car that holds only its data). */
+  get modelBuilt(): boolean { return this.built; }
+
+  private makeShell(): void {
+    const ud = this.object3D.userData, variant = (this.seed >>> 0) % 4, look = lookFor(this.spec.type, this.spec.color, this.seed), seed = this.seed >>> 0;
+    const st = styleFor(this.spec.type, this.spec.color, variant, look.unmarked);
+    ud.carShell = true;
+    // what CarLod reads off a model to pick the far proxy (coupe and cab have their own): the same style and the same far builder
+    ud.carStyle = st;
+    ud.buildLodModel = (): CarModel => buildCarModel(this.spec.type, this.spec, this.materials, variant, st, true, look, seed);
+    this.wheelRadius = wheelRadiusFor(this.spec.type);
+    this.applyLights();
+  }
+
+  /** PARKED: true when a shell must get its model now: the renderer asked (it could not draw it as a far proxy, or the camera is close), or it is too damaged for a far proxy. */
+  wantsModelNow(): boolean { return !this.built && (this.object3D.userData.wantModel === true || this.damage > PARKED_KEEP_DAMAGE); }
+
+  /** PARKED: one slice of building a shell's model (0 body parts and details geometry, 1 paint, 2 assembly). True when the model is there. */
+  buildModelStep(): boolean {
+    if (this.built) return true;
+    const st = this.buildStage++;
+    if (st < 2) { warmCarModel(this.spec.type, this.spec, this.materials, (this.seed >>> 0) % 4, lookFor(this.spec.type, this.spec.color, this.seed), this.seed >>> 0, st as 0 | 1); return false; }
+    this.buildMesh();
+    return true;
+  }
+
+  /** PARKED: the whole model of a shell at once (a driver, a door, a fire, or the builder was outrun). */
+  buildModelNow(): void { if (!this.built) this.buildMesh(); }
+
+  /** PARKED: may this car be a shell now? Not while driven, moving, burnt, with a door open or a dent being built, nor when it is too damaged to be drawn as a far proxy. */
+  canDropModel(): boolean {
+    const b = this.body;
+    return this.built && this._driver === null && !this.burnt && !this.siren && this.damage <= PARKED_KEEP_DAMAGE && b.vel.x === 0 && b.vel.z === 0 &&
+      !Vehicle.sources[this.spec.type] && this.object3D.userData.noShell !== true && !this.dmgRig?.pending && !(this.model.doors?.anyOpen());
+  }
+
+  /**
+   * PARKED: lets the model go; the car keeps its body, damage, impacts and lights state. Shared geometry and the paint are given
+   * back through `CarModel.release` (STOPS6). The model's own materials are NOT disposed: disposing the last user of a shader
+   * program hands the program back and the next car would compile it again in play; the collector takes them. The dent rig's
+   * clones (geometry and its own materials) are disposed, as `dispose` does.
+   */
+  dropModel(): boolean {
+    if (!this.canDropModel()) return false;
+    const ud = this.object3D.userData, m = this.model;
+    const st = (m.group.userData as { carStyle?: string }).carStyle, far = (m.group.userData as { buildLodModel?: () => CarModel }).buildLodModel;
+    this.dmgRig?.dispose();
+    this.dmgRig = null; this.dmgSig = -1;
+    for (const mat of this.ownMaterials) if (!m.ownMaterials.includes(mat)) mat.dispose();
+    this.ownMaterials.length = 0;
+    this.chassis.remove(m.group);
+    m.release?.();
+    this.model = undefined as unknown as CarModel;
+    this.built = false; this.buildStage = 0;
+    ud.carShell = true; ud.wantModel = false; ud.carStyle = st; ud.buildLodModel = far;
+    ud.modelGen = ((ud.modelGen as number | undefined) ?? 0) + 1;
+    this.applyLights();
+    return true;
   }
 
   /** 0..1: lamps dim when the camera's lens is within a metre of the body (CameraClearance.lensGlare). */
   private glare = 1;
 
   private applyLights(): void {
-    const m = this.model;
-    if (!m) return;
     const on = this._headlights;
     const head = (on ? HEAD_ON : 0) * this.glare;
     const tail = (this.braking ? TAIL_BRAKE : on ? TAIL_ON : 0) * this.glare;
+    // PARKED: a shell has no lamp materials; CarLod reads the levels of its far lamps here
+    if (!this.built) { const ud = this.object3D.userData; ud.lampHead = head; ud.lampTail = tail; return; }
+    const m = this.model;
+    if (!m) return;
     for (const l of m.headlights) (l.material as THREE.MeshStandardMaterial).emissiveIntensity = head;
     for (const l of m.taillights) (l.material as THREE.MeshStandardMaterial).emissiveIntensity = tail;
   }
@@ -1062,6 +1153,7 @@ export class Vehicle implements IVehicle {
 
   private animate(dt: number, speed: number): void {
     this.wheelRoll -= (speed * dt) / this.wheelRadius;
+    if (!this.built) return; // PARKED: a shell that is pushed keeps its numbers; there is nothing to pose
     for (const p of this.model.wheels) p.rotation.x = this.wheelRoll;
     for (const p of this.model.steerPivots) p.rotation.y = -this.steerAngle;
 
@@ -1094,4 +1186,14 @@ export class Vehicle implements IVehicle {
       }
     }
   }
+}
+
+/** PARKED: `applyCarShadowFlags` of src/render/CarLod.ts for a model built after the flags were set on the (then empty) car. Keep the two alike. */
+const SHADOW_NAMES = new Set(['body', 'hood', 'cargo', 'trim']);
+function applyCarShadowRule(root: THREE.Object3D, proxied: boolean): void {
+  root.traverse((o) => {
+    if (!(o as THREE.Mesh).isMesh) return;
+    o.castShadow = !proxied && SHADOW_NAMES.has(o.name);
+    o.receiveShadow = false;
+  });
 }

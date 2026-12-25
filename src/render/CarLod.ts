@@ -65,6 +65,7 @@ const SHADOW_CASTERS = new Set(['body', 'hood', 'cargo', 'trim']);
  * instanced hull (AoProxy) so none of its own meshes cast; otherwise only the big shapes do.
  */
 export function applyCarShadowFlags(root: THREE.Object3D, proxied = false): void {
+  root.userData.shadowProxied = proxied; // PARKED: a car whose model is built later applies the same rule then (Vehicle.ts)
   root.traverse((o) => {
     if (!(o as THREE.Mesh).isMesh) return;
     o.castShadow = !proxied && SHADOW_CASTERS.has(o.name);
@@ -130,6 +131,8 @@ export function lampLevel(headI: number, tailI: number): number {
 
 interface CarInfo {
   far: boolean;
+  /** PARKED: the car's `userData.modelGen` when the lamps were bound (it changes when a parked car's model is built or let go) */
+  gen: number;
   /** frame number (CarLod.frame) in which this car last held one of the capped full-detail slots */
   heldFrame: number;
   /** LOD key: the type, or `type:style` for the non-default body styles (coupe, cab) so the far proxy keeps the silhouette */
@@ -228,18 +231,25 @@ export class CarLod {
    */
   place(car: LodCar, x: number, z: number, heading: number, dist: number): boolean {
     let info = this.info.get(car.object3D);
+    // PARKED: a parked car far from the player may be a shell (no model): it is ALWAYS drawn as its far proxy, never left out
+    const ud = car.object3D.userData, shell = ud.carShell === true, gen = (ud.modelGen as number | undefined) ?? 0;
+    if (info && info.gen !== gen) { info.gen = gen; info.head = info.tail = null; this.bindLamps(car.object3D, info); }
     if (!info) {
-      info = { far: false, heldFrame: -2, key: car.spec.type, buildStyled: null, color: this.colorOf(car.spec.color), head: null, tail: null };
+      info = { far: false, gen: gen, heldFrame: -2, key: car.spec.type, buildStyled: null, color: this.colorOf(car.spec.color), head: null, tail: null };
       this.bindLamps(car.object3D, info);
       this.bindStyle(car.object3D, car.spec.type, info);
       this.info.set(car.object3D, info);
     }
     const lod = this.typeFor(info.key, car.spec.type, info.buildStyled);
-    if (!lod || car.damage > this.maxDamage || lod.n >= CAPACITY) { info.far = false; car.object3D.visible = true; return false; }
-    info.far = hysteresisFar(info.far, dist, this.near, this.margin);
+    if (!lod || car.damage > this.maxDamage || lod.n >= CAPACITY) {
+      if (shell) { ud.wantModel = true; if (!lod) ud.noShell = true; } // nothing to draw it as: the builder makes its model in the next step
+      info.far = false; car.object3D.visible = true; return false;
+    }
+    if (shell && dist < this.near) ud.wantModel = true; // a camera away from the player (free camera, a cutscene): build it now
+    info.far = shell || hysteresisFar(info.far, dist, this.near, this.margin);
     const held = info.heldFrame === this.frame - 1;
     if (held && this.pendingHolders > 0) this.pendingHolders--;
-    if (!info.far && dist > CAR_CLOSE_DIST) {
+    if (!info.far && !shell && dist > CAR_CLOSE_DIST) {
       // tier cap on full-detail cars: a car that held a slot last frame keeps it; a newcomer only takes a slot nobody holds
       // (placement order alone must not decide, or one car crossing a threshold swaps two others every frame)
       const room = held ? this.nearCount < this.nearMax : this.nearCount + this.pendingHolders < this.nearMax;
@@ -254,7 +264,7 @@ export class CarLod {
     lod.paint.setColorAt(i, info.color);
     // one lamp instance per car with lit head lamps (the tail lamps ride along in the same mesh; a car with only its tail lamps
     // lit, i.e. braking by day, shows none at this distance)
-    const level = lampLevel(info.head ? info.head.emissiveIntensity : 0, info.tail ? info.tail.emissiveIntensity : 0);
+    const level = shell ? lampLevel((ud.lampHead as number | undefined) ?? 0, (ud.lampTail as number | undefined) ?? 0) : lampLevel(info.head ? info.head.emissiveIntensity : 0, info.tail ? info.tail.emissiveIntensity : 0);
     if (lod.lamp && level > 0 && lod.nLamp < CAPACITY) {
       const k = lod.nLamp++;
       writeYawMatrix(lod.lampMatrices!.array as Float32Array, k * 16, x, z, yaw);
