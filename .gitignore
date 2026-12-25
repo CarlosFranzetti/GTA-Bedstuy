@@ -28,3 +28,6 @@ cache/
 
 # playtest videos are sent to the owner directly and kept out of the repository (they made every checkout 140 MB larger)
 playtests/*/playtest.mp4
+
+# working copies of the seats: never part of the repository
+.claude/worktrees/
