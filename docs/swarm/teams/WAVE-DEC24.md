@@ -143,3 +143,4 @@ LEAD, 25 Dec 04:20 UTC: STOPS6 read and accepted (a leak: every car look's detai
 LEAD, 25 Dec 04:26 UTC: ROUND 7 IS LIVE (`7592980e`), release check clean, live script is the checked one. No new votes. Round 8 opens with seat PARKED.
 
 LEAD, 25 Dec 06:16 UTC: ROUND 8 IS LIVE (`4d86e12a`), release check clean, live script is the checked one. Round 9 opens with seat SPIKES. Code and security review is due about 08:00 UTC.
+- 25 Dec, 07:45 UTC, lead: round 9 (SPIKES) measured on a quiet box: frames over 33 ms 81, 86 before, 45, 57 after; pictures agree. Release check started. Autosave had died in the 06:58 restart; running again.

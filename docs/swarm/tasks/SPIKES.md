@@ -59,3 +59,17 @@ What is left in the after-runs' worst frames: a full collection of 33 to 65 ms i
 - Next slices by the profile: `buildHair` (long, wavy, box braids: `shell`, `fieldOf`), `buildAccessory` backpack and scarf (`followSkin`), `hijabShell`, `withTubes`
   (`legTubes`, `seatPanel`); buildings: `computeBoundingSphere` of the merged block (40 to 62 ms; three.js walks it through `fromBufferAttribute` with `denormalize`).
 - Full collections of 33 to 65 ms sit inside most of the worst frames that are left: the garbage of the people painters and the lot builder is the lever there.
+
+## Lead's check on the final code (25 Dec, 07:20 to 07:45 UTC)
+
+Quiet box, fast drive, medium, drawing stubbed, `warm=0`, order after, before, before, after. "Before" is round 8.
+
+| run | frames over 33 / 50 / 100 ms | worst ms | forge ms inside long frames | full collections, sum ms |
+|---|---|---|---|---|
+| before 1 | 81 / 23 / 1 | 216 | 1,705 | 700 |
+| before 2 | 86 / 21 / 1 | 135 | 1,576 | 711 |
+| after 1 | 45 / 18 / 4 | 156 | 625 | 716 |
+| after 2 | 57 / 21 / 0 | 85 | 778 | 732 |
+
+So on a quiet box the count over 33 ms did fall, unlike in the seat's own runs. Frames over 50 ms did not. Two runs a side, software box: not proof for a real computer.
+Pictures of four moving cars just after they appeared, `?movingshell=0` against on: no pixel differs by more than 25 of 255, bar 5 pixels in one. Only one of the four was still a shell when shot, and it was not yet drawn in either build.
