@@ -27,9 +27,11 @@ try {
   await page.evaluate(() => { window.__gtaDebug.renderer.domElement.style.visibility = 'hidden'; window.__gtaDebug.stopLoop(); window.__sec = 0; });
   if (mode === 'phone') await page.touchscreen.tap(195, 420); else await page.keyboard.press('Space');
   await page.waitForTimeout(800);
+  // The emulated tap leaves the game in keyboard mode (a later mouse event from the canvas), so the touch cards are asked for by hand.
+  if (mode === 'phone') await page.evaluate(() => { window.__touch = true; });
   /** `seconds` of game: six sim steps and one tutorial frame per tenth. */
-  const run = (seconds) => page.evaluate((n) => { const d = window.__gtaDebug; for (let i = 0; i < n; i++) { d.step(6); d.tutorial.update(0.1); window.__sec += 0.1; } }, Math.round(seconds * 10));
-  const state = () => page.evaluate(() => { const d = window.__gtaDebug, t = d.tutorial; return { t: Math.round(window.__sec * 10) / 10, step: t.engine.current?.id ?? '', running: t.active, card: document.querySelector('.tut-card.on .tut-line')?.textContent ?? '', log: t.log.join(' '), inVehicle: d.player.inVehicle, speed: Math.round((d.player.vehicle?.speed ?? 0) * 10) / 10, blocked: t.ctx.blocked, mission: t.ctx.mission, panel: t.ctx.panel, near: t.ctx.nearCar === null ? -1 : Math.round(Math.min(999, t.ctx.nearCar)), unread: t.ctx.unread, cars: d.traffic.vehicles.length, cut: !!d.cutscene?.active, pos: [Math.round(d.player.body.pos.x), Math.round(d.player.body.pos.z)], health: d.vitals?.fraction, stars: t.ctx.stars }; });
+  const run = (seconds) => page.evaluate((n) => { const d = window.__gtaDebug; for (let i = 0; i < n; i++) { d.step(6); if (window.__touch) d.input.setMode('touch'); d.tutorial.update(0.1); window.__sec += 0.1; } }, Math.round(seconds * 10));
+  const state = () => page.evaluate(() => { const d = window.__gtaDebug, t = d.tutorial; return { t: Math.round(window.__sec * 10) / 10, step: t.engine.current?.id ?? '', running: t.active, card: document.querySelector('.tut-card.on .tut-line')?.textContent ?? '', log: t.log.join(' '), inVehicle: d.player.inVehicle, speed: Math.round((d.player.vehicle?.speed ?? 0) * 10) / 10, blocked: t.ctx.blocked, mission: t.ctx.mission, job: d.missions.hud.status === 'active' ? `${d.missions.hud.title ?? ''} ${d.missions.hud.prompt ?? ''}` : '', panel: t.ctx.panel, near: t.ctx.nearCar === null ? -1 : Math.round(Math.min(999, t.ctx.nearCar)), unread: t.ctx.unread, cars: d.traffic.vehicles.length, cut: !!d.cutscene?.active, pos: [Math.round(d.player.body.pos.x), Math.round(d.player.body.pos.z)], health: d.vitals?.fraction, stars: t.ctx.stars }; });
   const say = async (label) => console.log(label, JSON.stringify(await state()));
   let shots = 0;
   const shot = async (name) => {
@@ -42,8 +44,8 @@ try {
   await run(0.5); await shot('walk');
   console.log('still cars by distance', JSON.stringify(await page.evaluate(() => { const d = window.__gtaDebug, p = d.player.body.pos; return d.traffic.vehicles.map((v) => [Math.round(Math.hypot(v.body.pos.x - p.x, v.body.pos.z - p.z)), Math.round((v.speed ?? 0) * 10) / 10]).sort((a, b) => a[0] - b[0]).slice(0, 6); })));
   if (mode === 'phone') {
-    await page.evaluate(() => { const b = window.__gtaDebug.player.body.pos; b.x += 2; }); await run(0.1);
-    for (let i = 0; i < 5; i++) { await page.evaluate(() => { window.__gtaDebug.player.body.pos.x += 2; }); await run(0.1); }
+    // 2 m to and fro counts as walking (a thumb drag is not what is under test)
+    for (let i = 0; i < 8; i++) { await page.evaluate((dx) => { window.__gtaDebug.player.body.pos.x += dx; }, i % 2 ? -2 : 2); await run(0.1); }
     await run(9); await shot('car');
     await run(62); await say('after ignoring the car');
     await run(25); await shot('hint');
@@ -55,7 +57,8 @@ try {
     // beside the nearest car, on the driver's side
     const beside = () => page.evaluate(() => {
       const d = window.__gtaDebug, p = d.player.body.pos;
-      const cars = d.traffic.vehicles.filter((v) => Math.abs(v.speed ?? 0) < 0.2).sort((u, v) => Math.hypot(u.body.pos.x - p.x, u.body.pos.z - p.z) - Math.hypot(v.body.pos.x - p.x, v.body.pos.z - p.z));
+      const clear = (v) => d.missions.markers.every((m) => Math.hypot(v.body.pos.x - m.x, v.body.pos.z - m.z) > 25);
+      const cars = d.traffic.vehicles.filter((v) => Math.abs(v.speed ?? 0) < 0.2 && clear(v)).sort((u, v) => Math.hypot(u.body.pos.x - p.x, u.body.pos.z - p.z) - Math.hypot(v.body.pos.x - p.x, v.body.pos.z - p.z));
       const v = cars[0]; if (!v) return null;
       const h = v.body.heading, off = (v.spec?.width ?? 2) / 2 + 0.6;
       p.x = v.body.pos.x + Math.cos(h) * off; p.z = v.body.pos.z - Math.sin(h) * off;
@@ -64,16 +67,15 @@ try {
     console.log('beside', await beside());
     for (let i = 0; i < 4 && !(await state()).inVehicle; i++) { await page.keyboard.press('f'); await run(1.5); if (!(await state()).inVehicle) console.log('again, beside', await beside()); }
     await run(0.3); await say('boarded');
-    await shot('drive');
-    await page.keyboard.down('w'); await run(4); await page.keyboard.up('w'); await run(0.2); await shot('job');
-    // drive about: forward, and back out when stuck
-    let seen = 'x', n = 0, stuck = 0, back = 0;
-    for (let k = 0; k < 130 && n < 4; k++) {
-      const s = await state();
-      stuck = Math.abs(s.speed) < 1.5 ? stuck + 1 : 0;
-      if (stuck > 2) { back = 2; stuck = 0; }
-      await page.keyboard.up('w'); await page.keyboard.up('s'); await page.keyboard.up('a');
-      if (back > 0) { back--; await page.keyboard.down('s'); await page.keyboard.down('a'); } else await page.keyboard.down('w');
+    console.log('job given up', await page.evaluate(() => window.__gtaDebug.missions.abandon())); await run(0.3); await say('after');
+    await run(1.2); await shot('drive');
+    await page.keyboard.down('w'); await run(3); await page.keyboard.up('w'); await run(0.2); await shot('job');
+    // drive the same clear stretch over and over (the car is put back at its start every 4 s), so the driving hints come due
+    const pose = await page.evaluate(() => { const b = window.__gtaDebug.player.vehicle.body; return { x: b.pos.x, z: b.pos.z, h: b.heading }; });
+    let seen = '', n = 0;
+    for (let k = 0; k < 140 && n < 4; k++) {
+      if (k % 4 === 0) await page.evaluate((q) => { const d = window.__gtaDebug, v = d.player.vehicle; if (!v) return; v.body.pos.x = q.x; v.body.pos.z = q.z; v.body.heading = q.h; v.body.vel.x = 0; v.body.vel.z = 0; }, pose);
+      await page.keyboard.down('w');
       await run(1);
       const m = [...(await state()).log.matchAll(/hint:(\w+)/g)].pop()?.[1];
       if (m && m !== seen) { seen = m; n++; await shot(`hint-${m}`); }

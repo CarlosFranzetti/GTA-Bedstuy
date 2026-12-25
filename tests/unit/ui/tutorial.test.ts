@@ -207,7 +207,7 @@ describe('tutorial: skip and move on', () => {
     expect(m.t.engine.current?.id).toBe('look');       // never looks: it moves on by itself
     frames(m.t, 7.5);
     expect(m.t.engine.current?.id).toBe('car');        // never gets in
-    frames(m.t, 26);
+    frames(m.t, 36);
     expect(m.t.engine.current?.id).toBe('job');
     frames(m.t, 17);
     expect(m.t.active).toBe(false);
@@ -588,10 +588,10 @@ describe('tutorial: the cars come back', () => {
   it('a player who was never near a car gets the drive card the first time they get in one', () => {
     const m = makeTutorial();
     frames(m.t, 0.3);
-    for (let i = 0; i < 400 && m.t.active; i++) { m.g.state.yaw += 0.2; m.g.player.body.pos.x += 1; m.t.update(0.1); }
+    for (let i = 0; i < 700 && m.t.active; i++) { m.g.state.yaw += 0.2; m.g.player.body.pos.x += 1; m.t.update(0.1); }
     expect(m.t.active).toBe(false);
     expect(m.store.outcome).toBe('done');
-    expect(m.store.deferred).toEqual(['car', 'drive']);
+    expect(m.store.deferred).toEqual(['drive']);
     drive(m, 0);
     m.g.events.emit('enterVehicle', { vehicleId: 'c1' });
     frames(m.t, 0.3);

@@ -12,12 +12,13 @@ import type { StepDef, StepState } from './types';
 const TAU = Math.PI * 2;
 const angDiff = (a: number, b: number): number => { let d = (a - b) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
 const add = (s: StepState, k: string, v: number): number => (s.acc[k] = (s.acc[k] ?? 0) + v);
-/** How close counts as "near a parked car" for getting in. */
-export const CAR_NEAR_M = 30;
 /** Looking never holds anyone up: the card moves on by itself (the follow camera does the work anyway). */
 export const LOOK_SECONDS = 6;
-/** A player who ignores the car, or sits in it, still reaches the last card. */
-export const CAR_PATIENCE_S = 25;
+/**
+ * A player who ignores the car, or sits in it, still reaches the last card. The card is offered whether or not a car is near: in the
+ * real game the nearest parked one to the start was 58 to 79 m away (25 Dec), and 35 s is room to jog to it.
+ */
+export const CAR_PATIENCE_S = 35;
 export const DRIVE_PATIENCE_S = 30;
 
 export const STEPS: readonly StepDef[] = [
@@ -48,7 +49,7 @@ export const STEPS: readonly StepDef[] = [
     plain: { keyboard: 'Stand beside a door of any parked car and press {enter}.', gamepad: 'Stand beside a door of any parked car and press {enter}.', touch: 'Stand beside a door of any parked car. The {=CAR} button lights up. Tap it.' },
     why: 'Walking is fine. Driving is faster.',
     patience: CAR_PATIENCE_S,
-    when: (c) => !c.inVehicle && c.nearCar <= CAR_NEAR_M,
+    when: (c) => !c.inVehicle,
     already: (c) => c.inVehicle,
     done: (c) => c.inVehicle,
   },

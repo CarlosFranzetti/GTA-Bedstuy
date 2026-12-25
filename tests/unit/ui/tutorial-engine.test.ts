@@ -266,4 +266,17 @@ describe('tutorial engine: background and patience', () => {
     run(e, 9, ctx());
     expect(out).toBe('done');
   });
+
+  it('the last step steps aside when another becomes possible, and comes back', () => {
+    const e = new TutorialEngine([
+      { id: 'drive', text: line('Drive'), why: '', when: (c) => c.inVehicle, done: (c) => c.speed > 4 },
+      { id: 'job', text: line('Job'), why: '', last: true, auto: 3 },
+    ]);
+    e.start(); run(e, 1, ctx());
+    expect(e.current?.id).toBe('job');
+    run(e, 0.3, ctx({ inVehicle: true }));
+    expect(e.current?.id).toBe('drive');
+    run(e, 1.2, ctx({ inVehicle: true, speed: 9 }));
+    expect(e.current?.id).toBe('job');
+  });
 });

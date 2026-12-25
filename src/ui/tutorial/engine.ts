@@ -164,6 +164,8 @@ export class TutorialEngine {
     if (s.auto !== undefined && this.st.t >= s.auto) return this.complete(s);
     if (s.done?.(c, this.st, live)) return this.complete(s);
     if (s.patience !== undefined && this.st.t >= s.patience) { this.droppedIds.add(s.id); this.cur = null; return; }   // ignored: set aside
+    // the last card steps aside for anything that has just become possible (got into a car late: the drive card), and comes back
+    if (s.last && this.pending().some((p) => !p.last && this.avail(p, c))) { this.cur = null; return; }
 
     if (s.when && !s.when(c)) {
       this.lapseT += live;
