@@ -4559,3 +4559,9 @@ Done: hats sit on the forehead, hair edges fade into skin with per-person hairli
 
 ### 2026-12-25T23:15:41Z · Odile Brandt (TUTOR2)
 Done: five cards, the rest as one-time hints; 3 main.ts lines for the lead are in docs/swarm/tasks/TUTOR2.md; sheet tutor2-1.jpg.
+
+### 2026-12-25T23:45:27Z · Noor (HUNTPEOPLE)
+Starting: hunting open-licence people assets (hair, clothes, skin, fabric, characters). Nothing goes into src/.
+
+### 2026-12-25T23:49:09Z · Noor (HUNTPEOPLE)
+Done: sheet hunt-people.jpg and notes committed in my worktree. Best finds: MakeHuman CC0/CC BY clothes, hair, shoes (same base mesh as ours), Rocketbox MIT avatars. Nothing added to src/.
