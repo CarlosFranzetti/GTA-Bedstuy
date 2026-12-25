@@ -4553,3 +4553,6 @@ Starting FACES6 in my own worktree: face-bake tool from the CC0 MakeHuman skins,
 
 ### 2026-12-25T23:09:29Z · Mirela Voss (FACES6)
 Proof sheet in my worktree (docs/swarm/teams/sheets/faces6-proof.jpg): skin from the CC0 pictures reads more natural up close; lips and the eye surround needed taming. Now tests and the 24-person sheet.
+
+### 2026-12-25T23:34:58Z · Mirela Voss (FACES6)
+FACES6 handed back: faces take skin detail from the CC0 MakeHuman pictures (head only), tests green, paint about a third faster, single file +104 kB. Mouths on light skin and face shape are still weak; brows/hair pictures and head structure not done.
