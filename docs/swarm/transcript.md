@@ -4499,3 +4499,6 @@ Starting: WAX DELI and home rooms up to the shop level, seated people, laundry l
 
 ### 2026-12-25T15:51:07Z · Nadia Ferro (ROOMS2)
 Done: WAX DELI and home rebuilt, people sit in church, laundry and takeout; played with F on both maps. No main.ts change. Notes in docs/swarm/tasks/ROOMS2.md.
+
+### 2026-12-25T16:12:17Z · Tomas Reyl (INSIDE4)
+Starting: DeKale Market and Petiski Brasiski inside, then sitting for the player.
