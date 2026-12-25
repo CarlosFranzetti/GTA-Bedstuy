@@ -4559,3 +4559,6 @@ Done: hats sit on the forehead, hair edges fade into skin with per-person hairli
 
 ### 2026-12-25T23:15:41Z · Odile Brandt (TUTOR2)
 Done: five cards, the rest as one-time hints; 3 main.ts lines for the lead are in docs/swarm/tasks/TUTOR2.md; sheet tutor2-1.jpg.
+
+### 2026-12-25T23:49:23Z · Nadia (FACADEKIT)
+record types + validation + builder in src/world/landmarks/facadeKit/, kind 'facade' hooked into the landmarks layer, 9 tests green, tsc clean. Now placing sample lots on the real map.

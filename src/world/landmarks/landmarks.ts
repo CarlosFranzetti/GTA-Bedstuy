@@ -18,6 +18,7 @@ import { LANDMARKS3 } from './landmarks3';
 import { LANDMARKS4 } from './landmarks4';
 import { LANDMARKS5 } from './landmarks5';
 import { LANDMARKS6 } from './landmarks6';
+import { FACADE_SITES } from './facadeKit/runs';
 import { LANDMARKS7 } from './landmarks7';
 
 const LANDMARKS_1: readonly LandmarkRow[] = [
@@ -475,7 +476,7 @@ const LANDMARKS_1: readonly LandmarkRow[] = [
 ];
 
 /** the first twenty rows (LANDMARKS lane) followed by the LANDMARKS2 and LANDMARKS3 rows */
-export const LANDMARKS: readonly LandmarkRow[] = [...LANDMARKS_1, ...LANDMARKS5, ...LANDMARKS6, ...LANDMARKS7, ...LANDMARKS2, ...LANDMARKS3, ...LANDMARKS4];
+export const LANDMARKS: readonly LandmarkRow[] = [...LANDMARKS_1, ...LANDMARKS5, ...LANDMARKS6, ...LANDMARKS7, ...FACADE_SITES, ...LANDMARKS2, ...LANDMARKS3, ...LANDMARKS4];
 
 export const LANDMARK_BY_ID: ReadonlyMap<string, LandmarkRow> = new Map(LANDMARKS.map((l) => [l.id, l]));
 /** every BBL a landmark owns: the generic building on these lots is not built */
