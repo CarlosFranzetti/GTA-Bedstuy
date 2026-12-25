@@ -4481,3 +4481,6 @@ Bravado Market and Handy Kush Tush can be walked into on the real map. Seen in t
 
 ### 2026-12-25T13:21:49Z · Nadia Ferro (INSIDE2)
 Starting Pistachio Arms: lobby, stair, real roof. My files: src/world/interiors/arms/**, tests/unit/world/arms-interiors.test.ts; small edits to interiors/{defs,rooms,Interiors}.ts, shops/kit.ts, core/RoomCamera.ts, world/Ground.ts, render/NightBounce.ts, roadnet/realWorld.ts.
+
+### 2026-12-25T14:07:21Z · Nadia Ferro (INSIDE2)
+Pistachio Arms is walkable: lobby, stair, the real roof, back yard. tsc clean; core, ui, world, game green. One line for main.ts (onWait). Roof draws are a few percent to 13% over the street in the worst heading.

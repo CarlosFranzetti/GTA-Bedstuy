@@ -442,6 +442,7 @@ const interiors = new Interiors({
   teleport: (x, z, h) => { const b = player.body; b.pos.x = x; b.pos.z = z; b.vel.x = 0; b.vel.z = 0; b.heading = h; player.prevPos.x = x; player.prevPos.z = z; },
   events, onMessage: (m) => hud.showToast(m), onFade: (a) => fade.set(a),
   onEat: (n) => vitals.heal(n),
+  onWait: (h) => { const t = dayNight.timeOfDay + h; if (t >= 24) { gameDay++; applyClutterState(world.group, quality, gameDay); } dayNight.timeOfDay = t % 24; prevHour = dayNight.timeOfDay; dayNight.update(0); }, // INSIDE2: an hour on the roof
   onChange: (id) => { ensureAudio(); ambient.set(id); },
   onAction: (a) => {
     if (!ensureAudio()) { hud.showToast('Audio is still starting. Try again in a moment.'); return; }
