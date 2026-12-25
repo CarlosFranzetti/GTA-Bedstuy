@@ -319,7 +319,10 @@ export async function buildRealWorld(opts: RealWorldOptions): Promise<RealWorld>
   // ground
   {
     const b = net.bounds, pad = 400;
-    const g = new THREE.PlaneGeometry(b.maxX - b.minX + 2 * pad, b.maxZ - b.minZ + 2 * pad);
+    // Cut into tiles of about 350 m: as two triangles 8 km wide its depth was rounded so badly at larger picture sizes (seen in the
+    // software renderer at 1024 x 576) that it covered the road 6 cm above it
+    const gw = b.maxX - b.minX + 2 * pad, gd = b.maxZ - b.minZ + 2 * pad;
+    const g = new THREE.PlaneGeometry(gw, gd, Math.ceil(gw / 350), Math.ceil(gd / 350));
     g.rotateX(-Math.PI / 2);
     const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: 0x4b4f47, roughness: 1 }));
     m.position.set((b.minX + b.maxX) / 2, -0.06, (b.minZ + b.maxZ) / 2);

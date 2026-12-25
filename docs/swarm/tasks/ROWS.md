@@ -48,3 +48,7 @@ Status: DONE in the tree, not deployed.
 - Phone, medium and high tiers; night; the grid map by eye (its lots with tax-lot numbers get row styles too); a real
   graphics card; hands on keys.
 - Far boxes do not include the roof step (up to 0.75 m pop on arrival) or show bays and frames.
+
+## Lead's check, 25 Dec
+- Read the code; looked at seven views on medium, day and night: rows, painted frames and lit windows are right. Door reveal of wide new-builds now follows the ground-floor wall (the 14 m rule was missing there).
+- Found on the way, OLDER than this round: on the real map the road could vanish under plain ground. `ground-real` was two triangles about 8 km wide; at 1024 x 576 and medium the software renderer rounds their depth so badly that they cover the road 6 cm above. Now tiles of about 350 m (504 triangles). Checked at 1024 x 576 and 1600 x 900. Not known whether a real graphics card ever showed it.
