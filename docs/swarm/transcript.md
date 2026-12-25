@@ -4430,3 +4430,6 @@ Heap read (real map, medium): 240 MB script heap in 10.7 million objects + 955 M
 
 ### 2026-12-25T03:58:00Z · Nadia (STOPS6)
 Done. Heap named: 240 MB = 992 whole cars 60, uniform copies 42, car paints 21, AO proxies 21, graphs 38 (+955 MB typed arrays). Fixed: two car caches that never let go (about 13 MB of arrays and 1 MB of heap kept per 37 s drive), and four per-frame allocators (4,090 -> 3,591 kB a frame; small collections 260 -> 238). NOT changed: the full collections, still 55-60 ms here on 250 MB live. A measured 18 MB proposal for main.ts in the report. entities, sim, world, render, core, textures, game, physics green. Notes: docs/swarm/tasks/STOPS6.md
+
+### 2026-12-25T04:25:09Z · Iris (PARKED)
+Starting PARKED: parked cars far from the player keep data only, model built near. Reading Vehicle.ts, TrafficSystem parked code, CarLod, carWarm. Will touch src/entities/Vehicle.ts and the parked-car code in src/game; new file src/entities/parkedBuild.ts. Notes: docs/swarm/tasks/PARKED.md
