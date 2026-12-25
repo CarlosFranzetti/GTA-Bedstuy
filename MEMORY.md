@@ -406,6 +406,8 @@ The full list with dates is in `docs/swarm/PRD.md` (Stage 13 onwards).
 
 ## Hard-won lessons
 
+- `boot-check.mjs` WITH pictures at `--q medium` often dies or stalls on this box (5 to 6 GB in one process). 25 Dec, three runs each: the live build finished 0 of 3, the new one 1 of 3. Compare with the live build over several runs before blaming a change; take the pictures at `--q low`.
+
 - On this box, reading a frame back (`toDataURL`) from the emulated phone's GRID page kills the page for memory, on the
   22 Nov live build as much as on a new one (same JS heap, about 320 MB, and browser memory within 3 percent). It is the
   container's limit, not a regression: run that one boot with `--noframes`, and before blaming a change, run the same
