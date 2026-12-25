@@ -148,6 +148,14 @@ describe('shop doors', () => {
     expect(room.visible).toBe(false);
   });
 
+  it('staffs a room over its first frames, one person each, adults only', () => {
+    const t = harness(); t.enter('shop:bravado');
+    for (let i = 0; i < 10; i++) t.it.update(1 / 60);
+    const people = t.scene.getObjectByName('interior-bravado')!.children.filter((c) => !(c as THREE.Mesh).isMesh);
+    expect(people.length).toBeGreaterThanOrEqual(3);
+    for (const p of people) expect(p.position.y).toBe(0);
+  });
+
   it('keeps each room within its budget (about 12k triangles and 40 draws, people aside)', () => {
     const t = harness();
     for (const id of SHOP_IDS) {

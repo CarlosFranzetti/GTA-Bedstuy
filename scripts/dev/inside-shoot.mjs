@@ -36,8 +36,9 @@ try {
   await page.evaluate(() => { const d = window.__gtaDebug; d.setHour(15); d.step(5); d.tutorial?.cancel?.(); });
   const shot = async (name) => {
     const r = await page.evaluate(() => { const d = window.__gtaDebug; d.settle(40); let i; for (let k = 0; k < 3; k++) i = d.renderOnce(1, 1 / 30);
+      const extra = { scene: i.scene, sceneTris: i.sceneTris };
       const p = d.player.body.pos, c = d.cam.camera.position;
-      return { url: d.renderer.domElement.toDataURL('image/jpeg', 0.9), tris: i.triangles, calls: i.total, p: [+p.x.toFixed(2), +p.z.toFixed(2)], c: [+c.x.toFixed(2), +c.y.toFixed(2), +c.z.toFixed(2)], prompt: d.interiors.prompt(p) }; });
+      return { url: d.renderer.domElement.toDataURL("image/jpeg", 0.9), tris: i.triangles, calls: i.total, ...extra, p: [+p.x.toFixed(2), +p.z.toFixed(2)], c: [+c.x.toFixed(2), +c.y.toFixed(2), +c.z.toFixed(2)], prompt: d.interiors.prompt(p) }; });
     writeFileSync(`${out}/${name}.jpg`, Buffer.from(r.url.split(',')[1], 'base64'));
     delete r.url; report[name] = r; console.log(name, JSON.stringify(r));
   };
@@ -71,6 +72,9 @@ try {
     console.log(k, 'exit', JSON.stringify(report[`${k}-exit`]));
     await page.evaluate(() => { window.__gtaDebug.step(10); });
     await shot(`${k}-z-after`);
+    // the street's walls are still there the moment you are out
+    report[`${k}-exit`].wallBehind = await page.evaluate(() => { const d = window.__gtaDebug; const p = d.player.body.pos; return d.physics.overlapsSolid({ x: p.x, z: p.z + 2.4 }, 0.3); });
+    console.log(k, 'wall behind after exit', report[`${k}-exit`].wallBehind);
   }
 } finally {
   writeFileSync(`${out}/report-${q}.json`, JSON.stringify({ report, errors }, null, 1));

@@ -160,6 +160,12 @@ export function buildBravado(deps: RoomDeps): Room {
   }
   k.col.solid(2.9, 8.1, 1.2, 0.85);
   for (let i = 0; i < 5; i++) k.box(1.55, i * 0.09, 8.5, 0.5, 0.08, 0.36, '#b3261a');
+  // half-finished restocking and a mop job nobody came back to
+  for (const [x, z] of [[1.95, -2.6], [2.1, -3.15]] as const) { k.box(x, 0, z, 0.42, 0.34, 0.4, '#9a7448'); k.box(x, 0.34, z, 0.44, 0.02, 0.1, '#c9a877', true); k.col.solid(x, z, 0.42, 0.4); }
+  k.box(1.98, 0.36, -2.62, 0.36, 0.26, 0.34, '#8a6840');
+  k.flat(-2.0, 0.012, 1.9, 0.9, 0.7, '#8b887c');
+  for (const s of [-1, 1]) k.box(-1.7, 0, 1.9 + s * 0.11, 0.34, 0.62, 0.04, '#e8c21a');
+  k.box(-1.7, 0.62, 1.9, 0.34, 0.04, 0.26, '#e8c21a'); k.col.solid(-1.7, 1.9, 0.36, 0.3);
   // tube lights over the aisles
   for (const x of [-5.25, -1.93, 1.23, 4.3]) for (const z of [-5.5, -1.8, 1.9, 5.6]) { k.box(x, h - 0.09, z, 0.34, 0.08, 1.7, '#d9d6cc'); k.box(x, h - 0.11, z, 0.2, 0.03, 1.6, '#fffcee', true); }
 

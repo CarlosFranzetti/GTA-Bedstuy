@@ -406,7 +406,7 @@ export function pickLotNear(places: RealPlaces, p: Vec2, kind: LotFit, used: Rea
  * interiors are built. No default-path file changes.
  */
 export function applyRealDoors(places: RealPlaces): void {
-  for (const id of Object.keys(INTERIORS) as InteriorId[]) { if (id.startsWith('venue:')) continue; Object.assign(INTERIORS[id].door, places.interiorDoor(id)); } // VENUES carry their own real doors
+  for (const id of Object.keys(INTERIORS) as InteriorId[]) { if (id.startsWith('venue:') || id.startsWith('shop:')) continue; Object.assign(INTERIORS[id].door, places.interiorDoor(id)); } // VENUES carry their own real doors
   applyVenueDoorsFor('real');
   for (const t of NAV_TARGETS) { const p = doorTrigger(INTERIORS[t.id]); t.x = p.x; t.z = p.z; }
 }

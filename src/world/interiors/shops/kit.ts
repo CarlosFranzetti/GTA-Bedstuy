@@ -19,10 +19,12 @@ type Facing = 'n' | 's' | 'e' | 'w';
 
 class Soup {
   pos: number[] = []; col: number[] = []; uv: number[] = [];
+  /** the whole room is a little dim: nothing in it was cleaned or relamped lately */
+  dim = 0.86;
   private readonly c = new THREE.Color();
   tri(a: P, b: P, c: P, color: string | number, shade: number, uv?: number[]): void {
     this.pos.push(...a, ...b, ...c);
-    this.c.set(color).multiplyScalar(shade);
+    this.c.set(color).multiplyScalar(shade > 1.5 ? shade - 1 : shade * this.dim); // over 1.5: a lamp, drawn as painted
     for (let i = 0; i < 3; i++) this.col.push(this.c.r, this.c.g, this.c.b);
     if (uv) this.uv.push(...uv);
   }
@@ -55,6 +57,8 @@ export class ShopKit {
   readonly col: RoomColliders;
   readonly phone = pedPhone();
   readonly people: Array<{ m: HumanModel; seed: number; arms: number }> = [];
+  /** people still to be built: one a frame, so no single frame builds a whole shop's worth */
+  private readonly waiting: Array<() => void> = [];
 
   constructor(readonly name: string, readonly deps: RoomDeps, origin: { x: number; z: number }, private readonly atlas: AtlasDef) {
     this.group.name = `interior-${name}`;
@@ -64,7 +68,7 @@ export class ShopKit {
   /** a box standing on y0 */
   box(x: number, y0: number, z: number, w: number, h: number, d: number, color: string | number, flat = false): void {
     const a: P = [x - w / 2, y0, z - d / 2], b: P = [x + w / 2, y0 + h, z + d / 2];
-    const s = (i: number): number => (flat ? 1 : SHADE[i]);
+    const s = (i: number): number => (flat ? 2 : SHADE[i]);
     const S = this.solid;
     S.quad([b[0], a[1], b[2]], [b[0], a[1], a[2]], [b[0], b[1], a[2]], [b[0], b[1], b[2]], color, s(0));
     S.quad([a[0], a[1], a[2]], [a[0], a[1], b[2]], [a[0], b[1], b[2]], [a[0], b[1], a[2]], color, s(1));
@@ -73,8 +77,16 @@ export class ShopKit {
     S.quad([a[0], a[1], b[2]], [b[0], a[1], b[2]], [b[0], b[1], b[2]], [a[0], b[1], b[2]], color, s(4));
     S.quad([b[0], a[1], a[2]], [a[0], a[1], a[2]], [a[0], b[1], a[2]], [b[0], b[1], a[2]], color, s(5));
   }
-  /** a box the player walks into; `eye` also keeps the camera out of it */
+  /** the soft dark where a thing meets the floor */
+  contact(x: number, z: number, w: number, d: number): void {
+    for (const [grow, y] of [[0.08, 0.008], [0.22, 0.009]]) {
+      const x0 = x - w / 2 - grow, x1 = x + w / 2 + grow, z0 = z - d / 2 - grow, z1 = z + d / 2 + grow;
+      this.glass.quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], '#000000', 1);
+    }
+  }
+  /** a box the player walks into; a tall one also keeps the camera out of it */
   block(x: number, z: number, w: number, d: number, top: number, color: string | number | null = null): void {
+    this.contact(x, z, w, d);
     if (color !== null) this.box(x, 0, z, w, top, d, color);
     this.col.solid(x, z, w, d);
     if (top > 1.3) this.blockers.push({ x, z, w, d, top });
@@ -101,7 +113,7 @@ export class ShopKit {
     this.art.quad(...this.upright(x, y, z, w, h, f), 0xffffff, shade, uvOf(this.atlas, key));
   }
   pane(x: number, y: number, z: number, w: number, h: number, f: Facing, color: string | number = '#bfe0ea'): void {
-    this.glass.quad(...this.upright(x, y, z, w, h, f), color, 1);
+    this.glass.quad(...this.upright(x, y, z, w, h, f), color, 2);
   }
   /** a small round thing: an octahedron (fruit, a knob, a leaf clump) */
   ball(x: number, y: number, z: number, r: number, color: string | number): void {
@@ -124,7 +136,10 @@ export class ShopKit {
   }
 
   /** an adult standing at (x, z) facing `heading` (0 north); `near` keeps the close level of detail (the one behind a counter) */
-  person(rng: Rng, x: number, z: number, heading: number, near = false, pose = 0): HumanModel {
+  person(rng: Rng, x: number, z: number, heading: number, near = false, pose = 0): void {
+    this.waiting.push(() => this.build(rng, x, z, heading, near, pose));
+  }
+  private build(rng: Rng, x: number, z: number, heading: number, near: boolean, pose: number): void {
     const adults: number[] = [];
     PED_SPECS.forEach((s, i) => { if (s.role === 'civilian' && (s.age === 'adult' || s.age === 'old') && s.build !== 'kid') adults.push(i); });
     const variant = adults[Math.floor(rng.next() * adults.length)] ?? 0;
@@ -141,11 +156,11 @@ export class ShopKit {
     m.arms[0].rotation.z = -splay; m.arms[1].rotation.z = splay;
     this.group.add(m.group);
     this.people.push({ m, seed: rng.next() * 9, arms: pose });
-    return m;
   }
 
   /** breathing and looking about; `arms` above 0 keeps the hands forward (on a till, holding a basket) */
   idle(t: number): void {
+    this.waiting.shift()?.();
     for (const p of this.people) {
       p.m.rig.position.y = Math.sin(t * 1.6 + p.seed) * 0.006;
       p.m.torso.rotation.y = Math.sin(t * 0.37 + p.seed) * 0.08;

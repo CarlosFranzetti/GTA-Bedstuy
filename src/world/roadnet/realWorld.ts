@@ -15,6 +15,7 @@
  * Traffic lanes and signals (WP2) come from `buildRealLanes(rw)` for when the traffic system is moved over; nothing in the
  * world uses them yet.
  */
+import { roomCam } from '@/core/RoomCamera';
 import * as THREE from 'three';
 import type { Vec2 } from '@/core/Math2';
 import type { Rng } from '@/core/Rng';
@@ -500,7 +501,9 @@ export async function buildRealWorld(opts: RealWorldOptions): Promise<RealWorld>
 
   let ringLit = false, ringBuilt = -1;
   const update: RealWorld['update'] = (dt, px, pz, cam, night) => {
-    streamer?.update(px, pz, cam.y, undefined, cam.x, cam.z); trains?.update(dt, cam, night); landmarks?.update(px, pz, cam.y);
+    // INSIDE1: inside a shop the player stands kilometres off the map; leave the street as it was, or its walls are gone on the way out
+    if (!roomCam.current) { streamer?.update(px, pz, cam.y, undefined, cam.x, cam.z); landmarks?.update(px, pz, cam.y); }
+    trains?.update(dt, cam, night);
     if (lotTiles && streamer) lotTiles.update(px, pz, streamer.ranges.far + Math.max(0, cam.y - 3) * CHUNK_RANGE_PER_M_HEIGHT + 160);
     if (ringProps) {
       ringProps.update(px, pz);

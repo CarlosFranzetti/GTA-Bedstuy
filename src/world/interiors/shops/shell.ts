@@ -27,6 +27,8 @@ export function shopShell(k: ShopKit, rng: Rng, w: number, d: number, h: number,
     k.face(x + inx, 0.55, z + inz, len, 1.1, f, c.dado, shade);
     k.face(x + inx * 2, 0.07, z + inz * 2, len, 0.14, f, '#2a241e', shade);
   }
+  // grime where floor meets wall
+  for (const [x, z, gw, gd] of [[0, -d / 2 + 0.05, w, 0.1], [0, d / 2 - 0.05, w, 0.1], [-w / 2 + 0.05, 0, 0.1, d], [w / 2 - 0.05, 0, 0.1, d]]) k.contact(x, z, gw, gd);
   // the front: a glazed door in the middle with daylight behind it, a shop window either side
   const z = d / 2 - 0.02;
   k.face(0, 1.3, z, 1.9, 2.6, 'n', '#2b2f33');
