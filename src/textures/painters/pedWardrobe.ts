@@ -528,8 +528,27 @@ export function composeSpec(seed: number, base: Pick<PedSpec, 'group' | 'sex' | 
   if (hw.hat === 'hood' && layerId === 'parka') spec.hatTrim = '#e8e4dc';
   // the colour pass (one accent, a lightness gap between top and bottom, shoes echoing the bag) runs on the random mix; whole outfits are authored and tested instead
   if (!OFT) colourPass(spec, { layerId, topId, botId: botId ?? '', onePiece: !!sets }, (slot) => slot === 'bottom' ? colour(rng, BOTTOMS[botId ?? 'jeansStraight']?.c ?? 'denim') : slot === 'under' ? colour(rng, 'tee') : slot === 'gear' ? pickOf(rng, ['#3a3a40', '#1c1c20', '#5b3a24']) : colour(rng, 'tee'), () => rng.next());
+  wearOff(spec, seed);
   spec.id = specId(spec, topId, layerId, botId ?? '', sId);
   return spec;
+}
+/**
+ * WEAR2 (owner: "clothes that do not fit"): about one grown-up in four has one thing a size off. Its own stream, so nothing else of
+ * the person changes. Never children or teenagers, and nothing that is about the body itself: cloth only.
+ */
+export function wearOff(spec: PedSpec, seed: number): void {
+  if (spec.age !== 'adult' && spec.age !== 'old') return;
+  const r = new Rng((Math.imul(seed, 2654435761) + 7) >>> 0);
+  if (r.next() >= 0.26) return;
+  const can: Array<'short' | 'bunched' | 'big' | 'sleeves'> = [];
+  const legs = ['jeans', 'trousers', 'cargo', 'sweats'].includes(spec.bottom.kind) && spec.bottom.cut !== 'crop' && spec.bottom.cut !== 'cuffed';
+  if (legs) can.push('short', 'bunched');
+  if (['jacket', 'puffer', 'hoodie', 'cardigan', 'tracksuit'].includes(spec.top.kind) && spec.top.sleeves === 'long' && !spec.top.long) can.push('big', 'big');
+  if (spec.top.sleeves === 'long') can.push('sleeves');
+  if (!can.length) return;
+  const off = can[Math.floor(r.next() * can.length)];
+  if (off === 'short' || off === 'bunched') spec.bottom = { ...spec.bottom, off };
+  else spec.top = { ...spec.top, off };
 }
 function jitter(hex: string, rng: Rng): string {
   const k = (rng.next() - 0.5) * 0.1, w = (rng.next() - 0.5) * 0.04, c = rgbOf(hex);

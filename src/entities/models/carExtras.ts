@@ -42,6 +42,58 @@ function sticker(id: number, x: number, y: number, z: number, out: THREE.BufferG
 /** Ad-panel colour pairs of the taxi toppers (invented advertisers: colour blocks only). */
 const AD_COLORS = [0xe84a9a, 0x2a9bd8, 0x6ac04a, 0xf08a1c, 0xd8d8d0, 0x8a4ad8];
 
+/**
+ * WEAR2: cardboard taped over a rear window (the window's own triangles, pushed out 6 mm, so it follows the glass) and a mirror
+ * held on with silver tape (a band round the mirror housing, found from the trim's widest points). A few triangles, no draw call.
+ */
+function wearBits(parts: CarParts, add: number, out: THREE.BufferGeometry[]): void {
+  const glass = parts.glass.index ? parts.glass.toNonIndexed() : parts.glass.clone();
+  glass.computeBoundingBox();
+  const gb = glass.boundingBox!;
+  const P = glass.getAttribute('position') as THREE.BufferAttribute;
+  for (const [bit, side] of [[4, 1], [8, -1]] as const) {
+    if (!(add & bit)) continue;
+    // side glass behind the middle of the greenhouse (nose is -z): the rear door's window, each triangle cut to that stretch
+    const zMid = (gb.min.z + gb.max.z) / 2, z0 = zMid + 0.04, z1 = zMid + 0.62;
+    const tris: number[] = [];
+    const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3(), e = new THREE.Vector3();
+    for (let i = 0; i + 2 < P.count; i += 3) {
+      a.fromBufferAttribute(P, i); b.fromBufferAttribute(P, i + 1); c.fromBufferAttribute(P, i + 2);
+      n.subVectors(b, a).cross(e.subVectors(c, a)).normalize();
+      if (Math.abs(n.x) < 0.6 || Math.sign(a.x + b.x + c.x) !== side) continue;
+      let poly = [a.clone(), b.clone(), c.clone()];
+      for (const [limit, keep] of [[z0, 1], [z1, -1]] as const) {
+        const next: THREE.Vector3[] = [];
+        poly.forEach((v, k) => {
+          const w = poly[(k + 1) % poly.length];
+          const va = (v.z - limit) * keep, wa = (w.z - limit) * keep;
+          if (va >= 0) next.push(v);
+          if ((va >= 0) !== (wa >= 0)) next.push(v.clone().lerp(w, va / (va - wa)));
+        });
+        poly = next;
+      }
+      for (let k = 2; k < poly.length; k++) for (const v of [poly[0], poly[k - 1], poly[k]]) tris.push(v.x + side * 0.006, v.y, v.z);
+    }
+    if (!tris.length) continue;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(tris, 3));
+    g.computeVertexNormals();
+    out.push(colored(g, 0x9c7a4e));
+    // two strips of tape across it
+    const bb = new THREE.Box3().setFromBufferAttribute(g.getAttribute('position') as THREE.BufferAttribute);
+    const x = side * (Math.max(Math.abs(bb.min.x), Math.abs(bb.max.x)) + 0.004), h = bb.max.y - bb.min.y, w = bb.max.z - bb.min.z;
+    out.push(colored(bx(0.006, 0.035, w * 0.8, x, bb.min.y + h * 0.3, (bb.min.z + bb.max.z) / 2), 0x9aa0a4));
+    g.dispose();
+  }
+  glass.dispose();
+  const m = parts.anchors?.mirror;
+  if (add & 16 && m) {
+    // the driver's mirror (left, -x): silver tape wound round the housing and down the stalk to the door
+    out.push(colored(bx(0.105, 0.05, 0.175, -m.x - 0.004, m.y, m.z), 0xc3c8cc));
+    out.push(colored(bx(0.12, 0.035, 0.07, -(m.x - 0.035), m.y - 0.035, m.z), 0xc3c8cc));
+  }
+}
+
 export function buildExtras(parts: CarParts, look: CarLook, style: string, near: boolean): THREE.BufferGeometry | null {
   const a = parts.anchors;
   const out: THREE.BufferGeometry[] = [];
@@ -126,6 +178,7 @@ export function buildExtras(parts: CarParts, look: CarLook, style: string, near:
     for (const [bxp, w] of bars) out.push(colored(bx(w, 0.09, 0.011, s.x + bxp - w / 2 + 0.1, s.y, s.z - 0.026), 0x1a1208));
   }
   void v3;
+  if (look.add && look.add & 28) wearBits(parts, look.add, out);
   if (out.length === 0) return null;
   const m = mergeGeometries(out, false);
   for (const g of out) g.dispose();

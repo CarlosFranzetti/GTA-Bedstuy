@@ -51,6 +51,8 @@ const CUT_DEPTH = 0.75;
 export const HEM_Y = 0.07, CUFF_H = 0.03, CUFF_OUT = 0.008;
 /** a cropped leg's cloth ends this far above HEM_Y; below it an ankle tube (sock or skin, painted) runs down to the shoe */
 export const CROP_UP = 0.085;
+/** How far above (+) or below (-) HEM_Y the leg's cloth ends: cropped by design, or a pair that does not fit (WEAR2). The painter uses the same number. */
+export const hemLift = (b: PedSpec['bottom']): number => (b.cut === 'crop' ? CROP_UP : b.off === 'short' ? 0.062 : b.off === 'bunched' ? -0.022 : 0);
 /** the thigh never exceeds this share of the hip width (the extra mass of a heavy build goes to the seat and the belly) */
 export const THIGH_OF_HIP = 0.55;
 
@@ -146,7 +148,7 @@ export function legTubes(s: MhShape, spec: PedSpec, L: MhLod, pos: Float32Array,
   let crotchY = Infinity;
   for (let i = 0; i < n; i++) { const y = L.position[i * 3 + 1]; if (y > kneeY + 0.12 * K && y < hipY && Math.abs(L.position[i * 3]) < 0.016 && legWeight(L, i) > 0.4) crotchY = Math.min(crotchY, y); }
   if (!isFinite(crotchY)) crotchY = hipY - 0.17 * K;
-  const ySeat = crotchY, crop = spec.bottom.cut === 'crop' ? CROP_UP : 0, yh = HEM_Y + crop;
+  const ySeat = crotchY, lift = hemLift(spec.bottom), crop = Math.max(0, lift), yh = HEM_Y + lift;
   // measured thigh of the base shape near the seat (its own rings), the hip width of the dressed body
   const rs = [...s.legRings.thigh, ...s.legRings.shin].filter((r) => r).sort((p, q) => p[0] - q[0]);
   const ringAt = (y: number): number[] => { let i = 1; while (i < rs.length - 1 && rs[i][0] < y) i++; const A = rs[i - 1], B = rs[i], t = Math.min(1, Math.max(0, (y - A[0]) / Math.max(1e-6, B[0] - A[0]))); return [0, 1, 2, 3, 4].map((k) => (A[k] ?? 0) * (1 - t) + (B[k] ?? 0) * t); };
@@ -164,6 +166,8 @@ export function legTubes(s: MhShape, spec: PedSpec, L: MhLod, pos: Float32Array,
   const sts: Array<[number, number]> = [[ySeat, 1], [yMid, cut.mid], [kneeY, cut.knee], [yCalf, cut.calf], [yh, cut.hem]];
   const radius = (y: number): number => { if (y >= ySeat) return 1; for (let i = 1; i < sts.length; i++) if (y >= sts[i][0]) return lerp(sts[i][1], sts[i - 1][1], (y - sts[i][0]) / (sts[i - 1][0] - sts[i][0])); return cut.hem; };
   const depth = (y: number): number => 1 - (1 - radius(y)) * CUT_DEPTH;
+  // WEAR2: too long a leg stacks on the shoe: the rows low on the shin stand out in a fold (no extra rows)
+  const fold = (y: number): number => (spec.bottom.off === 'bunched' && y < yCalf - 0.01 && y > yh + 0.02 ? 0.012 : 0);
   const czAt = (y: number): number => lerp(czS, czA, Math.min(1, Math.max(0, (ySeat - y) / (ySeat - anY)))) + 0.009 * K * gauss(y - yCalf, 0.075 * K);
   // BODY8: everything of the skin below the top edge of the seat panel goes (cut clean along that height), the arms and, for the far level, the feet stay
   const footCut = anY + 0.035, ySt = ySeat - 0.02, yPanel = Math.max(yHem + 0.03, ySeat + 0.11 * K), notArm = (i: number): boolean => wsumAt(L, i, [4, 5, 6, 7]) < 0.3;
@@ -190,6 +194,7 @@ export function legTubes(s: MhShape, spec: PedSpec, L: MhLod, pos: Float32Array,
   const thighSt = [ySeat - 0.03, yMid] as const, thighZ = { '-1': thighSt.map((y) => thighAt(y, -1)), '1': thighSt.map((y) => thighAt(y, 1)) };
   const rowOf = (side: -1 | 1, y: number, grow = 0): Row => {
     const k = radius(y);
+    grow += fold(y);
     // narrower hips narrow the whole leg's outer side (so it still tapers); wider ones fill the seat only
     const d = hipD * (hipD < 0 ? 1 : sstep(kneeY + 0.06, ySt, y)) / 2;
     // PEOPLE8, BODY8: over the last hand's breadth the inner edge grows toward the middle and all but meets the other leg at the seat, so the fork is a narrow arch, not a flat bar

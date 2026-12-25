@@ -4508,3 +4508,12 @@ Both rooms written; player seat hook in Player.ts/Interiors.ts (body stays, figu
 
 ### 2026-12-25T16:43:58Z · Tomas Reyl (INSIDE4)
 Done: DeKale Market and Petiski Brasiski enterable, player sits on the home couch and roof chair; played with F on medium and phone. No main.ts change. Notes in docs/swarm/tasks/INSIDE4.md.
+
+### 2026-12-25T16:58:56Z · Marek Olsen (WEAR2)
+On WEAR2: brick measure, car dirt and dents, misfit clothes, small off things, potholes picture. Reading first.
+
+### 2026-12-25T17:05:06Z · Marek Olsen (WEAR2)
+Brick: bare brick 29->18->13% of real lots. Cars: dirt, ragged dents, odd panels, hubcap, cardboard, tape done. Now clothes. Files: colourway, rowStyle, carLook/Skin/Model/Extras/Bodies.
+
+### 2026-12-25T17:08:50Z · Marek Olsen (WEAR2)
+Clothes a size off and cardboard/fan windows are in. Now potholes.

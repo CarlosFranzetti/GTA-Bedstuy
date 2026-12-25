@@ -4,7 +4,7 @@
  */
 import { HEM_Y } from '@/entities/models/pedLegs';
 import { shortsLen } from './ped';
-import { Px, sst } from './pedPaintShared';
+import { Px, sst, sleeveDrop } from './pedPaintShared';
 import type { Look, Tex } from './pedPaintShared';
 import { paintSkinBody, paintShoeSkin, paintBottom, paintTop } from './pedPaintCloth';
 import { hijabCloth } from './pedPaintFace';
@@ -41,10 +41,10 @@ const lShoe = new Px(), lBot = new Px(), lSeat = new Px(), lTop = new Px();
 
 export function paintBody(K: Look, t: Tex, o: Px): void {
   const { top, bot, s, k } = K, y = t.y, z = t.z, ax = Math.abs(t.x);
-  const arm = t.wa > 0.5, leg = t.wl > 0.5, hand = arm && y < K.wrY - 0.002;
+  const arm = t.wa > 0.5, leg = t.wl > 0.5, hand = arm && y < K.wrY - Math.max(0.002, sleeveDrop(top) + 0.008);
   const sleeves = top.sleeves, hemTop = K.hemTop, shX = K.shX, shY = K.shY;
   const outerArms = k === 'vest' || k === 'apron' ? K.underC : K.topC;
-  const sleeveEnd = sleeves === 'short' ? K.elY + (shY - K.elY) * 0.42 : sleeves === 'long' ? K.wrY + 0.012 : k === 'jersey' ? shY - 0.05 : 9;
+  const sleeveEnd = sleeves === 'short' ? K.elY + (shY - K.elY) * 0.42 : sleeves === 'long' ? K.wrY - sleeveDrop(top) : k === 'jersey' ? shY - 0.05 : 9;
   const front = (zz: number): number => sst(-0.045, -0.11, zz);
   const fr0 = front(z);
   // FIT-TOPS: the neckline is one function of (x, z) shared with the collar geometry (pedMesh.clothExtras -> pedCuts.necklineLoop), so the painted edge and the ring agree

@@ -12,10 +12,12 @@ type RGB = [number, number, number];
 const hex = (h: string): RGB => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
 
 /** one wall state of a row: name, wall colour, paint amount (1 = a flat painted coat), lintel and sill colour, stoop colour */
-interface State { id: string; wall: string; paint: number; trim: string; stoop?: string; weather: number }
+interface State { id: string; wall: string; paint: number; trim: string; stoop?: string; weather: number; render?: boolean }
 /** weather 0..1 (soot, streaks, patches): a fresh coat or a cleaned front is nearly clean, a neglected one is filthy */
 const s = (id: string, wall: string, paint: number, trim: string, stoop?: string): State =>
   ({ id, wall, paint, trim, stoop, weather: id.startsWith('sooty') ? 0.85 : id.startsWith('painted') || id === 'cleaned' ? 0.15 : 0.6 });
+/** WEAR2: a front rendered over (flat stucco, no joints): fewer brick walls along a row */
+const coat = (id: string, wall: string, trim: string, stoop?: string): State => ({ ...s(id, wall, 1, trim, stoop), weather: 0.35, render: true });
 
 // stone rows: mostly stone in three ages (cleaned, weathered, sooty), one house in four painted
 const STONE: State[] = [
@@ -24,9 +26,9 @@ const STONE: State[] = [
   s('limestone', '#b9b3a6', 0.85, '#8e877a'), s('painted-oxblood', '#9a3f35', 0.95, '#d8cdb6', '#4a4340'),
 ];
 const BRICK: State[] = [
-  s('red', '#9c5040', 0.6, '#d6ccb4'), s('painted-white', '#efebdf', 0.97, '#3f3b38', '#8c4a3a'), s('brown', '#765546', 0.65, '#b7a88c'),
-  s('buff', '#c2a678', 0.75, '#e2dccd'), s('painted-grey', '#8b969e', 0.95, '#e6e3da', '#4c4e52'), s('deep-red', '#873a32', 0.6, '#bfae90'),
-  s('orange', '#b4704a', 0.65, '#cfc2a6'), s('painted-sage', '#8a9a7c', 0.95, '#ded7c4', '#6a5548'),
+  s('red', '#9c5040', 0.6, '#d6ccb4'), coat('painted-white', '#efebdf', '#3f3b38', '#8c4a3a'), s('brown', '#765546', 0.65, '#b7a88c'),
+  s('buff', '#c2a678', 0.75, '#e2dccd'), coat('painted-grey', '#8b969e', '#e6e3da', '#4c4e52'), s('deep-red', '#873a32', 0.6, '#bfae90'),
+  coat('render-sand', '#c6a887', '#6e5a48'), coat('painted-sage', '#8a9a7c', '#ded7c4', '#6a5548'),
 ];
 const LIME: State[] = [
   s('grey', '#aaa69c', 0.85, '#d5d0c4'), s('cream', '#d8ccac', 0.9, '#8b7a63'), s('sooty', '#6a655e', 0.8, '#b0a996'),
@@ -46,7 +48,7 @@ function hash(text: string): number {
 
 export interface RowStyle {
   /** wall state (only for rows the record calls masonry and no photo showed) */
-  state: { id: string; wall: RGB; paint: number; weather: number } | null;
+  state: { id: string; wall: RGB; paint: number; weather: number; render: boolean } | null;
   trim: RGB | null;
   stoop: RGB | null;
   cornice: RGB;
@@ -79,7 +81,7 @@ export function rowStyle(bbl: string | undefined, family: MaterialFamily): RowSt
   const st = list[at('wall', list.length, list.length === 6 ? 5 : 3)];
   const u = hash(`${bbl}:row`);
   return {
-    state: { id: st.id, wall: hex(st.wall), paint: st.paint, weather: st.weather },
+    state: { id: st.id, wall: hex(st.wall), paint: st.paint, weather: st.weather, render: !!st.render },
     trim: hex(st.trim),
     stoop: st.stoop ? hex(st.stoop) : null,
     cornice: CORNICE[at('cornice', CORNICE.length, 5)],

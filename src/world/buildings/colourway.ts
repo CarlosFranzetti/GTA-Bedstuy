@@ -197,8 +197,8 @@ export function lotColourway(lot: ColourwayInput): Colourway {
     switch (fam) {
       case 'brownstone': pal = STONE; tag = 'stone'; break;
       case 'limestone': pal = LIME; tag = 'lime'; break;
-      case 'tanBrick': pal = TAN; tag = 'tan'; if (kindRoll > 0.97) { kind = WallKind.glazed; pal = GLAZED; tag = 'glazed'; } else if (kindRoll < 0.14) { kind = WallKind.stucco; pal = STUCCO; tag = 'stucco'; } break;
-      case 'paintedBrick': pal = PAINTED; tag = 'painted'; if (kindRoll < 0.12) { kind = WallKind.stucco; pal = STUCCO; tag = 'stucco'; } break;
+      case 'tanBrick': pal = TAN; tag = 'tan'; if (kindRoll > 0.97) { kind = WallKind.glazed; pal = GLAZED; tag = 'glazed'; } else if (kindRoll < 0.3) { kind = WallKind.stucco; pal = STUCCO; tag = 'stucco'; } break;
+      case 'paintedBrick': pal = PAINTED; tag = 'painted'; if (kindRoll < 0.35) { kind = WallKind.stucco; pal = STUCCO; tag = 'stucco'; } break;
       default: {
         // WEAR (owner, 24 Dec: "too many bricks"): a lot the record only calls brick is often covered by now. Painted brick, render
         // (stucco, or a limestone-coloured coat), and clapboard or siding on the low houses; older rows (before 1910) keep more bare brick.
@@ -206,8 +206,8 @@ export function lotColourway(lot: ColourwayInput): Colourway {
         const yr = lot.spec?.yr ?? 0;
         const k = yr > 0 && yr < 1910 ? 0.7 : 1;
         const siding = lowRise ? 0.17 * k : 0;
-        const stucco = siding + (lowRise ? 0.19 : 0.17) * k;
-        const painted = stucco + 0.22 * k;
+        const stucco = siding + (lowRise ? 0.29 : 0.27) * k; // WEAR2: more render
+        const painted = stucco + 0.18 * k;
         const stone = painted + 0.08 * k;
         if (kindRoll < siding) { kind = WallKind.siding; pal = SIDING; tag = 'siding'; }
         else if (kindRoll < stucco) { kind = WallKind.stucco; pal = STUCCO; tag = 'stucco'; }
@@ -220,7 +220,7 @@ export function lotColourway(lot: ColourwayInput): Colourway {
   const sw = pickSwatch(r, pal);
   const flat = kind === WallKind.siding || kind === WallKind.stucco || kind === WallKind.panel;
   const paint = flat ? 1 : sw.paint ?? (kind === WallKind.glazed ? 0.7 : pal === LIME ? 0.85 : 0.3 + r.next() * 0.15);
-  const front = jitter(hex(sw.c), r, flat ? 0.05 : 0.08);
+  const front = jitter(hex(sw.c), r, flat ? 0.05 : kind === WallKind.brick ? 0.13 : 0.08); // WEAR2: bare-brick neighbours differ
 
   // party walls: the old four brickRed variants, each re-coloured so side walls read as different buildings too
   const party: Colourway['party'] = [
@@ -270,6 +270,7 @@ function applyRow(cw: Colourway, lot: ColourwayInput, fam: MaterialFamily): Colo
   // clapboard and render keep the colour they rolled: they already stand out from the masonry beside them
   if (st.state && lot.spec?.look !== 'frame' && cw.kind === WallKind.brick) {
     out.id = `row:${st.state.id}`; out.front = st.state.wall; out.paint = st.state.paint; out.weather = st.state.weather;
+    if (st.state.render) out.kind = WallKind.stucco;
   }
   return out;
 }

@@ -165,11 +165,11 @@ if (uCond.w > 0.5) {
   float dl = uCond.x / 3.0;
   // CARS4: road grime is low on the body and streaks upward from the sill; it darkens the paint (it used to add an even pale film, which made dark cars chalky)
   float streak = smoothstep(0.5, 0.9, vnoise(vec3(q.z * 13.0, q.y * 1.4, q.x * 0.5)));
-  float dirtAmt = dl * smoothstep(0.1 + 0.4 * dl, 0.0, yN) * (0.55 + 0.45 * n1 + 0.5 * streak);
-  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.42 + vec3(0.07, 0.06, 0.04), clamp(dirtAmt * 0.75, 0.0, 0.7));
+  float dirtAmt = dl * smoothstep(0.16 + 0.42 * dl, 0.0, yN) * (0.6 + 0.45 * n1 + 0.5 * streak);
+  diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.4 + vec3(0.075, 0.062, 0.042), clamp(dirtAmt * 0.95, 0.0, 0.8));
   // WEAR: tan road dust, a blotchy film up the doors and caked behind the rear wheels (shows on white and black alike)
-  float dust = step(0.5, uCond.x) * (0.1 + 0.11 * uCond.x) * smoothstep(0.62, 0.05, yN) * smoothstep(0.25, 0.75, n1 * 0.7 + vnoise(q * 1.3) * 0.6);
-  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.155, 0.1) * (0.85 + 0.3 * n2), clamp(dust, 0.0, 0.45));
+  float dust = step(0.5, uCond.x) * (0.18 + 0.14 * uCond.x) * smoothstep(0.66, 0.08, yN) * smoothstep(0.2, 0.7, n1 * 0.7 + vnoise(q * 1.3) * 0.6);
+  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.155, 0.1) * (0.85 + 0.3 * n2), clamp(dust, 0.0, 0.62));
   // sun-faded roof and bonnet on the tired cars only (dirt level 2 and 3)
   float topFade = smoothstep(0.8, 1.0, yN) * (0.45 + 0.55 * n1) * step(1.5, uCond.x) * (uCond.x - 1.0) * 0.5;
   diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.85 + vec3(0.14), clamp(topFade, 0.0, 0.5));
@@ -187,15 +187,18 @@ if (uCond.w > 0.5) {
   }
   for (int i = 0; i < 3; i++) {
     if (uDent[i].w > 0.0) {
-      float d = length(q - uDent[i].xyz) / uDent[i].w;
+      // WEAR2: a dent is a hollow with a ragged outline, not a drawn ring: its bottom in shade, its lower lip catching the sky,
+      // one short crease and paint scraped to primer at the point of impact
+      vec3 rel = (q - uDent[i].xyz) / uDent[i].w;
+      rel.y *= 1.35; // wider than tall
+      float d = length(rel) + (vnoise(q * 9.0) - 0.5) * 0.55;
       if (d < 1.0) {
-        float ring = smoothstep(0.35, 0.75, d) * (1.0 - smoothstep(0.75, 1.0, d));
-        diffuseColor.rgb *= 1.0 - 0.2 * ring + 0.1 * (1.0 - smoothstep(0.0, 0.7, d));
-        // WEAR: the crease across the middle of the dent, a shadow line with a bright edge, and scuffed paint round it
-        float cz = (q.y - uDent[i].y - (q.z - uDent[i].z) * 0.35) / uDent[i].w;
-        float fall = 1.0 - smoothstep(0.55, 0.95, d);
-        diffuseColor.rgb *= 1.0 - 0.4 * fall * (1.0 - smoothstep(0.02, 0.1, abs(cz))) + 0.22 * fall * (1.0 - smoothstep(0.02, 0.09, abs(cz + 0.12)));
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.22, 0.22, 0.21), 0.5 * fall * smoothstep(0.66, 0.8, n2));
+        float fall = 1.0 - smoothstep(0.35, 1.0, d);
+        float up = rel.y - rel.z * 0.25;
+        diffuseColor.rgb *= 1.0 - 0.45 * fall * smoothstep(-0.35, 0.3, up) + 0.3 * fall * smoothstep(-0.1, -0.6, up);
+        float cz = up + (vnoise(q * 17.0) - 0.5) * 0.18;
+        diffuseColor.rgb *= 1.0 - 0.3 * fall * (1.0 - smoothstep(0.02, 0.1, abs(cz))) * smoothstep(0.5, 0.1, abs(rel.z));
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.15, 0.14), 0.7 * fall * smoothstep(0.55, 0.72, n2 * 0.6 + vnoise(q * vec3(4.0, 40.0, 4.0)) * 0.4));
       }
     }
   }

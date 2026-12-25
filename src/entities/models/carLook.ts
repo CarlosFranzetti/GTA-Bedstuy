@@ -105,13 +105,15 @@ export interface CarLook {
   rideshare: number;
   /** wear: dirt, rust, dents 0..3, primer zone index 0..4 */
   dirt: number; rust: number; dents: number; primer: number;
-  /** WEAR: 0 none, 1..3 = the `primer` panel is a replacement door in another car's paint (maroon, white, blue) */
+  /** WEAR: 0 none, 1..3 = the `primer` panel is a replacement door or wing in another car's paint (maroon, white, blue) */
   oddDoor?: number;
+  /** WEAR2: the wheel (0..3) that lost its hubcap, or -1; only on steel wheels */
+  noCap?: number;
   /** box / van / cop livery id (meaning per type, see carModel) */
   livery: number;
   /** unmarked police car (no roof bar, dash and grille strobes) */
   unmarked: boolean;
-  /** CARS2 bolt-ons that cost no draw call (merged into the trim): bit 1 deck / roof spoiler, bit 2 grille guard (see carExtras.ts) */
+  /** CARS2 bolt-ons that cost no draw call (merged into the trim): bit 1 deck / roof spoiler, bit 2 grille guard; WEAR2: bit 4 / 8 cardboard over the right / left rear window, bit 16 taped mirror (see carExtras.ts) */
   add?: number;
   /** stable key of everything that changes the merged geometry (wheel, roof, stickers, rideshare, tint, unmarked) */
   key: string;
@@ -211,13 +213,18 @@ export function lookFor(type: VehicleType, color: string, seed: number): CarLook
   let add = 0;
   if ((type === 'sedan' || type === 'hatch' || type === 'wagon' || type === 'minivan' || type === 'crossover') && r.chance(0.1)) add |= 1;
   if ((type === 'bigsuv' || type === 'minitruck' || type === 'pickup' || type === 'panelvan') && r.chance(0.25)) add |= 2;
-  // WEAR: one ordinary car in sixteen wears a door from a breaker's yard (drawn last: nothing above changes)
+  // WEAR: one ordinary car in nine wears a door or a wing from a breaker's yard (drawn last: nothing above changes)
   const plain = type === 'sedan' || type === 'beater' || type === 'hatch' || type === 'wagon' || type === 'minivan' || type === 'crossover' || type === 'suv' || type === 'minitruck' || type === 'pickup';
   let oddDoor = 0;
-  if (plain && !primer && r.chance(0.0625)) { oddDoor = r.int(1, 3); primer = 2; }
+  if (plain && !primer && r.chance(0.11)) { oddDoor = r.int(1, 3); primer = r.chance(0.35) ? 1 : 2; }
+  // WEAR2: a lost hubcap, a taped mirror, cardboard where a rear window was; old and ordinary cars only, a very few of them
+  const noCap = plain && wheel === 'steel' && r.chance(0.2) ? r.int(0, 3) : -1;
+  const rough = type === 'beater' || type === 'minitruck' ? 2.5 : 1;
+  if (plain && r.chance(0.03 * rough)) add |= r.chance(0.5) ? 4 : 8;
+  if (plain && r.chance(0.035 * rough)) add |= 16;
   // police and marked fleet cars are washed and repaired
   if (type === 'cop' || type === 'copsuv' || type === 'cab' || type === 'taxivan' || type === 'ambulance' || type === 'bus') { dirt = 0; dents = 0; }
   const key = [wheel, lowered, tint, roof, stickers.join('.'), rideshare, unmarked ? 'u' : 'm', add].join('|');
   const condKey = `${dirt}.${rust}.${dents}.${primer}.${(seed >>> 0) & 7}${oddDoor ? `.d${oddDoor}` : ''}`;
-  return { wheel, lowered, tint, roof, stickers, rideshare, dirt, rust, dents, primer, oddDoor, livery, unmarked, add, key, condKey };
+  return { wheel, lowered, tint, roof, stickers, rideshare, dirt, rust, dents, primer, oddDoor, noCap, livery, unmarked, add, key: noCap >= 0 ? `${key}|h${noCap}` : key, condKey };
 }

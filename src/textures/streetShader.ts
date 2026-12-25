@@ -10,13 +10,18 @@
  * non-repeating value noise (5 m, 30 m and per-road), so no tile, grid or cell is readable from the street.
  */
 
+/** WEAR2: how bad the potholes are: their size and how often they come. 1 is what is live; the owner has been asked and has not answered. */
+export const POTHOLE_STRENGTH = 1;
+
 /** helper functions every ground kind can use (after gdHash / gdNoise, which the patch declares) */
 export const STREET_HELPERS_GLSL = `
+const float GD_POT = ${POTHOLE_STRENGTH.toFixed(2)};
 float gdFbm( vec2 p ) { return gdNoise( p ) * 0.55 + gdNoise( p * 2.07 + 7.1 ) * 0.3 + gdNoise( p * 4.3 + 3.3 ) * 0.15; }
 float gdBoxSd( vec2 p, vec2 h ) { vec2 d = abs( p ) - h; return length( max( d, 0.0 ) ) + min( max( d.x, d.y ), 0.0 ); }
 // WEAR: one pothole at offset q (metres) from its centre, radius r: broken gravel inside, shadowed on one lip and lit on the
 // other, a pale crumbled rim. Albedo only, so driving is untouched.
 void gdPothole( vec2 q, float r, vec2 w, inout vec3 col, inout float m ) {
+  r *= 1.0 + 0.5 * ( GD_POT - 1.0 );
   float d = length( q * vec2( 0.8, 1.15 ) ) + ( gdNoise( w * 4.0 ) - 0.5 ) * r * 0.9 + ( gdNoise( w * 13.0 ) - 0.5 ) * r * 0.3;
   float hole = 1.0 - smoothstep( r - 0.02, r + 0.02, d );
   float rim = ( 1.0 - smoothstep( r + 0.02, r + 0.11, d ) ) * ( 1.0 - hole );
@@ -139,10 +144,10 @@ if ( gdRoad ) {
   }
   // WEAR: potholes. Some 60 m stretches are in a bad way (several, and a cold-patch blob), most have none: no two blocks alike
   float bad = gdHash( vec2( floor( ( rs + gdSeed * 19.0 ) / 60.0 ), gdSeed * 13.0 + 180.0 ) );
-  if ( bad > 0.45 ) {
+  if ( bad > 1.0 - 0.55 * GD_POT ) {
     float oc2 = ( rs + gdSeed * 173.0 ) / 9.0; float oi2 = floor( oc2 );
     float oh2 = gdHash( vec2( oi2, gdSeed * 23.0 + 181.0 ) );
-    if ( oh2 > ( bad > 0.8 ? 0.45 : 0.75 ) ) {
+    if ( oh2 > 1.0 - ( bad > 0.8 ? 0.55 : 0.25 ) * GD_POT ) {
       float side = gdHash( vec2( oi2, 182.0 ) ) > 0.5 ? 1.0 : -1.0;
       // in a wheel path, or breaking up along the gutter
       float plat = gdHash( vec2( oi2, 183.0 ) ) > 0.3 ? ( laneC > 0.0 ? side * laneC : 0.0 ) + ( gdHash( vec2( oi2, 184.0 ) ) > 0.5 ? 0.85 : -0.85 ) : side * ( rhw - 0.75 );
@@ -254,7 +259,7 @@ if ( gdRoad ) {
   if ( jh > 0.74 ) {
     float jsd = gdBoxSd( jq + ( vec2( gdNoise( gw * 1.1 ), gdNoise( gw * 1.1 + 4.0 ) ) - 0.5 ) * 0.25, vec2( 0.6 + 2.6 * gdHash( ji + 2.0 ), 0.5 + 1.2 * gdHash( ji + 5.0 ) ) );
     gdTone *= mix( 1.0, jh > 0.93 ? 1.17 : 0.72, 1.0 - smoothstep( -0.02, 0.02, jsd ) ) * ( 1.0 - ( 1.0 - smoothstep( 0.0, 0.04, abs( jsd ) ) ) * 0.4 );
-  } else if ( jh < 0.1 ) {
+  } else if ( jh < 0.1 * GD_POT ) {
     gdPothole( jq - ( vec2( gdHash( ji + 7.0 ), gdHash( ji + 8.0 ) ) - 0.5 ) * 6.0, 0.2 + 0.25 * gdHash( ji + 9.0 ), gw, gdOver, gdOverM );
   }
 }

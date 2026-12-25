@@ -182,7 +182,7 @@ function condFor(box: PaintBox, lay: SkinLayout, look: CarLook, seed: number): P
   const dents: PaintCond['dents'] = [];
   for (let i = 0; i < look.dents; i++) {
     const sd = r.chance(0.5) ? 1 : -1;
-    dents.push([sd * box.W * 0.5, box.yMin + box.H * r.range(0.3, 0.5), nz(r.range(0.1, 0.9)), r.range(0.16, 0.3)]);
+    dents.push([sd * box.W * 0.5, box.yMin + box.H * r.range(0.3, 0.5), nz(r.range(0.1, 0.9)), r.range(0.24, 0.42)]);
   }
   if (primer && look.oddDoor) primer.tone = look.oddDoor;
   return { dirt: look.dirt, rust: look.rust, primer, dents, yMin: box.yMin, H: box.H };
@@ -653,6 +653,15 @@ class WheelSet extends THREE.InstancedMesh {
     }
     if (dirty) this.instanceMatrix.needsUpdate = true;
   }
+  /**
+   * WEAR2: wheel `bare` (0..3, or -1) has lost its hubcap: its instance is tinted so the bright cap reads as bare black steel. Every
+   * set carries a colour per instance (white), so there is still one tyre program and no extra draw call.
+   */
+  hubcaps(bare: number): void {
+    const white = new THREE.Color(1, 1, 1), dark = new THREE.Color(0.22, 0.2, 0.19);
+    for (let i = 0; i < this.count; i++) this.setColorAt(i, i === bare ? dark : white);
+    if (this.instanceColor) this.instanceColor.needsUpdate = true;
+  }
   override updateMatrixWorld(force?: boolean): void {
     this.sync(false);
     super.updateMatrixWorld(force);
@@ -848,6 +857,7 @@ export function buildCarModel(type: VehicleType, spec: VehicleSpec, materials: I
       if (barA && barB) { lit(barA, u.uBarA.value); lit(barB, u.uBarB.value); }
     };
     const wheelSet = new WheelSet(wg.right, tyreMat, [...rigs, ...duals]);
+    wheelSet.hubcaps(look?.noCap ?? -1);
     group.add(wheelSet);
     const partsGone = release;
     release = () => { partsGone(); wheelSet.dispose(); }; // the renderer keeps an instanced mesh's matrices and vertex state until it is told

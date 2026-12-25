@@ -622,14 +622,15 @@ function* dressLodBodySteps(s: MhShape, spec: PedSpec, L: MhLod, dress: boolean)
     const sleeveCut = top.sleeves === 'short' ? elY + (shY - elY) * 0.42 : top.sleeves === 'long' ? wrY + 0.06 : (top.kind === 'jersey' ? shY - 0.05 : 9);
     const baggy = ['puffer', 'hoodie', 'jacket', 'cardigan', 'tracksuit'].includes(top.kind);
     const shortsEnd = knY + shortsLen(bot.cut) + 0.01;
+    const big = top.off === 'big' ? 0.024 : 0;   // WEAR2: a jacket a size too big stands off the body and arm
     const out = new Float32Array(pos);
     for (let i = 0; i < n; i++) {
       const y = pos[i * 3 + 1], x = pos[i * 3];
       const wT = wsumAt(L, i, W_TORSO), wH = wsumAt(L, i, W_HIPS), wA = wsumAt(L, i, W_ARMS), wL = wsumAt(L, i, W_LEGS);
       const cover = sstep(hemTop - 0.025, hemTop + 0.06, y), neck = sstep(shY + 0.09, shY + 0.02, y);
       let t = 0;
-      if (top.kind !== 'vest' || true) t += tk * Math.min(1, wT + wH * 0.8) * cover * neck;
-      if (top.sleeves !== 'none' || top.kind === 'jersey') t += tk * 0.85 * wA * sstep(sleeveCut - 0.03, sleeveCut + 0.03, y) * sstep(wrY, wrY + 0.1, y);
+      if (top.kind !== 'vest' || true) t += (tk + big) * Math.min(1, wT + wH * 0.8) * cover * neck;
+      if (top.sleeves !== 'none' || top.kind === 'jersey') t += (tk * 0.85 + big * 0.8) * wA * sstep(sleeveCut - 0.03, sleeveCut + 0.03, y) * sstep(wrY, wrY + 0.1, y);
       if (baggy || top.long) t += tk * 0.8 * gauss(y - (hemY + 0.02), 0.12) * Math.min(1, wT + wH) * cover;           // the hem hangs off the hips
       if (top.kind === 'puffer') t *= 0.97 + 0.03 * Math.sin(((shY + 0.1 - y) / 0.088) * Math.PI * 2);                  // baffles are painted; the geometry keeps only a trace of them (ridges read as muscle)
       const botW = bot.kind === 'shorts' ? sstep(shortsEnd - 0.03, shortsEnd + 0.03, y) : 1;
@@ -640,7 +641,7 @@ function* dressLodBodySteps(s: MhShape, spec: PedSpec, L: MhLod, dress: boolean)
     }
     yield* dressPause();
     // the clothed arm is a straight cut: its radius never grows from the shoulder down to the cuff (pedCuts.straightenArms)
-    if (top.sleeves === 'long' || top.sleeves === 'short') straightenArms(L, out, shY - 0.08 * K, (top.sleeves === 'long' ? wrY + 0.03 : sleeveCut + 0.01), sleeveEase(top.kind, baggy));
+    if (top.sleeves === 'long' || top.sleeves === 'short') straightenArms(L, out, shY - 0.08 * K, (top.sleeves === 'long' ? wrY + (top.off ? -0.02 : 0.03) : sleeveCut + 0.01), sleeveEase(top.kind, baggy));
     if (top.sleeves === 'long' || top.sleeves === 'short') dropShoulder(L, out, shY, elY, K, DROP_MARGIN[top.kind] ?? 0.008);
     yield* dressPause();
     normal = shadeNormals(L, out);
@@ -791,7 +792,7 @@ function* clothExtrasSteps(s: MhShape, spec: PedSpec, L: MhLod, hi: boolean): Ge
   yield;
   // PEOPLE5: the crisp end of a sleeve, the same edge language as the trouser hem: a lip 5 to 6.5 mm proud of the arm with a flat underside facing the hand (pedCuts.cuffRows)
   if (spec.top.sleeves === 'long' || spec.top.sleeves === 'short') {
-    const Rr = s.rig, long = spec.top.sleeves === 'long', yEnd = long ? Rr.wristL[1] + 0.012 : Rr.elbowL[1] + (Rr.shoulderL[1] - Rr.elbowL[1]) * 0.42, sg = hi ? 10 : 6;
+    const Rr = s.rig, long = spec.top.sleeves === 'long', yEnd = long ? Rr.wristL[1] + (spec.top.off && long ? -0.045 : 0.012) : Rr.elbowL[1] + (Rr.shoulderL[1] - Rr.elbowL[1]) * 0.42, sg = hi ? 10 : 6;
     // PEOPLE8: ribbed cuff on hoodies, track jackets, sweaters, bombers, puffers and cardigans; a flat band on shirts, blazers and jackets; a plain hem on a short sleeve
     const rib = ['hoodie', 'tracksuit', 'puffer', 'cardigan'].includes(spec.top.kind) || ['sweater', 'bomber', 'track', 'boiler'].includes(spec.top.style ?? ''), cs: CuffStyle = !long ? 'hem' : rib ? 'rib' : 'flat';
     for (const side of [-1, 1] as const) {

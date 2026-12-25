@@ -153,3 +153,6 @@ export function makeLook(b: BakeInput) {
 }
 export type Look = ReturnType<typeof makeLook>;
 export interface EyeSlot { cx: number; cy: number; dirx: number; sx: number; sy: number }
+
+/** WEAR2: how far below the wrist bone a long sleeve ends (negative: above it). A sleeve or a jacket a size too long reaches over the heel of the hand. */
+export const sleeveDrop = (top: { sleeves: string; off?: string }): number => (top.sleeves === 'long' && top.off ? 0.045 : -0.012);

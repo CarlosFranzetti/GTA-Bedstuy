@@ -5,9 +5,9 @@
  * mesh keeps), trousers, top, each with a soft edge. Fabric texture is low-contrast weave and mottling, never per-texel noise.
  * No letters, logos or brand marks anywhere: the "badge" is a plain plate, a hi-vis band is a plain reflective strip.
  */
-import { CROP_UP, HEM_Y } from '@/entities/models/pedLegs';
+import { HEM_Y, hemLift } from '@/entities/models/pedLegs';
 import { shortsLen } from './ped';
-import { Px, g2, ln, sst, band, hash, vn2, rnd, mixc, mulc, type Look, type Tex, type RGB } from './pedPaintShared';
+import { Px, g2, ln, sst, band, hash, vn2, rnd, mixc, mulc, type Look, type Tex, type RGB, sleeveDrop } from './pedPaintShared';
 
 const TAU = Math.PI * 2;
 const METAL: RGB = [196, 192, 184], BRASS: RGB = [182, 150, 84], GOLD_STITCH: RGB = [196, 156, 84], SILVER: RGB = [188, 194, 200];
@@ -173,7 +173,7 @@ export function paintBottom(K: Look, t: Tex, c: Px, leg: boolean): void {
     if (denim) { c.mix(GOLD_STITCH, 0.55 * stitch(outer * 0.075 - 0.0055, 0.0018, y) + 0.55 * stitch(outer * 0.075 + 0.0055, 0.0018, y)); }
     if (kind === 'sweats' || kind === 'leggings') { }
     // cuff or hem
-    const hemY = kind === 'shorts' ? K.knY + shortsLen(bot.cut) : HEM_Y + (cut === 'crop' ? CROP_UP : 0), d = y - hemY;      // 0.07 = HEM_Y in pedLegs.ts, the geometric cuff's lower edge (the cuff is 3 cm tall)
+    const hemY = kind === 'shorts' ? K.knY + shortsLen(bot.cut) : HEM_Y + hemLift(bot), d = y - hemY;      // 0.07 = HEM_Y in pedLegs.ts, the geometric cuff's lower edge (the cuff is 3 cm tall)
     if (kind === 'sweats' || kind === 'cargo' && false) {
       if (d < 0.1) { const rib = 0.5 + 0.5 * Math.sin(U * 520); c.mix(K.botTrim, 0.85 * sst(0.095, 0.07, d)); c.mul(0.9 + 0.12 * rib * sst(0.095, 0.07, d)); }
       c.mul(1 - 0.16 * g2(d - 0.108, 0.01) * (kind === 'sweats' ? 1 : 0));
@@ -197,7 +197,8 @@ export function paintBottom(K: Look, t: Tex, c: Px, leg: boolean): void {
       c.mul(1 - 0.22 * ln(y - (py + 0.012), 0.004) * sst(0.6, 0.3, Math.abs(phi - 1.1))).mix(GOLD_STITCH, 0.25 * stitch(y - (py + 0.03), 0.0015, phi) * sst(0.5, 0.3, Math.abs(phi - 1.1)));
       c.mix(METAL, 0.8 * g2(Math.hypot((phi - 1.1) * 0.075, y - (py + 0.012)), 0.004));
     }
-    if (cut === 'crop' && d < 0.004) {
+    if (bot.off === 'bunched') c.mul(1 - 0.3 * Math.max(0, Math.sin(d * 190 + phi * 3)) * sst(0.17, 0.02, d) * sst(-0.005, 0.02, d));   // folds stacked on the shoe
+    if (hemLift(bot) > 0 && d < 0.004) {
       // a cropped leg ends above the ankle: sock or bare skin below the cuff
       const sk = K.s.shoes.sock ? rgbOf(K.s.shoes.sock) : K.skin;
       c.set(sk as RGB).mul(0.93 + 0.12 * sst(-0.02, 0.0, d)).mul(1 - 0.22 * g2(d + 0.001, 0.012));
@@ -283,7 +284,7 @@ export function paintTop(K: Look, t: Tex, c: Px, arm: boolean, leg: boolean, nec
   const phi = arm ? limbPhi(K, t, true) : leg ? limbPhi(K, t, false) : Math.atan2(x, -(t.z - K.torsoZ));
   const rad = arm ? 0.045 : leg ? 0.075 : 0.17, U = phi * rad;
   const outerArms = k === 'vest' || k === 'apron' ? K.underC : K.topC;
-  const sleeveEnd = sleeves === 'short' ? elY + (shY - elY) * 0.42 : sleeves === 'long' ? wrY + 0.012 : k === 'jersey' ? shY - 0.05 : 9;
+  const sleeveEnd = sleeves === 'short' ? elY + (shY - elY) * 0.42 : sleeves === 'long' ? wrY - sleeveDrop(top) : k === 'jersey' ? shY - 0.05 : 9;
   const front = fr0;
   const fabric = (arm ? (outerArms ?? K.topC) : K.topC);
   const trimC = K.trimC, open = K.open, underC = K.underC;

@@ -1,0 +1,58 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><style>html,body{margin:0;background:#888}</style></head><body><script type="module">
+// WEAR2: worn cars at about 10 m in daylight (the clean twin on the left of each pair). window.__ready = the sheet as a data URL.
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { Rng } from '@/core/Rng';
+import { MaterialLibrary } from '@/textures/MaterialLibrary';
+import { buildCarModel } from '@/entities/models/carModel';
+import { VEHICLE_SPECS } from '@/entities/Vehicle';
+import { lookFor, PALETTES } from '@/entities/models/carLook';
+const TW = 520, TH = 250;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(TW, TH); renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x9fb4c8);
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.5;
+const sun = new THREE.DirectionalLight(0xfff2dc, 2.6); sun.position.set(6, 10, 4); scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xbfd8ff, 0x6a5a48, 0.8));
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ color: 0x57595c, roughness: 1 }));
+ground.rotation.x = -Math.PI / 2; scene.add(ground);
+const materials = new MaterialLibrary(new Rng(7)); materials.carPaintDetail(); materials.setEnvironment(scene.environment);
+const cam = new THREE.PerspectiveCamera(30, TW / TH, 0.1, 200);
+// [label, type, test on the look, side (+1 right, -1 left)]
+const want = [
+  ['dirt + dents', 'sedan', (l) => l.dirt >= 2 && l.dents >= 2, 1],
+  ['dirt + dents', 'suv', (l) => l.dirt >= 2 && l.dents >= 2, -1],
+  ['odd door', 'sedan', (l) => l.oddDoor && l.primer === 2, 1],
+  ['odd wing', 'hatch', (l) => l.oddDoor && l.primer === 1, -1],
+  ['no hubcap', 'sedan', (l) => l.noCap >= 0 && !(l.add & 28), 1],
+  ['cardboard window', 'wagon', (l) => (l.add & 4), 1],
+  ['taped mirror', 'beater', (l) => (l.add & 16) && l.dents >= 1, -1],
+  ['ordinary (seed 3)', 'minivan', (l) => true, 1],
+];
+const sheet = document.createElement('canvas'); sheet.width = TW * 2; sheet.height = TH * want.length;
+const ctx = sheet.getContext('2d'); ctx.font = 'bold 15px sans-serif';
+let row = 0;
+for (const [label, type, test, side] of want) {
+  const sp = VEHICLE_SPECS[type];
+  const color = PALETTES[type][0].color;
+  let seed = 3, lk = lookFor(type, color, seed);
+  for (let s = 3; s < 40000; s++) { const l = lookFor(type, color, s); if (test(l)) { seed = s; lk = l; break; } }
+  if (label.startsWith('no hubcap')) side; 
+  const clean = { ...lk, dirt: 0, rust: 0, dents: 0, primer: 0, oddDoor: 0, noCap: -1, add: (lk.add ?? 0) & 3, condKey: 'clean' + type, key: lk.key + 'c' };
+  [clean, lk].forEach((look, i) => {
+    const m = buildCarModel(type, { ...sp, color }, materials, seed % 4, undefined, false, look, seed);
+    scene.add(m.group); m.group.updateMatrixWorld(true);
+    let sd = side;
+    if (look.noCap >= 0 && m.wheels[look.noCap]) { const p = m.wheels[look.noCap].getWorldPosition(new THREE.Vector3()); sd = Math.sign(p.x) || 1; }
+    else if (lk.noCap >= 0 && m.wheels[lk.noCap]) sd = Math.sign(m.wheels[lk.noCap].getWorldPosition(new THREE.Vector3()).x) || 1;
+    cam.position.set(sd * 9.2, 1.9, -4.2); cam.lookAt(0, 0.75, 0); cam.updateProjectionMatrix();
+    for (let k = 0; k < 2; k++) renderer.render(scene, cam);
+    ctx.drawImage(renderer.domElement, i * TW, row * TH);
+    ctx.fillStyle = '#000'; ctx.fillText(`${type}: ${i ? label : 'clean twin'}`, i * TW + 8, row * TH + 18);
+    scene.remove(m.group);
+  });
+  row++;
+}
+window.__ready = sheet.toDataURL('image/jpeg', 0.9);
+</script></body></html>

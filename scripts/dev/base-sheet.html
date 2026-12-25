@@ -44,13 +44,15 @@ people.forEach((e, i) => {
   const [sex, t, age = 'adult', grp = 'wh', bw, bm] = e.split(':');      // optional weight and muscle grid coordinates override the type's build
   // BODY7: id:<spec id> takes a person from the roster as they are (the player looks: id:player-ba-1), cast:<name>[:outfit] a named character, fit:<outfit id>:<sex>:<body>[:group] a whole outfit
   const byId = sex === 'id' ? { ...PED_SPECS[pedVariantIndex(t)] } : sex === 'cast' ? { ...castSpec(t, e.split(':')[2] ?? 'day') } : null;
-  const fit = sex === 'fit' ? composeSpec(seed + i * 7, { group: e.split(':')[4] ?? 'wh', sex: e.split(':')[2], age: 'adult' }, { outfit: t }) : null; if (fit) fit.body = e.split(':')[3];
+  const fit = sex === 'fit' ? composeSpec(seed + (q.get('twin') ? i >> 1 : i) * 7, { group: e.split(':')[4] ?? 'wh', sex: e.split(':')[2], age: 'adult' }, { outfit: t }) : null; if (fit) fit.body = e.split(':')[3];
   const spec = byId ?? fit ?? composeSpec(seed + i * 7, { group: grp, sex, age }, { look: age === 'old' ? 'elder' : 'street' });
   if (bots[i]) { const [kind, cut] = bots[i].split(':'); spec.bottom = { ...spec.bottom, kind, cut }; }
   if (tops[i]) spec.top = { ...spec.top, kind: tops[i], long: false, style: undefined, open: false, under: undefined, sleeves: tops[i] === 'tee' || tops[i] === 'blouse' ? 'short' : 'long' };
   if (naked) spec.bottom = { ...spec.bottom, kind: 'shorts', cut: 'run' };
   if (!byId && !fit) spec.body = t === 'auto' ? undefined : t; spec.id = `${spec.id}-bs${i}`;
   if (bw !== undefined && !byId && !fit) PM.buildDebug.set(spec.id, { weight: Number(bw), muscle: Number(bm ?? 0) });
+  // WEAR2: &offs=,short,,big sets a misfit per person; &twin=1 seeds people in pairs (a clean one beside the same person a size off)
+  { const o = (q.get('offs') ?? '').split(',')[i]; if (o === 'short' || o === 'bunched') spec.bottom = { ...spec.bottom, off: o, cut: spec.bottom.cut === 'crop' ? 'straight' : spec.bottom.cut }; else if (o) spec.top = { ...spec.top, off: o }; else { spec.bottom = { ...spec.bottom, off: undefined }; spec.top = { ...spec.top, off: undefined }; } }
   if (q.get('hats')) { const h = q.get('hats').split(',')[i]; if (h) spec.hat = h; }
   // BODY6: &dresses=1 makes each entry with a skirt cut a one-piece; &longs=0,1 marks a long coat; &col=hex paints skirts and dresses; &walk=0,0.6,.. poses the legs per person (radians)
   if (spec.bottom.kind === 'skirt' && q.get('dresses')) { spec.top = { ...spec.top, kind: 'dress', long: false, style: undefined, open: false, under: undefined, sleeves: 'short' }; }
