@@ -347,6 +347,9 @@ The full list with dates is in `docs/swarm/PRD.md` (Stage 13 onwards).
 - The ignore rule reads the WHOLE commit message, body included: a deploying commit must not contain the words "work in
   progress" anywhere (on 21 Nov commit `9f2e59f` was skipped for that phrase in its body; `41357ca` carries the same files).
   Check with `git log -1 --pretty=%B | grep -ciE 'work in progress|\[skip deploy\]|^wip'` (must print 0) before pushing.
+- DAILY LIMIT (hit 25 Dec, 15:19 UTC): the owner's free Vercel plan allows 100 deployments in 24 hours for the WHOLE account, his other project included,
+  and a push that `ignoreCommand` skips still counts. 65 of the 100 were pushes to the session branch. So `vercel.json` now has `git.deploymentEnabled` `claude/*` false:
+  no previews from session branches; only `master` deploys. A new session branch name outside `claude/` needs its own line.
 - Before a deploying commit: `npx tsc --noEmit`, the scoped test suites, a hosted build, a boot check on desktop and on
   the emulated phone, and a look at frames from the running game.
 - The deployment source leaves out playtests, docs, tests, scripts, native and cache (`.vercelignore`).
