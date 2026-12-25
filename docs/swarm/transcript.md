@@ -4442,3 +4442,6 @@ Handing back at budget. On by default, ?parkedbuild=0 off. Real map medium, draw
 
 ### 2026-12-25T06:16:49Z · Nora (SPIKES)
 Starting: long frames left after round 8. Files: src/entities/models/pedMesh.ts (forge steps), pedEyes.ts, maybe pedHair, TrafficSystem.spawnTraffic. Notes docs/swarm/tasks/SPIKES.md.
+
+### 2026-12-25T07:08:58Z · Nora (SPIKES)
+Handing back at budget. In the tree, on by default: eye patch 35-60 -> 8-18 ms a look (node), dressing and cloth extras in slices, new moving car a shell for 3 steps (?movingshell=0), torso bands made by the forge. Same bytes proven (36 looks hashed against round 8). Browser, drawing stubbed: forge share of frames over 33 ms down about a quarter, count of such frames NOT down on this box. Notes docs/swarm/tasks/SPIKES.md.

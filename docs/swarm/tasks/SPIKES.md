@@ -1,6 +1,6 @@
 # SPIKES (seat Nora), 25 Dec 2026: the long frames that are left after round 8
 
-Status, 06:50 UTC: three changes IN THE TREE, on by default, tsc clean: forge slices (eye patch faster, dressing and cloth extras with pauses), a new moving car as a shell for three steps (`?movingshell=0` off), the torso bands of a look measured by the forge. Same bytes and same street proven by tests. Two browser pairs done (below; pair 2's after-run was disturbed by my own tsc). Six folders running on the final code.
+Status, 07:15 UTC: HANDED BACK AT THE TOKEN BUDGET. Three changes in the tree, ON by default, tsc clean: (1) forge slices (eye patch faster, dressing and cloth extras with pauses), (2) a new moving car is a shell for three steps (`?movingshell=0` off), (3) the torso bands of a look are measured by the forge. Same bytes and the same street are proven by tests. Tests on the final code: entities 1,335, game 687, physics 118, render 385, world 1,161 passed; sim: see the lead's hand-back report. NOT DONE: no browser run of the FINAL code (the after build has changes 1 and 2 only), no picture, phone and grid not booted, hair / backpack / scarf / hijab slices, buildings' bounding sphere. The container restarted at 06:58 UTC; nothing was lost.
 Brief: in `scripts/dev/picfix-stream.mjs` (medium, 741 m at 20 m/s, `--nodraw`, drawing stubbed) about 100 of 2,200 frames are over 33 ms.
 Output must stay identical bit for bit; nothing may pop in.
 
@@ -51,3 +51,11 @@ not fall on this box. The median frame here is 13 to 15 ms, so any slice over ab
 After 2 ran while I ran tsc twice (frames 685 to 690 show a stall: a bake chunk of 57 ms that is 3 ms otherwise): do not trust it.
 What is left in the after-runs' worst frames: a full collection of 33 to 65 ms inside most of them; the far model of a car type (`CarLod.typeFor`, 77 to 97 ms: warm=0 only);
 `buildHair` 59 ms, `backpack` / `scarf` `followSkin` 57 to 73 ms, `hijabShell` 49 ms (each one forge slice still); buildings `computeBoundingSphere` 40 to 62 ms.
+
+## To continue (a fresh seat)
+- Run two clean pairs on the final code (nothing else running): `VITE_HOSTED=1 npx vite build --outDir <d> --emptyOutDir --minify false`, then
+  `scripts/swarm-render.sh node scripts/dev/picfix-stream.mjs <out.json> --dist <d> --q medium --metres 741 --speed 20 --nodraw --gctrace`. The report now has `over33`
+  (milliseconds by part inside the frames over 33 ms, and which part was the biggest). Before = commit a35b00f5.
+- Next slices by the profile: `buildHair` (long, wavy, box braids: `shell`, `fieldOf`), `buildAccessory` backpack and scarf (`followSkin`), `hijabShell`, `withTubes`
+  (`legTubes`, `seatPanel`); buildings: `computeBoundingSphere` of the merged block (40 to 62 ms; three.js walks it through `fromBufferAttribute` with `denormalize`).
+- Full collections of 33 to 65 ms sit inside most of the worst frames that are left: the garbage of the people painters and the lot builder is the lever there.
