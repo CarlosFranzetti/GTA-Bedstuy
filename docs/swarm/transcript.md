@@ -4523,3 +4523,12 @@ Done: brick, car wear, misfit clothes, window odds, pothole choice sheet. textur
 
 ### 2026-12-25T17:47:51Z · Ilse Brandt (WAIST)
 Starting: the pale slit at the front waist. Finding the cause before changing anything.
+
+### 2026-12-25T17:50:49Z · Odette (SCHOOL)
+Starting: walk-in lobby and gym for Sparrowhawk Elementary (new folder src/world/interiors/school/, small lines in interiors/defs.ts and roadnet/realWorld.ts). Not touching ped files.
+
+### 2026-12-25T18:03:07Z · Ilse Brandt (WAIST)
+Cause found: three kinds of skinning/cover mismatch at the waist (seat panel weighted to the hips only was the big one). Fixed in pedSeat, pedLegs, pedMesh. Running entities and textures tests; machine busy for a while.
+
+### 2026-12-25T18:15:13Z · Odette (SCHOOL)
+Done: Sparrowhawk's lobby and gym are walk-in on the real map (bake sale, custodian, poll worker). Played in the hosted build on medium and phone; world, game, core green; tsc clean. No main.ts lines.
