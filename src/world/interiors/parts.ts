@@ -44,19 +44,6 @@ export function plane(w: number, h: number, color: string | number, x: number, y
   return m;
 }
 
-/** Vertical gradient plane (windows onto the street, backdrops). */
-export function gradientPlane(w: number, h: number, top: string, bottom: string, x: number, y: number, z: number, rotY = 0): THREE.Mesh {
-  const g = new THREE.PlaneGeometry(w, h);
-  const ct = new THREE.Color(top), cb = new THREE.Color(bottom);
-  const pos = g.getAttribute('position');
-  const col = new Float32Array(pos.count * 3);
-  for (let i = 0; i < pos.count; i++) { const t = pos.getY(i) > 0 ? ct : cb; col[i * 3] = t.r; col[i * 3 + 1] = t.g; col[i * 3 + 2] = t.b; }
-  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const m = new THREE.Mesh(g, basic({ vertexColors: true }));
-  m.position.set(x, y, z); m.rotation.y = rotY;
-  return m;
-}
-
 /** The four walls, floor and ceiling of a room centred on (0,0). Walls face inward, so a camera outside sees through. */
 export function shell(w: number, d: number, h: number, c: { floor: string; wall: string; ceil: string; trim?: string }): THREE.Group {
   const g = new THREE.Group();
@@ -92,26 +79,4 @@ export class RoomColliders {
     const x0 = this.ox + x - sx / 2, x1 = this.ox + x + sx / 2, z0 = this.oz + z - sz / 2, z1 = this.oz + z + sz / 2;
     this.world.addStatic({ kind: 'polygon', points: [{ x: x0, z: z0 }, { x: x1, z: z0 }, { x: x1, z: z1 }, { x: x0, z: z1 }] }, { x: 0, z: 0 }, `${this.tag}-box${this.n++}`);
   }
-}
-
-/** Sleeves for a bin: one InstancedMesh (one draw call) with per-instance colours. */
-export function sleeveRows(rows: Array<{ x: number; y: number; z: number; count: number; colors: string[]; axis: 'x' | 'z' }>): THREE.InstancedMesh {
-  const total = rows.reduce((n, r) => n + r.count, 0);
-  const geo = new THREE.BoxGeometry(0.02, 0.3, 0.3);
-  const mesh = new THREE.InstancedMesh(geo, basic({ color: 0xffffff }), Math.max(1, total));
-  const m = new THREE.Matrix4(); const q = new THREE.Quaternion(); const e = new THREE.Euler(); const s = new THREE.Vector3(1, 1, 1);
-  let i = 0;
-  for (const r of rows) {
-    for (let k = 0; k < r.count; k++) {
-      e.set(-0.25, r.axis === 'x' ? 0 : Math.PI / 2, 0); q.setFromEuler(e);
-      const off = k * 0.045;
-      m.compose(new THREE.Vector3(r.x + (r.axis === 'x' ? off : 0), r.y, r.z + (r.axis === 'z' ? off : 0)), q, s);
-      mesh.setMatrixAt(i, m);
-      mesh.setColorAt(i, new THREE.Color(r.colors[k % r.colors.length]));
-      i++;
-    }
-  }
-  mesh.instanceMatrix.needsUpdate = true;
-  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  return mesh;
 }

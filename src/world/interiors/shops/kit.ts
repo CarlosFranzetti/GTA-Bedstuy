@@ -56,7 +56,7 @@ export class ShopKit {
   readonly blockers: RoomBlocker[] = [];
   readonly col: RoomColliders;
   readonly phone = pedPhone();
-  readonly people: Array<{ m: HumanModel; seed: number; arms: number }> = [];
+  readonly people: Array<{ m: HumanModel; seed: number; arms: number; sit?: { y: number; head: number; tilt: number } }> = [];
   /** people still to be built: one a frame, so no single frame builds a whole shop's worth */
   private readonly waiting: Array<() => void> = [];
 
@@ -139,11 +139,38 @@ export class ShopKit {
   person(rng: Rng, x: number, z: number, heading: number, near = false, pose = 0, y = 0): void {
     this.waiting.push(() => this.build(rng, x, z, heading, near, pose, y));
   }
-  private build(rng: Rng, x: number, z: number, heading: number, near: boolean, pose: number, y: number): void {
+  /**
+   * ROOMS2: an adult sitting on a seat whose top is `seatY`, hips over (x, z), facing `heading`, the pose set once: thighs on
+   * the seat, shins down to the floor. `asleep` drops the chin. Nobody in a skirt or a long coat (the cloth would not fold).
+   */
+  sit(rng: Rng, x: number, z: number, heading: number, seatY = 0.47, asleep = false, near = false): void {
+    this.waiting.push(() => { this.build(rng, x, z, heading, near, 0, 0, true); this.seat(this.people[this.people.length - 1], seatY, asleep); });
+  }
+  private seat(p: ShopKit['people'][number], seatY: number, asleep: boolean): void {
+    const m = p.m, k = m.group.scale.y || 1;
+    const hip = m.legs[0].position.y, thigh = Math.max(0.2, -m.knees[0].position.y), ankle = m.ankles?.[0];
+    const shin = ankle && ankle.position.length() > 0.1 ? -ankle.position.y : thigh * 0.92;
+    const sole = Math.max(0.03, hip - thigh - shin); // ankle bone over the floor
+    const want = (seatY + 0.085) / k; // the hip joint sits a thigh's flesh over the seat
+    const swing = Math.acos(Math.min(1, Math.max(-0.2, (want - sole - shin) / thigh)));
+    for (let i = 0; i < 2; i++) {
+      m.legs[i].rotation.set(swing, 0, i ? 0.03 : -0.03);
+      m.knees[i].rotation.x = -swing;
+      if (ankle) m.ankles![i].rotation.x = 0;
+      m.arms[i].rotation.x = 0.28 + (i ? 0.04 : 0);
+      m.elbows[i].rotation.x = 0.85 + (i ? 0 : 0.12);
+    }
+    p.sit = { y: want - hip, head: asleep ? -0.42 : 0, tilt: asleep ? 0.2 : 0 };
+    m.rig.position.y = p.sit.y; m.torso.rotation.x = 0.06;
+    m.head.rotation.x = p.sit.head; m.head.rotation.z = p.sit.tilt;
+    m.group.traverse((o) => { o.frustumCulled = false; }); // the skin's bounds are a standing body's
+  }
+  private build(rng: Rng, x: number, z: number, heading: number, near: boolean, pose: number, y: number, seated = false): void {
     const adults: number[] = [];
     PED_SPECS.forEach((s, i) => { if (s.role === 'civilian' && (s.age === 'adult' || s.age === 'old') && s.build !== 'kid') adults.push(i); });
     // INSIDE2: somebody whose look the street has already made: painting a new one behind the black screen was the first room's long step
-    const made = adults.filter((i) => lookReady(this.deps.materials, i)), from = made.length ? made : adults;
+    const fit = seated ? adults.filter((i) => PED_SPECS[i].bottom.kind !== 'skirt' && !PED_SPECS[i].top.long) : adults;
+    const made = fit.filter((i) => lookReady(this.deps.materials, i)), from = made.length ? made : fit;
     const variant = from[Math.floor(rng.next() * from.length)] ?? 0;
     const m = buildPerson(this.deps.materials, rng, { variant });
     m.group.position.set(x, y, z); m.group.rotation.y = -heading;
@@ -164,6 +191,13 @@ export class ShopKit {
   idle(t: number): void {
     this.waiting.shift()?.();
     for (const p of this.people) {
+      if (p.sit) { // breathing only; a sleeper's head rolls a little
+        p.m.rig.position.y = p.sit.y + Math.sin(t * 1.3 + p.seed) * 0.003;
+        p.m.torso.rotation.y = Math.sin(t * 0.23 + p.seed) * 0.03;
+        p.m.head.rotation.y = p.sit.tilt ? 0 : Math.sin(t * 0.31 + p.seed * 2) * 0.25;
+        p.m.head.rotation.x = p.sit.head + Math.sin(t * 1.3 + p.seed) * (p.sit.tilt ? 0.03 : 0);
+        continue;
+      }
       p.m.rig.position.y = Math.sin(t * 1.6 + p.seed) * 0.006;
       p.m.torso.rotation.y = Math.sin(t * 0.37 + p.seed) * 0.08;
       p.m.head.rotation.y = Math.sin(t * 0.5 + p.seed * 2) * 0.35;

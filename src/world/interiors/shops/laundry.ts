@@ -144,7 +144,7 @@ export function buildLaundry(deps: RoomDeps): Room {
     for (const [j, y] of [[0, 0.14], [1, 1.16]] as const) {
       k.box(dx, y, cz, 0.84, 1.0, 0.86, (i + j) % 7 === 4 ? '#a9aeb0' : '#c3c8c9');
       const face = dx - 0.421, cy = y + 0.46, on = (i * 3 + j) % 5 !== 0;
-      disc(k, face - 0.002, cy, cz, 0.3, 'w', on ? '#8a5522' : '#22282c', 12, on ? 1.9 : 1);
+      disc(k, face - 0.002, cy, cz, 0.3, 'w', on ? '#b5641c' : '#22282c', 12, on ? 1.95 : 1);
       ring(k, face - 0.022, cy, cz, 0.285, 0.36, 'w', '#aeb6bb', 12);
       k.label('dial', face - 0.008, y + 0.92, cz, 0.3, 0.09, 'w');
       if (on) drums.push({ x: face - 0.006, y: cy, z: cz, yaw: -Math.PI / 2, speed: (i + j) % 2 ? 1.7 : -1.5, s: 1.2 });
@@ -225,11 +225,20 @@ export function buildLaundry(deps: RoomDeps): Room {
   // tubes
   for (const x of [-1.6, 1.6]) for (const tz of [-6, -2.4, 1.2, 4.8]) { k.box(x, h - 0.09, tz, 0.34, 0.08, 1.7, '#d9d6cc'); k.box(x, h - 0.11, tz, 0.2, 0.03, 1.6, '#f4fbff', true); }
 
-  // the people: Bev behind the counter, a woman folding, and the man asleep by the window (standing: it is that kind of nap)
+  // ROOMS2: the light falls off: pale pools under the tubes, shade between them and along the walls, warm spill off the dryers
+  const lit = (x0: number, x1: number, z0: number, z1: number, y: number, c: string): void => k.glass.quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], c, 2);
+  for (const x of [-1.6, 1.6]) for (const tz of [-6, -2.4, 1.2, 4.8]) { lit(x - 0.75, x + 0.75, tz - 1.15, tz + 1.15, 0.015, '#f4fbff'); lit(x - 0.4, x + 0.4, tz - 0.8, tz + 0.8, 0.016, '#f4fbff'); }
+  for (const tz of [-4.2, -0.6, 3.0, 6.6]) { k.contact(0, tz, w - 0.5, 0.7); }
+  lit(w / 2 - 1.75, w / 2 - 0.9, -6.9, 2.1, 0.018, '#ff8a2a'); lit(w / 2 - 1.3, w / 2 - 0.9, -6.9, 2.1, 0.019, '#ff8a2a');
+  for (const [x, f] of [[-w / 2 + 0.03, 'e'], [w / 2 - 0.03, 'w']] as const) for (const tz of [-4.2, -0.6, 3.0]) k.pane(x, h - 0.35, tz, 1.0, 0.7, f, '#20262a');
+
+  // the people: Bev behind the counter, a woman folding, and the man asleep by the window (sitting up, chin down)
   k.person(new Rng('laundry-bev'), 2.55, 6.65, 0, true, 0.8);
   k.person(new Rng('laundry-folder'), 1.05, -0.8, -Math.PI / 2, false, 1);
   k.col.solid(1.05, -0.8, 0.45, 0.45);
-  if (!k.phone) { k.person(new Rng('laundry-sleeper'), -2.1, 5.7, Math.PI / 2, false, 0); k.col.solid(-2.1, 5.7, 0.45, 0.45); }
+  // ROOMS2: asleep on a chair he dragged out, waiting on a dryer that finished an hour ago
+  foldingChair(k, -2.12, 5.7, 'e', '#35764a'); k.col.solid(-2.1, 5.7, 0.45, 0.45);
+  if (!k.phone) k.sit(new Rng('laundry-sleeper'), -2.1, 5.7, Math.PI / 2, 0.465, true);
 
   let a_ = 0, s = 0, sl = 0, washes = 0;
   const spots: Spot[] = [

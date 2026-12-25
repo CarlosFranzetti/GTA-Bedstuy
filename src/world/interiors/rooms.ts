@@ -6,8 +6,9 @@ import type { PedOptions } from '@/entities/models/pedBody';
 import { buildPerson as buildPedModel } from '@/entities/models/pedMesh';
 import type { IMaterialLibrary, IWorld2D } from '../types';
 import { INTERIORS, type InteriorId } from './defs';
-import { basic, box, gradientPlane, plane, RoomColliders, shell, sleeveRows } from './parts';
-import { PROCEDURAL_RECORDS } from '@/game/records';
+import { basic, box, RoomColliders, shell } from './parts';
+import { buildDeli } from './shops/deli';
+import { buildHome } from './shops/home';
 import { venueOfInterior } from '../venues/interiorDefs';
 import { buildVenueRoom } from '../venues/rooms';
 import type { RoomCamSpec } from '@/core/RoomCamera';
@@ -48,6 +49,8 @@ export interface Room {
 export interface RoomDeps { world: IWorld2D; materials: IMaterialLibrary; dancerCount?: number; getHour?: () => number }
 
 const EXIT_SPOT = (d: number, label = 'Leave'): Spot => ({ id: 'exit', kind: 'exit', x: 0, z: d / 2 - 0.7, r: 1.3, label });
+export { buildDeli, buildHome };
+
 const SPAWN = (d: number) => ({ x: 0, z: d / 2 - 1.5, heading: 0 });
 
 function place(model: HumanModel, x: number, z: number, heading: number, scale = 1): void {
@@ -82,106 +85,6 @@ export function danceFigure(model: HumanModel, t: number, phase: number, level: 
 
 function figure(materials: IMaterialLibrary, rng: Rng, opts: PedOptions = {}): HumanModel {
   return buildPedModel(materials, rng, opts);
-}
-
-// ---------------------------------------------------------------- WAX DELI
-
-export function buildDeli(deps: RoomDeps): Room {
-  const def = INTERIORS.deli; const { w, d, h } = def;
-  const g = new THREE.Group(); g.name = 'interior-deli';
-  g.add(shell(w, d, h, { floor: '#5b4632', wall: '#d8c7a3', ceil: '#cfc6b3', trim: '#3b2a1a' }));
-  const col = new RoomColliders(deps.world, def.origin.x, def.origin.z, 'deli'); col.walls(w, d);
-
-  // record bins along the west and north walls (crates + sleeves)
-  const colors = PROCEDURAL_RECORDS.flatMap((r) => r.colors);
-  const rows: Array<{ x: number; y: number; z: number; count: number; colors: string[]; axis: 'x' | 'z' }> = [];
-  for (let i = 0; i < 3; i++) {
-    const z = -2.4 + i * 1.5;
-    g.add(box(1.0, 0.7, 1.2, '#8a6a42', -w / 2 + 0.9, 0.35, z)); col.solid(-w / 2 + 0.9, z, 1.0, 1.2);
-    rows.push({ x: -w / 2 + 0.7, y: 0.85, z: z - 0.5, count: 22, colors: colors.slice(i * 6, i * 6 + 8), axis: 'z' });
-  }
-  for (let i = 0; i < 3; i++) {
-    const x = -1.2 + i * 1.7;
-    g.add(box(1.2, 0.7, 1.0, '#8a6a42', x, 0.35, -d / 2 + 0.9)); col.solid(x, -d / 2 + 0.9, 1.2, 1.0);
-    rows.push({ x: x - 0.55, y: 0.85, z: -d / 2 + 0.7, count: 24, colors: colors.slice(8 + i * 5, 8 + i * 5 + 8), axis: 'x' });
-  }
-  g.add(sleeveRows(rows));
-  // wall display: framed covers
-  for (let i = 0; i < 6; i++) g.add(box(0.5, 0.5, 0.03, colors[(i * 3) % colors.length], -3.8 + i * 0.9, 2.1, -d / 2 + 0.04));
-  // counter + register
-  g.add(box(3.2, 1.0, 0.8, '#6e4a2a', 2.6, 0.5, -0.6)); col.solid(2.6, -0.6, 3.2, 0.8);
-  g.add(box(0.5, 0.35, 0.4, '#222', 3.4, 1.17, -0.6));
-  g.add(box(0.7, 0.04, 0.5, '#bbb', 1.8, 1.02, -0.6));
-  // listening station: headphones on a post by the east wall
-  g.add(box(0.9, 0.9, 0.6, '#2d3b4d', w / 2 - 0.8, 0.45, 1.8)); col.solid(w / 2 - 0.8, 1.8, 0.9, 0.6);
-  g.add(box(0.5, 0.06, 0.34, '#101010', w / 2 - 0.8, 0.93, 1.8));
-  g.add(box(0.08, 0.2, 0.28, '#d33', w / 2 - 0.8, 1.08, 1.8));
-  // the sign over the counter + a ceiling strip
-  g.add(box(2.4, 0.4, 0.05, '#d62828', 2.6, 2.6, -d / 2 + 0.05));
-  g.add(box(w - 1, 0.04, 0.2, '#fff6d0', 0, h - 0.03, 0));
-  // owner NPC behind the counter
-  const owner = figure(deps.materials, new Rng('deli-owner'), { variant: 'odette' });
-  place(owner, 2.6, -1.3, Math.PI);
-  g.add(owner.group);
-  // a customer browsing
-  const cust = figure(deps.materials, new Rng('deli-cust'), { variant: 'la-denim' });
-  place(cust, -1.0, 0.6, -Math.PI / 2); g.add(cust.group);
-
-  return {
-    id: 'deli', group: g, spawn: SPAWN(d), dancers: 0,
-    spots: [
-      EXIT_SPOT(d),
-      // H7: the north crates and the counter gave no prompt (the old 2.6 m spot ended before the middle crates)
-      { id: 'bins', kind: 'shop', x: -1.8, z: -1.4, r: 4.2, label: 'Browse the bins' },
-      { id: 'counter', kind: 'shop', x: 1.2, z: 0.4, r: 1.5, label: 'Browse the bins' },
-      { id: 'owner', kind: 'talk', x: 3.4, z: 0.5, r: 1.3, label: 'Talk to the owner' },
-      { id: 'listen', kind: 'listen', x: w / 2 - 1.8, z: 1.8, r: 1.4, label: 'Use the listening station' },
-    ],
-    update(t) { idle(owner, t, 1); idle(cust, t, 2); },
-  };
-}
-
-// ---------------------------------------------------------------- HOME
-
-export function buildHome(deps: RoomDeps): Room {
-  const def = INTERIORS.home; const { w, d, h } = def;
-  const g = new THREE.Group(); g.name = 'interior-home';
-  g.add(shell(w, d, h, { floor: '#7a5a3a', wall: '#b9a58d', ceil: '#e7ddd0', trim: '#4a3624' }));
-  const col = new RoomColliders(deps.world, def.origin.x, def.origin.z, 'home'); col.walls(w, d);
-  // street window on the west wall with a dusky street scene behind the glass
-  g.add(box(0.02, 1.6, 2.7, '#2a2018', -w / 2 + 0.03, 1.6, -0.5));
-  g.add(gradientPlane(2.4, 1.4, '#44609e', '#f6b36c', -w / 2 + 0.05, 1.6, -0.5, Math.PI / 2));
-  g.add(box(0.1, 0.05, 2.8, '#d8d0c4', -w / 2 + 0.1, 0.84, -0.5));
-  // couch (south-east, facing the window) and a rug
-  g.add(plane(3.0, 2.2, '#8c3b3b', 0.2, 0.01, 0.4, 'floor'));
-  g.add(box(2.0, 0.45, 0.9, '#3d5a73', 1.9, 0.225, 1.8)); g.add(box(2.0, 0.5, 0.2, '#35506a', 1.9, 0.7, 2.2)); col.solid(1.9, 1.9, 2.0, 1.0);
-  // record shelf along the north wall: cube shelf + sleeves
-  g.add(box(3.2, 1.3, 0.4, '#5c3f26', -0.2, 0.65, -d / 2 + 0.25)); col.solid(-0.2, -d / 2 + 0.25, 3.2, 0.4);
-  const colors = PROCEDURAL_RECORDS.flatMap((r) => r.colors);
-  g.add(sleeveRows([{ x: -1.65, y: 1.45, z: -d / 2 + 0.3, count: 28, colors: colors.slice(0, 12), axis: 'x' }]));
-  // DJ table: two turntables and a mixer
-  const dx = 2.6, dz = -d / 2 + 0.55;
-  g.add(box(2.4, 0.85, 0.7, '#2b2b30', dx, 0.425, dz)); col.solid(dx, dz, 2.4, 0.7);
-  for (const s of [-0.85, 0.85]) {
-    g.add(box(0.7, 0.06, 0.55, '#d9d9d9', dx + s, 0.88, dz));
-    const platter = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.03, 24), basic({ color: '#0c0c0c' })); platter.position.set(dx + s, 0.93, dz); g.add(platter);
-    const label = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.035, 12), basic({ color: '#e63946' })); label.position.set(dx + s, 0.935, dz); g.add(label);
-  }
-  g.add(box(0.5, 0.08, 0.5, '#1a1a1e', dx, 0.9, dz));
-  g.add(box(0.04, 0.04, 0.3, '#ff58b4', dx, 0.96, dz));
-  // bed corner + lamp
-  g.add(box(1.6, 0.4, 2.0, '#cfd6e4', -w / 2 + 1.1, 0.2, d / 2 - 1.3)); col.solid(-w / 2 + 1.1, d / 2 - 1.3, 1.6, 2.0);
-  g.add(box(0.25, 0.25, 0.25, '#ffd98a', -w / 2 + 0.4, 0.95, d / 2 - 2.5));
-  return {
-    id: 'home', group: g, spawn: SPAWN(d), dancers: 0,
-    spots: [
-      EXIT_SPOT(d, 'Leave the apartment'),
-      { id: 'decks', kind: 'dj', x: dx, z: dz + 1.1, r: 1.6, label: 'Play the turntables' },
-      { id: 'couch', kind: 'couch', x: 1.9, z: 0.6, r: 1.5, label: 'Sit on the couch' },
-      { id: 'window', kind: 'window', x: -w / 2 + 1.2, z: -0.5, r: 1.5, label: 'Look out the window' },
-    ],
-    update() { /* static */ },
-  };
 }
 
 // ---------------------------------------------------------------- AFTERSLOTH

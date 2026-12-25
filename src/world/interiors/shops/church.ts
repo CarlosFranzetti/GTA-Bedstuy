@@ -218,6 +218,11 @@ export function buildChurch(deps: RoomDeps): Room {
   k.person(new Rng('mossbell-bass'), 0.5, -hz + 0.8, Math.PI, false, 0.6, STEP + 0.26);
   if (!k.phone) { k.person(new Rng('mossbell-tenor'), 1.55, -hz + 0.8, Math.PI, false, 0.6, STEP + 0.26); k.person(new Rng('mossbell-deacon'), -3.3, 6.9, Math.PI * 0.75, false, 0.7); k.col.solid(-3.3, 6.9, 0.5, 0.5); }
 
+  // ROOMS2: a few early to the pews, hips on the seat, facing the pulpit
+  k.sit(new Rng('mossbell-pew-1'), -2.1, -1.2 + 0.03, 0, 0.47);
+  k.sit(new Rng('mossbell-pew-2'), 1.75, 1.4 + 0.03, 0, 0.47);
+  if (!k.phone) k.sit(new Rng('mossbell-pew-3'), 2.55, 1.4 + 0.03, 0, 0.47, true);
+
   let p = 0, c = 0, signed = false;
   const spots: Spot[] = [
     { id: 'exit', kind: 'exit', x: 0, z: hz - 0.7, r: 1.3, label: 'Leave' },

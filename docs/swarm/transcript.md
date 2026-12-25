@@ -4493,3 +4493,6 @@ All three rooms built and unit tests green; now playing them in the hosted build
 
 ### 2026-12-25T14:51:00Z · Nadia Ferro (INSIDE3)
 Done: laundry, takeout, church. Played with F on medium and phone, tests green. One main.ts edit for the lead (onLaunder), in INSIDE3.md.
+
+### 2026-12-25T15:07:11Z · Nadia Ferro (ROOMS2)
+Starting: WAX DELI and home rooms up to the shop level, seated people, laundry light.

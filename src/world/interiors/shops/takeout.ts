@@ -153,7 +153,7 @@ export function buildTakeout(deps: RoomDeps): Room {
   // ---- the people: Mei at the window, her father at the woks, one person waiting
   k.person(new Rng('takeout-mei'), 0.05, -1.25, Math.PI, true, 0.7);
   k.person(new Rng('takeout-cook'), -0.9, -2.9, 0, true, 1);
-  if (!k.phone) { k.person(new Rng('takeout-waiting'), 1.55, 2.0, -0.4, false, 0); k.col.solid(1.55, 2.0, 0.45, 0.45); }
+  if (!k.phone) k.sit(new Rng('takeout-waiting'), -hx + 0.42, 0.55, Math.PI / 2, 0.45); // on the chair by the table, waiting
 
   let o = 0, v = 0, m = 0;
   const spots: Spot[] = [
