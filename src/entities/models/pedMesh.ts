@@ -1067,20 +1067,23 @@ function* separatePiecesSteps(s: MhShape, spec: PedSpec, bt: BodyType, L0: MhLod
 }
 /** BODY5: the decimated mid and far faces have a ledge of a few big triangles under each eye and at the mouth; the sun caught each as a hard pale band (worst on
  * dark skin). Their shading normals are turned most of the way to a smooth head shape. No vertex moves. */
-function softFaceNormals(s: MhShape, p: Float32Array, n: Float32Array): void {
+function softFaceNormals(s: MhShape, p: Float32Array, n: Float32Array, amount: number, only?: (v: number) => boolean): void {
   const lm = s.landmarks, k = lm.crownY / 1.78;
   const eye = s.headRings.reduce((b, r) => (Math.abs(r[0] - lm.eyeY) < Math.abs(b[0] - lm.eyeY) ? r : b));
   for (let i = 0; i < p.length; i += 3) {
     const x = p[i] / k, y = (p[i + 1] - lm.eyeY) / k + 0.02, z = (p[i + 2] - eye[2]) / k;
     const r = Math.hypot(x / 0.09, y / 0.11);
     if (r >= 1.2 || z > 0 || p[i + 1] > lm.eyeY + 0.08 * k) continue;      // the face only: front of the head, brow to chin
-    const w = 0.7 * Math.min(1, (1.2 - r) / 0.35);
+    if (only && !only(i / 3)) continue;
+    const w = amount * Math.min(1, (1.2 - r) / 0.35);
     let ex = x / 0.0075, ey = y / 0.016, ez = z / 0.009;
     const el = Math.hypot(ex, ey, ez) || 1; ex /= el; ey /= el; ez /= el;
     const nx = n[i] + (ex - n[i]) * w, ny = n[i + 1] + (ey - n[i + 1]) * w, nz = n[i + 2] + (ez - n[i + 2]) * w, l = Math.hypot(nx, ny, nz) || 1;
     n[i] = nx / l; n[i + 1] = ny / l; n[i + 2] = nz / l;
   }
 }
+/** FACES5: how far the close face's shading is turned to a smooth head (the eye patch: its outer rings only, the ball and lids keep their own) */
+const HI_SOFT = 0.4;
 type LevelGeo = { geo: THREE.BufferGeometry; triangles: number; hands?: HandShapes };
 function geometryFor(s: MhShape, variant: number, detail: PedDetail): LevelGeo {
   const it = geometryForSteps(s, variant, detail);
@@ -1096,7 +1099,7 @@ function* geometryForSteps(s: MhShape, variant: number, detail: PedDetail): Gene
   const L0 = detail === 'far' ? farNeck(s, spec, D0) : D0, bt = bodyTypeOf(spec), pivot = s.rig.torso;
   yield;
   const L = { ...L0, position: new Float32Array(L0.position), normal: new Float32Array(L0.normal) };
-  if (detail !== 'hi') softFaceNormals(s, L0.position, L.normal);
+  softFaceNormals(s, L0.position, L.normal, detail === 'hi' ? HI_SOFT : 0.7);      // FACES5: the close level too, more gently
   leanGeometry(L.position, L.normal, L.joints, L.weights, bt, pivot);
   const base = new THREE.BufferGeometry();
   base.setAttribute('position', new THREE.BufferAttribute(L.position, 3));
@@ -1123,7 +1126,7 @@ function* geometryForSteps(s: MhShape, variant: number, detail: PedDetail): Gene
     parts.push(...(yield* clothExtrasSteps(s, spec, L0, detail === 'hi')));
     yield;
   }
-  if (eyes) parts.push(eyePatchGeometry(eyes, ao));
+  if (eyes) { const g = eyePatchGeometry(eyes, ao); if (detail === 'hi') softFaceNormals(s, eyes.position, g.getAttribute('normal').array as Float32Array, HI_SOFT, (v) => eyeOuter(v)); parts.push(g); }
   if (detail === 'hi' && veil) parts.push(...veil.shell);
   for (const g of parts) leanGeometry(g.getAttribute('position').array as Float32Array, (g.getAttribute('normal')?.array as Float32Array) ?? null, g.getAttribute('skinIndex').array, g.getAttribute('skinWeight').array, bt, pivot);
   base.setAttribute('color', new THREE.BufferAttribute(ao, 3));

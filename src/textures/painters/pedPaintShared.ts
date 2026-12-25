@@ -127,7 +127,7 @@ export function makeLook(b: BakeInput) {
   const lightK = Math.max(0.3, Math.min(1, (0.3 * skin[0] + 0.59 * skin[1] + 0.11 * skin[2] - 45) / 125));
   const shadeK = 0.45 + 0.55 * lightK;
   return {
-    shadeK,
+    lightK,
     s, lm, R, top, bot, face, id, k, h, hs, wsx, edm, zc: eyeRing[2], rzH: eyeRing[3], hemTop: b.topHem,
     female, old, kid, teen, kidish, wear, expr, grp, open, underC, fabric, shoeStyle, grime,
     skin, hairC, topC, botC,

@@ -93,13 +93,13 @@ export function faceTraits(spec: PedSpec): FaceTraits {
     jowl: Math.max(0, 0.0042 * (0.9 * old + 0.18 * Math.max(0, fat) + 0.35 * g('jowl') + 0.05)) * (1 - kid),
     lips: 0.0045 * g('lips') - 0.002 * pro - 0.0032 * old - 0.0015 * Math.max(0, fat),
     mouthW: 1 + 0.1 * g('mouthw') + 0.015 * pro,
-    mouthUp: 0.0056 + 0.0034 * g('mcorn') - 0.0006 * old,
+    mouthUp: 0.0032 + 0.0022 * g('mcorn') - 0.0004 * old,      // FACES5: 5.6 mm on everyone read as a standing smirk
     ear: 1 + 0.2 * g('ear') + 0.13 * old - 0.06 * kid,
     earFlare: 0.0075 * g('earfl'),
     neckT: Math.max(0.84, Math.min(1.32, 1 + 0.12 * g('neck') + 0.055 * pro + 0.085 * fat + 0.04 * old)),
     neckFwd: Math.max(0, 0.0035 + 0.0045 * g('nfwd') + 0.011 * old),
     asymMid: 0.0016 * g('asm'),
-    asymMouth: 0.0012 * g('asmo'),
+    asymMouth: 0.0006 * g('asmo'),
     asymEye: 0.0012 * g('ase'),
     asymJaw: 0.035 * g('asj'),
   };

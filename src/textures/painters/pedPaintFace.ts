@@ -164,16 +164,16 @@ export function paintHead(K: Look, t: Tex, o: Px): void {
       const yb = 0.0192 + arch + lift + 0.0026 * (K.h.gz - 0.5) * (2 * bt - 1) - (tired ? 0.0014 : 0.0003) * bt * bt;
       const d = (ym - yb - 0.0007 * (vn2(xm * 240, 1, 8) - 0.5)) / wB;                                                                 // a ragged edge, not a ruled one
       if (d > -1.5 && d < 1.5) {
-        const strands = 0.45 + 0.55 * sst(0.2, 0.75, vn2(xm * 520 - ym * 260, ym * 190 + 3, 7));
+        const strands = 0.66 + 0.34 * sst(0.2, 0.75, vn2(xm * 520 - ym * 260, ym * 190 + 3, 7));
         const body = sst(1.45, 0.25, Math.abs(d)) * strands * sst(1.14, 0.7, bt) * sst(-0.14, 0.16, bt);
-        const dens = (0.4 + 0.5 * K.h.pore) * (face.brows === 'thick' ? 1.15 : 1) * (K.female ? 0.92 : 1);
+        const dens = (0.55 + 0.45 * K.h.pore) * (face.brows === 'thick' ? 1.15 : 1) * (K.female ? 0.92 : 1);
         o.mix(mixc(mulc(K.hairC, 0.82), K.skin, (old ? 0.42 : 0.16) + (K.lightK < 0.55 ? 0 : 0.08)), Math.min(0.86, body * dens * 1.25));
       }
     }
 
     // ---------------------------------------------------------------- mouth: lips as form (FACES4: a cupid's bow and a darker upper surface, a fuller lower lip that catches light on top, a soft border, thin / medium / full by person, drier and paler with age)
     const mx = xm / K.mouthMw;
-    const gm = face.mouth, cornerLift = (gm === 'grin' ? 0.0032 : amused ? 0.0014 : 0.0002);   // FACES3: no painted droop (the geometry carries each person's resting expression)
+    const gm = face.mouth, cornerLift = (gm === 'grin' ? 0.0028 : amused ? 0.0008 : 0);   // FACES3: no painted droop (the geometry carries each person's resting expression)
     const my = ym - yM - cornerLift * mx * mx;
     const lf = K.lipFull * (old ? 0.82 : 1), upH = 0.0066 * lf * (1 - 0.45 * mx * mx) * (old ? 0.75 : 1), loH = 0.0094 * lf * (1 - 0.7 * mx * mx) * (old ? 0.8 : 1);
     const upTop = upH * (1 - 0.3 * g2(mx, 0.17) + 0.14 * g2(mx - 0.3, 0.13));                       // the bow: a dip in the middle between two peaks
@@ -189,7 +189,7 @@ export function paintHead(K: Look, t: Tex, o: Px): void {
       if (inLo) {
         const edge = sst(-loH, -loH * 0.7, my);
         o.mix(lipLo, 0.9 * lipE * edge);
-        o.mix(K.lipHi, 0.62 * g2(my + loH * 0.42, loH * 0.3) * g2(mx, 0.44) * lipE * (1 - 0.5 * pale));  // the lower lip's top catches the light
+        o.mix(K.lipHi, 0.34 * g2(my + loH * 0.42, loH * 0.3) * g2(mx, 0.44) * lipE * (1 - 0.5 * pale));  // the lower lip's top catches the light
         o.tint(K.skinSh, 0.1 * lipE * sst(-loH * 0.55, -loH * 0.95, my));                             // and turns under at the bottom
         o.tint(K.skinSh, 0.07 * g2(mx, 0.05) * sst(-loH * 0.1, -loH * 0.9, my) * lipE);               // a faint central crease
       }
@@ -208,7 +208,7 @@ export function paintHead(K: Look, t: Tex, o: Px): void {
     // ---------------------------------------------------------------- reading the face from 5 to 15 m, where it is a few pixels: broad dark shapes in the places a face keeps them
     o.tint(K.skinSh, 0.07 * g2(xm - 0.031, 0.03) * g2(ym - 0.006, 0.016) * fm);                                              // the eye band
     o.tint(K.skinSh, 0.05 * g2(xm - 0.034, 0.032) * g2(ym - 0.022, 0.0075) * fm);                                                // under the brow
-    o.mix(mulc(K.lipDark, 0.8), 0.3 * g2(my, 0.0030) * sst(1.1, 0.4, mx) * (mx < 1.2 ? 1 : 0));                              // the mouth line, wider
+    o.mix(mulc(K.lipDark, 0.8), 0.18 * g2(my, 0.0030) * sst(1.1, 0.4, mx) * (mx < 1.2 ? 1 : 0));                              // the mouth line, wider
     o.tint(K.skinSh, 0.22 * g2(xm, 0.014) * g2(ym - (yN - 0.004), 0.0065) * fm);                                              // the nose underside
 
     // ---------------------------------------------------------------- freckles and a mole, a few people
@@ -286,7 +286,7 @@ const exmL = (xm: number): number => xm - 0.029;
 function beardPass(K: Look, t: Tex, o: Px, xm: number, ym: number, sx: number, fz: number): void {
   const { face } = K, old = K.old, expr = K.expr, tired = expr === 'tired', amused = expr === 'amused';
   const edm = K.edm, yN = -0.32 * edm, yM = -0.59 * edm, yChin = -edm, sfade = sst(-0.3, -0.06, fz);      // BODY9: it ends at the ear (it ran on behind it, down the side of the neck, and left dark islands there)
-  const mx = xm / K.mouthMw, gm = face.mouth, cornerLift = (gm === 'grin' ? 0.0032 : amused ? 0.0014 : 0.0002);   // FACES3: no painted droop (the geometry carries each person's resting expression)
+  const mx = xm / K.mouthMw, gm = face.mouth, cornerLift = (gm === 'grin' ? 0.0028 : amused ? 0.0008 : 0);   // FACES3: no painted droop (the geometry carries each person's resting expression)
   const my = ym - yM - cornerLift * mx * mx;
   const upH = 0.0066 * (1 - 0.45 * mx * mx) * (old ? 0.75 : 1), loH = 0.0094 * (1 - 0.7 * mx * mx) * (old ? 0.8 : 1);
   // ---------------------------------------------------------------- beard, moustache, stubble: a texture with an edge, not a box
@@ -315,7 +315,9 @@ function beardPass(K: Look, t: Tex, o: Px, xm: number, ym: number, sx: number, f
         o.tint(K.skinCool, 0.18 * sh);
       } else {
       const hc = full ? mixc(mulc(K.hairC, K.old ? 0.8 + 0.16 * strand : 0.8 + 0.4 * strand), K.skin, (K.old ? 0.1 : 0.18) * (1 - strand)) : mixc(mulc(K.skin, 0.58), K.hairC, 0.4);
-      o.mix(hc, a * (dens > thresh ? 1 : 0.8) * (K.old ? 0.85 : 1));
+      // FACES5: hairs with skin between them and never pure black (it was one solid patch over the lower face)
+      o.mix(mixc(hc, K.skin, 0.1), a * (dens > thresh ? 0.94 : 0.75) * (0.7 + 0.3 * strand) * (K.old ? 0.85 : 1));
+      o.lite(0.04 * a * strand);
       }
     }
   }

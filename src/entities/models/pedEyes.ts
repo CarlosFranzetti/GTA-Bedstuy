@@ -13,6 +13,7 @@ import { eyeShapeOf, eyeEdges, EYE_RECTS, EYE_SR, EYE_EYC, EYE_RHO_MAX } from '@
 import { hash } from '@/textures/painters/pedPaintShared';
 
 const HEAD_BONE = 3;
+/** FACES5: a patch stops at the midline of the face (`exm` below is clamped): at full reach the two overlapped by 1.4 cm across the bridge of the nose and drew crossed creases there. */
 const RINGS = [0, 0.5, 0.85, 0.96, 1.0, 1.12, 1.35, 1.75, 2.2, EYE_RHO_MAX];
 const NA = 20;
 /** every value `rhoOf` is compared with in `buildEyePatch` (keep in step with the comparisons there) */
@@ -84,7 +85,7 @@ export function buildEyePatch(s: Pick<MhShape, 'landmarks'>, spec: PedSpec, L: M
       for (let j = 0; j < cnt; j++) {
         const phi = (j / NA) * Math.PI * 2, cphi = Math.cos(phi), sphi = Math.sin(phi);
         const ub = cphi, ed = eyeEdges(E, ub), by = sphi >= 0 ? ed.yu : ed.yl;
-        const exm = rho * ub * E.a, eym = EYE_EYC + rho * (by - EYE_EYC);
+        const exm = Math.max(rho * ub * E.a, -0.0008 - lm.eyeX / wsx), eym = EYE_EYC + rho * (by - EYE_EYC);
         const X = side * (lm.eyeX + exm * wsx), Y = lm.eyeY + eym * hs;
         const h = hit(X, Y, null); if (!h) { if ((globalThis as { __eyeDbg?: boolean }).__eyeDbg) console.log('NOHIT', sd, r, j, rho, X, Y, zRef, cand.length); return null; }
         const vi = r === 0 ? base : base + 1 + (r - 1) * NA + j;
@@ -107,7 +108,7 @@ export function buildEyePatch(s: Pick<MhShape, 'landmarks'>, spec: PedSpec, L: M
           const fall = 1 - sst(1.0, 1.9, rho);
           off = lid * fall
             - (up ? 0.0004 * E.heavy * Math.exp(-(((rho - 1.55) / 0.22) ** 2)) : 0)                                          // a heavy lid folds
-            + (up ? 0 : (0.0003 + 0.0006 * bag) * Math.exp(-(((rho - 1.75) / 0.3) ** 2)))                                    // the pouch under the eye
+            + (up ? 0 : (0.0001 + 0.0004 * bag) * Math.exp(-(((rho - 1.75) / 0.3) ** 2)))                                    // the pouch under the eye
             + 0.0004 * sst(1.05, 1.6, rho) * (1 - 0.5 * sst(2.2, EYE_RHO_MAX, rho));                                         // the whole pad stands 0.2 to 0.4 mm proud so the folds of the old lid ring never poke through it
         }
         if (rho > 1.05) off = Math.max(off, 0.0002);
@@ -152,7 +153,9 @@ export function buildEyePatch(s: Pick<MhShape, 'landmarks'>, spec: PedSpec, L: M
       // sits on or above it), so a triangle that reaches past the patch's rim can never leave a hole.
       let near = false, past = false;
       for (const rr of rhos) { if (rr > 2.3) ok = false; if (rr > EYE_RHO_MAX - 0.45) past = true; if (rr < 0.95) near = true; }
-      if (ok || ((near || rhoC < 1.7) && !past)) hide.add(t);
+      // FACES5: the patches now stop at the midline, so a triangle that reaches it is never dropped (it showed a hole on the bridge of the nose)
+      const mid = v.some((q) => side * P0[q * 3] < 0.004);
+      if (!mid && (ok || ((near || rhoC < 1.7) && !past))) hide.add(t);
       // BODY6: a triangle that reaches toward the patch's rim cannot be dropped (that left a bright hole beside the nose): it stays, with its corners near the eye sunk behind the patch
       else if (near || rhoC < 1.7) for (const q of v) if (rhoAt(q) < 2.3) sink.add(q);
     }

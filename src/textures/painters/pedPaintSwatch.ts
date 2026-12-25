@@ -46,6 +46,8 @@ export function paintSwatches(img: Uint8ClampedArray, size: number, K: Look, R: 
       if (style === 'waves' || style === 'wavy') m *= 0.92 + 0.14 * Math.sin((u * 18 + v * 3) * Math.PI * 2);
     }
     o.mul(m);
+    const dark = sst(70, 16, (hair[0] + hair[1] + hair[2]) / 3);      // FACES5: near-black hair drew as a flat hole with a ruled edge: give its strands and sheen somewhere to show
+    o.lite(dark * (0.035 + 0.05 * vn2(u * 130 + 2, v * 14, 106)));
     if (grey) o.mix(mixc(hair, [255, 255, 255], 0.5), 0.3 * vn2(u * 160, v * 6, 105));
     o.lite(0.13 * g2(v - 0.38, 0.12) * (curly ? 0.6 : 1));            // a soft sheen band
     o.mul(1 - 0.28 * sst(0.7, 1.0, v));                                // root shadow
