@@ -46,3 +46,6 @@ coursed walls on the side streets still read as masonry.
 - Looked at the street, car, clothes and pothole sheets and read the code changes. Cars are the visible gain (`docs/swarm/teams/sheets/wear2-cars-clothes.jpg`); the
   start street and DeKalb look nearly the same, because their brick follows the real buildings: only the owner can decide to change those.
 - Found, older than this round (it shows on people with and without a misfit): a pale slit at the front waist, at the shirt's hem, on several people in the walking pose. Next round.
+
+## Potholes: decided (25 Dec)
+- The owner chose 1.75 from the picture. `POTHOLE_STRENGTH` = 1.75.

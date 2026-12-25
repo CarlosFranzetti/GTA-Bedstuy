@@ -10,8 +10,8 @@
  * non-repeating value noise (5 m, 30 m and per-road), so no tile, grid or cell is readable from the street.
  */
 
-/** WEAR2: how bad the potholes are: their size and how often they come. 1 is what is live; the owner has been asked and has not answered. */
-export const POTHOLE_STRENGTH = 1;
+/** WEAR2: how bad the potholes are: their size and how often they come. 1 is how it was until 25 Dec; the owner looked at 1, 1.75 and 2.5 and chose 1.75. */
+export const POTHOLE_STRENGTH = 1.75;
 
 /** helper functions every ground kind can use (after gdHash / gdNoise, which the patch declares) */
 export const STREET_HELPERS_GLSL = `
