@@ -276,8 +276,8 @@ function detailOf(t, eyes) {
   inpaint(L, n, mask);
   // the lips: the pictures' lips are small, saturated and glossy; at street distance that reads as a pout. Keep their form, halve the gloss and ease the colour.
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-    const d = Math.hypot((x / f - 128) / 34, (y / f - 189) / 17), k = sstep(1.2, 0.7, d); if (k <= 0) continue;
-    const q = y * n + x, m = (L[q * 3] + L[q * 3 + 1] + L[q * 3 + 2]) / 3, m2 = m * (1 - (m > 0 ? 0.6 : 0.3) * k);
+    const d = Math.hypot((x / f - 128) / 36, (y / f - 193) / 24), k = sstep(1.2, 0.7, d); if (k <= 0) continue;      // down to the fold under the lower lip
+    const q = y * n + x, m = (L[q * 3] + L[q * 3 + 1] + L[q * 3 + 2]) / 3, m2 = m * (1 - (m > 0 ? 0.65 : 0.5) * k);
     for (let c = 0; c < 3; c++) L[q * 3 + c] = m2 + (L[q * 3 + c] - m) * (1 - 0.5 * k);
   }
   // the picture's hair: dark, away from the middle of the face and not the ears

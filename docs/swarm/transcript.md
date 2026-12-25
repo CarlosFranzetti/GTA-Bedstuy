@@ -4550,3 +4550,6 @@ Done: softer, varied brows, less eye paint, eye patches no longer cross the nose
 
 ### 2026-12-25T22:45:24Z · Mirela Voss (FACES6)
 Starting FACES6 in my own worktree: face-bake tool from the CC0 MakeHuman skins, then pedSkinPaint / pedPaintFace. Notes docs/swarm/tasks/FACES6.md.
+
+### 2026-12-25T23:09:29Z · Mirela Voss (FACES6)
+Proof sheet in my worktree (docs/swarm/teams/sheets/faces6-proof.jpg): skin from the CC0 pictures reads more natural up close; lips and the eye surround needed taming. Now tests and the 24-person sheet.
