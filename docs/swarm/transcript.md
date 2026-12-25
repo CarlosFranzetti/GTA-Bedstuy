@@ -4572,3 +4572,8 @@ Starting: CC0 wall and street-texture hunt; only docs/swarm/tasks/HUNTWALLS.md a
 Done: notes and sheet committed in my worktree; nothing under src/
 ### 2026-12-25T23:49:16Z · Ines Calloway (HUNTCARS)
 Done: CC BY vehicle candidates ranked in HUNTCARS.md, sheet hunt-cars.jpg beside ours. Nothing in src/. Texture provenance of the older atlases unverified.
+### 2026-12-25T23:46:09Z · Ines Calloway (LOADART2)
+Started: four loading picture directions. Files: scripts/dev/loadart2/, docs/swarm/tasks/LOADART2.md, sheets/loadart2*.
+
+### 2026-12-25T23:54:43Z · Ines Calloway (LOADART2)
+Done: four loading picture directions (sheet docs/swarm/teams/sheets/loadart2.jpg). C, A and D are strong, B's figure is stiff. Nothing wired in.
