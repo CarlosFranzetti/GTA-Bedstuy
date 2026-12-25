@@ -84,3 +84,45 @@ BEFORE = the tree as I found it (commit `a06eee79`); AFTER 1 = items A and B onl
 PLAINLY: A and B change NOTHING in the script heap, the pauses or the counts on a 37-second drive. They were never going to: the
 details geometry is typed arrays (outside the script heap) and the paints grow by about 1 MB in such a drive. Their gain is
 memory over a long session; the measure for it is the typed-array total and the paint count after the drive (`live-after.json`, below).
+
+## Probe pair 2 (03:32 to 03:52 UTC, back to back, drawing STUBBED, same drive): BEFORE again, AFTER 2 = the final tree (A, B and the four garbage fixes)
+Files `stops6/stream-before-2.json`, `stream-after-2.json`. Nothing else ran on the box.
+| | before 2 | after 2 (final) |
+|---|---|---|
+| median frame outside the draw | 14.2 ms | 14.9 ms |
+| small collections: count / median / sum / freed | 260 / 2.9 ms / 841 ms / 8,156 MB | 238 / 3.1 ms / 872 ms / 7,440 MB |
+| full collections: count / median / longest / sum | 28 / 55.8 ms / 85.7 ms / 1,486 ms | 30 / 59.1 ms / 78.7 ms / 1,629 ms |
+| script heap after a full collection: first / median / last | 248.8 / 251.9 / 257.1 MB | 249.1 / 251.0 / 257.3 MB |
+| frames over 5 medians / their sum over 5 | 19 / 38 medians | 26 / 41 medians |
+PLAINLY: short-lived garbage went from 8,156 to 7,440 MB in the drive (minus 716 MB, 322 kB a frame, 9 percent) and the small
+collections from 260 to 238. Their total time did NOT fall (841 -> 872 ms: inside the noise of the box). The full collections are
+unchanged, as they must be: the live heap is the same 250 MB. No stop was removed by this seat's garbage work.
+
+## After: the heap profile and the garbage profile again (final tree; `stops6/live-after.json`, `garbage-after.json`)
+| | before | after |
+|---|---|---|
+| typed arrays after boot | 955 MB | 947 MB |
+| typed arrays after the drive (growth) | 1,133 MB (+178) | 1,112 MB (+165): 13 MB less kept from ONE 37-second drive |
+| script heap after boot / after the drive | 240.5 / 255.0 MB | 243.2 / 254.7 MB (growth 14.5 -> 11.5) |
+| live paints made in the drive (`SkinCarPaint`) | +1.09 MB | below 0.2 MB (not in the table any more) |
+| live bytes from `buildCarModel` made in the drive | +1.5 MB | +0.25 MB |
+| garbage a frame, all / step / draw side / forge | 4,090 / 543 / 1,872 / 1,660 kB | 3,591 / 335 / 1,588 / 1,654 kB |
+So the cache fixes keep about 13 MB of arrays (and 1 MB of heap) from piling up per 37 seconds of driving: about 20 MB a minute
+that used to stay for the whole session. On a real graphics card the same geometries also held GPU buffers: not measured here.
+
+## A measured proposal for `src/main.ts` (NOT applied: the lead's file)
+`renderer.compile(scene)` walks every mesh, visible or not. The lamp handles of merged cars (`carModel.ts` `handle`: an empty,
+invisible mesh that only carries the lamp material) never draw, but each gets three.js' full copy of the standard uniforms.
+Measured in the page (`scratchpad/stops6/handles.mjs`, final tree, after boot): dropping those copies for the 1,960 handle
+materials takes the script heap from 240.8 to 222.5 MB (minus 18.4 MB, 7.6 percent); no page error in 30 stubbed frames after.
+NOT seen with real drawing. Lines in the report. If a handle ever did draw, three.js makes the copy again by itself.
+
+## What is NOT done (the big holders are still there)
+The full collections are as long as before (about 55 to 60 ms here, 250 MB live). What would shrink the live heap, largest first:
+1. Parked cars built whole only near the player (992 at boot: 60 MB of objects, about 30 MB of uniform copies, 290 MB of arrays).
+   A behaviour change (a car's model appears when you come near): needs a decision and pictures. The largest lever by far.
+2. The handle uniforms above: 18 MB, three lines in `src/main.ts`.
+3. AO and shadow proxies as one merged mesh a cell instead of a mesh a source (10,762 meshes, 18 MB of objects).
+4. Lane, sidewalk and walk graphs as typed arrays (38 MB of point objects; 3 million boxed numbers in the whole heap): a large
+   change across traffic code whose seeded results must not move.
+5. Garbage: the lot builder (1.2 MB a frame while blocks are made) and the people painters (1.65 MB a frame while looks are made).
