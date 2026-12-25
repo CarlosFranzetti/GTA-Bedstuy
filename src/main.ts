@@ -914,9 +914,11 @@ const tutorial = new Tutorial({
   root: overlay, events, police, loadedSave: !!saved, splashUp: () => splashUp || cutscene.active,
   host: {
     input, player, camera: cam, vehicles: () => allVehicles(), pickups: () => combat.pickups.active(), handsSig: () => JSON.stringify(combat.hands.serialize()),
-    panelTop: () => panels.top, blocked: () => interiors.state !== 'outside' || interiors.locked || uiOpen() || splashUp || cutscene.active || game.paused || performance.now() / 1000 < beatUntil,
+    panelTop: () => panels.top, blocked: () => interiors.locked || uiOpen() || splashUp || cutscene.active || game.paused || performance.now() / 1000 < beatUntil,
     waypoint: () => !!getWaypoint(), homeDist: () => Math.hypot(player.body.pos.x - HOME.x, player.body.pos.z - HOME.z),
     stars: () => wanted.stars, heat: () => police.heatFraction * 100, raining: () => weather.rain > 0.2, prompt: () => hudState.prompt, mission: () => missions.hud.status === 'active',
+    indoors: () => interiors.inside, unread: () => phone.unread,
+    jobDist: () => { let d = Infinity; for (const m of missions.markers) if (m.kind === 'giver') d = Math.min(d, Math.hypot(m.x - player.body.pos.x, m.z - player.body.pos.z)); return d; },
   },
 });
 panels.register({ id: 'radio', isOpen: () => radioUi.isOpen, close: () => radioUi.close() });

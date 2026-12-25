@@ -4556,3 +4556,6 @@ Started: cutting the walk-through to five cards; the rest becomes one-time hints
 
 ### 2026-12-25T22:38:24Z · Corin Adeyemi (HAIR)
 Done: hats sit on the forehead, hair edges fade into skin with per-person hairlines, beards match the moustache. Entities and textures green, single file +3.0 kB. Sheets hair-1/2.jpg. Short cuts still look cap-like.
+
+### 2026-12-25T23:15:41Z · Odile Brandt (TUTOR2)
+Done: five cards, the rest as one-time hints; 3 main.ts lines for the lead are in docs/swarm/tasks/TUTOR2.md; sheet tutor2-1.jpg.

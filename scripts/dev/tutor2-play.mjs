@@ -28,7 +28,7 @@ try {
   if (mode === 'phone') await page.touchscreen.tap(195, 420); else await page.keyboard.press('Space');
   await page.waitForTimeout(800);
   // The emulated tap leaves the game in keyboard mode (a later mouse event from the canvas), so the touch cards are asked for by hand.
-  if (mode === 'phone') await page.evaluate(() => { window.__touch = true; });
+  if (mode === 'phone') { await page.touchscreen.tap(120, 500); await page.waitForTimeout(400); console.log('input mode after taps:', await page.evaluate(() => window.__gtaDebug.input.mode)); }
   /** `seconds` of game: six sim steps and one tutorial frame per tenth. */
   const run = (seconds) => page.evaluate((n) => { const d = window.__gtaDebug; for (let i = 0; i < n; i++) { d.step(6); if (window.__touch) d.input.setMode('touch'); d.tutorial.update(0.1); window.__sec += 0.1; } }, Math.round(seconds * 10));
   const state = () => page.evaluate(() => { const d = window.__gtaDebug, t = d.tutorial; return { t: Math.round(window.__sec * 10) / 10, step: t.engine.current?.id ?? '', running: t.active, card: document.querySelector('.tut-card.on .tut-line')?.textContent ?? '', log: t.log.join(' '), inVehicle: d.player.inVehicle, speed: Math.round((d.player.vehicle?.speed ?? 0) * 10) / 10, blocked: t.ctx.blocked, mission: t.ctx.mission, job: d.missions.hud.status === 'active' ? `${d.missions.hud.title ?? ''} ${d.missions.hud.prompt ?? ''}` : '', panel: t.ctx.panel, near: t.ctx.nearCar === null ? -1 : Math.round(Math.min(999, t.ctx.nearCar)), unread: t.ctx.unread, cars: d.traffic.vehicles.length, cut: !!d.cutscene?.active, pos: [Math.round(d.player.body.pos.x), Math.round(d.player.body.pos.z)], health: d.vitals?.fraction, stars: t.ctx.stars }; });
