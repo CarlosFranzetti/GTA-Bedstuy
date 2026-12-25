@@ -14,12 +14,12 @@ export function tutorialRows(t: TutorialRowsHost, close: () => void): RowSpec[] 
   return [
     {
       id: 'replay-tutorial', label: 'Replay tutorial', kind: 'action',
-      desc: 'Runs the short walk-through again from the first step, with the keys you have now. Your save is not touched.',
+      desc: 'Runs the short walk-through again from the first card and brings the hints back. Your save is not touched.',
       press: () => { close(); t.replay(); },
     },
     {
       id: 'hints', label: 'Hints', kind: 'toggle', def: () => true,
-      desc: 'A one-line tip the first time something comes up: being wanted, a shop, the decks, rain. Each shows once. Off means none.',
+      desc: 'A one-line tip the first time something comes up: running, the car, the phone, the police. Each shows once. Off means none.',
       get: () => t.hintsOn, set: ((v: boolean) => t.setHints(v)) as RowSpec['set'],
     },
   ];

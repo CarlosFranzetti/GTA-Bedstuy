@@ -6,27 +6,35 @@
  *    unless the player asks ("Replay tutorial", Settings, Game).
  *  - A chain of small prompts on a card that never takes the pointer. Each step is done by doing the thing. `Backspace` (pad: d-pad
  *    down, phone: the button) skips all of it; `Enter` moves past one step once the card offers it.
- *  - Afterwards: one-time hints (hints.ts) for things that come up later, remembered with the settings, off with "Hints: Off".
+ *  - Afterwards: one-time hints (hints.ts) teach the rest when its moment comes, one at a time with a gap between, remembered
+ *    with the settings, off with "Hints: Off".
  */
 import type { EventBus } from '@/core/Events';
 import { TouchPrefs } from '../TouchControls';
 import { TutorialCard } from './card';
 import { fillContext, newContext, type TutorialHost } from './context';
 import { TutorialEngine, type Outcome } from './engine';
-import { HINTS, type HintDef } from './hints';
+import { HINTS, HINT_GAP_S, type HintDef, type HintMemory } from './hints';
 import { STEPS } from './steps';
 import { TutorialStore } from './store';
 import type { CardView, StepDef, TutorialCtx } from './types';
 
-/** Seconds of police grace: while the tutorial runs it is topped up to this; after it ends a short while is left. */
+/**
+ * Seconds of police grace: while the tutorial runs it is topped up to this; after it ends a short while is left. Never less than
+ * what remains of the new game's `GRACE_NEW_GAME`, however fast the short walk-through goes by.
+ */
 export const GRACE_RUNNING = 40;
 export const GRACE_AFTER_DONE = 60;
 export const GRACE_AFTER_SKIP = 20;
 /** The grace a new game has always had when there is no tutorial to run (main.ts used to set it). */
 export const GRACE_NEW_GAME = 120;
 export const HINT_SECONDS = 7;
-/** Steps that need a car: the ones a player who skipped the cars at first gets when they first get into one. */
-export const CAR_CHAIN: readonly string[] = ['vault', 'car', 'drive', 'brake', 'camera', 'radio', 'out'];
+/** An event that raised a hint is forgotten if the hint could not show within this much play. */
+export const EVENT_WAIT_S = 30;
+/** Steps that need a car: what a player who was never near one gets the first time they get into one. */
+export const CAR_CHAIN: readonly string[] = ['car', 'drive'];
+/** The cars, pickups and hands are looked at this often for the hints (every frame while the walk-through runs). */
+const SCAN_EVERY_S = 0.25;
 
 export interface TutorialOptions {
   host: TutorialHost;
@@ -66,8 +74,14 @@ export class Tutorial {
   private unboundT = 0;
   private padDown = false;
   private disposed = false;
-  private queue: HintDef[] = [];
+  /** Seconds of play since a new game began: the police grace counts down from there. */
+  private age: number;
+  /** Events that raised a hint, and for how many seconds of play they have waited. */
+  private readonly raised = new Map<string, number>();
+  private readonly memory = new Map<string, HintMemory>();
   private shown: { def: HintDef; t: number } | null = null;
+  private gapT = HINT_GAP_S;
+  private scanT = SCAN_EVERY_S;
   private readonly offs: Array<() => void> = [];
   private lastView: CardView | null = null;
 
@@ -81,6 +95,7 @@ export class Tutorial {
     this.card = new TutorialCard(opts.root, { onSkip: () => this.skip(), onNext: () => this.next() });
 
     this.loaded = opts.loadedSave;
+    this.age = opts.loadedSave ? GRACE_NEW_GAME : 0;
     this.pendingStart = !opts.loadedSave && !this.store.started;
     if (!opts.loadedSave) opts.police.setGrace(GRACE_NEW_GAME); // the first two minutes of a new game, as before; the tutorial tops it up
     if (this.pendingStart) this.markTouchCardSeen(); // the old first-run card on a phone is folded into this one
@@ -104,17 +119,18 @@ export class Tutorial {
   /** The tutorial card is on screen now (the card shows an instruction, a tick or the goodbye). */
   get active(): boolean { return this.engine.running; }
   get hintsOn(): boolean { return this.store.hintsOn; }
-  setHints(on: boolean): void { this.store.setHints(on); if (!on) { this.queue = []; if (this.shown) { this.shown = null; this.card.hide(); } } }
+  setHints(on: boolean): void { this.store.setHints(on); if (!on) { this.raised.clear(); this.drop(); } }
   /** What the card shows right now (tests, screenshots). */
   get view(): CardView | null { return this.lastView; }
 
   // ---- control -------------------------------------------------------------------------------------------------------
 
-  /** "Replay tutorial": forget that it ran and start now (or when the title goes). */
+  /** "Replay tutorial": forget that it ran (and the hints) and start now (or when the title goes). Asked for, so hints are on even after a load. */
   replay(): void {
     this.store.resetTutorial();
     this.engine.cancel();
-    this.queue = []; this.shown = null;
+    this.raised.clear(); this.memory.clear(); this.drop(); this.gapT = HINT_GAP_S;
+    this.loaded = false;
     this.pendingStart = true;
     this.log.push('replay');
   }
@@ -128,12 +144,12 @@ export class Tutorial {
   cancel(): void {
     this.pendingStart = false; this.loaded = true;
     this.engine.cancel();
-    this.queue = []; this.shown = null;
+    this.raised.clear(); this.shown = null;
     this.card.hide();
   }
 
   /** New game from the pause menu: the old grace period, no tutorial (it runs once; "Replay tutorial" runs it again). */
-  newGame(): void { this.o.police.setGrace(GRACE_NEW_GAME); }
+  newGame(): void { this.age = 0; this.o.police.setGrace(GRACE_NEW_GAME); }
 
   // ---- the frame -----------------------------------------------------------------------------------------------------
 
@@ -141,7 +157,10 @@ export class Tutorial {
     if (this.disposed) return;
     const o = this.o;
     const running = this.engine.running;
-    fillContext(this.ctx, o.host, running || this.pendingStart || this.store.deferred.length > 0);
+    this.scanT += dt;
+    const scan = this.scanT >= SCAN_EVERY_S && this.hints.some((h) => h.scans && !this.store.hintSeen(h.id)) && !this.loaded;
+    if (scan) this.scanT = 0;
+    fillContext(this.ctx, o.host, running || this.pendingStart || this.store.deferred.length > 0 || scan);
     const c = this.ctx;
     if (o.splashUp() || c.mission) c.blocked = true; // the title, or a mission (its dialogue owns the bottom of the screen): the card waits
 
@@ -150,18 +169,21 @@ export class Tutorial {
       this.store.markStarted();
       this.markTouchCardSeen();
       this.engine.start();
-      o.police.setGrace(GRACE_RUNNING);
+      this.protect(GRACE_RUNNING);
       this.log.push('start');
     }
 
+    if (!c.blocked) this.age += dt;
+    this.watchHints(dt, c);
+
     if (this.engine.running) {
       this.graceT += dt;
-      if (this.graceT >= 5) { this.graceT = 0; o.police.setGrace(GRACE_RUNNING); }
+      if (this.graceT >= 5) { this.graceT = 0; this.protect(GRACE_RUNNING); }
       if (!c.blocked && c.device === 'gamepad' && this.padEdge()) this.skip();
-      if (this.engine.running) this.engine.update(dt, c);
+      if (this.engine.running) this.engine.update(dt, c.indoors ? { ...c, blocked: true } : c);
     }
     if (this.engine.running) {
-      const v = this.engine.view(c);
+      const v = this.engine.view(c.indoors ? { ...c, blocked: true } : c);
       this.lastView = v;
       const r = this.card.render(v, { device: c.device, inVehicle: c.inVehicle, bindings: o.host.input.bindings }, { bindingsVersion: o.host.input.bindings.version, raised: c.prompt.trim() !== '' });
       // a step whose key has no binding can never be done: move on after a moment
@@ -177,27 +199,60 @@ export class Tutorial {
     return this.store.hintsOn && (!this.loaded || !!this.o.hintsWithSave) && !this.engine.running && !this.pendingStart;
   }
 
-  private enqueue(h: HintDef): void {
-    if (this.store.hintSeen(h.id) || this.queue.includes(h) || this.shown?.def === h) return;
-    this.queue.push(h);
-  }
-
   private onEvent(type: NonNullable<HintDef['event']>, payload: unknown): void {
     if (this.disposed || !this.hintsAllowed()) return;
-    for (const h of this.hints) if (h.event === type && (!h.match || h.match(payload))) this.enqueue(h);
+    for (const h of this.hints) if (h.event === type && !this.store.hintSeen(h.id) && (!h.match || h.match(payload))) this.raised.set(h.id, 0);
+  }
+
+  private memoryOf(h: HintDef): HintMemory {
+    let m = this.memory.get(h.id);
+    if (!m) { m = {}; this.memory.set(h.id, m); }
+    return m;
+  }
+
+  /** Every frame of play, walk-through or not: count what the player does, and mark seen what they have already done. */
+  private watchHints(dt: number, c: TutorialCtx): void {
+    if (this.loaded && !this.o.hintsWithSave) return;
+    for (const h of this.hints) {
+      if (this.store.hintSeen(h.id) && this.shown?.def !== h) continue;
+      const m = this.memoryOf(h);
+      if (!c.blocked) h.watch?.(c, m, dt);
+      // a panel blocks the game, and opening it is how some of these are done
+      if (h.done?.(c, m)) { this.store.markHint(h.id); this.raised.delete(h.id); if (this.shown?.def === h) this.drop(); }
+    }
+  }
+
+  /** Take the hint off the screen and start the quiet gap. */
+  private drop(): void {
+    if (!this.shown) return;
+    this.shown = null; this.gapT = 0;
+    this.card.hide(); this.lastView = null;
+  }
+
+  /** An event waits this long (seconds of play) for its turn, then the moment has passed. */
+  private ready(h: HintDef, c: TutorialCtx): boolean {
+    if (this.store.hintSeen(h.id)) return false;
+    if (c.indoors && !h.indoors) return false;
+    if (c.stars > 0 && !h.urgent) return false;                   // a chase: only the police line
+    if (!h.urgent && this.gapT < HINT_GAP_S) return false;
+    return this.raised.has(h.id) || !!h.when?.(c, this.memoryOf(h));
   }
 
   private hintFrame(dt: number, c: TutorialCtx): void {
-    if (!this.hintsAllowed()) { if (this.shown) { this.shown = null; this.card.hide(); } this.lastView = null; return; }
-    for (const h of this.hints) if (h.when && !this.store.hintSeen(h.id) && h.when(c)) this.enqueue(h);
-    if (!this.shown && this.queue.length && !c.blocked && !c.mission) {
-      const def = this.queue.shift()!;
-      if (!this.store.hintSeen(def.id)) { this.shown = { def, t: 0 }; this.store.markHint(def.id); this.log.push(`hint:${def.id}`); }
+    if (!this.hintsAllowed()) { this.drop(); this.lastView = null; return; }
+    const live = c.blocked || c.mission ? 0 : dt;
+    if (!this.shown) this.gapT += live;
+    for (const [id, age] of this.raised) { if (age + live > EVENT_WAIT_S) this.raised.delete(id); else this.raised.set(id, age + live); }
+    if (!c.blocked && !c.mission && !this.shown?.def.urgent) {
+      const def = this.hints.find((h) => (!this.shown || h.urgent) && this.ready(h, c));
+      if (def) { this.shown = { def, t: 0 }; this.raised.delete(def.id); this.store.markHint(def.id); this.log.push(`hint:${def.id}`); }
     }
     const s = this.shown;
     if (!s) { this.lastView = null; return; }
-    if (!c.blocked) s.t += dt;
-    if (s.t >= HINT_SECONDS) { this.shown = null; this.card.hide(); this.lastView = null; return; }
+    // out of its place (indoors, or a chase began): it goes
+    if ((c.indoors && !s.def.indoors) || (c.stars > 0 && !s.def.urgent)) { this.drop(); return; }
+    s.t += live;
+    if (s.t >= HINT_SECONDS) { this.drop(); return; }
     const v: CardView = { visible: !c.blocked && !c.mission, kind: 'step', id: `hint:${s.def.id}`, device: c.device, stage: 'hint', text: s.def.text[c.device], why: '', tick: false, dots: [], index: -1 };
     this.lastView = v;
     this.card.render(v, { device: c.device, inVehicle: c.inVehicle, bindings: this.o.host.input.bindings }, { hint: true, bindingsVersion: this.o.host.input.bindings.version, raised: c.prompt.trim() !== '' });
@@ -207,7 +262,8 @@ export class Tutorial {
 
   private onFinish(outcome: Outcome, deferred: string[]): void {
     if (outcome === 'done' || outcome === 'skipped') this.store.finish(outcome, outcome === 'done' ? deferred.filter((id) => CAR_CHAIN.includes(id)) : []);
-    this.o.police.setGrace(outcome === 'skipped' ? GRACE_AFTER_SKIP : GRACE_AFTER_DONE);
+    this.protect(outcome === 'skipped' ? GRACE_AFTER_SKIP : GRACE_AFTER_DONE);
+    this.gapT = 0;                                                // a quiet moment before the first hint
     this.card.hide();
     this.lastView = null;
     this.log.push(`finish:${outcome}${deferred.length ? `:${deferred.join(',')}` : ''}`);
@@ -217,14 +273,17 @@ export class Tutorial {
   private maybeResumeChapter(): void {
     if (this.disposed || this.engine.running || this.pendingStart || this.loaded) return;
     if (this.store.outcome !== 'done') return;
-    const ids = this.store.deferred.filter((id) => CAR_CHAIN.includes(id) && id !== 'vault' && id !== 'car');
+    const ids = this.store.deferred.filter((id) => CAR_CHAIN.includes(id) && id !== 'car');
     if (ids.length === 0) return;
     this.store.setDeferred([]);
-    this.queue = []; this.shown = null;
+    this.drop();
     this.engine.start(ids, false);
-    this.o.police.setGrace(GRACE_RUNNING);
+    this.protect(GRACE_RUNNING);
     this.log.push('chapter:cars');
   }
+
+  /** At least `seconds` of police grace, and never less than what is left of the new game's. */
+  private protect(seconds: number): void { this.o.police.setGrace(Math.max(seconds, GRACE_NEW_GAME - this.age)); }
 
   // ---- input ---------------------------------------------------------------------------------------------------------
 

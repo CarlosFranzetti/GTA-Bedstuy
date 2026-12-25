@@ -39,6 +39,12 @@ export interface TutorialCtx {
   stars: number;
   heat: number;
   raining: boolean;
+  /** Inside a room (the street card waits; only the room hints may show). */
+  indoors: boolean;
+  /** Metres to the nearest job marker (Infinity when the host does not say). */
+  jobDist: number;
+  /** Unread messages on the phone. */
+  unread: number;
   /** The HUD prompt text ("F  Enter car", "F  Play the turntables"). */
   prompt: string;
   /** A mission is running (its own prompts and beats own the screen). */
@@ -77,6 +83,10 @@ export interface StepDef {
   done?: (c: TutorialCtx, s: StepState, dt: number) => boolean;
   /** The thing is already true while the step is waiting its turn (the player got into a car early): it counts as done, silently. */
   already?: (c: TutorialCtx) => boolean;
+  /** Watched from the start of the run: done while it waits its turn counts at once (walking, looking). */
+  background?: boolean;
+  /** Seconds on the card after which a step the player is ignoring is set aside, without a tick. */
+  patience?: number;
   /** An information step: done after this many visible seconds. */
   auto?: number;
   /** May take the card from the step in front of it as soon as it becomes available (the vault, when a car is close). */

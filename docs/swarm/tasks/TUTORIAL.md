@@ -1,5 +1,9 @@
 # TUTORIAL: the mini tutorial (lane TUTORIAL, 22 Nov 2026)
 
+CHANGED 25 Dec (owner: "Make it shorter"; TUTOR2): the walk-through is now five cards and the rest are one-time hints. The card
+list, hint moments, grace and replay behaviour below are the OLD ones; current: `docs/swarm/tasks/TUTOR2.md`, text in
+`TUTORIAL-text.txt`.
+
 Owner, 22 Nov: "I also want a mini tutorial." Gameplay and interface programmer: Marisol Quade (TUTORIAL).
 
 Status: built, unit-tested, driven by a scripted player with the real systems on both maps, and run in the real game (hosted build, scratch copy

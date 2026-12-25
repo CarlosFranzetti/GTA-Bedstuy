@@ -28,6 +28,7 @@ for (let i = 0; i < 120; i++) { try { if ((await fetch(`http://localhost:${port}
 const hard = setTimeout(() => { console.log(JSON.stringify({ tag, fatal: 'timed out after 20 minutes' })); srv.kill(); process.exit(2); }, 20 * 60_000);
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-precise-memory-info'] });
 const errors = [], warnings = [];
+let splashGone = false;
 let report = { tag };
 try {
   const ctx = await browser.newContext(mode === 'phone' ? { ...devices['iPhone 13'] } : { viewport: { width: 1600, height: 900 } });
@@ -43,7 +44,7 @@ try {
   const p0 = await page.evaluate(() => { const b = window.__gtaDebug.player.body.pos; return { x: b.x, z: b.z }; });
   if (mode === 'phone') await page.touchscreen.tap(195, 420); else await page.keyboard.press('Space');
   await page.waitForTimeout(1500);
-  const splashGone = await page.evaluate(() => { const e = document.querySelector('.hud-splash'); return !e || getComputedStyle(e).display === 'none' || e.classList.contains('fading') || Number(getComputedStyle(e).opacity) < 0.05; });
+  splashGone = await page.evaluate(() => { const e = document.querySelector('.hud-splash'); return !e || getComputedStyle(e).display === 'none' || e.classList.contains('fading') || Number(getComputedStyle(e).opacity) < 0.05; });
   report = { ...report, ...(await page.evaluate(({ hour }) => {
     const d = window.__gtaDebug; d.stopLoop(); d.setHour(hour); d.step(150); d.settle(30);
     const r = d.renderOnce();

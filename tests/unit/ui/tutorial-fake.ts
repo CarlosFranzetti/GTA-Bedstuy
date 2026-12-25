@@ -16,7 +16,7 @@ export interface FakeGame {
   input: Input;
   bindings: Bindings;
   events: EventBus;
-  state: { splash: boolean; panel: string | null; blocked: boolean; mission: boolean; waypoint: boolean; homeDist: number; stars: number; heat: number; raining: boolean; prompt: string; handsSig: string; yaw: number; cars: Array<{ id: string; body: { pos: { x: number; z: number } } }>; pickups: Array<{ x: number; z: number }> };
+  state: { splash: boolean; panel: string | null; blocked: boolean; mission: boolean; waypoint: boolean; homeDist: number; stars: number; heat: number; raining: boolean; indoors: boolean; jobDist: number; unread: number; prompt: string; handsSig: string; yaw: number; cars: Array<{ id: string; body: { pos: { x: number; z: number } } }>; pickups: Array<{ x: number; z: number }> };
   player: { inVehicle: boolean; vehicle: { speed: number; id: string; body: { pos: { x: number; z: number } } } | null; body: { pos: { x: number; z: number }; vel: { x: number; z: number } }; sprint: number; jumpHeight: number; isVaulting: boolean; lastVehicleInput: { brake: boolean; handbrake: boolean; throttle: number } };
   views: { serial: number };
 }
@@ -25,7 +25,7 @@ export function fakeGame(): FakeGame {
   const bindings = new Bindings(false);
   const input = new Input(document.createElement('div'), bindings);
   const events = new EventBus();
-  const state: FakeGame['state'] = { splash: false, panel: null, blocked: false, mission: false, waypoint: false, homeDist: 500, stars: 0, heat: 0, raining: false, prompt: '', handsSig: '', yaw: 0, cars: [], pickups: [] };
+  const state: FakeGame['state'] = { splash: false, panel: null, blocked: false, mission: false, waypoint: false, homeDist: 500, stars: 0, heat: 0, raining: false, indoors: false, jobDist: Infinity, unread: 0, prompt: '', handsSig: '', yaw: 0, cars: [], pickups: [] };
   const player: FakeGame['player'] = { inVehicle: false, vehicle: null, body: { pos: { x: 0, z: 0 }, vel: { x: 0, z: 0 } }, sprint: 0, jumpHeight: 0, isVaulting: false, lastVehicleInput: { brake: false, handbrake: false, throttle: 0 } };
   const views = { serial: 0 };
   const host: TutorialHost = {
@@ -33,6 +33,7 @@ export function fakeGame(): FakeGame {
     vehicles: () => state.cars, pickups: () => state.pickups, handsSig: () => state.handsSig,
     panelTop: () => state.panel, blocked: () => state.blocked, waypoint: () => state.waypoint, homeDist: () => state.homeDist,
     stars: () => state.stars, heat: () => state.heat, raining: () => state.raining, prompt: () => state.prompt, mission: () => state.mission,
+    indoors: () => state.indoors, jobDist: () => state.jobDist, unread: () => state.unread,
   };
   return { host, input, bindings, events, state, player, views };
 }

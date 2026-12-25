@@ -4550,3 +4550,9 @@ Done: softer, varied brows, less eye paint, eye patches no longer cross the nose
 
 ### 2026-12-25T21:42:14Z · Corin Adeyemi (HAIR)
 Starting: hats, hairlines and beards. Files: pedHairPieces.ts, pedHeadwear.ts, pedPiecesKit.ts, pedHairline.ts, hair paint in pedPaintFace/pedHi.
+
+### 2026-12-25T22:31:42Z · Odile Brandt (TUTOR2)
+Started: cutting the walk-through to five cards; the rest becomes one-time hints. I own src/ui/tutorial and its tests only.
+
+### 2026-12-25T22:38:24Z · Corin Adeyemi (HAIR)
+Done: hats sit on the forehead, hair edges fade into skin with per-person hairlines, beards match the moustache. Entities and textures green, single file +3.0 kB. Sheets hair-1/2.jpg. Short cuts still look cap-like.

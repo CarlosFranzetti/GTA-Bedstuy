@@ -40,6 +40,12 @@ export interface TutorialHost {
   raining(): boolean;
   prompt(): string;
   mission(): boolean;
+  /** Inside a room. Absent = the host counts rooms as `blocked`. */
+  indoors?(): boolean;
+  /** Metres to the nearest job marker. Absent = the map hint never comes. */
+  jobDist?(): number;
+  /** Unread phone messages. Absent = the phone hint never comes. */
+  unread?(): number;
 }
 
 const FAR = 60;
@@ -48,12 +54,12 @@ export function newContext(): TutorialCtx {
   return {
     device: 'keyboard', blocked: false, inVehicle: false, speed: 0, sprint: 0, yaw: 0, x: 0, z: 0, jumpHeight: 0, vaulting: false,
     nearCar: Infinity, nearPickup: Infinity, handsSig: '', braking: false, handbraking: false, viewSerial: 0, panel: null, waypoint: false,
-    homeDist: Infinity, stars: 0, heat: 0, raining: false, prompt: '', mission: false,
+    homeDist: Infinity, stars: 0, heat: 0, raining: false, prompt: '', mission: false, indoors: false, jobDist: Infinity, unread: 0,
     presses: () => 0, held: () => false,
   };
 }
 
-/** Fill `c` from the host (`presses` and `held` are bound once by the Tutorial). `heavy` = also scan the cars and pickups (only while the tutorial runs). */
+/** Fill `c` from the host (`presses` and `held` are bound once by the Tutorial). `heavy` = also scan the cars and pickups (while the tutorial runs, a few times a second for the hints). */
 export function fillContext(c: TutorialCtx, h: TutorialHost, heavy: boolean): TutorialCtx {
   const p = h.player;
   c.device = h.input.mode;
@@ -76,6 +82,9 @@ export function fillContext(c: TutorialCtx, h: TutorialHost, heavy: boolean): Tu
   c.raining = h.raining();
   c.prompt = h.prompt();
   c.mission = h.mission();
+  c.indoors = h.indoors?.() ?? false;
+  c.jobDist = h.jobDist?.() ?? Infinity;
+  c.unread = h.unread?.() ?? 0;
   if (heavy) {
     c.handsSig = h.handsSig();
     let best = FAR * FAR;

@@ -234,3 +234,36 @@ describe('tutorial engine: things done out of turn', () => {
   });
 });
 
+
+describe('tutorial engine: background and patience', () => {
+  it('a background step counts what was done before its turn', () => {
+    const f = { a: false };
+    const e = new TutorialEngine([
+      { id: 'a', text: line('A'), why: '', done: () => f.a },
+      { id: 'look', text: line('Look'), why: '', background: true, done: (c, s) => { s.acc.n = (s.acc.n ?? 0) + c.yaw; return s.acc.n >= 1; } },
+      { id: 'c', text: line('C'), why: '', done: () => false },
+    ]);
+    e.start();
+    run(e, 0.3, ctx({ yaw: 1 }));                  // looked about while the first card was up
+    expect(e.completed).toEqual(['look']);
+    f.a = true; run(e, 1.2, ctx());
+    expect(e.current?.id).toBe('c');
+  });
+
+  it('a step with patience is set aside when ignored, so the last step is reached; hidden time does not count', () => {
+    const e = new TutorialEngine([
+      { id: 'car', text: line('Car'), why: '', patience: 5, done: () => false },
+      { id: 'job', text: line('Job'), why: '', last: true, auto: 1 },
+    ]);
+    let out = ''; e.onFinish = (o) => { out = o; };
+    e.start();
+    run(e, 20, ctx({ blocked: true }));
+    run(e, 4, ctx());
+    expect(e.current?.id).toBe('car');
+    run(e, 1.5, ctx());
+    expect(e.current?.id).toBe('job');
+    expect(e.completed).toEqual([]);
+    run(e, 9, ctx());
+    expect(out).toBe('done');
+  });
+});

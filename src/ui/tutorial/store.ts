@@ -3,6 +3,8 @@
  * settings and the key bindings (localStorage), never in a save slot: a new game on the same machine does not replay anything unless
  * the player asks ("Replay tutorial", Settings, Game). Storage can be missing or throw (a private window): everything then runs in memory.
  */
+import { TAUGHT_BY_OLD_WALKTHROUGH } from './hints';
+
 export const TUTORIAL_STORE_KEY = 'gta-bedstuy.tutorial.v1';
 
 export interface TutorialSaved {
@@ -17,9 +19,11 @@ export interface TutorialSaved {
   hints: boolean;
   /** Hint ids already shown. */
   seen: string[];
+  /** 2 = written by the short walk-through. Missing = this device ran the long one, which taught what the newer hints teach. */
+  set: 2;
 }
 
-const EMPTY = (): TutorialSaved => ({ v: 1, started: false, outcome: '', deferred: [], hints: true, seen: [] });
+const EMPTY = (): TutorialSaved => ({ v: 1, started: false, outcome: '', deferred: [], hints: true, seen: [], set: 2 });
 
 export type StoreLike = Pick<Storage, 'getItem' | 'setItem'>;
 
@@ -44,8 +48,8 @@ export class TutorialStore {
   setDeferred(ids: readonly string[]): void { this.data.deferred = [...ids]; this.save(); }
   setHints(on: boolean): void { this.data.hints = on; this.save(); }
   markHint(id: string): void { if (!this.data.seen.includes(id)) { this.data.seen.push(id); this.save(); } }
-  /** "Replay tutorial": forget that it ran. The hints already shown stay shown. */
-  resetTutorial(): void { this.data.started = false; this.data.outcome = ''; this.data.deferred = []; this.save(); }
+  /** "Replay tutorial": forget that it ran and which hints were shown, so the whole of it comes again. */
+  resetTutorial(): void { this.data.started = false; this.data.outcome = ''; this.data.deferred = []; this.data.seen = []; this.save(); }
 
   private load(): void {
     try {
@@ -59,6 +63,7 @@ export class TutorialStore {
       if (Array.isArray(o.deferred)) d.deferred = o.deferred.filter((x): x is string => typeof x === 'string').slice(0, 40);
       if (typeof o.hints === 'boolean') d.hints = o.hints;
       if (Array.isArray(o.seen)) d.seen = o.seen.filter((x): x is string => typeof x === 'string').slice(0, 80);
+      if (o.set !== 2 && d.started) for (const id of TAUGHT_BY_OLD_WALKTHROUGH) if (!d.seen.includes(id)) d.seen.push(id);
       this.data = d;
     } catch { /* corrupt or blocked: start fresh */ }
   }

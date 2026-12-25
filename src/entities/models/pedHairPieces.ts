@@ -155,7 +155,8 @@ function shell(ctx: Ctx, mb: MeshBuilder, o: ShellOpts): void {
       const yt = o.flat ? o.flat(be) : undefined;
       if (yt !== undefined) { const dy = last[1] - ctx.C[1], kk = 0.012; if (dy > yt - kk) last = [last[0], ctx.C[1] + (yt - kk) + kk * Math.tanh((dy - (yt - kk)) / kk), last[2]]; }
       const isEdge = k === Ns - 1 ? hemJ === null : !!o.inner && k === 0 && Ns > 1;
-      const w8 = isEdge && !ctx.underHat ? fe * (ctx.detail === 'hi' ? 0.72 + 0.28 * rnd(ctx.seed, 300 + j) : 0.55) : 0;
+      const w8 = isEdge && !ctx.underHat ? fe * (Ns === base ? 0.45 : 1) * (      // without the extra ring the fade would run far up the head
+        ctx.detail === 'hi' ? 0.72 + 0.28 * rnd(ctx.seed, 300 + j) : 0.55) : 0;
       const sh = o.shade ? o.shade(be, u, 0) : 0.8 + 0.2 * sstep(0, 0.45, u);
       P[k].push(last); S[k].push(lerp(sh, 1, w8)); (Fw[k] ??= []).push(w8);
     }
