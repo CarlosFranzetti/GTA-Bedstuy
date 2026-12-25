@@ -4412,3 +4412,6 @@ Starting: the dent rebuild after a crash (src/entities/models/carDamage.ts, Vehi
 
 ### 2026-12-25T00:28:14Z · Irene (STOPS4)
 Dent rebuild now runs in 2 ms slices after the hit, all parts swapped together; 110 of 110 geometry fingerprints equal to before. Tests and the drive probe next.
+
+### 2026-12-25T01:25:27Z · Irene (STOPS4)
+Done: the dent rebuild is asked at the hit and built in 2 ms slices, all parts swapped together; 110 of 110 fingerprints equal; dent work in one frame 5 to 12 medians -> about 1 or less (drawing stubbed); entities, physics, sim, game, render green. Garbage: the per-frame entity map in main.ts is the top allocator (lines in docs/swarm/tasks/STOPS4.md, not applied).

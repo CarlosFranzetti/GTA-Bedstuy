@@ -1022,12 +1022,19 @@ game.add({
     }
 
     // entities
-    entityById.clear();
-    for (const v of traffic.vehicles) { if (!shadowFlagged.has(v)) { shadowFlagged.add(v); if (useProxies) applyCarShadowFlags(v.object3D, proxies.hasHull(hullKey(v.spec.type))); } if (v.headlights !== lastNight) v.headlights = lastNight; v.update(dt); entityById.set(v.body.id, v); }
-    for (const v of cops.cops) { if (!shadowFlagged.has(v)) { shadowFlagged.add(v); if (useProxies) applyCarShadowFlags(v.object3D, proxies.hasHull(hullKey(v.spec.type))); } if (v.headlights !== lastNight) v.headlights = lastNight; v.update(dt); entityById.set(v.body.id, v); }
-    for (const p of traffic.peds) { p.update(dt); entityById.set(p.body.id, p); }
+    let entityCount = 0; // the map is kept from frame to frame: clearing and refilling it was the largest steady source of garbage (STOPS4)
+    for (const v of traffic.vehicles) { if (!shadowFlagged.has(v)) { shadowFlagged.add(v); if (useProxies) applyCarShadowFlags(v.object3D, proxies.hasHull(hullKey(v.spec.type))); } if (v.headlights !== lastNight) v.headlights = lastNight; v.update(dt); entityById.set(v.body.id, v); entityCount++; }
+    for (const v of cops.cops) { if (!shadowFlagged.has(v)) { shadowFlagged.add(v); if (useProxies) applyCarShadowFlags(v.object3D, proxies.hasHull(hullKey(v.spec.type))); } if (v.headlights !== lastNight) v.headlights = lastNight; v.update(dt); entityById.set(v.body.id, v); entityCount++; }
+    for (const p of traffic.peds) { p.update(dt); entityById.set(p.body.id, p); entityCount++; }
     player.update(dt);
-    entityById.set(player.body.id, player);
+    entityById.set(player.body.id, player); entityCount++;
+    if (entityById.size !== entityCount) { // somebody left since the last frame (or an id came twice): start the map again
+      entityById.clear();
+      for (const v of traffic.vehicles) entityById.set(v.body.id, v);
+      for (const v of cops.cops) entityById.set(v.body.id, v);
+      for (const p of traffic.peds) entityById.set(p.body.id, p);
+      entityById.set(player.body.id, player);
+    }
     if (player.vaultPrompt !== vaultPromptUp) { vaultPromptUp = player.vaultPrompt; if (vaultPromptUp) hud.showToast('Jump: climb over'); } // boxed in for 1.5 s: say how to get out
 
     // physics

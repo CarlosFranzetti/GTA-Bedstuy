@@ -612,7 +612,7 @@ function restOffset(mesh: THREE.Object3D, root: THREE.Object3D): number[] {
 
 interface Built { geoms: THREE.BufferGeometry[]; scuffs: (Float32Array | null)[]; extra: number; head: boolean; tail: boolean }
 /** Work (ms) one step gives the rebuild of a dented car; the dent shows when the whole car is done. */
-export const DENT_SLICE_MS = 2;
+export const DENT_SLICE_MS = 3;
 /** Calls from waiting cars after which they do the work of a car that is no longer stepped. */
 const DENT_STARVE = 30;
 /** Cars with a rebuild waiting or under way, in the order they asked; only the first is worked. */

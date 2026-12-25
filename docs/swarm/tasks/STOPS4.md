@@ -1,7 +1,6 @@
 # STOPS4 (seat Irene), 25 Dec 2026: the dent rebuild after a crash, then garbage per step
 
-Status, 00:57 UTC: ITEM 1 DONE in the tree (110 of 110 fingerprints equal). ITEM 2: profile taken, one large allocator found in `src/main.ts`
-(lines for the lead below), nothing else changed. Final probe pair and the five test folders are running: see the end of this file.
+Status, 01:27 UTC: HANDING BACK. Item 1 done and probed twice; item 2 found, lines for `src/main.ts` below, nothing else changed; five test folders green.
 This file is kept current; the status line is the truth.
 Brief: (1) the dent rebuild (`src/entities/models/carDamage.ts`, called from `Vehicle.updateDents`): 6.6 to 18.6 medians in
 STOPS3's drives. The final shape must be identical to today's for the same impacts (fingerprints, minus zero = zero); repair,
@@ -118,3 +117,25 @@ of the kind STOPS3 counted a dozen of; whether the dent's own buffers set those 
 allocates 1.6 MB a rebuild against 10.1).
 NEW, not mine, seen once: a `buildings` step of 21.4 medians in after-run 2, frame 928: `mergeCasters > shadowOnlyMesh >
 computeBoundingSphere`, 45 percent collection. It was in none of the other three runs. For the next seat.
+
+## Tests (each folder alone, `--maxWorkers=1`, 01:10 to 01:25 UTC, on the final tree; `npx tsc --noEmit` clean)
+entities 1,310 passed, 4 skipped (87 files, 3 skipped). physics 118 passed, 1 skipped. sim 272 passed, 7 skipped, 2 todo (the same
+counts as STOPS3: the seeded runs give the same results). game 684 passed, 7 skipped. render 385 passed.
+Three existing tests changed (listed under item 1), six new. Not run: world, core, ui, audio, textures and the rest.
+
+## Not done, not verified
+- Nobody has SEEN a dent land late: no picture was taken. On this box it is about 6 to 8 steps after the hit; on a faster computer
+  fewer. If it reads as a lag, raise `DENT_SLICE_MS` (2). Picture scripts that shoot right after a crash: `CarDamage.immediate = true`
+  or `flushDents()`.
+- Nothing measured on a real graphics card; the swap of all parts still uploads all the new buffers in one frame, as before.
+- The rebuild is not faster as a whole by much (about 17 -> 12 to 15 ms warm in node); it is cut up, and allocates less.
+- Item 2: only found, not fixed, outside the dent code. The `src/main.ts` lines are not applied and not run in the game.
+  The boxed numbers in `raycast`, `TrafficAgent.update`, `Vehicle.integrate` are not removed. `bench-sim.test.ts` keeps its own
+  clear-and-refill map (13 percent of its bytes), so its allocation figure overstates the simulation's.
+- Build size: `Vehicle-*.js` of the non-minified hosted build 437,610 -> 447,200 bytes; minified and single-file sizes not measured.
+- Other tiers, the phone, the grid map: not probed.
+
+## Lead, 25 Dec: seen in the built game
+
+- `scripts/dev/crash-shoot.mjs` crashes one traffic car into another and photographs it: both dented, no torn panel, no page error. At 2 ms a step the dents landed 15 and 25 steps after the hit on this box (more than the estimate above), so `DENT_SLICE_MS` is 3.
+- The entity map lines are applied in `src/main.ts`.
