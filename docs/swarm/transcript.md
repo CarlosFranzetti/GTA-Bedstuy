@@ -4559,3 +4559,6 @@ Done: hats sit on the forehead, hair edges fade into skin with per-person hairli
 
 ### 2026-12-25T23:15:41Z · Odile Brandt (TUTOR2)
 Done: five cards, the rest as one-time hints; 3 main.ts lines for the lead are in docs/swarm/tasks/TUTOR2.md; sheet tutor2-1.jpg.
+
+### 2026-12-25T23:49:16Z · Ines Calloway (HUNTCARS)
+Done: CC BY vehicle candidates ranked in HUNTCARS.md, sheet hunt-cars.jpg beside ours. Nothing in src/. Texture provenance of the older atlases unverified.
