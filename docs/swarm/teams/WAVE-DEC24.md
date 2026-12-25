@@ -152,3 +152,4 @@ LEAD, 25 Dec 06:16 UTC: ROUND 8 IS LIVE (`4d86e12a`), release check clean, live 
 - 25 Dec, 12:12 UTC, lead: round 12 is live (`1af49abd`), checked clean; the Mac app of round 11 built. Round 13: INSIDE1, first two enterable shops on DeKalb (supermarket, dispensary) and the room camera; scribe on rounds 10 to 12.
 - 25 Dec, 13:20 UTC, lead: round 13 is live (`a5885f28`), checked clean. Round 14: INSIDE2, the lobby, stairs and roof of Pistachio Arms.
 - 25 Dec, 14:22 UTC, lead: round 14 is live (`983266eb`), checked clean. Round 15: INSIDE3, the takeout, the laundromat and the church.
+- 25 Dec, 15:06 UTC, lead: round 15 is live (`56579792`), checked clean. Round 16: ROOMS2, WAX DELI and the home room, and people who can sit.
