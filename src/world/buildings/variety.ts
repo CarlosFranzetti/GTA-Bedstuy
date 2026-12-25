@@ -115,11 +115,11 @@ export function partyExtras(b: LotBatch, c: { m: LotCtx['m'] }, look: LotLook, o
   const rect = (mat: THREE.Material, z0: number, len: number, y: number, h: number, off: number): void => {
     b.rect(mat, [x + nx * off, y, nx < 0 ? z0 : z0 + len], u(len), [0, h, 0], { ru: len / 3, rv: h / 3, hint: [nx, 0, 0] });
   };
-  // where a neighbour once stood: a patch of another paint or brick with the dark line of its old roof
+  // where a lower neighbour once stood: only the dark mortar line of its roof and back wall, down to the ground (a filled patch read as a floating band)
   if (rng.chance(0.18)) {
-    const len = span * rng.range(0.35, 0.8), z0 = rng.chance(0.5) ? zA : zB - len, h = height * rng.range(0.35, 0.7);
-    rect(rng.chance(0.5) ? m.brickPainted : look.infill, z0, len, y0, h, 0.012);
-    rect(m.stoop, z0, len, y0 + h, 0.09, 0.018);
+    const len = span * rng.range(0.35, 0.8), front = rng.chance(0.5), z0 = front ? zB - len : zA, h = height * rng.range(0.35, 0.7);
+    rect(m.stoop, z0, len, y0 + h, 0.13, 0.014);
+    rect(m.stoop, front ? z0 : z0 + len - 0.13, 0.13, 0, y0 + h, 0.014);
   }
   // a flue built out from the wall, standing above the parapet
   if (rng.chance(0.13) && span > 5) {

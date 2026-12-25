@@ -607,9 +607,9 @@ export function* buildDekalb(c: BuildCtx): Generator<void> {
     // FACADE2: a side wall on a side street with no shop front in it still has windows (the start corner was one bare sheet)
     if (b.flank && !k.far) {
       const sx = b.flank === 'x0' ? b.x0 : b.x1, out: [number, number] = [b.flank === 'x0' ? -1 : 1, 0], trim = k.m('limestone');
-      if (b.floors > 1) windowBand(k, { x0: sx, z0: 0, dx: 0, dz: 1, len: depth, out, y0: GH + 0.75, floors: b.floors - 1, floorH: FH, w: 1.05, h: 1.85, pitch: 3.1, margin: 1.1, trim, detail, variant: (i, f) => (i * 5 + f * 3) % 4, skip: (i, f) => i === 2 && f === 0 });
+      if (b.floors > 1) windowBand(k, { x0: sx, z0: 0, dx: 0, dz: 1, len: depth, out, y0: GH + 0.75, floors: b.floors - 1, floorH: FH, w: 1.05, h: 1.85, pitch: 3.1, margin: 1.1, trim, detail, variant: () => 0, skip: (i, f) => i === 2 && f === 0 });
       // two high windows toward the back; the front five metres stay clear (a door may stand there)
-      windowBand(k, { x0: sx, z0: 6.4, dx: 0, dz: 1, len: depth - 6.4, out, y0: 1.5, floors: 1, floorH: FH, w: 0.95, h: 1.4, pitch: 3.6, margin: 0.8, trim, detail, variant: (i) => (i * 3 + 1) % 4 });
+      windowBand(k, { x0: sx, z0: 6.4, dx: 0, dz: 1, len: depth - 6.4, out, y0: 1.5, floors: 1, floorH: FH, w: 0.95, h: 1.4, pitch: 3.6, margin: 0.8, trim, detail, variant: () => 0 });
       band(k, k.m('cornice'), sx, 0, sx, depth, GH - 0.1, 0.22, 0.1, out);
       band(k, k.m('cornice'), sx, 0, sx, depth, H - 0.6, 0.6, 0.2, out);
     }

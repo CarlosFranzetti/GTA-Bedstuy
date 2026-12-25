@@ -4463,3 +4463,6 @@ Handing back. Four cuts on by default (?keepcpu=1 off): car skin and wall sheet 
 
 ### 2026-12-25T09:41:26Z · Nadia Ferreira (FACADE2)
 Starting round 11: ordinary facades and side walls on the real map. Taking the generic building builders (roadnet buildingsReal/lotStreamReal/facade code), not landmarks, props, or main.ts. Baseline photos first.
+
+### 2026-12-25T10:20:10Z · Nadia Ferreira (FACADE2)
+Done: corner flanks now have windows (incl. the start corner), party walls less bare, small front variety. tsc clean, world/textures/render green. Sheet docs/swarm/teams/sheets/facade2-1.jpg.
