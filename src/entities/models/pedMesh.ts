@@ -529,7 +529,20 @@ export function dressLod(s: MhShape, spec: PedSpec, L: MhLod, dress: boolean): M
   const r = dressLodBody(s, spec, L, dress);
   return lastFaceDelta ? { ...r, faceDelta: lastFaceDelta } : r;
 }
+/** SPIKES: `dressLod` with pauses (it was one forge slice of 20 to 110 ms). Run to its end it is `dressLod`: the same statements in the same order. */
+function* dressLodSteps(s: MhShape, spec: PedSpec, L: MhLod, dress: boolean): Generator<void, MhLod, void> {
+  lastFaceDelta = undefined;
+  const r = yield* dressLodBodySteps(s, spec, L, dress);
+  return lastFaceDelta ? { ...r, faceDelta: lastFaceDelta } : r;
+}
 function dressLodBody(s: MhShape, spec: PedSpec, L: MhLod, dress: boolean): MhLod {
+  const it = dressLodBodySteps(s, spec, L, dress);
+  for (;;) { const r = it.next(); if (r.done) return r.value; }
+}
+/** SPIKES: a pause of the dressing. `lastFaceDelta` belongs to the person being dressed: somebody dressed at once during the pause (the street, a coat's bare body) would
+ * leave their own there, so it is put back. Everything else the body uses is its own or is only read. */
+function* dressPause(): Generator<void, void, void> { const keep = lastFaceDelta; yield; lastFaceDelta = keep; }
+function* dressLodBodySteps(s: MhShape, spec: PedSpec, L: MhLod, dress: boolean): Generator<void, MhLod, void> {
   const bt = bodyTypeOf(spec), lm = s.landmarks, R = s.rig;
   const shY = R.shoulderL[1], elY = R.elbowL[1], wrY = R.wristL[1], knY = R.kneeL[1], anY = lm.ankleY, hemY = lm.hemY;
   const n = L.position.length / 3, pos = new Float32Array(L.position);
@@ -600,6 +613,7 @@ function dressLodBody(s: MhShape, spec: PedSpec, L: MhLod, dress: boolean): MhLo
   if (bodyStack.flatten) flattenTorso(L, pos, hipY + 0.02, shY + 0.01, cz0, 1);
   if (bodyStack.mass) massApply(s, spec, L, pos);
   if (bodyStack.r2) { applyTorso(s, spec, L, pos); applyLimbs(s, spec, L, pos); applyAges(s, spec, L, pos); }   // body team round 2: anatomy passes (pedTorso.ts, pedLimbs.ts, pedAges.ts), in this order, on every level
+  yield* dressPause();
   let normal = shadeNormals(L, pos);
   const covered = isCoveredLeg(spec.bottom.kind), detail: LegDetail = L === s.lods.hi ? 'hi' : L === s.lods.mid ? 'mid' : L === s.lods.far ? 'far' : L.index.length / 3 > 2200 ? 'hi' : L.index.length / 3 > 700 ? 'mid' : 'far';
   if (dress) {
@@ -624,14 +638,18 @@ function dressLodBody(s: MhShape, spec: PedSpec, L: MhLod, dress: boolean): MhLo
       void x;
       if (t > 0) { out[i * 3] += normal[i * 3] * t; out[i * 3 + 1] += normal[i * 3 + 1] * t * 0.3; out[i * 3 + 2] += normal[i * 3 + 2] * t; }
     }
+    yield* dressPause();
     // the clothed arm is a straight cut: its radius never grows from the shoulder down to the cuff (pedCuts.straightenArms)
     if (top.sleeves === 'long' || top.sleeves === 'short') straightenArms(L, out, shY - 0.08 * K, (top.sleeves === 'long' ? wrY + 0.03 : sleeveCut + 0.01), sleeveEase(top.kind, baggy));
     if (top.sleeves === 'long' || top.sleeves === 'short') dropShoulder(L, out, shY, elY, K, DROP_MARGIN[top.kind] ?? 0.008);
+    yield* dressPause();
     normal = shadeNormals(L, out);
+    if (covered) yield* dressPause();
     const r = covered ? withTubes(s, spec, L, out, normal, bt, legK, detail) : { ...L, position: out, normal };
     womanWaist(spec, r, r.position, hipY, K);      // after the trousers, so the hips it is measured against are the ones seen
     return r;
   }
+  if (covered) yield* dressPause();
   return covered ? withTubes(s, spec, L, pos, normal, bt, legK, detail) : { ...L, position: pos, normal };
 }
 /** BODY6: how far a sleeve may stand outside the line of the upper arm (metres): a tee lies on the arm, padded things keep their loft */
@@ -742,9 +760,11 @@ export function neckCollar(s: MhShape, spec: PedSpec, L: MhLod, hi: boolean): TH
   addCollarStrip(m, hi ? rows : rows.filter((_, i) => i % 2 === 0 || i === rows.length - 1), L, (u) => [(q.x + 3 + u * (q.w - 6)) / ATLAS, 1 - (q.y + 3 + 0.5 * (q.h - 6)) / ATLAS]);
   return stripGeometry(m);
 }
-function clothExtras(s: MhShape, spec: PedSpec, L: MhLod, hi: boolean): THREE.BufferGeometry[] {
+/** SPIKES: the collar, the hem, each cuff and the trouser ends with a pause between them (together they were one forge slice of up to 55 ms); the same list in the same order. */
+function* clothExtrasSteps(s: MhShape, spec: PedSpec, L: MhLod, hi: boolean): Generator<void, THREE.BufferGeometry[], void> {
   const out: THREE.BufferGeometry[] = [], seg = hi ? 18 : 10, k = spec.top.kind, hemTop = topHemY(s, spec), anY = s.landmarks.ankleY;
   const collar = neckCollar(s, spec, L, hi); if (collar) out.push(collar);
+  yield;
   if (['jacket', 'hoodie', 'puffer', 'cardigan', 'tracksuit', 'uniform'].includes(k) && !spec.top.long && spec.bottom.kind !== 'skirt') {      // BODY8: a top worn with a skirt is tucked in (its hem ring came through the seat of the skirt in patches)
     const notArm = (i: number): boolean => wsumAt(L, i, W_ARMS) < 0.3;
     const r = bodyRing(L, hemTop - 0.06, hemTop + 0.1, notArm), r2 = bodyRing(L, hemTop + 0.1, hemTop + 0.16, notArm);
@@ -768,6 +788,7 @@ function clothExtras(s: MhShape, spec: PedSpec, L: MhLod, hi: boolean): THREE.Bu
       }
     }
   }
+  yield;
   // PEOPLE5: the crisp end of a sleeve, the same edge language as the trouser hem: a lip 5 to 6.5 mm proud of the arm with a flat underside facing the hand (pedCuts.cuffRows)
   if (spec.top.sleeves === 'long' || spec.top.sleeves === 'short') {
     const Rr = s.rig, long = spec.top.sleeves === 'long', yEnd = long ? Rr.wristL[1] + 0.012 : Rr.elbowL[1] + (Rr.shoulderL[1] - Rr.elbowL[1]) * 0.42, sg = hi ? 10 : 6;
@@ -779,6 +800,7 @@ function clothExtras(s: MhShape, spec: PedSpec, L: MhLod, hi: boolean): THREE.Bu
       const m = new StripMesh(), q = SK_RECTS.torso, bone = (yEnd > Rr.elbowL[1] ? 4 : 5) + (side < 0 ? 0 : 2);
       for (const rr of rows) addPolarStrip(m, rr, { seg: sg, skin: { j: [bone, 0, 0, 0], w: [1, 0, 0, 0] }, uv: (u) => [(q.x + 3 + u * (q.w - 6)) / ATLAS, 1 - (q.y + 3 + 0.5 * (q.h - 6)) / ATLAS] });
       out.push(stripGeometry(m));
+      yield;
     }
   }
   if (['jeans', 'trousers', 'cargo', 'sweats'].includes(spec.bottom.kind) && !L.tube) {
@@ -927,6 +949,17 @@ function dressedFor(s: MhShape, variant: number, detail: PedDetail): MhLod {
   if (!dl) { dl = dressLod(s, PED_SPECS[variant], s.lods[detail], true); dressCache.set(key, dl); }
   return dl;
 }
+/** SPIKES: `dressedFor` with pauses. One dressed level per look for good: when the street dressed the same person at once during a pause, theirs is the one (the eye patch and the hands hang on it). */
+function* dressedForSteps(s: MhShape, variant: number, detail: PedDetail): Generator<void, MhLod, void> {
+  const key = `${s.name}:${variant}:${detail}`;
+  const dl = dressCache.get(key);
+  if (dl) return dl;
+  const mine = yield* dressLodSteps(s, PED_SPECS[variant], s.lods[detail], true);
+  const made = dressCache.get(key);
+  if (made) return made;
+  dressCache.set(key, mine);
+  return mine;
+}
 /** the skin without its own feet (the shoes replace them) */
 /** PEOPLE5: under a skirt, a dress or a long coat the legs are cut away above this height (just above the hem), so no thigh can walk out of the front of the garment; undefined = no cut */
 export function legCutY(s: MhShape, spec: PedSpec): number | undefined {
@@ -1040,7 +1073,8 @@ function* geometryForSteps(s: MhShape, variant: number, detail: PedDetail): Gene
   let c = geoCache.get(key);
   if (c) return c;
   const spec = PED_SPECS[variant];
-  const L0 = detail === 'far' ? farNeck(s, spec, dressedFor(s, variant, detail)) : dressedFor(s, variant, detail), bt = bodyTypeOf(spec), pivot = s.rig.torso;
+  const D0 = yield* dressedForSteps(s, variant, detail);
+  const L0 = detail === 'far' ? farNeck(s, spec, D0) : D0, bt = bodyTypeOf(spec), pivot = s.rig.torso;
   yield;
   const L = { ...L0, position: new Float32Array(L0.position), normal: new Float32Array(L0.normal) };
   if (detail !== 'hi') softFaceNormals(s, L0.position, L.normal);
@@ -1067,7 +1101,7 @@ function* geometryForSteps(s: MhShape, variant: number, detail: PedDetail): Gene
     yield;
     parts.push(...bodyParts(s, spec, detail === 'hi', L0), ...skinExtras(s, spec, detail === 'hi', L0));
     yield;
-    parts.push(...clothExtras(s, spec, L0, detail === 'hi'));
+    parts.push(...(yield* clothExtrasSteps(s, spec, L0, detail === 'hi')));
     yield;
   }
   if (eyes) parts.push(eyePatchGeometry(eyes, ao));
@@ -1108,7 +1142,7 @@ function* skinMaterialSteps(materials: IMaterialLibrary, s: MhShape, variant: nu
   const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.88, metalness: 0, vertexColors: true, name: `ped:${spec.id}` });
   if (typeof document !== 'undefined') {
     try {
-      const L = dressedFor(s, variant, 'hi');
+      const L = yield* dressedForSteps(s, variant, 'hi');
       yield;
       const eyes = eyePatchFor(s, spec, L), p0 = L.faceDelta ? L.position.map((v, i) => (i < L.faceDelta!.length ? v - L.faceDelta![i] : v)) : L.position; // the leg tubes are appended after the face delta: without the guard their bake positions were NaN and painted black wedges under every hem
       yield;      // STOPS3: the eye patch and the rasteriser were one slice (5.6 medians in the probe)

@@ -4439,3 +4439,6 @@ Shells are in the tree, on by default (?parkedbuild=0 off): Vehicle.ts, CarLod.t
 
 ### 2026-12-25T05:34:28Z · Iris (PARKED)
 Handing back at budget. On by default, ?parkedbuild=0 off. Real map medium, draw stubbed: heap after boot 220.6 -> 163.7 MB, typed arrays 954 -> 684 MB, full collections median 41.5 -> 33.9 ms; boot not faster; worst build slice 6.8 ms, 0 late at 45 m/s. NOT done: my picture pair has no parked car in view; six folders green on try 1 only; phone and grid not booted.
+
+### 2026-12-25T06:16:49Z · Nora (SPIKES)
+Starting: long frames left after round 8. Files: src/entities/models/pedMesh.ts (forge steps), pedEyes.ts, maybe pedHair, TrafficSystem.spawnTraffic. Notes docs/swarm/tasks/SPIKES.md.

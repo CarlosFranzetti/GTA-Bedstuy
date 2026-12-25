@@ -15,6 +15,8 @@ import { hash } from '@/textures/painters/pedPaintShared';
 const HEAD_BONE = 3;
 const RINGS = [0, 0.5, 0.85, 0.96, 1.0, 1.12, 1.35, 1.75, 2.2, EYE_RHO_MAX];
 const NA = 20;
+/** every value `rhoOf` is compared with in `buildEyePatch` (keep in step with the comparisons there) */
+const RHO_CUTS = [0.95, 1.7, 2.3, EYE_RHO_MAX - 0.45];
 const sst = (a: number, b: number, x: number): number => { const t = Math.min(1, Math.max(0, (x - a) / (b - a || 1e-6))); return t * t * (3 - 2 * t); };
 export const eyeDebug = { patch: true };
 
@@ -35,7 +37,6 @@ export function buildEyePatch(s: Pick<MhShape, 'landmarks'>, spec: PedSpec, L: M
   const nv1 = 1 + (RINGS.length - 1) * NA, nvT = nv1 * 2;
   const pos = new Float32Array(nvT * 3), nrm = new Float32Array(nvT * 3), pos0 = new Float32Array(nvT * 3), nrm0 = new Float32Array(nvT * 3), uv = new Float32Array(nvT * 2);
   const idx: number[] = [], hide = new Set<number>(), sink = new Set<number>(), hitV = new Uint32Array(nvT * 3), hitW = new Float32Array(nvT * 3);
-  void n;
   for (let sd = 0; sd < 2; sd++) {
     const side = sd === 0 ? -1 : 1, rect = EYE_RECTS[sd], rcx = rect.x + rect.w / 2, rcy = rect.y + rect.h / 2;
     // candidate skin triangles: those whose unmorphed xy overlaps the patch's box and that stand in the front of the face
@@ -47,10 +48,21 @@ export function buildEyePatch(s: Pick<MhShape, 'landmarks'>, spec: PedSpec, L: M
       if (Math.max(ax, bx, cx) < x0 || Math.min(ax, bx, cx) > x1 || Math.max(ay, by, cy) < y0 || Math.min(ay, by, cy) > y1) continue;
       cand.push(t);
     }
+    // SPIKES: each candidate's box in xy, a little wider than the triangle. A point outside it has a weight under -1e-5 and was always thrown out by the test below, so
+    // skipping it changes no answer (the ray ran over all 1,400 candidates 181 times an eye: about 6 ms an eye, now well under 1).
+    const box = new Float64Array(cand.length * 4);
+    for (let q = 0; q < cand.length; q++) {
+      const t = cand[q], a = L.index[t * 3] * 3, b = L.index[t * 3 + 1] * 3, c = L.index[t * 3 + 2] * 3;
+      const lx = Math.min(P0[a], P0[b], P0[c]), hx = Math.max(P0[a], P0[b], P0[c]), ly = Math.min(P0[a + 1], P0[b + 1], P0[c + 1]), hy = Math.max(P0[a + 1], P0[b + 1], P0[c + 1]);
+      const mx = (hx - lx) * 1e-3 + 1e-7, my = (hy - ly) * 1e-3 + 1e-7;
+      box[q * 4] = lx - mx; box[q * 4 + 1] = hx + mx; box[q * 4 + 2] = ly - my; box[q * 4 + 3] = hy + my;
+    }
     // the ray: the front-most skin triangle over (X, Y)
     const hit = (X: number, Y: number, zRef: number | null): { t: number; l1: number; l2: number; l3: number; z: number } | null => {
       let best: { t: number; l1: number; l2: number; l3: number; z: number } | null = null;
-      for (const t of cand) {
+      for (let q = 0; q < cand.length; q++) {
+        if (X < box[q * 4] || X > box[q * 4 + 1] || Y < box[q * 4 + 2] || Y > box[q * 4 + 3]) continue;
+        const t = cand[q];
         const a = L.index[t * 3], b = L.index[t * 3 + 1], c = L.index[t * 3 + 2];
         const ax = P0[a * 3], ay = P0[a * 3 + 1], bx = P0[b * 3], by = P0[b * 3 + 1], cx = P0[c * 3], cy = P0[c * 3 + 1];
         const den = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy); if (Math.abs(den) < 1e-12) continue;
@@ -113,24 +125,34 @@ export function buildEyePatch(s: Pick<MhShape, 'landmarks'>, spec: PedSpec, L: M
       const exm = (side * X - lm.eyeX) / wsx, eym = (Y - lm.eyeY) / hs;
       // BODY6: the ring through this point, with the same outline the patch is built from. An ellipse here reached past the pinched corners of the patch, and the skin hidden there left a bright hole beside the nose.
       const inside = (rho: number): boolean => { const u = exm / (rho * E.a); if (Math.abs(u) > 1) return false; const ed = eyeEdges(E, u), by = eym > EYE_EYC ? ed.yu : ed.yl; return Math.abs(eym - EYE_EYC) <= rho * Math.abs(by - EYE_EYC) + 1e-9; };
+      // SPIKES: the answer is only ever compared with RHO_CUTS, and the search ends between `lo` (not included) and `hi`: once no cut lies in there every comparison is
+      // settled and the remaining halvings change nothing (14 halvings for each of 7,800 points an eye were about 12 ms an eye; most points now stop after 2 to 5).
       let lo = 0, hi = 8;
-      for (let k = 0; k < 14; k++) { const m = (lo + hi) / 2; if (inside(m)) hi = m; else lo = m; }
+      for (let k = 0; k < 14; k++) {
+        const m = (lo + hi) / 2; if (inside(m)) hi = m; else lo = m;
+        let open = false;
+        for (let c = 0; c < RHO_CUTS.length; c++) if (!(lo >= RHO_CUTS[c] || hi < RHO_CUTS[c])) { open = true; break; }
+        if (!open) break;
+      }
       return hi;
     };
+    // SPIKES: a corner is shared by about six candidates and an edge by two: each one's ring is worked out once (the same point gives the same answer), the centroid's once a triangle
+    const rhoV = new Float64Array(n).fill(NaN), rhoE = new Map<number, number>();
+    const rhoAt = (q: number): number => { let r = rhoV[q]; if (r !== r) rhoV[q] = r = rhoOf(P0[q * 3], P0[q * 3 + 1]); return r; };
+    const rhoMid = (a: number, b: number): number => { const key = a < b ? a * n + b : b * n + a; let r = rhoE.get(key); if (r === undefined) rhoE.set(key, (r = rhoOf((P0[a * 3] + P0[b * 3]) / 2, (P0[a * 3 + 1] + P0[b * 3 + 1]) / 2))); return r; };
     for (const t of cand) {
       const v = [L.index[t * 3], L.index[t * 3 + 1], L.index[t * 3 + 2]];
       let ok = true;
       if (Math.abs((P0[v[0] * 3 + 2] + P0[v[1] * 3 + 2] + P0[v[2] * 3 + 2]) / 3 - zRef) > 0.05) continue;
-      const pts: Array<[number, number]> = [];
-      for (let k = 0; k < 3; k++) { const a = v[k], b = v[(k + 1) % 3]; pts.push([P0[a * 3], P0[a * 3 + 1]], [(P0[a * 3] + P0[b * 3]) / 2, (P0[a * 3 + 1] + P0[b * 3 + 1]) / 2]); }
-      pts.push([(P0[v[0] * 3] + P0[v[1] * 3] + P0[v[2] * 3]) / 3, (P0[v[0] * 3 + 1] + P0[v[1] * 3 + 1] + P0[v[2] * 3 + 1]) / 3]);
+      const rhoC = rhoOf((P0[v[0] * 3] + P0[v[1] * 3] + P0[v[2] * 3]) / 3, (P0[v[0] * 3 + 1] + P0[v[1] * 3 + 1] + P0[v[2] * 3 + 1]) / 3);      // (the centroid)
+      const rhos = [rhoAt(v[0]), rhoMid(v[0], v[1]), rhoAt(v[1]), rhoMid(v[1], v[2]), rhoAt(v[2]), rhoMid(v[2], v[0]), rhoC];
       // a skin triangle that touches the opening would cover part of the recessed eye, so it goes; one wholly inside ρ 2.3 goes too (the old lid ring and its folds would poke through the patch). Everything else stays under the patch (which
       // sits on or above it), so a triangle that reaches past the patch's rim can never leave a hole.
       let near = false, past = false;
-      for (const p of pts) { const rr = rhoOf(p[0], p[1]); if (rr > 2.3) ok = false; if (rr > EYE_RHO_MAX - 0.45) past = true; if (rr < 0.95) near = true; }
-      if (ok || ((near || rhoOf(pts[pts.length - 1][0], pts[pts.length - 1][1]) < 1.7) && !past)) hide.add(t);       // (the last point is the centroid)
+      for (const rr of rhos) { if (rr > 2.3) ok = false; if (rr > EYE_RHO_MAX - 0.45) past = true; if (rr < 0.95) near = true; }
+      if (ok || ((near || rhoC < 1.7) && !past)) hide.add(t);
       // BODY6: a triangle that reaches toward the patch's rim cannot be dropped (that left a bright hole beside the nose): it stays, with its corners near the eye sunk behind the patch
-      else if (near || rhoOf(pts[pts.length - 1][0], pts[pts.length - 1][1]) < 1.7) for (const q of v) if (rhoOf(P0[q * 3], P0[q * 3 + 1]) < 2.3) sink.add(q);
+      else if (near || rhoC < 1.7) for (const q of v) if (rhoAt(q) < 2.3) sink.add(q);
     }
   }
   // orientation: each eye's patch faces out like the skin it sits on (the two eyes are mirror images, so each is checked on its own: flip its triangles when its first one faces in)
