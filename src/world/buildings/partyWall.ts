@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { Rng } from '@/core/Rng';
 import type { IMaterialLibrary, Lot } from '@/world/types';
 import type { BuildingMats, LotBatch } from './facade';
+import { partyExtras } from './variety';
 
 const UPPER_STOREY = 2.9;
 
@@ -25,6 +26,8 @@ export interface LotLook {
   infill: THREE.Material;
   /** private rng stream for this lot's wall and roof dressing */
   rng: Rng;
+  /** FACADE2: a second stream for the party walls' extras, so the roofs keep their layout */
+  wall: Rng;
 }
 
 const lookCache = new WeakMap<BuildingMats, Map<string, LotLook>>();
@@ -34,7 +37,7 @@ export function lotLook(m: BuildingMats, lot: Lot): LotLook {
   let byLot = lookCache.get(m);
   if (!byLot) { byLot = new Map(); lookCache.set(m, byLot); }
   const hit = byLot.get(lot.id);
-  if (hit) return { ...hit, rng: new Rng(Rng.hash(`${lot.id}:dress`)) };
+  if (hit) return { ...hit, rng: new Rng(Rng.hash(`${lot.id}:dress`)), wall: new Rng(Rng.hash(`${lot.id}:wall`)) };
   const r = new Rng(Rng.hash(`${lot.id}:look`));
   // lots that carry a facade photo replace m.brickRed by their own material: leave those walls alone
   const bricks = m.partyBricks;
@@ -50,9 +53,10 @@ export function lotLook(m: BuildingMats, lot: Lot): LotLook {
     roofPatch: roofs[(ri + 1 + (r.next() < 0.5 ? 1 : 0)) % 3],
     infill: party === m.brickAlt ? m.brickRed : m.brickAlt,
     rng: r,
+    wall: r,
   };
   byLot.set(lot.id, look);
-  return { ...look, rng: new Rng(Rng.hash(`${lot.id}:dress`)) };
+  return { ...look, rng: new Rng(Rng.hash(`${lot.id}:dress`)), wall: new Rng(Rng.hash(`${lot.id}:wall`)) };
 }
 
 // ---------------------------------------------------------------------------------------------- decal atlas
@@ -221,6 +225,7 @@ export function partyWallDetail(b: LotBatch, m: BuildingMats, look: LotLook, o: 
         }
       }
     }
+    partyExtras(b, { m }, look, { x, nx, zA, zB, y0, topY, plain: kind === 'plain' });
   }
 }
 

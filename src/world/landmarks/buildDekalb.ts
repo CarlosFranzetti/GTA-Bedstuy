@@ -604,6 +604,27 @@ export function* buildDekalb(c: BuildCtx): Generator<void> {
       sidePanel(k, atlas, `w:${sh.trade}`, at, dir, 3.5, 6.2, 0.45, 2.72);
       if (b.floors > 1) windowBand(k, { x0: sx, z0: 0, dx: 0, dz: 1, len: depth, out: [dir, 0], y0: GH + 0.75, floors: b.floors - 1, floorH: FH, w: 1.2, h: 1.85, pitch: 3, margin: 1, trim: null, detail, variant: () => 0 });
     }
+    // FACADE2: a side wall on a side street with no shop front in it still has windows (the start corner was one bare sheet)
+    if (b.flank && !k.far) {
+      const sx = b.flank === 'x0' ? b.x0 : b.x1, out: [number, number] = [b.flank === 'x0' ? -1 : 1, 0], trim = k.m('limestone');
+      if (b.floors > 1) windowBand(k, { x0: sx, z0: 0, dx: 0, dz: 1, len: depth, out, y0: GH + 0.75, floors: b.floors - 1, floorH: FH, w: 1.05, h: 1.85, pitch: 3.1, margin: 1.1, trim, detail, variant: (i, f) => (i * 5 + f * 3) % 4, skip: (i, f) => i === 2 && f === 0 });
+      // two high windows toward the back; the front five metres stay clear (a door may stand there)
+      windowBand(k, { x0: sx, z0: 6.4, dx: 0, dz: 1, len: depth - 6.4, out, y0: 1.5, floors: 1, floorH: FH, w: 0.95, h: 1.4, pitch: 3.6, margin: 0.8, trim, detail, variant: (i) => (i * 3 + 1) % 4 });
+      band(k, k.m('cornice'), sx, 0, sx, depth, GH - 0.1, 0.22, 0.1, out);
+      band(k, k.m('cornice'), sx, 0, sx, depth, H - 0.6, 0.6, 0.2, out);
+    }
+    // far: the same flank as flat dark panes (the box stands for the first seconds of a game, 3 m from the player)
+    if (b.flank && k.far) {
+      const x = b.flank === 'x0' ? b.x0 - 0.04 : b.x1 + 0.04, hint: V3 = [b.flank === 'x0' ? -1 : 1, 0, 0];
+      for (let f = 0; f < b.floors - 1; f++) for (let z = 1.4; z + 1.05 < depth - 1; z += 3.1) {
+        const y = GH + 0.75 + f * FH;
+        k.quad(k.flatM, [x, y, z], [x, y, z + 1.05], [x, y + 1.85, z + 1.05], [x, y + 1.85, z], { hint, color: 0x3a4550 });
+      }
+      // the grey foot of the wall and the two high windows of the near build, what is at eye level from the doorstep
+      k.quad(k.flatM, [x, 0, 0.05], [x, 0, depth], [x, 1.35, depth], [x, 1.35, 0.05], { hint, color: 0x6d6f68 });
+      const xo = x + (b.flank === 'x0' ? -0.03 : 0.03);
+      for (let z = 7.2; z + 0.95 < depth - 0.8; z += 3.6) k.quad(k.flatM, [xo, 1.5, z], [xo, 1.5, z + 0.95], [xo, 2.9, z + 0.95], [xo, 2.9, z], { hint, color: 0x3a4550 });
+    }
     if (b.side) {
       const w = b.side.z1 - b.side.z0, sk = new SideKit(k, b.x0, b.side.z1);
       front({ ...c, k: sk }, atlas, b.side.shop, 0, w);

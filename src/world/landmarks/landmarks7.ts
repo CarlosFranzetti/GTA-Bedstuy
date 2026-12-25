@@ -51,6 +51,8 @@ export interface Building {
   shops: Shop[];
   /** the shop's name is also shown on the side street wall at this end: 'x0' or 'x1' */
   corner?: 'x0' | 'x1';
+  /** FACADE2: the end that shows on a side street as a plain wall with windows: 'x0' or 'x1' */
+  flank?: 'x0' | 'x1';
   /** a further shop whose whole front stands in the side street wall at x0, from z0 to z1 (m from the avenue's building line) */
   side?: { shop: Shop; z0: number; z1: number };
 }
@@ -66,10 +68,10 @@ const s = (id: string, name: string, tag: string, trade: Trade, bg: string, fg: 
 interface Def { id: string; name: string; blurb: string; side: 'n' | 's'; west: number; east: number; d: number; block: number; b: Array<Omit<Building, 'x0' | 'x1'> & { w: number; e: number }> }
 
 /** what makes neighbours differ (not from a record: the game's own variety, so the avenue is not one wall of brick) */
-const DRESS: Record<string, Partial<Pick<Building, 'style' | 'tint' | 'roof' | 'escape' | 'bay' | 'tank'>>> = {
+const DRESS: Record<string, Partial<Pick<Building, 'style' | 'tint' | 'roof' | 'escape' | 'bay' | 'tank' | 'flank'>>> = {
   '3017767504': { tank: true },
   '3017760047': { roof: 'pediment' },
-  '3017760046': { escape: true },
+  '3017760046': { escape: true, flank: 'x0' },
   '3017810030': { roof: 'stepped' },
   '3017820007': { style: 'stone', tint: '#b9ad97' },
   '3017820010': { roof: 'stepped' },

@@ -13,6 +13,7 @@ import {
   revealFaces, roofClutter, roofWithParapet, storeyLevels, wallWithHoles, waterTank, windowAwning, windowBars, windows,
 } from './facade';
 import { lotLook, partyWallDetail, roofDetails } from './partyWall';
+import { cornerFlank, frontVariety, parapetShape } from './variety';
 import type { Hole, LotCtx, LotOutput, MaterialFamily, Storeys, V3 } from './facade';
 import { DOOR_FENCE_GAP_HALF, doorLocalXs } from '../interiors/doorGaps';
 import { ENV14_ON } from '@/world/data/env14';
@@ -56,7 +57,10 @@ export function buildBrownstone(c: LotCtx, opts: BrownstoneOpts): RowResult {
 
   // shell: brick back/sides (plain party walls); the front wall is built below with its openings cut out
   const look = lotLook(m, lot);
-  b.box(look.party, 0, 0, -D, W, H, -S, 'rlb');
+  // FACADE2: a corner house's street flank is a wall with windows (cornerFlank below), not a plain box face
+  const cs = lite ? null : c.cornerSide;
+  b.box(look.party, 0, 0, -D, W, H, -S, cs === 'left' ? 'rb' : cs === 'right' ? 'lb' : 'rlb');
+  const vary = frontVariety(lot, spec?.bbl);
 
   const bays = bayCount(W, spec);
   const xs = bayCentres(W, bays);
@@ -96,12 +100,14 @@ export function buildBrownstone(c: LotCtx, opts: BrownstoneOpts): RowResult {
 
   // ---- parlour floor: tall recessed double-hung windows, stone hoods and pale frames; round-headed on some houses
   const arched = spec?.arched ?? (fam.family === 'brownstone' && rng.chance(0.18));
+  const masonry = fam.family === 'brick' || fam.family === 'tanBrick';
+  const groundMat = !lite && vary.paintedGround && masonry && floors >= 2 ? m.brickPainted : frontMat;
   const parlourXs = xs.filter((_, i) => i !== doorBay);
   const pw = Math.min(1.1, W / bays - 0.7);
   const pH = arched ? PARLOUR_H - 0.5 - pw / 2 - 0.55 : 2.35;
   windows(b, m, {
-    xs: parlourXs, y: parlourY + 0.5, w: pw, h: pH, z: -S, holes: upHoles, wall: frontMat, sill: true,
-    lintel: 'hood', frame: !lite, arch: arched, trim, rng,
+    xs: parlourXs, y: parlourY + 0.5, w: pw, h: pH, z: -S, holes: upHoles, wall: groundMat, sill: true,
+    lintel: 'hood', frame: !lite, arch: arched, trim, rng, shade: vary.shade,
   });
 
   // ---- upper floors: double-hung windows with flat stone lintels and sills
@@ -114,7 +120,8 @@ export function buildBrownstone(c: LotCtx, opts: BrownstoneOpts): RowResult {
     windows(b, m, {
       xs, y: wy, w: uw, h: wh, z: -S, holes: upHoles, wall: frontMat, sill: true,
       lintel: k === 1 && fam.family === 'brownstone' ? 'hood' : 'flat',
-      frame: !lite && top, noLedge: k >= 2, trim, rng,
+      frame: !lite && top, noLedge: k >= 2, trim, rng, shade: vary.shade,
+      lintelTrim: vary.brickLintels && masonry ? (fam.family === 'brick' ? m.brickAlt : m.brickRed) : undefined,
     });
     if (k === awningFloor) {
       windowAwning(b, m.darkAwning, xs[rng.int(0, bays - 1)], wy + wh + 0.12, uw, -S);
@@ -127,13 +134,17 @@ export function buildBrownstone(c: LotCtx, opts: BrownstoneOpts): RowResult {
   const dh = 2.35;
   const door: Hole = { x0: doorX - 0.55, x1: doorX + 0.55, y0: parlourY, y1: parlourY + dh };
   upHoles.push(door);
-  revealFaces(b, frontMat, door, -S, 0.3, false);
+  revealFaces(b, groundMat, door, -S, 0.3, false);
   b.doorLeaf(m.metal, door.x0, door.y0, -S - 0.28, 1.1, dh);
   b.rect(m.window, [door.x0 + 0.2, door.y0 + 1.25, -S - 0.26], [0.7, 0, 0], [0, 0.85, 0], { ru: 1, rv: 1, uvRect: [0.1, 0.55, 0.9, 0.9] });
   b.box(trim, doorX - 0.75, parlourY, -S, doorX - 0.55, parlourY + dh, -S + 0.12, 'fl');
   b.box(trim, doorX + 0.55, parlourY, -S, doorX + 0.75, parlourY + dh, -S + 0.12, 'fr');
   b.box(trim, doorX - 0.85, parlourY + dh, -S, doorX + 0.85, parlourY + dh + 0.32, -S + 0.28, 'frlud');
-  wallWithHoles(b, frontMat, 0, parlourY, W, H, -S, upHoles);
+  if (groundMat === frontMat) wallWithHoles(b, frontMat, 0, parlourY, W, H, -S, upHoles);
+  else {
+    wallWithHoles(b, groundMat, 0, parlourY, W, floorY[1], -S, upHoles);
+    wallWithHoles(b, frontMat, 0, floorY[1], W, H, -S, upHoles);
+  }
   if (bh === 0) b.box(m.stoop, doorX - 0.75, 0, -S, doorX + 0.75, 0.17, -S + 0.4, 'fru'); // flush row: one stone step
 
   // ---- string courses, water table and quoins
@@ -225,7 +236,9 @@ export function buildBrownstone(c: LotCtx, opts: BrownstoneOpts): RowResult {
   // ---- cornice, parapet, roof
   const kind = lite ? 'plain' : spec ? spec.cornice : rng.chance(0.55) ? 'dentil' : 'bracket';
   corniceOfKind(b, m, 0, W, H, -S, kind, 0.6);
-  roofWithParapet(b, m, { x0: 0, x1: W, zBack: -D, zFront: -S, y: H, frontMat, sideMat: look.party, coping: m.limestone, roof: look.roof });
+  roofWithParapet(b, m, { x0: 0, x1: W, zBack: -D, zFront: -S, y: H, frontMat, sideMat: look.party, coping: m.limestone, roof: look.roof, exposeL: cs === 'left', exposeR: cs === 'right' });
+  if (kind === 'none') parapetShape(b, frontMat, m.limestone, W, H, -S, vary.parapet);
+  if (cs) cornerFlank(c, { side: cs, wall: masonry || fam.family === 'paintedBrick' ? frontMat : look.party, trim, levels, frontZ: -S, cornice: kind, look });
   partyWallDetail(b, m, look, { W, D, y0: bh + PARLOUR_H, topY: H, zFront: -S, cornerSide: c.cornerSide });
   if (!lite) roofDetails(b, m, look, { x0: 0, x1: W, zBack: -D, zFront: -S, y: H });
   if (!lite) roofClutter(b, m, rng, { x0: 0, x1: W, zBack: -D, zFront: -S, y: H, brick: look.party, chimney: 0.45, skylight: 0.25, bulkhead: floors >= 4 ? 0.3 : 0.12, dishes: 0.3 });

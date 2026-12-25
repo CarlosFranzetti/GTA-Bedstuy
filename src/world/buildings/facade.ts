@@ -13,6 +13,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { IMaterialLibrary, Lot } from '@/world/types';
 import type { Rng } from '@/core/Rng';
 import { lotLook, partyWallDetail, roofDetails } from './partyWall';
+import { frontVariety, parapetShape } from './variety';
 import { toneFor, doorTone, ROOF_SCALE, type Colourway } from './colourway';
 import { ENV14_ON } from '@/world/data/env14';
 
@@ -933,6 +934,10 @@ export interface WindowRow {
   rng?: Rng;
   /** also skip the reveal's bottom ledge (high windows nobody looks down into) */
   noLedge?: boolean;
+  /** FACADE2: material of the lintel alone (default `trim`) */
+  lintelTrim?: THREE.Material;
+  /** FACADE2: private stream for drawn blinds and the odd sash off level (variety.ts); never the lot's own stream */
+  shade?: Rng;
 }
 
 /** Deterministic yes/no from a window's lot-local position (a hash, so the Rng streams are untouched). */
@@ -969,6 +974,15 @@ export function windows(b: LotBatch, m: BuildingMats, o: WindowRow): void {
       }
     }
     glassPane(b, glassMat, hole, gz);
+    if (o.shade && recess && !o.arch) {
+      const roll = o.shade.next();
+      if (roll < 0.13) { // a blind or a sheet, drawn part of the way down
+        const hh = o.h * o.shade.range(0.25, 0.6);
+        b.rect(roll < 0.09 ? m.limestone : roll < 0.11 ? m.stoop : m.metal, [hole.x0, hole.y1 - hh, gz + 0.012], [o.w, 0, 0], [0, hh, 0], { ru: 0.2, rv: 0.2 });
+      } else if (roll > 0.94) { // a lower sash that sits out of true
+        tipped(b, x, hole.y0 + o.h * 0.45, o.z, roll > 0.97 ? 0.055 : -0.045, () => b.rect(m.limestone, [hole.x0 + 0.03, hole.y0 + o.h * 0.45, gz + 0.02], [o.w - 0.06, 0, 0], [0, 0.08, 0], { ru: 0.3, rv: 0.05 }));
+      }
+    }
     if (!o.arch && o.y >= 2 && o.w >= 0.8 && o.w <= 1.6 && windowHasAc(x, o.y, o.z, o.wall === m.brickRed || o.wall === m.brickAlt || o.wall === m.brickPainted)) {
       // window air conditioner (about one window in five, one in three on brick): chosen by a position hash, so no rng stream shifts
       // WEAR: about one unit in three sits a few degrees off level (position hash, no rng)
@@ -988,11 +1002,12 @@ export function windows(b: LotBatch, m: BuildingMats, o: WindowRow): void {
     }
     if (o.sill) b.box(trim, hole.x0 - 0.1, hole.y0 - 0.1, o.z, hole.x1 + 0.1, hole.y0, o.z + 0.1, o.y < 6 ? 'fud' : 'fu');
     if (o.lintel && !o.arch) {
+      const lt = o.lintelTrim ?? trim;
       if (o.lintel === 'hood') {
-        b.box(trim, hole.x0 - 0.12, hole.y1, o.z, hole.x1 + 0.12, hole.y1 + 0.16, o.z + 0.16, 'frld');
-        b.box(trim, hole.x0 - 0.2, hole.y1 + 0.16, o.z, hole.x1 + 0.2, hole.y1 + 0.26, o.z + 0.24, 'frlud');
+        b.box(lt, hole.x0 - 0.12, hole.y1, o.z, hole.x1 + 0.12, hole.y1 + 0.16, o.z + 0.16, 'frld');
+        b.box(lt, hole.x0 - 0.2, hole.y1 + 0.16, o.z, hole.x1 + 0.2, hole.y1 + 0.26, o.z + 0.24, 'frlud');
       } else {
-        b.box(trim, hole.x0 - 0.08, hole.y1, o.z, hole.x1 + 0.08, hole.y1 + 0.16, o.z + 0.08, 'fd');
+        b.box(lt, hole.x0 - 0.08, hole.y1, o.z, hole.x1 + 0.08, hole.y1 + 0.16, o.z + 0.08, 'fd');
       }
     } else if (o.arch && o.sill !== false) {
       // stone hood-mould following the arch: a few chunky facets on the face of the wall
@@ -1297,11 +1312,12 @@ export function buildUpperFloors(c: LotCtx, o: UpperFloorsOpts): UpperFloorsResu
   const holes: Hole[] = [];
   const acSpots: { x: number; y: number }[] = [];
   const sillYs: number[] = [];
+  const vary = frontVariety(c.lot, spec?.bbl);
   for (let k = 0; k < n; k++) {
     const wy = y0 + k * UPPER_H + 0.6;
     windows(b, m, {
       xs, y: wy, w: ww, h: 1.75, z, holes, wall: o.wall, sill: true, lintel: k === 0 ? 'hood' : 'flat',
-      frame: k === n - 1, noLedge: k >= 2, trim, rng,
+      frame: k === n - 1, noLedge: k >= 2, trim, rng, shade: vary.shade, lintelTrim: vary.brickLintels && k > 0 ? m.brickAlt : undefined,
     });
     for (const x of xs) acSpots.push({ x, y: wy });
     sillYs.push(wy);
@@ -1312,6 +1328,7 @@ export function buildUpperFloors(c: LotCtx, o: UpperFloorsOpts): UpperFloorsResu
 
   corniceOfKind(b, m, 0, W, topY, z, o.cornice ?? spec?.cornice ?? 'bracket', 0.6);
   roofWithParapet(b, m, { x0: 0, x1: W, zBack: -D, zFront: z, y: topY, frontMat: o.wall, sideMat: look.party, coping: trim, exposeL: cs === 'left', exposeR: cs === 'right', roof: look.roof });
+  if ((o.cornice ?? spec?.cornice) === 'none') parapetShape(b, o.wall, trim, W, topY, z, vary.parapet);
   roofClutter(b, m, rng, { x0: 0, x1: W, zBack: -D, zFront: z, y: topY, brick: look.party, chimney: 0.1, skylight: 0.3, bulkhead: 0.6, dishes: 0.45 });
   roofDetails(b, m, look, { x0: 0, x1: W, zBack: -D, zFront: z, y: topY });
   if (n >= 3 && rng.chance(!ENV14_ON ? 0.5 : n >= 6 ? 0.9 : n >= 5 ? 0.45 : 0.06)) waterTank(b, m, W * 0.5, topY, -D + 2.8);
