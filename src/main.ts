@@ -443,6 +443,7 @@ const interiors = new Interiors({
   events, onMessage: (m) => hud.showToast(m), onFade: (a) => fade.set(a),
   onEat: (n) => vitals.heal(n),
   onWait: (h) => { const t = dayNight.timeOfDay + h; if (t >= 24) { gameDay++; applyClutterState(world.group, quality, gameDay); } dayNight.timeOfDay = t % 24; prevHour = dayNight.timeOfDay; dayNight.update(0); }, // INSIDE2: an hour on the roof
+  onLaunder: () => { if (wanted.stars !== 1) return false; police.heat.reset(); wanted.clear(); return true; }, // INSIDE3: clean clothes lose one star, never two
   onChange: (id) => { ensureAudio(); ambient.set(id); },
   onAction: (a) => {
     if (!ensureAudio()) { hud.showToast('Audio is still starting. Try again in a moment.'); return; }

@@ -4490,3 +4490,6 @@ Starting: laundromat, then church, then takeout.
 
 ### 2026-12-25T14:28:22Z · Nadia Ferro (INSIDE3)
 All three rooms built and unit tests green; now playing them in the hosted build.
+
+### 2026-12-25T14:51:00Z · Nadia Ferro (INSIDE3)
+Done: laundry, takeout, church. Played with F on medium and phone, tests green. One main.ts edit for the lead (onLaunder), in INSIDE3.md.

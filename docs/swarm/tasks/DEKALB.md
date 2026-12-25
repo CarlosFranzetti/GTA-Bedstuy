@@ -25,7 +25,7 @@ cannabis jskf-tt3q, appearance/barber y3u4-jbgh. No photograph and no map servic
 | 812 | garage lot (class G2), name unknown | Brake Down Auto |
 | 825 | DeKalb Fresh Market | DeKale Market |
 | 832 | Vin de Table (wine) | Swill & Testament Wines |
-| 832 | restaurant, Sonbul Sohn LLC, cuisine unknown | Sohn of a Brunch |
+| 832 | restaurant, Sonbul Sohn LLC, cuisine unknown | Ten More Minutes Kitchen, a Chinese takeout (INSIDE3; was "Sohn of a Brunch"; the takeout is our choice, not a fact about the real business) |
 | 834 | Hand in Bush (dispensary) | Handy Kush Tush |
 | 833 | Petisco Brazuca | Petiski Brasiski |
 | 835 | New Hardee (restaurant) | The Barely Hearty Grill |
