@@ -265,6 +265,32 @@ function toSoup(g: THREE.BufferGeometry, wantColor: boolean): Soup {
   return { names, sizes, stride, data, normalAt: at('normal'), kindAt: at('carKind') };
 }
 
+// The loops of `fromSoupSteps`, as plain functions (see `deformer` for why).
+function copyRows(arr: Float32Array, d: Float32Array, st: number, off: number, size: number, i0: number, i1: number): void {
+  for (let i = i0; i < i1; i++) for (let c = 0; c < size; c++) arr[i * size + c] = d[i * st + off + c];
+}
+function boxRange(pos: Float32Array, j0: number, j1: number, bb: Float64Array): void {
+  let x0 = bb[0], y0 = bb[1], z0 = bb[2], x1 = bb[3], y1 = bb[4], z1 = bb[5];
+  for (let i = j0; i < j1; i += 3) {
+    const x = pos[i], y = pos[i + 1], z = pos[i + 2];
+    x0 = Math.min(x0, x); y0 = Math.min(y0, y); z0 = Math.min(z0, z); x1 = Math.max(x1, x); y1 = Math.max(y1, y); z1 = Math.max(z1, z);
+  }
+  bb[0] = x0; bb[1] = y0; bb[2] = z0; bb[3] = x1; bb[4] = y1; bb[5] = z1;
+}
+function farRange(pos: Float32Array, j0: number, j1: number, cx: number, cy: number, cz: number, far: number): number {
+  for (let i = j0; i < j1; i += 3) {
+    const dx = cx - pos[i], dy = cy - pos[i + 1], dz = cz - pos[i + 2];
+    far = Math.max(far, dx * dx + dy * dy + dz * dz);
+  }
+  return far;
+}
+function scuffRows(scuff: Float32Array, data: Float32Array, stride: number, ca: number, off: readonly number[], f: Field, i0: number, i1: number): void {
+  for (let i = i0; i < i1; i++) {
+    const b = i * stride;
+    scuff[i] = scuffAt(f, data[b] + off[0], data[b + 1] + off[1], data[b + 2] + off[2]);
+    data[b + ca] = data[b + ca + 1] = data[b + ca + 2] = 1;
+  }
+}
 function fromSoup(s: Soup): THREE.BufferGeometry { return runAll(fromSoupSteps(s)); }
 function* fromSoupSteps(s: Soup): Generator<void, THREE.BufferGeometry> {
   const g = new THREE.BufferGeometry();
@@ -275,7 +301,7 @@ function* fromSoupSteps(s: Soup): Generator<void, THREE.BufferGeometry> {
     for (let i0 = 0; i0 < count; i0 += PAUSE_COPY) {
       if (i0 > 0) yield;
       const i1 = Math.min(count, i0 + PAUSE_COPY);
-      for (let i = i0; i < i1; i++) for (let c = 0; c < size; c++) arr[i * size + c] = d[i * st + off + c];
+      copyRows(arr, d, st, off, size, i0, i1);
     }
     g.setAttribute(s.names[k], new THREE.BufferAttribute(arr, size));
     off += s.sizes[k];
@@ -285,15 +311,13 @@ function* fromSoupSteps(s: Soup): Generator<void, THREE.BufferGeometry> {
   // The box and the sphere as three.js works them out (`computeBoundingBox`, `computeBoundingSphere`: the box, its centre, the
   // farthest corner), in one pass each with pause points; three.js walks the positions three times in one go.
   const pos = g.getAttribute('position').array as Float32Array, n3 = count * 3;
-  let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
+  const bb = new Float64Array([Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]);
   for (let j0 = 0; j0 < n3; j0 += PAUSE_COPY * 3) {
     if (j0 > 0) yield;
     const j1 = Math.min(n3, j0 + PAUSE_COPY * 3);
-    for (let i = j0; i < j1; i += 3) {
-      const x = pos[i], y = pos[i + 1], z = pos[i + 2];
-      x0 = Math.min(x0, x); y0 = Math.min(y0, y); z0 = Math.min(z0, z); x1 = Math.max(x1, x); y1 = Math.max(y1, y); z1 = Math.max(z1, z);
-    }
+    boxRange(pos, j0, j1, bb);
   }
+  const x0 = bb[0], y0 = bb[1], z0 = bb[2], x1 = bb[3], y1 = bb[4], z1 = bb[5];
   if (count === 0 || !Number.isFinite(x0 + y0 + z0 + x1 + y1 + z1)) { g.computeBoundingBox(); g.computeBoundingSphere(); return g; } // empty or broken: three.js' own handling
   g.boundingBox = new THREE.Box3(new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y1, z1));
   yield;
@@ -302,10 +326,7 @@ function* fromSoupSteps(s: Soup): Generator<void, THREE.BufferGeometry> {
   for (let j0 = 0; j0 < n3; j0 += PAUSE_COPY * 3) {
     if (j0 > 0) yield;
     const j1 = Math.min(n3, j0 + PAUSE_COPY * 3);
-    for (let i = j0; i < j1; i += 3) {
-      const dx = cx - pos[i], dy = cy - pos[i + 1], dz = cz - pos[i + 2];
-      far = Math.max(far, dx * dx + dy * dy + dz * dz);
-    }
+    far = farRange(pos, j0, j1, cx, cy, cz, far);
   }
   g.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, cy, cz), Math.sqrt(far));
   return g;
@@ -788,11 +809,7 @@ export class CarDamage {
           for (let i0 = 0; i0 < n; i0 += PAUSE_VERTS * 8) {
             if (i0 > 0) yield;
             const i1 = Math.min(n, i0 + PAUSE_VERTS * 8);
-            for (let i = i0; i < i1; i++) {
-              const b = i * soup.stride;
-              scuff[i] = scuffAt(f, soup.data[b] + p.off[0], soup.data[b + 1] + p.off[1], soup.data[b + 2] + p.off[2]);
-              soup.data[b + ca] = soup.data[b + ca + 1] = soup.data[b + ca + 2] = 1;
-            }
+            scuffRows(scuff, soup.data, soup.stride, ca, p.off, f, i0, i1);
           }
         }
         if (!p.paint && cap > 0) soup = this.addCracks(soup, f, p, impacts);
