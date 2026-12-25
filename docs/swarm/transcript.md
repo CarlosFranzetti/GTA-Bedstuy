@@ -4445,3 +4445,9 @@ Starting: long frames left after round 8. Files: src/entities/models/pedMesh.ts 
 
 ### 2026-12-25T07:08:58Z · Nora (SPIKES)
 Handing back at budget. In the tree, on by default: eye patch 35-60 -> 8-18 ms a look (node), dressing and cloth extras in slices, new moving car a shell for 3 steps (?movingshell=0), torso bands made by the forge. Same bytes proven (36 looks hashed against round 8). Browser, drawing stubbed: forge share of frames over 33 ms down about a quarter, count of such frames NOT down on this box. Notes docs/swarm/tasks/SPIKES.md.
+
+### 2026-12-25T07:38:52Z · Theo Marsh (REVIEW2)
+Starting the 12-hourly review of 3b83a0cb..6e0e35ef. Read only; notes in docs/swarm/tasks/REVIEW-DEC25.md.
+
+### 2026-12-25T07:41:54Z · Theo Marsh (REVIEW2)
+Done, read only. No crash or security fault found in rounds 4 to 9. Worth fixing: car release() should also dispose the wheel InstancedMesh and the doors (leak). Notes docs/swarm/tasks/REVIEW-DEC25.md.

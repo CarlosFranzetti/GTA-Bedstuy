@@ -847,7 +847,10 @@ export function buildCarModel(type: VehicleType, spec: VehicleSpec, materials: I
       lit(headMat, u.uHead.value); lit(tailMat, u.uTail.value);
       if (barA && barB) { lit(barA, u.uBarA.value); lit(barB, u.uBarB.value); }
     };
-    group.add(new WheelSet(wg.right, tyreMat, [...rigs, ...duals]));
+    const wheelSet = new WheelSet(wg.right, tyreMat, [...rigs, ...duals]);
+    group.add(wheelSet);
+    const partsGone = release;
+    release = () => { partsGone(); wheelSet.dispose(); }; // the renderer keeps an instanced mesh's matrices and vertex state until it is told
     farSource = () => buildCarModel(type, spec, materials, variant, st, true, look, seed);
   }
 
@@ -861,5 +864,6 @@ export function buildCarModel(type: VehicleType, spec: VehicleSpec, materials: I
   if (split && farSource === undefined && look) void look;
   // DOORS: near cars only (the far proxies never open a door); nothing is built until a door first opens
   const doors = split ? undefined : createCarDoors({ group, parts, body: bodyMesh, glass: glassMesh });
+  if (doors) { const before = release; release = () => { before(); doors.dispose(); }; } // cards and liners are made per car
   return { group, wheels, steerPivots, lightbar, headlights, taillights, hood, paintMeshes, wheelRadius: parts.wheelR, ownMaterials: own, style: st, farSource, doors, release };
 }

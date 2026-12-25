@@ -78,4 +78,22 @@ describe('STOPS6: the details geometry of a look leaves with its last car', () =
     v.dispose();
     expect(gone.n).toBe(1);
   });
+
+  it('a released car also gives back its wheels and the doors made for it, and nothing that other cars share', () => {
+    const a = car('sedan', 77), b = car('sedan', 78);
+    const side: -1 | 1 = a.doors!.has(-1) ? -1 : 1;
+    expect(a.doors!.has(side)).toBe(true);
+    a.doors!.set(side, 1, true); a.doors!.update(0.016);
+    const own: { n: number }[] = [], shared: { n: number }[] = [];
+    a.group.traverse((o) => {
+      if (o instanceof THREE.InstancedMesh) { const c = { n: 0 }; o.addEventListener('dispose', () => { c.n++; }); own.push(c); }
+      else if (o.name === 'doorCard' || o.name === 'doorLiner') own.push(watch((o as THREE.Mesh).geometry));
+      else if (o.name === 'doorPaint' || o.name === 'doorGlass') shared.push(watch((o as THREE.Mesh).geometry));
+    });
+    b.group.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) shared.push(watch(m.geometry)); });
+    expect(own.length).toBeGreaterThanOrEqual(3); // the wheels, at least one card and one liner
+    a.release!();
+    expect(own.every((c) => c.n === 1)).toBe(true);
+    expect(shared.every((c) => c.n === 0)).toBe(true);
+  });
 });
