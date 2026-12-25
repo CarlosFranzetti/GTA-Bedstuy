@@ -148,3 +148,4 @@ LEAD, 25 Dec 06:16 UTC: ROUND 8 IS LIVE (`4d86e12a`), release check clean, live 
 - 25 Dec, 08:22 UTC check-in: no new votes; autosave alive; ARRAYS at work. Native run 51750421575: Windows, Linux and smoke fine, the Mac job found no free GitHub Mac in 15 minutes; run again.
 - 25 Dec, 09:28 UTC, lead: ARRAYS back: typed arrays after the drive 833 -> 602 MB; long frames and full collections did not move (they come about every 6 s by the clock). Pictures and code read by the lead. Round 10 release check started. The Mac build of round 9 found no free GitHub Mac twice.
 - 25 Dec, 09:42 UTC, lead: round 10 is live (`cf9c1400`), checked clean. Round 11: FACADE2, item 2 of his list and the building half of item 5; speed waits for numbers from his Mac.
+- 25 Dec, 10:42 UTC, lead: round 11 is live (`e6254964`), checked clean. Round 12: ROWS, because the rows still look alike.
