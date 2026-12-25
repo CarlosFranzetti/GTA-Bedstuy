@@ -63,3 +63,30 @@ describe('PARKED: the parked cars of a street, builder on and off', () => {
     expect(on.parkedBuilder!.stats.dropped).toBeGreaterThan(0);
   });
 });
+
+// SPIKES: moving cars spawned 90 to 150 m away are shells for three steps
+describe('SPIKES: new moving traffic is made as a shell and built in slices', () => {
+  it('the street is the same step for step with it on and off; on, a new car is a shell for a few steps only and never near the player', () => {
+    const off = street(false), on = street(true);
+    const all = (s: TrafficSystem): string => (s.vehicles as unknown as Vehicle[]).map((v) => `${row(v)}|${v.driver}|${v.body.vel.x}|${v.body.vel.z}`).join('\n');
+    const age = new Map<string, number>();
+    let seen = 0, longest = 0, nearest = Infinity;
+    const p = { x: PLAYER_SPAWN.x, z: PLAYER_SPAWN.z };
+    for (let i = 0; i < 2400; i++) {
+      p.x += 12 / 60;      // a slow drive east, so traffic is let go behind and new cars are spawned ahead
+      off.update(1 / 60, p); on.update(1 / 60, p);
+      for (const v of on.vehicles as unknown as Vehicle[]) {
+        if (v.driver === null || v.modelBuilt) { age.delete(v.id); continue; }
+        const n = (age.get(v.id) ?? 0) + 1; age.set(v.id, n);
+        if (n === 1) seen++;
+        longest = Math.max(longest, n); nearest = Math.min(nearest, dist(v.body.pos, p));
+      }
+      if (i % 200 === 199) expect(all(on), `step ${i}`).toBe(all(off));
+    }
+    expect(seen, 'moving cars made as shells').toBeGreaterThan(3);
+    expect(longest, 'steps a moving car stayed a shell (three slices each, at most seven waiting)').toBeLessThanOrEqual(24);
+    expect(nearest, 'nearest a moving shell came to the player (m)').toBeGreaterThan(parkedNearDist() + 12);
+    expect(Vehicle.deferModel).toBe(false); expect(Vehicle.deferBare).toBe(false);
+    console.log(`[spikes] moving shells ${seen}, longest ${longest} steps, nearest ${nearest.toFixed(0)} m`);
+  }, 900000);
+});

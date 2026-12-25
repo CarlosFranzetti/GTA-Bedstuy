@@ -530,7 +530,7 @@ export function dressLod(s: MhShape, spec: PedSpec, L: MhLod, dress: boolean): M
   return lastFaceDelta ? { ...r, faceDelta: lastFaceDelta } : r;
 }
 /** SPIKES: `dressLod` with pauses (it was one forge slice of 20 to 110 ms). Run to its end it is `dressLod`: the same statements in the same order. */
-function* dressLodSteps(s: MhShape, spec: PedSpec, L: MhLod, dress: boolean): Generator<void, MhLod, void> {
+export function* dressLodSteps(s: MhShape, spec: PedSpec, L: MhLod, dress: boolean): Generator<void, MhLod, void> {
   lastFaceDelta = undefined;
   const r = yield* dressLodBodySteps(s, spec, L, dress);
   return lastFaceDelta ? { ...r, faceDelta: lastFaceDelta } : r;
@@ -1313,7 +1313,7 @@ export function buildMhPedModel(materials: IMaterialLibrary, rng: Rng, opts: Ped
 let lookDefer: ((materials: IMaterialLibrary, variant: number) => number) | null = null;
 export function setLookDefer(fn: ((materials: IMaterialLibrary, variant: number) => number) | null): void { lookDefer = fn; }
 const lookLevels = (phone: boolean): PedDetail[] => (phone ? ['mid', 'far'] : ['hi', 'mid', 'far']);
-const lookShape = (variant: number): MhShape | undefined => (PED_SPECS[variant] ? shapes.get(shapeFor(PED_SPECS[variant])) ?? (shapes.values().next().value as MhShape | undefined) : undefined);
+export const lookShape = (variant: number): MhShape | undefined => (PED_SPECS[variant] ? shapes.get(shapeFor(PED_SPECS[variant])) ?? (shapes.values().next().value as MhShape | undefined) : undefined);
 /** True when a person of this look can be built without painting or meshing anything: the map and every level are cached. */
 export function lookReady(materials: IMaterialLibrary, variant: number): boolean {
   const shape = lookShape(variant), phone = pedPhone();

@@ -12,7 +12,9 @@ import { PedSocial } from '@/game/PedSocial';
 import { Pedestrian, type PedCrossing, type PedEnvironment, type StoopSpot } from '@/entities/Pedestrian';
 import { TrafficAgent } from '@/entities/TrafficAgent';
 import { VEHICLE_SPECS, Vehicle } from '@/entities/Vehicle';
-import { ParkedBuilder, parkedBuildOn, parkedNearDist, PARKED_LEAD } from '@/entities/parkedBuild';
+import { ParkedBuilder, movingShellOn, parkedBuildOn, parkedNearDist, PARKED_LEAD, PARKED_URGENT } from '@/entities/parkedBuild';
+/** SPIKES: what `spawnTraffic` needs of a car made as a shell */
+interface MovingShell { readonly modelBuilt: boolean; driveAsShell(): void; buildModelStep(): boolean; buildModelNow(): void }
 import { parkedCentreFor } from '@/world/streetFit';
 import { pickPaint } from '@/entities/models/carLook';
 import { skinTextureCount } from '@/entities/models/carSkin';
@@ -554,6 +556,7 @@ export class TrafficSystem {
     { const mx = playerPos.x - this.playerAt.x, mz = playerPos.z - this.playerAt.z, m = hyp(mx, mz); if (m > 0.02 && m < 20) this.facing = { x: mx / m, z: mz / m }; }
     this.playerAt = playerPos;
     this.parkedBuilder?.update(this.vehicles, playerPos.x, playerPos.z); // PARKED: one slice of one parked car's model a step
+    if (this.movingShells.length) this.buildMovingShell();
     this.social.update(dt, this.peds, playerPos);
     this.npc?.update(dt, this.peds, playerPos);
     this.pedTimer += dt;
@@ -673,6 +676,15 @@ export class TrafficSystem {
     }
   }
 
+  /** SPIKES: moving cars spawned as shells whose model is still being built, oldest first */
+  private readonly movingShells: Array<IVehicle & MovingShell> = [];
+  /** SPIKES: one slice a step of the oldest one (the builder above builds it whole at once if the camera comes close first); more than six waiting: the oldest is finished now. */
+  private buildMovingShell(): void {
+    const q = this.movingShells, v = q[0];
+    if (v.modelBuilt || this.vehicles.indexOf(v) < 0) { q.shift(); return; }
+    if (q.length > 6) { v.buildModelNow(); q.shift(); return; }
+    if (v.buildModelStep()) q.shift();
+  }
   /** PARKED: builds the models of parked cars as the player comes near and lets them go behind (null when switched off). */
   readonly parkedBuilder: ParkedBuilder | null = parkedBuildOn() ? new ParkedBuilder() : null;
 
@@ -766,8 +778,15 @@ export class TrafficSystem {
       if (!this.spawnClear(n)) continue;
       const type = this.pickType(true);
       if (!this.laneHasRoom(n, VEHICLE_SPECS[type].length)) continue;
-      const v = this.makeVehicle(type, { x: n.pos.x, z: n.pos.z }, n.heading, this.paintFor(type));
-      v.driver = 'traffic';
+      // SPIKES: the car appears 90 to 150 m away, where every car is drawn as its far model: it is made as a shell (body, driver and all its numbers at once, so the
+      // street is the same) and its model is built in three slices over the next steps (`buildMovingShell`). Built whole here it was 64 to 87 ms in one frame.
+      const paint = this.paintFor(type), shell = this.parkedBuilder !== null && movingShellOn() && SPAWN_MIN > parkedNearDist() + PARKED_URGENT;
+      Vehicle.deferModel = shell; Vehicle.deferBare = shell;
+      let v: IVehicle;
+      try { v = this.makeVehicle(type, { x: n.pos.x, z: n.pos.z }, n.heading, paint); } finally { Vehicle.deferModel = false; Vehicle.deferBare = false; }
+      const sv = v as Partial<MovingShell>;
+      if (shell && sv.modelBuilt === false && typeof sv.driveAsShell === 'function' && typeof sv.buildModelStep === 'function') { sv.driveAsShell(); this.movingShells.push(v as IVehicle & MovingShell); }
+      else v.driver = 'traffic';
       this.register(v);
       const agent = new TrafficAgent(v, this.grid.lanes, this.world, this.rng.fork(v.id), {
         startNodeId: n.id,

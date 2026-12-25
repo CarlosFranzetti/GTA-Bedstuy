@@ -223,6 +223,8 @@ export class Vehicle implements IVehicle, ShellCar {
    * `TrafficSystem.spawnParked` round each far parked car it makes; false at every other moment.
    */
   static deferModel = false;
+  /** SPIKES: with `deferModel`, the shell does not fill the type's caches either (a moving car spawned out of sight: `TrafficSystem.spawnTraffic` builds it in slices over the next steps). */
+  static deferBare = false;
   /** Optional real car models (GLB) per type; see src/assets/models/README.md. Set once at boot. */
   static sources: VehicleSources = {};
   /** Speed-dependent steering cap for player-driven cars (see LOW_YAW_CAP). Off only for before/after measurements. */
@@ -252,6 +254,8 @@ export class Vehicle implements IVehicle, ShellCar {
   /** Who drives. PARKED: a shell that gets a driver gets its model at once. */
   get driver(): 'player' | 'traffic' | 'cop' | null { return this._driver; }
   set driver(d: 'player' | 'traffic' | 'cop' | null) { if (d !== null && !this.built) this.buildModelNow(); this._driver = d; }
+  /** SPIKES: a traffic driver for a car that is still a shell. Only for a car spawned out of sight whose model the caller builds over the next steps (`buildModelStep`); a driven car is never let go again. */
+  driveAsShell(): void { this._driver = 'traffic'; }
   siren = false;
   /** Tyre grip multiplier (1 = dry asphalt). Lower it for wet / ice: understeer and easier drifts. */
   grip = 1;
@@ -1030,7 +1034,7 @@ export class Vehicle implements IVehicle, ShellCar {
     this.wheelRadius = wheelRadiusFor(this.spec.type);
     // the caches a built car leaves (parts and wheels of the type, the skin texture of the style, the wear of the paint key) are
     // filled now, as when every car was built at the start: none of that is left for a frame in play
-    warmCarCaches(this.spec.type, this.spec, this.materials, variant, look, seed);
+    if (!Vehicle.deferBare) warmCarCaches(this.spec.type, this.spec, this.materials, variant, look, seed);
     this.applyLights();
   }
 

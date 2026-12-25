@@ -24,6 +24,7 @@ import { Rng } from '@/core/Rng';
 import type { IMaterialLibrary } from '@/world/types';
 import { PED_SPECS } from '@/textures/painters/ped';
 import { lookMap, lookReady, lookSteps, peopleReady, pickStreetLook, setLookDefer } from '@/entities/models/pedMesh';
+import { torsoBandsSteps } from '@/entities/models/pedProportions';
 import { pedPhone } from '@/entities/models/pedBodyHi';
 import { wardrobeLooks, wardrobeRoom } from '@/textures/painters/pedWardrobe';
 
@@ -79,7 +80,7 @@ export class PeopleForge {
   constructor(private readonly materials: IMaterialLibrary | null, private readonly o: PeopleForgeOptions = {}) {
     const m = materials as IMaterialLibrary;
     this.now = o.now ?? ((): number => performance.now());
-    this.stepsOf = o.steps ?? ((v): Generator<void, void, void> => lookSteps(m, v));
+    this.stepsOf = o.steps ?? (function* (v): Generator<void, void, void> { yield* lookSteps(m, v); yield; yield* torsoBandsSteps(v); });      // SPIKES: and the torso bands the first animated frame of a look needs
     this.ready = o.ready ?? ((v): boolean => lookReady(m, v));
     // only people of the street (the wardrobe's own list): never the player's look or a story character's, whose maps are made too
     this.made = o.made ?? ((): number[] => wardrobeLooks().filter((v) => lookReady(m, v)).sort((x, y) => x - y));

@@ -8,6 +8,7 @@ import type { IMaterialLibrary } from '@/world/types';
 import { buildMhPedModel, clearPeople, lookSteps, parseShape, registerShape } from '@/entities/models/pedMesh';
 import { PED_SPECS } from '@/textures/painters/ped';
 import { resetWardrobe } from '@/textures/painters/pedWardrobe';
+import { clearTorsoBands, torsoBandsSteps, torsoHalfWidthAt } from '@/entities/models/pedProportions';
 
 type Fs = { readFileSync(p: URL, e?: string): { buffer: ArrayBufferLike; byteOffset: number; byteLength: number } & string; readdirSync(p: URL): string[]; writeFileSync(p: URL, s: string): void; existsSync(p: URL): boolean };
 const nodeFs = async (): Promise<Fs> => (await import(/* @vite-ignore */ 'node:' + 'fs')) as unknown as Fs;
@@ -60,5 +61,19 @@ describe('SPIKES: looks in slices, same bytes', () => {
     const gold = JSON.parse(fs.readFileSync(GOLD, 'utf8') as string) as typeof got;
     expect(Object.keys(got)).toEqual(Object.keys(gold));
     for (const id of Object.keys(gold)) expect(got[id], id).toEqual(gold[id]);
+  }, 900000);
+
+  it('the torso bands measured ahead in slices are the ones the first animated frame used to measure', () => {
+    const hs: number[] = []; for (let h = 0.5; h < 1.7; h += 0.03) hs.push(h);
+    for (const v of pick().filter((_, i) => i % 4 === 0)) {
+      const mats = new Mats(), m = buildMhPedModel(mats, new Rng(5), { variant: v })!;
+      clearTorsoBands();
+      let n = 0; for (const it = torsoBandsSteps(v); !it.next().done;) n++;
+      expect(n, 'pauses').toBeGreaterThan(0);
+      const ahead = hs.map((h) => torsoHalfWidthAt(m, h));
+      clearTorsoBands();
+      expect(hs.map((h) => torsoHalfWidthAt(m, h)), PED_SPECS[v].id).toEqual(ahead);
+      expect(ahead.some((w) => w > 0.1)).toBe(true);
+    }
   }, 900000);
 });

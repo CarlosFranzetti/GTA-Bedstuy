@@ -314,3 +314,42 @@ describe('PARKED: a shell is drawn as its far proxy', () => {
     expect(v.dropModel()).toBe(false);
   });
 });
+
+// SPIKES: a moving car spawned out of sight is a shell that fills no cache when it is made, drives at once, and gets its model in three slices
+describe('SPIKES: a moving car made as a bare shell', () => {
+  const bare = (t: VehicleType, id: string): Vehicle => { Vehicle.deferModel = true; Vehicle.deferBare = true; try { return whole(t, id); } finally { Vehicle.deferModel = false; Vehicle.deferBare = false; } };
+  afterEach(() => { Vehicle.deferBare = false; });
+  const MORE = (['wagon', 'minivan', 'coupe', 'muscle', 'crossover', 'taxi', 'sedan', 'suv'] as VehicleType[]).filter((t) => VEHICLE_SPECS[t]);
+
+  it('driven as a shell, then built in three slices: the car that was built whole with its driver, bit for bit (the shell is made first, on cold caches)', () => {
+    expect(MORE.length).toBeGreaterThan(1);
+    for (const t of MORE) for (const id of ['veh71', 'veh72', 'veh73']) {
+      const b = bare(t, id);
+      expect(b.modelBuilt).toBe(false);
+      b.driveAsShell();
+      expect(b.driver).toBe('traffic');
+      expect(b.modelBuilt, 'the driver did not build it').toBe(false);
+      expect(b.canDropModel()).toBe(false);
+      expect(b.buildModelStep()).toBe(false); expect(b.buildModelStep()).toBe(false);
+      expect(b.modelBuilt).toBe(false);
+      expect(b.buildModelStep()).toBe(true);
+      expect(b.canDropModel(), 'a driven car is never let go').toBe(false);
+      const a = whole(t, id); a.driver = 'traffic';
+      expect(sig(b), `${t} ${id}`).toBe(sig(a));
+      a.dispose(); b.dispose();
+    }
+  });
+
+  it('driving while it is built: the same body, step for step, as the car that was whole', () => {
+    const a = whole('sedan', 'veh81'), b = bare('sedan', 'veh81');
+    a.driver = 'traffic'; b.driveAsShell();
+    for (let i = 0; i < 40; i++) {
+      for (const v of [a, b]) { v.body.vel.x = 3 + i * 0.1; v.body.vel.z = 1; v.body.pos.x += v.body.vel.x / 60; v.body.pos.z += v.body.vel.z / 60; v.update(1 / 60); }
+      if (i >= 5 && i < 8) b.buildModelStep();
+      expect([b.body.pos.x, b.body.pos.z, b.body.heading, b.speed]).toEqual([a.body.pos.x, a.body.pos.z, a.body.heading, a.speed]);
+    }
+    expect(b.modelBuilt).toBe(true);
+    expect(sig(b, true)).toBe(sig(a, true));
+    a.dispose(); b.dispose();
+  });
+});

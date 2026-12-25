@@ -58,7 +58,8 @@ export function normalizeShape(s: MhShape): MhShape {
 // ---------------------------------------------------------------- what the other seats read from a built person (metres, in world scale, at rest)
 import type { PedModel } from './pedBody';
 import { bodyTypeOf } from './pedBodyTypes';
-import { shapeByName, bodyStack, dressLod } from './pedMesh';
+import { shapeByName, bodyStack, dressLod, dressLodSteps, lookShape } from './pedMesh';
+import { PED_SPECS } from '@/textures/painters/ped';
 
 const segLen = (o: { position: { x: number; y: number; z: number } }): number => Math.hypot(o.position.x, o.position.y, o.position.z);
 /** leg segments of a built person: hip joint to knee, knee to ankle joint, ankle joint to the floor, and the whole (hip joint height) */
@@ -80,6 +81,28 @@ export const armLength = (p: PedModel): number => armSegments(p).total;
 /** half the width of the body's torso (without the arms) at a height above the floor, for placing hands, hip props and sleeves and for the arm clearance of
  * bodyLayers: measured on the person's own built hi body (round 3: the build comes from the source's grid, so the base rings alone are not enough), in 2 cm bands */
 const halfWidthCache = new Map<string, Float32Array>();
+/** tests: forget the measured bands */
+export function clearTorsoBands(): void { halfWidthCache.clear(); }
+function torsoBands(s: MhShape, L: MhLod): Float32Array {
+  const n = L.position.length / 3, bands = new Float32Array(Math.ceil(s.landmarks.crownY / 0.02) + 1);
+  for (let i = 0; i < n; i++) {
+    let wt = 0; for (let k = 0; k < 4; k++) if (L.joints[i * 4 + k] === 1 || L.joints[i * 4 + k] === 2) wt += L.weights[i * 4 + k];
+    if (wt < 0.85) continue;      // the deltoid and the back of the armpit are partly torso-weighted: only the trunk itself
+    const b = Math.round(L.position[i * 3 + 1] / 0.02); if (b >= 0 && b < bands.length) bands[b] = Math.max(bands[b], Math.abs(L.position[i * 3]));
+  }
+  for (let b = 1; b < bands.length; b++) if (!bands[b]) bands[b] = bands[b - 1];
+  return bands;
+}
+/** SPIKES: the bands of a look measured ahead, with pauses (the forge runs this after `lookSteps`). The first person of a look measured them in its first animated
+ * frame: an undressed body of 30 to 40 ms inside the simulation step. The same body, the same bands. */
+export function* torsoBandsSteps(variant: number): Generator<void, void, void> {
+  const spec = PED_SPECS[variant], s = lookShape(variant);
+  if (!spec || !s || bodyStack.torso) return;
+  const key = `${s.name}:${spec.id}`;
+  if (halfWidthCache.has(key)) return;
+  const L = yield* dressLodSteps(s, spec, s.lods.hi, false);
+  if (!halfWidthCache.has(key)) halfWidthCache.set(key, torsoBands(s, L));
+}
 export function torsoHalfWidthAt(p: PedModel, height: number): number {
   const s = shapeByName(p.group.userData.pedShape);
   if (!s) return 0.17 * p.group.scale.x;
@@ -94,14 +117,7 @@ export function torsoHalfWidthAt(p: PedModel, height: number): number {
   const key = `${s.name}:${p.spec.id}`;
   let bands = halfWidthCache.get(key);
   if (!bands) {
-    const L = dressLod(s, p.spec, s.lods.hi, false), n = L.position.length / 3;
-    bands = new Float32Array(Math.ceil(s.landmarks.crownY / 0.02) + 1);
-    for (let i = 0; i < n; i++) {
-      let wt = 0; for (let k = 0; k < 4; k++) if (L.joints[i * 4 + k] === 1 || L.joints[i * 4 + k] === 2) wt += L.weights[i * 4 + k];
-      if (wt < 0.85) continue;      // the deltoid and the back of the armpit are partly torso-weighted: only the trunk itself
-      const b = Math.round(L.position[i * 3 + 1] / 0.02); if (b >= 0 && b < bands.length) bands[b] = Math.max(bands[b], Math.abs(L.position[i * 3]));
-    }
-    for (let b = 1; b < bands.length; b++) if (!bands[b]) bands[b] = bands[b - 1];
+    bands = torsoBands(s, dressLod(s, p.spec, s.lods.hi, false));
     halfWidthCache.set(key, bands);
   }
   const b = Math.min(bands.length - 1, Math.max(0, Math.round(y / 0.02)));

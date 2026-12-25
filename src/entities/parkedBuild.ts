@@ -11,6 +11,16 @@ import { carPaintConfigured, carPaintTier } from '@/render/CarPaintFx';
 let forced: boolean | null = null;
 let fromUrl: boolean | null = null;
 
+/** SPIKES: a moving car spawned out of sight is made as a shell and built in slices (off with `?movingshell=0`, and whenever the parked builder is off). */
+let movingFromUrl: boolean | null = null;
+export function movingShellOn(): boolean {
+  if (!parkedBuildOn()) return false;
+  if (movingFromUrl === null) {
+    movingFromUrl = true;
+    try { if (typeof location !== 'undefined' && location.search && new URLSearchParams(location.search).get('movingshell') === '0') movingFromUrl = false; } catch { /* no page: on */ }
+  }
+  return movingFromUrl;
+}
 /** True unless the page was opened with `?parkedbuild=0` (or `?lod=0`: without far proxies a shell has nothing to be drawn as). */
 export function parkedBuildOn(): boolean {
   if (forced !== null) return forced;
