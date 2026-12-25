@@ -4460,3 +4460,6 @@ Table done: after the drive 785 MB of arrays = cell proxies 147, streamed blocks
 
 ### 2026-12-25T09:24:36Z · Mara Quinn (ARRAYS)
 Handing back. Four cuts on by default (?keepcpu=1 off): car skin and wall sheet pixels let go after upload, proxies.covered pruned, cell proxy normals 16-bit. Clean picfix pairs: typed arrays after boot 687 -> 497 MB, after the drive 833 -> 602 MB; heap, full collections (every 6 s by the clock) and long frames unchanged: this is memory, not stops. Normals A/B in one page: no more change than frame to frame. Not done: streamed blocks' arrays (142 MB), grid lost-context in a browser. Notes docs/swarm/tasks/ARRAYS.md.
+
+### 2026-12-25T09:41:26Z · Nadia Ferreira (FACADE2)
+Starting round 11: ordinary facades and side walls on the real map. Taking the generic building builders (roadnet buildingsReal/lotStreamReal/facade code), not landmarks, props, or main.ts. Baseline photos first.
