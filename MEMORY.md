@@ -456,7 +456,11 @@ The full list with dates is in `docs/swarm/PRD.md` (Stage 13 onwards).
 
 - TITLE MUSIC DECIDED by the owner, 24 Dec: "i like the current load music its great": keep track A (`public/theme/title-a.mp3`).
 - RADIO REVIEW PAGE (his ask, 24 Dec): https://claude.ai/artifact/1E949jgsj5ebvtHaYrHwxZ, private; his votes and options are read at every check-in (how: end of `docs/swarm/teams/WAVE-DEC24.md`) and acted on.
-- LIVE since 21:42 UTC, 25 Dec: `4dc4a3a8`, round 21. Release check CLEAN: every folder, four boots (desktop real 469k triangles, 242 draws; grid 396k, 225; phone real 282k, 76; phone grid 190k, 96), single file 11,207,062 bytes.
+- LIVE since 23:44 UTC, 25 Dec: `cdfcb07b`, round 22. Release check CLEAN: every folder, four boots (desktop real 465k triangles, 223 draws; grid 489k, 225; phone real 282k, 76; phone grid 189k, 96), single file 11,210,665 bytes.
+  In it: new hair, hats and beards (`HAIR.md`), the five-step tutorial (`TUTOR2.md`), a finger never asks for the pointer lock (`Input.requestLock`), so phones keep touch hints.
+- ELEVENLABS, his idea of 25 Dec: three demo lines made with his own account (644 credits, voices Callum, Dot, Toby). Waiting for his ears. Nothing goes in the game before his yes and a look at the plan's terms.
+- LESSON: seats' worktrees under `.claude/worktrees/` were committed by the autosave as links; the folder is now in `.gitignore`. Merge a seat's branch, never its folder.
+- WAS LIVE from 21:42 UTC, 25 Dec: `4dc4a3a8`, round 21. Release check CLEAN: every folder, four boots (desktop real 469k triangles, 242 draws; grid 396k, 225; phone real 282k, 76; phone grid 190k, 96), single file 11,207,062 bytes.
   In it: calmer, more varied faces (`docs/swarm/tasks/FACES5.md`: brows, eye band, mouths, shade on deep skin) and the 60 frame limit by default. Weak still: hair and hats like hard caps, jagged beards, face shapes alike.
 - WAS LIVE from 20:33 UTC, 25 Dec: `036ac27c`, round 20 (deployment dpl_B1ieZXLmpwHeK9GhzPHmWC44DFTZ). Release check CLEAN: every folder, four boots (desktop real 469k triangles, 235 draws; grid 406k, 225; phone real 282k, 76; phone grid 189k, 96), single file 11,206,138 bytes.
   In it: saves made in a room or on the roof bring the player back to that door (`Interiors.doorway`, check with `scripts/dev/save-indoors.mjs`); seven fixes from the review (`docs/swarm/tasks/REVIEW3-DEC25.md`; next review about 08:30 UTC on 26 Dec); the release check now fails on build variables in the page.
