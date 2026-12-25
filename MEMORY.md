@@ -54,6 +54,12 @@ https://github.com/CarlosFranzetti/GTA-Bedstuy.
 
 ## What the owner wants (his words, newest first)
 
+- 25 Dec, 23:40 UTC, THE NEXT BIG PUSH (seats and readings: `docs/swarm/teams/WAVE-DEC25.md`): "see the new faces on models"; "up the models to look as good as gta 4"; "I m going to start feeding you
+  street images like I did for Kosciusko for you to recreate the actual buildings for the desktop machines this will be the standard for the native builds you decide the best trade off for the browser version and the mobile ones";
+  "a simpler mechanic for the mobile version and I think it should be landscape only but let's discuss that after"; find online models, vehicles, building textures "(Creative Commons and no copyright ...) I want to use gta4 models and textures
+  or the closest equivalent we can find"; "a checklist by street"; "cutscenes like the ones for gta 4"; loading screens "I want higher quality ... give me more options show them to me and start grilling me on everything";
+  voices "ala elevenlabs i think you can use the web version to create a demo"; lots of seats, transcripts, cleanup. LEAD'S READING: GTA IV's own files stay out (rule 1); the closest open-licensed equivalents come in (rule 3).
+
 - 24 Dec, SECOND MESSAGE, with ten style pictures and a track for the title music (neither may enter the repository). Full list and seats:
   `docs/swarm/teams/WAVE-DEC24.md`. HOW HE WANTS US TO WORK NOW: "deploy all new changes to vercel now and after every incremental update" (the lead's
   reading: a standing yes to deploy each update once the release check is clean; it replaces asking each time); "ask me things show me updates"; run
