@@ -33,7 +33,7 @@ Worktree `.claude/worktrees/agent-a0bd94a2935c55550` (branch `worktree-agent-a0b
 ## Pictures
 - `docs/swarm/teams/sheets/faces6-proof.jpg`: six people, before above, after below (1.6 x zoom). An earlier state: lips and brow lines were tamed further after it.
 - `faces6-1.jpg`: the 24 of faces5-1, before left, after right; front, three-quarter, side; shade and sun.
-- `faces6-2.jpg`: eight people in the running game at low. Weak evidence: few face the camera.
+- `faces6-2.jpg`: eight people in the running game, low (top two rows) and medium (bottom two; the page survived: 868k triangles, 373 draws, no errors). Weak evidence: two face the camera, and on medium the depth of field blurs them.
 
 ## What I see in them (my own judgement)
 - Better: skin reads as skin (nose planes, nostrils, the fold to the mouth, cheeks, real ears from the side); elders carry real folds; deep skin keeps
@@ -46,6 +46,6 @@ Worktree `.claude/worktrees/agent-a0bd94a2935c55550` (branch `worktree-agent-a0b
 - The CC0 brow pictures and hair pictures were not tried (the pictures' own brows are removed; ours are painted on top as before).
 - Head structure (brow, cheekbone, jaw, chin in `pedHead.ts`) was not touched: no budget left after the layer.
 - The neck tile and the hands get no picture detail (they stay the person's plain painted skin, which is why there is no seam).
-- Not verified: a real graphics card, a real phone, the phone tier in the game, medium tier in the game (see the report), the single file in a browser
+- Not verified: a real graphics card, a real phone, the phone tier in the game, the single file in a browser
   (only built and measured), whether the layer was active inside the game page (inferred: the same `loadPeople` path gave `bake true` on the sheet page).
 - If a deploying build must not grow: `faceBakeDebug.on = false` or not calling `loadFaceBake` brings the old faces back.
