@@ -1,0 +1,73 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>huntcars sheet</title>
+<style>html,body{margin:0;background:#789;overflow:hidden}canvas{display:block}</style></head>
+<body><script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { Rng } from '@/core/Rng';
+import { MaterialLibrary } from '@/textures/MaterialLibrary';
+import { buildCarModel } from '@/entities/models/carModel';
+import { VEHICLE_SPECS } from '@/entities/Vehicle';
+import { lookFor } from '@/entities/models/carLook';
+const q = new URLSearchParams(location.search);
+const TW = 420, TH = 250;
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(TW, TH);
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x8aa4bc);
+const pm = new THREE.PMREMGenerator(renderer);
+scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.5;
+const sun = new THREE.DirectionalLight(0xfff2dc, 2.4); sun.position.set(-6, 10, 5); scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xbfd8ff, 0x6a5a48, 0.8));
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ color: 0x5a5d62, roughness: 1 }));
+ground.rotation.x = -Math.PI / 2; scene.add(ground);
+const materials = new MaterialLibrary(new Rng(7)); materials.carPaintDetail(); materials.setEnvironment(scene.environment);
+const cam = new THREE.PerspectiveCamera(30, TW / TH, 0.05, 200);
+const Z = 'DanielZhabotinsky';
+// [downloaded model, label, author, our type, turn (quarter circles of pi, fixes forward axis)]
+const LIST = [['fairheaven80',"Fairheaven LT '80",Z,'sedan'],['kiri10',"Kiri '10",Z,'sedan'],['canyon_taxi',"Canyon '75 Taxi",Z,'cab'],['fairheaven_cop',"Fairheaven Cop Cruiser",Z,'cop'],
+ ['urban10',"Urban '10",Z,'suv'],['exterminator00',"Exterminator '00",Z,'suv'],['compact07',"Compact '07",Z,'hatch'],['ace11',"Ace '11",Z,'hatch'],
+ ['conquer89_pickup',"Conquer '89 Pickup",Z,'pickup'],['sigil07',"Sigil '07",Z,'wagon'],['gazel',"Gazel Next",'scadl','cargovan'],['lct07_boxtruck',"LCT 3000 '07",Z,'boxtruck'],
+ ['shvan_ambulance',"Shvan '92 Ambulance",Z,'ambulance'],['town_bus',"Generic Town Bus",'own.guest','bus']];
+const flips = (q.get('flip') ?? '').split(',');
+const sheet = document.createElement('canvas'); sheet.width = TW * 4; sheet.height = TH * Math.ceil(LIST.length / 2);
+const ctx = sheet.getContext('2d'); ctx.fillStyle = '#222'; ctx.fillRect(0, 0, sheet.width, sheet.height); ctx.font = '13px sans-serif';
+const loader = new GLTFLoader(); const info = [];
+function tris(o) { let t = 0; o.traverseVisible((m) => { if (m.isMesh) { const g = m.geometry; t += (g.index ? g.index.count : g.attributes.position.count) / 3 * (m.isInstancedMesh ? m.count : 1); } }); return Math.round(t); }
+function shot(obj, col, row, L, l1, l2) {
+  scene.add(obj);
+  const d = Math.max(L, 3.6) * 1.75;
+  cam.position.set(d * 0.66, d * 0.3, -d * 0.69); cam.lookAt(0, L > 6.5 ? 1.3 : 0.7, 0);
+  renderer.render(scene, cam); renderer.render(scene, cam);
+  ctx.drawImage(renderer.domElement, col * TW, row * TH);
+  ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(col * TW, row * TH, TW, 34);
+  ctx.fillStyle = col % 2 ? '#bbb' : '#ffe27a'; ctx.fillText(l1, col * TW + 6, row * TH + 14); ctx.fillText(l2, col * TW + 6, row * TH + 29);
+  scene.remove(obj);
+}
+let i = 0;
+for (const [key, name, author, type] of LIST) {
+  const row = Math.floor(i / 2), col = (i % 2) * 2; i++;
+  const sp = VEHICLE_SPECS[type];
+  const g = await loader.loadAsync(`/__hunt/${key}.glb`);
+  const root = g.scene;
+  // plate and badge atlases carry real and film references: never shown, never to be imported
+  root.traverse((o) => { if (o.isMesh && /numberplate|badge/i.test(o.material.name + o.name)) o.visible = false; });
+  const inner = new THREE.Group(); inner.add(root);
+  let box = new THREE.Box3().setFromObject(inner), size = box.getSize(new THREE.Vector3());
+  if (size.x > size.z) root.rotation.y = Math.PI / 2;
+  const wrap = new THREE.Group(); wrap.add(inner);
+  if (flips.includes(key)) inner.rotation.y = Math.PI;
+  box = new THREE.Box3().setFromObject(wrap); size = box.getSize(new THREE.Vector3());
+  const k = sp.length / size.z; wrap.scale.setScalar(k);
+  box = new THREE.Box3().setFromObject(wrap); const c = box.getCenter(new THREE.Vector3());
+  wrap.position.set(-c.x, -box.min.y, -c.z);
+  const t = tris(root);
+  shot(wrap, col, row, sp.length, `${name} by ${author}, CC BY 4.0`, `${t} tris shown (plates, badges hidden); scaled to our ${type}`);
+  const color = '#' + (sp.color ?? '#888888').replace('#', '');
+  const m = buildCarModel(type, sp, materials, 1, undefined, false, lookFor(type, color, 1), 1);
+  shot(m.group, col + 1, row, sp.length, `OURS: ${type}`, `${tris(m.group)} tris`);
+  info.push({ key, type, t, ours: tris(m.group), size: size.multiplyScalar(k).toArray().map((v) => +v.toFixed(2)) });
+}
+window.__ready = { info, data: sheet.toDataURL('image/jpeg', 0.85) };
+</script></body></html>
