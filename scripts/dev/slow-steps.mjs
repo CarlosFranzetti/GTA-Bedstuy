@@ -1,8 +1,6 @@
-// INSIDE2: plays Pistachio Arms in the RUNNING hosted build (?map=real): F at the street door, the lobby, up the stair walked with the keys,
-// Names what a slow simulation step was spent in (every step over 60 ms, by system), with the people forge running as it does in play.
-// out onto the roof, an hour in a chair, the yard, and back to the street. Photographs with the game's own camera; triangles and draws;
-// times the first room of the session. Canvas hidden, loop stopped (MEMORY.md). The onWait line main.ts needs is set from the page.
-// Usage: scripts/swarm-render.sh node scripts/dev/arms-shoot.mjs <outDir> --dist <hostedDist> [--q medium|phone] [--hour 15] [--port 4485]
+// Names what a slow simulation step was spent in: every step over 60 ms of 1,500, by the systems on `__gtaDebug`, with the people forge
+// running as it does in play (`stopLoop()` stops it, and then every new look costs a stop that players do not get). Build with `--minify false`.
+// Usage: scripts/swarm-render.sh node scripts/dev/slow-steps.mjs <outDir> --dist <hostedDist> [--q medium|phone] [--hour 15] [--port 4485]
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import { writeFileSync, mkdirSync } from 'node:fs';
