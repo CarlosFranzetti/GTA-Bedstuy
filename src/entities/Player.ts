@@ -1168,7 +1168,6 @@ export class Player implements Entity {
     return { seat: { x: v.body.pos.x + r.x * side + f.x * fore, z: v.body.pos.z + r.z * side + f.z * fore }, heading: v.body.heading, dy: pelvis - SIT_PELVIS };
   }
 
-  /** applyPose plus the visual slide into or out of the seat (the physics body stays at the door). */
   /**
    * INSIDE4: sitting (playerSeat). The body stays on the spot he stood on; only the figure is moved onto the seat, inside
    * `object3D`. Any move key, a swing, a car, or being moved more than a step away gets him up: the walk clips take over again.
@@ -1195,6 +1194,7 @@ export class Player implements Entity {
     return false;
   }
 
+  /** applyPose plus the visual slide into or out of the seat (the physics body stays at the door). */
   private pose3D(pos: Vec2, heading: number, y: number): void {
     const o = this.object3D;
     const ex = this.exitVis;

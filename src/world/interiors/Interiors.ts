@@ -140,7 +140,8 @@ export class Interiors {
       }
       return `F  Enter ${INTERIORS[id].name}`;
     }
-    if (playerSeat.current) return 'F  Stand up';
+    const seat = playerSeat.current;
+    if (seat && Math.hypot(seat.x - pos.x, seat.z - pos.z) < 2.5) return 'F  Stand up';
     const s = this.spotAt(pos);
     return s ? `F  ${s.label}` : '';
   }
@@ -193,7 +194,9 @@ export class Interiors {
   interact(pos: Vec2): boolean {
     if (this.locked) return true;
     if (this.st === 'outside') return this.tryEnter(pos);
-    if (playerSeat.current) { playerSeat.current = null; return true; } // INSIDE4: F gets him up first
+    // INSIDE4: F gets him up first (a seat left a room behind is only forgotten)
+    const seat = playerSeat.current;
+    if (seat) { playerSeat.current = null; if (Math.hypot(seat.x - pos.x, seat.z - pos.z) < 2.5) return true; }
     const s = this.spotAt(pos);
     if (!s || !this.cur) return false;
     const interior = this.cur;

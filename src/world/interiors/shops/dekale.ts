@@ -18,7 +18,7 @@ const sign = (w: number, h: number, t: string, bg: string, fg: string): Panel =>
 const card = (name: string, price: string): Panel => sign(160, 80, `${name}|${price}`, '#d9c39a', '#2a2016');
 /** bottles of kombucha seen from the front: tall, cloudy, each with a little paper label */
 const booch = (seed: number): Panel => ({ kind: 'art', w: 512, h: 80, paint: (g, w, h) => {
-  g.fillStyle = '#e8f0ee'; g.fillRect(0, 0, w, h);
+  g.fillStyle = '#22332f'; g.fillRect(0, 0, w, h);
   let s = seed;
   const rnd = (): number => { s = (s * 16807) % 2147483647; return s / 2147483647; };
   const hues = ['#c96a5a', '#d9a043', '#8fae4a', '#b0527a', '#d8c25a', '#7a4f8f'];
@@ -81,6 +81,8 @@ export function buildDekale(deps: RoomDeps): Room {
   for (let z = -hz + 0.25; z < hz - 0.2; z += 0.5) for (const s of [-1, 1]) k.box(s * (hx - 0.025), 1.1, z, 0.03, 0.04, 0.34, WOOD_D);
   for (const x of [-2.2, 2.6]) { k.box(x, h - 0.42, 0, 0.42, 0.34, d - 0.4, '#b9bcbc'); for (let z = -hz + 0.8; z < hz; z += 1.3) k.box(x, h - 0.44, z, 0.46, 0.38, 0.05, '#8f9294'); }
   k.box(0.2, h - 0.12, 0, 0.04, 0.04, d - 0.4, '#a0392c');
+  // a slatted pale oak panel behind the counter, where the light is flattering
+  for (let x = -1.6; x <= 3.5; x += 0.22) k.box(x, 1.15, -hz + 0.015, 0.14, 1.65, 0.02, rng.pick(['#cfae7c', '#c5a271', '#d8ba8a']));
   k.label('organic', -3.4, 3.0, -hz + 0.03, 3.0, 0.38, 's'); k.label('name', 0.9, 3.1, -hz + 0.03, 3.8, 0.48, 's');
   k.label('out', 0, 2.85, hz - 0.05, 0.7, 0.35, 'n');
 
@@ -88,7 +90,7 @@ export function buildDekale(deps: RoomDeps): Room {
   const kx = -hx + 0.32, kz0 = -4.0, kz1 = 2.0, klen = kz1 - kz0, kc = (kz0 + kz1) / 2;
   k.block(kx, kc, 0.62, klen, 2.75);
   k.box(kx - 0.28, 0, kc, 0.06, 2.75, klen, '#2a2e30'); k.box(kx, 0, kc, 0.62, 0.3, klen, '#2a2e30'); k.box(kx, 2.55, kc, 0.62, 0.2, klen, '#2a2e30');
-  k.face(kx - 0.24, 1.42, kc, klen, 2.25, 'e', '#dff0ea', 1.9);
+  k.face(kx - 0.24, 1.42, kc, klen, 2.25, 'e', '#2c3f3a');
   for (let s = 0; s < 5; s++) {
     k.box(kx, 0.32 + s * 0.45, kc, 0.46, 0.025, klen, '#e8eef0', true);
     for (let i = 0; i < 3; i++) k.label(s % 2 ? 'b2' : 'b1', kx + 0.2, 0.53 + s * 0.45, kz0 + (i + 0.5) * (klen / 3), klen / 3 - 0.06, 0.38, 'e', 1);
@@ -216,7 +218,7 @@ export function buildDekale(deps: RoomDeps): Room {
   ];
 
   return {
-    id: 'shop:dekale', group: k.finish(deps.materials), spawn: { x: 0, z: hz - 2.0, heading: 0 }, dancers: 0, spots,
+    id: 'shop:dekale', group: k.finish(deps.materials), spawn: { x: 0, z: hz - 2.0, heading: 0 }, dancers: 0, spots: k.phone ? spots.filter((q) => q.id !== 'shopper') : spots, // no shopper built on phone
     camera: { minX: -hx, maxX: hx, minZ: -hz, maxZ: hz, ceil: h, dist: 2.8, height: 2.45, look: 1.3, fov: 64, blockers: k.blockers },
     update(t) { k.idle(t); },
   };

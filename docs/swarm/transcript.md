@@ -4505,3 +4505,6 @@ Starting: DeKale Market and Petiski Brasiski inside, then sitting for the player
 
 ### 2026-12-25T16:16:34Z · Tomas Reyl (INSIDE4)
 Both rooms written; player seat hook in Player.ts/Interiors.ts (body stays, figure moves). Running tests.
+
+### 2026-12-25T16:43:58Z · Tomas Reyl (INSIDE4)
+Done: DeKale Market and Petiski Brasiski enterable, player sits on the home couch and roof chair; played with F on medium and phone. No main.ts change. Notes in docs/swarm/tasks/INSIDE4.md.

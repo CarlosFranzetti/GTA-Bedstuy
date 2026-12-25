@@ -57,7 +57,28 @@ try {
     console.log('F', label, JSON.stringify(r)); report[`F ${label}`] = r;
   };
   const tp = (x, z, h) => page.evaluate(([x, z, h]) => { const d = window.__gtaDebug; d.teleport(x, z, h); d.cam.yaw = h; d.step(12); d.cam.yaw = h; d.step(3); }, [x, z, h]);
-  const first = only ? [only] : ['dekale', 'petiski'];
+  // ---- the player on his own couch and on the roof chair: the room is begun directly, the rest is F and the keys
+  const room = async (id) => { await page.evaluate((id) => { const d = window.__gtaDebug; d.interiors.begin(id); for (let i = 0; i < 30; i++) { d.interiors.update(1 / 30); d.step(2); } }, id); };
+  const sit = async (name, origin, spot, views) => {
+    await tp(origin[0] + spot[0], origin[1] + spot[1], spot[2]); await frames(3);
+    await pressF(`${name} sit`); await frames(20); await shot(`${name}-a-sat`);
+    for (const [v, x, y, z, lx, ly, lz] of views) { await page.evaluate((c) => window.__gtaDebug.setFreeCam(...c), [origin[0] + x, y, origin[1] + z, origin[0] + lx, ly, origin[1] + lz]); await shot(`${name}-${v}`); await page.evaluate(() => window.__gtaDebug.clearFreeCam()); }
+    await page.keyboard.down('KeyS'); await page.evaluate(() => window.__gtaDebug.step(12)); await page.keyboard.up('KeyS'); await frames(20);
+    await shot(`${name}-z-up`);
+    report[`${name} up`] = await page.evaluate(() => { const d = window.__gtaDebug; return { prompt: d.interiors.prompt(d.player.body.pos), speed: Math.hypot(d.player.body.vel.x, d.player.body.vel.z), offset: d.player.model?.group.position.length() }; });
+    console.log('up', JSON.stringify(report[`${name} up`]));
+  };
+  if (arg('--seats', '1') === '1') {
+    await room('home');
+    await sit('seat-home', [3000, 3240], [1.9, 0.6, Math.PI], [['b-side', -0.6, 1.5, 0.9, 1.8, 0.7, 1.8], ['c-front', 1.0, 1.6, -0.5, 1.75, 0.7, 1.9]]);
+    await page.evaluate(() => window.__gtaDebug.interiors.abandon());
+    const roof = await page.evaluate(() => { const d = window.__gtaDebug; d.interiors.begin('arms:lobby'); for (let i = 0; i < 30; i++) d.interiors.update(1 / 30); return true; });
+    await room('arms:roof');
+    const o = await page.evaluate(() => { const r = window.__gtaDebug.interiors.rooms.get('arms:roof').group.position; return [r.x, r.z]; });
+    await sit('seat-roof', o, [3.12, 3.55, Math.PI], [['b-side', 0.6, 15.6, 3.4, 2.4, 14.8, 4.2], ['c-front', 3.6, 15.7, 5.6, 2.4, 14.8, 4.1]]);
+    await page.evaluate(() => window.__gtaDebug.interiors.abandon());
+  }
+  const first = only === 'seats' ? [] : only ? [only] : ['dekale', 'petiski'];
   for (const id of first) {
     const R = ROOMS[id];
     // where the player stands: 1.9 m out from each door (computed from the same data as the game's: tests/unit/world/inside4)
@@ -72,8 +93,9 @@ try {
     await pressF(`${id} enter`);
     await frames(10);
     await shot(`${id}-a-enter`);
+    if (id === 'petiski') { await page.evaluate(() => window.__gtaDebug.setFreeCam(3601.6, 1.6, 3719.2, 3599.6, 0.9, 3718.9)); await shot('petiski-h-stools-close'); await page.evaluate(() => window.__gtaDebug.clearFreeCam()); }
     for (const [name, x, z, h] of R.views) { await tp(R.origin[0] + x, R.origin[1] + z, h); await frames(3); await shot(`${id}-${name}`); }
-    for (const [name, x, z, h] of R.spots) {
+    for (const [name, x, z, h] of R.spots.filter(([n]) => !(q === 'phone' && (n === 'bia' || n === 'shopper')))) {
       await tp(R.origin[0] + x, R.origin[1] + z, h);
       console.log('prompt', await page.evaluate(() => window.__gtaDebug.interiors.prompt(window.__gtaDebug.player.body.pos)));
       await pressF(`${id} ${name}`);

@@ -101,8 +101,7 @@ export function buildPetiski(deps: RoomDeps): Room {
   k.col.solid((-hx + cx) / 2, z1 - 0.05, cx + hx, 0.12); // nobody walks in behind the counter
   // the warm case: two shelves of pao de queijo and coxinhas under glass and a lamp
   const kz = 0.2;
-  k.box(cx, 1.04, kz, 0.56, 0.05, 1.3, STEEL); k.box(cx - 0.27, 1.04, kz, 0.03, 0.56, 1.3, STEEL);
-  for (const s of [-0.65, 0.65]) k.box(cx, 1.04, kz + s, 0.56, 0.56, 0.03, STEEL);
+  k.box(cx, 1.04, kz, 0.56, 0.05, 1.3, STEEL); for (const s of [-0.65, 0.65]) { for (const x of [-0.27, 0.27]) k.box(cx + x, 1.04, kz + s, 0.03, 0.56, 0.03, STEEL); k.pane(cx, 1.32, kz + s, 0.54, 0.52, s > 0 ? 's' : 'n'); }
   k.box(cx, 1.6, kz, 0.6, 0.06, 1.36, '#a5262a'); k.box(cx, 1.575, kz, 0.34, 0.02, 1.2, '#ffcf6a', true);
   k.box(cx, 1.3, kz, 0.5, 0.015, 1.26, STEEL);
   for (let i = 0; i < 7; i++) for (let j = 0; j < 2; j++) k.ball(cx - 0.08 + j * 0.2 + rng.range(-0.02, 0.02), 1.14 + rng.range(0, 0.02), kz - 0.54 + i * 0.18, 0.072, rng.pick(['#eecb6a', '#e6b84e', '#f3d884']));
@@ -196,7 +195,8 @@ export function buildPetiski(deps: RoomDeps): Room {
   ball.name = 'tvball'; ball.position.set(tx, ty, -hz + 0.236); group.add(ball);
 
   return {
-    id: 'shop:petiski', group, spawn: { x: 0.6, z: hz - 1.8, heading: 0 }, dancers: 0, spots,
+    // phone tier has no Bia on her stool, so nothing to say to her
+    id: 'shop:petiski', group, spawn: { x: 0.6, z: hz - 1.8, heading: 0 }, dancers: 0, spots: k.phone ? spots.filter((q) => q.id !== 'bia') : spots,
     camera: { minX: -hx, maxX: hx, minZ: -hz, maxZ: hz, ceil: h, dist: 2.4, height: 2.3, look: 1.3, fov: 68, blockers: k.blockers },
     update(t) {
       k.idle(t);
