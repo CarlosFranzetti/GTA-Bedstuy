@@ -89,7 +89,7 @@ describe('deriveGraphics', () => {
       expect(d.normalMaps).toBe(c.normalMaps);
       expect(d.blobs).toBe(c.blobShadows);
       expect(d.fovOffset).toBe(0);
-      expect(d.maxFps).toBe(0);
+      expect(d.maxFps).toBe(60); // owner, 25 Dec
     }
   });
   it('resolution scale multiplies the pixel ratio; native DPR lifts the tier cap; phone ignores native', () => {

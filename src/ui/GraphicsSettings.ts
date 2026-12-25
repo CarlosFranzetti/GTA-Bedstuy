@@ -86,7 +86,7 @@ export function presetFor(tier: Quality): GraphicsSettings {
     vignette: true,
     grain: !phone,
     textures: phone ? 'low' : 'high',
-    fpsCap: 0,
+    fpsCap: 60, // owner, 25 Dec: a steady 60 by default; 'None' stays a choice in Settings
     fov: BASE_FOV,
     showFps: false,
   };

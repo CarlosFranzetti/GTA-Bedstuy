@@ -18,6 +18,13 @@ describe('FrameLimiter', () => {
     expect(drawn(50, 60)).toBeCloseTo(50, 0);
     expect(drawn(144, 0)).toBe(144);
   });
+  it('never drops a frame on a screen that runs a little fast', () => {
+    for (const hz of [59.94, 60.2, 60.5, 61, 62]) {
+      const lim = new FrameLimiter(); let skipped = 0;
+      for (let i = 0; i < 6000; i++) if (!lim.accept(1000 + (i * 1000) / hz, 60) && i > 30) skipped++;
+      expect(skipped, `${hz} Hz`).toBe(0);
+    }
+  });
   it('does not burst after a stall, and follows a change of cap at once', () => {
     const lim = new FrameLimiter();
     expect(lim.accept(1000, 30)).toBe(true);

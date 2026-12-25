@@ -95,15 +95,23 @@ export const LIMIT_SLACK_MS = 1.5;
 /**
  * Frame limiter that keeps a schedule of due times. Comparing with the last drawn frame instead rounds every frame up to the
  * next vsync: a 60 cap then draws 48 frames a second on a 144 Hz screen and 45 on a 90 Hz one.
+ * A screen that runs at about the cap already is left alone: at 60.5 Hz the schedule would drift and drop a frame every other second.
  */
 export class FrameLimiter {
   private due = 0;
   private fps = 0;
+  private seen = 0;
+  private n = 0;
+  /** running mean of the time between display frames (ms) */
+  private mean = 0;
   /** True when the display frame stamped `now` (ms) should be drawn under a cap of `fps` (0 = no cap). */
   accept(now: number, fps: number): boolean {
     if (fps !== this.fps) { this.fps = fps; this.due = 0; } // a new cap starts its own schedule
     if (!(fps > 0)) return true;
-    const interval = 1000 / fps;
+    const interval = 1000 / fps, gap = now - this.seen;
+    this.seen = now;
+    if (gap > 0 && gap < 100) { this.n++; this.mean += (gap - this.mean) / Math.min(this.n, 30); } // a stall says nothing about the screen
+    if (this.n >= 20 && this.mean > interval * 0.88) { this.due = now + interval; return true; }
     if (now < this.due - LIMIT_SLACK_MS) return false;
     this.due += interval;
     if (this.due <= now) this.due = now + interval; // first frame, or fell behind: no burst to catch up

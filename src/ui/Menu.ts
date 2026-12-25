@@ -213,7 +213,7 @@ const GFX_DESC: Record<GraphicsKey, string> = {
   vignette: 'Darkens the edges of the screen.',
   grain: 'Fine film grain over the picture.',
   textures: 'How sharp walls, roads and clothes look.',
-  fpsCap: 'Draw fewer frames to save battery and heat.',
+  fpsCap: '60 keeps a steady pace and less heat. None draws all your screen can show.',
   fov: 'How much you see at once on foot and in a car.',
   showFps: 'Shows frames per second in the corner.',
 };
