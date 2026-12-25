@@ -4565,3 +4565,8 @@ Starting: hunting open-licence people assets (hair, clothes, skin, fabric, chara
 
 ### 2026-12-25T23:49:09Z · Noor (HUNTPEOPLE)
 Done: sheet hunt-people.jpg and notes committed in my worktree. Best finds: MakeHuman CC0/CC BY clothes, hair, shoes (same base mesh as ours), Rocketbox MIT avatars. Nothing added to src/.
+### 2026-12-25T23:45:26Z · Oren Vale (HUNTWALLS)
+Starting: CC0 wall and street-texture hunt; only docs/swarm/tasks/HUNTWALLS.md and teams/sheets/hunt-walls.jpg
+
+### 2026-12-25T23:49:16Z · Oren Vale (HUNTWALLS)
+Done: notes and sheet committed in my worktree; nothing under src/
