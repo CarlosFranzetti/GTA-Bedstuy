@@ -21,6 +21,7 @@ import { writeYawMatrix } from '@/render/CarLod';
 import { browserTier } from '@/render/StartTier';
 import { clusterGeometry } from '@/render/FarGeometry';
 import { SHADOW_PROXY_CELL } from '@/render/Culling';
+import { dropsCpu } from '@/textures/cpuCopies';
 
 /**
  * Shadow stand-in for a car: two boxes (lower body, cabin) from the hull's bounding box, 24 triangles. The shadow map of the
@@ -175,20 +176,23 @@ function binMesh(mesh: THREE.Mesh, cellX: number, cellZ: number, emit: (cell: st
   return true;
 }
 
-function concatChunks(list: Chunk[]): THREE.BufferGeometry {
+function concatChunks(list: Chunk[], packNormals = false): THREE.BufferGeometry {
   let verts = 0, idx = 0;
   for (const c of list) { verts += c.pos.length / 3; idx += c.idx.length; }
-  const pos = new Float32Array(verts * 3), nor = new Float32Array(verts * 3);
+  // ARRAYS: `packNormals` stores the unit normals as normalised 16-bit integers (6 bytes a corner for 12; the shader gets the same
+  // direction to 1 part in 32,767, and normalises it). The cell proxies held 67 MB of Float32 normals on medium for the whole session.
+  const pos = new Float32Array(verts * 3), nor = packNormals ? new Int16Array(verts * 3) : new Float32Array(verts * 3);
   const index = verts > 65535 ? new Uint32Array(idx) : new Uint16Array(idx);
   let v = 0, w = 0;
   for (const c of list) {
-    pos.set(c.pos, v * 3); nor.set(c.nor, v * 3);
+    pos.set(c.pos, v * 3);
+    if (packNormals) { const o = v * 3, n = c.nor; for (let i = 0; i < n.length; i++) nor[o + i] = Math.round(Math.max(-1, Math.min(1, n[i])) * 32767); } else nor.set(c.nor, v * 3);
     for (let i = 0; i < c.idx.length; i++) index[w++] = c.idx[i] + v;
     v += c.pos.length / 3;
   }
   const out = new THREE.BufferGeometry();
   out.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  out.setAttribute('normal', new THREE.BufferAttribute(nor, 3, packNormals));
   out.setIndex(new THREE.BufferAttribute(index, 1));
   out.computeBoundingBox();
   out.computeBoundingSphere();
@@ -236,7 +240,7 @@ export interface ProxyBuild { proxies: StaticProxy[]; covered: THREE.Mesh[]; ski
  * Collects every mesh under `roots` (matrixWorld must be current), keeps the proxyable ones and re-bins their triangles
  * into per-cell, per-side-class position+normal meshes.
  */
-export function buildStaticProxies(roots: THREE.Object3D[], cellX: number, cellZ: number): ProxyBuild {
+export function buildStaticProxies(roots: THREE.Object3D[], cellX: number, cellZ: number, packNormals = false): ProxyBuild {
   const covered: THREE.Mesh[] = [], skipped: THREE.Mesh[] = [];
   const lists = new Map<string, { side: THREE.Side; cell: string; chunks: Chunk[] }>();
   for (const root of roots) {
@@ -261,7 +265,7 @@ export function buildStaticProxies(roots: THREE.Object3D[], cellX: number, cellZ
   const proxies: StaticProxy[] = [];
   let vertices = 0, triangles = 0;
   for (const l of lists.values()) {
-    const geometry = concatChunks(l.chunks);
+    const geometry = concatChunks(l.chunks, packNormals);
     vertices += geometry.getAttribute('position').count;
     triangles += geometry.index!.count / 3;
     proxies.push({ geometry, side: l.side, cell: l.cell });
@@ -386,7 +390,8 @@ export class RenderProxies {
     this.detailMax = t === 'low' || t === 'phone' ? SHADOW_DETAIL_MAX_LOW : SHADOW_DETAIL_MAX;
     this.reachOnFootprint = t === 'low';
     const cell = t ? Math.min(cellX, SHADOW_PROXY_CELL[t]) : cellX;
-    const build = buildStaticProxies(roots, cell, Math.min(cellZ, cell));
+    // low and phone cluster and re-merge these geometries (float normals are read there): they keep Float32
+    const build = buildStaticProxies(roots, cell, Math.min(cellZ, cell), !!t && t !== 'low' && t !== 'phone' && dropsCpu('proxynormals'));
     // low has no AO pass and a ~4 cm shadow texel: collapsing the sub-30 cm relief (stoop steps, cornice, window reveals) of the cell proxies saves a third of the shadow triangles
     if (t === 'low') for (const p of build.proxies) { const g = clusterGeometry(p.geometry, SHADOW_PROXY_CLUSTER_M, true); p.geometry.dispose(); p.geometry = g; }
     if (t === 'low') build.proxies = mergeSideClasses(build.proxies);
@@ -410,6 +415,20 @@ export class RenderProxies {
     }
     for (const m of build.covered) m.castShadow = false;
     this.covered = build.covered;
+    // ARRAYS: a covered mesh whose geometry is disposed (its block was streamed out) leaves the list; the list used to keep every
+    // boot block's vertex arrays for the whole session (50 MB after a 741 m drive on medium)
+    if (dropsCpu('covered')) {
+      const gone = new WeakSet<THREE.Mesh>();
+      let asked = false;
+      // only a mesh that has also left the scene goes (a geometry disposed under a mesh that stays is uploaded again by three.js and must stay covered)
+      const inScene = (o: THREE.Object3D): boolean => { let t = o; while (t.parent) t = t.parent; return (t as THREE.Scene).isScene === true; };
+      const prune = (): void => { asked = false; this.covered = this.covered.filter((m) => !gone.has(m) || inScene(m)); };
+      for (const m of build.covered) {
+        const g = m.geometry;
+        const onGone = (): void => { g.removeEventListener('dispose', onGone); if (m.geometry !== g) return; gone.add(m); if (!asked) { asked = true; queueMicrotask(prune); } };
+        g.addEventListener('dispose', onGone);
+      }
+    }
     this.triangles = build.triangles;
     return build;
   }

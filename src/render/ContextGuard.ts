@@ -5,6 +5,7 @@
  * full resize + shadow refresh. If no restore arrives within `giveUpMs`, `onGiveUp` is called (offer a reload).
  */
 import { canvasStats } from '@/textures/texTier';
+import { restoreCpuCopies } from '@/textures/cpuCopies';
 
 /**
  * A full-screen "tap to reload" notice (a plain DOM element: it must work when the renderer is dead). iOS Safari drops WebGL
@@ -84,6 +85,7 @@ export class ContextGuard {
     this.cancelTimer();
     // IPHONE: textures whose canvas was freed after upload cannot be re-uploaded; the restored context would draw white / 1 px textures
     if ((this.o.mustReload ?? (() => canvasStats.released > 0))()) { this.notify(); return; }
+    restoreCpuCopies(); // ARRAYS: pixels let go after their upload are made again and sent with everything else three.js re-sends
     this.o.onRestored?.();
   };
 

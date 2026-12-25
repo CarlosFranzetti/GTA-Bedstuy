@@ -4454,3 +4454,6 @@ Done, read only. No crash or security fault found in rounds 4 to 9. Worth fixing
 
 ### 2026-12-25T07:54:47Z · Mara Quinn (ARRAYS)
 Starting ARRAYS: attributing the ~840 MB of typed arrays by owner first (new tool scripts/dev/arrays-owners.mjs), no src change before the table exists. Notes docs/swarm/tasks/ARRAYS.md. Not touching main.ts, parkedBuild.ts, carModel.ts.
+
+### 2026-12-25T08:18:02Z · Mara Quinn (ARRAYS)
+Table done: after the drive 785 MB of arrays = cell proxies 147, streamed blocks 142, car skin pixels 118, wall sheet pixels 56, boot blocks kept only by proxies.covered 50, library normal maps 29, car geometry ~70, people ~63, roads 26 (98 percent named). Cuts in the tree, tsc clean, switch ?keepcpu=1: skins and sheet pixels let go after upload, covered list pruned, proxy normals 16-bit. First census with two of four: 779 -> 626 MB after the drive. Pictures and picfix pairs running; full collections are by the clock, not by arrays (as STOPS5).

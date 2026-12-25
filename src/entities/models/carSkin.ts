@@ -20,6 +20,7 @@ import {
 } from '@/textures/painters/vehicleSkin';
 import { carPaintConfigured, carPaintTier } from '@/render/CarPaintFx';
 import { textureTier, wantsReliefMaps } from '@/textures/texTier';
+import { dropDataAfterUpload, dropsCpu } from '@/textures/cpuCopies';
 import { STYLES, BUS_AXLES, BUS_BELT, BUS_SEAMS, type StyleKey } from './carBodies';
 import { paletteEntry } from './carLook';
 import type { VehicleType } from '@/world/types';
@@ -343,6 +344,8 @@ export function buildSkinNormal(rgba: Uint8Array, w: number, h: number, strength
 }
 
 let canvasBroken = false;
+/** ARRAYS: true while a dropped skin is painted again for a restored context (the new textures are only a source of pixels) */
+let repainting = false;
 /** The atlas of a (style, pack): both layers painted on canvases, packed into one RGBA DataTexture (alpha = paint mask). */
 export function buildSkinTexture(layout: SkinLayout, size = SKIN_W, make: (w: number, h: number) => HTMLCanvasElement = createCanvas): THREE.DataTexture | null {
   if (canvasBroken) return null;
@@ -366,6 +369,15 @@ export function buildSkinTexture(layout: SkinLayout, size = SKIN_W, make: (w: nu
   const tex = new THREE.DataTexture(data, w, h, THREE.RGBAFormat);
   tex.userData.normal = nrm ?? undefined;
   if (textureTier() === 'phone') tex.onUpdate = () => { (tex.image as { data: ArrayBufferView | null }).data = null; tex.userData.canvasReleased = true; tex.onUpdate = null; }; // the GPU has it: drop the 1 MB JS copy
+  else if (!repainting && dropsCpu('skins')) {
+    // ARRAYS: every other tier too (61 atlases and their normal maps were 118 MB kept beside the GPU's copy). A lost context paints them again.
+    const again = (): { c: ArrayBufferView | null; n: ArrayBufferView | null } => {
+      repainting = true;
+      try { const t2 = buildSkinTexture(layout, size, make); return { c: (t2?.image as { data: ArrayBufferView | null } | undefined)?.data ?? null, n: ((t2?.userData.normal as THREE.DataTexture | undefined)?.image as { data: ArrayBufferView | null } | undefined)?.data ?? null }; } finally { repainting = false; }
+    };
+    dropDataAfterUpload(tex, () => again().c);
+    if (nrm) dropDataAfterUpload(nrm, () => again().n);
+  }
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.magFilter = THREE.LinearFilter;
   tex.minFilter = THREE.LinearMipmapLinearFilter;

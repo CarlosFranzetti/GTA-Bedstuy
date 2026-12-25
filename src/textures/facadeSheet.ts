@@ -15,6 +15,7 @@
 import * as THREE from 'three';
 import { patchLotToneSheet } from './lotTone';
 import { releasesCanvases, texSize, wantsReliefMaps } from './texTier';
+import { dropDataAfterUpload, dropsCpu } from './cpuCopies';
 
 /** Layer order: the material id (`key:variant`) each layer is read from. Everything else that is "the same look" is already folded onto these by `SHARED_AS`. */
 export const SHEET_LAYERS = ['brickRed:0', 'brickRed:2', 'brownstone:0', 'limestone:0', 'stoop:0', 'cornice:0', 'tarRoof:0'] as const;
@@ -39,6 +40,8 @@ export class FacadeSheet {
   private readonly rough: number[];
   private timer: ReturnType<typeof setTimeout> | null = null;
   private released = false;
+  /** ARRAYS: medium and high: the pixel arrays are let go after each upload and made again by the next `refresh` (the sheet is built after the packs' `finalize` call on the real map, so this cannot wait for it) */
+  private readonly lean = !releasesCanvases() && dropsCpu('sheet');
   private canvas: HTMLCanvasElement | null = null;
 
   constructor(private readonly layer: (i: number) => LayerMaterial, aniso: number) {
@@ -86,9 +89,26 @@ export class FacadeSheet {
   /** Reads every layer from its source material (painted fallback or photo) now. Safe to call repeatedly; a no-op after `finalize` on the tiers that free the pixels. */
   refresh(): void {
     if (this.released) return;
+    if (this.lean) this.pixelsBack();
     for (let i = 0; i < this.count; i++) this.readLayer(i);
     this.colour.needsUpdate = true;
     if (this.nr) this.nr.needsUpdate = true;
+    if (this.lean) for (const t of [this.colour, this.nr]) if (t && typeof t.onUpdate !== 'function') dropDataAfterUpload(t, () => { this.refresh(); return (t.image as { data: Uint8Array | null }).data; });
+  }
+
+  /**
+   * ARRAYS: medium and high let the sheet's own pixels go after every upload (two arrays of 28 MB on medium), but keep the layers'
+   * sources, so a later `refresh` (a late photo set, a mod, a restored context) makes the arrays again and reads every layer as before.
+   */
+  private pixelsBack(): void {
+    const px = this.side * this.side * 4 * this.count;
+    for (const t of [this.colour, this.nr]) {
+      if (!t) continue;
+      const im = t.image as { data: Uint8Array | null };
+      if (im.data) continue;
+      im.data = new Uint8Array(px).fill(128);
+      t.userData.canvasReleased = false;
+    }
   }
 
   /** A layer's source changed (a photo set arrived): re-read everything once, a moment after the last change. */
