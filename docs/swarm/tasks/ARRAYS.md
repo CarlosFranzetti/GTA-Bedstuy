@@ -1,6 +1,6 @@
 # ARRAYS (seat Mara Quinn), 25 Dec 2026, round 10: who holds the ~840 MB of typed arrays
 
-Status, 08:55 UTC by the box's clock (earlier times in this note were guessed and wrong): FOUR CUTS IN THE TREE, ON by default, tsc clean. Measured with one real draw every 30 frames (ledger on): typed arrays after boot 620 -> 425 MB, after the drive 779 -> 533 MB. Tests: textures 435, render 388 passed (11 new). Pictures: see section 4. Running last: picfix pairs (`scratchpad/arrays/pic.sh`), then the lost-context check. Off switch: `?keepcpu=1` (or `=skins`, `sheet`, `covered`, `proxynormals`). Nothing for `src/main.ts`.
+Status, 09:25 UTC: HANDED BACK. FOUR CUTS IN THE TREE, ON by default, tsc clean; off switch `?keepcpu=1` (or `=skins`, `sheet`, `covered`, `proxynormals`); nothing for `src/main.ts`. Clean picfix pairs (no ledger, drawing stubbed in the drive): typed arrays after boot 687 -> 497 MB, after the drive 833 -> 602 MB (minus 231 MB, 28 percent); script heap, full collections and long frames unchanged, as predicted. With one real draw every 30 frames (ledger on): 779 -> 533 MB. Tests: textures 435, render 388, stops6-paints 3 passed (11 new). NOT done: the streamed blocks' own arrays (142 MB, the biggest item left), a lost context on the grid map in a browser (the page is killed for memory here), the entities folder as a whole, phone tier and grid map not booted, nothing on a real graphics card.
 Brief: after the test drive (real map, medium, 741 m at 20 m/s, drawing stubbed) the page holds about 180 MB of script heap and
 about 840 MB of typed arrays; a full collection about every 90 frames. (1) attribute the arrays by owner with a tool in
 `scripts/dev/`, at boot and after the drive; (2) cut the largest safe share, each risky change with an off switch; (3) say
@@ -102,3 +102,37 @@ census has `--draw-every N` for that reason. In real play everything in view is 
    on phone and low only). Safe only with proof that no clone made before the override still shows one: not done.
 4. People: the leg tube arrays (15 MB, 865 arrays held by a cache, not by the scene), the source shapes (15 MB). Module top level: 11 MB in 6 arrays, not opened.
 5. `finalizeFacadeSheet` never reaches the sheet on the real map (see above): low and phone keep its pixels.
+
+## 6. The clean pairs (`scripts/dev/picfix-stream.mjs`, same build `scratchpad/arrays/dist2`, medium, 741 m at 20 m/s, `--nodraw --gctrace`, warm=0; order keep, drop, drop, keep; nothing else of mine running, load 3.1 to 3.8 from the probe itself)
+| | keep 1 (`keepcpu=1`) | drop 1 | drop 2 | keep 2 |
+|---|---|---|---|---|
+| typed arrays after boot, MB | 686.3 | 496.8 | 497.8 | 687.1 |
+| typed arrays after the drive, MB | 831.0 | 601.9 | 601.3 | 834.6 |
+| script heap after the drive, MB | 177.2 | 177.1 | 177.5 | 177.6 |
+| page open to ready, s | 46.7 | 46.9 | 47.6 | 46.4 |
+| full collections: count / sum ms / median ms / longest ms | 29 / 839 / 28.7 / 36 | 28 / 825 / 29.0 / 44 | 22 / 663 / 29.9 / 47 | 24 / 748 / 31.9 / 41 |
+| seconds between full collections, median | 6.0 | 6.0 | 6.3 | 6.4 |
+| small collections: count / sum ms | 281 / 765 | 294 / 764 | 285 / 793 | 280 / 748 |
+| frames over 33 / 50 / 100 ms | 70 / 34 / 2 | 73 / 31 / 2 | 67 / 31 / 3 | 75 / 30 / 1 |
+| median frame, ms | 12.2 | 12.6 | 12.1 | 12.9 |
+PLAINLY: 190 MB less after boot and 231 MB less after the drive; nothing else moves. The full collections come every 6 seconds either way
+and take as long (their length follows the 177 MB script heap). The cut is memory, not stops. The drive in this probe draws nothing, so skins
+made during it are never uploaded here; with real draws the census found another 70 MB gone (533 against 602).
+
+## 7. Lost context, tried in a browser (`scripts/dev/arrays-lost.mjs`, WEBGL_lose_context, medium)
+- Real map, with `?keepcpu=1` (round 9's behaviour) AND with the cuts: the context comes back and the "reload" notice is shown in both
+  (a canvas is already emptied after upload on that map, so `ContextGuard` asks for a reload). No page error. So on the main map nothing is worse.
+- Grid map on medium: NOT verified. The page was killed for memory twice on this box before the loss. There `restoreCpuCopies()` would run
+  (skins painted again from their seed, the sheet read again): covered by unit tests only (`tests/unit/textures/arrays-cpucopies.test.ts`).
+
+## 8. Files
+New: `src/textures/cpuCopies.ts`, `scripts/dev/arrays-owners.mjs` (the census), `arrays-shoot.mjs`, `arrays-ab.mjs`, `arrays-lost.mjs`,
+`tests/unit/textures/arrays-cpucopies.test.ts` (8), `tests/unit/render/arrays-proxies.test.ts` (3).
+Changed: `src/entities/models/carSkin.ts` (buildSkinTexture), `src/textures/facadeSheet.ts` (lean arrays), `src/render/AoProxy.ts`
+(packed normals, covered list), `src/render/ContextGuard.ts` (one line: `restoreCpuCopies()` on restore).
+Raw results: `/tmp/claude-0/s/790617274491/scratchpad/arrays/` (lost if the container restarts): `own0.json`, `own0d.json`, `own2d.json`, `pic-*.json`, `shots/`, `ab-medium/`, `lost-real-*/`.
+
+## Lead's check (25 Dec, 09:25 UTC)
+Read the whole diff: every place that asks for a re-upload of a skin or the sheet (`TierDetail`, `packs`, `MaterialLibrary`) tests `canvasReleased` first, and nothing disposes a skin texture.
+Looked at 16 of the 24 pictures (car by day and night, wall, night street or the way back, medium and low, keep against drop): the same car paint, walls and light; only passing cars and people differ.
+Not looked at: a quality switch in the middle of a game; a lost context on the grid map.

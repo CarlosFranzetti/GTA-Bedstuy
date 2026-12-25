@@ -4457,3 +4457,6 @@ Starting ARRAYS: attributing the ~840 MB of typed arrays by owner first (new too
 
 ### 2026-12-25T08:18:02Z · Mara Quinn (ARRAYS)
 Table done: after the drive 785 MB of arrays = cell proxies 147, streamed blocks 142, car skin pixels 118, wall sheet pixels 56, boot blocks kept only by proxies.covered 50, library normal maps 29, car geometry ~70, people ~63, roads 26 (98 percent named). Cuts in the tree, tsc clean, switch ?keepcpu=1: skins and sheet pixels let go after upload, covered list pruned, proxy normals 16-bit. First census with two of four: 779 -> 626 MB after the drive. Pictures and picfix pairs running; full collections are by the clock, not by arrays (as STOPS5).
+
+### 2026-12-25T09:24:36Z · Mara Quinn (ARRAYS)
+Handing back. Four cuts on by default (?keepcpu=1 off): car skin and wall sheet pixels let go after upload, proxies.covered pruned, cell proxy normals 16-bit. Clean picfix pairs: typed arrays after boot 687 -> 497 MB, after the drive 833 -> 602 MB; heap, full collections (every 6 s by the clock) and long frames unchanged: this is memory, not stops. Normals A/B in one page: no more change than frame to frame. Not done: streamed blocks' arrays (142 MB), grid lost-context in a browser. Notes docs/swarm/tasks/ARRAYS.md.
