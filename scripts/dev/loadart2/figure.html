@@ -1,0 +1,105 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>poster figures</title><style>html,body{margin:0;background:#888;overflow:hidden}</style></head>
+<body><script type="module">
+// SCREENS seat: one posed cast member (plus simple props) drawn as passes for the ink filter (ink.py): flat colour, light (red key, green fill, blue rim), normal, id + depth.
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { Rng } from '@/core/Rng';
+import { MaterialLibrary } from '@/textures/MaterialLibrary';
+import { registerSpec } from '@/textures/painters/ped';
+import { castSpec } from '@/game/story/cast/specs';
+import { buildPerson, loadPeople, shapeByName } from '@/entities/models/pedMesh';
+import { setPeopleMode } from '@/textures/painters/pedMode';
+import { PROPS } from '../posters/props.js';
+import { buildCarModel } from '@/entities/models/carModel';
+import { VEHICLE_SPECS } from '@/entities/Vehicle';
+import { lookFor, PALETTES } from '@/entities/models/carLook';
+// LOADART2: a game car as a prop, sunglasses, headphones worn on the ears
+PROPS.car = (T, p) => { const sp = VEHICLE_SPECS[p.type ?? 'sedan'], color = p.color ?? PALETTES[p.type ?? 'sedan'][0].color; const lk = lookFor(p.type ?? 'sedan', color, p.seed ?? 3); Object.assign(lk, { dirt: 0, rust: 0, dents: 0, primer: 0, oddDoor: 0, noCap: -1, add: 0 }); return buildCarModel(p.type ?? 'sedan', { ...sp, color }, materials, 1, undefined, false, lk, p.seed ?? 3).group; };
+PROPS.earcans = (T, p) => { const g = new T.Group(), a = (geo, c, pos, rot) => { const m = new T.Mesh(geo, new T.MeshStandardMaterial({ color: c })); m.position.set(...pos); if (rot) m.rotation.set(...rot); g.add(m); }; const R = p.r ?? 0.098;
+  a(new T.TorusGeometry(R, 0.009, 12, 60, Math.PI), p.color ?? '#20202a', [0, 0.02, 0]);
+  for (const s of [-1, 1]) { a(new T.CylinderGeometry(0.043, 0.046, 0.034, 40), p.color ?? '#20202a', [s * (R - 0.004), 0.0, 0], [0, 0, Math.PI / 2]); a(new T.CylinderGeometry(0.026, 0.026, 0.038, 40), p.accent ?? '#e8c65a', [s * (R - 0.001), 0.0, 0], [0, 0, Math.PI / 2]); } return g; };
+await loadPeople(); setPeopleMode('skin');
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+document.body.appendChild(renderer.domElement);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+const materials = new MaterialLibrary(new Rng(7)); materials.carPaintDetail();
+const env = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.03).texture; materials.setEnvironment(env);
+const idMat = (o, k) => new THREE.ShaderMaterial({
+  uniforms: { k: { value: k / 32 } }, side: THREE.DoubleSide,
+  vertexShader: '#include <common>\n#include <skinning_pars_vertex>\nvarying float d; void main(){\n#include <beginnormal_vertex>\n#include <skinbase_vertex>\n#include <begin_vertex>\n#include <skinning_vertex>\n#include <project_vertex>\n d = -mvPosition.z; }',
+  fragmentShader: '#define FAR ' + (window.__far ?? 7.5).toFixed(1) + '\nuniform float k; varying float d; void main(){ float q = clamp((d - 0.5) / FAR, 0.0, 0.9999) * 255.0; gl_FragColor = vec4(k, floor(q) / 255.0, fract(q), 1.0); }',
+});
+// hand-placed eyes and brows: flat shapes drawn in the head's own front plane and laid on the skin, so they turn with the head
+function inkFace(m, head, body, spec, f) {
+  if (f.off) return;
+  const lm = shapeByName(m.group.userData.pedShape).landmarks, ray = new THREE.Raycaster(), hy = shapeByName(m.group.userData.pedShape).rig.head[1];
+  const X = lm.eyeX, Y = lm.eyeY - hy, hs = (lm.crownY - lm.chinY) / 0.2285, inv = new THREE.Vector3();
+  const lay = (x, y, up) => { const a = head.localToWorld(new THREE.Vector3(x, y, -0.4)), b = head.localToWorld(new THREE.Vector3(x, y, 0)); ray.set(a, b.clone().sub(a).normalize()); const h = ray.intersectObject(body, false)[0]; return [x, y, (h ? head.worldToLocal(inv.copy(h.point)).z : -0.09) - up]; };
+  const u = hs * 0.001, open = f.open ?? 1, INK = '#120a1c', fem = spec.sex === 'f', gx = (f.gaze?.[0] ?? 0) * u, gy = (f.gaze?.[1] ?? 0) * u;
+  const poly = (pts, color, up, flat) => { const v = pts.map((p) => lay(p[0], p[1], up)); if (flat) { const z = Math.min(...v.map((p) => p[2])); for (const p of v) p[2] = z; } const tri = THREE.ShapeUtils.triangulateShape(pts.map((p) => new THREE.Vector2(p[0], p[1])), []); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v.flat(), 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(v.flatMap(() => [0, 0, -1]), 3)); g.setIndex(tri.flat()); const q = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color })); q.userData.raw = true; head.add(q); };
+  const stroke = (c, w0, w1, w2, color, up) => { const L = [], R = [], N = 14, P = (t) => { const u = 1 - t; return [u * u * c[0][0] + 2 * u * t * c[1][0] + t * t * c[2][0], u * u * c[0][1] + 2 * u * t * c[1][1] + t * t * c[2][1]]; };
+    for (let i = 0; i <= N; i++) { const t = i / N, a = P(Math.max(0, t - 0.03)), b = P(Math.min(1, t + 0.03)), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, ny = (b[0] - a[0]) / l, w = (t < 0.5 ? w0 + (w1 - w0) * t * 2 : w1 + (w2 - w1) * (t * 2 - 1)) / 2 * u, p = P(t); L.push([p[0] + nx * w, p[1] + ny * w]); R.unshift([p[0] - nx * w, p[1] - ny * w]); } poly([...L, ...R], color, up); };
+  for (const s of [-1, 1]) {
+    const q = (x, y) => [s * (X + x * u), Y + y * u], W = 15.5;                      // x grows outward, millimetres
+    const hi = 6.2 * open, lo = 4.4;
+    const top = [], bot = []; for (let i = 0; i <= 12; i++) { const t = i / 12, x = -W + 2 * W * t, k = Math.sin(Math.PI * Math.pow(t, 0.92)); top.push(q(x, 1.6 * t - 0.6 + hi * k)); bot.unshift(q(x, 1.6 * t - 0.6 - lo * k)); }
+    poly([...top, ...bot], f.white ?? '#dccdb8', 0.0026);
+    const ir = []; for (let i = 0; i < 20; i++) { const a = i / 20 * Math.PI * 2; ir.push([s * X + gx + Math.cos(a) * 6.6 * u, Y + gy + Math.max(-lo, Math.min(hi * 0.98, 1.0 + Math.sin(a) * 6.6)) * u]); } poly(ir, f.iris ?? '#2a1710', 0.0046, true);
+    const hl = []; for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; hl.push([s * X + gx - 2.0 * u + Math.cos(a) * 1.5 * u, Y + gy + (2.6 * open + Math.sin(a) * 1.5) * u]); } poly(hl, '#ffffff', 0.0064, true);
+    stroke([q(-W - 1.5, -2), q(-1, hi * 2 + 0.6), q(W + (fem ? 5 : 2.5), fem ? 3.4 : 0.2)], 1.2, fem ? 4.6 : 3.8, 1.0, INK, 0.0062);
+    stroke([q(-W * 0.4, -lo * 0.98), q(3, -lo * 1.35), q(W, 0.2)], 0.3, 1.5, 0.6, INK, 0.0024);
+    stroke([q(-W * 0.8, hi + 3.4), q(1, hi * 1.7 + 5.4), q(W + 1, 5.6)], 0.3, 1.3, 0.3, INK, 0.002);
+    const b = f.brow ?? (fem ? 3.6 : 6.2), t = (f.tilt ?? 0) * s; stroke([q(-W - 2, 13 + (f.frown ?? 0) * -1 + t), q(4, 20.5 + t), q(W + 8, 13.5 + t)], b * 0.8, b, b * 0.2, f.browc ?? '#1a100c', 0.0024);
+  }
+}
+window.renderFigure = (cfg) => {
+  const scene = new THREE.Scene(); window.__far = cfg.far ?? (cfg.set ? 150 : 7.5);
+  let m = null, B = {}; if (!cfg.set) {
+  const spec = { ...castSpec(cfg.cast, cfg.outfit ?? 'day'), ...(cfg.spec ?? {}) };
+  spec.id = 'poster-' + JSON.stringify(cfg.name);
+  if (cfg.top) spec.top = { ...spec.top, ...cfg.top };
+  m = buildPerson(materials, new Rng(cfg.seed ?? 3), { variant: registerSpec(spec) });
+  B = { rig: m.rig, hips: m.hips, torso: m.torso, head: m.head, armL: m.arms[0], armR: m.arms[1], elbowL: m.elbows[0], elbowR: m.elbows[1], legL: m.legs[0], legR: m.legs[1], kneeL: m.knees[0], kneeR: m.knees[1] };
+  m.group.updateMatrixWorld(true);
+  { const lod0 = m.group.getObjectByName('pedLod'); lod0.levels.forEach((l, k) => { l.object.visible = k === 0; }); inkFace(m, B.head, lod0.levels[0].object, spec, cfg.face ?? {}); }
+  for (const [k, v] of Object.entries(cfg.pose ?? {})) { if (k === 'rigPos') m.rig.position.set(...v); else B[k].rotation.set(...v); }
+  m.group.rotation.y = Math.PI + (cfg.yaw ?? 0);
+  const lod = m.group.getObjectByName('pedLod'); lod.update = () => {}; lod.levels.forEach((l, k) => { l.object.visible = k === 0; });
+  scene.add(m.group); m.group.updateMatrixWorld(true);
+  } else scene.add(PROPS[cfg.set](THREE, cfg));
+  for (const p of cfg.props ?? []) {
+    const g = PROPS[p.kind](THREE, p); g.position.set(...(p.pos ?? [0, 0, 0])); g.rotation.set(...(p.rot ?? [0, 0, 0])); g.scale.multiplyScalar(p.scale ?? 1);
+    (p.on ? B[p.on] : p.world ? scene : m.group).add(g);
+  }
+  const W = cfg.w ?? 2000, H = cfg.h ?? 2600;
+  renderer.setPixelRatio(1); renderer.setSize(W, H, false);
+  const c = cfg.cam ?? {}, cam = new THREE.PerspectiveCamera(c.fov ?? 24, W / H, 0.1, 60);
+  cam.position.set(...(c.pos ?? [0, 1.1, 4.2])); cam.lookAt(...(c.look ?? [0, 1.25, 0]));
+  if (c.roll) cam.rotateZ(c.roll);
+  const light = (color, dir, shadow) => { const l = new THREE.DirectionalLight(color, Math.PI); l.position.set(dir[0] * 6, 1.2 + dir[1] * 6, dir[2] * 6); l.target.position.set(0, 1.2, 0); scene.add(l, l.target);
+    if (shadow) { l.castShadow = true; l.shadow.mapSize.set(4096, 4096); { const e = cfg.ext ?? (cfg.set ? 12 : 1.4); if (cfg.set) l.position.set(dir[0] * 30, 1.2 + dir[1] * 30, dir[2] * 30 - 4); Object.assign(l.shadow.camera, { left: -e, right: e, top: e, bottom: -e, near: 0.5, far: cfg.set ? 80 : 14 }); }; l.shadow.bias = -0.0006; l.shadow.normalBias = 0.012; } return l; };
+  const n3 = (v) => { const l = Math.hypot(...v); return v.map((x) => x / l); };
+  light(0xff0000, n3(cfg.key ?? [-0.8, 0.7, 0.9]), true);
+  light(0x0000ff, n3(cfg.rim ?? [0.95, 0.35, -0.75]), true);
+  const amb = new THREE.HemisphereLight(0x00ff00, 0x000000, Math.PI * 0.9); scene.add(amb);
+  const meshes = []; const lamps = []; scene.traverse((o) => { if (o.isMesh) { let v = true; for (let q = o; q; q = q.parent) v = v && q.visible; if (v) { meshes.push(o); o.castShadow = o.receiveShadow = true; o.frustumCulled = false; } } });
+  const orig = new Map(meshes.map((o) => [o, o.material]));
+  const shot = (mk, alpha = 0) => { meshes.forEach((o, i) => { o.material = mk(o, i, orig.get(o)); }); renderer.setClearColor(0x000000, alpha); renderer.render(scene, cam); return renderer.domElement.toDataURL('image/png'); };
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  const color = shot((o, i, m0) => new THREE.MeshBasicMaterial({ map: m0.map ?? null, color: m0.color, side: THREE.DoubleSide }));
+  // LOADART2: a beauty pass (own materials, one hard warm key, studio reflections) for cars and cloth
+  scene.traverse((o) => { if (o.isLight) { lamps.push([o, o.visible]); o.visible = false; } });
+  scene.environment = env; scene.environmentIntensity = cfg.env ?? 0.7; const sun = new THREE.DirectionalLight(0xffffff, 3); { const k = n3(cfg.key ?? [-0.8, 0.7, 0.9]); sun.position.set(k[0] * 9, 1.2 + k[1] * 9, k[2] * 9); } sun.target.position.set(0, 1.2, 0); scene.add(sun, sun.target);
+  const beauty = shot((o, i, m0) => m0); scene.remove(sun, sun.target); scene.environment = null; for (const [o, v] of lamps) o.visible = v;
+  renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
+  const lit = shot(() => new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }), 1);
+  const normal = shot(() => new THREE.MeshNormalMaterial({ side: THREE.DoubleSide }), 1);
+  const id = shot((o, i) => idMat(o, o.userData.raw ? 31 : 1 + i % 29), 1);
+  meshes.forEach((o) => { o.material = orig.get(o); });
+  // where the head's landmarks fall on the picture, for the hand-inked face
+  const P = (o, v) => { const q = o.localToWorld(new THREE.Vector3(...v)).project(cam); return [(q.x + 1) / 2 * W, (1 - q.y) / 2 * H]; };
+  return { beauty, color, lit, normal, id, head: B.head ? P(B.head, [0, 0, 0]) : [0, 0] };
+};
+window.__ready = true;
+</script></body></html>

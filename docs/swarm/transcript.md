@@ -4559,3 +4559,9 @@ Done: hats sit on the forehead, hair edges fade into skin with per-person hairli
 
 ### 2026-12-25T23:15:41Z · Odile Brandt (TUTOR2)
 Done: five cards, the rest as one-time hints; 3 main.ts lines for the lead are in docs/swarm/tasks/TUTOR2.md; sheet tutor2-1.jpg.
+
+### 2026-12-25T23:46:09Z · Ines Calloway (LOADART2)
+Started: four loading picture directions. Files: scripts/dev/loadart2/, docs/swarm/tasks/LOADART2.md, sheets/loadart2*.
+
+### 2026-12-25T23:54:43Z · Ines Calloway (LOADART2)
+Done: four loading picture directions (sheet docs/swarm/teams/sheets/loadart2.jpg). C, A and D are strong, B's figure is stiff. Nothing wired in.
