@@ -60,15 +60,21 @@ export interface BlendedPose { x: number; z: number; h: number; }
 export class PoseSnapshots {
   private readonly poses = new Map<string, Pose>();
   private gen = 0;
-  beginCapture(): void { this.gen++; }
+  /** snapshots stamped this step (a body captured twice counts once) */
+  private fresh = 0;
+  beginCapture(): void { this.gen++; this.fresh = 0; }
   capture(body: Body2D): void {
     let p = this.poses.get(body.id);
     if (!p) { p = { px: 0, pz: 0, ph: 0, gen: 0 }; this.poses.set(body.id, p); }
+    if (p.gen !== this.gen) this.fresh++;
     p.px = body.pos.x; p.pz = body.pos.z; p.ph = body.heading; p.gen = this.gen;
   }
   /** Drops snapshots of bodies that were not captured this step (removed entities). */
   endCapture(): void {
-    for (const [id, p] of this.poses) if (p.gen !== this.gen) this.poses.delete(id);
+    // STOPS6: when every snapshot was stamped this step there is nothing to drop; the walk over the map made a pair for each of
+    // a thousand bodies, every step. Otherwise the same snapshots go as before.
+    if (this.fresh === this.poses.size) return;
+    this.poses.forEach((p, id) => { if (p.gen !== this.gen) this.poses.delete(id); });
   }
   get size(): number { return this.poses.size; }
   /** Writes the interpolated pose of `body` into `out` (current pose when no snapshot exists or after a teleport). */

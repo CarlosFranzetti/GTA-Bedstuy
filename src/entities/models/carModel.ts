@@ -26,7 +26,7 @@ import { Rng } from '@/core/Rng';
 import { createCanvas } from '@/textures/canvas';
 import { carPaintConfigured, carPaintTier } from '@/render/CarPaintFx';
 import { CARGO_LIVERY_H, CARGO_LIVERY_VARIANTS, CARGO_LIVERY_W, cargoLiveryPainter } from '@/textures/painters/vehicle';
-import { assignSkinUV, buildSkinNormal, carSkinMaterial, paintBox, skinLayoutFor, SkinCarPaint, type PaintBox, type PaintCond } from './carSkin';
+import { assignSkinUV, buildSkinNormal, carSkinMaterial, skinUse, paintBox, skinLayoutFor, SkinCarPaint, type PaintBox, type PaintCond } from './carSkin';
 import { PALETTES, type CarLook, type WheelDesign } from './carLook';
 import { buildExtras } from './carExtras';
 import { createCarDoors, type CarDoors } from './carDoors';
@@ -618,6 +618,8 @@ function detailsMaterial(u: LampUniforms): THREE.MeshStandardMaterial {
 
 /** 180 degrees about y: puts the +x hubcap of the shared wheel geometry on the -x face for the left wheels. */
 const FLIP_Y = new THREE.Matrix4().makeRotationY(Math.PI);
+/** Scratch of `WheelSet.sync` (every element is written before it is read). */
+const WHEEL_M = new THREE.Matrix4(), WHEEL_T = new THREE.Matrix4();
 
 /**
  * All four wheels as one InstancedMesh. The pivots (steer -> roll) stay as plain Object3Ds so Vehicle keeps rotating
@@ -634,19 +636,21 @@ class WheelSet extends THREE.InstancedMesh {
     this.computeBoundingSphere();
   }
   private sync(force: boolean): void {
-    const m = new THREE.Matrix4();
+    // STOPS6: no matrix and no closure made here: this runs for every car (a thousand parked ones too) on every frame
+    const m = WHEEL_M, rigs = this.rigs;
     let dirty = false;
-    this.rigs.forEach((r, i) => {
+    for (let i = 0; i < rigs.length; i++) {
+      const r = rigs[i];
       const key = r.roll.rotation.x * 7.3 + r.steer.rotation.y;
-      if (!force && key === this.last[i]) return;
+      if (!force && key === this.last[i]) continue;
       this.last[i] = key;
       r.steer.updateMatrix(); r.roll.updateMatrix();
       m.multiplyMatrices(r.steer.matrix, r.roll.matrix);
-      if (r.dx) m.multiply(new THREE.Matrix4().makeTranslation(r.dx, 0, 0)); // dual rear: the inner tyre sits inboard on the same axle
+      if (r.dx) m.multiply(WHEEL_T.makeTranslation(r.dx, 0, 0)); // dual rear: the inner tyre sits inboard on the same axle
       if (r.left) m.multiply(FLIP_Y);
       this.setMatrixAt(i, m);
       dirty = true;
-    });
+    }
     if (dirty) this.instanceMatrix.needsUpdate = true;
   }
   override updateMatrixWorld(force?: boolean): void {
@@ -697,6 +701,7 @@ export function buildCarModel(type: VehicleType, spec: VehicleSpec, materials: I
     m.metalness = 1; m.roughness = 0.35; m.roughnessMap = null; m.clearcoat = 0; m.anisotropy = 0.7; m.anisotropyRotation = Math.PI / 2;
     m.envMapIntensity = 1.6; m.needsUpdate = true;
   }
+  const paintGone = skinUse(materials, paintMat); // STOPS6: the paint cache forgets a paint when its last car leaves
   const glassMat = glassFor(materials, look?.tint ?? 0);
   const tyreMat = materials.get('tireSidewall');
 
@@ -793,13 +798,14 @@ export function buildCarModel(type: VehicleType, spec: VehicleSpec, materials: I
   }
 
   let farSource: (() => CarModel) | undefined;
-  let release: (() => void) | undefined;
+  let release: () => void = paintGone;
   if (!split) {
     const u: LampUniforms = { uHead: { value: new THREE.Color(0, 0, 0) }, uTail: { value: new THREE.Color(0, 0, 0) }, uBarA: { value: new THREE.Color(0, 0, 0) }, uBarB: { value: new THREE.Color(0, 0, 0) } };
     const dm = detailsMaterial(u);
     own.push(dm);
     const details = mesh(detailsGeo(parts, lv, look, st, cabinKitFor(type === 'taxivan' ? 'taxivan' : st, seed)), dm, 'trim');
-    release = detailsUse(details.geometry);
+    const detailsGone = detailsUse(details.geometry);
+    release = () => { detailsGone(); paintGone(); };
     const barA = lightbar ? (lightbar.red.material as THREE.MeshStandardMaterial) : null;
     const barB = lightbar ? (lightbar.blue.material as THREE.MeshStandardMaterial) : null;
     const lit = (m: THREE.MeshStandardMaterial, out: THREE.Color): void => {

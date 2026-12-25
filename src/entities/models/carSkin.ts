@@ -280,8 +280,31 @@ export function packFor(style: SkinStyle, color: string, type?: VehicleType): nu
   return h < 6 ? 0 : h === 6 ? 1 : 2;
 }
 
-interface SkinSet { tex: Map<string, THREE.DataTexture>; mats: Map<string, THREE.Material> }
+/**
+ * `mats`: the paints in use, by key. STOPS6: this map had no way out (1,573 paints of about 14 kB each after boot on the real
+ * map, plus three.js' own copy of the uniforms of each, and more with every worn car met in play). Car models now count as users
+ * (`skinUse`); a paint whose last car left is forgotten and collected. It is NOT disposed: disposing would give its shader
+ * program back, and a rare variant would be compiled again in play. `conds` remembers the wear the first car of a key gave it
+ * (a few numbers), so a paint made again for that key is the same paint as before.
+ */
+interface SkinSet { tex: Map<string, THREE.DataTexture>; mats: Map<string, THREE.Material>; conds: Map<string, PaintCond>; users: WeakMap<THREE.Material, { mk: string; n: number }> }
 const sets = new WeakMap<IMaterialLibrary, SkinSet>();
+
+/** One car model starts using a paint from `carSkinMaterial`; the function returned says it is gone (safe to call twice). Any other material: nothing. */
+export function skinUse(materials: IMaterialLibrary, mat: THREE.Material): () => void {
+  const set = sets.get(materials), u = set?.users.get(mat);
+  if (!set || !u) return () => undefined;
+  u.n++;
+  let done = false;
+  return () => {
+    if (done) return;
+    done = true;
+    if (--u.n > 0) return;
+    if (set.mats.get(u.mk) === mat) set.mats.delete(u.mk);
+  };
+}
+/** How many paints the library's cache holds (tests, probes). */
+export function skinPaintsCached(materials: IMaterialLibrary): number { return sets.get(materials)?.mats.size ?? 0; }
 
 /**
  * Normal map of a skin, derived from its colour layer: on paint pixels the shading multiplier IS the relief (panel gaps, door
@@ -374,7 +397,7 @@ export function carSkinMaterial(materials: IMaterialLibrary, style: SkinStyle, c
   const base = materials.carPaint(color);
   if (typeof document === 'undefined') return base;
   let set = sets.get(materials);
-  if (!set) { set = { tex: new Map(), mats: new Map() }; sets.set(materials, set); }
+  if (!set) { set = { tex: new Map(), mats: new Map(), conds: new Map(), users: new WeakMap() }; sets.set(materials, set); }
   let pack = opts.pack ?? packFor(style, color, opts.type);
   // CARS2 on the phone tier: each new body keeps exactly one skin (its main pack), so the 11 new bodies add 11 textures at most, not one per trim pack
   if (carPaintConfigured() && carPaintTier() === 'phone') pack = PHONE_PACK[style] ?? pack;
@@ -397,8 +420,11 @@ export function carSkinMaterial(materials: IMaterialLibrary, style: SkinStyle, c
   const nm = tex.userData.normal as THREE.DataTexture | undefined;
   if (nm) { m.normalMap = nm; m.normalScale.set(0.7, 0.7); m.roughnessMap = null; } // panel lines (uv1); the paint's flake maps sat on the unused uv0
   m.name = `carSkin:${style}:${color}`;
-  m.setCond(opts.cond ?? NO_COND);
+  let cond = set.conds.get(mk); // the wear of the first car that ever had this key: as when the paint was never forgotten
+  if (!cond) set.conds.set(mk, cond = opts.cond ?? NO_COND);
+  m.setCond(cond);
   m.needsUpdate = true;
   set.mats.set(mk, m);
+  set.users.set(m, { mk, n: 0 });
   return m;
 }

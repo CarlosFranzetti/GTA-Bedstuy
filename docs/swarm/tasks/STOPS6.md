@@ -36,3 +36,51 @@ The page DIED when a second snapshot was asked after the drive (789 MB file each
   and its GPU buffers once drawn) for every (body, look, cabin kit) ever built, for ever: nothing evicts or disposes it. The kit
   alone has thousands of combinations, so nearly every car spawned in play adds one. STOPS5 counted 34 MB of arrays made by
   `detailsGeo` in this one 37-second drive. The paint cache (3) grows the same way, more slowly.
+
+## Item 2, in the tree (03:00 UTC; `npx tsc --noEmit` clean; 7 new tests green; probe pair still to run)
+- A. `src/entities/models/carModel.ts`: the details geometry of a look and cabin kit is counted by the models that draw it
+  (`CarModel.release`, called by `Vehicle.dispose` after the dent rig put the original back, and by `disposeModel` in
+  `src/render/CarLod.ts`). When the last one leaves, it is removed from `detailsCache` and disposed (its GPU buffers go too).
+  Built again for the same look it is bit-identical (`tests/unit/entities/stops6-details.test.ts`, six body types).
+  A model nobody releases (tools, sheets) keeps its geometry cached, as before.
+- B. `src/entities/models/carSkin.ts`: the paint cache forgets a paint when its last model leaves (`skinUse`). NOT disposed (that
+  would hand its shader program back; a rare variant would compile again in play): the collector takes it. The wear of the first
+  car that ever had a key is remembered (`conds`, a few numbers a key), because the key holds only 3 bits of the seed while the
+  dent places come from the whole seed: a paint made again is therefore the paint it was (`stops6-paints.test.ts`).
+- Readers checked: dents (`CarDamage` clones parts, `restore` puts originals back before the release; `baseSoups` is a small
+  bounded list that tests the array, a stale entry is dropped), doors (per car, built from body and glass, not details), far
+  proxies (`CarLod.build` uses the split model, which has no details mesh, then `disposeModel`), the warm-ups (`carWarm`
+  disposes its near model: now its details go too; real cars have other looks, so nothing warm is lost), saves (no geometry),
+  context loss and quality switches (three.js re-uploads from the CPU arrays, which live as long as a car uses them).
+
+## Item 3: the 4 MB a frame, by side (`heap-holders.mjs --mode garbage`, file `stops6/garbage-before.json`; profiler on: no timing)
+4,090 kB a frame sampled over the 2,224 frames (the gctrace figure was about 4 MB): 
+- DRAW side (`renderOnce`), 1,872 kB: almost all of it is NOT drawing but the streamers that `drawFrame` calls: the block builder
+  1,235 (lots: `rect`, `box`, `windows`, `bakeVertexAo`; bounds through three.js' accessors 300), furniture 144; then
+  `WheelSet.updateMatrixWorld` 224 (a new matrix and a closure for each of 1,008 cars, every frame), pose blend 75.
+- FORGE (people's looks made in slices), 1,660 kB while looks are being made: `bakeSkinOnce` 1,275 (`paintHead` 755, colour helpers
+  that return small arrays), eye patches 115, body pieces 100.
+- STEP side, 543 kB: `TrafficSystem.update` 498: people 182 (animation), `RoadNet.nearestEdge` 106 (the ground height of each
+  walker asks `isOnRoad`: an object and a point for every segment looked at), signals `refresh` 57, cars 56, pose snapshots 44.
+So seven tenths of the garbage is things being MADE (blocks and people); it stops when nothing new comes into range.
+### In the tree (results identical; reference tests)
+- `carModel.ts` `WheelSet.sync`: two scratch matrices, a plain loop (224 kB a frame). Every element written before read.
+- `RoadNet.ts` `nearestEdge`, `edgeAt`, `isOnRoad`: the search keeps scalars (106 kB a frame); same arithmetic in the same
+  order; `tests/unit/world/stops6-nearest.test.ts` keeps the old code and compares 60,000 points on the real map to the last bit.
+- `lightsReal.ts` `refresh`: plain loop for the closure per signal per step (57 kB).
+- `core/Game.ts` `PoseSnapshots.endCapture`: skips the walk when every snapshot was stamped this step (19 kB).
+NOT TOUCHED: the lot builder and the people painters (deep, and their output must stay bit-identical: a seat of its own).
+
+## Probe pair 1 (03:10 to 03:30 UTC, back to back, drawing STUBBED `--nodraw --gctrace`, medium, real map, 741 m, 2,224 frames)
+BEFORE = the tree as I found it (commit `a06eee79`); AFTER 1 = items A and B only (the two caches). Files `stops6/stream-before-1.json`, `stream-after-1.json`.
+(A 13-second test run of mine overlapped before 1: a slip. Read ratios.)
+| | before 1 | after 1 (A, B) |
+|---|---|---|
+| median frame outside the draw | 15.2 ms | 15.3 ms |
+| full collections: count / median / longest / sum | 33 / 53.7 ms / 130.7 ms / 1,819 ms | 33 / 60.6 ms / 79.6 ms / 1,843 ms |
+| script heap after a full collection: first / median / last | 250.7 / 250.3 / 257.5 MB | 249.9 / 251.1 / 258.3 MB |
+| small collections: count / median / sum / freed | 264 / 3.0 ms / 926 ms / 8,279 MB | 268 / 3.1 ms / 951 ms / 8,410 MB |
+| worst frame | 23.2 medians (a block, with a full collection) | 41.9 medians (a person built whole inside the step: not from a car) |
+PLAINLY: A and B change NOTHING in the script heap, the pauses or the counts on a 37-second drive. They were never going to: the
+details geometry is typed arrays (outside the script heap) and the paints grow by about 1 MB in such a drive. Their gain is
+memory over a long session; the measure for it is the typed-array total and the paint count after the drive (`live-after.json`, below).

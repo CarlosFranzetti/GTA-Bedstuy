@@ -276,7 +276,8 @@ export class RealTrafficLights {
     for (const st of this.states) {
       const p = this.plans.get(st.intersectionId)!;
       const u = this.local(p);
-      st.groups.forEach((gs, g) => { gs.phase = this.phaseOf(p, g, u); gs.walk = this.walkOf(p, g, u); });
+      const groups = st.groups; // STOPS6: a plain loop: the closure was made again for every signal on the map, every step
+      for (let g = 0; g < groups.length; g++) { const gs = groups[g]; gs.phase = this.phaseOf(p, g, u); gs.walk = this.walkOf(p, g, u); }
     }
   }
 }

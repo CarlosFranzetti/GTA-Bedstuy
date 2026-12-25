@@ -106,32 +106,53 @@ export class RoadNet {
    * Returns null when nothing is that close. Ties go to the lower edge index (deterministic).
    */
   nearestEdge(p: Vec2, maxDist = 400, filter?: (edge: number) => boolean): EdgeHit | null {
+    const e = this.near(p, maxDist, false, filter);
+    if (e < 0) return null;
+    const pts = this.edges[e].pts;
+    const a = pts[this.nK];
+    const b = pts[this.nK + 1];
+    const l = distance(a, b) || 1;
+    return {
+      edge: e, point: { x: this.nQx, z: this.nQz }, dist: Math.sqrt(this.nD2), s: this.cum[e][this.nK] + l * this.nT,
+      dir: { x: (b.x - a.x) / l, z: (b.z - a.z) / l },
+    };
+  }
+
+  // STOPS6: the search of `nearestEdge` with nothing allocated (it made an object and a point for every segment looked at, and the
+  // ground height of every walker asks `isOnRoad` each step). The same arithmetic in the same order as `closestOnSegment`; the
+  // hit is left in the fields below. `level0`: at-grade edges only (what `edgeAt` filtered with a closure).
+  private nK = 0; private nT = 0; private nD2 = 0; private nQx = 0; private nQz = 0;
+  private near(p: Vec2, maxDist: number, level0: boolean, filter?: (edge: number) => boolean): number {
     const cx = Math.floor(p.x / CELL);
     const cz = Math.floor(p.z / CELL);
-    let best = null as { e: number; k: number; t: number; d2: number; q: Vec2 } | null;
+    let be = -1, bk = 0, bt = 0, bd2 = 0, bqx = 0, bqz = 0;
     const maxR = Math.ceil(maxDist / CELL) + 1;
     for (let r = 0; r <= maxR; r++) {
       for (let x = cx - r; x <= cx + r; x++) for (let z = cz - r; z <= cz + r; z++) {
         if (Math.max(Math.abs(x - cx), Math.abs(z - cz)) !== r) continue;
-        for (const [e, k] of this.hash.get(this.key(x, z)) ?? []) {
+        const list = this.hash.get(this.key(x, z));
+        if (!list) continue;
+        for (let i = 0; i < list.length; i++) {
+          const e = list[i][0], k = list[i][1];
+          if (level0 && this.edges[e].level !== 0) continue;
           if (filter && !filter(e)) continue;
-          const pts = this.edges[e].pts;
-          const c = closestOnSegment(p, pts[k], pts[k + 1]);
-          if (!best || c.d2 < best.d2 - 1e-9 || (Math.abs(c.d2 - best.d2) <= 1e-9 && e < best.e)) best = { e, k, t: c.t, d2: c.d2, q: c.q };
+          const pts = this.edges[e].pts, a = pts[k], b = pts[k + 1];
+          const dx = b.x - a.x;
+          const dz = b.z - a.z;
+          const l2 = dx * dx + dz * dz;
+          let t = l2 > 0 ? ((p.x - a.x) * dx + (p.z - a.z) * dz) / l2 : 0;
+          t = Math.max(0, Math.min(1, t));
+          const qx = a.x + dx * t, qz = a.z + dz * t;
+          const d2 = (p.x - qx) ** 2 + (p.z - qz) ** 2;
+          if (be < 0 || d2 < bd2 - 1e-9 || (Math.abs(d2 - bd2) <= 1e-9 && e < be)) { be = e; bk = k; bt = t; bd2 = d2; bqx = qx; bqz = qz; }
         }
       }
       // a hit at distance d is final once the searched ring radius covers d
-      if (best && Math.sqrt(best.d2) <= r * CELL) break;
+      if (be >= 0 && Math.sqrt(bd2) <= r * CELL) break;
     }
-    if (!best || Math.sqrt(best.d2) > maxDist) return null;
-    const pts = this.edges[best.e].pts;
-    const a = pts[best.k];
-    const b = pts[best.k + 1];
-    const l = distance(a, b) || 1;
-    return {
-      edge: best.e, point: best.q, dist: Math.sqrt(best.d2), s: this.cum[best.e][best.k] + l * best.t,
-      dir: { x: (b.x - a.x) / l, z: (b.z - a.z) / l },
-    };
+    if (be < 0 || Math.sqrt(bd2) > maxDist) return -1;
+    this.nK = bk; this.nT = bt; this.nD2 = bd2; this.nQx = bqx; this.nQz = bqz;
+    return be;
   }
 
   /** street name for the HUD / map label (nearest centreline), '' when nothing is within 400 m */
@@ -142,20 +163,22 @@ export class RoadNet {
 
   /** the edge whose roadway (curb to curb) contains p, or null (on a sidewalk, in a block, or off the map) */
   edgeAt(p: Vec2): number | null {
-    const h = this.nearestEdge(p, 40, (e) => this.edges[e].level === 0);
-    if (!h) return null;
-    return h.dist <= this.edges[h.edge].width / 2 ? h.edge : null;
+    const e = this.near(p, 40, true);
+    if (e < 0) return null;
+    return Math.sqrt(this.nD2) <= this.edges[e].width / 2 ? e : null;
   }
 
   isOnRoad(p: Vec2): boolean {
     if (this.edgeAt(p) !== null) return true;
     // intersections: inside the paved box of a node with 3+ at-grade edges
-    const h = this.nearestEdge(p, 40);
-    if (!h) return false;
-    const e = this.edges[h.edge];
-    for (const v of [e.a, e.b]) {
-      const r = Math.max(...this.incident[v].map((i) => this.edges[i].width / 2));
-      if (this.incident[v].length >= 3 && distance(p, this.nodes[v].p) <= r) return true;
+    const he = this.near(p, 40, false);
+    if (he < 0) return false;
+    const e = this.edges[he];
+    for (let s = 0; s < 2; s++) {
+      const v = s === 0 ? e.a : e.b, inc = this.incident[v];
+      let r = -Infinity; // = Math.max(...widths / 2), with no list made
+      for (let i = 0; i < inc.length; i++) r = Math.max(r, this.edges[inc[i]].width / 2);
+      if (inc.length >= 3 && distance(p, this.nodes[v].p) <= r) return true;
     }
     return false;
   }

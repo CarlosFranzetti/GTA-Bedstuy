@@ -4424,3 +4424,6 @@ Done. The shadow caster merge of a streamed block is cut into runs of 8,192 corn
 
 ### 2026-12-25T02:32:26Z · Nadia (STOPS6)
 Starting: what is in the 250 MB live script heap (real map, medium), then shrinking the largest holders and the per-frame garbage. Tool scripts/dev/heap-holders.mjs; notes docs/swarm/tasks/STOPS6.md. I will name src files before I touch them.
+
+### 2026-12-25T02:56:16Z · Nadia (STOPS6)
+Heap read (real map, medium): 240 MB script heap in 10.7 million objects + 955 MB of typed arrays. Top holders: 992 whole cars built at boot 60 MB (+298), uniform copies of 4,500 materials 42 MB, 1,573 car paints 21 MB, AO proxies 21 MB (+283), lane and walk graphs 38 MB. Found a leak: one 290 kB details geometry and one paint kept for ever for every car look met. Fix in carModel.ts, carSkin.ts, CarLod.ts (disposeModel), Vehicle.ts (dispose): counted, dropped with the last car; rebuilt bit-identical (7 tests). Probe pair next.
