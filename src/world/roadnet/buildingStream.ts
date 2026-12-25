@@ -25,7 +25,7 @@
  * the slicing is fixed, not adaptive.)
  */
 import * as THREE from 'three';
-import { disposeShadowOnly, shadowOnlyMesh } from '@/render/ShadowOnly';
+import { disposeShadowOnly, shadowOnlyJob, type ShadowOnlyJob } from '@/render/ShadowOnly';
 import { cancelWarm, gpuWarmActive, gpuWarmOff, requestWarm } from '@/render/GpuWarm';
 import { flushSheetUploads, holdSheetUploads, keepStorefrontCanvases, releaseStorefrontUse, storefrontStreaming } from '@/world/buildings/mixeduse';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -121,6 +121,8 @@ interface Job {
   mergeIdx: number;
   buckets: Map<string, THREE.Mesh[]> | null;
   merged: THREE.Mesh[];
+  /** STOPS5: the shadow proxy being merged (undefined: not looked at yet; null: this block has none) */
+  cast?: CasterJob | null;
 }
 
 interface Chunk {
@@ -271,15 +273,23 @@ const LOW_CASTER_REACH = 45;
  * SPEED: a chunk's opaque walls, windows and metal cast through one position-only mesh instead of one shadow draw per material
  * (ShadowOnly.ts). Alpha-cut and two-sided classes keep casting themselves.
  */
-function mergeCasters(group: THREE.Group, meshes: readonly THREE.Mesh[], reach: number): void {
+interface CasterJob { casters: THREE.Mesh[]; merge: ShadowOnlyJob }
+/** STOPS5: corners copied and measured in one step of a block's build (the whole merge in the finish step was seen at 21 medians) */
+const CASTER_RUN = 8192;
+/** the casters one proxy will stand for, and the merge of their positions, not started (null: fewer than two) */
+function casterJob(meshes: readonly THREE.Mesh[]): CasterJob | null {
   const casters = meshes.filter((m) => { const mat = m.material as THREE.MeshStandardMaterial; return m.castShadow && !mat.transparent && !mat.alphaTest && mat.side === THREE.FrontSide && !m.geometry.drawRange.start; });
-  if (casters.length < 2) return;
-  const proxy = shadowOnlyMesh(casters.map((m) => m.geometry), THREE.FrontSide);
+  if (casters.length < 2) return null;
+  return { casters, merge: shadowOnlyJob(casters.map((m) => m.geometry), THREE.FrontSide) };
+}
+/** the swap, all in one call: the proxy joins the group and its casters stop casting themselves (never neither, never both) */
+function addCaster(group: THREE.Group, job: CasterJob, reach: number): void {
+  const proxy = job.merge.finish();
   proxy.name = 'chunk-caster';
   proxy.userData.chunkCaster = true;
   if (reach) proxy.userData.reach = reach;
   proxy.userData.chunk = group.userData.chunk;
-  for (const m of casters) { m.castShadow = false; m.userData.castByProxy = true; }
+  for (const m of job.casters) { m.castShadow = false; m.userData.castByProxy = true; }
   group.add(proxy);
 }
 export class RealBuildingStreamer {
@@ -502,6 +512,9 @@ export class RealBuildingStreamer {
       for (const m of list) if (m.geometry !== geo) m.geometry.dispose();
       return;
     }
+    // STOPS5: the casters' merge, a run of corners a step, before the finish (which only adds the ready mesh)
+    if (job.cast === undefined) { job.cast = this.o.tier !== 'phone' ? casterJob(job.merged) : null; return; }
+    if (job.cast && !job.cast.merge.step(CASTER_RUN)) return;
     // finish: one group, colliders to the host
     for (const part of job.parts) for (const ch of part.children) { const m = ch as THREE.Mesh; if (m.isMesh && !job.merged.some((x) => x.geometry === m.geometry)) m.geometry.dispose(); }
     const g = new THREE.Group();
@@ -521,7 +534,7 @@ export class RealBuildingStreamer {
     c.colliderIds = cs.map((col, i) => (col.id = `rs:${c.key}:${i}`));
     this.colliderCount += cs.length;
     this.o.colliders?.add(cs);
-    if (this.o.tier !== 'phone') mergeCasters(g, job.merged, this.o.tier === 'low' ? LOW_CASTER_REACH : 0);
+    if (job.cast) addCaster(g, job.cast, this.o.tier === 'low' ? LOW_CASTER_REACH : 0);
     c.near = g;
     c.job = null;
     this.root.add(g);

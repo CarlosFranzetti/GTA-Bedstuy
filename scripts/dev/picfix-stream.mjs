@@ -20,7 +20,9 @@ const nodraw = a.includes('--nodraw');
 const metres = Number(arg('metres', 700)), speed = Number(arg('speed', 20)), LIMIT = Number(arg('limit', 8));
 const srv = spawn('node', ['node_modules/vite/bin/vite.js', 'preview', '--bypass-lock', '--outDir', dist, '--port', String(port), '--strictPort'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
 for (let i = 0; i < 120; i++) { try { if ((await fetch(`http://localhost:${port}/`)).ok) break; } catch { /* wait */ } await new Promise((r) => setTimeout(r, 250)); }
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+// STOPS5: `--gctrace` records the browser's own collection events (kind, length, heap before and after) and gives them to the frames; `--jsflags "<flags>"` goes to the engine
+const gcTrace = a.includes('--gctrace'), gcRaw = [];
+const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', ...(arg('jsflags', '') ? ['--js-flags=' + arg('jsflags')] : [])] });
 const hard = setTimeout(() => { console.log('{"fatal":"timed out"}'); srv.kill(); process.exit(2); }, Number(arg('minutes', 28)) * 60_000);
 let code = 0;
 try {
@@ -52,6 +54,12 @@ try {
   await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 1000 });
   // settle at the start first, so the drive measures new ground and not the end of the boot
   await page.evaluate(async () => { const d = window.__gtaDebug; d.stopLoop(); d.setHour(15); try { d.tutorial?.skip?.(); } catch { /* none */ } for (let i = 0; i < 24; i++) { d.step(10); d.renderOnce(1, 1 / 60); if (i % 4 === 0) await new Promise((r) => setTimeout(r, 0)); } });
+  let traceDone = null;
+  if (gcTrace) {
+    cdp.on('Tracing.dataCollected', (e) => { for (const v of e.value) if (/GC/.test(v.name)) gcRaw.push({ name: v.name, ph: v.ph, ts: v.ts, dur: v.dur, tid: v.tid, pid: v.pid, args: v.args }); });
+    traceDone = new Promise((r) => cdp.on('Tracing.tracingComplete', r));
+    await cdp.send('Tracing.start', { transferMode: 'ReportEvents', traceConfig: { includedCategories: ['v8', 'devtools.timeline', 'disabled-by-default-v8.gc'] } });
+  }
   await cdp.send('Profiler.start');
   const run = await page.evaluate(async ({ metres, speed, nodraw, forgeMs }) => {
     const d = window.__gtaDebug, rw = window.__gtaRealWorld(), gpu = window.__gpu;
@@ -111,6 +119,7 @@ try {
     return { frames, sync0, sync1, forge: d.peopleForge ? { enabled: d.peopleForge.enabled, built: d.peopleForge.built, deferred: d.peopleForge.deferred, direct: d.peopleForge.direct, pending: d.peopleForge.pending, worstSliceMs: d.peopleForge.worstSliceMs } : null, carWarm: d.carWarm ? { made: d.carWarm.made, pending: d.carWarm.pending, worstMs: d.carWarm.worstMs } : null };
   }, { metres, speed, nodraw, forgeMs: Number(arg('forge', 1.5)) });
   const { profile } = await cdp.send('Profiler.stop');
+  if (gcTrace) { await cdp.send('Tracing.end'); await traceDone; }
   // line the clocks up on the marker, then give each long frame the functions sampled inside it
   const byId = new Map(profile.nodes.map((n) => [n.id, n])), parent = new Map();
   for (const n of profile.nodes) for (const c of n.children ?? []) parent.set(c, n.id);
@@ -136,10 +145,25 @@ try {
     const top = (o, k) => Object.entries(o).filter(([x]) => !SKIP.test(x.split(':')[0])).sort((u, v) => v[1] - u[1]).slice(0, k).map(([x, v]) => `${Math.round(v / Math.max(1, n) * 100)}% ${x}`);
     return { samples: n, gcShare: +(gc / Math.max(1, n)).toFixed(2), inclusive: top(incl, 28), self: top(self, 10) };
   };
+  // STOPS5: the collections by kind. MinorGC = the young generation only (short); MajorGC = the whole heap (the long ones).
+  let gc = null;
+  if (gcTrace) {
+    const top = gcRaw.filter((e) => (e.name === 'MinorGC' || e.name === 'MajorGC') && e.ph === 'X');
+    const byThread = {}; for (const e of top) byThread[`${e.pid}:${e.tid}`] = (byThread[`${e.pid}:${e.tid}`] ?? 0) + 1;
+    const main = Object.entries(byThread).sort((u, v) => v[1] - u[1])[0]?.[0];
+    const names = {}; for (const e of gcRaw) names[e.name] = (names[e.name] ?? 0) + 1;
+    const ev = top.filter((e) => `${e.pid}:${e.tid}` === main).map((e) => ({ t: e.ts / 1000 - offset, ms: (e.dur ?? 0) / 1000, kind: e.name === 'MajorGC' ? 'major' : 'minor', before: (e.args?.usedHeapSizeBefore ?? 0) / 1048576, after: (e.args?.usedHeapSizeAfter ?? 0) / 1048576, type: e.args?.type }));
+    const t0 = run.frames[0]?.t0 ?? 0, t1 = run.frames[run.frames.length - 1]?.t2 ?? 0;
+    const inRun = ev.filter((e) => e.t + e.ms >= t0 && e.t <= t1);
+    for (const e of inRun) { const f = run.frames.find((x) => e.t < x.t2 && e.t + e.ms > x.t0); e.frame = f ? f.i : -1; if (f) (f.gcs ??= []).push(e); }
+    const sum = (k) => { const l = inRun.filter((e) => e.kind === k); return { n: l.length, inFrames: l.filter((e) => e.frame >= 0).length, ms: +l.reduce((t, e) => t + e.ms, 0).toFixed(1), maxMs: +Math.max(0, ...l.map((e) => e.ms)).toFixed(1), freedMB: +l.reduce((t, e) => t + e.before - e.after, 0).toFixed(0) }; };
+    gc = { threads: byThread, eventNames: names, minor: sum('minor'), major: sum('major'), events: inRun.map((e) => [e.frame, +e.t.toFixed(1), +e.ms.toFixed(2), e.kind, +e.before.toFixed(1), +e.after.toFixed(1), e.type ?? '']) };
+  }
+  const gcText = (f) => (f.gcs ?? []).map((e) => `${e.kind} ${e.ms.toFixed(1)}ms ${e.before.toFixed(0)}->${e.after.toFixed(0)}MB`);
   const F = run.frames, med = (xs) => [...xs].sort((u, v) => u - v)[Math.floor(xs.length / 2)] ?? 0, pct = (xs, p) => [...xs].sort((u, v) => u - v)[Math.floor(xs.length * p)] ?? 0;
   const keys = [...new Set(F.flatMap((f) => Object.keys(f.parts)))].filter((k) => k !== 'draw');
   const long = F.filter((f) => f.js > LIMIT);
-  const slim = (f) => ({ frame: f.i, m: f.m, jsMs: +f.js.toFixed(1), stepMs: +f.step.toFixed(1), prepMs: +f.prep.toFixed(1), Mpx: +(f.px / 1e6).toFixed(2), bufKB: Math.round(f.buf / 1024), links: f.links, newPeople: f.peds, parts: Object.fromEntries(keys.filter((k) => (f.parts[k] ?? 0) > 1).map((k) => [k, +f.parts[k].toFixed(1)])) });
+  const slim = (f) => ({ ...(gcTrace ? { gcs: gcText(f), gcMs: +(f.gcs ?? []).reduce((t, e) => t + Math.max(0, Math.min(e.t + e.ms, f.t2) - Math.max(e.t, f.t0)), 0).toFixed(1) } : {}), frame: f.i, m: f.m, jsMs: +f.js.toFixed(1), stepMs: +f.step.toFixed(1), prepMs: +f.prep.toFixed(1), Mpx: +(f.px / 1e6).toFixed(2), bufKB: Math.round(f.buf / 1024), links: f.links, newPeople: f.peds, parts: Object.fromEntries(keys.filter((k) => (f.parts[k] ?? 0) > 1).map((k) => [k, +f.parts[k].toFixed(1)])) });
   const report = {
     q, nodraw, url: arg('url', ''), forge: run.forge, carWarm: run.carWarm, frames: F.length, metres: F.length ? F[F.length - 1].m : 0, speed, errors, clockOffsetFound: first >= 0,
     jsMs: { median: +med(F.map((f) => f.js)).toFixed(2), p95: +pct(F.map((f) => f.js), 0.95).toFixed(2), p99: +pct(F.map((f) => f.js), 0.99).toFixed(2), max: +Math.max(...F.map((f) => f.js)).toFixed(1) },
@@ -150,11 +174,12 @@ try {
     partFramesOverLimit: Object.fromEntries(keys.map((k) => [k, F.filter((f) => (f.parts[k] ?? 0) > LIMIT).length])),
     gpu: { texMpx: +(F.reduce((t, f) => t + f.px, 0) / 1e6).toFixed(1), maxMpxInAFrame: +(Math.max(...F.map((f) => f.px)) / 1e6).toFixed(2), framesOver1_5Mpx: F.filter((f) => f.px > 1.5e6).length, bufMB: +(F.reduce((t, f) => t + f.buf, 0) / 1048576).toFixed(1), maxBufKBInAFrame: Math.round(Math.max(...F.map((f) => f.buf)) / 1024), framesOver512KB: F.filter((f) => f.buf > 524288).length, links: F.reduce((t, f) => t + f.links, 0), framesWithLinks: F.filter((f) => f.links).length },
     worst: [...long].sort((u, v) => v.js - u.js).slice(0, 24).map((f) => ({ ...slim(f), ...explain(f) })),
+    gc, gcByFrame: gcTrace ? F.filter((f) => f.gcs).map((f) => [f.i, +f.js.toFixed(1), ...gcText(f)]) : undefined,
     worstUploads: [...F].sort((u, v) => (v.px + v.buf * 2) - (u.px + u.buf * 2)).slice(0, 8).map(slim),
     all: F.map((f) => [f.m, +f.js.toFixed(1), +(f.px / 1e6).toFixed(2), Math.round(f.buf / 1024), f.links]),
   };
   writeFileSync(out, JSON.stringify(report));
-  console.log(JSON.stringify({ ...report, worst: report.worst.slice(0, 6).map((w) => ({ ...w, inclusive: w.inclusive.slice(0, 12) })), all: undefined }, null, 1));
+  console.log(JSON.stringify({ ...report, worst: report.worst.slice(0, 6).map((w) => ({ ...w, inclusive: w.inclusive.slice(0, 12) })), all: undefined, gcByFrame: undefined, gc: gc ? { ...gc, events: undefined } : undefined }, null, 1));
 } catch (e) { console.log(JSON.stringify({ fatal: String(e).slice(0, 600) })); code = 1; }
 clearTimeout(hard);
 await browser.close(); srv.kill(); process.exit(code);

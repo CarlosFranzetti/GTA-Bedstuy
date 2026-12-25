@@ -4415,3 +4415,6 @@ Dent rebuild now runs in 2 ms slices after the hit, all parts swapped together; 
 
 ### 2026-12-25T01:25:27Z · Irene (STOPS4)
 Done: the dent rebuild is asked at the hit and built in 2 ms slices, all parts swapped together; 110 of 110 fingerprints equal; dent work in one frame 5 to 12 medians -> about 1 or less (drawing stubbed); entities, physics, sim, game, render green. Garbage: the per-frame entity map in main.ts is the top allocator (lines in docs/swarm/tasks/STOPS4.md, not applied).
+
+### 2026-12-25T01:42:32Z · Marta (STOPS5)
+Starting: the shadow caster merge in src/world/roadnet/buildingStream.ts and src/render/ShadowOnly.ts (the 21-median buildings step), then the long collections. I take those two files and tests/unit/world/stops5-*.test.ts.
