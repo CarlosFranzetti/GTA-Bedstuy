@@ -20,11 +20,11 @@ const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=sw
 const hard = setTimeout(() => { console.log('{"fatal":"timed out"}'); srv.kill(); process.exit(2); }, 25 * 60_000);
 let code = 0;
 try {
-  const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  const page = await browser.newPage({ viewport: { width: 800, height: 450 } });
   await page.route('**/*', (r) => { const h = new URL(r.request().url()).hostname; return h === 'localhost' || h === '127.0.0.1' ? r.continue() : r.abort(); });
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 300)));
-  await page.goto(`http://localhost:${port}/?perf=0&q=${q}&map=real${keep ? '&keepcpu=1' : ''}`, { waitUntil: 'load', timeout: 180_000 });
+  await page.goto(`http://localhost:${port}/?perf=0&q=${q}&map=real&warm=0${keep ? '&keepcpu=1' : ''}`, { waitUntil: 'load', timeout: 180_000 });
   await page.waitForFunction(() => window.__gtaReady === true, null, { timeout: 15 * 60_000 });
   await page.evaluate(() => { window.__gtaDebug.renderer.domElement.style.visibility = 'hidden'; });
   await page.waitForTimeout(1500); await page.keyboard.press('Space'); await page.waitForTimeout(1000);
@@ -32,19 +32,23 @@ try {
     const d = window.__gtaDebug, rw = window.__gtaRealWorld?.();
     d.stopLoop(); try { d.tutorial?.skip?.(); } catch { /* none */ }
     const tick = () => new Promise((r) => setTimeout(r, 0));
-    const run = async (n) => { for (let i = 0; i < n; i++) { d.step(2); d.renderOnce(1, 1 / 60); if (d.peopleForge?.enabled) d.peopleForge.step(4); if (i % 4 === 3) await tick(); } };
-    const shot = () => { d.renderOnce(1, 1 / 60); return d.renderer.domElement.toDataURL('image/jpeg', 0.92); };
+    // frames between pictures are not drawn (many real frames at this size pile up in the browser process on this box): the page
+    // opens with warm=0, so streaming does not wait for a draw; `real` frames before each picture send what is new to the GPU
+    const realRender = d.pipeline.render; let stub = true;
+    d.pipeline.render = function (...x) { if (stub) { d.scene.updateMatrixWorld(); return undefined; } return realRender.apply(this, x); };
+    const run = async (n, real = 0) => { for (let i = 0; i < n; i++) { stub = i < n - real; d.step(2); d.renderOnce(1, 1 / 60); if (d.peopleForge?.enabled) d.peopleForge.step(4); if (i % 4 === 3) await tick(); } stub = true; };
+    const shot = () => { stub = false; d.renderOnce(1, 1 / 60); const u = d.renderer.domElement.toDataURL('image/jpeg', 0.92); stub = true; return u; };
     const p = d.player.body.pos, x0 = p.x, z0 = p.z, h0 = d.player.body.heading;
     const fx = Math.sin(h0), fz = -Math.cos(h0);
     const res = {}, info = {};
     d.setHour(15); await run(60);
     const street = () => d.setFreeCam(x0 - fx * 6, 2.2, z0 - fz * 6, x0 + fx * 40, 1.2, z0 + fz * 40);
-    street(); await run(6); res['a-street'] = shot();
+    street(); await run(6, 3); res['a-street'] = shot();
     // the nearest parked car
     let car = null, cd = Infinity; for (const v of d.traffic.vehicles) { if (v.driver || v === d.player.vehicle) continue; const dd = Math.hypot(v.body.pos.x - x0, v.body.pos.z - z0); if (dd < cd) { cd = dd; car = v; } }
     const carCam = () => { if (!car) return; const c = car.body.pos, hh = car.body.heading; d.setFreeCam(c.x + Math.cos(hh) * 4.2 + Math.sin(hh) * 2.6, 1.5, c.z + Math.sin(hh) * 4.2 - Math.cos(hh) * 2.6, c.x, 0.7, c.z); };
-    carCam(); await run(6); res['b-car'] = shot(); info.carDist = +cd.toFixed(1);
-    d.setFreeCam(x0, 3.2, z0, x0 - fz * 9, 4.5, z0 + fx * 9); await run(6); res['c-wall'] = shot();
+    carCam(); await run(6, 3); res['b-car'] = shot(); info.carDist = +cd.toFixed(1);
+    d.setFreeCam(x0, 3.2, z0, x0 - fz * 9, 4.5, z0 + fx * 9); await run(6, 3); res['c-wall'] = shot();
     // away and back: the boot blocks are streamed out and built again
     d.clearFreeCam();
     for (let k = 1; k <= 14; k++) { d.teleport(x0 + fx * 30 * k, z0 + fz * 30 * k, h0); await run(10); }
@@ -53,10 +57,10 @@ try {
     for (let k = 13; k >= 0; k--) { d.teleport(x0 + fx * 30 * k, z0 + fz * 30 * k, h0); await run(10); }
     try { rw?.ringProps?.settle?.(x0, z0); } catch { /* none */ }
     await run(90);
-    street(); await run(6); res['d-back'] = shot();
+    street(); await run(6, 3); res['d-back'] = shot();
     d.setHour(22); await run(30);
-    street(); await run(6); res['e-night'] = shot();
-    carCam(); await run(6); res['f-night-car'] = shot();
+    street(); await run(6, 3); res['e-night'] = shot();
+    carCam(); await run(6, 3); res['f-night-car'] = shot();
     d.clearFreeCam();
     let dropped = 0, texs = 0; const seen = new Set();
     d.scene.traverse((o) => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; for (const m of ms) for (const k of ['map', 'normalMap']) { const t = m[k]; if (t && !seen.has(t)) { seen.add(t); texs++; if (t.image && t.image.data === null) dropped++; } } });
