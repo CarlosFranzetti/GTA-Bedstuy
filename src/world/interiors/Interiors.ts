@@ -21,6 +21,7 @@ import { venueOfInterior } from '../venues/interiorDefs';
 import { buildVenueExterior, type VenueExterior } from '../venues/exterior';
 import { hoursText, isOpen as venueIsOpen, venueById } from '../venues/venues';
 import { offsetRoomCam, roomCam } from '@/core/RoomCamera';
+import { playerSeat, type Seat } from '@/core/PlayerSeat';
 
 export const FADE_SECONDS = 0.28;
 export const DRINK_PRICE = 6;
@@ -74,6 +75,8 @@ export class Interiors {
   /** INSIDE2: where a `go` spot lands, hours a `wait` spot passes, and the room that was last `enter`ed. */
   private arrive: Spot['at'];
   private waiting = 0;
+  /** INSIDE4: the chair he is about to be in when the hour has passed (world coordinates). */
+  private takes: Seat | null = null;
   private active: Room | null = null;
   private readonly rooms = new Map<InteriorId, Room>();
   private readonly doors = new Map<InteriorId, THREE.Group>();
@@ -137,6 +140,7 @@ export class Interiors {
       }
       return `F  Enter ${INTERIORS[id].name}`;
     }
+    if (playerSeat.current) return 'F  Stand up';
     const s = this.spotAt(pos);
     return s ? `F  ${s.label}` : '';
   }
@@ -177,6 +181,7 @@ export class Interiors {
     const id = this.cur;
     this.st = 'outside'; this.cur = null; this.pending = null; this.fadeT = 0; this.swapped = false; this.waiting = 0;
     this.use(null);
+    playerSeat.current = null;
     for (const r of this.rooms.values()) r.group.visible = false;
     roomCam.current = null;
     this.d.onFade?.(0);
@@ -188,6 +193,7 @@ export class Interiors {
   interact(pos: Vec2): boolean {
     if (this.locked) return true;
     if (this.st === 'outside') return this.tryEnter(pos);
+    if (playerSeat.current) { playerSeat.current = null; return true; } // INSIDE4: F gets him up first
     const s = this.spotAt(pos);
     if (!s || !this.cur) return false;
     const interior = this.cur;
@@ -213,10 +219,10 @@ export class Interiors {
         else this.d.onMessage?.(`A drink is $${DRINK_PRICE}. You are short.`);
         return true;
       case 'talk': this.venueSpot(interior, s); this.d.onMessage?.(s.say ?? OWNER_LINES[this.talkIdx++ % OWNER_LINES.length]); return true;
-      case 'couch': this.venueSpot(interior, s); this.d.onMessage?.(s.say ?? 'You sink into the couch. Nobody has called. Peaceful.'); return true;
+      case 'couch': this.venueSpot(interior, s); playerSeat.current = this.seatOf(s); this.d.onMessage?.(s.say ?? 'You sink into the couch. Nobody has called. Peaceful.'); return true;
       case 'mark': case 'train': this.venueSpot(interior, s); if (s.say) this.d.onMessage?.(s.say); return true;
       case 'go': if (s.to && INTERIORS[s.to]) this.begin(s.to, s.at); return true;
-      case 'wait': this.waiting = s.hours ?? 1; this.begin(interior); if (s.say) this.d.onMessage?.(s.say); return true;
+      case 'wait': this.waiting = s.hours ?? 1; this.begin(interior); this.takes = this.seatOf(s); if (s.say) this.d.onMessage?.(s.say); return true;
       case 'window': this.d.onMessage?.('Throop Ave goes about its business below.'); return true;
       case 'use':
         s.use?.({ spend: (n) => this.d.inventory.spend(n), say: (t) => this.d.onMessage?.(t), eat: (n) => this.d.onEat?.(n),
@@ -230,6 +236,13 @@ export class Interiors {
   private venueSpot(interior: InteriorId, s: Spot): void {
     const v = venueOfInterior(interior);
     if (v) this.d.events?.emit('venue:spot', { id: v, spot: s.id });
+  }
+
+  /** INSIDE4: a spot's seat in world coordinates. */
+  private seatOf(s: Spot): Seat | null {
+    if (!s.seat || !this.cur) return null;
+    const o = INTERIORS[this.cur].origin;
+    return { ...s.seat, x: o.x + s.seat.x, z: o.z + s.seat.z };
   }
 
   /** World position of an interior spot. */
@@ -287,6 +300,7 @@ export class Interiors {
 
   private begin(target: InteriorId | null, at?: Spot['at']): void {
     this.arrive = at;
+    playerSeat.current = null; this.takes = null;
     this.pending = target;
     this.st = target ? 'fadingIn' : 'fadingOut';
     this.fadeT = 0; this.swapped = false;
@@ -297,7 +311,7 @@ export class Interiors {
   private swap(): void {
     this.swapped = true;
     // INSIDE2: sitting somewhere: the same room, the clock moved on, nobody moved
-    if (this.waiting) { this.d.onWait?.(this.waiting); this.waiting = 0; return; }
+    if (this.waiting) { this.d.onWait?.(this.waiting); this.waiting = 0; playerSeat.current = this.takes; this.takes = null; return; }
     if (this.pending) {
       const id = this.pending; const def = INTERIORS[id];
       let room = this.rooms.get(id);
@@ -380,6 +394,7 @@ export class Interiors {
 
   dispose(): void {
     this.use(null);
+    playerSeat.current = null;
     roomCam.current = null;
     this.d.scene.remove(this.root);
     this.root.traverse((o) => { const m = o as THREE.Mesh; m.geometry?.dispose?.(); });

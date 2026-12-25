@@ -6,7 +6,7 @@ import { applyVenueDoors, venueEventIds, venueInteriorDefs, type VenueInteriorId
 import { VENUE_IDS } from '../venues/venues';
 
 /** INSIDE1: shops with their own rooms (`shops/install.ts` adds them on the real map only). */
-export type ShopInteriorId = 'shop:bravado' | 'shop:kush' | 'shop:laundry' | 'shop:takeout' | 'shop:church';
+export type ShopInteriorId = 'shop:bravado' | 'shop:kush' | 'shop:laundry' | 'shop:takeout' | 'shop:church' | 'shop:dekale' | 'shop:petiski';
 /** INSIDE2: Pistachio Arms (`arms/install.ts`, real map only). */
 export type ArmsInteriorId = 'arms:lobby' | 'arms:stair' | 'arms:roof' | 'arms:yard';
 export type InteriorId = 'deli' | 'club' | 'home' | VenueInteriorId | ShopInteriorId | ArmsInteriorId; // VENUES: the seven story places join as `venue:<id>`

@@ -272,7 +272,7 @@ export function buildHome(deps: RoomDeps): Room {
   const spots: Spot[] = [
     { id: 'exit', kind: 'exit', x: 0, z: d / 2 - 0.7, r: 1.3, label: 'Leave the apartment' },
     { id: 'decks', kind: 'dj', x: dx, z: dz + 1.1, r: 1.6, label: 'Play the turntables' },
-    { id: 'couch', kind: 'couch', x: 1.9, z: 0.6, r: 1.5, label: 'Sit on the couch' },
+    { id: 'couch', kind: 'couch', x: 1.9, z: 0.6, r: 1.5, label: 'Sit on the couch', seat: { x: 1.73, z: 1.9, heading: 0, y: 0.52 } },
     { id: 'window', kind: 'window', x: -w / 2 + 1.2, z: -0.5, r: 1.5, label: 'Look out the window' },
   ];
   return {

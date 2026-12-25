@@ -7,6 +7,7 @@ import type { Rng } from '@/core/Rng';
 import type { HumanModel } from '@/entities/models/humanModel';
 import { buildPerson, lookReady } from '@/entities/models/pedMesh';
 import { pedPhone } from '@/entities/models/pedBodyHi';
+import { sitPose } from '@/entities/models/sitPose';
 import { PED_SPECS } from '@/textures/painters/ped';
 import type { IMaterialLibrary } from '../../types';
 import { RoomColliders, basic } from '../parts';
@@ -143,25 +144,12 @@ export class ShopKit {
    * ROOMS2: an adult sitting on a seat whose top is `seatY`, hips over (x, z), facing `heading`, the pose set once: thighs on
    * the seat, shins down to the floor. `asleep` drops the chin. Nobody in a skirt or a long coat (the cloth would not fold).
    */
-  sit(rng: Rng, x: number, z: number, heading: number, seatY = 0.47, asleep = false, near = false): void {
-    this.waiting.push(() => { this.build(rng, x, z, heading, near, 0, 0, true); this.seat(this.people[this.people.length - 1], seatY, asleep); });
+  sit(rng: Rng, x: number, z: number, heading: number, seatY = 0.47, asleep = false, near = false, foot = 0): void {
+    this.waiting.push(() => { this.build(rng, x, z, heading, near, 0, 0, true); this.seat(this.people[this.people.length - 1], seatY, asleep, foot); });
   }
-  private seat(p: ShopKit['people'][number], seatY: number, asleep: boolean): void {
-    const m = p.m, k = m.group.scale.y || 1;
-    const hip = m.legs[0].position.y, thigh = Math.max(0.2, -m.knees[0].position.y), ankle = m.ankles?.[0];
-    const shin = ankle && ankle.position.length() > 0.1 ? -ankle.position.y : thigh * 0.92;
-    const sole = Math.max(0.03, hip - thigh - shin); // ankle bone over the floor
-    const want = (seatY + 0.085) / k; // the hip joint sits a thigh's flesh over the seat
-    const swing = Math.acos(Math.min(1, Math.max(-0.2, (want - sole - shin) / thigh)));
-    for (let i = 0; i < 2; i++) {
-      m.legs[i].rotation.set(swing, 0, i ? 0.03 : -0.03);
-      m.knees[i].rotation.x = -swing;
-      if (ankle) m.ankles![i].rotation.x = 0;
-      m.arms[i].rotation.x = 0.28 + (i ? 0.04 : 0);
-      m.elbows[i].rotation.x = 0.85 + (i ? 0 : 0.12);
-    }
-    p.sit = { y: want - hip, head: asleep ? -0.42 : 0, tilt: asleep ? 0.2 : 0 };
-    m.rig.position.y = p.sit.y; m.torso.rotation.x = 0.06;
+  private seat(p: ShopKit['people'][number], seatY: number, asleep: boolean, foot: number): void {
+    const m = p.m;
+    p.sit = { y: sitPose(m, seatY, foot), head: asleep ? -0.42 : 0, tilt: asleep ? 0.2 : 0 };
     m.head.rotation.x = p.sit.head; m.head.rotation.z = p.sit.tilt;
     m.group.traverse((o) => { o.frustumCulled = false; }); // the skin's bounds are a standing body's
   }

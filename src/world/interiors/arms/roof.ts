@@ -148,7 +148,7 @@ export function buildRoof(deps: RoomDeps): Room {
   let v = 0;
   const spots: Spot[] = [
     { id: 'inside', kind: 'go', x: face - 0.5, z: bh.z + 0.7, r: 0.85, label: 'Back inside', to: 'arms:stair', at: { x: -0.45, z: -2.2, heading: Math.PI } },
-    { id: 'sit', kind: 'wait', x: 3.12, z: 3.55, r: 0.95, label: 'Sit a while (an hour passes)', hours: 1, say: 'You take a lawn chair. An hour goes by without asking you for anything.' },
+    { id: 'sit', kind: 'wait', x: 3.12, z: 3.55, r: 0.95, label: 'Sit a while (an hour passes)', hours: 1, seat: { x: 2.4, z: 4.15, heading: Math.PI, y: 0.42 }, say: 'You take a lawn chair. An hour goes by without asking you for anything.' },
     { id: 'view', kind: 'use', x: -4.0, z: hd - 0.7, r: 1.2, label: 'Look over the rail', use: (a) => a.say(VIEW[v++ % VIEW.length]) },
   ];
   const inside = (x: number, z: number): number | null => (x >= R.minX && x <= R.maxX && z >= R.minZ && z <= R.maxZ ? Y : null);

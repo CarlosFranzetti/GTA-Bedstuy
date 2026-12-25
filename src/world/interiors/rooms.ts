@@ -12,6 +12,7 @@ import { buildHome } from './shops/home';
 import { venueOfInterior } from '../venues/interiorDefs';
 import { buildVenueRoom } from '../venues/rooms';
 import type { RoomCamSpec } from '@/core/RoomCamera';
+import type { Seat } from '@/core/PlayerSeat';
 
 export type SpotKind = 'exit' | 'shop' | 'listen' | 'dj' | 'bar' | 'talk' | 'couch' | 'window' | 'mark' | 'train' | 'use' | 'go' | 'wait';
 /** INSIDE1: what a `use` spot may do: pay, say a line (caption only), restore health. */
@@ -25,7 +26,9 @@ export interface Spot { id: string; kind: SpotKind; x: number; z: number; r: num
   /** INSIDE2, `go`: the room this leads to and where the player arrives in it (that room's own coordinates). */
   to?: InteriorId; at?: { x: number; z: number; heading: number };
   /** INSIDE2, `wait`: hours that pass on the clock. */
-  hours?: number }
+  hours?: number;
+  /** INSIDE4, `couch` and `wait`: where the player is drawn sitting (room coordinates; `y` the seat's top). */
+  seat?: Seat }
 
 /** What the room hears: beat phase 0..1, tempo, loudness 0..1. */
 export interface Beat { phase: number; bpm: number; level: number; index: number; dark?: boolean }

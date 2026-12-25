@@ -10,6 +10,8 @@ import { animateJump } from '@/entities/models/jumpPose';
 import { AnimController, type ActionPose } from '@/entities/anim/controller';
 import { PLAYER_GAIT } from '@/entities/anim/gait';
 import { JumpState } from '@/entities/Jump';
+import { playerSeat, type Seat } from '@/core/PlayerSeat';
+import { sitPose } from '@/entities/models/sitPose';
 import {
   AUTO_VAULT_SPEED, VAULT_REACH, outlineDistance, planVault, topProfile, vaultHeight, vaultProgress, vaultSettings, type VaultCar, type VaultPlan,
 } from '@/entities/vault';
@@ -303,6 +305,8 @@ export class Player implements Entity {
   private doorAnim: { v: IVehicle; side: number; t: number; total: number; openAt: number; opened: boolean; shut: boolean; entering: boolean } | null = null;
   private enterSeat: { seat: Vec2; heading: number; dy: number } | null = null;
   private animHeading = 0;
+  /** INSIDE4: the seat the figure is drawn on (null when on his feet). */
+  private sat: Seat | null = null;
   private model: HumanModel | null = null;
   private rig: CharacterRig | null = null;
   /** Optional rigged character source (GLB) for the player; set once at boot before constructing the Player. */
@@ -945,6 +949,7 @@ export class Player implements Entity {
       return;
     }
     if (!(dt > 0)) return;
+    if ((playerSeat.current || this.sat) && this.updateSeat()) return;
     if (this.entering) { this.updateEntering(dt); return; }
     if (this.downT > 0) { // run down: slide along the ground, then get up
       this.downT -= dt;
@@ -1164,6 +1169,32 @@ export class Player implements Entity {
   }
 
   /** applyPose plus the visual slide into or out of the seat (the physics body stays at the door). */
+  /**
+   * INSIDE4: sitting (playerSeat). The body stays on the spot he stood on; only the figure is moved onto the seat, inside
+   * `object3D`. Any move key, a swing, a car, or being moved more than a step away gets him up: the walk clips take over again.
+   */
+  private updateSeat(): boolean {
+    const b = this.body, m = this.model, seat = playerSeat.current;
+    if (seat && m && !this.moveDir && !this.actionPose && !this.entering && this.downT <= 0 && Math.hypot(seat.x - b.pos.x, seat.z - b.pos.z) < 2.5) {
+      if (this.sat !== seat) { this.sat = seat; this.moveDir = null; this.sprintBlend = 0; this.walkAmp = 0; }
+      b.vel.x = 0; b.vel.z = 0; this.desiredVel = { x: 0, z: 0 }; this.turnRate = 0;
+      b.heading = this.prevHeading = this.animHeading = seat.heading;
+      sitPose(m, seat.y);
+      m.torso.rotation.y = 0; m.torso.rotation.z = 0; m.head.rotation.set(0, 0, 0);
+      const c = Math.cos(seat.heading), s = Math.sin(seat.heading), dx = seat.x - b.pos.x, dz = seat.z - b.pos.z;
+      m.group.position.set(dx * c + dz * s, 0, dz * c - dx * s); // the world offset in the turned frame of object3D
+      this.pose3D(b.pos, b.heading, 0);
+      return true;
+    }
+    if (playerSeat.current === seat) playerSeat.current = null;
+    if (this.sat && m) {
+      this.sat = null;
+      m.group.position.set(0, 0, 0); m.rig.position.y = 0;
+      for (const o of [m.torso, m.head, ...m.arms, ...m.elbows, ...m.legs, ...m.knees, ...(m.ankles ?? [])]) o.rotation.x = 0;
+    }
+    return false;
+  }
+
   private pose3D(pos: Vec2, heading: number, y: number): void {
     const o = this.object3D;
     const ex = this.exitVis;

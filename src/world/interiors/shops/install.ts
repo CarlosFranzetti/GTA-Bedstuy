@@ -8,6 +8,8 @@ import { BRAVADO, buildBravado } from './bravado';
 import { KUSH, buildKush } from './kush';
 import { LAUNDRY, buildLaundry } from './laundry';
 import { TAKEOUT, buildTakeout } from './takeout';
+import { DEKALE, buildDekale } from './dekale';
+import { PETISKI, buildPetiski } from './petiski';
 import { CHURCH, buildChurch } from './church';
 import { LANDMARKS6 } from '../../landmarks/landmarks6';
 
@@ -16,6 +18,8 @@ const SHOPS = [
   { id: 'shop:kush', site: 'brake-down-kush', shop: 'kush', name: 'Handy Kush Tush', event: 'handy-kush', room: KUSH, build: buildKush },
   { id: 'shop:laundry', site: 'hollar-row', shop: 'spin', name: 'Loads of Regret Laundry', event: 'loads-of-regret', room: LAUNDRY, build: buildLaundry },
   { id: 'shop:takeout', site: 'brake-down-kush', shop: 'tenmin', name: 'Ten More Minutes Kitchen', event: 'ten-more-minutes', room: TAKEOUT, build: buildTakeout },
+  { id: 'shop:dekale', site: 'dekale-market', shop: 'dekale', name: 'DeKale Market', event: 'dekale-market', room: DEKALE, build: buildDekale },
+  { id: 'shop:petiski', site: 'petiski-brasiski', shop: 'petiski', name: 'Petiski Brasiski', event: 'petiski-brasiski', room: PETISKI, build: buildPetiski },
 ] as const;
 
 /** the church's own double doors, on the north face of the wing that grows out of the folded roof (`buildFoldedChurch`: face north(2.6, 12.5, 7.6), u 3.6) */

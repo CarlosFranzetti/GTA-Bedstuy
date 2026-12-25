@@ -4502,3 +4502,6 @@ Done: WAX DELI and home rebuilt, people sit in church, laundry and takeout; play
 
 ### 2026-12-25T16:12:17Z · Tomas Reyl (INSIDE4)
 Starting: DeKale Market and Petiski Brasiski inside, then sitting for the player.
+
+### 2026-12-25T16:16:34Z · Tomas Reyl (INSIDE4)
+Both rooms written; player seat hook in Player.ts/Interiors.ts (body stays, figure moves). Running tests.
