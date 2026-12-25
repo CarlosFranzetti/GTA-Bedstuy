@@ -9,7 +9,10 @@ export type GroundFn = (x: number, z: number) => number;
 
 let ground: GroundFn = () => 0;
 export function setGround(fn: GroundFn | null): void { ground = fn ?? (() => 0); }
-export function groundAt(x: number, z: number): number { return ground(x, z); }
+export function groundAt(x: number, z: number): number { return over?.(x, z) ?? ground(x, z); }
+/** INSIDE2: a patch of raised floor laid over the map's ground (a stair, a roof); null answers fall through. */
+let over: ((x: number, z: number) => number | null) | null = null;
+export function setGroundOver(fn: ((x: number, z: number) => number | null) | null): void { over = fn; }
 
 /** Grid map: each block's slab is the bounding box of its curb outline (as RoadBuilder lays it), top at `h`. */
 export function slabGround(curbs: ReadonlyArray<ReadonlyArray<Vec2>>, h: number): GroundFn {
@@ -52,7 +55,8 @@ export function ringGround(rings: ReadonlyArray<ReadonlyArray<Vec2>>, isOnRoad: 
  * `prev` is the height drawn last frame, or NaN for a first placement (which snaps).
  */
 export function easeGround(prev: number, target: number, dt: number): number {
-  if (!(prev === prev)) return target;
+  // no kerb is a metre high: a jump like that is a teleport to or from a roof, and snaps
+  if (!(prev === prev) || Math.abs(target - prev) > 1) return target;
   const k = Math.min(1, dt * 14);
   const y = prev + (target - prev) * k;
   return Math.abs(target - y) < 0.002 ? target : y;

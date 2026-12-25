@@ -402,12 +402,13 @@ export async function buildRealWorld(opts: RealWorldOptions): Promise<RealWorld>
       const { RealPlaces, applyRealDoors } = await import('./placesReal');
       const { installShops } = await import('@/world/interiors/shops/install'); // INSIDE1: the DeKalb shops you can walk into
       const table = (await import('@/world/data/places-real-r4.json')).default as unknown as PlacesTable;
+      const { installArms } = await import('@/world/interiors/arms/install'); // INSIDE2: Pistachio Arms, lobby to roof
       const { loadBedstuyData } = await import('@/world/Grid');
       const pl = new RealPlaces({ net, derived, faces, lots: lots as RealLot[], table, pois: loadBedstuyData().pois });
       const withPois = pl.lotsWithPois();
       const hs = pl.homeSpawn();
       if (![hs.x, hs.z, hs.heading].every(Number.isFinite)) throw new Error('home spawn not finite');
-      applyDoors = () => { applyRealDoors(pl); installShops(); };
+      applyDoors = () => { applyRealDoors(pl); installShops(); installArms(); };
       places = pl; lots = withPois; homeSpawn = hs; spawn = { x: hs.x, z: hs.z }; heading = hs.heading;
     } catch (e) { standIns.push(`places: ${(e as Error).message}`); }
     let looks: ((bbl: string) => never) | undefined;

@@ -12,11 +12,15 @@ import { venueOfInterior } from '../venues/interiorDefs';
 import { buildVenueRoom } from '../venues/rooms';
 import type { RoomCamSpec } from '@/core/RoomCamera';
 
-export type SpotKind = 'exit' | 'shop' | 'listen' | 'dj' | 'bar' | 'talk' | 'couch' | 'window' | 'mark' | 'train' | 'use';
+export type SpotKind = 'exit' | 'shop' | 'listen' | 'dj' | 'bar' | 'talk' | 'couch' | 'window' | 'mark' | 'train' | 'use' | 'go' | 'wait';
 /** INSIDE1: what a `use` spot may do: pay, say a line (caption only), restore health. */
 export interface SpotApi { spend(amount: number): boolean; say(text: string): void; eat(health: number): void }
 /** `say`: toast text for the spot (VENUES). */
-export interface Spot { id: string; kind: SpotKind; x: number; z: number; r: number; label: string; say?: string; use?: (api: SpotApi) => void }
+export interface Spot { id: string; kind: SpotKind; x: number; z: number; r: number; label: string; say?: string; use?: (api: SpotApi) => void;
+  /** INSIDE2, `go`: the room this leads to and where the player arrives in it (that room's own coordinates). */
+  to?: InteriorId; at?: { x: number; z: number; heading: number };
+  /** INSIDE2, `wait`: hours that pass on the clock. */
+  hours?: number }
 
 /** What the room hears: beat phase 0..1, tempo, loudness 0..1. */
 export interface Beat { phase: number; bpm: number; level: number; index: number; dark?: boolean }
@@ -32,9 +36,12 @@ export interface Room {
   dancers: number;
   /** INSIDE1: a camera for this room (local coordinates); without one the outdoor camera is used as before. */
   camera?: RoomCamSpec;
+  /** INSIDE2: called when the player arrives in the room and when he goes (also when the room is dropped, `abandon`). */
+  enter?(): void;
+  leave?(): void;
 }
 
-export interface RoomDeps { world: IWorld2D; materials: IMaterialLibrary; dancerCount?: number }
+export interface RoomDeps { world: IWorld2D; materials: IMaterialLibrary; dancerCount?: number; getHour?: () => number }
 
 const EXIT_SPOT = (d: number, label = 'Leave'): Spot => ({ id: 'exit', kind: 'exit', x: 0, z: d / 2 - 0.7, r: 1.3, label });
 const SPAWN = (d: number) => ({ x: 0, z: d / 2 - 1.5, heading: 0 });

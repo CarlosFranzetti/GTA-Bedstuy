@@ -7,7 +7,9 @@ import { VENUE_IDS } from '../venues/venues';
 
 /** INSIDE1: shops with their own rooms (`shops/install.ts` adds them on the real map only). */
 export type ShopInteriorId = 'shop:bravado' | 'shop:kush';
-export type InteriorId = 'deli' | 'club' | 'home' | VenueInteriorId | ShopInteriorId; // VENUES: the seven story places join as `venue:<id>`
+/** INSIDE2: Pistachio Arms (`arms/install.ts`, real map only). */
+export type ArmsInteriorId = 'arms:lobby' | 'arms:stair' | 'arms:roof' | 'arms:yard';
+export type InteriorId = 'deli' | 'club' | 'home' | VenueInteriorId | ShopInteriorId | ArmsInteriorId; // VENUES: the seven story places join as `venue:<id>`
 
 /**
  * LEAD, 26 Nov: the venues seat was cut off by the usage limit with the seven places half built (no lots on the real map yet).
@@ -45,6 +47,8 @@ export interface InteriorDef {
   build?: (deps: import('./rooms').RoomDeps) => import('./rooms').Room;
   /** Door sign, empty for the unmarked club door. HOME carries one so a new player can spot it from the street. */
   sign: string;
+  /** INSIDE2: reached only from inside another room: no street door (its `door` is where leaving in a hurry puts the player). */
+  inner?: boolean;
 }
 
 /** The map spans about +-300 m; interiors sit 3 km out, 120 m apart. */

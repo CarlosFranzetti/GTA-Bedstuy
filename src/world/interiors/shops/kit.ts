@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import type { Rng } from '@/core/Rng';
 import type { HumanModel } from '@/entities/models/humanModel';
-import { buildPerson } from '@/entities/models/pedMesh';
+import { buildPerson, lookReady } from '@/entities/models/pedMesh';
 import { pedPhone } from '@/entities/models/pedBodyHi';
 import { PED_SPECS } from '@/textures/painters/ped';
 import type { IMaterialLibrary } from '../../types';
@@ -142,7 +142,9 @@ export class ShopKit {
   private build(rng: Rng, x: number, z: number, heading: number, near: boolean, pose: number): void {
     const adults: number[] = [];
     PED_SPECS.forEach((s, i) => { if (s.role === 'civilian' && (s.age === 'adult' || s.age === 'old') && s.build !== 'kid') adults.push(i); });
-    const variant = adults[Math.floor(rng.next() * adults.length)] ?? 0;
+    // INSIDE2: somebody whose look the street has already made: painting a new one behind the black screen was the first room's long step
+    const made = adults.filter((i) => lookReady(this.deps.materials, i)), from = made.length ? made : adults;
+    const variant = from[Math.floor(rng.next() * from.length)] ?? 0;
     const m = buildPerson(this.deps.materials, rng, { variant });
     m.group.position.set(x, 0, z); m.group.rotation.y = -heading;
     const lod = m.group.getObjectByName('pedLod') as THREE.LOD | undefined;
@@ -169,12 +171,14 @@ export class ShopKit {
     }
   }
 
-  finish(materials: IMaterialLibrary): THREE.Group {
+  /** `solidMat`: a lit material for a room that stands out in the weather (normals are made for it) */
+  finish(materials: IMaterialLibrary, solidMat?: THREE.Material): THREE.Group {
     const meshes = [
-      this.solid.mesh(basic({ vertexColors: true }), 'solid'),
+      this.solid.mesh(solidMat ?? basic({ vertexColors: true }), 'solid'),
       this.art.mesh(atlasMaterial(this.atlas, materials, this.phone), 'art'),
       this.glass.mesh(basic({ vertexColors: true, opacity: 0.16 }), 'glass'),
     ];
+    if (solidMat) meshes[0]?.geometry.computeVertexNormals();
     for (const m of meshes) if (m) this.group.add(m);
     return this.group;
   }

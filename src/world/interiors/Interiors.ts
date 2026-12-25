@@ -47,6 +47,8 @@ export interface InteriorsDeps {
   onFade?: (alpha: number) => void;
   /** INSIDE1: food eaten in a shop restores this much health. */
   onEat?: (health: number) => void;
+  /** INSIDE2: an hour (or so) spent sitting: move the clock on. Without it the clock stays. */
+  onWait?: (hours: number) => void;
   /** Called when the interior changes (id) or the player is back outside (null): start/stop ambience. */
   onChange?: (id: InteriorId | null) => void;
   dancerCount?: number;
@@ -67,6 +69,10 @@ export class Interiors {
   private pending: InteriorId | null = null;
   private fadeT = 0;
   private swapped = false;
+  /** INSIDE2: where a `go` spot lands, hours a `wait` spot passes, and the room that was last `enter`ed. */
+  private arrive: Spot['at'];
+  private waiting = 0;
+  private active: Room | null = null;
   private readonly rooms = new Map<InteriorId, Room>();
   private readonly doors = new Map<InteriorId, THREE.Group>();
   private clubLamp: THREE.Mesh | null = null;
@@ -108,6 +114,7 @@ export class Interiors {
   /** Door within reach of an outdoor position, if any. */
   doorAt(pos: Vec2): InteriorId | null {
     for (const id of INTERIOR_IDS) {
+      if (INTERIORS[id].inner) continue;
       if (inDoorBand(INTERIORS[id], pos.x, pos.z)) return id;
     }
     return null;
@@ -166,7 +173,8 @@ export class Interiors {
   abandon(): void {
     if (this.st === 'outside') return;
     const id = this.cur;
-    this.st = 'outside'; this.cur = null; this.pending = null; this.fadeT = 0; this.swapped = false;
+    this.st = 'outside'; this.cur = null; this.pending = null; this.fadeT = 0; this.swapped = false; this.waiting = 0;
+    this.use(null);
     for (const r of this.rooms.values()) r.group.visible = false;
     roomCam.current = null;
     this.d.onFade?.(0);
@@ -205,6 +213,8 @@ export class Interiors {
       case 'talk': this.venueSpot(interior, s); this.d.onMessage?.(s.say ?? OWNER_LINES[this.talkIdx++ % OWNER_LINES.length]); return true;
       case 'couch': this.venueSpot(interior, s); this.d.onMessage?.(s.say ?? 'You sink into the couch. Nobody has called. Peaceful.'); return true;
       case 'mark': case 'train': this.venueSpot(interior, s); if (s.say) this.d.onMessage?.(s.say); return true;
+      case 'go': if (s.to && INTERIORS[s.to]) this.begin(s.to, s.at); return true;
+      case 'wait': this.waiting = s.hours ?? 1; this.begin(interior); if (s.say) this.d.onMessage?.(s.say); return true;
       case 'window': this.d.onMessage?.('Throop Ave goes about its business below.'); return true;
       case 'use':
         s.use?.({ spend: (n) => this.d.inventory.spend(n), say: (t) => this.d.onMessage?.(t), eat: (n) => this.d.onEat?.(n) });
@@ -264,7 +274,16 @@ export class Interiors {
     return t < 1 ? t : Math.max(0, 2 - t);
   }
 
-  private begin(target: InteriorId | null): void {
+  /** Leaves the room in use (if any) and takes up `room`. */
+  private use(room: Room | null): void {
+    if (this.active === room) return;
+    this.active?.leave?.();
+    this.active = room;
+    room?.enter?.();
+  }
+
+  private begin(target: InteriorId | null, at?: Spot['at']): void {
+    this.arrive = at;
     this.pending = target;
     this.st = target ? 'fadingIn' : 'fadingOut';
     this.fadeT = 0; this.swapped = false;
@@ -274,22 +293,27 @@ export class Interiors {
   /** At full black: teleport and swap what is visible. */
   private swap(): void {
     this.swapped = true;
+    // INSIDE2: sitting somewhere: the same room, the clock moved on, nobody moved
+    if (this.waiting) { this.d.onWait?.(this.waiting); this.waiting = 0; return; }
     if (this.pending) {
       const id = this.pending; const def = INTERIORS[id];
       let room = this.rooms.get(id);
       if (!room) {
-        room = buildRoom(id, { world: this.d.world, materials: this.d.materials, dancerCount: this.d.dancerCount });
+        room = buildRoom(id, { world: this.d.world, materials: this.d.materials, dancerCount: this.d.dancerCount, getHour: this.d.getHour });
         room.group.position.set(def.origin.x, 0, def.origin.z);
         this.root.add(room.group); this.rooms.set(id, room);
       }
       for (const [rid, r] of this.rooms) r.group.visible = rid === id;
+      this.use(room);
       roomCam.current = room.camera ? offsetRoomCam(room.camera, def.origin.x, def.origin.z) : null;
-      this.d.teleport(def.origin.x + room.spawn.x, def.origin.z + room.spawn.z, room.spawn.heading);
+      const at = this.arrive ?? room.spawn;
+      this.d.teleport(def.origin.x + at.x, def.origin.z + at.z, at.heading);
       this.d.events?.emit('interior:entered', { id: EVENT_ID[id] });
       this.d.onChange?.(id);
     } else {
       const id = this.cur!; const def = INTERIORS[id];
       for (const r of this.rooms.values()) r.group.visible = false;
+      this.use(null);
       roomCam.current = null;
       this.d.teleport(def.door.x + def.door.outX * 1.9, def.door.z + def.door.outZ * 1.9, outwardHeading(def));
       this.d.events?.emit('interior:exited', { id: EVENT_ID[id] });
@@ -352,6 +376,7 @@ export class Interiors {
   }
 
   dispose(): void {
+    this.use(null);
     roomCam.current = null;
     this.d.scene.remove(this.root);
     this.root.traverse((o) => { const m = o as THREE.Mesh; m.geometry?.dispose?.(); });

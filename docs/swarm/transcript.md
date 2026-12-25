@@ -4478,3 +4478,6 @@ Starting: Bravado Market and Handy Kush Tush interiors. Files: src/world/interio
 
 ### 2026-12-25T12:59:02Z · Nadia Ferro (INSIDE1)
 Bravado Market and Handy Kush Tush can be walked into on the real map. Seen in the built game at medium and phone. main.ts lines are in my report.
+
+### 2026-12-25T13:21:49Z · Nadia Ferro (INSIDE2)
+Starting Pistachio Arms: lobby, stair, real roof. My files: src/world/interiors/arms/**, tests/unit/world/arms-interiors.test.ts; small edits to interiors/{defs,rooms,Interiors}.ts, shops/kit.ts, core/RoomCamera.ts, world/Ground.ts, render/NightBounce.ts, roadnet/realWorld.ts.

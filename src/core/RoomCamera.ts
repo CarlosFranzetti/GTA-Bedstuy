@@ -13,6 +13,10 @@ export interface RoomCamSpec {
   dist: number; height: number; look: number; fov: number;
   /** shelves, coolers, partitions: anything the lens must not pass through */
   blockers: RoomBlocker[];
+  /** INSIDE2: height of the floor under (x, z) in the world (a roof, a stair); `height`, `look`, `ceil` are measured from it */
+  floorAt?: (x: number, z: number) => number;
+  /** INSIDE2: a roof's edges: near one and facing out over it, the lens rises and looks down at the street */
+  peek?: { minX: number; maxX: number; minZ: number; maxZ: number };
 }
 
 export interface RoomLens {
@@ -21,6 +25,8 @@ export interface RoomLens {
   px: number; pz: number; reach: number; tx: number; tz: number;
   /** look up or down (rad), and the turn the rig wants to make back behind the walking player this frame */
   tilt: number; yawStep: number;
+  /** the smoothed floor height under the player */
+  floor: number;
 }
 
 export const roomCam: { current: RoomCamSpec | null } = { current: null };
@@ -28,11 +34,12 @@ export const roomCam: { current: RoomCamSpec | null } = { current: null };
 export const WALL_GAP = 0.3, SHELF_GAP = 0.22;
 const MIN_NEAR = 1.3;
 
-export function newRoomLens(): RoomLens { return { x: 0, y: 2, z: 0, lx: 0, ly: 1, lz: 0, px: 0, pz: 0, reach: 0, tx: 0, tz: 0, tilt: 0, yawStep: 0 }; }
+export function newRoomLens(): RoomLens { return { x: 0, y: 2, z: 0, lx: 0, ly: 1, lz: 0, px: 0, pz: 0, reach: 0, tx: 0, tz: 0, tilt: 0, yawStep: 0, floor: 0 }; }
 
 /** a room's spec given in its own frame, moved to where the room stands */
 export function offsetRoomCam(s: RoomCamSpec, ox: number, oz: number): RoomCamSpec {
-  return { ...s, minX: s.minX + ox, maxX: s.maxX + ox, minZ: s.minZ + oz, maxZ: s.maxZ + oz, blockers: s.blockers.map((b) => ({ ...b, x: b.x + ox, z: b.z + oz })) };
+  const floor = s.floorAt, p = s.peek;
+  return { ...s, floorAt: floor && ((x, z) => floor(x - ox, z - oz)), peek: p && { minX: p.minX + ox, maxX: p.maxX + ox, minZ: p.minZ + oz, maxZ: p.maxZ + oz }, minX: s.minX + ox, maxX: s.maxX + ox, minZ: s.minZ + oz, maxZ: s.maxZ + oz, blockers: s.blockers.map((b) => ({ ...b, x: b.x + ox, z: b.z + oz })) };
 }
 
 /** distance from (x, z) along the unit (dx, dz) at which the ray enters the box grown by SHELF_GAP, or Infinity (also when it starts inside) */
@@ -75,6 +82,16 @@ export function stepRoomCamera(s: RoomCamSpec, l: RoomLens, dt: number, tx: numb
   l.y = Math.min(s.ceil - 0.2, s.height + (s.ceil - 0.2 - s.height) * squeeze);
   l.lx = l.px + fx * 0.7; l.lz = l.pz + fz * 0.7;
   l.ly = s.look - Math.tan(l.tilt) * s.dist - squeeze * 0.35;
+  if (s.peek) {
+    const p = s.peek, at = (d: number, facing: number): number => Math.max(0, 1 - Math.max(0, d) / 2.2) * Math.max(0, facing);
+    const over = Math.max(at(p.maxZ - l.pz, fz), at(l.pz - p.minZ, -fz), at(p.maxX - l.px, fx), at(l.px - p.minX, -fx));
+    l.y += 1.0 * over; l.ly -= 2.4 * over;
+  }
+  if (s.floorAt) {
+    const base = s.floorAt(l.px, l.pz);
+    l.floor = cut ? base : l.floor + (base - l.floor) * (1 - Math.exp(-8 * dt));
+    l.y += l.floor; l.ly += l.floor;
+  }
   let d = heading - yaw;
   d = Math.atan2(Math.sin(d), Math.cos(d));
   l.yawStep = recentre && moved > 0.6 && moved < 20 && Math.abs(d) < 1.9 ? d * (1 - Math.exp(-1.6 * dt)) : 0;
