@@ -22,9 +22,11 @@ const N = Math.PI, H = Math.PI / 2;
 const ROOMS = {
   deli: { origin: [3000, 3000], d: 8,
     views: [['a-in', 0, 2.5, 0], ['b-shelves', 0, -1.2, 0], ['c-west', -1.6, -1.4, -H + 0.3], ['d-counter', 0.6, 1.0, 0.75], ['e-case', -0.8, 2.3, -H], ['f-listen', 1.4, 1.8, H], ['g-front', 0, 0.9, N], ['h-east', -1.4, -1.8, H + 0.2]],
+    close: [['x-cat', [-2.6, 1.7, 3.4], [-4.6, 1.1, 2.4]], ['x-post', [2.4, 1.8, 3.2], [4.4, 1.0, 1.7]], ['x-crate', [0.5, 1.75, -1.3], [0.5, 0.75, -3.2]], ['x-odette', [2.0, 1.6, 0.9], [2.8, 1.25, -1.3]]],
     spots: [['bins', -1.8, -1.4, -H], ['counter', 1.2, 0.4, 0.6], ['owner', 3.4, 0.5, 0], ['listen', 3.2, 1.8, H]] },
   home: { origin: [3000, 3240], d: 7,
     views: [['a-in', 0, 2.0, 0], ['b-decks', 1.6, -0.6, 0.35], ['c-window', -0.8, -0.5, -H], ['d-bed', -0.4, 0.6, -2.3], ['e-couch', -0.6, -0.4, 2.2], ['f-kitchen', 0.4, -0.3, H], ['g-door', 0, 0.4, N], ['h-shelf', -0.6, -0.8, -0.3]],
+    close: [['x-decks', [1.6, 1.9, -1.6], [2.7, 0.85, -3.0]], ['x-laundry', [-1.8, 1.6, -1.6], [-3.45, 0.5, -2.9]]],
     spots: [['decks', 2.6, -1.85, 0], ['couch', 1.9, 0.6, N], ['window', -2.8, -0.5, -H]] },
 };
 try {
@@ -74,6 +76,11 @@ try {
     await frames(10);
     await shot(`${id}-0-spawn`);
     const [ox, oz] = R.origin;
+    for (const [name, p0, p1] of R.close ?? []) { // close looks with a free camera, not the game's
+      await page.evaluate(([a, b]) => window.__gtaDebug.setFreeCam(...a, ...b), [[ox + p0[0], p0[1], oz + p0[2]], [ox + p1[0], p1[1], oz + p1[2]]]);
+      await frames(3); await shot(`${id}-${name}`);
+    }
+    await page.evaluate(() => window.__gtaDebug.clearFreeCam());
     if (arg('--views', '1') === '1') for (const [name, x, z, h] of R.views) { await tp(ox + x, oz + z, h); await frames(3); await shot(`${id}-${name}`); }
     if (id === 'home' && arg('--views', '1') === '1') for (const hour of [19, 23]) { await page.evaluate((h) => window.__gtaDebug.setHour(h), hour); await tp(ox - 0.8, oz - 0.5, -H); await frames(3); await shot(`home-window-${hour}`); }
     await page.evaluate(() => window.__gtaDebug.setHour(14));

@@ -248,10 +248,12 @@ export function buildDeli(deps: RoomDeps): Room {
   k.box(cx - 0.05, 1.17, 1.45, 0.34, 0.08, 0.3, '#aeb4b8'); disc(k, cx + 0.02, 1.36, 1.45, 0.13, 'e', '#e4e6e8', 10); k.box(cx - 0.12, 1.25, 1.45, 0.1, 0.12, 0.22, '#8d9294');
   // the cat: a loaf with ears, on the warm end of the case
   const cz = 2.85;
-  k.box(cx + 0.02, 1.17, cz, 0.24, 0.16, 0.42, '#d98a3a'); k.ball(cx + 0.02, 1.27, cz - 0.06, 0.15, '#d98a3a'); k.ball(cx + 0.02, 1.26, cz + 0.12, 0.13, '#c97a2e');
-  k.ball(cx + 0.06, 1.38, cz - 0.23, 0.11, '#e29a4a'); for (const s of [-1, 1]) { k.box(cx + 0.06 + s * 0.06, 1.44, cz - 0.23, 0.04, 0.07, 0.03, '#c9762a'); k.box(cx + 0.06 + s * 0.035, 1.39, cz - 0.335, 0.025, 0.008, 0.006, '#2a1a0a'); } k.ball(cx + 0.06, 1.355, cz - 0.335, 0.022, '#f4d0c0');
-  for (let i = 0; i < 5; i++) k.ball(cx + 0.13 - i * 0.012, 1.19, cz + 0.2 - i * 0.09, 0.045, i % 2 ? '#c9762a' : '#e29a4a');
-  k.label('menu', -hx + 0.035, 2.2, 2.2, 1.7, 1.0, 'e'); k.label('cat', -hx + 0.036, 1.45, 2.95, 0.55, 0.28, 'e');
+  k.box(cx + 0.02, 1.15, cz, 0.22, 0.1, 0.36, '#d98a3a'); k.ball(cx + 0.02, 1.27, cz - 0.1, 0.14, '#d98a3a'); k.ball(cx + 0.02, 1.28, cz + 0.02, 0.16, '#cf8334'); k.ball(cx + 0.02, 1.26, cz + 0.14, 0.13, '#c97a2e'); for (const sd of [-0.07, 0.07]) k.box(cx + 0.15, 1.15, cz - 0.14 + sd, 0.11, 0.045, 0.05, '#f4e0d0');
+  const hx0 = cx + 0.13, hz0 = cz - 0.2; // the head turned to the room
+  k.ball(hx0, 1.41, hz0, 0.11, '#e29a4a'); for (const sd of [-1, 1]) { k.box(hx0, 1.48, hz0 + sd * 0.06, 0.035, 0.08, 0.045, '#c9762a'); k.box(hx0 + 0.105, 1.425, hz0 + sd * 0.037, 0.006, 0.014, 0.028, '#1c2a10', true); }
+  k.ball(hx0 + 0.09, 1.385, hz0, 0.035, '#f4e0d0');
+  for (let i = 0; i < 6; i++) k.ball(cx - 0.02, 1.3 + i * 0.06, cz + 0.22 + Math.sin(i * 0.7) * 0.05, 0.042, i % 2 ? '#c9762a' : '#e29a4a'); // tail up
+  k.label('menu', -hx + 0.035, 2.2, 2.2, 1.7, 1.0, 'e'); k.label('cat', -hx + 0.036, 1.56, 1.95, 0.55, 0.28, 'e');
   // coffee and rolls against the back of the shelf
   k.box(-3.2, 0, 0.62, 1.5, 0.9, 0.46, '#4c3422'); k.box(-3.2, 0.9, 0.62, 1.56, 0.04, 0.5, '#aeb4b8'); k.col.solid(-3.2, 0.62, 1.56, 0.5);
   for (const x of [-3.75, -3.42]) { k.cyl(x, 0.6, 0.13, 0.94, 1.32, '#c9ccd0', 9); k.cyl(x, 0.6, 0.1, 1.32, 1.37, '#2a2c30', 9); k.box(x, 1.04, 0.75, 0.04, 0.04, 0.05, '#b3261a'); }

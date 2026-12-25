@@ -149,7 +149,7 @@ export function buildHome(deps: RoomDeps): Room {
   plant(-hx + 0.34, -1.95, 0, 0.19, 18); k.col.solid(-hx + 0.34, -1.95, 0.42, 0.42);
   // a chair buried in laundry, in the corner
   foldingChair(k, -hx + 0.55, -hz + 0.6, 's', '#6b5a48'); k.col.solid(-hx + 0.55, -hz + 0.6, 0.55, 0.55);
-  for (let i = 0; i < 13; i++) k.ball(-hx + 0.55 + rng.range(-0.13, 0.13), 0.52 + rng.range(0, 0.22), -hz + 0.6 + rng.range(-0.13, 0.13), rng.range(0.09, 0.16), rng.pick(['#39434d', '#d8d3c4', '#3d5f7c', '#8f3a32', '#b89a45', '#4a6a50']));
+  for (let i = 0; i < 22; i++) k.ball(-hx + 0.55 + rng.range(-0.17, 0.17), 0.52 + rng.range(0, 0.36) * (i < 14 ? 0.7 : 1), -hz + 0.6 + rng.range(-0.15, 0.15), rng.range(0.11, 0.19), rng.pick(['#39434d', '#d8d3c4', '#3d5f7c', '#8f3a32', '#b89a45', '#4a6a50']));
   k.box(-hx + 0.62, 0.3, -hz + 0.84, 0.12, 0.4, 0.04, '#3d5f7c'); k.box(-hx + 0.42, 0.45, -hz + 0.83, 0.1, 0.28, 0.04, '#d8d3c4');
   k.flat(-hx + 1.1, 0.014, -hz + 1.0, 0.09, 0.26, '#e9e4d4'); // the other sock is elsewhere
 
