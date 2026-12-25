@@ -11,6 +11,7 @@ import type { Lot } from '@/world/types';
 import type { LotSpec, MaterialFamily } from './facade';
 import { observedFacade } from '@/world/data/facadeObserved';
 import type { ObservedMaterial } from '@/world/data/facadeObserved';
+import { rowStyle } from './rowStyle';
 
 export type RGB = [number, number, number];
 
@@ -51,6 +52,8 @@ export interface Colourway {
   door: RGB;
   /** roof surface (sRGB): tar, silver coat, gravel, membrane, mineral cap (TEXTURES2; the far massing paints the same) */
   roof: RGB;
+  /** ROWS: stoop paint where it is not the wall's own stone */
+  stoop?: RGB;
   /** texture UV jitter applied to this lot's wall materials */
   uv: { scale: number; ou: number; ov: number; flip: boolean };
 }
@@ -250,7 +253,24 @@ export function lotColourway(lot: ColourwayInput): Colourway {
   };
   cw.door = hex(pickSwatch(r, DOOR).c); // drawn last: every colour above is unchanged by it
   cw.roof = jitter(hex(pickSwatch(r, ROOF).c), r, 0.08); // after the door: nothing earlier changes
-  return applyObserved(cw, lot.spec?.bbl);
+  return applyObserved(applyRow(cw, lot, fam), lot.spec?.bbl);
+}
+
+/** ROWS: houses of a row get wall, trim, cornice and stoop paint that runs along the row (rowStyle.ts). */
+function applyRow(cw: Colourway, lot: ColourwayInput, fam: MaterialFamily): Colourway {
+  const newBuild = lot.type === 'apartment' && lot.spec?.look === 'newBuild';
+  if (lot.type !== 'brownstone' && lot.type !== 'rowhouse' && !newBuild) return cw;
+  const st = rowStyle(lot.spec?.bbl, fam);
+  if (!st) return cw;
+  if (newBuild) return { ...cw, cornice: st.cornice, stoop: st.base ?? undefined };
+  const out: Colourway = { ...cw, cornice: st.cornice };
+  if (st.trim) out.trim = st.trim;
+  if (st.stoop) out.stoop = st.stoop;
+  // clapboard and render keep the colour they rolled: they already stand out from the masonry beside them
+  if (st.state && lot.spec?.look !== 'frame' && cw.kind === WallKind.brick) {
+    out.id = `row:${st.state.id}`; out.front = st.state.wall; out.paint = st.state.paint;
+  }
+  return out;
 }
 
 /** wall kind and paint amount for each observed material class (brick-like classes keep the texture's own brick spread) */
@@ -300,6 +320,7 @@ export function toneFor(name: string, cw: Colourway, frontFace: boolean, limesto
     return { tone: [...cw.trim, 235], style: flatStyle(cw) };
   }
   if (name.startsWith('stoop:')) {
+    if (cw.stoop) return { tone: [...cw.stoop, 245], style: flatStyle(cw) };
     const f = cw.front;
     const s: RGB = [b(f[0] * 0.78 + 20), b(f[1] * 0.78 + 20), b(f[2] * 0.78 + 20)];
     return { tone: [...s, 235], style: flatStyle(cw) };

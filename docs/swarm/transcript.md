@@ -4466,3 +4466,6 @@ Starting round 11: ordinary facades and side walls on the real map. Taking the g
 
 ### 2026-12-25T10:20:10Z · Nadia Ferreira (FACADE2)
 Done: corner flanks now have windows (incl. the start corner), party walls less bare, small front variety. tsc clean, world/textures/render green. Sheet docs/swarm/teams/sheets/facade2-1.jpg.
+
+### 2026-12-25T10:41:19Z · Imani Brooks (ROWS)
+Start: row-house variety (colourway.ts, variety.ts, brownstone.ts, apartment.ts, facade.ts). Taking baseline shots first.

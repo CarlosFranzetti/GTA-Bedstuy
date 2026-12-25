@@ -13,8 +13,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { IMaterialLibrary, Lot } from '@/world/types';
 import type { Rng } from '@/core/Rng';
 import { lotLook, partyWallDetail, roofDetails } from './partyWall';
-import { frontVariety, parapetShape } from './variety';
-import { toneFor, doorTone, ROOF_SCALE, type Colourway } from './colourway';
+import { bayShell, frontVariety, parapetShape } from './variety';
+import { rowStyle } from './rowStyle';
+import { toneFor, doorTone, KIND_STEP, ROOF_SCALE, WallKind, type Colourway } from './colourway';
 import { ENV14_ON } from '@/world/data/env14';
 
 /** Parlour (or ground) storey height and the storeys above it (real Bed-Stuy rows: tall parlour, shorter upper floors). */
@@ -204,7 +205,7 @@ export function familyMats(m: BuildingMats, family: MaterialFamily, variant = 0)
   }
 }
 
-interface Raw { p: number[]; n: number[]; uv: number[]; }
+interface Raw { p: number[]; n: number[]; uv: number[]; paint?: Array<{ from: number; to: number; rgb: readonly [number, number, number] }>; }
 
 const _v = new THREE.Vector3();
 const _n = new THREE.Vector3();
@@ -467,6 +468,13 @@ export class LotBatch {
     this.doors.push({ lo: [Math.min(a[0], c[0]), Math.min(a[1], c[1]), Math.min(a[2], c[2])], hi: [Math.max(a[0], c[0]), Math.max(a[1], c[1]), Math.max(a[2], c[2])] });
   }
 
+  /** ROWS: everything `fn` emits on `mat` (a flat-toned class such as `metalDark`) is painted `rgb` by `flush`; no new material. */
+  painted(mat: THREE.Material, rgb: readonly [number, number, number], fn: () => void): void {
+    const r = this.buf(mat), from = r.p.length / 3;
+    fn();
+    (r.paint ??= []).push({ from, to: r.p.length / 3, rgb });
+  }
+
   /** Planar front-wall quads/triangles (constant z, outside any `with` frame) of `mat` take their UVs from `fn(x, y)` instead of tiling. */
   mapUV(mat: THREE.Material, fn: (x: number, y: number) => [number, number]): void { this.uvMaps.set(mat, fn); }
   clearUV(): void { this.uvMaps.clear(); }
@@ -650,7 +658,7 @@ export class LotBatch {
     const info = this.lotInfo();
     for (const [mat, r] of this.raw) {
       if (!r.p.length) continue;
-      if (batchSkip && batchSkip(((mat.userData.sharedAs as THREE.Material | undefined) ?? mat).name)) { r.p = []; r.n = []; r.uv = []; continue; }
+      if (batchSkip && batchSkip(((mat.userData.sharedAs as THREE.Material | undefined) ?? mat).name)) { r.p = []; r.n = []; r.uv = []; r.paint = undefined; continue; }
       const g = new THREE.BufferGeometry();
       const ao = bakeVertexAo(r.p, r.n, this.openings, overhangs, aoIndex);
       const tint = mat.userData.flatTint as THREE.Color | undefined; // flat shop colours share one material: the colour rides in the vertex colour
@@ -670,7 +678,7 @@ export class LotBatch {
       let list = this.out.get(target);
       if (!list) { list = []; this.out.set(target, list); }
       list.push(g);
-      r.p = []; r.n = []; r.uv = [];
+      r.p = []; r.n = []; r.uv = []; r.paint = undefined;
     }
     this.openings = [];
     this.doors = [];
@@ -719,6 +727,14 @@ export class LotBatch {
             r.uv[i * 2] = (flip ? -u : u) * scale + ou;
             r.uv[i * 2 + 1] = v * scale + ov;
           }
+        }
+      }
+    }
+    if (c && r.paint) {
+      for (const q of r.paint) {
+        for (let i = q.from; i < q.to; i++) {
+          tone.set([q.rgb[0], q.rgb[1], q.rgb[2], 245], i * 4);
+          style.set([WallKind.trim * KIND_STEP + info.q, 128, Math.round(c.cw.seed * 255), Math.round(c.cw.weather * 60)], i * 4);
         }
       }
     }
@@ -936,6 +952,8 @@ export interface WindowRow {
   noLedge?: boolean;
   /** FACADE2: material of the lintel alone (default `trim`) */
   lintelTrim?: THREE.Material;
+  /** ROWS: window-frame paint. The dark backing takes this colour and shows round a smaller pane: a frame for no extra triangles */
+  paint?: readonly [number, number, number];
   /** FACADE2: private stream for drawn blinds and the odd sash off level (variety.ts); never the lot's own stream */
   shade?: Rng;
 }
@@ -966,14 +984,18 @@ export function windows(b: LotBatch, m: BuildingMats, o: WindowRow): void {
       o.holes!.push(hole);
       revealFaces(b, o.wall!, hole, o.z, d, !o.noLedge);
       // dark backing so the open shell never shows the sky through the glass
-      b.rect(m.metal, [hole.x0, hole.y0, o.z - d], [o.w, 0, 0], [0, o.h, 0], { ru: 1, rv: 1 });
+      const back = (): void => b.rect(m.metal, [hole.x0, hole.y0, o.z - d], [o.w, 0, 0], [0, o.h, 0], { ru: 1, rv: 1 });
+      if (o.paint) b.painted(m.metal, o.paint, back); else back();
       if (o.arch) {
         const pts = archPoints(hole, o.z - d);
         const cx = x;
         for (let k = 0; k < ARCH_SEG; k++) b.tri(m.metal, [cx, hole.y1, o.z - d], pts[k + 1], pts[k]);
       }
     }
-    glassPane(b, glassMat, hole, gz);
+    const framed = !!o.paint && recess && !o.arch;
+    const e = 0.085;
+    glassPane(b, glassMat, framed ? { x0: hole.x0 + e, x1: hole.x1 - e, y0: hole.y0 + e, y1: hole.y1 - e } : hole, gz);
+    if (framed) b.painted(m.metal, o.paint!, () => b.rect(m.metal, [hole.x0 + e, hole.y0 + o.h * 0.5 - 0.035, gz + 0.02], [o.w - 2 * e, 0, 0], [0, 0.07, 0], { ru: 0.3, rv: 0.05 }));
     if (o.shade && recess && !o.arch) {
       const roll = o.shade.next();
       if (roll < 0.13) { // a blind or a sheet, drawn part of the way down
@@ -992,7 +1014,7 @@ export function windows(b: LotBatch, m: BuildingMats, o: WindowRow): void {
         b.box(m.metal, x - 0.3, hole.y0 + 0.1, o.z + 0.4, x + 0.3, hole.y0 + 0.42, o.z + 0.42, 'f');
       });
     }
-    if (o.frame) {
+    if (o.frame && !framed) {
       // pale frame standing proud of the glass: side jambs, head and meeting rail (flat strips)
       const fz = gz + 0.05, ft = 0.06;
       b.rect(trim, [hole.x0, hole.y0, fz], [ft, 0, 0], [0, hole.y1 - hole.y0, 0], { ru: 0.1, rv: 0.4 });
@@ -1276,6 +1298,10 @@ export interface UpperFloorsOpts {
   fireEscape?: boolean;
   /** facade plane z (default 0 = building line) */
   z?: number;
+  /** ROWS: extra wall above the top floor (m) */
+  lift?: number;
+  /** ROWS: x range of a box bay up the front */
+  bay?: [number, number];
 }
 
 export interface UpperFloorsResult {
@@ -1297,7 +1323,8 @@ export function buildUpperFloors(c: LotCtx, o: UpperFloorsOpts): UpperFloorsResu
   const z = o.z ?? 0;
   const n = Math.max(1, Math.round(o.floors));
   const y0 = o.y0;
-  const topY = y0 + n * UPPER_H;
+  const topY = y0 + n * UPPER_H + (o.lift ?? 0);
+  const rs = rowStyle(spec?.bbl, spec?.family ?? 'brick'); // ROWS
   const trim = o.trim ?? m.limestone;
   const cs = c.cornerSide;
 
@@ -1308,25 +1335,41 @@ export function buildUpperFloors(c: LotCtx, o: UpperFloorsOpts): UpperFloorsResu
 
   const bays = Math.max(1, Math.min(Math.floor(W / 1.7), o.bays ?? spec?.bays ?? Math.max(2, Math.round(W / 2.4))));
   const xs = bayCentres(W, bays);
-  const ww = Math.min(1.1, W / bays - 0.6);
+  const ww = Math.min(1.1 * (rs?.ww ?? 1), W / bays - 0.4);
   const holes: Hole[] = [];
+  // ROWS: a box bay over one side of the front (`o.bay`, its x range), standing from the first upper floor to the roof
+  const BAY_P = 0.5;
+  const bayHoles: Hole[] = [];
+  const inBay = (x: number): boolean => !!o.bay && x > o.bay[0] && x < o.bay[1];
   const acSpots: { x: number; y: number }[] = [];
   const sillYs: number[] = [];
   const vary = frontVariety(c.lot, spec?.bbl);
   for (let k = 0; k < n; k++) {
     const wy = y0 + k * UPPER_H + 0.6;
-    windows(b, m, {
-      xs, y: wy, w: ww, h: 1.75, z, holes, wall: o.wall, sill: true, lintel: k === 0 ? 'hood' : 'flat',
-      frame: k === n - 1, noLedge: k >= 2, trim, rng, shade: vary.shade, lintelTrim: vary.brickLintels && k > 0 ? m.brickAlt : undefined,
-    });
-    for (const x of xs) acSpots.push({ x, y: wy });
+    const row = {
+      y: wy, w: ww, h: 1.75 * (rs?.wh ?? 1), wall: o.wall, sill: true, lintel: rs?.lintel === 'hood' || k === 0 ? 'hood' as const : 'flat' as const,
+      frame: k === n - 1, noLedge: k >= 2, trim, rng, shade: vary.shade, paint: rs?.frame,
+      lintelTrim: rs?.lintel === 'wall' ? o.wall : vary.brickLintels && k > 0 ? m.brickAlt : undefined,
+    };
+    windows(b, m, { ...row, xs: xs.filter((x) => !inBay(x)), z, holes });
+    if (o.bay) windows(b, m, { ...row, xs: xs.filter(inBay), z: z + BAY_P, holes: bayHoles });
+    for (const x of xs) if (!inBay(x)) acSpots.push({ x, y: wy });
     sillYs.push(wy);
   }
-  wallWithHoles(b, o.wall, 0, y0, W, topY, z, holes);
+  if (o.bay) {
+    const [bx0, bx1] = o.bay;
+    wallWithHoles(b, o.wall, bx0 < W - bx1 ? bx1 : 0, y0, bx0 < W - bx1 ? W : bx0, topY, z, holes);
+    bayShell(b, o.wall, trim, bx0, bx1, y0, topY, z, BAY_P, bayHoles, Array.from({ length: n }, (_, k) => y0 + k * UPPER_H));
+  } else wallWithHoles(b, o.wall, 0, y0, W, topY, z, holes);
   b.box(trim, 0, y0 - 0.1, z, W, y0 + 0.03, z + 0.05, 'fud');
   for (let k = 1; k < n; k++) b.box(trim, 0, y0 + k * UPPER_H - 0.1, z, W, y0 + k * UPPER_H + 0.03, z + 0.05, 'fud');
 
-  corniceOfKind(b, m, 0, W, topY, z, o.cornice ?? spec?.cornice ?? 'bracket', 0.6);
+  const kind = o.cornice ?? spec?.cornice ?? 'bracket';
+  if (o.bay) {
+    const [bx0, bx1] = o.bay;
+    corniceOfKind(b, m, bx0 < W - bx1 ? bx1 : 0, bx0 < W - bx1 ? W : bx0, topY, z, kind, rs?.proud ?? 0.6);
+    corniceOfKind(b, m, bx0, bx1, topY, z + BAY_P, kind, rs?.proud ?? 0.6);
+  } else corniceOfKind(b, m, 0, W, topY, z, kind, rs?.proud ?? 0.6);
   roofWithParapet(b, m, { x0: 0, x1: W, zBack: -D, zFront: z, y: topY, frontMat: o.wall, sideMat: look.party, coping: trim, exposeL: cs === 'left', exposeR: cs === 'right', roof: look.roof });
   if ((o.cornice ?? spec?.cornice) === 'none') parapetShape(b, o.wall, trim, W, topY, z, vary.parapet);
   roofClutter(b, m, rng, { x0: 0, x1: W, zBack: -D, zFront: z, y: topY, brick: look.party, chimney: 0.1, skylight: 0.3, bulkhead: 0.6, dishes: 0.45 });
@@ -1334,7 +1377,7 @@ export function buildUpperFloors(c: LotCtx, o: UpperFloorsOpts): UpperFloorsResu
   if (n >= 3 && rng.chance(!ENV14_ON ? 0.5 : n >= 6 ? 0.9 : n >= 5 ? 0.45 : 0.06)) waterTank(b, m, W * 0.5, topY, -D + 2.8);
 
   const feWanted = o.fireEscape ?? rng.chance(n >= 3 && n <= 4 ? 0.85 : n === 2 ? 0.45 : 0.3);
-  if (feWanted && xs.length >= 2) {
+  if (feWanted && xs.length >= 2 && !o.bay) {
     const pair = xs.length >= 3 && rng.chance(0.5) ? [xs[xs.length - 2], xs[xs.length - 1]] : [xs[0], xs[1]];
     fireEscape(b, m, Math.max(0.2, pair[0] - 0.7), Math.min(W - 0.2, pair[1] + 0.7), z, sillYs.map((y) => y - 0.05));
   } else {

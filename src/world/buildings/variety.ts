@@ -151,3 +151,17 @@ export function partyExtras(b: LotBatch, c: { m: LotCtx['m'] }, look: LotLook, o
     }
   }
 }
+
+/**
+ * ROWS: the shell of a shallow box bay standing `p` m proud of the facade plane `z`, from y0 to y1: front wall with the caller's
+ * openings, the two returns, the soffit on two stone corbels, a lid and a sill course under each floor line. About 30 triangles.
+ */
+export function bayShell(b: LotBatch, wall: THREE.Material, trim: THREE.Material, x0: number, x1: number, y0: number, y1: number, z: number, p: number, holes: Hole[], floors: readonly number[]): void {
+  const zf = z + p;
+  wallWithHoles(b, wall, x0, y0, x1, y1, zf, holes);
+  b.box(wall, x0, y0, z, x1, y1, zf, 'rl');
+  b.box(trim, x0 - 0.05, y0 - 0.16, z, x1 + 0.05, y0, zf + 0.05, 'frld');
+  for (const x of [x0 + 0.18, x1 - 0.18]) b.box(trim, x - 0.09, y0 - 0.55, z, x + 0.09, y0 - 0.16, z + p * 0.6, 'frl');
+  b.rect(trim, [x0, y1, zf], [x1 - x0, 0, 0], [0, 0, -p], { hint: [0, 1, 0] });
+  for (const y of floors) if (y > y0 + 1 && y < y1 - 1) b.box(trim, x0 - 0.03, y - 0.12, zf, x1 + 0.03, y + 0.04, zf + 0.06, 'fud');
+}

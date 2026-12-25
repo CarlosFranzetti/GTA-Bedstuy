@@ -13,7 +13,8 @@ import {
   revealFaces, roofClutter, roofWithParapet, storeyLevels, wallWithHoles, waterTank, windowAwning, windowBars, windows,
 } from './facade';
 import { lotLook, partyWallDetail, roofDetails } from './partyWall';
-import { cornerFlank, frontVariety, parapetShape } from './variety';
+import { bayShell, cornerFlank, frontVariety, parapetShape } from './variety';
+import { rowStyle } from './rowStyle';
 import type { Hole, LotCtx, LotOutput, MaterialFamily, Storeys, V3 } from './facade';
 import { DOOR_FENCE_GAP_HALF, doorLocalXs } from '../interiors/doorGaps';
 import { ENV14_ON } from '@/world/data/env14';
@@ -50,8 +51,12 @@ export function buildBrownstone(c: LotCtx, opts: BrownstoneOpts): RowResult {
   // ---- storeys
   const bh = spec ? (spec.stoop.present ? Math.max(0.6, Math.min(2.2, spec.stoop.heightM)) : 0) : BASEMENT_H;
   const floors = Math.max(2, Math.min(6, Math.round(opts.floors ?? spec?.floors ?? (opts.style === 'rowhouse' ? (rng.chance(0.25) ? 4 : 3) : rng.int(3, 4)))));
-  const levels = storeyLevels(bh, floors);
+  // ROWS: paint, age and a few shape defaults that set this house apart from the one next door (rowStyle.ts)
+  const rs = rowStyle(spec?.bbl, fam.family);
+  const stood = storeyLevels(bh, floors);
+  const levels = { ...stood, H: stood.H + (lite ? 0 : rs?.lift ?? 0) };
   const { H, floorY } = levels;
+  const paint = rs?.frame;
   const S = opts.setback ?? (bh > 0 ? 3.0 : 0.35);
   const wantStoop = opts.stoop !== false && bh > 0;
 
@@ -103,30 +108,44 @@ export function buildBrownstone(c: LotCtx, opts: BrownstoneOpts): RowResult {
   const masonry = fam.family === 'brick' || fam.family === 'tanBrick';
   const groundMat = !lite && vary.paintedGround && masonry && floors >= 2 ? m.brickPainted : frontMat;
   const parlourXs = xs.filter((_, i) => i !== doorBay);
-  const pw = Math.min(1.1, W / bays - 0.7);
+  const fit = (w: number): number => Math.min(W / bays - 0.45, w * (rs?.ww ?? 1));
+  const pw = fit(Math.min(1.1, W / bays - 0.7));
+  // ROWS: a box bay over the windows beside the door (rows with a front yard to stand over)
+  const bay = !lite && !!rs?.bay && bays >= 3 && bh > 0 && S >= 2;
+  const bayX0 = !bay ? 0 : doorBay === 0 ? (xs[0] + xs[1]) / 2 : 0.12;
+  const bayX1 = !bay ? 0 : doorBay === 0 ? W - 0.12 : (xs[bays - 2] + xs[bays - 1]) / 2;
+  const BAY_P = 0.55;
+  const inBay = (x: number): boolean => bay && x > bayX0 && x < bayX1;
+  const bayHoles: Hole[] = [];
   const pH = arched ? PARLOUR_H - 0.5 - pw / 2 - 0.55 : 2.35;
   windows(b, m, {
-    xs: parlourXs, y: parlourY + 0.5, w: pw, h: pH, z: -S, holes: upHoles, wall: groundMat, sill: true,
-    lintel: 'hood', frame: !lite, arch: arched, trim, rng, shade: vary.shade,
+    xs: parlourXs, y: parlourY + 0.5, w: pw, h: pH, z: bay ? -S + BAY_P : -S, holes: bay ? bayHoles : upHoles, wall: groundMat, sill: true,
+    lintel: 'hood', frame: !lite, arch: arched, trim, rng, shade: vary.shade, paint,
   });
 
   // ---- upper floors: double-hung windows with flat stone lintels and sills
   const acSpots: { x: number; y: number }[] = [];
   const awningFloor = !lite && rng.chance(0.22) ? rng.int(1, floors - 1) : -1;
-  const uw = Math.min(1.0, W / bays - 0.7);
+  // ROWS: now and then two wide windows where the house next door has three
+  const two = !bay && !!rs?.wide && bays === 3 && W >= 5.4;
+  const upXs = two ? [W * 0.29, W * 0.71] : xs;
+  const uw = two ? Math.min(1.45, W * 0.27) : fit(Math.min(1.0, W / bays - 0.7));
+  const lintelMat = rs?.lintel === 'wall' ? frontMat : vary.brickLintels && masonry ? (fam.family === 'brick' ? m.brickAlt : m.brickRed) : undefined;
   for (let k = 1; k < floors; k++) {
     const top = k === floors - 1;
-    const wy = floorY[k] + 0.55, wh = top ? 1.65 : 1.8;
-    windows(b, m, {
-      xs, y: wy, w: uw, h: wh, z: -S, holes: upHoles, wall: frontMat, sill: true,
-      lintel: k === 1 && fam.family === 'brownstone' ? 'hood' : 'flat',
-      frame: !lite && top, noLedge: k >= 2, trim, rng, shade: vary.shade,
-      lintelTrim: vary.brickLintels && masonry ? (fam.family === 'brick' ? m.brickAlt : m.brickRed) : undefined,
-    });
+    const wy = floorY[k] + 0.55, wh = (top ? 1.65 : 1.8) * (rs?.wh ?? 1);
+    const row = {
+      y: wy, w: uw, h: wh, wall: frontMat, sill: true,
+      lintel: rs?.lintel === 'hood' || (k === 1 && fam.family === 'brownstone') ? 'hood' as const : 'flat' as const,
+      frame: !lite && top, noLedge: k >= 2, trim, rng, shade: vary.shade, paint, lintelTrim: lintelMat,
+    };
+    windows(b, m, { ...row, xs: upXs.filter((x) => !inBay(x)), z: -S, holes: upHoles });
+    if (bay) windows(b, m, { ...row, xs: upXs.filter(inBay), z: -S + BAY_P, holes: bayHoles });
     if (k === awningFloor) {
-      windowAwning(b, m.darkAwning, xs[rng.int(0, bays - 1)], wy + wh + 0.12, uw, -S);
+      const ax = upXs[Math.min(upXs.length - 1, rng.int(0, bays - 1))];
+      windowAwning(b, m.darkAwning, ax, wy + wh + 0.12, uw, inBay(ax) ? -S + BAY_P : -S);
     } else {
-      for (const x of xs) acSpots.push({ x, y: wy });
+      for (const x of upXs) if (!inBay(x)) acSpots.push({ x, y: wy });
     }
   }
 
@@ -140,11 +159,14 @@ export function buildBrownstone(c: LotCtx, opts: BrownstoneOpts): RowResult {
   b.box(trim, doorX - 0.75, parlourY, -S, doorX - 0.55, parlourY + dh, -S + 0.12, 'fl');
   b.box(trim, doorX + 0.55, parlourY, -S, doorX + 0.75, parlourY + dh, -S + 0.12, 'fr');
   b.box(trim, doorX - 0.85, parlourY + dh, -S, doorX + 0.85, parlourY + dh + 0.32, -S + 0.28, 'frlud');
-  if (groundMat === frontMat) wallWithHoles(b, frontMat, 0, parlourY, W, H, -S, upHoles);
+  // (behind a bay there is no wall: the bay closes the house there)
+  const wx0 = bay && doorBay !== 0 ? bayX1 : 0, wx1 = bay && doorBay === 0 ? bayX0 : W;
+  if (groundMat === frontMat) wallWithHoles(b, frontMat, wx0, parlourY, wx1, H, -S, upHoles);
   else {
-    wallWithHoles(b, groundMat, 0, parlourY, W, floorY[1], -S, upHoles);
-    wallWithHoles(b, frontMat, 0, floorY[1], W, H, -S, upHoles);
+    wallWithHoles(b, groundMat, wx0, parlourY, wx1, floorY[1], -S, upHoles);
+    wallWithHoles(b, frontMat, wx0, floorY[1], wx1, H, -S, upHoles);
   }
+  if (bay) bayShell(b, frontMat, trim, bayX0, bayX1, parlourY, H, -S, BAY_P, bayHoles, floorY);
   if (bh === 0) b.box(m.stoop, doorX - 0.75, 0, -S, doorX + 0.75, 0.17, -S + 0.4, 'fru'); // flush row: one stone step
 
   // ---- string courses, water table and quoins
@@ -235,7 +257,12 @@ export function buildBrownstone(c: LotCtx, opts: BrownstoneOpts): RowResult {
 
   // ---- cornice, parapet, roof
   const kind = lite ? 'plain' : spec ? spec.cornice : rng.chance(0.55) ? 'dentil' : 'bracket';
-  corniceOfKind(b, m, 0, W, H, -S, kind, 0.6);
+  const proud = rs?.proud ?? 0.6;
+  if (bay) {
+    corniceOfKind(b, m, wx0 || 0, wx1, H, -S, kind, proud);
+    corniceOfKind(b, m, bayX0, bayX1, H, -S + BAY_P, kind, proud);
+    if (kind === 'none') b.box(trim, bayX0 - 0.05, H - 0.05, -S + BAY_P, bayX1 + 0.05, H + 0.12, -S + BAY_P + 0.08, 'frlu');
+  } else corniceOfKind(b, m, 0, W, H, -S, kind, proud);
   roofWithParapet(b, m, { x0: 0, x1: W, zBack: -D, zFront: -S, y: H, frontMat, sideMat: look.party, coping: m.limestone, roof: look.roof, exposeL: cs === 'left', exposeR: cs === 'right' });
   if (kind === 'none') parapetShape(b, frontMat, m.limestone, W, H, -S, vary.parapet);
   if (cs) cornerFlank(c, { side: cs, wall: masonry || fam.family === 'paintedBrick' ? frontMat : look.party, trim, levels, frontZ: -S, cornice: kind, look });
@@ -245,7 +272,7 @@ export function buildBrownstone(c: LotCtx, opts: BrownstoneOpts): RowResult {
   // NYC water tanks stand on buildings of about six storeys and up (pressure); a four-storey flat rarely has one
   if (floors >= 4 && rng.chance(!ENV14_ON ? 0.6 : floors >= 6 ? 0.9 : floors >= 5 ? 0.4 : 0.08)) waterTank(b, m, W * 0.5, H, -D + 2.4);
   const feChance = spec ? (floors >= 4 && bays >= 3 ? 0.3 : 0.08) : 0.25;
-  if (floors >= 3 && bays >= 2 && rng.chance(feChance)) {
+  if (floors >= 3 && bays >= 2 && rng.chance(feChance) && !bay && !two) {
     const ys = floorY.slice(1).map((y) => y + 0.55);
     const bx = [xs[0] - 0.7, xs[1] + 0.7];
     fireEscape(b, m, Math.max(0.15, bx[0]), Math.min(W - 0.15, bx[1]), -S, ys);
