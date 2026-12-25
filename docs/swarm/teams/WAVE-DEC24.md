@@ -157,3 +157,4 @@ LEAD, 25 Dec 06:16 UTC: ROUND 8 IS LIVE (`4d86e12a`), release check clean, live 
 - 25 Dec, 16:59 UTC, lead: round 17 is live (`a2dc3a8c`), checked clean. Round 18: WEAR2.
 - 25 Dec, 17:48 UTC, lead: round 18 is live (`68499753`), checked clean. Round 19: SCHOOL and WAIST.
 - 25 Dec, 20:13 UTC, lead: round 19 is live (`04acfc4e`), checked clean, potholes at his 1.75. Code review REVIEW3 is running; its fixes are round 20.
+- 25 Dec, 20:33 UTC, lead: round 20 is live (`036ac27c`), checked clean. No new votes at the 20:21 check-in. Round 21: FACES5.
