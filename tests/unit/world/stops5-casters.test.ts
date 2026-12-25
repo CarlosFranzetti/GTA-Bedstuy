@@ -45,11 +45,12 @@ function oldMerge(parts: readonly THREE.BufferGeometry[]): THREE.BufferGeometry 
   geo.computeBoundingBox();
   return geo;
 }
-const bits = (a: ArrayLike<number>): string => Buffer.from(new Float64Array(Array.from(a)).buffer).toString('hex');
+const bits = (a: ArrayLike<number>): string => Array.from(new BigUint64Array(new Float64Array(Array.from(a)).buffer), (x) => x.toString(16)).join(' ');
+const sameBits = (a: Float32Array, b: Float32Array): boolean => { const u = new Uint32Array(a.buffer, a.byteOffset, a.length), v = new Uint32Array(b.buffer, b.byteOffset, b.length); for (let i = 0; i < u.length; i++) if (u[i] !== v[i]) return false; return true; };
 function same(got: THREE.BufferGeometry, want: THREE.BufferGeometry): void {
   const a = got.getAttribute('position').array as Float32Array, b = want.getAttribute('position').array as Float32Array;
   expect(a.length).toBe(b.length);
-  expect(Buffer.from(a.buffer, a.byteOffset, a.byteLength).equals(Buffer.from(b.buffer, b.byteOffset, b.byteLength))).toBe(true);
+  expect(sameBits(a, b)).toBe(true);
   const gs = got.boundingSphere!, ws = want.boundingSphere!, gb = got.boundingBox!, wb = want.boundingBox!;
   expect(bits([gs.center.x, gs.center.y, gs.center.z, gs.radius])).toBe(bits([ws.center.x, ws.center.y, ws.center.z, ws.radius]));
   expect(bits([...gb.min.toArray(), ...gb.max.toArray()])).toBe(bits([...wb.min.toArray(), ...wb.max.toArray()]));
