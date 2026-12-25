@@ -6,7 +6,8 @@
  * Order: the first pending step that is available now. A step that is not available (no car within reach) waits and comes back; a
  * step marked `last` is taken only when nothing else can be done now; a step marked `opportunistic` (the vault) takes the card as
  * soon as it becomes available, when the step in front has not got far. Steps that never became available are handed back as
- * `deferred` when the run ends.
+ * `deferred` when the run ends. A `background` step (walk, look) is watched from the start, so doing it early counts; a step
+ * with `patience` (the car) is set aside when the player ignores it, so the last card is always reached.
  */
 import type { CardView, Stage, StepDef, StepState, TutorialCtx } from './types';
 
@@ -56,6 +57,8 @@ export class TutorialEngine {
   private withBye = true;
   /** Panels opened since the run began: a step that asks "open the phone" is done at once if the player already did. */
   private runSeen = new Set<string>();
+  /** Memory of the background steps, kept from the start of the run. */
+  private watched = new Map<string, StepState>();
 
   constructor(readonly all: readonly StepDef[], opts: EngineOptions = {}) {
     this.o = { plainAfter: 20, offerAfter: 45, tickSeconds: 0.9, byeSeconds: 4.5, dwellSeconds: 0.6, lapseSeconds: 4, idleEndSeconds: 25, ...opts };
@@ -72,7 +75,7 @@ export class TutorialEngine {
   /** Begin a run. `ids` picks and orders steps from `all` (default: all of them, in order). `bye` = say goodbye when the run ends. */
   start(ids?: readonly string[], bye = true): void {
     this.run = ids ? ids.map((id) => this.all.find((s) => s.id === id)).filter((s): s is StepDef => !!s) : [...this.all];
-    this.doneIds.clear(); this.droppedIds.clear(); this.dwell.clear(); this.runSeen.clear();
+    this.doneIds.clear(); this.droppedIds.clear(); this.dwell.clear(); this.runSeen.clear(); this.watched.clear();
     this.cur = null; this.st = fresh(); this.phase = 'step'; this.phaseT = 0; this.lapseT = 0; this.idleT = 0;
     this.deferred = []; this.outcome = ''; this.state = 'running'; this.withBye = bye;
   }
@@ -101,9 +104,20 @@ export class TutorialEngine {
   private setPhase(p: Phase): void { this.phase = p; this.phaseT = 0; }
 
   private take(s: StepDef, c: TutorialCtx): void {
-    this.cur = s; this.st = fresh(); this.st.seen = new Set(this.runSeen); this.st.acc.veh = c.inVehicle ? 1 : 0; this.lapseT = 0; this.phase = 'step'; this.phaseT = 0;
-    s.start?.(c, this.st);
+    const known = this.watched.get(s.id);
+    this.cur = s; this.st = known ?? fresh(); this.st.t = 0; this.st.seen = new Set(this.runSeen); this.st.acc.veh = c.inVehicle ? 1 : 0; this.lapseT = 0; this.phase = 'step'; this.phaseT = 0;
+    if (!known) s.start?.(c, this.st);
     this.onStepStart?.(s.id);
+  }
+
+  /** Walking and looking count from the first moment, on the card or not. */
+  private watch(c: TutorialCtx, live: number): void {
+    for (const p of this.pending()) {
+      if (!p.background || p === this.cur) continue;
+      let st = this.watched.get(p.id);
+      if (!st) { st = fresh(); this.watched.set(p.id, st); p.start?.(c, st); }
+      if (!c.blocked && this.avail(p, c) && p.done?.(c, st, live)) { this.doneIds.add(p.id); this.onStepDone?.(p.id); }
+    }
   }
 
   private finish(outcome: Outcome, deferred: string[]): void {
@@ -121,21 +135,22 @@ export class TutorialEngine {
       if (this.phaseT >= this.o.byeSeconds) this.finish('done', this.pending().map((s) => s.id));
       return;
     }
+    if (c.panel) { this.st.seen.add(c.panel); this.runSeen.add(c.panel); }
+    this.watch(c, live);
     if (this.phase === 'tick') {
       this.phaseT += live;
       if (this.phaseT >= this.o.tickSeconds) { this.cur = null; this.st = fresh(); this.phase = 'step'; this.phaseT = 0; }
       else return;
     }
 
-    if (c.panel) { this.st.seen.add(c.panel); this.runSeen.add(c.panel); }
     for (const p of this.pending()) if (p !== this.cur && p.already?.(c)) this.doneIds.add(p.id);   // got into a car early, jumped early: not asked again
 
     if (!this.cur) {
+      if (this.run.some((s) => s.last && this.doneIds.has(s.id))) { this.endRun(); return; }   // the last card was the last card
       const next = this.pick(c);
       if (!next) {
         const left = this.pending();
-        // everything that can be done is done: the `last` step has had its turn (or there is none and nothing is left)
-        if (left.length === 0 || this.run.some((s) => s.last && !this.pending().includes(s))) { this.endRun(); return; }
+        if (left.length === 0 || this.run.some((s) => s.last && !this.pending().includes(s))) { this.endRun(); return; }   // nothing left to ask
         this.idleT += live;
         if (this.idleT >= this.o.idleEndSeconds && !this.run.some((s) => s.last)) this.finish('done', left.map((s) => s.id));
         return;
@@ -148,6 +163,9 @@ export class TutorialEngine {
     this.st.t += live;
     if (s.auto !== undefined && this.st.t >= s.auto) return this.complete(s);
     if (s.done?.(c, this.st, live)) return this.complete(s);
+    if (s.patience !== undefined && this.st.t >= s.patience) { this.droppedIds.add(s.id); this.cur = null; return; }   // ignored: set aside
+    // the last card steps aside for anything that has just become possible (got into a car late: the drive card), and comes back
+    if (s.last && this.pending().some((p) => !p.last && this.avail(p, c))) { this.cur = null; return; }
 
     if (s.when && !s.when(c)) {
       this.lapseT += live;

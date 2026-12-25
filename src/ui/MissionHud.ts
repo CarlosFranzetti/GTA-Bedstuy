@@ -63,6 +63,8 @@ export function formatCashDelta(d: number): string | null {
  * started/complete/failed and the retry prompt. `update(mission.hud)` is cheap and writes the DOM only on change.
  * Works on a detached root.
  */
+/** a phone or tablet: no N key to press */
+const touchDevice = (): boolean => { try { return typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches; } catch { return false; } };
 export const HOME_HINT = 'Your place is the green awning on Throop Ave (press N to point at it)';
 
 export class MissionHud {
@@ -391,7 +393,7 @@ export class MissionHud {
   showHomeHint(): boolean {
     const KEY = 'gta-bedstuy.homeHint.v1';
     try { if (localStorage.getItem(KEY)) return false; } catch { /* private mode: show it every run */ }
-    this.showToast(HOME_HINT, 'info', 9000);
+    this.showToast(touchDevice() ? HOME_HINT.replace(/ \(press N.*\)$/, '') : HOME_HINT, 'info', 9000);
     try { localStorage.setItem(KEY, '1'); } catch { /* ignore */ }
     return true;
   }

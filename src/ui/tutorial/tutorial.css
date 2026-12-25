@@ -54,7 +54,7 @@ body:has(.tut-card.on.up) .hud-card { opacity: 0 !important; }
   font: 700 11px/1 var(--font-hud, "Barlow Condensed", "Arial Narrow", sans-serif); letter-spacing: 0.14em; text-transform: uppercase;
 }
 .tut-next { border-color: #f2c230; color: #f2c230; }
-@media (orientation: portrait) { .tut-card[data-device="touch"] { left: 50%; transform: translateX(-50%); max-width: calc(100% - 32px); top: 64px; } }
+@media (orientation: portrait) { .tut-card[data-device="touch"] { left: 12px; transform: none; max-width: calc(100% - 96px); top: 64px; } /* the pause, phone and map buttons keep the right edge */ }
 
 /* a small screen: the prompt sits at 20 px, the minimap at the left; leave room for both */
 @media (max-height: 480px), (max-width: 700px) {

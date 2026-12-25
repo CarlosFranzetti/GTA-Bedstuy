@@ -158,3 +158,10 @@ LEAD, 25 Dec 06:16 UTC: ROUND 8 IS LIVE (`4d86e12a`), release check clean, live 
 - 25 Dec, 17:48 UTC, lead: round 18 is live (`68499753`), checked clean. Round 19: SCHOOL and WAIST.
 - 25 Dec, 20:13 UTC, lead: round 19 is live (`04acfc4e`), checked clean, potholes at his 1.75. Code review REVIEW3 is running; its fixes are round 20.
 - 25 Dec, 20:33 UTC, lead: round 20 is live (`036ac27c`), checked clean. No new votes at the 20:21 check-in. Round 21: FACES5.
+- 25 Dec, 21:42 UTC, lead: round 21 is live (`4dc4a3a8`), checked clean: faces and the 60 limit he said yes to. Round 22: HAIR.
+- 25 Dec, owner on the shoulder aiming view: "Keep it as it is". It stays off; closed.
+- 25 Dec, owner on the tutorial: "Make it shorter". Seat TUTOR2 (`docs/swarm/tasks/TUTOR2.md`), round 22 with HAIR.
+- 25 Dec, owner asked to see the difference for less brick on Kosciuszko and DeKalb: `docs/swarm/teams/sheets/brick-choice.jpg` (a trial build, not in the tree). His choice is open.
+- 25 Dec, owner on the brick: "Keep the real brick". Closed; the trial build is not used.
+
+OWNER, 25 Dec about 22:45 UTC (his words): "faces are still meh look into GTA 3 and 4 and San andreas and model them after those". Lead's reading: style only (rule 1): learn how those faces are made and why they read, build ours from our own sources.

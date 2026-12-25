@@ -70,6 +70,10 @@ export class Input {
   /** The player is in a vehicle: vehicle actions are live, on-foot ones are not (Space is a jump on foot and the handbrake in a car). */
   vehicleContext = false;
 
+  /** time of the last finger on the screen (ms): the browser sends a mouse press after a tap, which must not take the pointer or the keyboard's glyphs */
+  private touchAt = -1e9;
+  /** what last pointed at the game: a finger never asks for the pointer lock (starting the game or closing a menu by touch did, and turned the hints to keyboard keys) */
+  private finger = false;
   private lookup = new Map<string, ActionDef[]>();
   private lookupVersion = -1;
 
@@ -82,6 +86,7 @@ export class Input {
       if (this.gateClosed || this.suppressed.has(e.code)) return;
       // Ctrl is a game key only while the Keyboard Lock API holds it (fullscreen); otherwise Ctrl+W would close the tab.
       if (LOCK_ONLY_KEYS.has(e.code) && !this.bindings.ctrlSafe) return;
+      this.finger = false;
       this.setMode('keyboard');
       if (!this.phys.has(e.code)) { this.physEdges.add(e.code); this.bump(e.code); }
       this.phys.add(e.code);
@@ -95,9 +100,12 @@ export class Input {
     window.addEventListener('blur', () => { this.phys.clear(); this.rawDown.clear(); this.suppressed.clear(); });
     window.addEventListener('mouseup', (e) => { const c = Input.mouseCode(e.button); if (c) this.phys.delete(c); });
     window.addEventListener('contextmenu', (e) => { if (this.pointerLocked || this.gateClosed) e.preventDefault(); });
+    for (const t of ['touchstart', 'touchend'] as const) window.addEventListener(t, (e) => { this.touchAt = e.timeStamp; this.finger = true; }, { passive: true, capture: true });
     el.addEventListener('mousemove', (e) => { if (this.pointerLocked) { this.mouseDX += e.movementX; this.mouseDY += this.invertLookY ? -e.movementY : e.movementY; this.setMode('keyboard'); } });
     el.addEventListener('mousedown', (e) => {
       if (this.gateClosed) { this.gesture(); return; } // a panel is open: a click is the panel's, never the game's and never a lock request
+      if (e.timeStamp - this.touchAt < 1000) { this.gesture(); return; } // the echo of a tap, not a mouse
+      this.finger = false;
       const wasLocked = this.pointerLocked; // the click that takes the lock is not an action
       this.gesture(); this.requestLock();
       const code = Input.mouseCode(e.button);
@@ -154,7 +162,7 @@ export class Input {
   private gesture() { if (!this.firstGesture) { this.firstGesture = true; this.onFirstGesture?.(); } }
   /** Must be called from inside a user-gesture handler. Failures (phones, some embedded views) are silent. */
   requestLock(): void {
-    if (this.pointerLocked || this.lockBlocked || this.gateClosed) return;
+    if (this.pointerLocked || this.lockBlocked || this.gateClosed || this.finger) return;
     const ask = (opts?: { unadjustedMovement: boolean }): Promise<void> | undefined => {
       const f = this.el.requestPointerLock as undefined | ((o?: unknown) => unknown);
       return (opts ? f?.call(this.el, opts) : f?.call(this.el)) as Promise<void> | undefined;

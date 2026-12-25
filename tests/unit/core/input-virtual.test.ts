@@ -59,3 +59,19 @@ describe('Input look inversion and modal keys', () => {
     expect(seen).toEqual(['touch']);
   });
 });
+
+describe('A tap is not a mouse', () => {
+  it('the mouse press a browser sends after a tap never asks for the pointer; a real one still does', async () => {
+    const el = document.createElement('div'); document.body.append(el);
+    const input = new Input(el);
+    let asked = 0; (el as unknown as { requestPointerLock: () => void }).requestPointerLock = () => { asked++; };
+    input.setMode('touch');
+    window.dispatchEvent(new Event('touchend'));
+    el.dispatchEvent(new MouseEvent('mousedown', { button: 0 }));
+    input.requestLock(); // the title's tap and a closing menu ask by themselves
+    expect(asked).toBe(0); expect(input.mode).toBe('touch');
+    (input as unknown as { touchAt: number }).touchAt = -1e9;
+    el.dispatchEvent(new MouseEvent('mousedown', { button: 0 }));
+    expect(asked).toBe(1);
+  });
+});

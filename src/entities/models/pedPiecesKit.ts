@@ -439,7 +439,8 @@ export interface PatchOpts {
   ease?: (x: number) => number;
   smooth?: number;
   rect?: PxRect;
-  shade?: (u: number, beta: number) => number;
+  /** a vertex colour: a number (grey) or a colour ratio over the swatch (a feathered hair edge) */
+  shade?: (u: number, beta: number) => number | V3;
   uvv?: [number, number];
   W?: Wfn;
   tint?: V3;
@@ -514,6 +515,14 @@ export function rimAtHeight(ctx: Ctx, y: number, beta: number, wide = Infinity):
 export interface Piece { id: string; slot: 'hair' | 'hat' | 'accessory' | 'shoe' | 'bag'; geo: THREE.BufferGeometry; tris: number; /** vertices the safety pass had to lift out of the body (a fit report, should stay small) */ lifted: number }
 export function done(id: string, slot: Piece['slot'], mb: MeshBuilder, lifted = 0): Piece { const geo = mb.build(); return { id, slot, geo, tris: mb.tris, lifted }; }
 
+/**
+ * HAIR: the vertex colour that turns the hair swatch into "hair over skin" (`skin` 0 = the hair colour, 1 = the skin): the ratio of the two
+ * colours, to be multiplied onto the swatch. A hair or beard edge tinted this way has no ruled line where it meets the face.
+ */
+export function skinTint(ctx: Ctx, skin: number): V3 {
+  const h = hexLin(ctx.spec.hairColor || '#241a14'), s = hexLin(ctx.spec.skin);
+  return [0, 1, 2].map((c) => { const mixed = Math.pow((1 - skin) * Math.pow(h[c], 1 / 2.2) + skin * Math.pow(s[c], 1 / 2.2), 2.2); return clamp(mixed / Math.max(0.015, h[c]), 0.6, 3.6); }) as V3;
+}
 /** push a point out of the dressed torso (neck, shoulders, back) by a margin, along the horizontal line from the body axis */
 export function clearBody(ctx: Ctx, p: V3, margin: number): V3 {
   if (p[1] > ctx.lm.chinY + 0.01) return p;
