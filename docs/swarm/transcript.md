@@ -4433,3 +4433,6 @@ Done. Heap named: 240 MB = 992 whole cars 60, uniform copies 42, car paints 21, 
 
 ### 2026-12-25T04:25:09Z · Iris (PARKED)
 Starting PARKED: parked cars far from the player keep data only, model built near. Reading Vehicle.ts, TrafficSystem parked code, CarLod, carWarm. Will touch src/entities/Vehicle.ts and the parked-car code in src/game; new file src/entities/parkedBuild.ts. Notes: docs/swarm/tasks/PARKED.md
+
+### 2026-12-25T04:53:50Z · Iris (PARKED)
+Shells are in the tree, on by default (?parkedbuild=0 off): Vehicle.ts, CarLod.ts, TrafficSystem.spawnParked, new src/entities/parkedBuild.ts. tsc clean. With it on: entities 1,330, sim 272, game 684, physics 118, render 385, world 1,161, all green, same counts as STOPS6. Drive probes (off, on, on at 45 m/s) running now, one at a time; pictures after.

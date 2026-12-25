@@ -393,6 +393,9 @@ const NEW_SKIN_STYLES: ReadonlySet<SkinStyle> = new Set<SkinStyle>(['pickup', 'c
  * or the canvases cannot be read. `layout` must be the body's own (it decides the pack's geometry cues).
  */
 export interface SkinOpts { pack?: number; cond?: PaintCond; condKey?: string; type?: VehicleType }
+/** PARKED: how many skin textures (one a body style and trim pack) have been painted for this library. */
+export function skinTextureCount(materials: IMaterialLibrary): number { return sets.get(materials)?.tex.size ?? 0; }
+
 export function carSkinMaterial(materials: IMaterialLibrary, style: SkinStyle, color: string, layout: SkinLayout, opts: SkinOpts = {}): THREE.Material {
   const base = materials.carPaint(color);
   if (typeof document === 'undefined') return base;

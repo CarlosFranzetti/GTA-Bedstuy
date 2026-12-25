@@ -699,6 +699,19 @@ export function warmCarModel(type: VehicleType, spec: VehicleSpec, materials: IM
   else paintFor(type, spec, materials, st, lv, look, seed);
 }
 
+/**
+ * PARKED: what a car that is made without its model still does for the caches, exactly as if it had been built at the start:
+ * the model is built and given straight back. What stays is what a built car leaves for every later car: the body parts and
+ * wheels of its type, the skin texture of its style and trim pack (the costly painting) and the wear its paint key is remembered
+ * with (`carSkin.ts` `conds`: the first car of a key decides it, so the order of cars decides the same as before). The details
+ * geometry of its look and its paint are counted (STOPS6) and go again at once.
+ */
+export function warmCarCaches(type: VehicleType, spec: VehicleSpec, materials: IMaterialLibrary, variant: number, look: CarLook | undefined, seed: number): void {
+  const m = buildCarModel(type, spec, materials, variant, undefined, false, look, seed);
+  for (const mat of m.ownMaterials) mat.dispose();
+  m.release?.();
+}
+
 // ---------------------------------------------------------------- public
 
 /**

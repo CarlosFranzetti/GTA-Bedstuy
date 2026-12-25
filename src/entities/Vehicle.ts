@@ -2,7 +2,7 @@ import { hyp } from '@/core/Math2';
 import { packSize } from '@/entities/carSize';
 import { lensGlareFactor } from '@/core/CameraClearance';
 import * as THREE from 'three';
-import { buildCarModel, styleFor, warmCarModel, wheelRadiusFor, type CarModel } from '@/entities/models/carModel';
+import { buildCarModel, styleFor, warmCarModel, warmCarCaches, wheelRadiusFor, type CarModel } from '@/entities/models/carModel';
 import { PARKED_KEEP_DAMAGE, type ShellCar } from '@/entities/parkedBuild';
 import { lookFor } from '@/entities/models/carLook';
 import { CarDamage, localImpact, recordImpact, type DamageImpact } from '@/entities/models/carDamage';
@@ -1028,6 +1028,9 @@ export class Vehicle implements IVehicle, ShellCar {
     ud.carStyle = st;
     ud.buildLodModel = (): CarModel => buildCarModel(this.spec.type, this.spec, this.materials, variant, st, true, look, seed);
     this.wheelRadius = wheelRadiusFor(this.spec.type);
+    // the caches a built car leaves (parts and wheels of the type, the skin texture of the style, the wear of the paint key) are
+    // filled now, as when every car was built at the start: none of that is left for a frame in play
+    warmCarCaches(this.spec.type, this.spec, this.materials, variant, look, seed);
     this.applyLights();
   }
 

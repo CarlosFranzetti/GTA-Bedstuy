@@ -24,8 +24,30 @@ uniform copies, 298 MB of typed arrays). A far parked car should keep only its d
 - `src/game/TrafficSystem.ts`: defers parked cars farther than the build ring from the start point, except the first car of each
   type (so every type's shaders are in the boot compile); runs the builder in `update`.
 
-## Readers of a car's model found (and what each does with a shell)
-see the report section at the end (filled in as checked).
+## Readers of a car's model found, and what each does with a shell
+- `Vehicle` itself: `animate` (wheels, steer pivots, hood, doors, light bar: skipped, the numbers keep running), `applyLights` (levels
+  kept in `object3D.userData.lampHead/lampTail`), `updateDents`/`CarDamage` (rig disposed at the drop, rebuilt from `impacts`),
+  `setBurnt`, `setDoor`, `doorSwing` (build at once), `setDoorLimit`, `doorOpen` (no-ops), `name`, `plate` (from data), `dispose`.
+- Physics, collisions, traffic and police AI, wanted and heat, missions, saves, audio: read `body`, `spec`, `damage`, `driver`,
+  `speed` only. None reads the model (checked by grep of `.object3D`, `.traverse(`, `userData.car`, `getObjectByName` in `src/`).
+- `src/render/CarLod.ts` `place`: lamps (`bindLamps`), style and far builder (`bindStyle`, from `userData`), `car.damage`.
+- `src/main.ts`: `applyCarShadowFlags(v.object3D, proxied)` once a car (now remembered in `userData.shadowProxied` and applied by
+  `Vehicle` when the model is built); `culler.applyTo(v.object3D)`; `proxies.addCar` and `blobs.addCar` (type and spec only: AO,
+  shadow and blob proxies never read the model); `nightLights.attachHeadlights(player.vehicle.object3D)` (the root stays);
+  `renderer.compile(scene)`, `dropHandleUniforms`, the texture upload pass and `DrawWarm` (see only what is built at boot: the
+  cars inside the ring, the first of each type, the first of each skin texture).
+- `src/render/carWarm.ts`: makes far models and near parts by type; untouched.
+- Quality switch: `TrafficSystem.setDensity` thins parked cars (`dispose` of a shell is fine); a built car keeps the level it was
+  built at, as before; a shell built after a switch is built at the new level (the builder reads the tier's near distance each step).
+- Tools: `scripts/dev/*` that photograph a car far from the player with a free camera get its far proxy for one step, then the
+  model (`wantModel`). `tests/`: nothing reads `Vehicle.model` of a parked `TrafficSystem` car.
 
-## Not done / not verified
-everything, yet.
+## History of the three tries (what the probes taught)
+1. Shells made with nothing at boot: heap 220.6 -> 161.6 MB, arrays 954 -> 642 MB, but the first car of each skin texture was
+   painted in play (builder's paint slice 33.7 ms; a moving car's spawn 117 and 124 ms against 41 and 53 ms off).
+2. Shells paint their skin texture at boot (`warmCarPaint`): paint slice 0.4 ms, spawn worst 41 ms. One 265 ms spawn in the fast
+   drive that the off run did not have (parts or wheels of a type no built car had made).
+3. FINAL: a shell builds its model and gives it straight back at boot (`warmCarCaches`): every cache that 992 built cars used to
+   leave is there (parts, wheels, skin textures, wear of each paint key); only what is counted per car goes (details geometry, paint).
+   So boot is NOT faster; the gain is the heap.
+

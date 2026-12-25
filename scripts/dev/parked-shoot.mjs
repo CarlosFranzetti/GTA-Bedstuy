@@ -3,12 +3,13 @@
 // Three pictures: `a-start` (15:00, as booted), `b-back` (after the player went 600 m away for 20 s and came back: models were
 // let go and built again), `c-night` (22:00, the lamps of far parked cars). Writes <outDir>/<on|off>-*.jpg and <on|off>.json.
 // Compare two runs with scripts/dev/parked-diff.mjs. Drawing here is software: no timings are taken.
-import { chromium } from 'playwright';
+import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+const { chromium } = createRequire(import.meta.url)('playwright');
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const a = process.argv.slice(2), arg = (k, d) => { const i = a.indexOf('--' + k); return i >= 0 ? a[i + 1] : d; };
 const outDir = resolve(a[0]), dist = resolve(arg('dist', 'dist')), port = Number(arg('port', 4541)), q = arg('q', 'low'), off = a.includes('--off'), tag = off ? 'off' : 'on';

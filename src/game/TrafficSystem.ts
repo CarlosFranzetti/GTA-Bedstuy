@@ -15,6 +15,7 @@ import { VEHICLE_SPECS, Vehicle } from '@/entities/Vehicle';
 import { ParkedBuilder, parkedBuildOn, parkedNearDist, PARKED_LEAD } from '@/entities/parkedBuild';
 import { parkedCentreFor } from '@/world/streetFit';
 import { pickPaint } from '@/entities/models/carLook';
+import { skinTextureCount } from '@/entities/models/carSkin';
 import { TrafficLights, type SignalLights } from './TrafficLights';
 import { VehicleHours } from './trafficHours';
 import { NPC_LIFE_LOADABLE } from '@/game/npc';
@@ -663,7 +664,10 @@ export class TrafficSystem {
       seenTypes.add(sl.type);
       Vehicle.deferModel = defer;
       let v: IVehicle;
+      const skins = defer ? skinTextureCount(this.materials) : 0;
       try { v = this.makeVehicle(sl.type, sl.pos, sl.h, sl.color); } finally { Vehicle.deferModel = false; }
+      // the first car that brings a new skin texture is made whole too: the texture is then in the scene for the boot compile and upload
+      if (defer && skinTextureCount(this.materials) > skins) (v as { buildModelNow?: () => void }).buildModelNow?.();
       v.driver = null;
       this.register(v);
     }
