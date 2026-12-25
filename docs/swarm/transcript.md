@@ -4496,3 +4496,6 @@ Done: laundry, takeout, church. Played with F on medium and phone, tests green. 
 
 ### 2026-12-25T15:07:11Z · Nadia Ferro (ROOMS2)
 Starting: WAX DELI and home rooms up to the shop level, seated people, laundry light.
+
+### 2026-12-25T15:51:07Z · Nadia Ferro (ROOMS2)
+Done: WAX DELI and home rebuilt, people sit in church, laundry and takeout; played with F on both maps. No main.ts change. Notes in docs/swarm/tasks/ROOMS2.md.
