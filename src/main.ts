@@ -100,6 +100,7 @@ import { CarLod, applyCarShadowFlags } from '@/render/CarLod';
 import { RenderProxies, personProxy } from '@/render/AoProxy';
 import { PeoplePrewarm, PREWARM_REST_SHARE, PREWARM_REST_SHARE_MENU } from '@/entities/models/pedPrewarm';
 import { PeopleForge, FORGE_BUDGET_MS, FORGE_BUDGET_SCENE_MS } from '@/entities/models/pedForge';
+import { pedVariantIndex } from '@/entities/models/pedBody';
 import { CarWarm } from '@/render/carWarm';
 import { installMobileViewportFixes } from '@/render/MobileViewport';
 import { buildCarModel } from '@/entities/models/carModel';
@@ -819,6 +820,7 @@ function drawFrame(alpha: number, frameDt: number): void {
 const peoplePrewarm = new PeoplePrewarm(materials);
 // STOPS2: looks made in slices during play (a newcomer whose look is not made yet is somebody who exists), and car types made ahead. ?forge=0 and ?carwarm=0 switch them off.
 const peopleForge = new PeopleForge(materials, { upload: (map) => renderer.initTexture(map) }); // the finished map goes to the graphics card at once (phone: its canvas is emptied then)
+peopleForge.want(pedVariantIndex('cop')); // the first officer on foot arrives in the middle of a chase: made ahead, before any new neighbour
 const forgeOn = params.get('forge') !== '0', carWarmOn = params.get('carwarm') !== '0' && quality !== 'phone'; // phone: far models only for types that are seen (memory)
 const CAR_WARM_FIRST: VehicleType[] = ['sedan', 'suv', 'cab', 'hatch', 'crossover', 'pickup', 'minivan', 'cargovan', 'boxtruck', 'cop', 'bus'];
 const carWarm = new CarWarm(carLod, materials, { types: [...CAR_WARM_FIRST, ...(Object.keys(VEHICLE_SPECS) as VehicleType[]).filter((t) => !CAR_WARM_FIRST.includes(t))], specs: VEHICLE_SPECS, skip: (t) => !!Vehicle.sources[t] });

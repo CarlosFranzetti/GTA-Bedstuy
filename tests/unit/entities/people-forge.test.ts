@@ -45,12 +45,24 @@ describe('the forge: stand-ins and slices', () => {
     expect(r.f.pending).toBe(3);             // queued once
   });
 
-  it('nobody of that age, or not a civilian: built at once, not queued', () => {
+  it('nobody of that age yet: the nearest age stands in, then anybody, and the look is queued (built at once it cost 0.8 s in one frame)', () => {
     const r = rig(people); r.ready.add(1);
-    expect(r.f.defer(6)).toBe(6);            // a child is never replaced by an adult
+    expect(r.f.defer(6)).toBe(1);            // no child and no teenager made: a neighbour comes instead, the child is made for later
+    expect(r.f.pending).toBe(1);
+    expect(r.f.deferred).toBe(1);
+    expect(r.f.direct).toBe(0);
+    r.ready.add(6);
+    expect(r.f.defer(6)).toBe(6);            // and from then on children are on the street
+  });
+
+  it('not a civilian, or nobody made at all: built at once, not queued', () => {
+    const none = rig(people);
+    expect(none.f.defer(6)).toBe(6);
+    expect(none.f.direct).toBe(1);
+    const r = rig(people); r.ready.add(1);
     expect(r.f.defer(7)).toBe(7);            // a uniform is never replaced
     expect(r.f.pending).toBe(0);
-    expect(r.f.direct).toBe(2);
+    expect(r.f.direct).toBe(1);
     r.ready.add(7);
     expect(r.f.defer(9)).toBe(1);            // and a uniform never stands in
   });
@@ -201,7 +213,7 @@ describe('looks in slices on the people pack', () => {
     const bakedWith = bakeStats.count - bakes0;
     expect(forge.deferred).toBeGreaterThan(10);
     expect(bakedWith).toBe(forge.direct);                // only the people nobody could stand in for were baked in their frame
-    expect(bakedWith).toBeLessThan(6);
+    expect(bakedWith).toBe(0);
     const after = with_.next();
     // without the forge (a second library, the wardrobe as it was): the stream ends at the same place
     const mats2 = new Mats();

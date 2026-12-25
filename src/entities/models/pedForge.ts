@@ -9,7 +9,9 @@
  *    goes into a queue and the newcomer is built as somebody who exists already (same group, sex and age first; then sex and age;
  *    then age). That is what the wardrobe does at its cap, so nothing new is seen: no pop, the person keeps that look for life.
  *    The random draws are the ones made before: the pick happens first, in `buildMhPedModel`, and a stand-in of the same age
- *    takes the same draws afterwards. If nobody of that age exists, or the person is not a civilian, the look is built at once.
+ *    takes the same draws afterwards. If nobody of that age exists yet, the nearest age stands in (adult for elder, teen for child,
+ *    then anybody): the draws that follow come from that newcomer's own stream, so nobody else changes. Only a person who is not a
+ *    civilian, or a street with nobody made, is built at once (the first child of a session cost 0.8 s in one frame of the probe).
  * 2. `step(budgetMs)`, once a frame during play: works on the queued look for about that long (`lookSteps`: the map in slices of
  *    a thousand texels, then one detail level per slice). With an empty queue and room in the wardrobe it thinks of a new person
  *    from a random stream of its own (no simulation stream is read), so the wardrobe fills in the first minutes of play.
@@ -104,14 +106,18 @@ export class PeopleForge {
     const w = this.who(variant);
     if (!w || w.role !== 'civilian') { this.direct++; return variant; }
     const made = this.made();
-    const same: number[] = [], sexAge: number[] = [], age: number[] = [];
+    const same: number[] = [], sexAge: number[] = [], age: number[] = [], near: number[] = [], any: number[] = [];
+    const minor = (a: string): boolean => a === 'kid' || a === 'teen';
     for (const v of made) {
       const o = this.who(v);
-      if (!o || o.role !== 'civilian' || o.age !== w.age) continue;
+      if (!o || o.role !== 'civilian') continue;
+      any.push(v);
+      if (minor(o.age) === minor(w.age)) near.push(v);
+      if (o.age !== w.age) continue;
       age.push(v);
       if (o.sex === w.sex) { sexAge.push(v); if (o.group === w.group) same.push(v); }
     }
-    const pool = same.length ? same : sexAge.length ? sexAge : age;
+    const pool = same.length ? same : sexAge.length ? sexAge : age.length ? age : near.length ? near : any;
     if (!pool.length) { this.direct++; return variant; }
     this.want(variant);
     this.deferred++;

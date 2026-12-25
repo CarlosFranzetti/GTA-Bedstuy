@@ -4436,3 +4436,6 @@ Starting PARKED: parked cars far from the player keep data only, model built nea
 
 ### 2026-12-25T04:53:50Z · Iris (PARKED)
 Shells are in the tree, on by default (?parkedbuild=0 off): Vehicle.ts, CarLod.ts, TrafficSystem.spawnParked, new src/entities/parkedBuild.ts. tsc clean. With it on: entities 1,330, sim 272, game 684, physics 118, render 385, world 1,161, all green, same counts as STOPS6. Drive probes (off, on, on at 45 m/s) running now, one at a time; pictures after.
+
+### 2026-12-25T05:34:28Z · Iris (PARKED)
+Handing back at budget. On by default, ?parkedbuild=0 off. Real map medium, draw stubbed: heap after boot 220.6 -> 163.7 MB, typed arrays 954 -> 684 MB, full collections median 41.5 -> 33.9 ms; boot not faster; worst build slice 6.8 ms, 0 late at 45 m/s. NOT done: my picture pair has no parked car in view; six folders green on try 1 only; phone and grid not booted.

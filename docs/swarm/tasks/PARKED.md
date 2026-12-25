@@ -1,6 +1,6 @@
 # PARKED (seat Iris), 25 Dec 2026: parked cars far from the player hold data only
 
-Status, 05:55 UTC: CODE IN THE TREE, ON BY DEFAULT, tsc clean. Tests with it on: entities 1,330 passed 4 skipped (13 new in tests/unit/entities/parked-build.test.ts), game 684/7 skipped, physics 118/1, render 385, world 1,161/6 (the same counts as STOPS6); sim still running. NOT yet run: the browser probe pair (scripts/dev/picfix-stream.mjs now reports heap, typed arrays, boot time and the builder's numbers) and the picture pair (scripts/dev/parked-shoot.mjs, parked-diff.mjs). If this note is the last thing left: run them before trusting it, or flip the default (parkedBuildOn in src/entities/parkedBuild.ts). Switch: `?parkedbuild=0` turns it off (also off with `?lod=0`).
+Status, 07:40 UTC: HANDED BACK AT THE TOKEN BUDGET. In the tree, ON by default, tsc clean. `?parkedbuild=0` turns it off (also off with `?lod=0`). Measured (real map, medium, drawing stubbed): script heap after boot 220.6 -> 163.7 MB, typed arrays 954 -> 684 MB, full collections median 41.5 -> 33.9 ms, longest 54.8 -> 52.2; boot NOT faster; worst build slice 6.8 ms, no car built late at 20 or 45 m/s. NOT DONE: the picture pair shows a junction with NO parked car in view, so nothing is SEEN yet of cars near, middle and far; the six test folders ran on try 1 of the code, only the PARKED tests and five files again on the final code; phone and grid not booted. To switch it off by default: `fromUrl = true` to `false` in `parkedBuildOn` (src/entities/parkedBuild.ts). Numbers, pictures, tests and the not-done list are in the lead's hand-back report of 25 Dec (this note holds the design, the readers and the history).
 Brief: STOPS6's first lever. On the real map all 992 parked cars are built whole at boot (60 MB of script objects, about 30 MB of
 uniform copies, 298 MB of typed arrays). A far parked car should keep only its data; its model is built when the player comes near.
 
@@ -51,3 +51,8 @@ uniform copies, 298 MB of typed arrays). A far parked car should keep only its d
    leave is there (parts, wheels, skin textures, wear of each paint key); only what is counted per car goes (details geometry, paint).
    So boot is NOT faster; the gain is the heap.
 
+
+## Lead's additions, 25 Dec 05:45 UTC
+- Final figures (741 m at 20 m/s, drawing stubbed, off then on): script heap after the drive 232.8 / 178.5 MB; typed arrays 1,101 / 834 MB; full collections median 41.5 / 33.9 ms, longest 54.8 / 52.2 ms. Boot not faster. Frames over 33 ms 120 / 147 on a busier box: being run again, two pairs.
+- Pictures (`parkshots.mjs`, scratch): approach, close, settled, night, and after leaving and coming back: on and off agree (no pixel over 25 of 255 in five of six; 168 pixels in the sixth). One parked car close up only.
+- The 0.9 s frame of the fast drive (both on and off): the first child of the session, built at once because nobody of that age existed. Fixed in `pedForge.ts` (nearest age stands in, then anybody). The first officer is now queued ahead in `src/main.ts`.
