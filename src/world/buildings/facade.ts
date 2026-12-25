@@ -979,12 +979,13 @@ export function windows(b: LotBatch, m: BuildingMats, o: WindowRow): void {
     const glassMat = o.rng ? pickWindow(m, o.rng) : m.window;
     const hole: Hole = { x0: x - o.w / 2, x1: x + o.w / 2, y0: o.y, y1: o.y + o.h };
     if (o.arch) hole.arch = true;
-    const gz = recess ? o.z - 0.15 : o.z + 0.02;
+    const framed = !!o.paint && recess && !o.arch;
+    const gz = recess ? o.z - (framed ? 0.07 : 0.15) : o.z + 0.02; // a painted frame sits nearer the wall face, where it catches light
     if (recess) {
       o.holes!.push(hole);
       revealFaces(b, o.wall!, hole, o.z, d, !o.noLedge);
       // dark backing so the open shell never shows the sky through the glass
-      const back = (): void => b.rect(m.metal, [hole.x0, hole.y0, o.z - d], [o.w, 0, 0], [0, o.h, 0], { ru: 1, rv: 1 });
+      const back = (): void => b.rect(m.metal, [hole.x0, hole.y0, framed ? gz - 0.012 : o.z - d], [o.w, 0, 0], [0, o.h, 0], { ru: 1, rv: 1 });
       if (o.paint) b.painted(m.metal, o.paint, back); else back();
       if (o.arch) {
         const pts = archPoints(hole, o.z - d);
@@ -992,8 +993,7 @@ export function windows(b: LotBatch, m: BuildingMats, o: WindowRow): void {
         for (let k = 0; k < ARCH_SEG; k++) b.tri(m.metal, [cx, hole.y1, o.z - d], pts[k + 1], pts[k]);
       }
     }
-    const framed = !!o.paint && recess && !o.arch;
-    const e = 0.085;
+    const e = 0.11;
     glassPane(b, glassMat, framed ? { x0: hole.x0 + e, x1: hole.x1 - e, y0: hole.y0 + e, y1: hole.y1 - e } : hole, gz);
     if (framed) b.painted(m.metal, o.paint!, () => b.rect(m.metal, [hole.x0 + e, hole.y0 + o.h * 0.5 - 0.035, gz + 0.02], [o.w - 2 * e, 0, 0], [0, 0.07, 0], { ru: 0.3, rv: 0.05 }));
     if (o.shade && recess && !o.arch) {
@@ -1324,7 +1324,7 @@ export function buildUpperFloors(c: LotCtx, o: UpperFloorsOpts): UpperFloorsResu
   const n = Math.max(1, Math.round(o.floors));
   const y0 = o.y0;
   const topY = y0 + n * UPPER_H + (o.lift ?? 0);
-  const rs = rowStyle(spec?.bbl, spec?.family ?? 'brick'); // ROWS
+  const rs = W <= 14 ? rowStyle(spec?.bbl, spec?.family ?? 'brick') : null; // ROWS: houses, not big apartment blocks or schools
   const trim = o.trim ?? m.limestone;
   const cs = c.cornerSide;
 

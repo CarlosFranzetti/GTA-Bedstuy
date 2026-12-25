@@ -424,6 +424,8 @@ export async function buildRealWorld(opts: RealWorldOptions): Promise<RealWorld>
       const st = streamer.stats();
       if (st.queued === 0 && st.building === 0) break;
     }
+    // ROWS: the landmark beside the home door too (it stood as a flat red box for the first seconds); one site, built once
+    landmarks?.settleNear(spawn.x, spawn.z, 8);
   } catch (e) {
     standIns.push(`buildings: ${(e as Error).message}`);
     const bld = standInBuildings(net, derived, mats, bad);

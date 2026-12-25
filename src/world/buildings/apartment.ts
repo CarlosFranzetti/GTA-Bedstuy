@@ -94,7 +94,7 @@ export function buildApartment(c: LotCtx): LotOutput {
     b.box(m.limestone, doorX - 0.8, 0, 0, doorX - 0.6, 2.4, 0.1, 'fl');
     b.box(m.limestone, doorX + 0.6, 0, 0, doorX + 0.8, 2.4, 0.1, 'fr');
     // ROWS: one walk-up from the next: a ground floor in another colour, painted window frames, a step in the roof line, a box bay
-    const rs = rowStyle(spec?.bbl, spec?.family ?? 'brick');
+    const rs = W <= 14 ? rowStyle(spec?.bbl, spec?.family ?? 'brick') : null;
     const newBuild = spec?.look === 'newBuild';
     const ground = newBuild && rs?.base ? m.stoop : brick;
     const ww = Math.min(1.1 * (rs?.ww ?? 1), W / bays - 0.4);

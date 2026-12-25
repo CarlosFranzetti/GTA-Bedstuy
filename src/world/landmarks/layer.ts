@@ -314,6 +314,19 @@ export class LandmarkLayer {
     this.batchWaiting = this.batch!.update(items, 1, gpuWarmActive && !this.settling);
   }
 
+  /** ROWS: at boot, the site the player starts beside (within `reach` m) is built at once, not left as its silhouette until frames run */
+  settleNear(px: number, pz: number, reach: number): void {
+    for (const e of this.entries) {
+      if (e.near || Math.hypot(px - e.cx, pz - e.cz) - e.radius > reach) continue;
+      if (!e.job) this.startNear(e);
+      if (!e.job) continue;
+      this.settling = true;
+      while (!e.job.gen.next().done);
+      this.finishNear(e);
+      this.settling = false;
+    }
+  }
+
   /** build everything wanted around (px, pz) now (tests, renders) */
   settle(px: number, pz: number, py = 0): void {
     this.settling = true; // tools want it on screen now: nothing waits for the GPU queue

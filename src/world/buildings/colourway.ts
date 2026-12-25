@@ -262,13 +262,14 @@ function applyRow(cw: Colourway, lot: ColourwayInput, fam: MaterialFamily): Colo
   if (lot.type !== 'brownstone' && lot.type !== 'rowhouse' && !newBuild) return cw;
   const st = rowStyle(lot.spec?.bbl, fam);
   if (!st) return cw;
-  if (newBuild) return { ...cw, cornice: st.cornice, stoop: st.base ?? undefined };
+  // new-build walk-ups: sills, lintels and the door canopy follow the window paint (white, black, brown, bare metal)
+  if (newBuild) return { ...cw, cornice: st.cornice, trim: st.frame, stoop: st.base ?? undefined };
   const out: Colourway = { ...cw, cornice: st.cornice };
   if (st.trim) out.trim = st.trim;
   if (st.stoop) out.stoop = st.stoop;
   // clapboard and render keep the colour they rolled: they already stand out from the masonry beside them
   if (st.state && lot.spec?.look !== 'frame' && cw.kind === WallKind.brick) {
-    out.id = `row:${st.state.id}`; out.front = st.state.wall; out.paint = st.state.paint;
+    out.id = `row:${st.state.id}`; out.front = st.state.wall; out.paint = st.state.paint; out.weather = st.state.weather;
   }
   return out;
 }
