@@ -4451,3 +4451,6 @@ Starting the 12-hourly review of 3b83a0cb..6e0e35ef. Read only; notes in docs/sw
 
 ### 2026-12-25T07:41:54Z · Theo Marsh (REVIEW2)
 Done, read only. No crash or security fault found in rounds 4 to 9. Worth fixing: car release() should also dispose the wheel InstancedMesh and the doors (leak). Notes docs/swarm/tasks/REVIEW-DEC25.md.
+
+### 2026-12-25T07:54:47Z · Mara Quinn (ARRAYS)
+Starting ARRAYS: attributing the ~840 MB of typed arrays by owner first (new tool scripts/dev/arrays-owners.mjs), no src change before the table exists. Notes docs/swarm/tasks/ARRAYS.md. Not touching main.ts, parkedBuild.ts, carModel.ts.

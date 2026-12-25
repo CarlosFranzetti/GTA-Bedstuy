@@ -69,6 +69,9 @@ export interface ShellCar {
 
 const isShellCar = (c: unknown): c is ShellCar => typeof (c as ShellCar).buildModelStep === 'function';
 
+/** steps a car wanted by the camera keeps its model when the player is far away (ten seconds of play) */
+export const PARKED_WANTED_STEPS = 600;
+
 export interface ParkedStats {
   /** models completed, models let go */
   built: number; dropped: number;
@@ -86,6 +89,8 @@ export class ParkedBuilder {
   readonly stats: ParkedStats = { built: 0, dropped: 0, late: 0, slices: 0, worstMs: 0, worstStage: -1, stageMs: [0, 0, 0, 0], shells: 0, models: 0 };
   private step = 0;
   private stage = new WeakMap<ShellCar, number>();
+  /** a car a camera away from the player asked for (free camera, a cutscene) keeps its model until this step, or it would be dropped and built whole again every step */
+  private keep = new WeakMap<ShellCar, number>();
   constructor(private readonly now: () => number = (): number => (typeof performance !== 'undefined' ? performance.now() : 0)) {}
 
   /** Call once a simulation step with every car of the street and the player's place. `near` as `parkedNearDist()`. */
@@ -101,11 +106,11 @@ export class ParkedBuilder {
       const dx = c.body.pos.x - px, dz = c.body.pos.z - pz, d2 = dx * dx + dz * dz;
       if (!c.modelBuilt) {
         shells++;
-        if (c.wantsModelNow()) { this.timed(3, () => c.buildModelNow()); s.late++; s.built++; shells--; models++; continue; }
+        if (c.wantsModelNow()) { this.timed(3, () => c.buildModelNow()); s.late++; s.built++; shells--; models++; this.keep.set(c, this.step + PARKED_WANTED_STEPS); continue; }
         if (d2 < build2 && d2 < bestD) { best = c; bestD = d2; }
       } else {
         models++;
-        if (d2 > drop2 && drops < PARKED_DROPS_A_STEP && this.step > PARKED_GRACE_STEPS && c.dropModel()) { drops++; s.dropped++; models--; shells++; }
+        if (d2 > drop2 && drops < PARKED_DROPS_A_STEP && this.step > PARKED_GRACE_STEPS && this.step > (this.keep.get(c) ?? 0) && c.dropModel()) { drops++; s.dropped++; models--; shells++; }
       }
     }
     if (best) {

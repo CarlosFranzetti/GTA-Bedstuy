@@ -4,7 +4,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import * as THREE from 'three';
 import { Vehicle, VEHICLE_SPECS } from '@/entities/Vehicle';
-import { ParkedBuilder, PARKED_LEAD, PARKED_HYST, PARKED_GRACE_STEPS, PARKED_DROPS_A_STEP, type ShellCar } from '@/entities/parkedBuild';
+import { ParkedBuilder, PARKED_LEAD, PARKED_HYST, PARKED_GRACE_STEPS, PARKED_DROPS_A_STEP, PARKED_WANTED_STEPS, type ShellCar } from '@/entities/parkedBuild';
 import { flushDents } from '@/entities/models/carDamage';
 import { CarLod, applyCarShadowFlags } from '@/render/CarLod';
 import { EventBus } from '@/core/Events';
@@ -217,6 +217,19 @@ describe('PARKED: the builder', () => {
     expect(close.whole).toBe(1);
     expect(asked.whole).toBe(1);
     expect(b.stats.late).toBe(2);
+  });
+
+  it('a far car that only the camera is looking at is built once and kept a while, not dropped and rebuilt every step', () => {
+    const b = new ParkedBuilder(() => 0);
+    for (let i = 0; i <= PARKED_GRACE_STEPS; i++) b.update([], 0, 0, NEAR);
+    const seen = new Fake(900);
+    const step = (): void => { seen.want = !seen.modelBuilt; b.update([seen], 0, 0, NEAR); };
+    for (let i = 0; i < PARKED_WANTED_STEPS; i++) step();
+    expect(seen.whole).toBe(1);
+    expect(b.stats.dropped).toBe(0);
+    seen.want = false; // the camera has gone
+    for (let i = 0; i < 3; i++) b.update([seen], 0, 0, NEAR);
+    expect(seen.modelBuilt).toBe(false);
   });
 
   it('lets models go beyond the drop ring only: after the opening grace, two a step, never one that says no', () => {
