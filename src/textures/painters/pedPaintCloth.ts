@@ -7,9 +7,29 @@
  */
 import { HEM_Y, hemLift } from '@/entities/models/pedLegs';
 import { shortsLen } from './ped';
+import { foldAt, foldMap, foldDebug, FOLD_V } from './pedFolds';
 import { Px, g2, ln, sst, band, hash, vn2, rnd, mixc, mulc, type Look, type Tex, type RGB, sleeveDrop } from './pedPaintShared';
 
 const TAU = Math.PI * 2;
+// ------------------------------------------------------------------------------------------------ CLOTHES: folds, seams, wear
+/** lays a fold value (-1 crease .. 1 ridge) on the cloth: a crease darkens, a ridge lightens and lifts black cloth a little, so a black shirt still has form */
+function crease(c: Px, f: number): void {
+  if (f < 0) { c.mul(1 + (f < -1.4 ? -1.4 : f) * 0.5); return; }
+  const k = f > 1.4 ? 1.4 : f; c.mul(1 + 0.25 * k); c.r += 10 * k; c.g += 10 * k; c.b += 10 * k;
+}
+/** a sewn seam at distance d: a dark line, a lit edge beside it, and the small puckers the thread pulls (s runs along the seam) */
+function seamAt(c: Px, d: number, s: number, depth: number): void {
+  const a = Math.abs(d); if (a > 0.016) return;
+  c.mul(1 - depth * ln(d, 0.0045)).mul(1 + 0.4 * depth * ln(d - 0.0075, 0.005)).mul(1 + 0.45 * depth * Math.sin(s * 330 + Math.sin(s * 71) * 1.6) * (1 - a / 0.016));
+}
+/** a patch pocket or a flap: darker mouth line, stitched edge, a small shadow under it; (px, py) from its middle, half width hw, half height hh */
+function pocketAt(c: Px, px: number, py: number, hw: number, hh: number, flap: number, dark: number): void {
+  const ax = Math.abs(px); if (ax > hw + 0.01 || py > hh + 0.01 || py < -hh - 0.014) return;
+  const e = Math.min(hw - ax, hh - py, py + hh);
+  c.mul(1 - dark * ln(e, 0.0042)).mul(1 + 0.3 * dark * ln(e - 0.008, 0.004)).mul(1 - 0.7 * dark * ln(py + hh + 0.007, 0.006) * sst(hw + 0.006, hw - 0.004, ax));
+  if (flap > 0) c.mul(1 - 1.2 * dark * ln(py - (hh - flap), 0.0048) * sst(hw + 0.002, hw - 0.002, ax));
+}
+
 const METAL: RGB = [196, 192, 184], BRASS: RGB = [182, 150, 84], GOLD_STITCH: RGB = [196, 156, 84], SILVER: RGB = [188, 194, 200];
 const LIGHT = { x: 0.35, y: 0.75, z: -0.55 };
 
@@ -152,7 +172,8 @@ export function paintBottom(K: Look, t: Tex, c: Px, leg: boolean): void {
     c.mul(1 + 0.04 * (vn2(U * 40, y * 40, 77) - 0.5));       // skirt
   }
   if (sports) c.mul(1 + 0.05 * Math.sin(U * 900) * Math.sin(y * 500));              // a slick sports mesh
-  const stitch = (d: number, w: number, s: number): number => ln(d, w) * (0.45 + 0.55 * sst(0.1, 0.5, Math.sin(s * 520)));
+  // CLOTHES: a stitch line is at least a texel wide and nearly unbroken, paler for it: thinner than a texel it showed as a row of dots
+  const stitch = (d: number, w: number, s: number): number => { const ww = w < 0.0036 ? 0.0036 : w; return ln(d, ww) * (0.35 + 0.65 * w / ww) * (0.82 + 0.18 * Math.sin(s * 520)); };
   if (leg) {
     const outer = Math.abs(phi - 1.5708), inner = Math.abs(phi + 1.5708);
     // outseam and inseam
@@ -162,7 +183,7 @@ export function paintBottom(K: Look, t: Tex, c: Px, leg: boolean): void {
     if (denim) {
       // worn knees: a pale patch with a few broken threads across it
       const kn = g2(y - (K.knY + 0.005), 0.034) * sst(1.1, 0.35, Math.abs(phi));
-      c.mix([172, 190, 214], 0.2 * kn).lite(0.06 * kn * sst(0.45, 0.7, Math.sin((y - K.knY) * 420 + vn2(U * 90, y * 30, 79) * 4)));
+      c.mix([172, 190, 214], 0.2 * kn).lite(0.05 * kn * vn2(U * 70, y * 110, 79));
     }
     if (kind === 'jeans' || kind === 'trousers' || kind === 'cargo' || (kind === 'shorts' && !sports)) {
       // the front pocket's slanted mouth on the upper thigh, stitched on denim
@@ -188,7 +209,7 @@ export function paintBottom(K: Look, t: Tex, c: Px, leg: boolean): void {
     if (cut === 'patch') {
       // work trousers: a double-stitched patch over each knee
       const kp = band(K.knY - 0.07, K.knY + 0.09, y, 0.004) * sst(1.05, 0.9, Math.abs(phi)), edge = Math.min(y - (K.knY - 0.07), K.knY + 0.09 - y, (1.0 - Math.abs(phi)) * 0.075);
-      c.mul(1 - 0.12 * kp).mix(mulc(K.botC, 0.62), 0.28 * kp).mix(GOLD_STITCH, 0.5 * ln(edge - 0.006, 0.0014) * kp);
+      c.mul(1 - 0.12 * kp).mix(mulc(K.botC, 0.62), 0.28 * kp).mix(GOLD_STITCH, 0.22 * ln(edge - 0.007, 0.004) * kp);
     }
     if (kind === 'cargo' || (kind === 'shorts' && cut === 'pocket')) {
       // thigh pockets: flap with stitch and a button, on the outer side
@@ -204,8 +225,19 @@ export function paintBottom(K: Look, t: Tex, c: Px, leg: boolean): void {
       c.set(sk as RGB).mul(0.93 + 0.12 * sst(-0.02, 0.0, d)).mul(1 - 0.22 * g2(d + 0.001, 0.012));
     }
     // knees: soft folds and the front kneecap bunch
-    c.mul(1 - 0.12 * Math.max(0, Math.sin((y - K.knY) * 190 + phi * 2)) * g2(y - K.knY, 0.05) * sst(1.4, 0.4, Math.abs(phi)) * (denim || kind === 'trousers' || kind === 'sweats' ? 1 : 0.5));
-    c.mul(1 - 0.28 * g2(y - (K.knY - 0.012), 0.009) * sst(2.3, 3.0, Math.abs(phi)));                                          // back of the knee crease
+    if (foldDebug.on) {
+      // CLOTHES: the modelled folds (pedFolds.ts): whiskers from the fork, the back of the knee, the stack over the shoe
+      const kn = FOLD_V.knee, lo = HEM_Y + hemLift(bot), v = y > K.knY ? kn + (1 - kn) * (y - K.knY) / (K.hipY + 0.01 - K.knY) : kn * (y - lo) / (K.knY - lo), f = foldAt(foldMap('leg', K.foldSet), phi, v) * K.foldBot * (cut === 'straight' || cut === 'flare' ? 1.15 : 1) * sst(1.06, 0.97, v);
+      crease(c, f);
+      if (denim && f > 0) c.mix([186, 200, 220], 0.16 * (f > 1 ? 1 : f));                                                      // indigo rubs off the ridges first
+      // worn knees, and the shine of the seat, on every cloth
+      if (!denim && kind !== 'leggings') c.lite(0.05 * g2(y - K.knY, 0.05) * sst(1.2, 0.3, Math.abs(phi)) * (0.4 + vn2(U * 60, y * 60, 90)));
+      if (kind !== 'leggings') seamAt(c, (phi - 1.5708) * 0.075, y, denim ? 0.2 : 0.13);
+      if (kind !== 'shorts' && kind !== 'sweats' && kind !== 'leggings' && d < 0.045) c.mix(denim ? [196, 206, 220] : mulc(K.botC, 1.35), 0.3 * ln(d + 0.0005, 0.006) + 0.12 * ln(d - 0.03, 0.005));      // a hem rubbed pale at its edge
+    } else {
+      c.mul(1 - 0.12 * Math.max(0, Math.sin((y - K.knY) * 190 + phi * 2)) * g2(y - K.knY, 0.05) * sst(1.4, 0.4, Math.abs(phi)) * (denim || kind === 'trousers' || kind === 'sweats' ? 1 : 0.5));
+      c.mul(1 - 0.28 * g2(y - (K.knY - 0.012), 0.009) * sst(2.3, 3.0, Math.abs(phi)));                                          // back of the knee crease
+    }
     // upper leg: a hip fold and the crotch shadow
     const inLeg = isCovered(kind) ? 0.35 * (1 - (t.seat ?? 0)) : 1;      // BODY8: these three lie on top of each other at the inside of the thigh; at full strength they were a dark patch under the seat
     c.mul(1 - 0.18 * inLeg * g2(y - (K.hipY - 0.06), 0.035) * sst(-0.2, -1.4, phi)).mul(1 - 0.34 * inLeg * g2(y - (K.hipY - 0.08), 0.06) * sst(0.2, 0.0, ax - Math.abs(K.hipX) + 0.09) * sst(-0.5, -1.5, phi));
@@ -241,11 +273,11 @@ export function paintBottom(K: Look, t: Tex, c: Px, leg: boolean): void {
       } else if (y < wy - 0.04 && fr > 0.2 && ax < 0.17) {
         // fly and pockets on the front, back pockets behind
         if (kind === 'jeans' || kind === 'trousers' || kind === 'cargo' || kind === 'shorts') {
-          c.mul(1 - 0.22 * ln(ax - 0.0, 0.003) * sst(wy - 0.012, wy - 0.03, y) * sst(wy - 0.2, wy - 0.17, y));                      // fly line, down to the seam
+          c.mul(1 - 0.18 * ln(ax - 0.0, 0.0055) * sst(wy - 0.012, wy - 0.03, y) * sst(wy - 0.2, wy - 0.17, y));                      // fly line, down to the seam
           c.mul(1 - 0.2 * ln(ax - 0.017, 0.0025) * sst(wy - 0.012, wy - 0.03, y) * sst(wy - 0.15, wy - 0.12, y) * (x > 0 ? 1 : 0));   // the fly's stitched flap
           if (denim) c.mix(GOLD_STITCH, 0.5 * stitch(ax - 0.0095, 0.0013, y) * sst(wy - 0.035, wy - 0.045, y) * sst(wy - 0.12, wy - 0.1, y) * sst(0.0, 0.0001, 1));
           const pe = 0.068 + 0.55 * Math.max(0, wy - 0.012 - y) * (kind === 'trousers' ? 0.6 : 1);
-          if (y > wy - 0.15) { c.mul(1 - 0.16 * ln(ax - pe, 0.0035)); if (denim) c.mix(GOLD_STITCH, 0.45 * stitch(ax - pe - 0.006, 0.0013, y)); }
+          if (y > wy - 0.15) { c.mul(1 - 0.15 * ln(ax - pe, 0.0075)); if (denim) c.mix(GOLD_STITCH, 0.22 * ln(ax - pe - 0.007, 0.0075)); }
           c.mix(METAL, 0.7 * g2(Math.hypot(ax - 0.069, y - (wy - 0.026)), 0.004) * (denim ? 1 : 0));                              // rivet
         }
       } else if (fr < 0.2 && y < wy - 0.012 && Math.abs(phi) > 2.2 && ax < 0.16) {
@@ -272,6 +304,7 @@ export function paintBottom(K: Look, t: Tex, c: Px, leg: boolean): void {
     c.mul(1 - 0.02 * g2(ax, 0.045) * sst(K.hipY - 0.02, K.hipY - 0.1, y));
     c.mul(1 - 0.1 * g2(y - (K.hipY + 0.02), 0.05) * sst(0.1, 0.17, ax));
   }
+  if (foldDebug.on && y > K.hemTop - 0.07) c.mul(1 - 0.34 * sst(K.hemTop - 0.065, K.hemTop - 0.002, y));      // CLOTHES: the top hangs over the waistband and shades it
   c.mul(0.93 + 0.1 * (t.nx * LIGHT.x + t.ny * LIGHT.y + t.nz * LIGHT.z));
   c.mul(1 + 0.012 * (rnd(t.q) - 0.5));
 }
@@ -322,7 +355,7 @@ export function paintTop(K: Look, t: Tex, c: Px, arm: boolean, leg: boolean, nec
   // ------------------------------------------------------------ construction by kind
   const hemD = y - hemTop, yn = shY - y;           // distance above the hem; below the shoulder line
   const frontish = tor && front > 0.3;
-  const stitchL = (d: number, w: number, s: number): number => ln(d, w) * (0.5 + 0.5 * sst(0.0, 0.5, Math.sin(s * 560)));
+  const stitchL = (d: number, w: number, s: number): number => { const ww = w < 0.0036 ? 0.0036 : w; return ln(d, ww) * (0.35 + 0.65 * w / ww) * (0.82 + 0.18 * Math.sin(s * 560)); };
   if (k === 'tracksuit') {
     // a side stripe (two fingers wide) along the outside of each sleeve, with a thin second line beside it. NAPE: only there: the ones on the inside of the sleeve and down the body under the arm showed as pale flecks in the gap between the two
     const dd = tor ? 1 : Math.abs(phi - 1.5708) * 0.045;
@@ -545,28 +578,61 @@ export function paintTop(K: Look, t: Tex, c: Px, arm: boolean, leg: boolean, nec
   }
   // armscye (the ring where the sleeve is set in) and the underarm seam
   if (arm && sleeves !== 'none' || (tor && sleeves !== 'none')) {
-    if (arm) c.mul(1 - 0.1 * ln(y - (shY - 0.022), 0.004) * 1).mul(1 - 0.07 * ln(Math.abs(phi + 1.5708) * 0.045, 0.004) * sst(shY - 0.1, shY - 0.2, y));
+    if (arm) c.mul(1 - (foldDebug.on ? 0 : 0.1) * ln(y - (shY - 0.022), 0.004)).mul(1 - 0.07 * ln(Math.abs(phi + 1.5708) * 0.045, 0.004) * sst(shY - 0.1, shY - 0.2, y));
   }
   if (tor) c.mul(1 - 0.12 * ln((Math.abs(phi) - 1.5708) * 0.17, 0.005) * sst(hemTop, hemTop + 0.15, y));       // side seam
 
   // ------------------------------------------------------------ folds and soft ambient shadow, where cloth bends
-  const jointsArm = g2(y - elY, 0.05) + g2(y - (shY - 0.06), 0.05), jointsLeg = g2(y - K.knY, 0.06) + g2(y - (K.hipY - 0.04), 0.06);
+  const jointsArm = foldDebug.on ? 0 : g2(y - elY, 0.05) + g2(y - (shY - 0.06), 0.05), jointsLeg = foldDebug.on ? 0 : g2(y - K.knY, 0.06) + g2(y - (K.hipY - 0.04), 0.06);
   const stiff = K.fabric === 'nylon' ? 0.45 : K.fabric === 'leather' ? 0.6 : K.fabric === 'denim' ? 0.8 : K.fabric === 'wool' ? 0.7 : 1;
+  const mod = foldDebug.on;
+  if (mod) {
+    // CLOTHES: the modelled folds: pulled from the armpit, gathered in the crook of the elbow, stacked on the cuff, sitting down on the hip
+    let f: number;
+    if (arm) { const e = FOLD_V.elbow, lo = sleeves === 'long' ? sleeveEnd : wrY, v = y > elY ? e + (1 - e) * (y - elY) / (shY + 0.02 - elY) : e * (y - lo) / (elY - lo); f = foldAt(foldMap('sleeve', K.foldSet), phi, v) * sst(shY + 0.035, shY - 0.03, y); }
+    else f = foldAt(foldMap('torso', K.foldSet), (leg ? Math.atan2(x, -(t.z - K.torsoZ)) : phi) * K.foldFlip, (y - hemTop) / (shY + 0.03 - hemTop)) * sst(shY + 0.03, shY - 0.06, y);
+    if (open && underC && tor && front > 0.15 && ax < 0.05) f *= 0.4;
+    const nk = tor ? 1 - sst(0.05, 0.45, t.wh) : 1;      // none on the cloth that rides up the neck and moves with the head
+    f *= K.foldTop * nk;
+    crease(c, f);
+    if (f > 0) { if (K.fabric === 'leather') c.lite(0.13 * f); else if (K.fabric === 'denim') c.mix([176, 188, 206], 0.12 * f); else if (K.fabric === 'nylon' || K.fabric === 'tricot') c.lite(0.05 * f); }
+    // the ring where the sleeve is set in, by place and not by bone weight; the side seam; the sleeve's own seam
+    if (sleeves !== 'none' && !leg && k !== 'vest' && k !== 'apron') {
+      const ring = ax - shX * 0.985 + 0.12 * Math.max(0, shY - 0.03 - y);
+      if (y > shY - 0.13) seamAt(c, ring, y + t.z, 0.13 * nk * sst(shY - 0.13, shY - 0.09, y));
+      if (tor) seamAt(c, (Math.abs(phi) - 1.5708) * 0.17, y, 0.14 * sst(shY - 0.1, shY - 0.18, y));
+    }
+    // jackets and work shirts: a yoke across the chest and back, flap pockets on the chest, slanted hand pockets
+    if (tor && k === 'jacket' && K.fabric !== 'wool' && K.fabric !== 'nylon') {
+      const work = K.fabric === 'denim' || K.fabric === 'canvas' && sty !== 'bomber' && sty !== 'trench', yk = shY - (front > 0.5 ? 0.105 : 0.085);
+      if (work || K.fabric === 'leather') { if (front < 0.3 || work && ax > 0.05) seamAt(c, y - yk, x, 0.24 * nk); }
+      if (work && front > 0.4) { pocketAt(c, ax - 0.108, y - (yk - 0.052), 0.038, 0.05, 0.034, 0.3); c.mix(METAL, 0.75 * g2(Math.hypot(ax - 0.108, y - (yk - 0.024)), 0.0045)); }
+      if (front > 0.3 && y < hemTop + 0.2) { const u = (ax - 0.112) + (y - (hemTop + 0.12)) * 0.42; c.mul(1 - 0.4 * ln(u, 0.0052) * band(hemTop + 0.06, hemTop + 0.18, y, 0.006)).lite(0.1 * ln(u - 0.009, 0.005) * band(hemTop + 0.06, hemTop + 0.18, y, 0.006)); }
+    }
+    if (tor && k === 'blouse' && (sty === 'workshirt' || K.fabric === 'canvas') && front > 0.4) pocketAt(c, ax - 0.085, y - (shY - 0.175), 0.036, 0.046, 0.032, 0.26);
+    if (tor && (k === 'blouse' || k === 'uniform') && front < 0.3) seamAt(c, y - (shY - 0.075), x, 0.18 * nk);
+    // sun and washing take the colour off the shoulders and the chest; cuffs and hems of tough cloth rub pale
+    if (K.fabric !== 'leather' && K.fabric !== 'nylon') c.mix([190, 184, 172], 0.09 * K.grime * sst(0.35, 0.95, t.ny) * (0.5 + vn2(U * 22, y * 22, 91)));
+    const tough = K.fabric === 'denim' || K.fabric === 'canvas' || K.fabric === 'leather';
+    if (tough) { const dd = arm ? (sleeves === 'long' ? y - sleeveEnd : 9) : y - hemTop; if (dd < 0.05) c.lite(0.16 * ln(dd - 0.001, 0.006) + 0.08 * ln(dd - 0.036, 0.005)); if (arm) c.lite(0.07 * g2(y - elY, 0.035) * sst(1.9, 2.9, Math.abs(phi)) * (0.4 + vn2(U * 60, y * 60, 92))); }
+  }
   if (arm) {
+    if (!mod) {
     const fo = Math.max(0, Math.sin((y - elY) * 160 + Math.sin(U * 40) * 0.8 + phi));
     c.mul(1 - 0.17 * fo * Math.min(1, jointsArm) * stiff);
     // inside of the elbow: a V of creases, a bunch at the back
     c.mul(1 - 0.3 * g2(y - elY + 0.006 * Math.sin(phi * 2.2), 0.0065) * sst(1.6, 0.3, Math.abs(phi)) * stiff).mul(1 - 0.18 * g2(y - elY - 0.03, 0.006) * sst(1.3, 0.2, Math.abs(phi)) * stiff);
     c.mul(1 - 0.16 * g2(y - elY + 0.03 + 0.4 * Math.abs(phi) * 0.045, 0.0055) * sst(2.0, 0.6, Math.abs(phi)) * stiff).mul(1 - 0.12 * g2(y - elY + 0.01, 0.007) * sst(2.3, 3.0, Math.abs(phi)) * stiff);
+    }
     // under the arm: ambient shade down the inside of the sleeve and the armpit
     // BODY9: not over the top of the shoulder, where the angle round the arm has no meaning: it left dark flecks there
     c.mul(1 - (0.3 * sst(0.0, -1.55, phi) * sst(shY - 0.2, shY - 0.04, y) + 0.1 * sst(-0.4, -1.6, phi)) * sst(shY - 0.012, shY - 0.05, y));
   } else if (leg) {
-    c.mul(1 - 0.04 * Math.min(1, jointsLeg) * stiff);
+    if (!mod) c.mul(1 - 0.04 * Math.min(1, jointsLeg) * stiff);
   } else {
     c.mul(1 - 0.24 * g2(ax - (shX * 0.9), 0.04) * g2(y - (shY - 0.11), 0.07));                                       // armpit
     c.mul(1 - 0.12 * g2(y - (shY - 0.25), 0.03) * front * (K.s.sex === 'f' ? 1.0 : 0.25) * sst(0.0, 0.07, ax));          // under the bust or chest
-    c.mul(1 - 0.12 * Math.max(0, Math.sin((y - hemTop) * 90 + Math.sin(U * 24) * 2.2)) * g2(y - (hemTop + 0.07), 0.09) * stiff * front);   // folds over the belly
+    if (!mod) c.mul(1 - 0.12 * Math.max(0, Math.sin((y - hemTop) * 90 + Math.sin(U * 24) * 2.2)) * g2(y - (hemTop + 0.07), 0.09) * stiff * front);   // folds over the belly
     c.mul(1 - 0.13 * g2(y - (hemTop + 0.02) + 0.25 * ax, 0.012) * stiff);
     c.mul(1 - 0.12 * g2(ax - 0.12, 0.05) * g2(y - (hemTop + 0.17), 0.1) * (1 - front));                              // soft side shadow at the waist
     c.mul(1 - 0.1 * g2(y - (shY - 0.06), 0.03) * (1 - front) * sst(0.0, 0.08, ax) * 0);

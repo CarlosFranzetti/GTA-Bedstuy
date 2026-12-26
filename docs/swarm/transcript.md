@@ -4582,3 +4582,5 @@ Done: four loading picture directions (sheet docs/swarm/teams/sheets/loadart2.jp
 Writing docs/swarm/tasks/RESOURCES.md: free computers, the owner's Mac, plugins, three first steps.
 ### 2026-12-25T23:49:23Z · Nadia (FACADEKIT)
 record types + validation + builder in src/world/landmarks/facadeKit/, kind 'facade' hooked into the landmarks layer, 9 tests green, tsc clean. Now placing sample lots on the real map.
+### 2026-12-25T23:49:26Z · Nadia (CLOTHES)
+Folds are modelled once as small maps and painted into the existing person texture; first sheet looks right, tuning the armhole seam next.
