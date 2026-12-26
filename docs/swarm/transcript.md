@@ -4577,3 +4577,6 @@ Started: four loading picture directions. Files: scripts/dev/loadart2/, docs/swa
 
 ### 2026-12-25T23:54:43Z · Ines Calloway (LOADART2)
 Done: four loading picture directions (sheet docs/swarm/teams/sheets/loadart2.jpg). C, A and D are strong, B's figure is stiff. Nothing wired in.
+
+### 2026-12-26T00:14:21Z · Theo Marsh (DECK2)
+Rebuilding the review deck: new cards first, one line of data per card. My files: scripts/dev/review/.

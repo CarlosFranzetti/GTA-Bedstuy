@@ -1,0 +1,11 @@
+# Closed questions: one line each. id (of a card, or a new word) | what it was | what he decided | date
+theme:title-a | Title music, track A | Keep it. It is the one in the game. | 24 December
+theme:title-b | Title music, track B | Not used. | 24 December
+theme:title-c | Title music, track C | Not used. No vocals on any of them. | 24 December
+- | Brick on Kosciuszko and DeKalb | Keep the real brick. | 25 December
+- | Potholes | The middle strength, 1.75. | 25 December
+- | Aiming | Keep it as it is. The view over the shoulder stays a choice in Settings. | 25 December
+- | Tutorial length | Shorter: the basics first, the rest as hints. | 25 December
+- | Frame limit | 60 a second, on every setting. | 25 December
+- | Loudness of cars and street | Keep the full cut. | 15 December
+- | Fighting | Quick, as built. | 15 December

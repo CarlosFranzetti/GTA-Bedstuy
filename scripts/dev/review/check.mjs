@@ -3,24 +3,37 @@
 import {createRequire} from 'module'; const {chromium,devices}=createRequire(import.meta.url)('/opt/node-tools/node_modules/playwright'); import http from 'http'; import fs from 'fs';
 const d=process.argv[2], only=process.argv[3], shots=d+'/../shots'; fs.mkdirSync(shots,{recursive:true});
 // roughly the rules of the published page: own files only, no eval
-const CSP="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src data: https://fonts.gstatic.com; img-src data: blob:; media-src data: blob:; connect-src 'self' data: blob:; worker-src blob:";
+const CSP="default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src data: https://fonts.gstatic.com; img-src 'self' data: blob:; media-src data: blob:; connect-src 'self' data: blob:; worker-src blob:";
 const TYPE={html:'text/html',js:'text/javascript',json:'application/json'};
 const sv=http.createServer((q,r)=>{const f=d+(q.url==='/'?'/index.html':decodeURIComponent(q.url.split('?')[0]));fs.readFile(f,(e,b)=>{r.writeHead(e?404:200,{'content-type':TYPE[f.split('.').pop()]??'application/octet-stream','content-security-policy':CSP});r.end(b)})}).listen(4977);
 const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}),errs=[];
 const SIZES=[['desk',{viewport:{width:1280,height:860}}],['phone',{viewport:{width:390,height:844},hasTouch:true,isMobile:true,deviceScaleFactor:2}]];
 /** one model of each kind: [name, tab, card title] */
-const MODELS=[['car','Vehicles','Sedan'],['cast','People','Pedro Martinez'],['street','People','Sixty people as the street mixes them'],['place','Buildings','Pistachio Arms'],['loc','Locations','St. Osric\'s Church'],['object','Objects','Traffic signal'],['tree','Objects','London plane']].filter(m=>!process.env.KINDS||process.env.KINDS.split(',').includes(m[0]));
+const MODELS=[['open','Vehicles','Eighties sedan'],['car','Vehicles','Sedan'],['cast','People','Pedro Martinez'],['street','People','Sixty people as the street mixes them'],['place','Buildings','Pistachio Arms'],['loc','Locations','St. Osric\'s Church'],['object','Objects','Traffic signal'],['tree','Objects','London plane']].filter(m=>!process.env.KINDS||process.env.KINDS.split(',').includes(m[0]));
 process.on('uncaughtException',e=>{console.log('errors',errs,String(e));process.exit(1)});
 for(const [n,opts] of SIZES){const p=await b.newPage(opts);p.on('pageerror',e=>errs.push(n+' '+e));p.on('console',m=>{if(m.type()==='error'&&!/fonts\.g|Failed to load resource/.test(m.text()))errs.push(n+' '+m.text().slice(0,300))});
- await p.goto('http://localhost:4977/');await p.waitForSelector('#tabs button');
+ await p.goto('http://localhost:4977/');const t=Date.now();await p.waitForFunction(()=>document.querySelector('.card .pic img')?.naturalWidth>0);console.log(n,'first picture after',Date.now()-t,'ms');
  const shot=async s=>{await p.waitForTimeout(500);await p.screenshot({path:`${shots}/${s}-${n}.png`})};
- const openCard=async(tab,title)=>{await p.locator('#tabs button',{hasText:new RegExp('^'+tab+' ')}).click();await p.waitForTimeout(100);for(let i=0;i<200&&(await p.textContent('#title'))!==title;i++)await p.locator('#next').click()};
+ const openCard=async(tab,title)=>{await p.evaluate(()=>scrollTo(0,0));const d=p.locator(`#sections details[data-k="${tab}"]`);if(!await d.evaluate(e=>e.open))await d.locator('summary').click();await d.locator('.grid button').filter({hasText:new RegExp('^'+title.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'$')}).first().click();await p.waitForTimeout(400)};
+ const left=()=>p.textContent('#left');
  if(only!=='viewer'){
-  await p.click('text=/^Maps/');await shot('map');await p.keyboard.press('ArrowRight');await shot('map2');
-  await p.locator('.pin[title="Pistachio Arms"]').click();await p.waitForTimeout(500);console.log(n,await p.textContent('#title'),await p.textContent('#sub'),'page width',await p.evaluate(()=>document.documentElement.scrollWidth));await shot('loc');
-  if(await p.locator('text=/^Story [0-9]/').count()){await p.locator('text=/^Story [0-9]/').click();await shot('story')}}
+  await shot('1-first');console.log(n,await left(),'| page width',await p.evaluate(()=>document.documentElement.scrollWidth));
+  const id0=await p.evaluate(()=>localStorage.getItem('deck.at'));await p.click('#up');await p.waitForTimeout(900);console.log(n,'after a yes:',await left(),id0,'->',await p.evaluate(()=>localStorage.getItem('deck.at')));
+  await p.click('#say');await p.fill('#note','check note');await shot('2-note');await p.click('#next');await p.waitForTimeout(700);console.log(n,'after a note:',await left());
+  await p.evaluate(()=>{const t=document.getElementById('track');t.scrollLeft+=t.clientWidth});await p.waitForTimeout(700);console.log(n,'after a swipe:',await p.evaluate(()=>localStorage.getItem('deck.at')));
+  for(let i=0;i<60&&!(await p.locator('.card').nth(await p.evaluate(()=>Math.round(document.getElementById('track').scrollLeft/document.getElementById('track').clientWidth))).getAttribute('data-id')).startsWith('eleven');i++){await p.click('#next');await p.waitForTimeout(450)}
+  await shot('3-voice');const c=p.locator('.card[data-id^=eleven]').first();await c.locator('.play').click();await p.waitForTimeout(900);console.log(n,'voice plays',await c.locator('audio').evaluate(a=>`paused ${a.paused}, at ${a.currentTime.toFixed(2)} of ${a.duration.toFixed(1)}`));await c.locator('.play').click();
+  for(const x of ['opencar:fairheaven80','faces6:1','openpeople:m05','openwear:hair','tutor2:phone']){await p.evaluate(id=>{const t=document.getElementById('track');t.classList.remove('go');t.scrollLeft=[...t.children].findIndex(c=>c.dataset.id===id)*t.clientWidth},x);await p.waitForTimeout(500);await shot('4-'+x.replace(':','-'))}
+  await p.locator('main').scrollIntoViewIfNeeded();await p.evaluate(()=>document.querySelector('main').scrollIntoView());await shot('5-sections');
+  await p.locator('#sections details[data-k=Vehicles] summary').click();await p.waitForTimeout(500);await p.evaluate(()=>document.querySelector('[data-k=Vehicles]').scrollIntoView());await shot('6-grid');
+  await p.locator('#closed summary').click();await p.evaluate(()=>document.querySelector('#closed').scrollIntoView());await shot('7-decided');
+  await openCard('Maps','Around your block');await shot('8-map');await p.locator('.pin[title="Pistachio Arms"]').first().click();await p.waitForTimeout(600);console.log(n,'pin opens',await p.textContent('#what'));await shot('9-loc');
+  await openCard('Story',await p.evaluate(()=>{const d=document.querySelector('[data-k=Story]');d.open=true;return new Promise(r=>setTimeout(()=>r(d.querySelector('.grid button').textContent),100))}));await shot('10-story');
+  await openCard('Ads',await p.evaluate(()=>{const d=document.querySelector('[data-k=Ads]');d.open=true;return new Promise(r=>setTimeout(()=>r(d.querySelector('.grid button').textContent),100))}));await shot('11-ad');
+  await p.click('#new');await p.waitForTimeout(400);for(let i=0;i<120&&await p.locator('#end').isHidden();i++){await p.keyboard.press('ArrowUp');await p.waitForTimeout(420)}await shot('12-end');console.log(n,'at the end:',await left(),await p.textContent('#end h2'));
+  console.log(n,'small buttons',JSON.stringify(await p.evaluate(()=>[...document.querySelectorAll('button,summary')].filter(e=>!e.classList.contains('pin')&&e.offsetParent&&(e.offsetHeight<44||e.offsetWidth<36)).map(e=>e.id||e.textContent.slice(0,20)).slice(0,5))));await p.click('#new')}
  if(only!=='cards')for(const [k,tab,title] of MODELS){
-  await openCard(tab,title);await shot(k+'-card');const t0=Date.now();await p.click('#turn');
+  await openCard(tab,title);await shot(k+'-card');const t0=Date.now();await p.locator('.card').nth(await p.evaluate(()=>{const t=document.getElementById('track');return Math.round(t.scrollLeft/t.clientWidth)})).locator('.turn').click();
   await p.waitForSelector('#viewer[data-ready]',{timeout:60000,state:'attached'});
   const tris=()=>p.getAttribute('#vtris','data-n');console.log(n,k,'built in',Date.now()-t0,'ms, triangles',await tris(),(await p.textContent('#vsound')).slice(0,90));await shot(k);
   for(const sw of ['turn','textures','wire','night']){await p.click(`[data-sw=${sw}]`);await shot(`${k}-${sw}`);if(sw!=='turn')await p.click(`[data-sw=${sw}]`)}

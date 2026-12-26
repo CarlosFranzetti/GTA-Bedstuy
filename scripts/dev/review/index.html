@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Bed-Stuy review deck</title>
-<meta name="claude:search" content="A card deck for reviewing a game: skits, ads, stations, voices, people, vehicles and buildings, one at a time. Play the sound or look at the picture, go left and right with arrows, give a thumbs up or down and write a note on each. Votes and notes are saved and can be downloaded as Markdown. Taxi yellow with black type. Also: rating page, swipe cards, feedback tool.">
+<meta name="claude:search" content="A card deck for reviewing a game: the newest pictures, models and voices come first, one big card at a time, with thumbs up, thumbs down and a note. Swipe or press next, watch the number left go down, turn some models around in 3D. Older cards sit in sections below, closed questions in a list. Taxi yellow with black type. Also: rating page, swipe cards, feedback tool.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,500..900&display=swap">
 <style>
@@ -8,45 +8,54 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 Archivo,Arial,sans-serif;overflow-x:clip}
-button,select,textarea{font:inherit;color:inherit}button,select{cursor:pointer;min-height:44px}
+button,select,textarea{font:inherit;color:inherit}button,select,summary{cursor:pointer;min-height:44px}
 :focus-visible{outline:3px solid #2b62d9;outline-offset:2px}
-header{display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px max(16px,3vw)}
-h1{font-size:20px;font-weight:800;margin:0}
-#saved{font-size:14px;color:var(--mute);text-align:right}#saved.bad{color:var(--red);font-weight:700}
-nav{display:flex;gap:6px;overflow-x:auto;padding:0 max(16px,3vw) 10px;scrollbar-width:none}
-nav button{flex:none;border:1px solid var(--line);background:none;border-radius:22px;padding:0 14px;font-size:15px}
-nav button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-#stage{background:var(--taxi);color:var(--on);display:grid;grid-template-columns:56px minmax(0,1fr) 56px;min-height:min(56vh,560px)}
-#stage>button{background:none;border:0;color:var(--on)}#stage>button:hover{background:#0001}
-#stage svg{width:30px;height:30px}
-#card{padding:22px 0;display:flex;flex-direction:column;gap:12px;justify-content:center}
-#count{margin:0;font-size:15px}
-h2{font-size:clamp(28px,5vw,48px);line-height:1.05;font-weight:850;font-stretch:80%;margin:0;overflow-wrap:break-word;text-wrap:balance}
-#sub{margin:0;max-width:66ch}
-#pic{display:block;min-height:180px;max-width:100%;max-height:52vh;margin-inline:auto;object-fit:contain;background:#9fb3c8}
-#card.look{justify-content:flex-start}
-#view{max-width:100%;overflow:auto}#wrap{position:relative;width:fit-content;margin-inline:auto}
-#card.map #pic{width:max(100%,900px);max-width:none;max-height:none}#card.map #wrap{width:100%;min-width:900px}#card.map #view{max-height:62vh}
-#card.story #lines{max-height:58vh;font-size:18px;line-height:1.5}
-.pin{position:absolute;width:26px;height:26px;padding:0;margin:-13px 0 0 -13px;border:0;border-radius:50%;background:transparent;cursor:pointer}
-.pin:hover,.pin:focus-visible{background:rgba(255,194,26,.45);outline:3px solid #fff}
-audio{width:100%;max-width:640px;height:48px}
-#lines{margin:0;padding:12px 14px;background:#fff;color:#131313;max-height:30vh;overflow-y:auto;max-width:760px;font-size:16px}
-#lines p{margin:0 0 8px}#lines b{font-weight:800}
-#card a{color:inherit;font-weight:700}
-main{padding:16px max(16px,3vw) 40px;max-width:1000px;margin:auto}
-#votes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#votes button{min-height:64px;border:2px solid var(--ink);background:none;font-size:18px;font-weight:800;display:flex;gap:10px;align-items:center;justify-content:center;border-radius:6px}
-#votes svg{width:28px;height:28px}
-#up[aria-pressed=true]{background:var(--taxi);color:var(--on)}#down[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-label{display:block;font-weight:700;margin:16px 0 6px}
-textarea{width:100%;min-height:88px;padding:10px;font-size:16px;background:var(--field);border:1px solid var(--line);border-radius:6px;resize:vertical}
-.row{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:12px}.row label{margin:0;font-weight:500;display:flex;gap:8px;align-items:center;min-height:44px}
-.row input{width:20px;height:20px}.row button{border:1px solid var(--ink);background:none;padding:0 16px;border-radius:6px;font-weight:700}
-small{font-size:14px;color:var(--mute)}
-#out{min-height:200px}
 [hidden]{display:none!important}
-#turn{align-self:flex-start;border:2px solid var(--on);background:#fff;color:#131313;border-radius:6px;padding:0 18px;font-weight:800}
+#judge{background:var(--taxi);color:var(--on)}
+header{display:flex;gap:4px 14px;align-items:center;padding:10px 16px 0;max-width:1240px;margin:auto}
+h1{font-size:22px;line-height:1.15;font-weight:850;font-stretch:85%;margin:0;flex:1}
+#left{font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+#new{border:2px solid var(--on);background:none;border-radius:6px;padding:0 12px;font-weight:800;flex:none}
+#bar{height:6px;background:#0002;margin:10px 0 0}#bar i{display:block;height:100%;width:0;background:var(--on);transition:width .25s}
+#track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}#track::-webkit-scrollbar{display:none}
+.card{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always;display:flex;flex-direction:column}
+.pic{height:min(56vh,640px);height:min(56svh,640px);background:#131313;display:grid;grid-template:100%/100%;place-items:center;overflow:hidden;position:relative}
+.pic img{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;display:block}
+.pic p{color:#f4f1e8;margin:0;padding:20px}
+.pic.words,.pic.sound{background:#fff;color:#131313;display:block;overflow-y:auto;padding:18px max(16px,calc(50% - 360px));font-size:18px}
+.pic.words p,.pic.sound p{color:inherit;padding:0;margin:0 0 10px}.pic b{font-weight:800}
+.pic.sound{display:flex;flex-direction:column;gap:14px}.pic.sound .said{overflow-y:auto}.pic.sound:has(.said:empty){justify-content:center}
+.play{flex:none;align-self:center;width:104px;height:104px;margin-top:10px;border:0;border-radius:50%;background:#131313;color:var(--taxi);display:grid;place-items:center}.play svg{width:46px;height:46px}
+.sound audio{width:100%;flex:none;height:44px}
+.pic.map{display:block;overflow:auto;touch-action:pan-x pan-y;overscroll-behavior:contain}.wrap{position:relative;width:max(100%,900px)}.wrap img{height:auto;max-height:none}
+.pin{position:absolute;width:26px;height:26px;min-height:0;padding:0;margin:-13px 0 0 -13px;border:0;border-radius:50%;background:transparent}.pin:hover,.pin:focus-visible{background:#ffc21a73;outline:3px solid #fff}
+.text{padding:14px 16px 6px;width:100%;max-width:1000px;margin:auto;flex:1}
+.text h2{font-size:clamp(26px,4.2vw,42px);line-height:1.05;font-weight:850;font-stretch:80%;margin:0;overflow-wrap:break-word;text-wrap:balance}
+.text p{margin:6px 0 0;max-width:66ch}.text a{color:inherit;font-weight:800}
+.turn{position:absolute;right:12px;bottom:12px;border:0;background:var(--taxi);color:#131313;border-radius:6px;padding:0 16px;font-weight:800}
+#vote{display:grid;grid-template-columns:52px 1fr auto 1fr 52px;gap:8px;padding:10px 16px 14px;max-width:1000px;margin:auto}
+#vote button{min-height:60px;border:2px solid var(--on);background:none;border-radius:8px;font-weight:800;font-size:17px;display:flex;gap:8px;align-items:center;justify-content:center;padding:0 10px}
+#vote #prev,#vote #next{border:0;padding:0}
+#vote svg{width:28px;height:28px;flex:none}
+#vote #up[aria-pressed=true],#vote #down[aria-pressed=true],#vote #say[aria-pressed=true]{background:#131313;color:var(--taxi)}
+#notebox{max-width:1000px;margin:auto;padding:0 16px 14px}#notebox label{font-weight:700}
+textarea{width:100%;min-height:84px;padding:10px;font-size:16px;background:#fff;color:#131313;border:2px solid var(--on);border-radius:6px;resize:vertical;display:block;margin-top:4px}
+#end{padding:min(9vh,80px) 16px;max-width:1000px;margin:auto}#end h2{font-size:clamp(32px,6vw,56px);line-height:1.05;font-weight:850;font-stretch:80%;margin:0}#end p{max-width:56ch}
+main{padding:14px 16px 48px;max-width:1240px;margin:auto}
+#saved{margin:0;color:var(--mute);font-size:15px}#saved.bad{color:var(--red);font-weight:700}
+main h2{font-size:28px;line-height:1.1;font-weight:850;font-stretch:85%;margin:28px 0 6px}
+details{border-top:1px solid var(--line)}details:last-of-type{border-bottom:1px solid var(--line)}
+summary{display:flex;align-items:center;gap:12px;font-weight:800;font-size:18px;list-style:none;padding:8px 0}summary::-webkit-details-marker{display:none}
+summary::before{content:"";width:9px;height:9px;border:solid;border-width:0 3px 3px 0;transform:rotate(-45deg);margin:0 4px;flex:none}[open]>summary::before{transform:rotate(45deg)}
+summary small{margin-left:auto;font-weight:500;font-size:15px;color:var(--mute);text-align:right}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:12px;padding:4px 0 18px}
+.grid button{border:0;background:none;padding:0;text-align:left;font-size:15px;line-height:1.3;font-weight:700;display:flex;flex-direction:column;gap:5px;position:relative}
+.grid img,.grid i{width:100%;aspect-ratio:4/3;object-fit:cover;object-position:top;background:var(--field);display:block;border-radius:4px}
+.grid.list{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:0 20px}.grid.list button{border-bottom:1px solid var(--line);padding:10px 40px 10px 0;justify-content:center}
+.grid svg{position:absolute;top:6px;right:6px;width:30px;height:30px;padding:5px;border-radius:50%;background:var(--taxi);color:#131313}.grid .no svg{transform:rotate(180deg);background:#131313;color:var(--taxi)}
+#closed p{margin:0;padding:10px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:2px 16px}#closed b{font-weight:800}#closed small{color:var(--mute);font-size:14px;display:block}
+.row{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:12px}.row button{border:2px solid var(--ink);background:none;padding:0 16px;border-radius:6px;font-weight:700}.row small{font-size:15px;color:var(--mute)}
+#out{min-height:200px}
 #viewer{width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:var(--bg);color:var(--ink);overflow:hidden}
 #viewer[open]{display:flex;flex-direction:column}
 .vbar{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 12px}.vbar h2,.vbar span{font-size:20px;flex:1}
@@ -66,106 +75,166 @@ small{font-size:14px;color:var(--mute)}
 #vnote{min-height:70px;flex:none}
 #vbigbox{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg)}#vbig{flex:1;min-height:0;width:100%;touch-action:none;cursor:move}
 @media(max-width:760px){#vbody{grid-template-columns:minmax(0,1fr);grid-template-rows:52% 48%}}
-@media(max-width:560px){#stage{grid-template-columns:40px minmax(0,1fr) 40px;min-height:46vh}.keys{display:none}}
+@media(max-width:560px){#vote{grid-template-columns:36px 1fr auto 1fr 36px;gap:6px;padding-inline:10px}#vote button{font-size:16px}.keys{display:none}h1{font-size:19px}.pic{height:46vh;height:46svh}.grid{grid-template-columns:1fr 1fr}.grid.list{grid-template-columns:1fr}}
+@media(max-height:560px){.pic{height:62vh}}
+@media(prefers-reduced-motion:no-preference){#track.go{scroll-behavior:smooth}}
 </style></head><body>
-<header><h1>Review deck</h1><span id="saved" role="status">Connecting to your saved votes</span></header>
-<nav id="tabs" aria-label="Kinds"></nav>
-<section id="stage" aria-label="Card">
-<button id="prev" aria-label="Previous card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M15 4l-8 8 8 8"/></svg></button>
-<div id="card"><p id="count">Loading the cards</p><h2 id="title"></h2><div id="view"><div id="wrap"><img id="pic" alt="" hidden><div id="pins" hidden></div></div></div><audio id="snd" controls preload="none" hidden></audio><button id="turn" hidden>Turn it around</button><p id="sub"></p><p id="live" hidden><a href="https://gta-bedstuy.vercel.app/radio" target="_blank" rel="noopener">Open the radio page to hear this station</a></p><div id="lines" tabindex="0" aria-label="Words" hidden></div></div>
-<button id="next" aria-label="Next card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M9 4l8 8-8 8"/></svg></button>
+<section id="judge" aria-label="Cards to judge">
+<header><h1 id="what">Loading the cards</h1><span id="left" role="status"></span><button id="new" hidden>Back to new</button></header>
+<div id="bar"><i></i></div>
+<div id="track" tabindex="-1"></div>
+<div id="end" hidden><h2>All judged</h2><p id="endtext"></p></div>
+<div id="vote"><button id="prev" aria-label="Previous card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M15 4l-8 8 8 8"/></svg></button>
+<button id="up" aria-pressed="false" aria-label="Thumbs up: keep it"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 10h4v11H2zM8 10l5-8c2 0 3 1 2.600 3L15 9h5c1.500 0 2.300 1 2 2.500l-1.600 7.500c-.3 1.200-1 2-2.400 2H8z"/></svg>Yes</button>
+<button id="say" aria-pressed="false" aria-expanded="false">Note</button>
+<button id="down" aria-pressed="false" aria-label="Thumbs down: change it"><svg viewBox="0 0 24 24" fill="currentColor" style="transform:rotate(180deg)"><path d="M2 10h4v11H2zM8 10l5-8c2 0 3 1 2.600 3L15 9h5c1.500 0 2.300 1 2 2.500l-1.600 7.500c-.3 1.200-1 2-2.400 2H8z"/></svg>No</button>
+<button id="next" aria-label="Next card"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M9 4l8 8-8 8"/></svg></button></div>
+<div id="notebox" hidden><label for="note">Your note on this card</label><textarea id="note" placeholder="What works, what to change"></textarea></div>
 </section>
 <main>
-<div id="votes">
-<button id="up" aria-pressed="false"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 10h4v11H2zM8 10l5-8c2 0 3 1 2.600 3L15 9h5c1.500 0 2.300 1 2 2.500l-1.600 7.500c-.3 1.200-1 2-2.400 2H8z"/></svg>Keep it</button>
-<button id="down" aria-pressed="false"><svg viewBox="0 0 24 24" fill="currentColor" style="transform:rotate(180deg)"><path d="M2 10h4v11H2zM8 10l5-8c2 0 3 1 2.600 3L15 9h5c1.500 0 2.300 1 2 2.500l-1.600 7.500c-.3 1.200-1 2-2.400 2H8z"/></svg>Change it</button></div>
-<label for="note">Note</label><textarea id="note" placeholder="What works, what to change"></textarea>
-<div class="row"><label><input type="checkbox" id="auto">Play each card as it opens</label><label><input type="checkbox" id="jump">Next card after a vote</label><label><input type="checkbox" id="todo">Only cards without a vote</label></div>
-<div class="row"><button id="md">Save as .md file</button><button id="copy">Copy as Markdown</button><small class="keys">Keys: left and right to move, up and down to vote, space to play</small></div>
-<textarea id="out" hidden readonly aria-label="Your votes as Markdown"></textarea>
+<p id="saved" role="status">Connecting to your saved votes</p>
+<h2>Everything else</h2>
+<div id="sections"></div>
+<details id="closed"><summary>Decided<small></small></summary></details>
+<h2>Your votes</h2>
+<div class="row" style="margin-top:4px"><small id="sum"></small></div>
+<div class="row"><button id="md">Save as a file</button><button id="copy">Copy as text</button><small class="keys">Keys: left and right to move, up and down to vote, N for a note, space to play</small></div>
+<textarea id="out" hidden readonly aria-label="Your votes as text"></textarea>
 </main>
 <script>{
 const $=i=>document.getElementById(i),marks={},dirty=new Set(),busy=new Set();
-let all=[],list=[],kind='All',at=0,db=null,timer=0;
+const el=(t,p={},...k)=>{const n=Object.assign(document.createElement(t),p);n.append(...k);return n};
+const RADIO='https://claude.ai/artifact/1E949jgsj5ebvtHaYrHwxZ';
+let all=[],list=[],mode='new',at=0,db=null,timer=0,settle=0,playing=null;
 const store={get(k){try{return localStorage.getItem('deck.'+k)}catch{return null}},set(k,v){try{localStorage.setItem('deck.'+k,v)}catch{}}};
 const status=(t,bad)=>{$('saved').textContent=t;$('saved').className=bad?'bad':''};
-const count=()=>{const v=Object.values(marks);return `${v.filter(m=>m.vote==='up').length} up, ${v.filter(m=>m.vote==='down').length} down, ${v.filter(m=>m.note).length} notes`};
+const count=()=>{const v=Object.values(marks);return `${v.filter(m=>m.vote==='up').length} yes, ${v.filter(m=>m.vote==='down').length} no, ${v.filter(m=>m.note).length} notes`};
 const key=id=>id.replace(/[^A-Za-z0-9_-]/g,'_');
+const judged=i=>!!(marks[i.id]?.vote||marks[i.id]?.note);
 const cur=()=>list[at];
+// ---- saving: one document a card in the collection "marks", under the card's id. Never rename an id.
 function backup(){store.set('marks',JSON.stringify({m:marks,d:[...dirty]}))}
 async function flush(){
   if(!db)return;
   for(const id of [...dirty]){
     if(busy.has(id))continue;busy.add(id);dirty.delete(id);
     const it=all.find(x=>x.id===id),m=marks[id];
-    try{await db.doc('marks/'+key(id)).set({id,kind:it?it.kind:'',title:it?it.title:id,vote:m.vote||'',note:m.note||'',at:m.at});backup();status('Saved. '+count())}
-    catch(e){dirty.add(id);backup();status('Not saved yet: '+(e&&e.message||'try again'),true)}
+    try{await db.doc('marks/'+key(id)).set({id,kind:it?it.kind:'',title:it?it.title:id,vote:m.vote||'',note:m.note||'',at:m.at||''});backup();status('Saved')}
+    catch(e){dirty.add(id);backup();status('Not saved yet: '+(e&&e.message||'trying again'),true)}
     busy.delete(id);
   }
   if(dirty.size){clearTimeout(timer);timer=setTimeout(flush,4000)}
 }
-function change(id,part){marks[id]={...marks[id],...part,at:new Date().toISOString()};dirty.add(id);backup();if(!db)status('Kept on this device only. '+count(),true);clearTimeout(timer);timer=setTimeout(flush,part.note===undefined?50:700)}
-function votes(){const m=marks[cur()?.id]||{};$('up').setAttribute('aria-pressed',m.vote==='up');$('down').setAttribute('aria-pressed',m.vote==='down');if(document.activeElement!==$('note'))$('note').value=m.note||''}
+function change(id,part){marks[id]={...marks[id],...part,at:new Date().toISOString()};dirty.add(id);backup();if(!db)status('Kept on this device only. Use Copy as text to send your votes.',true);clearTimeout(timer);timer=setTimeout(flush,part.note===undefined?50:700);tally()}
+// ---- pictures and sound: a new card has its own file, an older one a slice of a pack
 const packs={},urls={};
-function pack(f){return packs[f]??=fetch(f).then(r=>{if(!r.ok)throw Error(r.status);return f.endsWith('.json')?r.json():r.arrayBuffer()}).catch(e=>{delete packs[f];throw e})}
-async function url(it){
-  if(urls[it.id])return urls[it.id];
-  if(it.img){const rec=(await pack(it.img)).find(x=>x.id===it.id);return urls[it.id]='data:image/jpeg;base64,'+rec.b}
-  const [f,o,n]=it.audio,b=await pack(f);return urls[it.id]=URL.createObjectURL(new Blob([b.slice(o,o+n)],{type:'audio/mpeg'}))}
-async function media(it,play){
-  const a=$('snd');if(!it.img&&!it.audio)return;
-  try{const u=await url(it);if(cur()!==it)return;if(it.img){$('pic').onload=()=>{const v=$('view'),p=$('pic');if(it.at){v.scrollLeft=p.width*it.at[0]/100-v.clientWidth/2;v.scrollTop=p.height*it.at[1]/100-v.clientHeight/2}};$('pic').src=u;return}a.src=u;if(play&&$('auto').checked)a.play().catch(()=>{})}
-  catch{if(cur()===it)$('sub').textContent='This card did not load. Go to another card and back.'}}
-function show(play){
-  const it=cur(),a=$('snd');a.pause();store.set('card',it?it.id:'');
-  for(const i of ['up','down','note'])$(i).disabled=!it;
-  if(!it){$('count').textContent=all.length?'Every card here has a vote':'No cards';$('title').textContent='';$('sub').textContent='';for(const i of ['pic','snd','lines','live'])$(i).hidden=true;$('note').value='';$('turn').hidden=true;return}
-  $('count').textContent=`${it.kind}, ${at+1} of ${list.length}`;$('title').textContent=it.title;$('sub').textContent=it.sub||'';
-  $('card').className=it.pins?'look map':it.story?'story':it.img?'look':'';$('pic').hidden=!it.img;$('pic').removeAttribute('src');$('pic').alt=it.title;
-  a.hidden=!it.audio;a.removeAttribute('src');a.load();media(it,play);
-  $('live').hidden=!it.radio;$('turn').hidden=!it.model;
-  const L=$('lines');L.replaceChildren();L.hidden=!(it.lines&&it.lines.length);L.scrollTop=0;
-  for(const l of it.lines||[]){const p=document.createElement('p');if(l.w){const b=document.createElement('b');b.textContent=l.w+': ';p.append(b)}p.append(l.t);L.append(p)}
-  $('note').blur();votes();pins(it);
+function pack(f){return packs[f]??=fetch(f).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).catch(e=>{delete packs[f];throw e})}
+async function url(it){const [f,o,n]=it.img||it.audio;if(n===undefined)return f;
+  if(!urls[it.id]){const b=await pack(f);urls[it.id]??=URL.createObjectURL(new Blob([b.slice(o,o+n)],{type:it.img?'image/webp':'audio/mpeg'}))}return urls[it.id]}
+function words(it){return (it.lines||[]).map(l=>{const p=el('p');if(l.w)p.append(el('b',{textContent:l.w+': '}));p.append(l.t);return p})}
+// ---- one card
+function shell(it,n){
+  const pic=el('div',{className:'pic'}),text=el('div',{className:'text'},el('h2',{textContent:it.title}));
+  if(it.sub)text.append(el('p',{textContent:it.sub}));
+  if(it.far)text.append(el('p',{},it.radio?el('a',{href:'https://gta-bedstuy.vercel.app/radio',target:'_blank',rel:'noopener',textContent:'Hear this station'}):el('a',{href:RADIO,target:'_blank',rel:'noopener',textContent:'Hear it on the radio review page'})));
+  const c=el('article',{className:'card'},pic,text);c.dataset.id=it.id;c.setAttribute('aria-label',it.title+', card '+(n+1));return c}
+function fill(n){
+  const c=$('track').children[n],it=list[n];if(!c||!it||c.dataset.full)return;c.dataset.full='1';
+  const pic=c.firstChild;
+  if(it.img){
+    const img=el('img',{alt:it.title,decoding:'async'}),fail=()=>{delete c.dataset.full;pic.replaceChildren(el('p',{textContent:'This picture did not load. Go to another card and back.'}))};
+    img.onerror=fail;url(it).then(u=>img.src=u,fail);
+    if(it.pins){pic.className='pic map';const w=el('div',{className:'wrap'},img);for(const [id,name,x,y] of it.pins){if(!all.some(i=>i.id==='loc:'+id))continue;const b=el('button',{className:'pin',title:name});b.style.left=x+'%';b.style.top=y+'%';b.setAttribute('aria-label',name);b.onclick=()=>open('Locations','loc:'+id);w.append(b)}
+      pic.replaceChildren(w);img.onload=()=>{if(it.at){pic.scrollLeft=img.width*it.at[0]/100-pic.clientWidth/2;pic.scrollTop=img.height*it.at[1]/100-pic.clientHeight/2}}}
+    else{pic.replaceChildren(img);const w=words(it);if(w.length)c.lastChild.append(...w)}
+    if(it.model){const b=el('button',{className:'turn',textContent:'Turn it around'});b.onclick=()=>turn(it,b);pic.append(b)}
+  }else if(it.audio){
+    pic.className='pic sound';const a=el('audio',{controls:true,preload:'none'}),b=el('button',{className:'play'}),said=el('div',{className:'said'},...words(it));
+    const icon=()=>{b.innerHTML='<svg viewBox="0 0 24 24" fill="currentColor"><path d="'+(a.paused?'M6 3l15 9-15 9z':'M5 3h5v18H5zM14 3h5v18h-5z')+'"/></svg>';b.setAttribute('aria-label',a.paused?'Play '+it.title:'Pause')};icon();
+    a.onplay=()=>{if(playing&&playing!==a)playing.pause();playing=a;icon()};a.onpause=icon;
+    const ready=()=>a.src?Promise.resolve():url(it).then(u=>{a.src=u});
+    b.onclick=()=>{if(!a.paused){a.pause();return}ready().then(()=>a.play()).catch(()=>{said.replaceChildren(el('p',{textContent:'The sound did not load. Tap to try again.'}))})};
+    if(n===at)ready().catch(()=>{});else a.addEventListener('pointerdown',()=>ready().catch(()=>{}),{once:true});
+    pic.replaceChildren(b,a,said)
+  }else{pic.className='pic words';pic.replaceChildren(...words(it));if(!it.lines?.length)pic.append(el('p',{textContent:it.sub||it.title}))}
 }
-function pins(it){
-  const m=$('pins');m.replaceChildren();m.hidden=!it.pins;
-  for(const [id,name,x,y] of it.pins||[]){const b=document.createElement('button');b.className='pin';b.style.left=x+'%';b.style.top=y+'%';b.title=name;b.setAttribute('aria-label',name);
-    b.onclick=()=>{if(!all.some(i=>i.id==='loc:'+id))return;kind='Locations';filter('loc:'+id)};m.append(b)}}
-function filter(keep){
-  const id=keep||cur()?.id;list=all.filter(i=>(kind==='All'||i.kind===kind)&&(!$('todo').checked||!marks[i.id]?.vote));
-  at=Math.max(0,list.findIndex(i=>i.id===id));for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.k===kind);show(false)}
-function go(d){if(!list.length)return;if($('todo').checked){const id=cur().id,gone=marks[id]?.vote;if(gone){list.splice(at,1);if(d>0)d=0}}at=list.length?(at+d+list.length)%list.length:0;show(true)}
-function vote(v){const it=cur();if(!it)return;change(it.id,{vote:marks[it.id]?.vote===v?'':v});votes();if($('jump').checked&&marks[it.id].vote)setTimeout(()=>{if(cur()===it)go(1)},250)}
+// ---- the strip of cards
+function open(kind,id){
+  mode=kind;list=kind==='new'?all.filter(i=>i.batch!==undefined&&!i.closed):all.filter(i=>i.kind===kind);
+  at=Math.max(0,id?list.findIndex(i=>i.id===id):list.findIndex(i=>!judged(i)));
+  $('track').replaceChildren(...list.map(shell));$('new').hidden=kind==='new';
+  jump(at,false);show();if(id)scrollTo({top:0,behavior:'instant'})}
+function jump(n,smooth){const t=$('track');t.classList.toggle('go',!!smooth);t.scrollLeft=n*t.clientWidth}
+function show(){
+  const it=cur();if(playing)playing.pause();$('notebox').hidden=true;$('say').setAttribute('aria-expanded','false');
+  for(const n of [at,at+1,at-1,at+2])fill(n);
+  if(mode==='new'&&it)store.set('at',it.id);votes();tally()}
+function finish(on){$('end').hidden=!on;$('track').hidden=on;$('vote').hidden=on;if(on)$('notebox').hidden=true}
+function votes(){const m=marks[cur()?.id]||{};$('up').setAttribute('aria-pressed',m.vote==='up');$('down').setAttribute('aria-pressed',m.vote==='down');$('say').setAttribute('aria-pressed',!!m.note);if(document.activeElement!==$('note'))$('note').value=m.note||''}
+function tally(){
+  const done=list.filter(judged).length,left=list.length-done;
+  $('what').textContent=mode==='new'?'New since you last looked':mode;$('left').textContent=left?`${left} left to judge`:'All judged';
+  $('bar').firstChild.style.width=(list.length?done/list.length*100:0)+'%';
+  $('sum').textContent=count();
+  for(const d of $('sections').children){const r=all.filter(i=>i.kind===d.dataset.k);d.querySelector('small').textContent=`${r.filter(judged).length} of ${r.length} judged`;for(const b of d.querySelectorAll('.grid button'))tick(b)}}
+function go(d){if(!list.length)return;const n=at+d;
+  if(n>=list.length){const f=list.findIndex(i=>!judged(i));if(f<0){finish(true);$('endtext').textContent=mode==='new'?'Every new card has your answer, and the studio reads them at its next check. Older cards are below, and you can change any answer there.':'Every card here has your answer. Press Back to new for the newest cards.';return}at=f;jump(at,false)}
+  else if(n<0)return;else{at=n;jump(at,true)}show()}
+function vote(v){const it=cur();if(!it||$('vote').hidden)return;change(it.id,{vote:marks[it.id]?.vote===v?'':v});votes();if(marks[it.id].vote&&$('notebox').hidden)setTimeout(()=>{if(cur()===it&&$('notebox').hidden)go(1)},320)}
+$('track').addEventListener('scroll',()=>{const t=$('track'),x=t.scrollLeft/Math.max(1,t.clientWidth);fill(Math.floor(x));fill(Math.ceil(x));clearTimeout(settle);settle=setTimeout(()=>{const t=$('track'),n=Math.round(t.scrollLeft/Math.max(1,t.clientWidth));if(n!==at&&list[n]){at=n;show()}},90)},{passive:true});
+addEventListener('resize',()=>jump(at,false));
+$('prev').onclick=()=>go(-1);$('next').onclick=()=>go(1);$('up').onclick=()=>vote('up');$('down').onclick=()=>vote('down');
+$('say').onclick=()=>{const h=$('notebox').hidden=!$('notebox').hidden;$('say').setAttribute('aria-expanded',!h);if(!h){$('note').focus()}};
+$('note').oninput=()=>{const it=cur();if(it){change(it.id,{note:$('note').value});$('say').setAttribute('aria-pressed',!!$('note').value)}};
+$('new').onclick=()=>{finish(false);open('new');scrollTo({top:0})};
+// ---- sections
+const THUMB='<path d="M2 10h4v11H2zM8 10l5-8c2 0 3 1 2.600 3L15 9h5c1.500 0 2.300 1 2 2.500l-1.600 7.500c-.3 1.200-1 2-2.400 2H8z"/>';
+function tick(b){const v=marks[b.dataset.id]?.vote||'';if((b.dataset.v||'')===v)return;b.dataset.v=v;b.className=v==='down'?'no':'';b.querySelector('svg')?.remove();if(v)b.insertAdjacentHTML('beforeend',`<svg viewBox="0 0 24 24" fill="currentColor" role="img" aria-label="${v==='up'?'Yes':'No'}">${THUMB}</svg>`)}
+function sections(){
+  for(const k of new Set(all.map(i=>i.kind))){
+    const r=all.filter(i=>i.kind===k);if(r.every(i=>i.closed))continue;
+    const d=el('details',{},el('summary',{},k,el('small')));d.dataset.k=k;
+    d.addEventListener('toggle',()=>{if(!d.open||d.children[1])return;const g=el('div',{className:'grid'+(r.some(i=>i.img)?'':' list')});
+      for(const i of r){const b=el('button',{},...(i.img?[el('img',{alt:'',loading:'lazy',decoding:'async'})]:r.some(x=>x.img)?[el('i')]:[]),i.title);b.dataset.id=i.id;b.onclick=()=>{finish(false);open(k,i.id)};if(i.img)url(i).then(u=>b.firstChild.src=u,()=>{});tick(b);g.append(b)}d.append(g)});
+    $('sections').append(d)}
+}
+// ---- the 3D viewer is its own file, fetched the first time a model is opened
+const host={card:id=>all.find(i=>i.id===id),soundUrl:url,mark:id=>marks[id]||{},
+  vote:(id,v)=>{change(id,{vote:marks[id]?.vote===v?'':v});votes()},note:(id,t)=>{change(id,{note:t});votes()},closed:()=>{votes();$('track').focus({preventScroll:true})}};
+let v3d;
+async function turn(it,b){if(playing)playing.pause();b.disabled=true;b.textContent=v3d?'Opening':'Getting the model, 4 MB the first time';
+  try{v3d??=await import('./viewer.js');await v3d.open(it,host)}catch(e){console.error(e);b.textContent='It did not load. Tap to try again';b.disabled=false;return}
+  b.disabled=false;b.textContent='Turn it around'}
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||/TEXTAREA|INPUT|AUDIO|SELECT/.test(e.target.tagName)||document.querySelector('dialog[open]'))return;
+  const k={ArrowLeft:()=>go(-1),ArrowRight:()=>go(1),ArrowUp:()=>vote('up'),ArrowDown:()=>vote('down'),n:()=>$('say').click()}[e.key];
+  if(k){e.preventDefault();k()}else if(e.key===' '&&!/BUTTON|SUMMARY|A/.test(e.target.tagName)){const p=$('track').children[at]?.querySelector('.play');if(p){e.preventDefault();p.click()}}});
 function markdown(){
   const d=new Date(),o=[`# Review votes, ${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,'',count()+'.'];
-  for(const k of new Set(all.map(i=>i.kind))){const r=all.filter(i=>i.kind===k&&marks[i.id]&&(marks[i.id].vote||marks[i.id].note));if(!r.length)continue;o.push('',`## ${k}`,'');for(const i of r){const m=marks[i.id];o.push(`- ${m.vote==='up'?'KEEP':m.vote==='down'?'CHANGE':'NOTE'}: ${i.title} (${i.id})${m.note?'\n  '+m.note.replace(/\n/g,'\n  '):''}`)}}
+  for(const k of new Set(all.map(i=>i.kind))){const r=all.filter(i=>i.kind===k&&judged(i));if(!r.length)continue;o.push('',`## ${k}`,'');for(const i of r){const m=marks[i.id];o.push(`- ${m.vote==='up'?'KEEP':m.vote==='down'?'CHANGE':'NOTE'}: ${i.title} (${i.id})${m.note?'\n  '+m.note.replace(/\n/g,'\n  '):''}`)}}
   return o.join('\n')+'\n'}
-$('prev').onclick=()=>go(-1);$('next').onclick=()=>go(1);$('up').onclick=()=>vote('up');$('down').onclick=()=>vote('down');
-$('note').oninput=()=>{const it=cur();if(it)change(it.id,{note:$('note').value})};
-for(const i of ['auto','jump','todo']){$(i).checked=store.get(i)==='1';$(i).onchange=()=>{store.set(i,$(i).checked?'1':'0');if(i==='todo')filter()}}
-addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||/TEXTAREA|INPUT|AUDIO/.test(e.target.tagName))return;const k={ArrowLeft:()=>go(-1),ArrowRight:()=>go(1),ArrowUp:()=>vote('up'),ArrowDown:()=>vote('down')}[e.key];if(k&&e.target.id!=='lines'){e.preventDefault();k()}else if(e.key===' '&&e.target.tagName!=='BUTTON'&&!$('snd').hidden){e.preventDefault();$('snd').paused?$('snd').play().catch(()=>{}):$('snd').pause()}});
-// the 3D viewer is its own file, fetched the first time a model is opened
-const host={card:id=>all.find(i=>i.id===id),soundUrl:url,mark:id=>marks[id]||{},
-  vote:(id,v)=>change(id,{vote:marks[id]?.vote===v?'':v}),note:(id,t)=>change(id,{note:t}),closed:()=>{votes();$('turn').focus()}};
-let v3d;
-$('turn').onclick=async()=>{const it=cur(),b=$('turn');$('snd').pause();b.disabled=true;b.textContent='Loading the model';
-  try{v3d??=await import('./viewer.js');await v3d.open(it,host)}catch(e){console.error(e);$('sub').textContent='The model viewer did not load. Reload the page and try again.'}
-  b.disabled=false;b.textContent='Turn it around'};
 function reveal(){$('out').hidden=false;$('out').value=markdown();$('out').focus();$('out').select()}
-$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(markdown());status('Copied. '+count())}catch{reveal()}};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(markdown());$('copy').textContent='Copied'}catch{reveal()}};
 $('md').onclick=async()=>{try{const d=await window.claude.use('downloads');if(!d)throw 0;await d.save({filename:'review-votes.md',data:markdown()})}catch{reveal()}};
+let touched=false;for(const x of ['pointerdown','keydown'])addEventListener(x,()=>touched=true,{once:true,capture:true});
 async function connect(){
   const late=setTimeout(()=>{if(!db)status('Your votes are kept on this device until the page can save',true)},10000);
   try{db=window.claude?await claude.use('db'):null}catch{db=null}
-  if(!db){clearTimeout(late);status('Votes are kept on this device only: use Copy as Markdown to send them',true);return}
-  db.collection('marks').limit(1000).onSnapshot(s=>{clearTimeout(late);for(const d of s.docs){const m=d.data();if(m.id&&!dirty.has(m.id)&&!busy.has(m.id))marks[m.id]={vote:m.vote,note:m.note,at:m.at}}votes();if(!dirty.size)status(Object.keys(marks).length?'Saved. '+count():'Your votes save as you go');backup();flush()},e=>{clearTimeout(late);status('Cannot load saved votes: '+(e&&e.message||''),true)});
+  if(!db){clearTimeout(late);status('Votes are kept on this device only: use Copy as text to send them',true);return}
+  let first=true;
+  db.collection('marks').limit(1000).onSnapshot(s=>{clearTimeout(late);for(const d of s.docs){const m=d.data();if(m.id&&!dirty.has(m.id)&&!busy.has(m.id))marks[m.id]={vote:m.vote,note:m.note,at:m.at}}
+    if(!dirty.size)status(Object.keys(marks).length?'Saved':'Your votes save as you go');backup();flush();
+    // answers given on another device: start at the first card without one, unless he is already at work
+    if(first&&!touched&&mode==='new'&&cur()&&judged(cur()))open('new');first=false;votes();tally()},e=>{clearTimeout(late);status('Cannot load saved votes: '+(e&&e.message||''),true)});
 }
 (async()=>{
   try{const b=JSON.parse(store.get('marks')||'{}');Object.assign(marks,b.m||{});(b.d||[]).forEach(i=>dirty.add(i))}catch{}
-  try{all=await(await fetch('items.json')).json()}catch{$('count').textContent='The cards did not load. Reload the page.';return}
-  const n={};all.forEach(i=>n[i.kind]=(n[i.kind]||0)+1);
-  for(const k of ['All',...Object.keys(n)]){const b=document.createElement('button');b.dataset.k=k;b.textContent=k==='All'?`All ${all.length}`:`${k} ${n[k]}`;b.onclick=()=>{kind=k;at=0;filter(' ')};$('tabs').append(b)}
-  filter(store.get('card')||' ');connect();
+  let closed=[];
+  try{const r=await Promise.all(['items.json','decided.json'].map(async f=>(await fetch(f)).json()));all=r[0];closed=r[1]}catch{$('what').textContent='The cards did not load. Reload the page.';return}
+  sections();$('closed').querySelector('small').textContent=`${closed.length} questions, nothing to do`;
+  for(const c of closed)$('closed').append(el('p',{},el('b',{textContent:c.what}),el('span',{},c.how,el('small',{textContent:c.day}))));
+  const last=all.find(i=>i.id===store.get('at'));
+  open('new',last&&last.batch!==undefined&&!judged(last)?last.id:undefined);
+  if(list.length&&list.every(judged)){at=list.length-1;go(1)}
+  connect();
 })();
 }</script></body></html>
