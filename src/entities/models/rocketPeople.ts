@@ -12,6 +12,7 @@ import { Rng as RngClass } from '@/core/Rng';
 import { pickPedVariant } from './pedBody';
 import { FAR_DIST, MID_DIST, PedLod } from './pedBodyHi';
 import type { PedModel } from './pedBody';
+import type { HumanModel } from './humanModel';
 
 interface Entry { name: string; file: string; bytes: number; height: number; tris: { close: number; mid: number; far: number } }
 interface Loaded { entry: Entry; scene: THREE.Group; female: boolean }
@@ -97,7 +98,7 @@ export function rocketPick(rng: Rng, id: string): PedModel | null {
 }
 
 /** Loads the people and switches the path on for pedestrians made from now on. The host calls this behind `?rocket=1`. */
-export async function enableRocket(ped: { rocket: ((rng: Rng, id: string) => PedModel | null) | null }, base?: string): Promise<number> {
+export async function enableRocket(ped: { rocket: ((rng: Rng, id: string) => HumanModel | null) | null }, base?: string): Promise<number> {
   const n = await loadRocket(base);
   ped.rocket = n ? rocketPick : null;
   return n;

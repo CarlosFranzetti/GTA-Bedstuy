@@ -63,18 +63,28 @@ for (const spec of names) {
     [jointPos[a], jointPos[b]] = [jointPos[b], jointPos[a]]; if (a === 4) [jointPos.handL, jointPos.handR] = [jointPos.handR, jointPos.handL];
     for (const p of prims.values()) for (let i = 0; i < p.ji.length; i++) p.ji[i] = p.ji[i] === a ? b : p.ji[i] === b ? a : p.ji[i];
   }
-  // A pose to arms down: turn each arm about its shoulder, by the arm's weight
-  for (const [arm, el, sx] of [[4, 5, -1], [6, 7, 1]]) {
-    const s = jointPos[arm], d = jointPos[sx < 0 ? 'handL' : 'handR'].clone().sub(s).normalize()   /* shoulder to wrist: the A pose bends at the elbow */, want = new THREE.Vector3(Math.sin(ARM_OUT) * sx, -Math.cos(ARM_OUT), 0);
-    const q = new THREE.Quaternion().setFromUnitVectors(d, want), id = new THREE.Quaternion(), qq = new THREE.Quaternion();
-    jointPos[el].sub(s).applyQuaternion(q).add(s);
+  // A pose to arms down, in two turns: the upper arm about the shoulder (shoulder to elbow goes down), then the forearm about the
+  // elbow (the A pose keeps the elbow bent), each by the vertex's weight on the bones below the pivot
+  const turn = (pivot, q, ids) => {
+    const id = new THREE.Quaternion(), qq = new THREE.Quaternion();
     for (const p of prims.values()) for (let i = 0; i < p.pos.length / 3; i++) {
-      let w = 0; for (let c = 0; c < 4; c++) if (p.ji[i * 4 + c] === arm || p.ji[i * 4 + c] === el) w += p.jw[i * 4 + c];
+      let w = 0; for (let c = 0; c < 4; c++) if (ids.includes(p.ji[i * 4 + c])) w += p.jw[i * 4 + c];
       if (w <= 0) continue;
       qq.copy(id).slerp(q, w);
-      v.set(p.pos[i * 3], p.pos[i * 3 + 1], p.pos[i * 3 + 2]).sub(s).applyQuaternion(qq).add(s); p.pos[i * 3] = v.x; p.pos[i * 3 + 1] = v.y; p.pos[i * 3 + 2] = v.z;
+      v.set(p.pos[i * 3], p.pos[i * 3 + 1], p.pos[i * 3 + 2]).sub(pivot).applyQuaternion(qq).add(pivot); p.pos[i * 3] = v.x; p.pos[i * 3 + 1] = v.y; p.pos[i * 3 + 2] = v.z;
       n.set(p.nor[i * 3], p.nor[i * 3 + 1], p.nor[i * 3 + 2]).applyQuaternion(qq); p.nor[i * 3] = n.x; p.nor[i * 3 + 1] = n.y; p.nor[i * 3 + 2] = n.z;
     }
+  };
+  for (const [arm, el, sx] of [[4, 5, -1], [6, 7, 1]]) {
+    const s = jointPos[arm], hand = jointPos[sx < 0 ? 'handL' : 'handR'];
+    const q1 = new THREE.Quaternion().setFromUnitVectors(jointPos[el].clone().sub(s).normalize(), new THREE.Vector3(Math.sin(ARM_OUT) * sx, -Math.cos(ARM_OUT), 0));
+    const e0 = s.clone();
+    turn(e0, q1, [arm, el]);
+    jointPos[el].sub(s).applyQuaternion(q1).add(s); hand.sub(s).applyQuaternion(q1).add(s);
+    const e = jointPos[el].clone();
+    const q2 = new THREE.Quaternion().setFromUnitVectors(hand.clone().sub(e).normalize(), new THREE.Vector3(Math.sin(ARM_OUT * 0.5) * sx, -1, -0.10).normalize());
+    turn(e, q2, [el]);
+    hand.sub(e).applyQuaternion(q2).add(e);
   }
   // textures: 1024 JPEG colour for head and body
   const tga = async (file, size) => { const t = new TGALoader().parse(readFileSync(file).buffer); return sharp(Buffer.from(t.data.buffer), { raw: { width: t.width, height: t.height, channels: 4 } }).removeAlpha().resize(size, size).jpeg({ quality: 80 }).toBuffer(); };

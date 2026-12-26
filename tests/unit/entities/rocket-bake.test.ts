@@ -18,11 +18,11 @@ describe('rocketbox bake', () => {
   });
   for (const e of index) {
     it(`${e.name}: our bones, budgets, finite and grounded`, () => {
-      const buf = readFileSync(`${DIR}/${e.file}`);
+      const buf = new Uint8Array(readFileSync(`${DIR}/${e.file}`)), all = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
       expect(buf.length).toBe(e.bytes);
       expect(buf.length).toBeLessThan(800_000);
-      expect(buf.readUInt32LE(0)).toBe(0x46546c67);
-      const jl = buf.readUInt32LE(12), json = JSON.parse(buf.subarray(20, 20 + jl).toString('utf8'));
+      expect(all.getUint32(0, true)).toBe(0x46546c67);
+      const jl = all.getUint32(12, true), json = JSON.parse(new TextDecoder().decode(buf.subarray(20, 20 + jl)));
       const bin = buf.subarray(20 + jl + 8), dv = new DataView(bin.buffer, bin.byteOffset, bin.byteLength);
       const read = (ai: number): number[] => {
         const a = json.accessors[ai], v = json.bufferViews[a.bufferView], [w, get] = COMP[a.componentType], n = a.count * SIZE[a.type], out = new Array<number>(n);
