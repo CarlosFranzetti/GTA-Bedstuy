@@ -6,10 +6,10 @@
 import type { ResolvedLine } from '../SpeechPlayer';
 
 /**
- * THE SWITCH. Off until the owner has heard the music on the radio review page and voted (26 Dec 2026): the shows then sound
- * as before. `?showmusic=1` turns it on for one page.
+ * THE SWITCH. On since the owner voted for it on the radio review page (26 Dec 2026: four shows judged, four thumbs up).
+ * `?showmusic=0` turns it off for one page.
  */
-export const SHOW_MUSIC_ON: boolean = (typeof location !== 'undefined' && /[?&]showmusic=1/.test(location.search));
+export const SHOW_MUSIC_ON: boolean = !(typeof location !== 'undefined' && /[?&]showmusic=0/.test(location.search));
 
 export const THEMES = ['mercer', 'flip', 'board', 'breathe', 'deadair', 'blocktalk', 'news', 'fielddesk', 'billionaire', 'phonestudies', 'defender', 'quiz', 'pivot', 'wisdom', 'laststop'] as const;
 export type ThemeId = (typeof THEMES)[number];
