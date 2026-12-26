@@ -43,7 +43,7 @@ if __name__ == '__main__':
     p.arm_to('R', (-.50, .165, q+.075), (-.7, .5, -.4)); p.hand('R', (-.05, -1, -.28), (0, 0, -1)); p.curl('R', (4, 6, 9, 13), 8)
     p.arm_to('L', (.13, .17, z+.105), (.8, .4, -.3)); p.hand('L', (-.42, -.8, -.45), (0, 0, -1)); p.curl('L', (14, 26, 34, 40), 14)
     p.face(EyeBlinkLeft=.42, EyeBlinkRight=.42, MouthSmileLeft=.22, MouthSmileRight=.32, BrowInnerUp=.40, BrowOuterUpLeft=.18, BrowOuterUpRight=.18, EyeLookDownLeft=.7, EyeLookDownRight=.7)
-    curls(p, n=62000)
+    curls(p, n=62000, keepout=.118)
     # room: brick wall, shelves of records, bulbs
     br = textured('brickin', f'{W}/ph/brick_wall_006/brick_wall_006', scale=2.0, sat=.8, val=.6); box(-5, 3.4, 0, 5, 3.6, 4, br); box(-5, -4, -.1, 5, 4, 0, wood)
     for zz in (.55, .95, 1.35, 1.75, 2.15): box(-3.2, 2.95, zz-.02, 3.2, 3.38, zz, wood, .004)
@@ -55,13 +55,14 @@ if __name__ == '__main__':
             if rng.random() > .02: box(x, 2.98+rng.random()*.03, zz, x+w*.92, 3.3, zz+.315, rng.choice(sm))
             x += w if rng.random() > .015 else .12
     for i, x in enumerate((-2.3, -1.25, -.45, .75, 1.6, 2.5)):
-        zz = 2.35+.12*math.sin(i*2.1); y = 2.2+.3*math.cos(i*1.7); tube([(x, y, zz+.04), (x, y, 4)], .004, M['black']); lathe([(0, -.045), (.022, -.036), (.032, -.01), (.02, .03), (.012, .045)], flat('bulb', (1, 1, 1), emit=55, ecol=(1, .52, .18)), 24, at=(x, y, zz)); light('POINT', (x, y, zz), 16, (1, .52, .2), .04)
+        zz = 2.35+.12*math.sin(i*2.1); y = 2.2+.3*math.cos(i*1.7); tube([(x, y, zz+.04), (x, y, 4)], .004, M['black']); lathe([(0, -.045), (.022, -.036), (.032, -.01), (.02, .03), (.012, .045)], flat('bulb', (1, 1, 1), emit=55, ecol=(1, .52, .18)), 24, at=(x, y, zz)); light('POINT', (x, y, zz), 8, (1, .52, .2), .04)
     e = (p.head_of('LEye')+p.head_of('REye'))/2
-    light('AREA', (.62, -1.35, 1.80), 40, (1, .66, .36), .5, target=e)                 # key: a warm shade, high to camera left
-    light('AREA', (-1.5, 1.5, 2.0), 60, (1, .16, .08), .5, target=e+Vector((0, 0, -.1)))   # red edge from the room
+    light('AREA', (.62, -1.35, 1.80), 30, (1, .68, .40), .5, target=e)                 # key: a warm shade, high to camera left
+    light('AREA', (.10, -.62, 1.24), 5.5, (1, .60, .30), .28, target=e)                # a small work lamp on the table: lights the lowered face from below
+    light('AREA', (-1.5, 1.5, 2.0), 75, (1, .18, .08), .5, target=e+Vector((0, 0, -.1)))   # red edge from the room
     light('AREA', (-1.3, -1.2, 1.3), 5, (.4, .55, 1), 1.4, target=e)                         # faint cool fill
     world(None, .02, tint=(.5, .35, .3))
-    camera((-.92, -1.40, 1.46), (-.09, .20, 1.325), 49, focus=e, fstop=1.6)
+    camera((-.66, -1.12, 1.235), (-.05, .3, 1.35), 51, focus=e, fstop=1.8)
     sc.view_settings.exposure = float(arg('ev', .4))
     out = arg('out', ROOT+'/c.png'); render(out, 1920, 1080, int(arg('s', 32)), int(arg('pct', 40)))
     if arg('mask'): masks(out[:-4], p)
