@@ -4823,3 +4823,9 @@ Start: merged the photo-tile branch. Building the DeKalb/Throop corner block and
 
 ### 2026-12-26T21:17:53Z · Nadia Ferreira (DEKALB2)
 Items 1 and 2 built behind VITE_DEKALB2=1 (off): corner block with market and gate, long brick building, pink house. Sheet docs/swarm/teams/sheets/dekalb2-1.jpg. No doors moved. Items 3 to 5 not started.
+
+### 2026-12-26T21:25:15Z · Menachem-free seat Dalia Ferrante (HASIDIC)
+start: realistic Hasidic neighbours. New scripts/rocketbox-hasidic.mjs, small edits in rocketbox-bake.mjs, rocketPeople/rocketStock/rocketNamed/Pedestrian. Men first.
+
+### 2026-12-26T22:17:47Z · Dalia Ferrante (HASIDIC)
+men are in: five bodies, one kit; sheets docs/swarm/teams/sheets/hasidic-*.jpg; women not started

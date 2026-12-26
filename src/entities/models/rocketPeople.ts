@@ -36,6 +36,10 @@ export interface RocketEntry {
 export const handFits = new Map<string, Array<HandFit | null>>();
 /** a body made for one real cameo (MCBIBBIMS): built by name only, never dealt to the crowd */
 export const isCameo = (e: { tags?: string[] }): boolean => !!e.tags?.includes('cameo');
+/** HASIDIC: a body baked with the neighbours' own dress (scripts/rocketbox-hasidic.mjs): only for them, never recoloured, never dealt to anyone else */
+export const isDressed = (e: { tags?: string[] }): boolean => !!e.tags?.includes('hasidic');
+/** not part of the general crowd */
+export const isApart = (e: { tags?: string[] }): boolean => isCameo(e) || isDressed(e);
 const LEVELS = [['close', 0], ['mid', MID_DIST], ['far', FAR_DIST]] as const;
 /** the bones every person needs, by the names our code uses (the glb calls all elbows and knees by side) */
 const NEED = ['rig', 'hips', 'torso', 'head', 'armL', 'elbowL', 'armR', 'elbowR', 'legL', 'kneeL', 'legR', 'kneeR', 'ankleL', 'ankleR'] as const;
@@ -89,6 +93,8 @@ export const rocketOptions: {
   worn?: (group: THREE.Object3D) => void;
   /** a named person's body is not held: fetch it and keep it */
   want?: (name: string) => void;
+  /** HASIDIC: a neighbour in their own dress was dealt: fetch another of those bodies if more may be held */
+  wantDressed?: () => void;
   /** bodies kept for one person (the player, Pedro): never dealt to a stranger */
   reserved?: ReadonlySet<string>;
 } = { share: 1 };
@@ -235,8 +241,8 @@ export function adoptRocket(entry: RocketEntry, scene: THREE.Object3D, baked: Ba
     const g = m.geometry, mat = m.material as THREE.MeshStandardMaterial;
     // the look shader reads `aPiece` (worn pieces); a body that waits for its build must say "none", or it is painted as a hat
     if (!g.getAttribute('aPiece')) g.setAttribute('aPiece', new THREE.BufferAttribute(new Uint8Array(g.getAttribute('position').count * 4), 4, true));
-    mat.roughness = isCameo(entry) ? 0.98 : 0.86; mat.metalness = 0; mat.envMapIntensity = isCameo(entry) ? 0.24 : 0.35;      // MCBIBBIMS: matte cotton
-    if (isCameo(entry)) mat.userData.keepRough = 0.97;
+    mat.roughness = isApart(entry) ? 0.98 : 0.86; mat.metalness = 0; mat.envMapIntensity = isApart(entry) ? 0.24 : 0.35;      // MCBIBBIMS: matte cotton
+    if (isApart(entry)) mat.userData.keepRough = 0.97;
     if (mat.map) { mat.map.colorSpace = THREE.SRGBColorSpace; mat.map.anisotropy = 4; }
     let hands: HandShapes | null = null;
     if (baked) {
@@ -367,26 +373,41 @@ const turn: Record<string, number> = {};
 
 /**
  * The hook for `Pedestrian.rocket`: draws the crowd's own pick first, so children, teens and elders keep our bodies and the mix of
- * sexes holds, then gives `rocketOptions.share` of the adults a Rocketbox body of the same sex. Returns null for "use our own".
+ * sexes holds, then gives `rocketOptions.share` of the adults a Rocketbox body of the same sex. Returns null for "use our own", and the
+ * spec's id for "use our own, as exactly this one": the Hasidic neighbours are never dealt somebody else's clothes (HASIDIC).
  */
-export function rocketPick(rng: Rng, id: string): PedModel | null {
+export function rocketPick(rng: Rng, id: string): PedModel | string | null {
   if (!LOADED.length) return null;
   const h = RngClass.hash(`${id}:rocket`) >>> 0;
   if ((h % 1000) / 1000 >= rocketOptions.share) return null;
   const spec = PED_SPECS[pickPedVariant(rng)];
+  if (spec.group === 'hj' && spec.role === 'civilian') return dressedPerson(spec, rng);
   // children onto child bodies, elders onto elder bodies, grown-ups onto grown ones; teenagers keep our own (the set has none)
   const age = spec.age ?? 'adult';
   if (spec.role !== 'civilian' || age === 'teen') return null;
   // the rule that never bends: a child's body for a child and nobody else. Elders and grown-ups are told apart by the looks' `choose`
   // (which may give an old man a grown body it greys and lines); without it, here.
   const female = spec.sex === 'f', kid = age === 'kid';
-  const pool = LOADED.map((_, i) => i).filter((i) => LOADED[i].female === female && !isCameo(LOADED[i].entry) && (LOADED[i].entry.age === 'child') === kid && !rocketOptions.reserved?.has(LOADED[i].entry.name) && (rocketHooks.choose || kid || (LOADED[i].entry.age === 'elder') === (age === 'old')));
+  const pool = LOADED.map((_, i) => i).filter((i) => LOADED[i].female === female && !isApart(LOADED[i].entry) && (LOADED[i].entry.age === 'child') === kid && !rocketOptions.reserved?.has(LOADED[i].entry.name) && (rocketHooks.choose || kid || (LOADED[i].entry.age === 'elder') === (age === 'old')));
   if (!pool.length) return null;
   const which = rocketHooks.choose ? rocketHooks.choose(spec, pool, id) : pool[(turn[`${female ? 'f' : 'm'}${age}`] = (turn[`${female ? 'f' : 'm'}${age}`] ?? -1) + 1) % pool.length];
   const m = buildRocketPerson(which, rng);
   if (!m) return null;
   m.spec = bare(spec); m.group.userData.pedVariant = spec.id;
   rocketHooks.dress?.(m, spec, LOADED[which], id);
+  return m;
+}
+
+/** A Hasidic man in the body and dress baked for him, in turn; women, children, and men before a body has arrived keep our own dress. */
+function dressedPerson(spec: PedSpec, rng: Rng): PedModel | string {
+  if (spec.sex !== 'm' || (spec.age ?? 'adult') === 'kid' || spec.age === 'teen') return spec.id;
+  rocketOptions.wantDressed?.();
+  const pool = LOADED.map((_, i) => i).filter((i) => isDressed(LOADED[i].entry));
+  if (!pool.length) return spec.id;
+  const m = buildRocketPerson(pool[(turn.hj = (turn.hj ?? -1) + 1) % pool.length], rng);
+  if (!m) return spec.id;
+  // no dress hook: nothing of this person's clothes, hat or beard is anybody's to change
+  m.spec = bare(spec); m.group.userData.pedVariant = spec.id;
   return m;
 }
 
