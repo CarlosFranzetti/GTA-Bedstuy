@@ -61,7 +61,7 @@ vec3 rkUniform(vec3 col, vec3 tex, vec3 m, vec3 x) {
   }
   c *= light * (1.0 - 0.6 * dark);
   if (x.y < 0.115) black = max(black, max(n.r * m.g * m.b, step(x.y, 0.085)));
-  if (black > 0.0) { c = mix(c, vec3(0.0045, 0.0045, 0.005), black); rkRough = mix(rkRough, 0.34, black); }
+  if (black > 0.0) { c = mix(c, vec3(0.0045, 0.0045, 0.005), black); rkRough = mix(rkRough, x.y < 0.3 ? 0.34 : 0.65, black); }
   c *= fold;
   if (metal > 0.0) { c = mix(c, vec3(0.36, 0.37, 0.4), metal); rkRough = mix(rkRough, 0.3, metal); }
   return mix(col, c, smoothstep(0.1, 0.7, cloth));
@@ -111,10 +111,14 @@ export function officerGear(geo: THREE.BufferGeometry, d: UniformDims, kit: bool
   const front = (x: number, y: number): number => { let z = 9; for (const near of [0.025, 0.06]) { for (let i = 0; i < trunk.length; i += 3) if (Math.abs(trunk[i] - x) < near && Math.abs(trunk[i + 1] - y) < near) z = Math.min(z, trunk[i + 2]); if (z < 9) break; } return z < 9 ? z : d.midZ - 0.12; };
   const out: Piece[] = [];
   const shield = new Shell(), bx = -0.084, by = d.shoulder - 0.062;
-  const z = [front(bx, by + 0.03), front(bx, by), front(bx, by - 0.03)], lean = (dy: number): number => (dy > 0 ? z[1] + (z[0] - z[1]) * (dy / 0.03) : z[1] + (z[2] - z[1]) * (-dy / 0.03));
-  const plate = (k: number, lift: number): V3[] => SHIELD.map(([x, y]): V3 => [bx + x * k, by + y * k, Math.min(lean(y), z[1] + 0.004) - lift]);
+  // the plate stands clear of the furthest thing under it (a jacket's pocket or seam), leaning a little with the chest: found by rays, the vertices are too far apart
+  const surface = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), ray = new THREE.Raycaster(), ahead = new THREE.Vector3(0, 0, 1), from = new THREE.Vector3();
+  const under = (y: number): number => { let z = 9; for (const dx of [-0.028, -0.014, 0, 0.014, 0.028]) for (const dy of [-0.012, 0, 0.012]) { ray.set(from.set(bx + dx, y + dy, -1), ahead); const hit = ray.intersectObject(surface)[0]; if (hit) z = Math.min(z, hit.point.z); } return z < 9 ? z : front(bx, y); };
+  const top = under(by + 0.022), bottom = under(by - 0.022), mid = (top + bottom) / 2, push = Math.max(0, mid - under(by));
+  const plate = (k: number, lift: number): V3[] => SHIELD.map(([x, y]): V3 => [bx + x * k, by + y * k, mid + (top - bottom) * ((y * k) / 0.044) - push - lift]);
+  (surface.material as THREE.Material).dispose();
   face(shield, plate(1, 0.008), [0.2, 0.21, 0.23], [0, 0, -1]); face(shield, plate(0.78, 0.0095), METAL, [0, 0, -1]); face(shield, plate(0.3, 0.0105), [0.16, 0.17, 0.19], [0, 0, -1]);
-  const back = plate(1, -0.002), lip = plate(1, 0.008);
+  const back = plate(1, -0.012), lip = plate(1, 0.008);
   for (let i = 0; i < SHIELD.length; i++) { const j = (i + 1) % SHIELD.length; face(shield, [back[i], back[j], lip[j], lip[i]], METAL, [(SHIELD[i][0] + SHIELD[j][0]) / 2, (SHIELD[i][1] + SHIELD[j][1]) / 2, 0]); }
   out.push(shield.piece(2));
   if (!kit) return out;

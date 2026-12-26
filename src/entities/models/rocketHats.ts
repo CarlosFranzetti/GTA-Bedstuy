@@ -22,9 +22,9 @@ interface Style {
   /** brim thickness (metres) */ thick?: number;
 }
 const STYLE: Record<Exclude<RocketHat, 'hijab' | 'peaked'>, Style> = {
-  beanie: { rim: [0.048, 0.016, -0.006], cloth: 0.01, tall: 0.03, square: 1.1, cuff: [0.048, 0.007], back: 0.02, rib: true },
-  fitted: { rim: [0.052, 0.028, 0.018], cloth: 0.011, tall: 0.022, square: 1.35, brim: [0.074, 0.98, 0.02, 0.024], panels: 6, thick: 0.006 },
-  snapback: { rim: [0.052, 0.028, 0.018], cloth: 0.012, tall: 0.03, square: 1.6, brim: [0.076, 1.02, 0.008, 0.007], panels: 6, thick: 0.006 },
+  beanie: { rim: [0.048, 0.016, -0.006], cloth: 0.008, tall: 0.018, square: 1.1, cuff: [0.046, 0.005], back: 0.02, rib: true },
+  fitted: { rim: [0.052, 0.028, 0.018], cloth: 0.009, tall: -0.008, square: 1.25, brim: [0.074, 0.98, 0.02, 0.024], panels: 6, thick: 0.006 },
+  snapback: { rim: [0.052, 0.028, 0.018], cloth: 0.01, tall: 0, square: 1.45, brim: [0.076, 1.02, 0.008, 0.007], panels: 6, thick: 0.006 },
   kufi: { rim: [0.056, 0.036, 0.022], cloth: 0.005, tall: -0.004, square: 2.2 },
   kippah: { rim: [0, 0, 0], cloth: 0.004, tall: 0, square: 1 },
   durag: { rim: [0.056, 0.022, -0.045], cloth: 0.0035, tall: 0, square: 1 },
@@ -103,8 +103,8 @@ function peaked(f: HeadFit, hi: boolean): Piece {
   const bandTop = (c: number): number => rim(c) + 0.036;
   // inner lip, band (two rows so its edge stays crisp), then the crown
   s.skin([ring((c) => rim(c) + 0.008, (t) => base(t) - 0.01, BAND), ring(rim, base, BAND), ring(bandTop, (t) => base(t) + 0.001, BAND)], n, true);
-  const lift = (c: number): number => top + 0.026 + 0.018 * ease(Math.max(0, c)) - 0.004 * ease(Math.max(0, -c));
-  const wide = (t: number): number => (base(t) + 0.026) * corners8(t);
+  const lift = (c: number): number => top + 0.012 + 0.018 * ease(Math.max(0, c)) - 0.004 * ease(Math.max(0, -c));
+  const wide = (t: number): number => (base(t) + 0.036) * corners8(t);
   s.skin([ring(bandTop, (t) => base(t) + 0.001, 1.05), ring((c) => Math.max(bandTop(c) + 0.018, lift(c) - 0.018), wide, 1.15), ring((c) => lift(c) - 0.006, (t) => wide(t) * 0.99, 0.8),
     ring((c) => lift(c) + 0.004, (t) => wide(t) * 0.86, 1.05), ring((c) => lift(c) + 0.008, (t) => wide(t) * 0.45, 1), ring((c) => lift(c) + 0.009, () => 0.002, 1)], n, true);
   // the peak: an arc from temple to temple, stiff, with a little thickness

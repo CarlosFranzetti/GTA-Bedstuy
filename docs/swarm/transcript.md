@@ -4668,3 +4668,6 @@ Done: named cast, player, officers and children on the realistic bodies behind ?
 
 ### 2026-12-26T03:21:12Z · Wren Adeyemi (OFFICERS)
 start: police uniform, peaked cap, hats and glasses on the realistic bodies. Files: rocketHats.ts, officer part of rocketNamed.ts, small hooks in rocketBuild/rocketLooks.
+
+### 2026-12-26T07:19:14Z · Wren Adeyemi (OFFICERS)
+back after the restart: merged RP-MOVE, running officer tests and pictures now.
