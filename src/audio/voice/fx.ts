@@ -242,7 +242,8 @@ export function playSfx(host: FxHost, name: string, at?: number): number {
     case 'phone': for (let i = 0; i < 2; i++) { tone('sine', 1400, i * 0.45, 0.14, 0.12); tone('sine', 1100, i * 0.45 + 0.15, 0.14, 0.12); } return 1.0;
     case 'cash': tone('triangle', 2093, 0, 0.12, 0.12); tone('triangle', 3136, 0.1, 0.35, 0.12); return 0.5;
     case 'static': noise(0, 0.5, 0.2, 2500, 0.5); return 0.5;
-    default: [523, 659, 784, 1047].forEach((f, i) => tone('square', f, i * 0.12, i === 3 ? 0.4 : 0.14, 0.1)); return 0.9; // 'sting'
+    case 'sting': [523, 659, 784, 1047].forEach((f, i) => tone('square', f, i * 0.12, i === 3 ? 0.4 : 0.14, 0.1)); return 0.9;
+    default: return 0; // the shows' themes and effects are files (themes/player.ts); the single-file build has none
   }
 }
 

@@ -440,6 +440,29 @@ picture. What the models and streets are themselves made of is credited in the s
 `public/theme/title-*.mp3` (hosted and native builds; one file ships) and the three versions in `docs/swarm/theme/2026-12-24/` and `docs/swarm/voice-samples/2026-12-24-theme/`: original instrumental music
 written for this game, rendered offline by `scripts/theme/`. Every sound is computed by our own code: no samples, no loops, no voice and no voice model.
 
+## Talk show themes, stings and effects (TALKTHEMES, 26 Dec 2026; `public/voice/themes/`, hosted and native builds)
+
+Themes, outros, motifs, advert tags and nine effects (rimshot, scratch, trombone, siren, subway, buzzer, gavel, air horn,
+gong): original music and sound for this game, rendered offline by `scripts/dev/talkthemes/compose.py` (with the
+synthesiser of `scripts/theme/`). No samples, no voice, no existing tune.
+
+Eleven effects are recordings from Freesound under CC0 1.0 (licence read on each page, 26 Dec 2026), taken from the
+site's high-quality preview file, trimmed and levelled. The originals used are in `scripts/dev/talkthemes/cc0/`.
+
+| File | Recording, author | Page |
+|---|---|---|
+| `fx-laugh` | Voice_Crowd_Small_Expression_Laugh_Stereo by Nox_Sound | https://freesound.org/people/Nox_Sound/sounds/752711/ |
+| `fx-chuckle` | AF Crowd Small Laugh.wav by mglennsound | https://freesound.org/people/mglennsound/sounds/678668/ |
+| `fx-groan` | Group Groan 2 by CHallSmith | https://freesound.org/people/CHallSmith/sounds/870631/ |
+| `fx-applause` | Small applause by Breviceps | https://freesound.org/people/Breviceps/sounds/462362/ |
+| `fx-door` | Open/close door forcefully 2.MP3 by SoundsForHim | https://freesound.org/people/SoundsForHim/sounds/395655/ |
+| `fx-click` | phone call click off.wav by dkcu | https://freesound.org/people/dkcu/sounds/498823/ |
+| `fx-hangup` | phone_hang_up by loganzsound | https://freesound.org/people/loganzsound/sounds/774256/ |
+| `fx-paper` | rustling paper.wav by keweldog | https://freesound.org/people/keweldog/sounds/181774/ |
+| `fx-sip` | Sipping coffee by aldenroth2 | https://freesound.org/people/aldenroth2/sounds/272037/ |
+| `fx-dog` | single bark - small to medium dog by haulaway | https://freesound.org/people/haulaway/sounds/630648/ |
+| `fx-register` | Cash Register Purchase by Zott820 | https://freesound.org/people/Zott820/sounds/209578/ |
+
 ## Build and test tooling (added 21 Nov)
 
 Run-time dependencies of the game: three.js 0.186 (MIT), and on the live site only `@vercel/analytics` 2.0.1 (MIT), which
