@@ -6,7 +6,7 @@ Owner, 26 Dec: "Loading screens more like gta4 less illustrator more realism". S
 
 - `loadart3-a.jpg`: close portrait at late sun, brownstone street out of focus. Paint strength 0.7.
 - `loadart3-b.jpg`: a man leaning on a parked red sedan at night, wet road, oncoming lamps. Strength 0.6.
-- `loadart3-c.jpg`: a DJ at two turntables in a warm record room. Strength 0.7.
+- `loadart3-c.jpg`: a DJ at two turntables in a warm record room. Strength 0.6.
 - `loadart3-strength.jpg`: picture (a) three ways: the untouched render, light paint (0.35), strong paint (1.0).
 - Nothing is wired into the game.
 
@@ -14,7 +14,7 @@ Owner, 26 Dec: "Loading screens more like gta4 less illustrator more realism". S
 
 1. Real 3D scene in Blender's Python wheel (`bpy` 5.3.1, Cycles on the CPU, 48 samples plus its denoiser).
 2. People: Microsoft Rocketbox, posed by our own code (`lib.Person`: reach, stance, hands, face shapes). Short beard hairs, curls: grown by us.
-3. A small hand retouch where the model fails (`retouch_a.py`: the cap's jagged edge, lamp discs; `retouch_b.py`: the hairline).
+3. A small hand retouch where the model fails (`retouch_a.py`: the cap's jagged edge, lamp discs; `retouch_b.py`: the hairline; `retouch_c.py`: a stray bulb, hair specks).
 4. The paint pass (`paint.py`): bristle strokes large to small along the forms, darks grouped, edges kept on the face, then a grade.
 
 ## Run it (`scripts/dev/loadart3/`)
@@ -36,5 +36,5 @@ badges and plates removed. Surfaces and one sky: Poly Haven and ambientCG, CC0. 
 
 - Clothes and hands are game-model grade up close: keep hands small, in pockets, or low in the frame.
 - The painted skin is grainy at 100 percent; at screen size it reads as paint.
-- Phone crop: each subject stands so that an upright crop can hold the face, but the crop must follow the subject (a: x about 960, b: about 1240, c: see the picture).
+- Phone crop: each subject stands so that an upright crop can hold the face, but the crop must follow the subject (a: x about 960, b: about 1240, c: about 840).
 - Not checked: how they look on a phone or behind loading text; whether the owner likes them.
