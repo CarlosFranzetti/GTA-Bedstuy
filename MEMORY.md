@@ -473,7 +473,10 @@ The full list with dates is in `docs/swarm/PRD.md` (Stage 13 onwards).
 
 - TITLE MUSIC DECIDED by the owner, 24 Dec: "i like the current load music its great": keep track A (`public/theme/title-a.mp3`).
 - RADIO REVIEW PAGE (his ask, 24 Dec): https://claude.ai/artifact/1E949jgsj5ebvtHaYrHwxZ, private; his votes and options are read at every check-in (how: end of `docs/swarm/teams/WAVE-DEC24.md`) and acted on.
-- LIVE since 01:14 UTC, 26 Dec: `54d4e3e4`, round 23. Release check CLEAN: every folder, four boots (desktop real 461k triangles, 212 draws; grid 490k, 227; phone real 283k, 78; phone grid 167k, 96), single file 11,322,695 bytes.
+- LIVE since about 07:52 UTC, 26 Dec: `6f5de515`, round 24, THE RADIO. Release check CLEAN: every folder, four boots (desktop real 416k triangles, 213 draws; grid 489k, 225; phone real 282k, 76; phone grid 189k, 96), single file 11,330,754 bytes.
+  In it: a station counts as playing only when its sound moves; a dead mix is retried, swapped, then the next station with a plain line (`src/audio/startRule.ts`, `RADIOMOVE.md`); 5 s of music before the announcer (`RADIOSTART.md`). Tried in the running game: three stations play.
+  In the files but OFF: talk show music (`SHOW_MUSIC_ON`, waits for his votes; `?showmusic=1`), realistic people (`?rocket=1`), street life (`NPC_LIFE_ON`), facades (`FACADE_KIT_ON`). Never heard by anyone; no real phone.
+- WAS LIVE since 01:14 UTC, 26 Dec: `54d4e3e4`, round 23. Release check CLEAN: every folder, four boots (desktop real 461k triangles, 212 draws; grid 490k, 227; phone real 283k, 78; phone grid 167k, 96), single file 11,322,695 bytes.
   In it: skin from open pictures (FACES6), eyes that hold from the side (HEADS), clothes with folds and wear (CLOTHES). The realistic people are NOT in it: they sit on the session branch behind `?rocket=1`.
 - WAS LIVE since 23:44 UTC, 25 Dec: `cdfcb07b`, round 22. Release check CLEAN: every folder, four boots (desktop real 465k triangles, 223 draws; grid 489k, 225; phone real 282k, 76; phone grid 189k, 96), single file 11,210,665 bytes.
   In it: new hair, hats and beards (`HAIR.md`), the five-step tutorial (`TUTOR2.md`), a finger never asks for the pointer lock (`Input.requestLock`), so phones keep touch hints.
