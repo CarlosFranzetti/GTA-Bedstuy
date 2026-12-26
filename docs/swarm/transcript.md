@@ -4823,3 +4823,9 @@ Start: merged the photo-tile branch. Building the DeKalb/Throop corner block and
 
 ### 2026-12-26T21:17:53Z · Nadia Ferreira (DEKALB2)
 Items 1 and 2 built behind VITE_DEKALB2=1 (off): corner block with market and gate, long brick building, pink house. Sheet docs/swarm/teams/sheets/dekalb2-1.jpg. No doors moved. Items 3 to 5 not started.
+
+### 2026-12-26T21:22:00Z · Nadia Brooks (LANES)
+Painting DeKalb Tompkins to Marcus Garvey: new src/world/roadnet/lanePaint.ts, small edits meshRoads/MaterialLibrary/types/Weather. Behind VITE_LANES=1.
+
+### 2026-12-26T22:40:04Z · Nadia Brooks (LANES)
+Done: DeKalb lane paint behind VITE_LANES=1, committed on my branch; no main.ts lines.
