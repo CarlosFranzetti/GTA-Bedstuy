@@ -193,7 +193,7 @@ class BentShapes implements HandShapes {
 }
 
 /** dressed once per body, colours, build and kit, and kept: there are only so many named people, officers and room people */
-const dressed = new Map<string, { d: RocketDress; hands: Array<Array<HandShapes | null>> }>();
+const dressed = new Map<string, { d: RocketDress; hands: Array<Array<HandShapes | null>>; /** the geometry is this entry's alone */ own?: boolean }>();
 export const namedStats = (): { dressed: number } => ({ dressed: dressed.size });
 
 const PARENT = [-1, 0, 1, 2, 2, 4, 2, 6, 1, 8, 1, 10, 9, 11];
@@ -214,7 +214,7 @@ export function buildNamed(spec: PedSpec, seed: string, variant: number): PedMod
   if (!made) {
     let d = dressRocket(src, L, spec);
     if (who.officer) d = { ...d, ...wearUniform(src, d, (t.entry as unknown as CastEntry).mean, Math.max(0, Math.sqrt(L.build.bmi / (t.female ? SOURCE_BMI.f : SOURCE_BMI.m)) - 1)) };
-    made = { d, hands: d.levels.map((level, i) => level.meshes.map((x, k) => { const h = t.levels[i][k].hands; return h ? new BentShapes(x.geometry, h) : null; })) };
+    made = { d, own: who.officer, hands: d.levels.map((level, i) => level.meshes.map((x, k) => { const h = t.levels[i][k].hands; return h ? new BentShapes(x.geometry, h) : null; })) };
     dressed.set(key, made);
   }
   const { d } = made, lod = m.group.getObjectByName('pedLod') as PedLod, handy: Array<{ mesh: THREE.Mesh; shapes: HandShapes }> = [];
@@ -281,6 +281,7 @@ export function forgetNamed(name: string): void {
   for (const [k, v] of dressed) {
     if (!k.startsWith(`${name}|`)) continue;
     v.d.release();
+    if (v.own) for (const l of v.d.levels) l.meshes[0].geometry.dispose();      // an officer's kit is joined into a copy of their own
     for (const level of v.hands) for (const h of level) (h as BentShapes | null)?.dispose();
     dressed.delete(k);
   }

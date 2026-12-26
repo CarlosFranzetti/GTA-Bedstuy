@@ -79,7 +79,7 @@ export function uniformMaterial(m: THREE.MeshStandardMaterial, d: UniformDims, m
   m.onBeforeCompile = (s, r) => {
     before.call(m, s, r); Object.assign(s.uniforms, u);
     s.fragmentShader = s.fragmentShader.replace('void main() {', `${GLSL}\nvoid main() {`)
-      .replace('#include <alphamap_fragment>', 'if (vPiece.a <= 0.12) diffuseColor.rgb = rkUniform(diffuseColor.rgb, texture2D(map, vMapUv).rgb, texture2D(uMask, vMapUv).rgb, vRest);\n#include <alphamap_fragment>');
+      .replace('#include <alphamap_fragment>', 'if (vPiece.a <= 0.12) diffuseColor.rgb = rkUniform(diffuseColor.rgb, texture2D(map, vMapUv).rgb, rkMask(vMapUv), vRest);\n#include <alphamap_fragment>');
   };
   m.customProgramCacheKey = () => UNIFORM_KEY;
 }

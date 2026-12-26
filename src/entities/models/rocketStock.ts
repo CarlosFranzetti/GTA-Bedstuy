@@ -29,7 +29,7 @@ export interface StockTier {
   cull: boolean;
 }
 export const STOCK: Record<Quality, StockTier> = {
-  phone: { bodies: 8, officers: 1, dir: 'low/', mid: 1, far: 14, rotate: 45, cull: true },
+  phone: { bodies: 8, officers: 3, dir: 'low/', mid: 1, far: 14, rotate: 45, cull: true },
   low: { bodies: 12, officers: 3, dir: 'low/', mid: 10, far: 28, rotate: 30, cull: true },
   medium: { bodies: 20, officers: 3, dir: '', mid: 12, far: 40, rotate: 30, cull: false },
   high: { bodies: 99, officers: 3, dir: '', mid: 12, far: 40, rotate: 30, cull: false },
