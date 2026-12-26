@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import type { IMaterialLibrary } from '@/world/types';
 import { paintShopSign, type SignKind } from '@/textures/painters/signKinds';
+import { loadSignFonts } from '@/textures/painters/signFonts';
 
 const cache = new WeakMap<object, Map<string, THREE.Material>>();
 const W = 512, H = 128;
@@ -74,7 +75,7 @@ export function signMaterial(lib: IMaterialLibrary, text: string, bg: string, fg
   const free = (): void => { if (repainted) { tex.onUpdate = () => undefined; canvas.width = 1; canvas.height = 1; } };
   const ready = (document as Document & { fonts?: FontFaceSet }).fonts;
   if (ready && typeof ready.load === 'function') {
-    void Promise.all([ready.load('84px "Anton"'), ready.load('700 50px "Barlow Condensed"')]).then(() => {
+    void Promise.all([ready.load('84px "Anton"'), ready.load('700 50px "Barlow Condensed"'), loadSignFonts()]).then(() => {
       if (canvas.width !== W) { repainted = true; return; } // already emptied and uploaded: keep what the GPU has
       draw(ctx); tex.needsUpdate = true; repainted = true;
     }).catch(() => { repainted = true; });

@@ -24,6 +24,7 @@ const STREET = [
   ['dekalb-run-day', [80, 3.6, -87], [128, 2.4, -72], 15],
   ['dekalb-run-night', [80, 3.6, -87], [128, 2.4, -72], 22],
   ['dekalb-three-close', [130, 3.0, -86], [130, 2.6, -72], 15],
+  ['dekalb-rows-day', [-4, 4.0, -83], [55, 2.5, -88], 15],
   ['dekalb-rows-night', [-4, 4.0, -83], [55, 2.5, -88], 22],
   ['king-ii-west', [-240, 2.8, -284], [-251, 2.8, -284], 15],
   ['king-ii-east', [-243, 2.8, -279], [-232, 2.8, -279], 15],
@@ -46,7 +47,7 @@ const MEASURE = [
   ['avenue', [240, 4.0, 80], [242, 2.4, 130]],
 ];
 
-const srv = spawn('node', ['node_modules/vite/bin/vite.js', 'preview', '--bypass-lock', '--outDir', dist, '--port', String(port), '--strictPort'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
+const srv = spawn('node', [resolve(dirname(createRequire(import.meta.url).resolve('vite/package.json')), 'bin/vite.js'), 'preview', '--bypass-lock', '--outDir', dist, '--port', String(port), '--strictPort'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
 for (let i = 0; i < 120; i++) { try { if ((await fetch(`http://localhost:${port}/`)).ok) break; } catch { /* wait */ } await new Promise((r) => setTimeout(r, 250)); }
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const errors = [];

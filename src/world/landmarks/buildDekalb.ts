@@ -8,6 +8,7 @@
  */
 import * as THREE from 'three';
 import { LIT_KINDS, paintShopSign, type SignKind } from '@/textures/painters/signKinds';
+import { loadSignFonts } from '@/textures/painters/signFonts';
 import type { IMaterialLibrary } from '@/world/types';
 import type { BuildCtx } from './buildPark';
 import type { V3 } from './kit';
@@ -327,7 +328,7 @@ export function dekalbMaterial(lib: IMaterialLibrary, phone: boolean): THREE.Mat
   free(map, c); free(glow, e);
   const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;
   if (fonts && typeof fonts.load === 'function') {
-    void Promise.all([fonts.load('60px "Anton"'), fonts.load('700 40px "Barlow Condensed"')]).then(() => {
+    void Promise.all([fonts.load('60px "Anton"'), fonts.load('700 40px "Barlow Condensed"'), loadSignFonts()]).then(() => {
       if (c.width === AW * scale) { draw(); map.needsUpdate = true; glow.needsUpdate = true; }
       ready = true;
     }).catch(() => { ready = true; });

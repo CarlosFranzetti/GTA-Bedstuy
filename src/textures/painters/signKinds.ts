@@ -1,12 +1,14 @@
 /**
- * SIGNS2: twelve kinds of shop sign, painted in code in the project's two fonts (Anton, Barlow Condensed) plus a dot-matrix
- * alphabet of our own. No logo, no lookalike of a real brand or of any game's sign. Every word drawn goes through `put` or a
- * per-letter layout that fits its box, so no lettering can run off its board (a test paints every kind and checks).
+ * SIGNS2 and SIGNS3: twelve kinds of shop sign, painted in code. The letters (painters/signFonts.ts) are seven open fonts plus
+ * our own single-stroke neon tubes, stencil cuts and dot matrix, and each kind lays its name out in more than one way. No logo,
+ * no lookalike of a real brand or of any game's sign. Every word goes through a layout that fits its box, so no lettering can
+ * run off its board (a test paints every kind and checks).
  *
  * The painters draw into (0, 0, w, h) of one atlas tile. Kinds that are lit at night are drawn on the storefront LIT sheet,
  * where the picture itself is the glow: what is painted dark stays dark after sunset (dead letters, unlit neon glass).
  */
 import { Rng } from '@/core/Rng';
+import { FACES, type Lettering } from './signFonts';
 
 export type SignKind = 'lightbox' | 'painted' | 'channel' | 'awning' | 'neon' | 'led' | 'gold' | 'blade' | 'banner' | 'letters' | 'sheets' | 'planks';
 
@@ -20,16 +22,79 @@ export interface SignArt {
   name: string;
   /** a second line: the tagline, or the trade */
   tag: string;
-  /** the trade ('pizzeria', 'bodega', ...): picks the painted goods and the small print */
+  /** the trade ('pizzeria', 'bodega', ...): picks the painted goods, the big word and the small print */
   trade?: string;
-  /** which of the kind's colourways */
+  /** which of the kind's colourways (and of its letterings) */
   pal: number;
   /** [ground, lettering, accent] of a shop whose colours are fixed (described places); else the kind's colourway */
   colors?: readonly [string, string, string];
 }
 
-const ANTON = '"Anton", Impact, "Arial Narrow", sans-serif';
-const BARLOW = '"Barlow Condensed", "Arial Narrow", sans-serif';
+/** The letters each kind may be done in; the colourway picks one. */
+export const LETTERINGS: Record<SignKind, readonly Lettering[]> = {
+  lightbox: ['round', 'grot', 'serifCaps', 'slab', 'round'],
+  painted: ['brush', 'block', 'brush', 'stencil', 'block'],
+  channel: ['grot', 'slab', 'round', 'roman'],
+  awning: ['serifMixed', 'block', 'serifCaps', 'brush'],
+  neon: ['tube'],
+  led: ['serifCaps', 'grot', 'stencil'],
+  gold: ['roman'],
+  blade: ['slab', 'round', 'serifMixed', 'grot'],
+  banner: ['stencil', 'grot', 'block', 'slab'],
+  letters: ['board'],
+  sheets: ['slab'],
+  planks: ['slab'],
+};
+
+export type Layout = 'center' | 'side' | 'two' | 'arch' | 'slant' | 'under' | 'bigtop';
+
+/** Shops the owner named: their letters and layout are chosen by hand. `top` = the words written large above the rest. */
+export const FIXED: Record<string, { face?: Lettering; layout?: Layout; top?: string }> = {
+  'NEW FRESH DELI': { face: 'round', layout: 'center' },
+  'DELI A FRESH NEE II': { face: 'stencil', layout: 'center' },
+  'MR. NEE FRESH DELI III': { face: 'board', layout: 'center' },
+  'BODEGA KING II': { face: 'block', layout: 'bigtop', top: 'BODEGA' },
+  'KING II BODEGA QUEENS ORGANIC': { face: 'grot', layout: 'bigtop', top: 'KING II' },
+  'THE FRESH NEW NEW YORK DELI': { face: 'slab', layout: 'two' },
+  'THE WAX MUSEUM': { face: 'roman', layout: 'center' },
+};
+
+const LAYOUTS: Partial<Record<SignKind, readonly Layout[]>> = {
+  lightbox: ['center', 'side', 'two', 'arch', 'under'],
+  painted: ['arch', 'slant', 'side', 'under', 'center'],
+  channel: ['center', 'center', 'two'],
+  awning: ['center', 'slant'],
+  gold: ['arch', 'center', 'two'],
+  blade: ['center', 'two'],
+  banner: ['slant', 'center', 'under'],
+};
+
+const hashOf = (t: string): number => {
+  let h = 2166136261;
+  for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619);
+  return h >>> 0;
+};
+
+export const letteringOf = (kind: SignKind, pal: number, name = ''): Lettering => FIXED[name]?.face ?? LETTERINGS[kind][pal % LETTERINGS[kind].length];
+
+/** how the name sits on the board; a short board only ever takes the plain layouts */
+export function layoutOf(kind: SignKind, name: string, ratio: number): Layout {
+  const fixed = FIXED[name]?.layout;
+  if (fixed) return fixed;
+  const list = LAYOUTS[kind];
+  if (!list || ratio < 3.4) return name.includes(' ') && ratio < 3.4 ? 'two' : 'center';
+  return list[(hashOf(`${name}|${kind}`) >>> 4) % list.length];
+}
+
+/** joke telephone lines: not one figure in any of them */
+export const PHONES: readonly string[] = ['CALL: ASK YOUR COUSIN', 'TEL. YOU KNOW THE ONE', 'PHONE BROKEN, KNOCK', 'CALL US. WE WONT PICK UP', 'TEL. THE OLD ONE', 'TEXT SAL, NOT AFTER NINE'];
+
+/** the one huge word over a small name */
+const BIG_WORD: Record<string, string> = {
+  bodega: 'DELI', deli: 'DELI', grocery: 'GROCERY', pizzeria: 'PIZZA', chinese: 'WOK', chicken: 'WINGS', halal: 'HALAL', caribbean: 'JERK',
+  bakery: 'BREAD', coffee: 'COFFE', liquor: 'WINE', bar: 'BAR', dollar: 'BARGAINS', pharmacy: 'DRUGS', laundromat: 'WASH', barber: 'CUTS',
+  braiding: 'BRAIDS', beauty: 'BEAUTY', nails: 'NAILS', phoneRepair: 'FIXED', cashing: 'CHECKS', hardware: 'KEYS', autoRepair: 'BRAKES',
+};
 
 type G = CanvasRenderingContext2D;
 
@@ -53,9 +118,9 @@ export const PALETTES: Record<SignKind, readonly (readonly [string, string, stri
 
 /** What the box says besides the name: the "too much text" of a light box, by trade. */
 const GOODS: Record<string, string> = {
-  bodega: 'HOT COFFEE  ·  HEROES  ·  COLD DRINKS  ·  LOTTO  ·  ATM  ·  EBT',
-  grocery: 'FRUIT  ·  PLANTAINS  ·  MILK  ·  EGGS  ·  FLOWERS  ·  EBT',
-  deli: 'BACON EGG & CHEESE  ·  COLD CUTS  ·  ROLLS  ·  SOUP (SOMETIMES)',
+  bodega: 'HOT COFFE  ·  SANDWHICHES  ·  COLD BEER  ·  LOTTO  ·  ATM  ·  EBT',
+  grocery: 'FRESH VEGTABLES  ·  PLANTAINS  ·  MILK  ·  WE EXCEPT EBT',
+  deli: 'BREKFAST ALL DAY  ·  COLD CUTS  ·  COLD BEER  ·  SOUP (SOMETIMES)',
   pizzeria: 'SLICES  ·  WHOLE PIES  ·  HEROES  ·  GARLIC KNOTS',
   chinese: 'LUNCH SPECIAL  ·  WINGS  ·  FRIED RICE  ·  WE DELIVER',
   chicken: 'WINGS  ·  WHITING  ·  BISCUITS  ·  FRIES',
@@ -71,46 +136,130 @@ const goodsLine = (t: string | undefined): string => GOODS[t ?? ''] ?? 'WE HAVE 
 const ASIDES = ['WE HAVE IT', 'ASK FOR SAL', 'SINCE BEFORE', 'NO, REALLY', 'COME IN ANYWAY', 'SAL IS BACK', 'ALSO KEYS', 'NOT THE OTHER ONE', 'BACK IN 5'];
 const OLD_TRADES = ['SHOE REPAIR', 'VIDEO RENTAL', 'PAGERS & BEEPERS', 'TAILOR', 'TRAVEL AGENCY', 'TV REPAIR', 'PHOTO IN 1 HOUR', 'TYPEWRITERS'];
 
-// ---------------------------------------------------------------------------------------------- text helpers
+// ---------------------------------------------------------------------------------------------- lettering
 
-/** Largest font (<= maxPx) at which `text` is no wider than maxW. Returns the px. */
-function fit(g: G, text: string, maxW: number, maxPx: number, family: string, weight: string): number {
+/** space between letters drawn one by one, and how far the drop shade falls, as shares of the letter size: the shade is well
+ *  inside the space, so neighbouring letters never run together */
+export const LETTER_GAP = 0.12;
+export const SHADE = 0.05;
+
+const fontOf = (l: Lettering, px: number): string => `${FACES[l].weight} ${px}px ${FACES[l].family}`;
+
+const KEEP = new Set(['II', 'III', 'RX', 'NY', 'EBT', 'TV', 'ATM']);
+const titleCase = (t: string): string => t.split(' ').map((w) => (KEEP.has(w) ? w : w.charAt(0) + w.slice(1).toLowerCase())).join(' ');
+
+/** draws one glyph (or one joined word) centred on (0, 0) */
+type Ink = (g: G, s: string, px: number) => void;
+const flat = (color: string): Ink => (g, s) => { g.fillStyle = color; g.fillText(s, 0, 0); };
+/** a drop shade first, clear of the letter's neighbours, then the letter itself with no fattening outline */
+const shaded = (color: string, shade: string): Ink => (g, s, px) => {
+  g.fillStyle = shade; g.fillText(s, px * SHADE, px * SHADE);
+  g.fillStyle = color; g.fillText(s, 0, 0);
+};
+
+export interface Run { px: number; glyphs: string[]; widths: number[]; total: number }
+
+/** the glyphs of one line and their widths, sized to fit maxW */
+export function layRun(g: G, text: string, l: Lettering, maxW: number, maxPx: number): Run {
+  const joined = !!FACES[l].joined;
+  const glyphs = joined ? [text] : [...text];
+  const gap = joined ? 0 : LETTER_GAP;
   let px = Math.max(4, Math.floor(maxPx));
-  g.font = `${weight} ${px}px ${family}`;
-  const m = g.measureText(text).width;
-  if (m > maxW) { px = Math.max(4, Math.floor((px * maxW) / m)); g.font = `${weight} ${px}px ${family}`; }
-  while (px > 4 && g.measureText(text).width > maxW) { px -= 1; g.font = `${weight} ${px}px ${family}`; }
-  return px;
+  for (;;) {
+    g.font = fontOf(l, px);
+    const widths = glyphs.map((c) => g.measureText(c).width + px * gap);
+    const total = widths.reduce((a, b) => a + b, 0);
+    if (total <= maxW || px <= 4) return { px, glyphs, widths, total };
+    px = Math.min(px - 1, Math.max(4, Math.floor((px * maxW) / total)));
+  }
 }
 
-/** centred (or aligned) text that fits maxW; returns the px used */
-function put(g: G, text: string, x: number, y: number, maxW: number, maxPx: number, color: string, family = ANTON, weight = '400', align: CanvasTextAlign = 'center'): number {
-  const px = fit(g, text, maxW, maxPx, family, weight);
-  g.textAlign = align;
-  g.textBaseline = 'middle';
-  g.fillStyle = color;
-  g.fillText(text, x, y);
-  return px;
+interface LineOpts {
+  /** metres of rise at the middle, in px: letters stand on an arc */
+  arch?: number;
+  align?: 'left' | 'center';
+  /** the board's own colour, for the cuts of a stencil */
+  ground?: string;
 }
 
-/** split a long name into two balanced lines when one line would come out under `minPx` */
-function lines(g: G, text: string, maxW: number, maxPx: number, minPx: number, family = ANTON): string[] {
+/** one line of lettering centred on (cx, cy) */
+function line(g: G, text: string, l: Lettering, cx: number, cy: number, maxW: number, maxPx: number, ink: Ink, o: LineOpts = {}): Run {
+  const t = FACES[l].caps ? text : titleCase(text);
+  const run = layRun(g, t, l, maxW, maxPx);
+  let x = o.align === 'left' ? cx : cx - run.total / 2;
+  const x0 = x;
+  run.glyphs.forEach((ch, i) => {
+    const cw = run.widths[i];
+    const u = run.total ? ((x + cw / 2 - x0) / run.total) * 2 - 1 : 0; // -1 .. 1 along the line
+    g.save();
+    g.translate(x + cw / 2, cy - (o.arch ?? 0) * (0.5 - u * u));
+    if (o.arch) g.rotate(Math.atan((4 * o.arch * u) / run.total));
+    g.font = fontOf(l, run.px);
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (ch !== ' ') ink(g, ch, run.px);
+    if (l === 'stencil' && o.ground && !' .\'·-IT1!'.includes(ch)) fill(g, o.ground, -run.px * 0.035, -run.px * 0.5, Math.max(1, run.px * 0.065), run.px);
+    g.restore();
+    x += cw;
+  });
+  return run;
+}
+
+/** centred small print in the narrow face that fits maxW */
+function small(g: G, text: string, x: number, y: number, maxW: number, maxPx: number, color: string, l: Lettering = 'board'): Run {
+  return line(g, text, l, x, y, maxW, maxPx, flat(color));
+}
+
+/** split a name into two balanced lines */
+function halve(text: string): string[] {
   const words = text.split(' ');
-  if (words.length < 2 || fit(g, text, maxW, maxPx, family, '400') >= minPx) return [text];
+  if (words.length < 2) return [text];
   let best = 1, bd = 1e9;
   for (let i = 1; i < words.length; i++) { const d = Math.abs(words.slice(0, i).join(' ').length - words.slice(i).join(' ').length); if (d < bd) { bd = d; best = i; } }
   return [words.slice(0, best).join(' '), words.slice(best).join(' ')];
 }
 
-/** the name, one or two lines, filling the box; `draw` paints one line */
-function nameBlock(g: G, text: string, x: number, y: number, bw: number, bh: number, family: string, draw: (line: string, lx: number, ly: number, px: number) => void): void {
-  const ls = lines(g, text, bw, bh, bh * 0.55, family);
-  const lh = bh / ls.length;
-  const px = Math.min(...ls.map((l) => fit(g, l, bw, lh * 0.94, family, '400')));
-  g.font = `400 ${px}px ${family}`;
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  ls.forEach((l, i) => { g.font = `400 ${px}px ${family}`; draw(l, x, y + lh * (i + 0.5), px); });
+interface Box { x: number; y: number; w: number; h: number }
+
+/** the shop's name laid out in `box` */
+function nameIn(g: G, a: SignArt, kind: SignKind, l: Lettering, box: Box, ink: Ink, layout: Layout, ground?: string): void {
+  const cx = box.x + box.w / 2, { y, w, h } = box, name = a.name;
+  const opts: LineOpts = { ground };
+  const rows = (list: ReadonlyArray<readonly [string, number]>): void => {
+    let top = y;
+    for (const [text, share] of list) { line(g, text, l, cx, top + (h * share) / 2, w, h * share * 0.88, ink, opts); top += h * share; }
+  };
+  const top = FIXED[name]?.top;
+  if (layout === 'bigtop' && top && name.includes(top)) {
+    const rest = name.replace(top, '').trim();
+    rows([[top, 0.57], [rest, 0.43]]);
+    return;
+  }
+  if (layout === 'under') {
+    const big = BIG_WORD[a.trade ?? 'bodega'] ?? 'DELI';
+    rows([[big, 0.66], [name, 0.34]]);
+    return;
+  }
+  // one line, unless that leaves the letters small
+  const one = layRun(g, FACES[l].caps ? name : titleCase(name), l, w, h * 0.9).px;
+  if (name.includes(' ') && (layout === 'two' || one < h * 0.42)) { rows(halve(name).map((t) => [t, 0.5] as const)); return; }
+  if (layout === 'arch') { line(g, name, l, cx, y + h * 0.54, w, h * 0.72, ink, { ...opts, arch: h * 0.2 }); return; }
+  if (layout === 'slant') {
+    g.save();
+    g.translate(cx, y + h / 2);
+    g.rotate(-Math.min(0.07, (h * 0.2) / w));
+    line(g, name, l, 0, 0, w * 0.97, h * 0.74, ink, opts);
+    g.restore();
+    return;
+  }
+  line(g, name, l, cx, y + h / 2, w, h * 0.86, ink, opts);
+}
+
+/** the side column of a board laid out to one side: a joke telephone line over an aside */
+function sideColumn(g: G, a: SignArt, x: number, y: number, w: number, h: number, color: string, accent: string): void {
+  const [p, q] = halve(PHONES[hashOf(a.name) % PHONES.length]);
+  fill(g, accent, x, y, Math.max(1, h * 0.03), h);
+  small(g, p, x + w / 2 + h * 0.03, y + h * 0.3, w * 0.86, h * 0.34, color, 'serifCaps');
+  if (q) small(g, q, x + w / 2 + h * 0.03, y + h * 0.72, w * 0.86, h * 0.34, color, 'serifCaps');
 }
 
 const fill = (g: G, c: string, x: number, y: number, w: number, h: number): void => { g.fillStyle = c; g.fillRect(x, y, w, h); };
@@ -122,6 +271,40 @@ function wear(g: G, w: number, h: number, rng: Rng, amount = 1): void {
   alpha(g, 0.1 * amount, () => fill(g, '#fff6e0', 0, 0, w, h * 0.35));
   for (let i = 0; i < 16; i++) alpha(g, rng.range(0.05, 0.16) * amount, () => fill(g, '#2a2116', rng.range(0, w - 3), 0, rng.range(1, h * 0.05), rng.range(h * 0.15, h * 0.9)));
   for (let i = 0; i < 60; i++) alpha(g, 0.22 * amount, () => fill(g, rng.chance(0.5) ? '#1c160f' : '#e9e2d0', rng.range(0, w - 3), rng.range(0, h - 3), rng.range(1, 3), rng.range(1, 3)));
+}
+
+// ---------------------------------------------------------------------------------------------- neon tubes (our own single strokes)
+
+/** polylines on a 4 x 6 grid, "xy" points, strokes split by | */
+const TUBE: Record<string, string> = {
+  A: '06 02 11 20 31 42 46|03 43', B: '00 06 36 45 44 33 03|00 30 41 42 33', C: '41 30 10 01 05 16 36 45', D: '00 06 26 44 42 20 00', E: '40 00 06 46|03 33', F: '40 00 06|03 33',
+  G: '41 30 10 01 05 16 36 45 43 23', H: '00 06|40 46|03 43', I: '10 30|20 26|16 36', J: '40 45 36 16 05', K: '00 06|40 03 46', L: '00 06 46', M: '06 00 23 40 46', N: '06 00 46 40',
+  O: '10 30 41 45 36 16 05 01 10', P: '06 00 30 41 42 33 03', Q: '10 30 41 45 36 16 05 01 10|24 46', R: '06 00 30 41 42 33 03|23 46', S: '41 30 10 01 02 13 33 44 45 36 16 05',
+  T: '00 40|20 26', U: '00 05 16 36 45 40', V: '00 26 40', W: '00 16 23 36 40', X: '00 46|40 06', Y: '00 23 40|23 26', Z: '00 40 06 46',
+  '&': '46 11 10 20 31 04 05 16 26 44', "'": '20 21', '.': '26 26', '-': '13 33', ',': '25 16', '!': '20 24|26 26', '?': '01 10 30 41 23 24|26 26', '·': '23 23',
+};
+
+export const TUBE_CHARS: ReadonlySet<string> = new Set(Object.keys(TUBE));
+
+/** the name in bent tubes; returns the px height used */
+export function tubeLine(g: G, text: string, cx: number, cy: number, maxW: number, maxH: number, draw: (path: () => void, px: number) => void): number {
+  const n = text.length;
+  const unit = Math.min(maxH / 6, maxW / (n * 5.6)); // 4 units of letter and 1.6 of dark glass
+  const x0 = cx - (n * 5.6 - 1.6) * unit / 2, y0 = cy - 3 * unit;
+  draw(() => {
+    g.beginPath();
+    for (let i = 0; i < n; i++) {
+      for (const s of (TUBE[text[i]] ?? '').split('|')) {
+        if (!s) continue;
+        s.split(' ').forEach((p, k) => {
+          const x = x0 + (i * 5.6 + Number(p[0])) * unit, y = y0 + Number(p[1]) * unit;
+          if (k === 0) g.moveTo(x, y); else g.lineTo(x, y);
+        });
+      }
+    }
+    g.stroke();
+  }, unit * 6);
+  return unit * 6;
 }
 
 // ---------------------------------------------------------------------------------------------- painted goods
@@ -174,108 +357,74 @@ function dots(g: G, text: string, x: number, y: number, bw: number, bh: number, 
   }
 }
 
-// ---------------------------------------------------------------------------------------------- letters one by one
+// ---------------------------------------------------------------------------------------------- the kinds
 
-/** widths of each character at the current font, scaled so the whole line fits maxW; returns the px */
-function charRun(g: G, text: string, maxW: number, maxPx: number, family: string, gap: number): { px: number; widths: number[]; total: number } {
-  let px = Math.max(4, Math.floor(maxPx));
-  for (;;) {
-    g.font = `400 ${px}px ${family}`;
-    const widths = [...text].map((c) => g.measureText(c).width + px * gap);
-    const total = widths.reduce((a, b) => a + b, 0);
-    if (total <= maxW || px <= 4) return { px, widths, total };
-    px = Math.min(px - 1, Math.max(4, Math.floor((px * maxW) / total)));
-  }
-}
+type Paint = (g: G, w: number, h: number, a: SignArt, c: readonly [string, string, string], rng: Rng, l: Lettering, lay: Layout) => void;
 
-// ---------------------------------------------------------------------------------------------- the ten kinds
-
-type Paint = (g: G, w: number, h: number, a: SignArt, c: readonly [string, string, string], rng: Rng) => void;
-
-/** 1: backlit vinyl box: stock-photo food at one end or both, the name, and far too much text */
-const lightbox: Paint = (g, w, h, a, [bg, fg, acc], rng) => {
+/** 1: backlit vinyl box: stock-photo food, the name, and far too much text */
+const lightbox: Paint = (g, w, h, a, [bg, fg, acc], rng, l, lay) => {
   fill(g, bg, 0, 0, w, h);
   for (let i = 0; i < 7; i++) alpha(g, 0.035, () => fill(g, '#ffffff', w * (0.1 + i * 0.04), h * i * 0.035, w * (0.8 - i * 0.08), h * (1 - i * 0.07)));
   const fw = Math.min(h * 1.05, w * 0.22);
-  const both = w > h * 4.5;
-  food(g, a.trade, fw * 0.55, h * 0.45, fw * 0.9);
-  if (both) food(g, a.trade === 'pizzeria' ? 'pizzeria' : 'coffee', w - fw * 0.55, h * 0.45, fw * 0.85);
-  const x0 = fw * 1.08, x1 = both ? w - fw * 1.08 : w - h * 0.12;
-  const cx = (x0 + x1) / 2, bw = x1 - x0;
-  nameBlock(g, a.name, cx, h * 0.04, bw, h * 0.56, ANTON, (l, x, y, px) => {
-    g.lineWidth = px * 0.14; g.lineJoin = 'round'; g.strokeStyle = '#ffffff'; g.strokeText(l, x, y);
-    g.fillStyle = fg; g.fillText(l, x, y);
-  });
-  fill(g, acc, 0, h * 0.65, w, h * 0.17);
-  put(g, goodsLine(a.trade), w / 2, h * 0.74, w - h * 0.2, h * 0.14, '#ffffff', BARLOW, '700');
-  put(g, `${a.tag}  ·  OPEN 24 HRS (ASK)`, w / 2, h * 0.91, w - h * 0.2, h * 0.14, fg === '#fff1cf' ? '#fff1cf' : '#1b1b1f', BARLOW, '700');
+  const big = lay === 'bigtop';
+  const both = !big && lay !== 'side' && w > h * 6;
+  if (!big) food(g, a.trade, fw * 0.55, h * 0.42, fw * 0.9);
+  if (both) food(g, a.trade === 'pizzeria' ? 'pizzeria' : 'coffee', w - fw * 0.55, h * 0.42, fw * 0.85);
+  let x1 = both ? w - fw * 1.08 : w - h * 0.14;
+  if (lay === 'side') { const cw = w * 0.24; sideColumn(g, a, x1 - cw, h * 0.1, cw, h * 0.5, '#1b1b1f', acc); x1 -= cw + h * 0.1; }
+  const x0 = big ? h * 0.14 : fw * 1.14;
+  nameIn(g, a, 'lightbox', l, { x: x0, y: h * 0.03, w: x1 - x0, h: h * (big ? 0.82 : 0.64) }, flat(fg), lay, bg);
+  if (!big) {
+    fill(g, acc, 0, h * 0.69, w, h * 0.15);
+    small(g, goodsLine(a.trade), w / 2, h * 0.765, w - h * 0.2, h * 0.13, '#ffffff');
+  }
+  small(g, big ? a.tag : `${a.tag}  ·  OPEN 24 HRS (ASK)`, w / 2, h * 0.92, w - h * 0.2, h * 0.13, '#1b1b1f');
   g.strokeStyle = '#8d9296'; g.lineWidth = h * 0.035; g.strokeRect(1, 1, w - 2, h - 2);
   // a seam in the vinyl and a tired tube
   alpha(g, 0.18, () => fill(g, '#000000', w * rng.range(0.55, 0.8), 0, Math.max(1, h * 0.012), h));
-  alpha(g, 0.14, () => fill(g, '#000000', rng.chance(0.5) ? 0 : w * 0.72, 0, w * 0.28, h));
-  wear(g, w, h, rng, 0.45);
+  alpha(g, 0.1, () => fill(g, '#000000', rng.chance(0.5) ? 0 : w * 0.72, 0, w * 0.28, h));
+  wear(g, w, h, rng, 0.3);
 };
 
-/** 2: an old hand-painted board: brush letters each a little off, drop shade, a ruled line */
-const painted: Paint = (g, w, h, a, [bg, fg, acc], rng) => {
+/** 2: an old hand-painted board: a casual script, a brush block or stencil, thin strokes and a shade that stays outside */
+const painted: Paint = (g, w, h, a, [bg, fg, acc], rng, l, lay) => {
   fill(g, bg, 0, 0, w, h);
-  for (let y = 0; y < h; y += h / 5) alpha(g, 0.25, () => fill(g, '#000000', 0, y, w, Math.max(1, h * 0.012)));
-  for (let i = 0; i < 40; i++) alpha(g, 0.07, () => fill(g, i % 2 ? '#ffffff' : '#000000', rng.range(0, w * 0.8), rng.range(0, h), rng.range(w * 0.05, w * 0.2), Math.max(1, h * 0.02)));
-  g.strokeStyle = fg; g.lineWidth = Math.max(1, h * 0.028);
-  g.strokeRect(h * 0.08, h * 0.08, w - h * 0.16, h * 0.84);
-  const text = a.name;
-  const run = charRun(g, text, w - h * 0.7, h * 0.56, ANTON, 0.04);
-  let x = (w - run.total) / 2;
-  g.textAlign = 'center'; g.textBaseline = 'middle';
-  [...text].forEach((ch, i) => {
-    const cw = run.widths[i];
-    g.save();
-    g.translate(x + cw / 2, h * 0.4 + rng.range(-0.025, 0.025) * h);
-    g.rotate(rng.range(-0.045, 0.045));
-    g.transform(1, 0, -0.14, 1, 0, 0);
-    g.font = `400 ${run.px}px ${ANTON}`;
-    g.fillStyle = acc; g.fillText(ch, run.px * 0.09, run.px * 0.09);
-    g.lineJoin = 'round'; g.lineWidth = run.px * 0.07; g.strokeStyle = fg; g.strokeText(ch, 0, 0);
-    g.fillStyle = fg; g.fillText(ch, 0, 0);
-    alpha(g, 0.3, () => { g.fillStyle = bg; g.fillRect(-cw * 0.3, -run.px * 0.3 + rng.range(0, run.px * 0.5), cw * 0.6, Math.max(1, run.px * 0.025)); });
-    g.restore();
-    x += cw;
-  });
-  put(g, a.tag, w / 2, h * 0.78, w - h * 0.6, h * 0.17, fg, BARLOW, '700');
-  wear(g, w, h, rng, 1.2);
+  for (let y = 0; y < h; y += h / 5) alpha(g, 0.14, () => fill(g, '#000000', 0, y, w, Math.max(1, h * 0.012)));
+  for (let i = 0; i < 30; i++) alpha(g, 0.05, () => fill(g, i % 2 ? '#ffffff' : '#000000', rng.range(0, w * 0.8), rng.range(0, h), rng.range(w * 0.05, w * 0.2), Math.max(1, h * 0.02)));
+  g.strokeStyle = fg; g.lineWidth = Math.max(1, h * 0.022);
+  g.strokeRect(h * 0.07, h * 0.07, w - h * 0.14, h * 0.86);
+  let x0 = h * 0.3, x1 = w - h * 0.3;
+  if (lay === 'side') { const cw = w * 0.26; sideColumn(g, a, x1 - cw, h * 0.18, cw, h * 0.64, fg, acc); x1 -= cw + h * 0.15; }
+  const tall = lay === 'bigtop' || lay === 'under';
+  nameIn(g, a, 'painted', l, { x: x0, y: h * 0.09, w: x1 - x0, h: h * (tall ? 0.82 : 0.62) }, shaded(fg, acc), lay, bg);
+  if (!tall) small(g, a.tag, (x0 + x1) / 2, h * 0.8, x1 - x0, h * 0.15, fg, 'serifCaps');
+  wear(g, w, h, rng, 0.55);
 };
 
 /** 3: raised channel letters on a metal band; some are dead at night */
-const channel: Paint = (g, w, h, a, [bg, fg, acc], rng) => {
+const channel: Paint = (g, w, h, a, [bg, fg, acc], rng, l, lay) => {
   fill(g, bg, 0, 0, w, h);
   for (let y = 2; y < h; y += 4) alpha(g, 0.07, () => fill(g, '#ffffff', 0, y, w, 1));
-  for (let x = w * 0.03; x < w; x += Math.max(12, h * 1.9)) { disc(g, x, h * 0.09, Math.max(1, h * 0.025), '#6c7074'); disc(g, x, h * 0.91, Math.max(1, h * 0.025), '#6c7074'); }
-  const run = charRun(g, a.name, w * 0.92, h * 0.74, ANTON, 0.1);
-  const letters = [...a.name];
-  // one or two dead letters
-  const dead = new Set<number>();
-  const live = letters.map((c, i) => (c === ' ' ? -1 : i)).filter((i) => i >= 0);
-  if (live.length > 4) { dead.add(live[rng.int(0, live.length - 1)]); if (rng.chance(0.4)) dead.add(live[rng.int(0, live.length - 1)]); }
-  let x = (w - run.total) / 2;
-  g.textAlign = 'center'; g.textBaseline = 'middle';
-  letters.forEach((ch, i) => {
-    const cw = run.widths[i], cx = x + cw / 2, cy = h * 0.5, d = run.px * 0.07;
-    g.font = `400 ${run.px}px ${ANTON}`;
-    g.fillStyle = '#0a0a0b'; g.fillText(ch, cx + d, cy + d);
-    g.fillStyle = '#54585c'; g.fillText(ch, cx + d * 0.5, cy + d * 0.5);
-    g.fillStyle = dead.has(i) ? '#8f8a7e' : fg; g.fillText(ch, cx, cy);
-    g.lineWidth = Math.max(1, run.px * 0.022); g.strokeStyle = dead.has(i) ? '#b4afa0' : acc; g.strokeText(ch, cx, cy);
-    x += cw;
-  });
-  wear(g, w, h, rng, 0.35);
+  for (let x = w * 0.03; x < w; x += Math.max(12, h * 1.9)) { disc(g, x, h * 0.07, Math.max(1, h * 0.022), '#6c7074'); disc(g, x, h * 0.93, Math.max(1, h * 0.022), '#6c7074'); }
+  const letters = a.name.replace(/ /g, '').length;
+  const dead = letters > 4 ? [rng.int(0, letters - 1), rng.chance(0.4) ? rng.int(0, letters - 1) : -1] : [];
+  let k = 0;
+  nameIn(g, a, 'channel', l, { x: w * 0.04, y: h * 0.08, w: w * 0.92, h: h * 0.84 }, (c, s, px) => {
+    const out = dead.includes(k++), d = px * 0.07;
+    c.fillStyle = '#0a0a0b'; c.fillText(s, d, d);
+    c.fillStyle = '#54585c'; c.fillText(s, d * 0.5, d * 0.5);
+    c.fillStyle = out ? '#8f8a7e' : fg; c.fillText(s, 0, 0);
+    c.lineWidth = Math.max(1, px * 0.022); c.strokeStyle = out ? '#b4afa0' : acc; c.strokeText(s, 0, 0);
+  }, lay);
+  wear(g, w, h, rng, 0.3);
 };
 
 /** 4: the awning's own flap (its geometry is the storefront awning); kept here for the sheet and for flat rows */
-const awning: Paint = (g, w, h, a, [bg, fg, acc], rng) => {
+const awning: Paint = (g, w, h, a, [bg, fg, acc], rng, l, lay) => {
   fill(g, bg, 0, 0, w, h);
-  for (let x = 0; x < w; x += h * 0.42) alpha(g, 0.16, () => fill(g, '#000000', x, 0, h * 0.08, h));
-  put(g, a.name, w / 2, h * 0.46, w - h * 0.5, h * 0.6, fg);
-  put(g, a.tag, w / 2, h * 0.86, w - h * 0.5, h * 0.18, acc, BARLOW, '700');
+  for (let x = 0; x < w; x += h * 0.42) alpha(g, 0.12, () => fill(g, '#000000', x, 0, h * 0.08, h));
+  nameIn(g, a, 'awning', l, { x: h * 0.25, y: h * 0.05, w: w - h * 0.5, h: h * 0.7 }, flat(fg), lay, bg);
+  small(g, a.tag, w / 2, h * 0.87, w - h * 0.5, h * 0.17, acc);
   fade(g, w, h, rng);
 };
 
@@ -294,80 +443,82 @@ export function fade(g: G, w: number, h: number, rng: Rng): void {
   wear(g, w, h, rng, 0.8);
 }
 
-/** 5: neon tubes on a dark board */
+/** 5: neon tubes bent letter by letter on a dark board */
 const neon: Paint = (g, w, h, a, [bg, fg, acc], rng) => {
   fill(g, bg, 0, 0, w, h);
   g.strokeStyle = '#33303a'; g.lineWidth = h * 0.05; g.strokeRect(h * 0.04, h * 0.04, w - h * 0.08, h * 0.92);
   const tube = (col: string, lw: number, f: () => void): void => {
     g.strokeStyle = col; g.lineJoin = 'round'; g.lineCap = 'round';
-    alpha(g, 0.18, () => { g.lineWidth = lw * 4; f(); });
-    alpha(g, 0.45, () => { g.lineWidth = lw * 2; f(); });
+    alpha(g, 0.14, () => { g.lineWidth = lw * 3; f(); });
+    alpha(g, 0.4, () => { g.lineWidth = lw * 1.8; f(); });
     g.lineWidth = lw; f();
-    alpha(g, 0.75, () => { g.strokeStyle = '#ffffff'; g.lineWidth = lw * 0.35; f(); });
+    alpha(g, 0.7, () => { g.strokeStyle = '#ffffff'; g.lineWidth = lw * 0.3; f(); });
   };
-  nameBlock(g, a.name, w / 2, h * 0.06, w - h * 0.9, h * 0.62, ANTON, (l, x, y, px) => tube(fg, Math.max(1, px * 0.035), () => g.strokeText(l, x, y)));
-  const tagPx = put(g, a.tag, w / 2, h * 0.82, w - h * 1.2, h * 0.16, acc, BARLOW, '700');
-  const tw = Math.min(w - h * 1.2, g.measureText(a.tag).width) + tagPx;
-  for (const s of [-1, 1]) tube(acc, Math.max(1, h * 0.022), () => { g.beginPath(); g.moveTo(w / 2 + s * (tw / 2), h * 0.82); g.lineTo(w / 2 + s * Math.min(w / 2 - h * 0.15, tw / 2 + h * 0.45), h * 0.82); g.stroke(); });
-  for (const x of [h * 0.28, w - h * 0.28]) tube(acc, Math.max(1, h * 0.025), () => { g.beginPath(); g.arc(x, h * 0.4, h * 0.14, rng.range(0, 1), Math.PI * 1.7); g.stroke(); });
+  const x = w / 2, bw = w - h * 0.8;
+  const two = a.name.includes(' ') && a.name.length * 5.6 * ((h * 0.56) / 6) > bw * 1.25;
+  const rows = two ? halve(a.name) : [a.name];
+  rows.forEach((t, i) => tubeLine(g, t, x, h * (two ? 0.23 + i * 0.34 : 0.39), bw, h * (two ? 0.27 : 0.52), (path, px) => tube(fg, Math.max(1.4, px * 0.09), path)));
+  const run = small(g, a.tag, x, h * 0.84, w - h * 1.2, h * 0.15, acc);
+  const tw = Math.min(w - h * 1.2, run.total) + run.px;
+  for (const s of [-1, 1]) tube(acc, Math.max(1, h * 0.02), () => { g.beginPath(); g.moveTo(w / 2 + s * (tw / 2), h * 0.84); g.lineTo(w / 2 + s * Math.min(w / 2 - h * 0.15, tw / 2 + h * 0.45), h * 0.84); g.stroke(); });
+  for (const cx of [h * 0.24, w - h * 0.24]) tube(acc, Math.max(1, h * 0.022), () => { g.beginPath(); g.arc(cx, h * 0.4, h * 0.11, rng.range(0, 1), Math.PI * 1.7); g.stroke(); });
 };
 
 /** 6: a vinyl name strip over a red (or amber) dot board that says the rest */
-const led: Paint = (g, w, h, a, [bg, fg, acc], rng) => {
+const led: Paint = (g, w, h, a, [bg, fg, acc], rng, l) => {
   fill(g, bg, 0, 0, w, h);
-  fill(g, acc, 0, 0, w, h * 0.46);
-  put(g, a.name, w / 2, h * 0.24, w - h * 0.3, h * 0.4, '#17171a');
-  wear(g, w, h * 0.46, rng, 0.5);
-  fill(g, '#3a3c40', 0, h * 0.46, w, h * 0.05);
+  fill(g, acc, 0, 0, w, h * 0.54);
+  nameIn(g, a, 'led', l, { x: h * 0.15, y: h * 0.03, w: w - h * 0.3, h: h * 0.48 }, flat('#17171a'), 'center', acc);
+  wear(g, w, h * 0.54, rng, 0.4);
+  fill(g, '#3a3c40', 0, h * 0.54, w, h * 0.04);
   const msg = `${a.tag} · ${ASIDES[rng.int(0, ASIDES.length - 1)]}`;
-  dots(g, msg.length > 44 ? msg.slice(0, 44) : msg, h * 0.12, h * 0.56, w - h * 0.24, h * 0.38, fg);
+  dots(g, msg.length > 44 ? msg.slice(0, 44) : msg, h * 0.12, h * 0.62, w - h * 0.24, h * 0.33, fg);
   g.strokeStyle = '#55585c'; g.lineWidth = h * 0.035; g.strokeRect(1, 1, w - 2, h - 2);
 };
 
-/** 7: gold leaf on black glass, for the old trades */
-const gold: Paint = (g, w, h, a, [bg, fg, acc], rng) => {
+/** 7: gold leaf on black glass, an old Roman with gilt edges */
+const gold: Paint = (g, w, h, a, [bg, fg, acc], rng, l, lay) => {
   fill(g, '#4a2f1c', 0, 0, w, h);
-  const m = h * 0.09;
+  const m = h * 0.08;
   fill(g, bg, m, m, w - 2 * m, h - 2 * m);
   alpha(g, 0.1, () => { g.fillStyle = '#cfe0ea'; g.beginPath(); g.moveTo(w * 0.62, m); g.lineTo(w * 0.78, m); g.lineTo(w * 0.62, h - m); g.lineTo(w * 0.46, h - m); g.closePath(); g.fill(); });
   g.strokeStyle = fg; g.lineWidth = Math.max(1, h * 0.018); g.strokeRect(m * 1.7, m * 1.7, w - m * 3.4, h - m * 3.4);
-  nameBlock(g, a.name, w / 2, h * 0.14, w - h * 1.1, h * 0.52, ANTON, (l, x, y, px) => {
-    g.fillStyle = '#000000'; g.fillText(l, x + px * 0.07, y + px * 0.07);
-    g.fillStyle = acc; g.fillText(l, x + px * 0.035, y + px * 0.035);
-    g.lineJoin = 'round'; g.lineWidth = px * 0.05; g.strokeStyle = '#2a1c08'; g.strokeText(l, x, y);
-    const gr = g.createLinearGradient ? g.createLinearGradient(0, y - px / 2, 0, y + px / 2) : null;
-    if (gr) { gr.addColorStop(0, '#f6e3a4'); gr.addColorStop(0.5, fg); gr.addColorStop(1, '#a07c34'); }
-    g.fillStyle = gr ?? fg; g.fillText(l, x, y);
-  });
-  put(g, a.tag, w / 2, h * 0.76, w - h * 1.3, h * 0.15, fg, BARLOW, '700');
+  nameIn(g, a, 'gold', l, { x: h * 0.55, y: h * 0.13, w: w - h * 1.1, h: h * 0.58 }, (c, s, px) => {
+    c.fillStyle = acc; c.fillText(s, px * 0.045, px * 0.045);
+    const gr = c.createLinearGradient ? c.createLinearGradient(0, -px / 2, 0, px / 2) : null;
+    if (gr) { gr.addColorStop(0, '#fbeebc'); gr.addColorStop(0.5, fg); gr.addColorStop(1, '#a07c34'); }
+    c.fillStyle = gr ?? fg; c.fillText(s, 0, 0);
+  }, lay);
+  small(g, a.tag, w / 2, h * 0.79, w - h * 1.3, h * 0.13, fg, 'roman');
   g.strokeStyle = fg; g.lineWidth = Math.max(1, h * 0.022);
   for (const s of [-1, 1]) {
-    const x = w / 2 + s * (w / 2 - h * 0.38);
-    g.beginPath(); g.arc(x, h * 0.42, h * 0.11, 0, Math.PI * 1.6); g.stroke();
-    g.beginPath(); g.arc(x, h * 0.42, h * 0.055, Math.PI, Math.PI * 2.5); g.stroke();
+    const x = w / 2 + s * (w / 2 - h * 0.34);
+    g.beginPath(); g.arc(x, h * 0.45, h * 0.1, 0, Math.PI * 1.6); g.stroke();
+    g.beginPath(); g.arc(x, h * 0.45, h * 0.05, Math.PI, Math.PI * 2.5); g.stroke();
   }
-  for (let i = 0; i < 90; i++) alpha(g, 0.5, () => fill(g, bg, rng.range(m, w - m - 3), rng.range(m, h - m - 3), rng.range(1, 2.5), rng.range(1, 2.5))); // leaf flaking
+  for (let i = 0; i < 90; i++) alpha(g, 0.4, () => fill(g, bg, rng.range(m, w - m - 3), rng.range(m, h - m - 3), rng.range(1, 2.5), rng.range(1, 2.5))); // leaf flaking
 };
 
 /** 8: a plain enamel board (the flat face of a shop with a projecting sign; also the projecting faces themselves) */
-const blade: Paint = (g, w, h, a, [bg, fg, acc]) => {
+const blade: Paint = (g, w, h, a, [bg, fg, acc], _rng, l, lay) => {
   fill(g, bg, 0, 0, w, h);
-  fill(g, acc, 0, 0, w, h * 0.1);
-  fill(g, acc, 0, h * 0.9, w, h * 0.1);
-  nameBlock(g, a.name, w / 2, h * 0.14, w - Math.min(w * 0.1, h * 0.3), h * (a.tag ? 0.52 : 0.72), ANTON, (l, x, y) => { g.fillStyle = fg; g.fillText(l, x, y); });
-  if (a.tag) put(g, a.tag, w / 2, h * 0.77, w - Math.min(w * 0.1, h * 0.3), h * 0.18, fg, BARLOW, '700');
+  fill(g, acc, 0, 0, w, h * 0.08);
+  fill(g, acc, 0, h * 0.92, w, h * 0.08);
+  const pad = Math.min(w * 0.05, h * 0.15);
+  nameIn(g, a, 'blade', l, { x: pad, y: h * 0.12, w: w - 2 * pad, h: h * (a.tag ? 0.58 : 0.76) }, flat(fg), lay, bg);
+  if (a.tag) small(g, a.tag, w / 2, h * 0.8, w - 2 * pad, h * 0.17, fg);
 };
 
-/** 9: a banner tied over the old sign, which shows round it */
-const banner: Paint = (g, w, h, a, [bg, fg, acc], rng) => {
+/** 9: a banner of cut vinyl tied over the old sign, which shows round it */
+const banner: Paint = (g, w, h, a, [bg, fg, acc], rng, l, lay) => {
   // the sign underneath: another trade, years ago
   const old = rng.pick(OLD_TRADES);
   fill(g, '#8b9a93', 0, 0, w, h);
-  put(g, old, w * 0.02, h * 0.1, w * 0.4, h * 0.2, '#43554f', ANTON, '400', 'left');
-  put(g, old, w * 0.98, h * 0.9, w * 0.4, h * 0.2, '#43554f', ANTON, '400', 'right');
-  wear(g, w, h, rng, 1.6);
+  line(g, old, 'serifCaps', h * 0.1, h * 0.09, w * 0.4, h * 0.17, flat('#43554f'), { align: 'left' });
+  line(g, old, 'serifCaps', w * 0.76, h * 0.91, w * 0.4, h * 0.17, flat('#43554f'));
+  wear(g, w, h, rng, 1.4);
   // the banner, hung a little askew, sagging in the middle
-  const x0 = w * 0.045, x1 = w * 0.955, y0 = h * 0.19, y1 = h * 0.82, sag = h * 0.05, tilt = rng.range(-0.04, 0.04) * h;
+  const x0 = w * 0.04, x1 = w * 0.96, y0 = h * 0.17, y1 = h * 0.85, sag = h * 0.035, tilt = rng.range(-0.025, 0.025) * h;
   alpha(g, 0.3, () => { g.fillStyle = '#000000'; g.fillRect(x0 + h * 0.04, y0 + h * 0.08, x1 - x0, y1 - y0); });
   g.fillStyle = bg;
   g.beginPath();
@@ -377,50 +528,33 @@ const banner: Paint = (g, w, h, a, [bg, fg, acc], rng) => {
     g.beginPath(); g.moveTo(x, y); g.lineTo(dx, dy); g.stroke();
     disc(g, x + (dx ? -h * 0.05 : h * 0.05), y + (dy ? -h * 0.05 : h * 0.05), h * 0.022, '#8d9296');
   }
-  nameBlock(g, a.name, w / 2, h * 0.25, (x1 - x0) * 0.86, h * 0.36, ANTON, (l, x, y) => { g.fillStyle = fg; g.fillText(l, x, y); });
-  put(g, `GRAND OPENING  ·  ${a.tag}`, w / 2, h * 0.73, (x1 - x0) * 0.86, h * 0.14, acc, BARLOW, '700');
-  for (let i = 0; i < 9; i++) alpha(g, 0.1, () => fill(g, i % 2 ? '#ffffff' : '#000000', x0 + (x1 - x0) * rng.range(0.03, 0.95), y0, h * rng.range(0.02, 0.07), y1 - y0));
+  nameIn(g, a, 'banner', l, { x: w * 0.06, y: h * 0.21, w: w * 0.88, h: h * 0.47 }, flat(fg), lay, bg);
+  small(g, `GRAND OPENING  ·  ${a.tag}`, w / 2, h * 0.75, (x1 - x0) * 0.86, h * 0.13, acc);
+  for (let i = 0; i < 9; i++) alpha(g, 0.07, () => fill(g, i % 2 ? '#ffffff' : '#000000', x0 + (x1 - x0) * rng.range(0.03, 0.95), y0, h * rng.range(0.02, 0.07), y1 - y0));
 };
 
-/** 10: a letter board whose replacement letters come from three other sets */
-const letters: Paint = (g, w, h, a, [bg, fg, acc], rng) => {
+/** 10: a letter board: capitals on rails, some replaced from other sets, the wrong size, the wrong way up */
+const letters: Paint = (g, w, h, a, [bg, fg, acc], rng, l) => {
   fill(g, bg, 0, 0, w, h);
-  const rails = [h * 0.11, h * 0.62, h * 0.69, h * 0.93];
-  for (const y of rails) alpha(g, 0.28, () => fill(g, '#55585a', 0, y, w, Math.max(1, h * 0.018)));
-  const row = (text: string, cy: number, maxPx: number, odd: number): void => {
-    const run = charRun(g, text, w - h * 0.25, maxPx, ANTON, 0.1);
-    let x = (w - run.total) / 2;
-    g.textAlign = 'center'; g.textBaseline = 'middle';
-    [...text].forEach((ch, i) => {
-      const cw = run.widths[i];
-      const r = rng.next();
-      g.save();
-      g.translate(x + cw / 2, cy + (r < odd ? rng.range(-0.04, 0.04) * h : 0));
-      if (r < odd && !' .I1'.includes(ch)) { // never a thin one: a card round an I hides its neighbours, and III must read
-        // a letter from another set: another colour on its own card, smaller, sometimes slipped or upside down
-        g.rotate(rng.chance(0.15) ? Math.PI : rng.range(-0.16, 0.16));
-        const card = Math.max(cw * 0.92, run.px * 0.56); // a narrow letter still wants a card round it
-        fill(g, rng.pick(['#c0231c', '#1d3f7a', '#17171a', '#2f6b3a']), -card / 2, -run.px * 0.52, card, run.px * 1.04);
-        g.font = `700 ${Math.floor(run.px * 0.82)}px ${BARLOW}`;
-        g.fillStyle = '#fff6dd';
-      } else {
-        g.font = `400 ${run.px}px ${ANTON}`;
-        g.fillStyle = fg;
-      }
-      if (ch !== ' ') g.fillText(ch, 0, 0);
-      g.restore();
-      x += cw;
-    });
-  };
-  row(a.name, h * 0.37, h * 0.55, 0.16);
-  put(g, `${a.tag}  ·  ${ASIDES[rng.int(0, ASIDES.length - 1)]}`, w / 2, h * 0.81, w - h * 0.4, h * 0.17, acc, BARLOW, '700');
+  for (const y of [h * 0.1, h * 0.62, h * 0.7, h * 0.94]) alpha(g, 0.28, () => fill(g, '#55585a', 0, y, w, Math.max(1, h * 0.018)));
+  line(g, a.name, l, w / 2, h * 0.37, w - h * 0.3, h * 0.5, (c, s, px) => {
+    if (rng.next() >= 0.24 || '.I1'.includes(s)) { flat(fg)(c, s, px); return; } // never a thin one: III must read
+    const size = rng.pick([0.66, 0.8, 1.16]);
+    c.rotate(rng.chance(0.2) ? Math.PI : rng.range(-0.14, 0.14));
+    c.font = `700 ${Math.floor(px * size)}px ${FACES[rng.pick(['serifCaps', 'slab', 'roman'] as const)].family}`;
+    const cw = Math.max(0.5 * px, c.measureText(s).width + 0.12 * px); // measured in its own face, or an M loses its legs
+    if (size < 1) fill(c, rng.pick(['#c0231c', '#1d3f7a', '#2f6b3a']), -cw / 2, -px * 0.45, cw, px * 0.9);
+    c.fillStyle = size < 1 ? '#fff6dd' : fg;
+    c.fillText(s, 0, rng.range(-0.04, 0.08) * px);
+  });
+  small(g, `${a.tag}  ·  ${ASIDES[rng.int(0, ASIDES.length - 1)]}`, w / 2, h * 0.82, w - h * 0.4, h * 0.16, acc);
   g.strokeStyle = '#6c7074'; g.lineWidth = h * 0.045; g.strokeRect(1, 1, w - 2, h - 2);
-  wear(g, w, h, rng, 0.4);
+  wear(g, w, h, rng, 0.35);
 };
 
 /** 11: a printed window sheet in a frame of warm white bulbs: a sunset, a purple skyline, one fat yellow slab word, and
  *  slanted bands of cans and packets (invented goods, no lettering on any of them) */
-const sheets: Paint = (g, w, h, a, [band, fg, other], rng) => {
+const sheets: Paint = (g, w, h, a, [band, fg, other], rng, l) => {
   fill(g, '#0c0b0e', 0, 0, w, h);
   const m = Math.max(3, Math.min(h * 0.09, w * 0.05));
   const skyH = (h - 2 * m) * 0.56, x0 = m, x1 = w - m, iw = x1 - x0;
@@ -432,10 +566,10 @@ const sheets: Paint = (g, w, h, a, [band, fg, other], rng) => {
     for (let k = 0; k < 4; k++) alpha(g, 0.7, () => fill(g, '#ffd98a', x + rng.range(1, Math.max(1, bw - 3)), m + skyH - rng.range(2, bh - 2), 2, 2));
     x += bw + 1;
   }
-  nameBlock(g, a.name, w / 2, m + skyH * 0.06, iw * 0.92, skyH * 0.8, ANTON, (l, x, y, px) => {
-    g.lineJoin = 'round'; g.lineWidth = px * 0.16; g.strokeStyle = '#7a2a14'; g.strokeText(l, x, y);
-    g.fillStyle = fg; g.fillText(l, x, y);
-  });
+  nameIn(g, a, 'sheets', l, { x: m + iw * 0.04, y: m + skyH * 0.06, w: iw * 0.92, h: skyH * 0.88 }, (c, s, px) => {
+    c.lineJoin = 'round'; c.lineWidth = px * 0.09; c.strokeStyle = '#4a160a'; c.strokeText(s, 0, 0);
+    c.fillStyle = fg; c.fillText(s, 0, 0);
+  }, 'center');
   // the goods, on slanted bands with black gaps
   const top = m + skyH, gh = h - m - top;
   fill(g, '#0c0b0e', x0, top, iw, gh);
@@ -460,9 +594,9 @@ const sheets: Paint = (g, w, h, a, [band, fg, other], rng) => {
   for (let y = m * 1.8; y < h - m * 1.4; y += step) for (const d of [0, r * 2.2]) { bulb(m * 0.5, y + d); bulb(w - m * 0.5, y + d); }
 };
 
-/** 12: a fascia of weathered brown planks with a dark board fixed to it: white capitals and a small badge (its goose-neck
- *  lamps are geometry; the wash they throw is painted) */
-const planks: Paint = (g, w, h, a, [bg, fg, acc], rng) => {
+/** 12: a fascia of weathered brown planks with a dark board fixed to it: fat cream capitals and a small badge (its
+ *  goose-neck lamps are geometry; the light they throw is painted) */
+const planks: Paint = (g, w, h, a, [bg, fg, acc], rng, l, lay) => {
   const n = 5;
   for (let i = 0; i < n; i++) {
     const y = (h * i) / n;
@@ -472,20 +606,23 @@ const planks: Paint = (g, w, h, a, [bg, fg, acc], rng) => {
     const seam = rng.range(w * 0.1, w * 0.9);
     fill(g, '#24180f', seam, y, Math.max(1, h * 0.015), h / n);
   }
-  const bx = w * 0.04, by = h * 0.13, bw = w - 2 * bx, bh = h * 0.74;
-  alpha(g, 0.45, () => fill(g, '#000000', bx + h * 0.04, by + h * 0.05, bw, bh));
+  const bx = w * 0.015, by = h * 0.06, bw = w - 2 * bx, bh = h * 0.88;
+  alpha(g, 0.45, () => fill(g, '#000000', bx + h * 0.03, by + h * 0.04, bw, bh));
   fill(g, bg, bx, by, bw, bh);
-  g.strokeStyle = '#4a4540'; g.lineWidth = Math.max(1, h * 0.015); g.strokeRect(bx + 2, by + 2, bw - 4, bh - 4);
-  for (const x of [bx + h * 0.07, bx + bw - h * 0.07]) for (const y of [by + h * 0.07, by + bh - h * 0.07]) disc(g, x, y, Math.max(1, h * 0.018), '#8d8880');
-  // the badge at the left
-  const r = bh * 0.3, cx = bx + r + h * 0.14, cy = by + bh / 2;
-  disc(g, cx, cy, r, acc); disc(g, cx, cy, r * 0.78, bg);
-  put(g, 'NY', cx, cy, r * 1.2, r * 1.1, acc);
-  const x0 = cx + r + h * 0.1, x1 = bx + bw - h * 0.14;
-  nameBlock(g, a.name, (x0 + x1) / 2, by + bh * 0.08, x1 - x0, bh * 0.62, ANTON, (l, x, y) => { g.fillStyle = fg; g.fillText(l, x, y); });
-  put(g, a.tag, (x0 + x1) / 2, by + bh * 0.84, x1 - x0, bh * 0.17, '#c9c4b8', BARLOW, '700');
-  for (let i = 0; i < 3; i++) alpha(g, 0.05, () => { g.fillStyle = '#ffdca0'; g.beginPath(); g.arc(w * (0.2 + i * 0.3), 0, h * (0.9 - i * 0.05), 0, Math.PI); g.fill(); });
-  wear(g, w, h, rng, 0.5);
+  g.strokeStyle = acc; g.lineWidth = Math.max(1, h * 0.018); g.strokeRect(bx + 3, by + 3, bw - 6, bh - 6);
+  const r = bh * 0.2, cx = bx + r + h * 0.09, cy = by + bh / 2;
+  disc(g, cx, cy, r, acc); disc(g, cx, cy, r * 0.8, bg);
+  small(g, 'NY', cx, cy, r * 1.3, r * 1.1, acc, 'slab');
+  const x0 = cx + r + h * 0.08, x1 = bx + bw - h * 0.1;
+  nameIn(g, a, 'planks', l, { x: x0, y: by + bh * 0.04, w: x1 - x0, h: bh * 0.78 }, shaded(fg, '#000000'), lay, bg);
+  small(g, a.tag, (x0 + x1) / 2, by + bh * 0.9, x1 - x0, bh * 0.12, '#c9c4b8');
+  // the pools under the lamps
+  const lamps = w > h * 6 ? 3 : 2;
+  for (let i = 0; i < lamps; i++) {
+    const x = ((i + 0.5) * w) / lamps;
+    for (const [rr, al] of [[0.95, 0.07], [0.6, 0.08], [0.3, 0.1]] as const) alpha(g, al, () => { g.fillStyle = '#ffd58c'; g.beginPath(); g.arc(x, 0, h * rr, 0, Math.PI); g.fill(); });
+  }
+  wear(g, w, h, rng, 0.35);
 };
 
 const PAINTERS: Record<SignKind, Paint> = { lightbox, painted, channel, awning, neon, led, gold, blade, banner, letters, sheets, planks };
@@ -494,8 +631,9 @@ const PAINTERS: Record<SignKind, Paint> = { lightbox, painted, channel, awning, 
 export function paintShopSign(g: G, w: number, h: number, kind: SignKind, art: SignArt, seed: number): void {
   const rng = new Rng(seed >>> 0);
   const set = PALETTES[kind];
+  const a = { ...art, name: art.name.toUpperCase(), tag: art.tag.toUpperCase() };
   g.save();
   g.beginPath(); g.rect(0, 0, w, h); g.clip();
-  PAINTERS[kind](g, w, h, { ...art, name: art.name.toUpperCase(), tag: art.tag.toUpperCase() }, art.colors ?? set[art.pal % set.length], rng);
+  PAINTERS[kind](g, w, h, a, art.colors ?? set[art.pal % set.length], rng, letteringOf(kind, art.pal, a.name), layoutOf(kind, a.name, w / Math.max(1, h)));
   g.restore();
 }

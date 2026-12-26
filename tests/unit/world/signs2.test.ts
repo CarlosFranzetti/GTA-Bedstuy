@@ -4,7 +4,8 @@
  */
 import { describe, expect, it } from 'vitest';
 import { Rng } from '@/core/Rng';
-import { PALETTES, SIGN_KINDS, paintShopSign, type SignKind } from '@/textures/painters/signKinds';
+import { FIXED, LETTERINGS, PALETTES, PHONES, SHADE, SIGN_KINDS, TUBE_CHARS, layRun, layoutOf, letteringOf, paintShopSign, type SignKind } from '@/textures/painters/signKinds';
+import { FACES, SIGN_FONT_FILES, type Lettering } from '@/textures/painters/signFonts';
 import { buildGrid, loadBedstuyData } from '@/world/Grid';
 import { subdivideLots } from '@/world/LotSubdivider';
 import { getBedstuyFaces } from '@/world/data/faces';
@@ -66,6 +67,7 @@ describe('the New Fresh Deli family', () => {
       expect(new Set(run.map((l) => `${l.blockId}|${l.side}`)).size).toBe(1);
       const span = Math.hypot(mid(run[2]).x - mid(run[0]).x, mid(run[2]).z - mid(run[0]).z);
       expect(span).toBeLessThan(55);
+      if (map === 'real') expect(span).toBeLessThan(12); // SIGNS3: the three real fronts stand wall to wall, none between
       expect(new Set(run.map((l) => spec(l).signKind)).size).toBe(3);
     });
 
@@ -86,6 +88,13 @@ describe('the New Fresh Deli family', () => {
       }
       expect(pairs).toBeGreaterThan(50);
       expect(clashes).toEqual([]);
+      // SIGNS3: nor the same kind AND the same letters (implied by the above; kept as its own promise), and about half have awnings
+      const open = shops.filter((l) => !l.poi && !spec(l).shuttered);
+      const share = open.filter((l) => spec(l).signAwning).length / open.length;
+      expect(share).toBeGreaterThan(0.38);
+      expect(share).toBeLessThan(0.62);
+      const used = new Set(open.map((l) => letteringOf(spec(l).signKind!, spec(l).signPal!, main(l))));
+      expect(used.size).toBeGreaterThanOrEqual(9);
       const kinds = new Set(shops.map((l) => spec(l).signKind));
       for (const k of SIGN_KINDS) expect(kinds.has(k), k).toBe(true);
     });
@@ -110,7 +119,7 @@ describe('the New Fresh Deli family', () => {
 // ---------------------------------------------------------------------------------------------- lettering
 
 /** a context that measures type by its size and notes where every string lands */
-function recorder(w: number, h: number): { g: CanvasRenderingContext2D; bad: string[]; words: string[] } {
+function recorder(w: number, h: number, strokes = false): { g: CanvasRenderingContext2D; bad: string[]; words: string[] } {
   const bad: string[] = [], words: string[] = [];
   let tx = 0, ty = 0, px = 10, align = 'start';
   const stack: Array<[number, number, number, string]> = [];
@@ -120,10 +129,12 @@ function recorder(w: number, h: number): { g: CanvasRenderingContext2D; bad: str
     const tw = width(t), x0 = tx + x - (align === 'center' ? tw / 2 : align === 'right' ? tw : 0);
     if (x0 < -1.5 || x0 + tw > w + 1.5 || ty + y - px * 0.5 < -h * 0.12 || ty + y + px * 0.5 > h * 1.12) bad.push(`"${t}" ${px}px at ${x0.toFixed(0)},${(ty + y).toFixed(0)} in ${w}x${h}`);
   };
+  const point = (x: number, y: number): void => { if (tx + x < -2 || tx + x > w + 2 || ty + y < -h * 0.12 || ty + y > h * 1.12) bad.push(`stroke ${(tx + x).toFixed(0)},${(ty + y).toFixed(0)} in ${w}x${h}`); };
   const own: Record<string, unknown> = {
     measureText: (t: string) => ({ width: width(t) }), fillText: text, strokeText: text,
     save: () => stack.push([tx, ty, px, align]), restore: () => { [tx, ty, px, align] = stack.pop()!; },
     translate: (x: number, y: number) => { tx += x; ty += y; },
+    ...(strokes ? { moveTo: point, lineTo: point } : {}), // only the neon tubes are letters made of lines
     createLinearGradient: () => ({ addColorStop: () => undefined }),
   };
   const g = new Proxy(own, {
@@ -145,15 +156,45 @@ describe('sign lettering', () => {
   for (const kind of SIGN_KINDS as readonly SignKind[]) {
     it(`${kind}: the name is painted and nothing leaves the board, at any width`, () => {
       for (const name of names) for (const [w, h] of (kind === 'blade' ? [...sizes, [90, 62] as [number, number]] : sizes)) for (let pal = 0; pal < PALETTES[kind].length; pal++) {
-        const r = recorder(w, h);
+        const r = recorder(w, h, kind === 'neon');
         paintShopSign(r.g, w, h, kind, { name, tag: 'WALK-INS WELCOME, PATIENCE REQUIRED', trade: 'bodega', pal }, pal * 101 + w);
         expect(r.bad, `${kind} ${name} ${w}x${h}`).toEqual([]);
         const all = r.words.join('').replace(/\s/g, '');
-        // letter by letter kinds may drop one that has fallen off the board
-        expect(all.length, `${kind} ${name}`).toBeGreaterThanOrEqual(name.replace(/\s/g, '').length - 1);
+        // neon is bent from our own tubes, not set in type: every character of the name must have a tube
+        if (kind === 'neon') expect([...name.replace(/ /g, '')].filter((c) => !TUBE_CHARS.has(c)), name).toEqual([]);
+        else expect(all.length, `${kind} ${name}`).toBeGreaterThanOrEqual(name.replace(/\s/g, '').length);
       }
     });
   }
+
+  it('letters set one by one stand apart at the sheet resolution, the drop shade inside the gap', () => {
+    // the narrowest painted, stencil and block boards the game paints: 80 px a metre, 3 m and 6 m of front, 0.96 m high
+    const { g } = recorder(1, 1);
+    for (const l of Object.keys(FACES) as Lettering[]) {
+      if (FACES[l].joined) continue;
+      for (const w of [226, 452]) {
+        const run = layRun(g, 'CORNED DEKALB HEROES DELI', l, w, 48);
+        const gap = Math.min(...run.glyphs.map((c, i) => run.widths[i] - g.measureText(c).width));
+        expect(gap, `${l} ${w}`).toBeGreaterThanOrEqual(w > 300 ? 2 : 1);
+        expect(gap, `${l} ${w}`).toBeGreaterThan(run.px * SHADE * 1.5);
+      }
+    }
+  });
+
+  it('the kinds have different letters and layouts; the narrow condensed face is not one of them', () => {
+    const faces = new Set(SIGN_KINDS.flatMap((k) => LETTERINGS[k]));
+    expect(faces.size).toBeGreaterThanOrEqual(10);
+    for (const l of faces) expect(FACES[l].family.startsWith('"Anton"'), l).toBe(false);
+    expect(SIGN_FONT_FILES.length).toBeLessThanOrEqual(8);
+    const layouts = new Set(['A B DELI', 'SILVER GROCERY', 'LEWIS WINE & LIQUOR', 'MANGO PRODUCE', 'CROWN CORNER', 'HANDY SPOT', 'PULASKI DELI', 'MYRTLE MART', 'TOMPKINS FOOD', 'ELLERY EATS']
+      .flatMap((n) => SIGN_KINDS.map((k) => layoutOf(k, n, 6))));
+    for (const l of ['center', 'side', 'two', 'arch', 'slant', 'under'] as const) expect(layouts.has(l), l).toBe(true);
+    for (const p of PHONES) expect(/\d/.test(p), p).toBe(false);
+    expect(FIXED['KING II BODEGA QUEENS ORGANIC'].top).toBe('KING II');
+    for (const k of Object.values(FAMILY)) expect(k.name in FIXED, k.name).toBe(true);
+    const three = [FAMILY.newFresh, FAMILY.afresh, FAMILY.mrIII].map((f) => letteringOf(f.sign, f.pal, f.name));
+    expect(new Set(three).size).toBe(3);
+  });
 
   it('the old record shop name is gone from what a player reads', () => {
     const files = import.meta.glob('/src/**/*.{ts,css,html,md}', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;

@@ -35,7 +35,8 @@ import { pickShopType, shopIdentity } from '@/world/shops/shopNames';
 import { addShopDressing } from '@/world/shops/shopDressing';
 import { FAMILY_SHOPS } from '@/world/shops/familyShops';
 import { SIGN_POOL, SIGN_SHAPE } from '@/world/shops/signStyles';
-import { LIT_KINDS, PALETTES, fade, paintShopSign, type SignArt, type SignKind } from '@/textures/painters/signKinds';
+import { LIT_KINDS, PALETTES, fade, letteringOf, paintShopSign, type SignArt, type SignKind } from '@/textures/painters/signKinds';
+import { FACES, loadSignFonts, signFontsReady } from '@/textures/painters/signFonts';
 import { bayCentres, buildUpperFloors, familyMats, sideWallFrame, tipped, wallWithHoles, windows } from './facade';
 import type { Hole, LotBatch, LotCtx, LotOutput, RectOpt, V3 } from './facade';
 
@@ -279,8 +280,9 @@ function signOf(lot: Lot, kind: StoreKind, text: string, type: ShopType | undefi
   const h = Rng.hash(`${lot.id}:sign`) >>> 0;
   const pool = SIGN_POOL[type ?? 'bodega'];
   const signKind: SignKind = family?.sign ?? (shuttered ? 'painted' : lot.signStyle?.kind ?? pool[h % pool.length]);
-  // an awning: the awning kind, and one light box in three
-  const signAwning = kind !== 'church' && (lot.signStyle?.awning ?? (signKind === 'awning' || (signKind === 'lightbox' && Rng.hash(`${text}:awn`) % 3 === 0)));
+  // SIGNS3: an awning on about half the shops: the awning kind, and four in nine of the rest (never under a plank fascia)
+  const signAwning = kind !== 'church' && (lot.signStyle?.awning ?? (signKind === 'awning'
+    || (!family && !shuttered && signKind !== 'planks' && (Rng.hash(`${lot.id}:awning`) >>> 3) % 9 < 4)));
   return { signKind, signPal: family?.pal ?? lot.signStyle?.pal ?? (h >>> 8) % PALETTES[signKind].length, signAwning };
 }
 
@@ -408,7 +410,7 @@ export function planStorefront(spec: StorefrontSpec, W: number, D: number, cs: C
     side: null,
     lit,
     depth: sk ? SIGN_SHAPE[sk].depth : lit ? SIGN_D : BOARD_D,
-    height: !sk ? SIGN_H : sk === 'awning' ? 0 : keepsAwning ? SIGN_H : SIGN_SHAPE[sk].h,
+    height: !sk ? SIGN_H : sk === 'awning' ? 0 : keepsAwning ? Math.max(SIGN_H, Math.min(0.82, SIGN_SHAPE[sk].h)) : SIGN_SHAPE[sk].h,
   };
   let door: Run | null = null;
   let glass: Run[];
@@ -601,6 +603,8 @@ class Atlas {
   readonly sheets: Sheet[] = [];
   /** sheets made so far (names stay unique after one is freed) */
   private made = 0;
+  /** tiles painted before the sign fonts arrived, to paint again */
+  private readonly repaints = new Map<Sheet, Array<() => void>>();
   /** freed sheets (probes) */
   freed = 0;
   /** called with the material of a freed sheet, so the kit forgets the tiles on it */
@@ -623,9 +627,20 @@ class Atlas {
     tex.wrapT = THREE.ClampToEdgeWrapping;
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 8;
-    if (!keepSheetCanvases()) releaseCanvasAfterUpload(tex); // phone and low: the 8 MB canvas is emptied once the sheet is on the GPU (all tiles are painted at build time)
+    const late = !signFontsReady(); // SIGNS3: painted again when the fonts arrive, so the canvas must live until then
+    if (!keepSheetCanvases() && !late) releaseCanvasAfterUpload(tex); // phone and low: the 8 MB canvas is emptied once the sheet is on the GPU (all tiles are painted at build time)
     const sheet: Sheet = { canvas, ctx, tex, mat: this.makeMat(tex, this.made++), x: 0, y: 0, rowH: 0, refs: 0, pinned: false };
     this.sheets.push(sheet);
+    if (late) {
+      void loadSignFonts().then(() => {
+        const again = this.repaints.get(sheet);
+        this.repaints.delete(sheet);
+        if (!again || !this.sheets.includes(sheet) || canvasReleased(sheet.tex)) return;
+        for (const f of again) f();
+        if (!keepSheetCanvases()) releaseCanvasAfterUpload(sheet.tex);
+        sheet.tex.needsUpdate = true;
+      });
+    }
     sheetOf.set(sheet.mat, { sheet, atlas: this });
     return sheet;
   }
@@ -677,10 +692,17 @@ class Atlas {
   paint(sheet: Sheet, rect: { x: number; y: number; w: number; h: number }, painter: Painter, seed: number): void {
     if (canvasReleased(sheet.tex)) return; // a tile painted after the sheet's canvas was emptied (cannot happen at build time)
     const { ctx } = sheet;
-    ctx.save();
-    ctx.translate(rect.x, rect.y);
-    painter(ctx, rect.w, rect.h, new Rng(seed >>> 0), 0);
-    ctx.restore();
+    const draw = (): void => {
+      ctx.save();
+      ctx.translate(rect.x, rect.y);
+      painter(ctx, rect.w, rect.h, new Rng(seed >>> 0), 0);
+      ctx.restore();
+    };
+    draw();
+    if (!signFontsReady()) {
+      const list = this.repaints.get(sheet);
+      if (list) list.push(draw); else this.repaints.set(sheet, [draw]);
+    }
     if (holding) held.add(sheet.tex); else sheet.tex.needsUpdate = true;
   }
 
@@ -869,11 +891,11 @@ export class StorefrontKit {
    * Awning tile for a name on a run at most `availW` metres long: the lettering at awnValPpm() over `textW` metres
    * (just what the name needs), the slope art at awnSlopePpm(), and the shared plain pieces for the remainder.
    */
-  awningTile(color: string, text: string, availW: number, fullW = availW, worn = false): AwningTile {
-    const need = awningTextWidth(text);
+  awningTile(color: string, text: string, availW: number, fullW = availW, worn = false, font?: string): AwningTile {
+    const need = awningTextWidth(text) * (font ? 1.25 : 1); // the sign faces are wider than the condensed vinyl one
     const full = need > availW - 0.5;
     const textW = full ? fullW : need;
-    const key = `${color}|${text}|${full ? textW.toFixed(1) : 'n'}${worn ? '|worn' : ''}`;
+    const key = `${color}|${text}|${full ? textW.toFixed(1) : 'n'}${worn ? '|worn' : ''}${font ? `|${font}` : ''}`;
     const hit = this.awningCache.get(key);
     if (hit && reusable(hit.valance.mat) && reusable(hit.plainValance.mat)) { touch(hit.valance.mat); touch(hit.plainValance.mat); return hit; }
     let tile: AwningTile;
@@ -884,7 +906,7 @@ export class StorefrontKit {
       const sw = Math.max(16, Math.round(textW * awnSlopePpm())), sh = Math.max(8, Math.round(AWN_SLOPE * awnSlopePpm()));
       const { sheet, rects } = this.awnings.place([{ w: vw, h: vh }, { w: sw, h: sh }]);
       const seed = (Rng.hash(key) ^ this.seed) >>> 0;
-      this.awnings.paint(sheet, rects[0], awningValancePainter(color, text, { widthM: textW, slopeM: 0, valanceM: AWN_VAL, fringeM: AWN_FRINGE }), seed);
+      this.awnings.paint(sheet, rects[0], awningValancePainter(color, text, { widthM: textW, slopeM: 0, valanceM: AWN_VAL, fringeM: AWN_FRINGE }, undefined, font), seed);
       this.awnings.paint(sheet, rects[1], awningSlopePainter(color, text, textW), seed ^ 0x9e37);
       // SIGNS2: kind 4, the lettered flap faded by the sun and patched
       if (worn) for (const [i, rect] of rects.entries()) this.awnings.paint(sheet, rect, (ctx, w, h, rng) => fade(ctx, w, h, rng), seed ^ (0x77 + i));
@@ -1440,7 +1462,8 @@ export function buildGroundFloor(c: LotCtx, plan: StorefrontPlan, brick: THREE.M
     for (const { run, len } of faces) {
       const wallLen = Math.hypot(run.b[0] - run.a[0], run.b[1] - run.a[1]);
       const tile: AwningTile = unique
-        ? kit.awningTile(colour, spec.name, wallLen, len, spec.signKind === 'awning')
+        ? kit.awningTile(colour, spec.name, wallLen, len, spec.signKind === 'awning',
+          spec.signKind ? FACES[letteringOf('awning', Rng.hash(`${spec.name}:flap`) >>> 4)].family : undefined)
         : (() => {
           const p: Piece = { mat: m.plainAwnings[Rng.hash(c.lot.id) & 1], uv: [0, 0.28, 1, 1] };
           const v: Piece = { mat: p.mat, uv: [0, 0.06, 1, 0.28] };

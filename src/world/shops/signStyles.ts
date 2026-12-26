@@ -42,15 +42,15 @@ export interface SignShape {
 
 export const SIGN_SHAPE: Record<SignKind, SignShape> = {
   lightbox: { h: 0.94, depth: 0.3, span: 1 },
-  painted: { h: 0.84, depth: 0.07, span: 0.94 },
+  painted: { h: 0.96, depth: 0.07, span: 0.96 },
   channel: { h: 0.62, depth: 0.14, span: 1 },
   awning: { h: 0, depth: 0, span: 1 },
   neon: { h: 0.82, depth: 0.08, span: 0.76 },
   led: { h: 0.86, depth: 0.16, span: 0.88 },
   gold: { h: 0.9, depth: 0.05, span: 1 },
-  blade: { h: 0.52, depth: 0.07, span: 0.82 },
+  blade: { h: 0.7, depth: 0.07, span: 0.9 },
   banner: { h: 0.9, depth: 0.08, span: 0.9 },
   letters: { h: 0.86, depth: 0.16, span: 0.96 },
   sheets: { h: 0.98, depth: 0.1, span: 1 },
-  planks: { h: 0.94, depth: 0.09, span: 1 },
+  planks: { h: 1.15, depth: 0.09, span: 1 },
 };

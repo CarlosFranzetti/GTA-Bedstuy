@@ -34,7 +34,7 @@ export const FACING_PAIR: Readonly<Record<'real' | 'grid', readonly [string, str
   grid: ['r1c0-E-1', 'r1c1-W-10'],
 };
 export const RUN_OF_THREE: Readonly<Record<'real' | 'grid', readonly [string, string, string]>> = {
-  real: ['3017820017', '3017820022', '3017820024'],
+  real: ['3017820024', '3017820023', '3017820022'], // three fronts wall to wall; read left to right from the walk across: I, II, III
   grid: ['r0c0-W-2', 'r0c0-W-3', 'r0c0-W-5'],
 };
 export const HOME_CORNER = { real: '3017860035', grid: 'r2c0-E-3' } as const;
