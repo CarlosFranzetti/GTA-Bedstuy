@@ -102,7 +102,7 @@ const HAIR_YOUNG = ['#120e0c', '#1a1310', '#241812', '#33221a', '#171212'], HAIR
 const OTHER_TOP = ['#6b2f33', '#2f4a3c', '#394a63', '#8a7a5c', '#4b4f56', '#a59a86', '#5c4634', '#7a868f', '#25272c', '#c9c3b5', '#5a5f45', '#8f5a3c', '#4a5f7e', '#6a5672', '#9a7b35'], OTHER_LEGS = ['#2a3346', '#1f2024', '#6f6350', '#8d8268', '#4a4d52', '#5f7288', '#4b4a38', '#3b2f28'];
 
 /** the pieces this seat can fit to a photographic head today. Left out: anything that has to blend into skin (painted beards), helmets and caps of office, the cane (held things are RP-MOVE's) */
-const HATS_OK: ReadonlySet<string> = new Set(['fitted', 'snapback', 'beanie', 'bucket', 'kufi', 'kippah', 'fedora', 'durag']);      // built but judged not good enough beside photographed cloth: hijab, headscarf, flatCap
+const HATS_OK: ReadonlySet<string> = new Set(['fitted', 'snapback', 'beanie', 'bucket', 'kufi', 'kippah', 'fedora', 'durag', 'flatCap']);      // built but judged not good enough beside photographed cloth: hijab, headscarf
 const ACC_OK: ReadonlySet<string> = new Set(['glasses', 'sunglasses', 'headphones']);      // the backpack is a plain box: off
 
 /** One person's look on one body: the wardrobe's colours for this spec, laid on the garments the body actually has. Deterministic. */

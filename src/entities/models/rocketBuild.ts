@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import type { PedSpec } from '@/textures/painters/ped';
 import { bodyTypeOf } from './pedBodyTypes';
 import { accessoryPiece, makeCtx } from './pedPieces';
-import { rocketHat, type RocketHat } from './rocketHats';
+import { rocketGlasses, rocketHat, type RocketHat } from './rocketHats';
 import { NEUTRAL, SWATCH, uvIn, type Piece } from './pedPiecesKit';
 import type { MhLod, MhShape } from './pedMesh';
 import { eyeAt, lookMaterial, maskOf, metaOf, setLook, type RocketLook, type V3 } from './rocketLooks';
@@ -199,8 +199,8 @@ function toLod(parts: THREE.BufferGeometry[]): MhLod {
 const box = (r: Parameters<typeof uvIn>[0]): [number, number, number, number] => { const a = uvIn(r, 0, 0), b = uvIn(r, 1, 1); return [Math.min(a[0], b[0]) - 0.004, Math.min(a[1], b[1]) - 0.004, Math.max(a[0], b[0]) + 0.004, Math.max(a[1], b[1]) + 0.004]; };
 const HAT_BOX = box(SWATCH.hat), NEU_BOX = box(NEUTRAL), inBox = (b: number[], u: number, v: number): boolean => u >= b[0] && u <= b[2] && v >= b[1] && v <= b[3];
 
-/** joins the worn pieces to a body part: colour class 1 hat, 2 bag, 3 plain (frames, straps' metal) in the fourth number of `aPiece` */
-function join(base: THREE.BufferGeometry, pieces: Piece[], hideY = Infinity, behind: [number, number] | null = null): THREE.BufferGeometry {
+/** joins worn pieces to a body part: colour class 1 hat, 2 bag, 3 plain (frames, straps' metal) in the fourth number of `aPiece` */
+export function join(base: THREE.BufferGeometry, pieces: Piece[], hideY = Infinity, behind: [number, number] | null = null): THREE.BufferGeometry {
   const V0 = base.getAttribute('position').count, add = pieces.reduce((s, p) => s + p.geo.getAttribute('position').count, 0), V = V0 + add, g = new THREE.BufferGeometry();
   const pos = new Float32Array(V * 3), nor = new Float32Array(V * 3), uv = new Float32Array(V * 2), si = new Uint8Array(V * 4), sw = new Float32Array(V * 4), ap = new Uint8Array(V * 4), bi = base.getIndex()!, idx: number[] = Array.from(bi.array as ArrayLike<number>);
   pos.set(base.getAttribute('position').array as Float32Array); nor.set(base.getAttribute('normal').array as Float32Array);
@@ -242,13 +242,15 @@ function* piecesFor(src: BodySource, S: Shaped, parts: THREE.BufferGeometry[], l
   yield;
   const low = detail === 'mid' ? ctx : makeCtx({ landmarks: lm, headRings: rings }, spec, bodyTypeOf(spec), L, rig, 'mid'), out: Piece[] = [];
   yield;
-  if (look.hat) {
+  const specs = look.accessories.some((a) => a === 'glasses' || a === 'sunglasses');
+  if (look.hat || specs) {
     const pts: number[] = [];      // the head as worn: hair already pressed in
     for (const g of parts) { const P = g.getAttribute('position'), I = g.getAttribute('skinIndex'), W = g.getAttribute('skinWeight'); for (let i = 0; i < P.count; i++) { let h = 0; for (let k = 0; k < 4; k++) if (I.getComponent(i, k) === 3) h += W.getComponent(i, k); if (h > 0.35) pts.push(P.getX(i), P.getY(i), P.getZ(i)); } }
-    out.push(rocketHat(look.hat as RocketHat, { c: [src.skullC[0], src.skullC[1] + dy, src.skullC[2] + dz], R: src.skullR, eyeY: src.eyeY + dy, chinY: src.chinY + dy, points: pts }, detail));
-    yield;
+    const fit = { c: [src.skullC[0], src.skullC[1] + dy, src.skullC[2] + dz] as V3, R: src.skullR, eyeY: src.eyeY + dy, eyeX: src.eyeX, chinY: src.chinY + dy, points: pts };
+    if (look.hat) { out.push(rocketHat(look.hat as RocketHat, fit, detail)); yield; }
+    for (const a of look.accessories) if (a === 'glasses' || a === 'sunglasses') { out.push(rocketGlasses(fit, a === 'sunglasses', look.age === 'old', detail)); yield; }
   }
-  for (const a of look.accessories) { if (a === 'headphones' && look.hat) continue; out.push(accessoryPiece(a, a === 'glasses' || a === 'sunglasses' ? ctx : low)); yield; }
+  for (const a of look.accessories) { if ((a === 'headphones' && look.hat) || a === 'glasses' || a === 'sunglasses') continue; out.push(accessoryPiece(a, low)); yield; }
   return out.filter((p) => { const a = p.geo.getAttribute('position'); if (!a?.count) return false; for (let i = 0; i < a.array.length; i++) if (!Number.isFinite(a.array[i])) return false; return true; });
 }
 

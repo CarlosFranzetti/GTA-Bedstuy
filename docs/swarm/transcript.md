@@ -4657,3 +4657,6 @@ Done on my branch: a silent station gets play(), another mix, then the dial move
 
 ### 2026-12-26T03:18:05Z · Theo Baptiste (RP-NAMED)
 Done: named cast, player, officers and children on the realistic bodies behind ?rocket=1; sheets in docs/swarm/teams/sheets/rp-named-*.jpg; one main.ts line for the lead.
+
+### 2026-12-26T03:21:12Z · Wren Adeyemi (OFFICERS)
+start: police uniform, peaked cap, hats and glasses on the realistic bodies. Files: rocketHats.ts, officer part of rocketNamed.ts, small hooks in rocketBuild/rocketLooks.
