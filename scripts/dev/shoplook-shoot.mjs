@@ -40,9 +40,16 @@ try {
   await page.evaluate(() => { const d = window.__gtaDebug; d.setHour(15); d.step(5); d.tutorial?.cancel?.(); d.inventory.add(1000); });
   const shot = async (name) => {
     const r = await page.evaluate(() => { const d = window.__gtaDebug; let i; for (let k = 0; k < 3; k++) i = d.renderOnce(1, 1 / 30);
-      return { url: d.renderer.domElement.toDataURL('image/jpeg', 0.9), tris: i.triangles, calls: i.total, room: d.interiors.current }; });
+      // what was really drawn, biggest first (a hook on every mesh for one frame)
+      let sc = d.interiors.rooms.get(d.interiors.current).group; while (sc.parent) sc = sc.parent;
+      const drawn = new Map(), hooked = [];
+      sc.traverse((o) => { if (!o.isMesh) return; const was = o.onBeforeRender; hooked.push([o, was]); o.onBeforeRender = function (r, s2, c, g, m, grp) { const n = Math.round(((grp ? grp.count : g.index ? g.index.count : g.attributes.position.count) / 3) * (o.isInstancedMesh ? o.count : 1)); let path = o.name || o.type; for (let q = o.parent; q && q !== sc; q = q.parent) if (q.name) path = `${q.name}/${path}`; drawn.set(path, (drawn.get(path) ?? 0) + n); was.apply(this, arguments); }; });
+      d.renderOnce(1, 1 / 30);
+      for (const [o, was] of hooked) o.onBeforeRender = was;
+      const big = [...drawn].map(([p, n]) => [n, p]).sort((x, y) => y[0] - x[0]);
+      return { big: big.slice(0, 7), url: d.renderer.domElement.toDataURL('image/jpeg', 0.9), tris: i.triangles, calls: i.total, room: d.interiors.current }; });
     writeFileSync(`${out}/${tag}-${q}-${name}.jpg`, Buffer.from(r.url.split(',')[1], 'base64'));
-    delete r.url; report[name] = r; console.log(name, JSON.stringify(r));
+    delete r.url; report[name] = r; writeFileSync(`${out}/report-${tag}-${q}.json`, JSON.stringify({ report, errors }, null, 1)); console.log(name, JSON.stringify(r));
   };
   const frames = (n) => page.evaluate((n) => { const d = window.__gtaDebug; for (let i = 0; i < n; i++) { d.step(2); d.interiors.update(1 / 30); } d.renderOnce(1, 1 / 30); }, n);
   const tp = (x, z, h) => page.evaluate(([x, z, h]) => { const d = window.__gtaDebug; d.teleport(x, z, h); d.cam.yaw = h; d.step(12); d.cam.yaw = h; d.step(3); }, [x, z, h]);

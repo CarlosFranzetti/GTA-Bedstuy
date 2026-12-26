@@ -74,7 +74,7 @@ export function reflection(wall: string, low: string, floor: string, things: Rea
     put(0, 0.73, 1, 0.76, 'rgba(0,0,0,0.35)');
     if (s !== g) { g.imageSmoothingEnabled = true; g.drawImage(soft, 0, 0, w, h); }
     const dim = g.createLinearGradient(0, 0, 0, h);
-    dim.addColorStop(0, 'rgba(205,230,235,0.22)'); dim.addColorStop(0.55, 'rgba(120,150,160,0.16)'); dim.addColorStop(1, 'rgba(20,30,36,0.34)');
+    dim.addColorStop(0, 'rgba(90,130,145,0.22)'); dim.addColorStop(0.55, 'rgba(50,85,100,0.3)'); dim.addColorStop(1, 'rgba(12,22,30,0.5)');
     g.fillStyle = dim; g.fillRect(0, 0, w, h);
     for (const [x, wide, a] of [[0.52, 0.2, 0.2], [0.78, 0.05, 0.28]]) { g.fillStyle = `rgba(255,255,255,${a})`; g.beginPath(); g.moveTo(w * x, 0); g.lineTo(w * (x + wide), 0); g.lineTo(w * (x + wide - 0.5), h); g.lineTo(w * (x - 0.5), h); g.closePath(); g.fill(); }
     const bevel = (pts: Array<[number, number]>, c: string): void => { g.fillStyle = c; g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fill(); };

@@ -21,7 +21,7 @@ const concrete = (base: string, spots: number, seed: number): Panel => art(320, 
   speckle(g, w, h, r, 1800, 1.6, ['rgba(0,0,0,0.18)', 'rgba(255,255,255,0.14)']);
   g.fillStyle = '#111113';
   for (let i = 0; i < spots; i++) {
-    const x = 30 + r() * (w - 60), y = 30 + r() * (h - 60), rad = 6 + r() * 17;
+    const x = 30 + r() * (w - 60), y = 30 + r() * (h - 60), rad = 5 + r() * 12;
     for (let j = 0; j < 4; j++) { g.beginPath(); g.ellipse(x + (r() - 0.5) * rad, y + (r() - 0.5) * rad, rad * (0.4 + r() * 0.45), rad * (0.3 + r() * 0.35), r() * 3, 0, 7); g.fill(); }
   }
   g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(0, 0, w, 1.5); g.fillRect(0, 0, 1.5, h);
@@ -35,10 +35,11 @@ const pegboard = art(256, 256, 17, (g, w, h, r) => {
 
 /** a glass pane in a frame that stands proud of the wall: on the east wall, seen from the room */
 function mirrorOn(k: ShopKit, x: number, y: number, z: number, w: number, h: number, frame: string): void {
-  k.label('mirror', x - 0.012, y, z, w, h, 'w', 1.12);
+  k.label('mirror', x - 0.012, y, z, w, h, 'w', 1.08);
   for (const s of [-1, 1]) {
-    k.box(x - 0.03, y - h / 2 - 0.06, z + s * (w / 2 + 0.035), 0.06, h + 0.12, 0.07, frame);
-    k.box(x - 0.03, y + (s * h) / 2 - 0.035, z, 0.06, 0.07, w, frame);
+    k.box(x - 0.045, y - h / 2 - 0.09, z + s * (w / 2 + 0.05), 0.09, h + 0.18, 0.1, frame);
+    k.box(x - 0.045, y + (s * h) / 2 - 0.05, z, 0.09, 0.1, w, frame);
+    k.box(x - 0.025, y - h / 2, z + s * (w / 2 - 0.015), 0.025, h, 0.025, '#f4f8fa');
   }
 }
 /** a post of a queue barrier */
@@ -62,7 +63,10 @@ function hype(k: ShopKit, atlas: AtlasDef, rng: Rng): Plan {
   // THE EXHIBIT: a sneaker the size of a bench for a plinth, one hoodie on it, a rope round it, one spotlight
   const pz = -0.55;
   const sole: Array<[number, number]> = [[-0.78, 0], [0.66, 0], [0.86, 0.1], [0.84, 0.22], [-0.8, 0.22]];
-  slab(k, sole, 0, 0, pz, 0, 0.66, '#d8d6cf');
+  slab(k, sole, 0, 0, pz, 0, 0.66, '#8d897e');
+  for (let i = 0; i < 11; i++) k.box(-0.7 + i * 0.135, 0, pz, 0.05, 0.07, 0.67, '#4a4740'); // the tread
+  slab(k, [[-0.81, 0.3], [-0.73, 0.28], [-0.7, 0.8], [-0.8, 0.82]], 0, 0, pz, 0, 0.3, '#ff5a1f'); // the heel tab
+  for (const f of [1, -1]) rod(k, [-0.7, 0.34, pz + f * 0.295], [0.72, 0.29, pz + f * 0.295], 0.035, '#8d897e');
   slab(k, [[-0.78, 0.22], [0.82, 0.22], [0.76, 0.38], [0.3, 0.46], [0.06, 0.66], [-0.5, 0.6], [-0.74, 0.72]], 0, 0, pz, 0, 0.58, '#f1efe8');
   for (let i = 0; i < 4; i++) { const a = 0.5 - i * 0.13, b = 0.45 + i * 0.055; rod(k, [a, b, pz + 0.31], [a - 0.1, b + 0.09, pz + 0.31], 0.03, '#ff5a1f'); }
   k.box(-0.32, 0.6, pz, 0.6, 0.05, 0.42, '#1c1c20');
@@ -134,7 +138,7 @@ function hype(k: ShopKit, atlas: AtlasDef, rng: Rng): Plan {
   k.label('name', 0, h - 0.5, -z + 0.05, 3.2, 0.47, 's'); k.label('wall', 0, h - 0.98, -z + 0.05, 2.4, 0.38, 's');
   k.label('nophoto', x - 0.035, 2.35, -1.8, 0.9, 0.3, 'w');
 
-  mirrorOn(k, x, 1.15, 2.2, 0.85, 1.95, '#1c1c20'); k.label('look', x - 0.035, 2.34, 2.2, 0.8, 0.15, 'w');
+  mirrorOn(k, x, 1.15, 2.2, 0.85, 1.95, '#c9ccd0'); k.label('look', x - 0.035, 2.34, 2.2, 0.8, 0.15, 'w');
   k.box(-x + 0.3, 0, z - 0.8, 0.45, 0.4, 0.8, '#e6e4dd'); k.col.solid(-x + 0.3, z - 0.8, 0.45, 0.8); feet.push({ x: -x + 0.3, z: z - 0.8, w: 0.45, d: 0.8 });
   scuffs(k, rng, w, d, 14);
   for (const sz of [-2.6, 1.6]) tube(k, -1.6, h, sz, 1.2);
@@ -506,7 +510,7 @@ const cracked = art(176, 240, 23, (g, w, h, r) => {
 
 export const MORE: Record<string, Layout> = {
   hype: { w: 6, d: 9, h: 3.3, build: hype, panels: {
-    floor: concrete('#8b8984', 6, 31), slab: concrete('#c4c2bc', 3, 37), card: sign(192, 64, 'HOODIE, 2026|DO NOT TOUCH', '#f4f2ea', '#111113'), queue: sign(192, 72, 'LINE STARTS|HERE', '#111113', '#ff5a1f'), nophoto: sign(288, 96, 'PHOTOS $5', '#111113', '#f4f2ea'),
+    floor: concrete('#8b8984', 4, 31), slab: concrete('#b4b2ab', 1, 37), card: sign(192, 64, 'HOODIE, 2026|DO NOT TOUCH', '#f4f2ea', '#111113'), queue: sign(192, 72, 'LINE STARTS|HERE', '#111113', '#ff5a1f'), nophoto: sign(288, 96, 'PHOTOS $5', '#111113', '#f4f2ea'),
     mirror: reflection('#c4c2bc', '#8e8c87', '#77756f', [[0.08, 0.32, 0.34, 0.56, '#4a5a48'], [0.6, 0.34, 0.92, 0.55, '#3a4a63'], [0.1, 0.15, 0.55, 0.2, '#ff5a1f'], [0.36, 0.52, 0.66, 0.72, '#e6e4dd']]),
   } },
   crease: { w: 5.2, d: 8, h: 3.1, build: crease, panels: {
@@ -515,7 +519,7 @@ export const MORE: Record<string, Layout> = {
       speckle(g, w, h, r, 900, 2, ['rgba(60,35,10,0.2)', 'rgba(255,235,200,0.16)']);
     }),
     shrine: sign(384, 136, 'IT HAS NEVER|BENT', '#232b3b', '#d8f04a'), never: sign(512, 104, 'NEVER WORN. NEVER WILL BE.', '#f1ead6', '#23242a'),
-    mirror: reflection('#39414f', '#232b3b', '#a8814f', [[0.02, 0.1, 0.98, 0.72, '#aebccc'], [0.02, 0.24, 0.98, 0.27, '#39414f'], [0.02, 0.4, 0.98, 0.43, '#39414f'], [0.02, 0.56, 0.98, 0.59, '#39414f'], [0.3, 0.1, 0.34, 0.72, '#39414f'], [0.66, 0.1, 0.7, 0.72, '#39414f']]),
+    mirror: reflection('#39414f', '#232b3b', '#a8814f', [[0.04, 0.16, 0.66, 0.68, '#8d99a8'], [0.1, 0.2, 0.22, 0.25, '#8a3228'], [0.34, 0.27, 0.48, 0.31, '#2a4a7a'], [0.14, 0.37, 0.28, 0.42, '#1c1c20'], [0.44, 0.45, 0.58, 0.5, '#d2702c'], [0.18, 0.55, 0.3, 0.59, '#2d5a3a'], [0.62, 0.55, 0.96, 0.82, '#c97b3a'], [0.72, 0.1, 0.9, 0.16, '#d8f04a']]),
   } },
   screws: { w: 5, d: 9, h: 3.2, build: screws, panels: {
     floor: concrete('#837f75', 0, 43), peg: pegboard, keys: sign(384, 64, 'KEY BLANKS. GUESS.', '#ffe27a', '#2a1a10'), sale: sign(256, 96, 'NO RETURNS|ON ROPE', '#8a2f1d', '#ffe27a'),
