@@ -54,6 +54,10 @@ https://github.com/CarlosFranzetti/GTA-Bedstuy.
 
 ## What the owner wants (his words, newest first)
 
+- 26 Dec, just after 00:00 UTC (his words): "substantially more [stores] and clothing options and body types like the gta games and I want them to have more personalities for the npcs and more objectives aka gta 6 I want voices etc all this and run in
+  [parallel] ... Show me samples get the [demo] artifact working better and let's start culling crap and pushing gold. AAA is the way use blender use [three.js] what other skills do [I] need to add and step by step show me how to add that and give you more resources I read I can use
+  cloud free demo computers to help this along". Other games stay STYLE references (rule 1). This is his go-ahead for the street life work (NPCLIFE) once he has seen samples.
+
 - 25 Dec, 23:40 UTC, THE NEXT BIG PUSH (seats and readings: `docs/swarm/teams/WAVE-DEC25.md`): "see the new faces on models"; "up the models to look as good as gta 4"; "I m going to start feeding you
   street images like I did for Kosciusko for you to recreate the actual buildings for the desktop machines this will be the standard for the native builds you decide the best trade off for the browser version and the mobile ones";
   "a simpler mechanic for the mobile version and I think it should be landscape only but let's discuss that after"; find online models, vehicles, building textures "(Creative Commons and no copyright ...) I want to use gta4 models and textures

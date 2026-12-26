@@ -17,3 +17,20 @@ GTA IV is a STYLE reference only: no file, texture, model, logo, sound or traced
 | TIERS | what native, browser and phone each get; a simpler phone game (paper only) | TIERS.md |
 
 Street checklist page: https://claude.ai/artifact/2685uj7tfTSvzccQQMCtEe (private; slug `08d0393c-2572-44c9-afab-bae2eb639fdb`, collection `streets`, digits 1 sent, 2 built, 3 both). Read it at each check-in; page source `scripts/dev/streetlist/`.
+
+## Second half, 26 Dec 00:00 UTC
+
+| Seat | Task | Notes |
+|---|---|---|
+| ROCKET | realistic open people, proof behind `?rocket=1` | ROCKET.md |
+| OPENCAR | one open sedan, proof behind `?opencars=1` | OPENCAR.md |
+| WALLS2 | better wall pictures | WALLS2.md |
+| NPCMIND | personalities and goals for people on the street | NPCMIND.md |
+| STORES3 | many more shops, clothes shops included | STORES3.md |
+| MHWEAR | open hair and clothes fitted to our bodies, more body types | MHWEAR.md |
+| BLENDER | headless Blender as a tool for the studio | BLENDER.md |
+| DECK2 | a better demo and review page | DECK2.md |
+| CULL | what to throw away | CULL.md |
+| RESOURCES | free cloud computers, skills and connectors, step by step | RESOURCES.md |
+
+While `/tmp/claude-0/s/790617274491/scratchpad/release-lock` exists a release check runs: no renders, builds or whole test folders until it is gone.
