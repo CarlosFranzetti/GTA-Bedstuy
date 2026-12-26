@@ -38,18 +38,18 @@ if __name__ == '__main__':
     for i in range(8): box(-.004, -.03+i*.012, z, .004, -.022+i*.012, z+.003, flat('led', (0, 0, 0), .3, emit=8 if i < 6 else 0, ecol=(.2, 1, .25) if i < 5 else (1, .2, .05)))
     # the person: right hand on the left record, left hand on the mixer, listening
     p.place((-.02, .50, 0), 0)
-    p.turn('Spine', 'x', 9); p.turn('Spine2', 'x', 6); p.turn('Spine1', 'z', -10); p.turn('Neck', 'x', 7); p.turn('Head', 'x', 12); p.turn('Head', 'z', -16); p.turn('Head', 'y', 7)
+    p.turn('Spine', 'x', 9); p.turn('Spine2', 'x', 6); p.turn('Spine1', 'z', -10); p.turn('Neck', 'x', 4); p.turn('Head', 'x', 6); p.turn('Head', 'z', -18); p.turn('Head', 'y', -5)
     q = T+.13
     p.arm_to('R', (-.50, .165, q+.075), (-.7, .5, -.4)); p.hand('R', (-.05, -1, -.28), (0, 0, -1)); p.curl('R', (4, 6, 9, 13), 8)
     p.arm_to('L', (.13, .17, z+.105), (.8, .4, -.3)); p.hand('L', (-.42, -.8, -.45), (0, 0, -1)); p.curl('L', (14, 26, 34, 40), 14)
     p.face(EyeBlinkLeft=.42, EyeBlinkRight=.42, MouthSmileLeft=.22, MouthSmileRight=.32, BrowInnerUp=.12, EyeLookDownLeft=.7, EyeLookDownRight=.7)
     # headphones round the neck
-    n = p.head_of('Neck')+Vector((0, -.015, .015)); pts = []
+    n = p.head_of('Neck')+Vector((0, -.02, .0)); pts = []
     for i in range(13): a = rad(-20+220*i/12); pts.append((n.x+.088*math.cos(a), n.y+.02+.085*math.sin(a), n.z+.012+.02*math.sin(a)))
     tube(pts, .008, M['black'])
     for i in (0, 12):
-        c = Vector(pts[i]); o = lathe([(0, -.022), (.036, -.022), (.042, -.012), (.042, .006), (.036, .018), (0, .02)], M['black'], 40); d = Vector((c.x-n.x, -.09, .04)); o.matrix_world = Matrix.Translation(c+Vector((0, -.012, -.02))) @ d.to_track_quat('Z', 'Y').to_matrix().to_4x4()
-        o = lathe([(0, .021), (.022, .021), (.022, .019)], M['alu'], 32); o.matrix_world = Matrix.Translation(c+Vector((0, -.012, -.02))) @ d.to_track_quat('Z', 'Y').to_matrix().to_4x4()
+        c = Vector(pts[i]); o = lathe([(0, -.022), (.028, -.016), (.034, -.010), (.034, .004), (.029, .014), (0, .016)], M['black'], 40); d = Vector((c.x-n.x, -.09, .04)); o.matrix_world = Matrix.Translation(c+Vector((0, -.012, -.02))) @ d.to_track_quat('Z', 'Y').to_matrix().to_4x4()
+        o = lathe([(0, .017), (.018, .017), (.018, .015)], M['alu'], 32); o.matrix_world = Matrix.Translation(c+Vector((0, -.012, -.02))) @ d.to_track_quat('Z', 'Y').to_matrix().to_4x4()
     # room: brick wall, shelves of records, bulbs
     br = textured('brickin', f'{W}/ph/brick_wall_006/brick_wall_006', scale=2.0, sat=.8, val=.6); box(-5, 3.4, 0, 5, 3.6, 4, br); box(-5, -4, -.1, 5, 4, 0, wood)
     for zz in (.55, .95, 1.35, 1.75, 2.15): box(-3.2, 2.95, zz-.02, 3.2, 3.38, zz, wood, .004)
@@ -63,11 +63,11 @@ if __name__ == '__main__':
     for i, x in enumerate((-2.3, -1.25, -.45, .75, 1.6, 2.5)):
         zz = 2.35+.12*math.sin(i*2.1); y = 2.2+.3*math.cos(i*1.7); tube([(x, y, zz+.04), (x, y, 4)], .004, M['black']); lathe([(0, -.045), (.022, -.036), (.032, -.01), (.02, .03), (.012, .045)], flat('bulb', (1, 1, 1), emit=55, ecol=(1, .52, .18)), 24, at=(x, y, zz)); light('POINT', (x, y, zz), 16, (1, .52, .2), .04)
     e = (p.head_of('LEye')+p.head_of('REye'))/2
-    light('AREA', (-1.25, -.75, 1.95), 34, (1, .66, .36), .5, target=e)                 # key: a warm shade, high to camera left
-    light('AREA', (1.5, 1.6, 2.1), 60, (1, .16, .08), .5, target=e+Vector((0, 0, -.1)))   # red edge from the room
-    light('AREA', (.9, -1.3, 1.2), 5, (.4, .55, 1), 1.4, target=e)                         # faint cool fill
+    light('AREA', (1.05, -.95, 1.95), 34, (1, .66, .36), .5, target=e)                 # key: a warm shade, high to camera left
+    light('AREA', (-1.5, 1.5, 2.0), 60, (1, .16, .08), .5, target=e+Vector((0, 0, -.1)))   # red edge from the room
+    light('AREA', (-1.3, -1.2, 1.3), 5, (.4, .55, 1), 1.4, target=e)                         # faint cool fill
     world(None, .02, tint=(.5, .35, .3))
-    camera((.62, -1.28, 1.50), (-.10, .30, 1.295), 40, focus=e, fstop=2.0)
+    camera((-.98, -1.42, 1.50), (-.09, .30, 1.335), 47, focus=e, fstop=2.0)
     sc.view_settings.exposure = float(arg('ev', .4))
     out = arg('out', ROOT+'/c.png'); render(out, 1920, 1080, int(arg('s', 32)), int(arg('pct', 40)))
     if arg('mask'): masks(out[:-4], p)

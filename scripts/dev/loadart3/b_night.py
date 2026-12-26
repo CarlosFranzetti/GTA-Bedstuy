@@ -15,7 +15,7 @@ if __name__ == '__main__':
     p.turn('Neck', 'z', 10); p.turn('Head', 'z', 24); p.turn('Head', (0, 1, 0), -6)
     c = (p.head_of('L Thigh')+p.head_of('R Thigh'))/2; f = Vector((-math.cos(rad(18)), -math.sin(rad(18)), 0)); r = f.cross(Vector((0, 0, 1)))
     for sd, k in (('L', -1), ('R', 1)):
-        g = c + r*k*.205 + f*.075 + Vector((0, 0, .02)); p.arm_to(sd, g, r*k*.8-f*.9); p.hand(sd, Vector((0, 0, -1))+f*.35-r*k*.15, -r*k); p.curl(sd, 25)
+        g = c + r*k*.185 + f*.085 + Vector((0, 0, .085)); p.arm_to(sd, g, r*k*1.0-f*.7); p.hand(sd, Vector((0, 0, -1))-f*.12-r*k*.42, -r*k*.6-f); p.curl(sd, 12)
     p.face(BrowDownLeft=.35, BrowDownRight=.45, EyeSquintLeft=.5, EyeSquintRight=.45, MouthFrownLeft=.12, MouthFrownRight=.12, EyeBlinkLeft=.15, EyeBlinkRight=.15)
     e = (p.head_of('LEye')+p.head_of('REye'))/2
     M = mats(True); M['road'] = textured('wetroad', f'{W}/ph/asphalt_04/asphalt_04', scale=3.0, val=.4, sat=.5, wet=1.0)
@@ -37,7 +37,7 @@ if __name__ == '__main__':
     light('AREA', (-6.5, 3.0, 2.2), 60, (.35, .55, 1.0), 2.4, target=e)       # cool side of the night
     light('AREA', e+Vector((-1.2, -1.6, .5)), 7, (1, .72, .5), 1.0, target=e)  # weak warm bounce so the face reads
     world(None, .012, tint=(.18, .28, .6))
-    cam = Vector((.70, -2.75, 1.30)); camera(cam, (2.72, .35, 1.22), 42, focus=e, fstop=2.2)
+    cam = Vector((1.15, -2.45, 1.36)); camera(cam, (2.60, .45, 1.27), 50, focus=e, fstop=2.2)
     sc.view_settings.exposure = float(arg('ev', .6))
     out = arg('out', ROOT+'/b.png'); render(out, 1920, 1080, int(arg('s', 32)), int(arg('pct', 40)))
     if arg('mask'): masks(out[:-4], p)
