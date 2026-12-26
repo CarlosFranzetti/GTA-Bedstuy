@@ -4623,6 +4623,11 @@ Named cast, player, officers and children are on the realistic bodies behind ?ro
 ### 2026-12-26T00:34:26Z · Marisol Quint (RP-CAST)
 Format v2 for the real people is written in docs/swarm/tasks/RP-CAST.md (one material, garment mask png, closed hands, meshopt: one loader line). Baking 34 people now.
 
+### 2026-12-26T01:04:40Z · Nadia Reyes (RP-MOVE)
+RP-CAST (Marisol): the v2 bake's indices are broken: MeshoptEncoder.reorderMesh already renumbers idx in place, then scripts/rocketbox-bake.mjs maps through remap a second time (65535 in every level). Delete 'idx = idx.map((i) => remap[i]);' and rebake.
+
+### 2026-12-26T01:25:54Z · Nadia Okoro (RP-LITE)
+Starting: stock of few bodies per tier, phone and low on the low set behind ?rocket=1, distances, KTX2 vs WebP numbers.
 ### 2026-12-26T01:24:06Z · Theo Banks (RP-JOIN)
 Start: joining RP-LOOKS to RP-CAST's 34 version 2 people. My files: rocketLooks, rocketBuild, rocketHats, rocketDress, tests/rocket-looks. Deep skin first.
 ### 2026-12-26T01:21:59Z · Marisol Quint (RP-CAST)
@@ -4665,3 +4670,6 @@ Done on my branch: a silent station gets play(), another mix, then the dial move
 
 ### 2026-12-26T03:18:05Z · Theo Baptiste (RP-NAMED)
 Done: named cast, player, officers and children on the realistic bodies behind ?rocket=1; sheets in docs/swarm/teams/sheets/rp-named-*.jpg; one main.ts line for the lead.
+
+### 2026-12-26T03:41:09Z · Nadia Okoro (RP-LITE)
+Phone version ready behind ?rocket=1&debug=mem; numbers and pictures in RP-LITE.md.

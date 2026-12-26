@@ -295,6 +295,15 @@ export function cubeMask(grey: ArrayLike<number>, w: number, h: number): THREE.D
   for (let i = 0; i < w * h; i++) d32[i] = lut[Math.min(7, ((grey[i] + 18) / 36) | 0)];
   const t = new THREE.DataTexture(d, w, h, THREE.RGBAFormat); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.flipY = false; t.needsUpdate = true; return t;
 }
+/** RP-LITE: the body is being let go: its mask leaves the card and memory (all of it is read again if the body comes back) */
+export function forgetLook(name: string): void { masks.get(name)?.dispose(); masks.delete(name); greys.delete(name); metas.delete(name); }
+/** RP-LITE: what the masks hold now: the textures (mipmaps counted) and the arrays in memory */
+export function maskBytes(): { picture: number; arrays: number } {
+  let picture = 0, arrays = 0;
+  for (const t of masks.values()) { const n = (t.image as { data?: Uint8Array }).data?.byteLength ?? 0; picture += n * (4 / 3); arrays += n; }
+  for (const g of greys.values()) arrays += g.grey.byteLength;
+  return { picture, arrays };
+}
 export const metaOf = (name: string): BodyMeta | null => metas.get(name) ?? null;
 /** is the mask already a texture? (making one takes a few ms: a caller can give it a step of its own) */
 export const hasMask = (name: string): boolean => masks.has(name);
