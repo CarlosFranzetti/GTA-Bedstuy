@@ -55,3 +55,13 @@ The owner's rule: build Throop as it is now.
 - Yellow signals on curved arms, grey lamp posts, brown and green street signs, wide ladder crosswalks across DeKalb, a kerb drain at each corner.
 - Far south-east: yellow iron fence round a car lot, a ruined brick wall with ivy and tags, a tall white-and-brown apartment slab with a rooftop water tank frame behind.
   Today a supermarket stands on DeKalb there: keep the game's shop, use the ruin and the slab as background character only if the lots are free.
+
+## PART 2, after the block above is done: the Pulaski corners (all recent pictures)
+- SOUTH-WEST, lot 3017767503, 85x45, 4 floors: smooth off-white stucco with thin joints, thin black roof edge, mechanical units on the roof; tall narrow black windows on Throop; on Pulaski pairs of black
+  French doors, each with a small black iron balcony, on three floors; street floor dark brown brick with black windows behind planters and a black fence.
+- NORTH-WEST, lot 3017720051, 26x85, 4 floors: dark red brick, corner cut across with one narrow window per floor and toothed brick edges; deep GREEN pressed-metal cornice with a leaf frieze and small teeth; green fire escapes on
+  Pulaski; a green metal sign band over the old corner door; street floor painted brown-red with scribbles. North of it (3017720050 to 44) 3-storey stoop houses, warm brown and red, iron stairs, behind big trees.
+- NORTH-EAST (lot 3017730001) as above: glass front with the door left of centre, black board and awning box, goose-neck lamps, orange wood edges round the glass, bright packets on racks. North of it (3017730002 to 07,
+  26 ft each) the same buff stone and brick houses, stoops and iron fences, under a dense row of tall trees.
+- Pulaski west of Throop: bike-share dock with blue bikes on the north kerb, a solar kiosk, a plastic-post bike lane, ladder crosswalks on all sides.
+- 3017760047 (833 DeKalb), next to the takeout: red brick, 3 floors, dark arched window hoods, bracketed brick cornice (old picture; today's colour not confirmed). The lot west of it is no longer empty: 7 floors, 2021, not pictured.
