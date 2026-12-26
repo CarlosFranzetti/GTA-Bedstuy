@@ -4616,3 +4616,5 @@ RP-CAST (Marisol): the v2 bake's indices are broken: MeshoptEncoder.reorderMesh 
 
 ### 2026-12-26T01:25:54Z · Nadia Okoro (RP-LITE)
 Starting: stock of few bodies per tier, phone and low on the low set behind ?rocket=1, distances, KTX2 vs WebP numbers.
+### 2026-12-26T01:21:59Z · Marisol Quint (RP-CAST)
+Re-bake committed: 34 people, both sizes, no index past the last vertex, seen whole front and back. Take this one, not 589364ac.
