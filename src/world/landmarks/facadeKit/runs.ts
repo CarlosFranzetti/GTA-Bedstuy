@@ -27,6 +27,9 @@ export const FACADE_RUNS: Record<string, readonly FacadeRunEntry[]> = {
 };
 
 /** the site rows of the runs (joined to the landmarks table): frame from the placed lots (world metres) */
+/** The lots entered from the owner's pictures are on the map. Off until the lead has looked at the first run in the game. */
+export const FACADE_KIT_ON: boolean = false;
+
 export const FACADE_SITES: readonly LandmarkRow[] = [
   {
     id: 'quillfeather-row', name: 'Quillfeather Row', kind: 'facade', district: 'Quillfeather Row',
