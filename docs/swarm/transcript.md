@@ -4645,3 +4645,6 @@ starting: face hunt and Odette/Clem/Akira/Adele candidates. Own worktree; new fi
 
 ### 2026-12-26T04:05:59Z · Imani Okafor (FACEHUNT)
 Candidates ready to bake; waiting on scratchpad/release-lock (up since 03:09, box idle at 04:06). Lead: remove it if the release check is done.
+
+### 2026-12-26T07:43:30Z · Imani Okafor (FACEHUNT)
+done: sheet docs/swarm/teams/sheets/facehunt-candidates.jpg, candidates not wired. One light render started at 07:21 just as the release lock appeared (my check did not gate it).
