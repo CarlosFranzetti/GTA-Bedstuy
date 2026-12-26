@@ -6,6 +6,7 @@
  *   detail 2 (medium, high): + window reveals (jambs, proud sills and lintels), brackets, railings, fire escape, AC units, roof items
  * A site row of kind 'facade' names its run in `look.run`; the run's lots are laid left to right along the frontage.
  */
+import { satelliteDish } from './yard';
 import type * as THREE from 'three';
 import type { MaterialKey } from '@/world/types';
 import type { BuildCtx } from '../buildPark';
@@ -190,7 +191,7 @@ export function buildFacadeLot(k: Kit, r: ResolvedFacade, x0: number, detail: nu
     if (it === 'tank') { k.cyl(m('treeTrunk'), rx, rz, 1.3, H + 1.6, H + 4.4, 8); k.cone(dark, rx, rz, 1.45, H + 4.4, H + 5.2, 8); for (const s of [-0.9, 0.9]) k.bar(dark, [rx + s, H, rz + s], [rx + s, H + 1.6, rz + s], 0.12); }
     else if (it === 'bulkhead') k.box(wallOf(r.floors - 1), rx - 1.2, H, rz - 1.6, rx + 1.2, H + 2.4, rz + 1.6, { top: m('tarRoof', 1) });
     else if (it === 'chimney') k.box(m('brickRed'), rx - 0.35, H, rz - 0.35, rx + 0.35, H + 1.5, rz + 0.35);
-    else if (it === 'dish' && detail > 1) { k.bar(dark, [rx, H, rz], [rx, H + 0.9, rz], 0.05); k.cone(k.flatM, rx, rz - 0.1, 0.4, H + 0.7, H + 1.1, 8, { color: 0xb5b5b0 }); }
+    else if (it === 'dish' && detail > 1) { k.bar(dark, [rx, H, rz], [rx, H + 0.9, rz], 0.05); satelliteDish(k, k.flatM, [rx, H + 0.95, rz - 0.08], [0, -1], 0.4, false); }
     else if (it === 'vent' && detail > 1) k.cyl(dark, rx, rz, 0.22, H, H + 0.8, 6);
   });
 

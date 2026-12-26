@@ -6,7 +6,7 @@
 import type * as THREE from 'three';
 import { buildPassengerParts, type PassengerStyle } from '@/entities/models/carBodies';
 import { VEHICLE_SPECS } from '@/entities/Vehicle';
-import { colorOf, type V3 } from '../kit';
+import { colorOf, type Kit, type V3 } from '../kit';
 import type { Fac } from '../koscKit';
 import type { Ctx, FitKind, Fitting } from './front';
 
@@ -14,6 +14,28 @@ export const yardKinds: ReadonlySet<FitKind> = new Set<FitKind>(['stair', 'gable
 
 const mul = (c: number, k: number): number => { const g = (s: number): number => Math.max(0, Math.min(255, Math.round(((c >> s) & 255) * k))); return (g(16) << 16) | (g(8) << 8) | g(0); };
 const STYLES: readonly PassengerStyle[] = ['sedan', 'suv', 'hatch', 'crossover', 'sedan'];
+
+/**
+ * BUGS26: a satellite dish: a flat round plate tipped up at the sky and turned a little aside, dull face and darker back, with its
+ * feed on a stalk. It was a white cone, and read as one. `out` is the way the front looks; 9 triangles (6 when not `fine`).
+ */
+export function satelliteDish(k: Kit, mat: THREE.Material, c: V3, out: [number, number], r: number, fine: boolean): void {
+  const turn = 0.5, tip = 0.6; // radians: aside, and up
+  const ox = out[0] * Math.cos(turn) - out[1] * Math.sin(turn), oz = out[1] * Math.cos(turn) + out[0] * Math.sin(turn);
+  const n: V3 = [ox * Math.cos(tip), Math.sin(tip), oz * Math.cos(tip)];
+  const u: V3 = [-oz, 0, ox], v: V3 = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]];
+  const sides = fine ? 6 : 5;
+  const rim = (i: number): V3 => { const t = (i / sides) * Math.PI * 2, x = Math.cos(t) * r, y = Math.sin(t) * r * 0.9; return [c[0] + u[0] * x + v[0] * y, c[1] + u[1] * x + v[1] * y, c[2] + u[2] * x + v[2] * y]; };
+  const back: V3 = [-n[0], -n[1], -n[2]];
+  for (let i = 1; i < sides - 1; i++) {
+    k.tri(mat, rim(0), rim(i), rim(i + 1), { hint: n, color: 0x8e918c });
+    const [a, b, d] = [rim(0), rim(i), rim(i + 1)].map((p): V3 => [p[0] - n[0] * 0.015, p[1] - n[1] * 0.015, p[2] - n[2] * 0.015]);
+    k.tri(mat, a, b, d, { hint: back, color: 0x4c4e51 });
+  }
+  if (!fine) return;
+  const low = rim(sides * 0.75 | 0), tipAt: V3 = [c[0] + n[0] * r * 1.1, c[1] + n[1] * r * 1.1, c[2] + n[2] * r * 1.1];
+  k.tri(mat, [low[0] + u[0] * 0.025, low[1], low[2] + u[2] * 0.025], [low[0] - u[0] * 0.025, low[1], low[2] - u[2] * 0.025], tipAt, { hint: [v[0], v[1], v[2]], color: 0x202124 });
+}
 
 /** one of the game's car bodies parked in the yard, nose to the house: paint, glass, dark trim, lamps, four wheels */
 export function yardCar(f: Fac, a: number, off: number, style: PassengerStyle, colour: number): void {
@@ -157,7 +179,7 @@ export function yardFitting(c: Ctx, t: Fitting, i: number): void {
     }
     case 'dish': { // a satellite dish on a mast, on the roof edge
       const p = f.p(a, 0, -0.4);
-      f.bar(a, y, -0.4, a, y + 0.7, -0.4, 0.05, 0x2e2f31); k.cone(S, p[0], p[2], 0.42, y + 0.6, y + 0.95, fine ? 9 : 6, { color: 0xc4c4be }); return;
+      f.bar(a, y, -0.4, a, y + 0.7, -0.4, 0.05, 0x2e2f31); satelliteDish(k, S, [p[0], y + 0.75, p[2]], [f.outX, f.outZ], 0.42, fine); return;
     }
     case 'tube': { const p = f.p(a, 0, 0.12); k.cyl(S, p[0], p[2], 0.07, y, y + h, 6, { color: 0x0c0c0d }); return; }
     default: return;

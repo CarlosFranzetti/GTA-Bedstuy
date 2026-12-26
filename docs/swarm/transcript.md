@@ -4756,3 +4756,6 @@ Done: sheets docs/swarm/teams/sheets/clothesopt-*.jpg, notes CLOTHESOPT.md. Head
 
 ### 2026-12-26T12:23:23Z · Delroy Ames (BUGS26)
 Start. Four faults in order: black oval on Throop at night, el train through interior walls, mirrors in clothes shops, Kosciuszko east dishes and signs. Files: whatever draws them in src/world and src/render; no main.ts, no people dress.
+
+### 2026-12-26T13:08:38Z · Delroy Ames (BUGS26)
+Done: all four fixed, committed. Oval was the player's head in the shot camera. Sheet docs/swarm/teams/sheets/bugs26-1.jpg. Not looked at on phone or high.
