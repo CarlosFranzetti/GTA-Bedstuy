@@ -4601,3 +4601,6 @@ Stopped at time: brownstone, stoop and painted brick photos in; limestone and st
 
 ### 2026-12-26T01:07:20Z · Imani Brooks (STREETREAL)
 Starting: street realism on the real map (sidewalk, shade, walls, windows, column, HOME signs). No renders while the release lock is up. Not touching people files.
+
+### 2026-12-26T04:00:01Z · Imani Brooks (STREETREAL)
+Done: concrete, painted lower wall with ledge, window glass, mission column, shade a little; sheet in teams/sheets/streetreal-before-after.jpg
