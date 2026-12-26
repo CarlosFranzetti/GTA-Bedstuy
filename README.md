@@ -105,7 +105,7 @@ or X abandon use those keys too.
   no real-street code or data. Phones open the grid unless the address says `?map=real`, until the real map has been tried on a real
   iPhone (it is heavier in memory). Each map keeps its own save slots; a first visit to the real map with only grid saves starts
   fresh and brings the cash, records and look along.
-- **People.** On computers (being released) the people are realistic open avatars (Microsoft Rocketbox): 39 bodies, each
+- **People.** On computers (live since 26 Dec 11:02 UTC) the people are realistic open avatars (Microsoft Rocketbox): 39 bodies, each
   dealt with its own colours, build, hats and glasses, moving with our own walking and running motion. On phones, in the
   single-file build and in "Classic" they are the older ones, built from open MakeHuman data with their own clothes, hair,
   hats and bags.
@@ -125,7 +125,7 @@ or X abandon use those keys too.
   See [docs/RADIO.md](docs/RADIO.md).
 - **Places to go in.** HOME, the WAX DELI record shop, the AFTERSLOTH club (open at night, once a mission unlocks it) with
   DJ decks you can play, and on the real map the DeKalb shops and the other rooms listed above (six more clothes and goods
-  shops are being released). An elevated train line you can ride.
+  shops are live since 26 Dec 11:02 UTC). An elevated train line you can ride.
 - **Weather, day and night.** A day and night cycle. Eight weather kinds on a seeded forecast (clear, partly cloudy,
   overcast, light rain, heavy rain, thunderstorm, fog, windy).
 - **Saves and settings.** Saves and settings are kept in your browser (or the app's profile folder).
@@ -148,8 +148,8 @@ crowd and traffic density, anti-aliasing, bloom and more).
 | `?debug=gfx` | A panel with the graphics card, tier and passes, switches to turn effects off, and a Copy report button. Used for bug reports ([docs/PLATFORM-CHECK.md](docs/PLATFORM-CHECK.md)). |
 | `?debug=mem` | A memory overlay with a Copy button, for phone testing. |
 | `?debug=perf` | The last stops and how long each took, with a Copy button. |
-| `?rocket=1`, `?rocket=0` | Hosted builds: force realistic people on or off (being released). |
-| `?npclife=0`, `?npclife=1` | Hosted builds: street life off or on (being released). |
+| `?rocket=1`, `?rocket=0` | Hosted builds: force realistic people on or off (live since 26 Dec 11:02 UTC). |
+| `?npclife=0`, `?npclife=1` | Hosted builds: street life off or on (live since 26 Dec 11:02 UTC). |
 | `?showmusic=0` | No talk show music. |
 | `?perf=0` | Keep the chosen tier; no automatic step-down. |
 | `?lod=0`, `?proxies=0` | Measurement switches: full-detail cars everywhere, full shadow scenes. |

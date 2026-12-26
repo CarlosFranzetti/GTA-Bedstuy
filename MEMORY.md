@@ -472,10 +472,11 @@ The full list with dates is in `docs/swarm/PRD.md` (Stage 13 onwards).
 
 ## State on 26 Dec 2026 (this section is the truth about now)
 
-- LIVE: `8a145f5b`, round 25, since 09:34 UTC, 26 Dec (talk show music, street surfaces; before it round 24, the radio, 07:52 UTC). Always check `git log origin/master -1`.
-- BEING RELEASED, owner, 26 Dec 09:40 UTC: "Let's do it commit all new changes push them merge everything go live and deploy and then we continue working after updating all Md files". The lead read it as a yes to
-  the loading pictures and to the four faces too. In it, all on: realistic people on low, medium and high (`ROCKET_DEFAULT`, Settings "People: New / Classic", `?rocket=0` off), the faces of Odette, Clem, Akira and Adele,
-  Pedro and Lana on the loading screen, six DeKalb shops, Throop as it is today (`FACADE_KIT_ON`), street life (`NPC_LIFE_ON`; see Open).
+- LIVE since 11:02 UTC, 26 Dec: `37959e25`, round 26, EVERYTHING FROM THE NIGHT, on the owner's word of 09:40 UTC ("merge everything go live and deploy and then we continue working after updating all Md files"; the lead read it as a yes to the
+  loading pictures and the four faces too). Release check CLEAN: every folder, four boots (desktop real 447k triangles, 221 draws; grid 454k, 215; phone real 272k, 94; phone grid 191k, 93), single file 10,823,848 bytes. All on: realistic people on low, medium and high
+  (`ROCKET_DEFAULT`, Settings "People: New / Classic", `?rocket=0` off), faces of Odette, Clem, Akira, Adele, Pedro and Lana on the loading screen, six DeKalb shops, Throop as it is today (`FACADE_KIT_ON`), street life (`NPC_LIFE_ON`).
+  Before it: round 25 `8a145f5b` (09:34 UTC, show music, street surfaces), round 24 `6f5de515` (07:52 UTC, the radio). Always check `git log origin/master -1`.
+- PHONE LINK sent to him: https://gta-bedstuy.vercel.app/?rocket=1&debug=mem . Working now: KOSC2 (Kosciuszko east with front.ts), LOADART5 (Lana again, then more pictures).
 - OFF ON PURPOSE: realistic people on phones until his own test (`?rocket=1&debug=mem`); Kosciuszko east (`KOSC_EAST_ON`: redo it with `front.ts` like Throop); venues; Pedro's story.
 - MEASURED on 26 Dec with everything on, real map, software box: low 414k triangles, 201 draws, about 44 MB of people pictures; medium 940k, 351, 131 MB; high 1,131k, 461, 195 MB. No page errors. No real graphics card, no real phone.
 - OPEN:

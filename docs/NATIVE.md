@@ -18,7 +18,7 @@ GTA Bed-Stuy is a non-commercial fan tribute. The desktop apps are a thin Electr
 
 - **26 Dec 2026**: an app built from the live source has the radio that moves on by itself and the talk show music. One built
   after the next releases also gets the realistic people (Settings, Game, "People: New / Classic"), street life, six more
-  DeKalb shops and the painted loading pictures, all being released. No app has been run on real hardware by the studio.
+  DeKalb shops and the painted loading pictures, all live since 26 Dec 11:02 UTC. No app has been run on real hardware by the studio.
 
 ## Download and open, per system (owner)
 

@@ -42,7 +42,7 @@ From `MEMORY.md`, the lanes' notes and the branch. Live = on the site (round 25)
 |---|---|
 | HEADS | live since round 23 |
 | CLOTHES | live since round 23 |
-| FACADEKIT | kit in the code; its Throop use (THROOP1) being released, Kosciuszko east off |
+| FACADEKIT | kit in the code; its Throop use (THROOP1) live since 26 Dec 11:02 UTC, Kosciuszko east off |
 | STREETLIST | checklist page made; Throop pictures ticked |
 | HUNTPEOPLE, HUNTCARS, HUNTWALLS | research done |
 | SCENES2 | kept as a patch (`docs/swarm/tasks/SCENES2.patch`); staging unseen, not in the game |
@@ -51,8 +51,8 @@ From `MEMORY.md`, the lanes' notes and the branch. Live = on the site (round 25)
 | ROCKET | proof done; carried on by REALPEOPLE.md |
 | OPENCAR | in the files, only with `?opencars=1` |
 | WALLS2 | wall pictures in the facade sheet |
-| NPCMIND | built; with LIFEFIN, being released |
-| STORES3 | six DeKalb shops, then SHOPLOOK and SHOPLOOK2; being released |
+| NPCMIND | built; with LIFEFIN, live since 26 Dec 11:02 UTC |
+| STORES3 | six DeKalb shops, then SHOPLOOK and SHOPLOOK2; live since 26 Dec 11:02 UTC |
 | MHWEAR, BLENDER | no notes file in `docs/swarm/tasks/`; BLENDER's tool is used by LOADART3 and LOADART4 |
 | DECK2 | review page updated |
 | CULL | report only, nothing deleted; safe list waits for him |
