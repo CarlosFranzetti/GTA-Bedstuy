@@ -84,7 +84,7 @@ function fill(c: Ctx, o: Opening, off: number, i: number): void {
     if (detail > 1) for (let y = o.y + 0.06; y < y1 - 0.05; y += 0.13) k.quad(f.M.stucco, f.p(a0, y, off + 0.04), f.p(a1, y, off + 0.04), f.p(a1, y + 0.1, off + 0.005), f.p(a0, y + 0.1, off + 0.005), { hint: [f.outX, 0.6, f.outZ], color: 0x77797a });
     return;
   }
-  k.quad(k.m('window', kind === 'glass' ? 2 : i % 4), f.p(a0, o.y, off), f.p(a1, o.y, off), f.p(a1, y1, off), f.p(a0, y1, off), { hint: f.out, uv: detail > 0 ? kind === 'glass' ? [0.14, 0.16, 0.86, 0.92] : [0.085, 0.13, 0.915, 0.95] : [0, 0, 1, 1] }); // the painted white frame is cut off: the iron-dark one below replaces it
+  k.quad(k.m('window', kind === 'glass' ? 2 : [0, 1, 1, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0][i % 13]), f.p(a0, o.y, off), f.p(a1, o.y, off), f.p(a1, y1, off), f.p(a0, y1, off), { hint: f.out, uv: detail > 0 ? kind === 'glass' ? [0.14, 0.16, 0.86, 0.92] : [0.085, 0.13, 0.915, 0.95] : [0, 0, 1, 1] }); // the painted white frame is cut off: the iron-dark one below replaces it
   if (detail > 1) { // frame and meeting rail
     const fr = 0x1d2023, t = kind === 'glass' ? 0.085 : 0.05;
     f.sbox(a0, a0 + t, o.y, y1, off, off + 0.035, fr, 'rf'); f.sbox(a1 - t, a1, o.y, y1, off, off + 0.035, fr, 'lf'); f.sbox(a0, a1, o.y, o.y + t, off, off + 0.035, fr, 'tf');
