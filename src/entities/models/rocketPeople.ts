@@ -77,6 +77,12 @@ export const rocketOptions: {
   step?: (ms: number) => number;
   /** the look material of a plain one, so its shader is compiled behind the loading card */
   warmLook?: (m: THREE.Material) => THREE.Material;
+  /** RP-FINAL (rocketStock.ts): told of every realistic person built by name, so their body is not freed while they stand */
+  worn?: (group: THREE.Object3D) => void;
+  /** a named person's body is not held: fetch it and keep it */
+  want?: (name: string) => void;
+  /** bodies kept for one person (the player, Pedro): never dealt to a stranger */
+  reserved?: ReadonlySet<string>;
 } = { share: 1 };
 
 // ------------------------------------------------------------------ preparing a body, once
@@ -357,7 +363,7 @@ export function rocketPick(rng: Rng, id: string): PedModel | null {
   // the rule that never bends: a child's body for a child and nobody else. Elders and grown-ups are told apart by the looks' `choose`
   // (which may give an old man a grown body it greys and lines); without it, here.
   const female = spec.sex === 'f', kid = age === 'kid';
-  const pool = LOADED.map((_, i) => i).filter((i) => LOADED[i].female === female && (LOADED[i].entry.age === 'child') === kid && (rocketHooks.choose || kid || (LOADED[i].entry.age === 'elder') === (age === 'old')));
+  const pool = LOADED.map((_, i) => i).filter((i) => LOADED[i].female === female && (LOADED[i].entry.age === 'child') === kid && !rocketOptions.reserved?.has(LOADED[i].entry.name) && (rocketHooks.choose || kid || (LOADED[i].entry.age === 'elder') === (age === 'old')));
   if (!pool.length) return null;
   const which = rocketHooks.choose ? rocketHooks.choose(spec, pool, id) : pool[(turn[`${female ? 'f' : 'm'}${age}`] = (turn[`${female ? 'f' : 'm'}${age}`] ?? -1) + 1) % pool.length];
   const m = buildRocketPerson(which, rng);
@@ -374,10 +380,10 @@ let warm: THREE.Group | null = null;
  * One hidden mesh per material, to be added to the scene BEFORE the loading card's warm-up: `compileAsync`, the texture upload loop and
  * `drawOneOfEach` all walk invisible objects, so no shader or texture is left for the frame a person first appears on. Never drawn after.
  */
-export function rocketWarmGroup(): THREE.Group {
+export function rocketWarmGroup(most = LOADED.length): THREE.Group {
   if (warm) return warm;
   warm = new THREE.Group(); warm.name = 'rocket-warm'; warm.visible = false;
-  for (let i = 0; i < LOADED.length; i++) {
+  for (let i = 0; i < Math.min(most, LOADED.length); i++) {
     const m = buildRocketPerson(i);
     if (!m) continue;
     built--;

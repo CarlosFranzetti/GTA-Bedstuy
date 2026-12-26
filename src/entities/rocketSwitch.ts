@@ -21,7 +21,7 @@ let step: ((ms: number) => number) | undefined;
 /** once a frame, after `maybeEnableRocket`: the next slice of a waiting person's build and hat. The stock drives its own, so this does nothing there. */
 export function stepRocketPeople(ms = 1.5): void { step?.(ms); }
 
-export async function maybeEnableRocket(quality: string, _scene?: unknown): Promise<number> {
+export async function maybeEnableRocket(quality: string, scene?: import('three').Object3D): Promise<number> {
   // the condition is written so that a build without VITE_HOSTED drops the whole branch, import and all
   if (import.meta.env.VITE_HOSTED === '1') {
     if (typeof location === 'undefined' || !rocketWanted(quality, location.search, true)) return 0;
@@ -29,7 +29,7 @@ export async function maybeEnableRocket(quality: string, _scene?: unknown): Prom
       const m = await import('./models/rocketPeople');
       m.rocketOptions.share = rocketShare(location.search);
       // RP-LITE: a few bodies at a time by tier, the low set on low and phone (models/rocketStock.ts)
-      return await (await import('./models/rocketStock')).startRocketStock(quality as Quality, Pedestrian);
+      return await (await import('./models/rocketStock')).startRocketStock(quality as Quality, Pedestrian, undefined, scene);
     } catch (e) { console.warn('rocket people failed', e); return 0; }
   }
   return 0;

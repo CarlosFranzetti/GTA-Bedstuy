@@ -51,6 +51,35 @@ describe('the few bodies held at once', () => {
   });
 });
 
+describe('bodies that must never be missing', () => {
+  it('are fetched first, held on top of the tier, and never changed for others', async () => {
+    const freed: string[] = [], got: string[] = [];
+    const s = new RocketStock(STOCK.phone, stockOrder(index), async (e) => { got.push(e.name); return true; },
+      (name) => ({ entry: { name } }) as unknown as RocketTemplate, (t) => { freed.push(t.entry.name); });
+    const pins = ['Male_Adult_12', 'Male_Adult_04', 'Male_Adult_08'];
+    s.pin(pins);
+    await s.fillPinned();
+    expect(got).toEqual(pins);
+    await s.fill();
+    expect(s.size).toBe(STOCK.phone.bodies + pins.length);
+    expect(s.target).toBe(STOCK.phone.bodies + pins.length);
+    for (let t = 100; t < 4000; t += 2) { s.step(t); await new Promise((r) => setTimeout(r, 0)); }
+    expect(freed.length).toBeGreaterThan(10);
+    for (const n of pins) { expect(s.names).toContain(n); expect(freed).not.toContain(n); }
+    expect(s.size).toBeLessThanOrEqual(STOCK.phone.bodies + pins.length);
+  });
+  it('one asked for while playing is fetched and then kept', async () => {
+    const s = new RocketStock(STOCK.phone, stockOrder(index), async () => true, (name) => ({ entry: { name } }) as unknown as RocketTemplate, () => undefined);
+    await s.fill();
+    const missing = index.find((e) => !s.names.includes(e.name))!.name;
+    s.want(missing);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(s.names).toContain(missing);
+    for (let t = 100; t < 2000; t += 2) { s.step(t); await new Promise((r) => setTimeout(r, 0)); }
+    expect(s.names).toContain(missing);
+  });
+});
+
 describe('the guard against a page that dies', () => {
   const store = (): { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void } => {
     const m = new Map<string, string>();

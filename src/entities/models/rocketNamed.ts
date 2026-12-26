@@ -13,8 +13,10 @@ import { bodyBuildOf } from './pedBodyTypes';
 import { accessoryIdsFor, hatIdFor, type AccessoryId, type HatId } from './pedPieces';
 import { PedLod } from './pedBodyHi';
 import { personSwap } from './pedMesh';
+import { pedVariantIndex } from '@/textures/painters/ped';
+import { getPlayerLook } from '@/textures/painters/pedRoster';
 import type { PedModel } from './pedBody';
-import { buildRocketPerson, rocketCount, rocketTemplate, type RocketTemplate } from './rocketPeople';
+import { buildRocketPerson, rocketCount, rocketOptions, rocketTemplate, type RocketTemplate } from './rocketPeople';
 import { lookFor, loadCastLooks, metaOf, type CastEntry, type RocketLook, type V3 } from './rocketLooks';
 import { bodyFrom, buildKey, buildShapeOf, dressRocket, RK_BONES, SOURCE_BMI, type BodySource, type LevelName, type RocketDress } from './rocketBuild';
 import { ROCKET_HATS } from './rocketHats';
@@ -198,6 +200,8 @@ const PARENT = [-1, 0, 1, 2, 2, 4, 2, 6, 1, 8, 1, 10, 9, 11];
 export function buildNamed(spec: PedSpec, seed: string, variant: number): PedModel | null {
   const templates: RocketTemplate[] = [];
   for (let i = 0; i < rocketCount(); i++) templates.push(rocketTemplate(i)!);
+  const fixed = spec.role === 'cop' ? undefined : NAMED[spec.seed ?? spec.id]?.body;
+  if (fixed && !templates.some((t) => t.entry.name === fixed)) rocketOptions.want?.(fixed);
   const who = personFor(spec, seed, templates.map((t) => t.entry as unknown as Body));
   if (!who) return null;
   const which = templates.findIndex((t) => t.entry.name === who.body), t = templates[which];
@@ -235,6 +239,7 @@ export function buildNamed(spec: PedSpec, seed: string, variant: number): PedMod
   g.userData.hands = new RocketHands(handy, t.holdL, t.holdR, t.handScale);
   g.userData.pedVariant = spec.id; g.userData.look = L;
   m.spec = { ...spec, gear: 'none' }; m.variant = variant; m.triangles = d.triangles;
+  rocketOptions.worn?.(g);
   return m;
 }
 
@@ -250,6 +255,34 @@ function swap(own: PedModel, opts: { variant?: number | string; heightScale?: nu
   return m;
 }
 
+/** as `swap`, but before anything of our own is built, when the caller says who it wants: nothing is made to be thrown away */
+function early(opts: { variant?: number | string; heightScale?: number }, seed: string): PedModel | null {
+  if (opts.variant === undefined) return null;
+  const variant = typeof opts.variant === 'string' ? pedVariantIndex(opts.variant) : ((Math.floor(opts.variant) % PED_SPECS.length) + PED_SPECS.length) % PED_SPECS.length;
+  const spec = PED_SPECS[variant];
+  const m = spec ? buildNamed(spec, spec.seed ?? spec.id, variant) : null;
+  if (m && opts.heightScale !== undefined) (m.group.getObjectByName('pedLod') as PedLod).exempt = true;      // the player
+  return m;
+}
+
+/** The player's body and Pedro's, then those of the other people who must never be without theirs (officers, shopkeepers). */
+export function pinnedBodies(officers: number): { player: string; all: string[] } {
+  const look = getPlayerLook(), spec = PED_SPECS[pedVariantIndex('player')];
+  const player = NAMED[spec?.seed ?? spec?.id ?? '']?.body ?? PLAYER_BODY[look.group] ?? PLAYER_BODY.ba;
+  return { player, all: [...new Set([player, NAMED['cast-pedro'].body, ...OFFICER_BODIES.slice(0, officers), NAMED.odette.body, NAMED.dj.body, NAMED.mohammed.body])] };
+}
+
+/** a body is being let go (nobody wears it): so are the builds kept for named people and officers */
+export function forgetNamed(name: string): void {
+  for (const [k, v] of dressed) {
+    if (!k.startsWith(`${name}|`)) continue;
+    v.d.release();
+    for (const level of v.hands) for (const h of level) (h as BentShapes | null)?.dispose();
+    dressed.delete(k);
+  }
+  sources.delete(name);
+}
+
 /** Call once after `maybeEnableRocket` has loaded the people, and before the player is made. */
 export async function enableRocketNamed(base?: string): Promise<number> {
   const entries: CastEntry[] = [];
@@ -257,7 +290,8 @@ export async function enableRocketNamed(base?: string): Promise<number> {
   if (!entries.length) return 0;
   const n = await loadCastLooks(entries, base);
   personSwap.fn = n ? swap : null;
+  personSwap.early = n ? early : null;
   return n;
 }
 /** tests */
-export function resetRocketNamed(): void { dressed.clear(); sources.clear(); personSwap.fn = null; }
+export function resetRocketNamed(): void { dressed.clear(); sources.clear(); personSwap.fn = null; personSwap.early = null; }

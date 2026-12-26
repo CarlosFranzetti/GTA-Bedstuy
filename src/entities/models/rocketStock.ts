@@ -8,14 +8,17 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import type { Rng } from '@/core/Rng';
-import { adoptRocket, readBakedHands, rocketCount, rocketHooks, rocketPick, rocketTemplate, rocketTemplates, unlistRocket, type RocketEntry, type RocketTemplate } from './rocketPeople';
+import { forgetNamed, pinnedBodies } from './rocketNamed';
+import { adoptRocket, readBakedHands, rocketCount, rocketHooks, rocketOptions, rocketPick, rocketWarmGroup, rocketTemplate, rocketTemplates, unlistRocket, type RocketEntry, type RocketTemplate } from './rocketPeople';
 import type { PedModel } from './pedBody';
 import type { HumanModel } from './humanModel';
 import type { Quality } from '@/render/Shadows';
 
 export interface StockTier {
-  /** bodies held at once */
+  /** bodies held at once, besides the pinned ones */
   bodies: number;
+  /** how many of the officers' three bodies are pinned */
+  officers: number;
   /** folder under the site's /rocket/ */
   dir: '' | 'low/';
   /** where the mid and far levels start, metres (on phone the close level is never shown: PedLod caps it at none) */
@@ -26,10 +29,10 @@ export interface StockTier {
   cull: boolean;
 }
 export const STOCK: Record<Quality, StockTier> = {
-  phone: { bodies: 8, dir: 'low/', mid: 1, far: 14, rotate: 45, cull: true },
-  low: { bodies: 12, dir: 'low/', mid: 10, far: 28, rotate: 30, cull: true },
-  medium: { bodies: 20, dir: '', mid: 12, far: 40, rotate: 30, cull: false },
-  high: { bodies: 99, dir: '', mid: 12, far: 40, rotate: 30, cull: false },
+  phone: { bodies: 8, officers: 1, dir: 'low/', mid: 1, far: 14, rotate: 45, cull: true },
+  low: { bodies: 12, officers: 3, dir: 'low/', mid: 10, far: 28, rotate: 30, cull: true },
+  medium: { bodies: 20, officers: 3, dir: '', mid: 12, far: 40, rotate: 30, cull: false },
+  high: { bodies: 99, officers: 3, dir: '', mid: 12, far: 40, rotate: 30, cull: false },
 };
 
 /** which part of the crowd a body serves (rocketPick matches sex and age) */
@@ -64,6 +67,8 @@ export class RocketStock {
   private readonly fails = new Map<string, number>();
   private busy = 0;
   private lastSwap = 0;
+  /** RP-FINAL: the player's, officers' and named people's bodies: fetched first, held for good, on top of the tier's number */
+  private readonly pinned = new Set<string>();
   freed = 0;
   failed = 0;
 
@@ -73,16 +78,37 @@ export class RocketStock {
   }
 
   get size(): number { return this.held.length + (this.leaving ? 1 : 0); }
+  /** held bodies that may be changed for others */
+  private get loose(): number { return this.held.filter((e) => !this.pinned.has(e.name)).length + (this.leaving ? 1 : 0); }
+  /** pinned bodies are held or on their way */
+  private get pinnedHeld(): number { return this.held.filter((e) => this.pinned.has(e.name)).length; }
+  pin(names: readonly string[]): void {
+    for (const n of names) this.pinned.add(n);
+    // to the front, in the order asked
+    for (const n of [...names].reverse()) { const i = this.waiting.findIndex((e) => e.name === n); if (i > 0) this.waiting.unshift(...this.waiting.splice(i, 1)); }
+  }
+  /** somebody needs this body by name: it is pinned, and fetched as soon as nothing else is on the way */
+  want(name: string): void {
+    if (this.pinned.has(name)) return;
+    this.pin([name]);
+    if (!this.busy && this.waiting.some((e) => e.name === name)) void this.next(undefined, name);
+  }
+  /** fetches every pinned body, one at a time */
+  async fillPinned(): Promise<void> {
+    for (let e = this.missingPin(); e; e = this.missingPin()) await this.next(undefined, e.name);
+  }
+  private missingPin(): RocketEntry | undefined { return this.waiting.find((e) => this.pinned.has(e.name)); }
   get names(): string[] { return this.held.map((e) => e.name); }
   get people(): number { return this.worn.length; }
-  get target(): number { return Math.min(this.tier.bodies, this.held.length + this.waiting.length + (this.leaving ? 1 : 0)); }
+  get target(): number { return Math.min(this.tier.bodies + this.pinnedHeld, this.held.length + this.waiting.length + (this.leaving ? 1 : 0)); }
 
   /** A person built from a held body; `group` leaves the scene when the pedestrian is disposed. */
   wore(group: THREE.Object3D): void { this.worn.push({ group, name: String(group.userData.rocket), seen: !!group.parent }); }
 
   /** Fetches the next waiting body; a failure puts it at the back, three failures drop it. */
-  private async next(sexLike?: RocketEntry): Promise<void> {
-    let i = sexLike ? this.waiting.findIndex((e) => group(e) === group(sexLike)) : 0;
+  private async next(sexLike?: RocketEntry, name?: string): Promise<void> {
+    let i = name ? this.waiting.findIndex((e) => e.name === name) : sexLike ? this.waiting.findIndex((e) => group(e) === group(sexLike)) : 0;
+    if (name && i < 0) return;
     if (i < 0) i = 0;
     const [e] = this.waiting.splice(i, 1);
     if (!e) return;
@@ -99,7 +125,7 @@ export class RocketStock {
 
   /** The first fill, two files at a time so that the decoding never piles up. */
   async fill(): Promise<void> {
-    const one = async (): Promise<void> => { while (this.size + this.busy < this.tier.bodies && this.waiting.length) await this.next(); };
+    const one = async (): Promise<void> => { while (this.loose + this.busy < this.tier.bodies && this.waiting.length) await this.next(); };
     await Promise.all([one(), one()]);
   }
 
@@ -117,13 +143,15 @@ export class RocketStock {
       this.waiting.push(L.entry);
     }
     if (this.busy) return;
-    if (this.size < this.tier.bodies && this.waiting.length) {
+    const pin = this.missingPin();
+    if (pin) { void this.next(undefined, pin.name); return; }
+    if (this.loose < this.tier.bodies && this.waiting.length) {
       // a gap: the freed body went to the back, so the front is one that has not been about for a while
       void this.next(L?.entry);
-    } else if (!this.leaving && this.waiting.length && this.held.length && now - this.lastSwap >= this.tier.rotate) {
+    } else if (!this.leaving && this.waiting.length && this.held.some((e) => !this.pinned.has(e.name)) && now - this.lastSwap >= this.tier.rotate) {
       this.lastSwap = now;
-      // the oldest one held; its place goes to another of the same kind where there is one
-      const e = this.held.shift()!;
+      // the oldest one held that is not pinned; its place goes to another of the same kind where there is one
+      const [e] = this.held.splice(this.held.findIndex((x) => !this.pinned.has(x.name)), 1);
       this.leaving = { entry: e, template: this.unlist(e.name) };
     }
   }
@@ -210,6 +238,8 @@ function sayLine(text: string): void {
 
 /** how long the loading card waits for the first bodies; what is not there by then arrives while playing */
 const BOOT_WAIT_MS = 10_000;
+/** and how long for the pinned ones: the player is not built without their body unless the network is very bad */
+const PIN_WAIT_MS = 30_000;
 
 let running: RocketStock | null = null;
 export const rocketStock = (): RocketStock | null => running;
@@ -225,7 +255,7 @@ export function stockLine(s: RocketStock, built?: { kept: number; bytes: number 
  * Starts the stock and puts its pick on `ped.rocket`. Returns the bodies ready when it gave up waiting or finished; 0 and our own
  * people when the guard trips or the list cannot be fetched.
  */
-export async function startRocketStock(quality: Quality, ped: { rocket: ((rng: Rng, id: string) => HumanModel | null) | null }, base = `${import.meta.env.BASE_URL ?? '/'}rocket/`): Promise<number> {
+export async function startRocketStock(quality: Quality, ped: { rocket: ((rng: Rng, id: string) => HumanModel | null) | null }, base = `${import.meta.env.BASE_URL ?? '/'}rocket/`, scene?: THREE.Object3D): Promise<number> {
   let store: Storage | null = null;
   try { store = window.localStorage; } catch { /* storage refused: no guard */ }
   if (!armGuard(store, typeof window === 'undefined' ? null : window, typeof document === 'undefined' ? null : document)) {
@@ -242,7 +272,8 @@ export async function startRocketStock(quality: Quality, ped: { rocket: ((rng: R
   loader.setMeshoptDecoder(MeshoptDecoder);
   const renderer = (): THREE.WebGLRenderer | undefined => (window as unknown as { __gtaDebug?: { renderer?: THREE.WebGLRenderer } }).__gtaDebug?.renderer;
   let joined = false;
-  const release = (t: RocketTemplate): void => { dress?.forgetBody(t.entry.name); looks?.forgetLook(t.entry.name); freeTemplate(t); };
+  // the named path's builds first: they hold shares of the bent geometry, which is only let go when nobody holds one
+  const release = (t: RocketTemplate): void => { forgetNamed(t.entry.name); dress?.forgetBody(t.entry.name); looks?.forgetLook(t.entry.name); freeTemplate(t); };
   const stock = new RocketStock(tier, order, async (e) => {
     // colours, build and hat (RP-LOOKS): the mask first, so that the body is never on the list without it
     if (looks && !looks.metaOf(e.name)) await looks.loadCastLooks([e], dir).catch((err) => console.warn('rocket looks failed', e.name, err));
@@ -267,6 +298,18 @@ export async function startRocketStock(quality: Quality, ped: { rocket: ((rng: R
     return m;
   };
   setInterval(() => stock.step(performance.now() / 1000), 2000);
-  await Promise.race([stock.fill(), new Promise((r) => setTimeout(r, BOOT_WAIT_MS))]);
+  const pins = pinnedBodies(tier.officers);
+  stock.pin(pins.all);
+  rocketOptions.reserved = new Set([pins.player, 'Male_Adult_04']);
+  rocketOptions.worn = (group) => stock.wore(group);
+  rocketOptions.want = (name) => stock.want(name);
+  const wait = (ms: number): Promise<unknown> => new Promise((r) => setTimeout(r, ms));
+  await Promise.race([stock.fillPinned(), wait(PIN_WAIT_MS)]);
+  await Promise.race([stock.fill(), wait(BOOT_WAIT_MS)]);
+  // one hidden person, so that the look shader is compiled behind the loading card and not in front of the first arrival
+  if (scene && looks && rocketCount()) {
+    rocketOptions.warmLook = (m) => looks.lookMaterial(m as THREE.MeshStandardMaterial, null);
+    scene.add(rocketWarmGroup(1));
+  }
   return rocketCount();
 }

@@ -157,3 +157,15 @@ describe('the built person', () => {
     expect(m.group.userData.rocket).toBeUndefined();
   });
 });
+
+describe('nobody in the wrong body', () => {
+  it('a child is only ever on a child body and a grown person never, whatever is held', () => {
+    const only = (age: string) => bodies.filter((b) => (b.age === 'child') === (age === 'child'));
+    for (const spec of PED_SPECS) {
+      for (const pool of [bodies, only('child'), only('grown'), bodies.slice(0, 5)]) {
+        const who = personFor(spec, spec.id, pool);
+        if (who) expect(of(who.body).age === 'child', `${spec.id} on ${who.body}`).toBe(spec.age === 'kid');
+      }
+    }
+  });
+});
