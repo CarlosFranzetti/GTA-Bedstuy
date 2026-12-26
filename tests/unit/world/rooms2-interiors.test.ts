@@ -65,7 +65,7 @@ describe('ROOMS2 rooms', () => {
       expect(c.meshes).toBeGreaterThanOrEqual(3);
       expect(c.meshes).toBeLessThanOrEqual(4);
       expect(c.tris).toBeGreaterThan(2000);
-      expect(c.tris).toBeLessThan(12000);
+      expect(c.tris).toBeLessThan(40_000); // WAXSHOP: the record shop is a fuller room (was 12000; the room's low budget is 45k)
       const def = INTERIORS[id], cam = offsetRoomCam(room.camera!, def.origin.x, def.origin.z);
       const lens = newRoomLens();
       for (let i = 0; i < 16; i++) {
