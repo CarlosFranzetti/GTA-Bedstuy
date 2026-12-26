@@ -44,6 +44,13 @@ export const NAMED: Readonly<Record<string, Named>> = {
   mohammed: { body: 'Wood_Male_01', note: 'bodega owner, Bangladeshi-born: work shirt, his own cap' },
 };
 
+/**
+ * The player who is not one of the cast has one body per background, the same in every outfit (the shop's clothes change the colours only).
+ */
+export const PLAYER_BODY: Readonly<Record<string, string>> = {
+  ba: 'Male_Adult_12', ca: 'Sports_Male_03', la: 'Male_Adult_04', wh: 'Male_Adult_20', ea: 'Male_Adult_10', sa: 'Male_Adult_17', me: 'Male_Adult_17', mx: 'Business_Male_05',
+};
+
 /** bodies an officer may wear: a shirt or a jacket with trousers, tinted one dark navy. No badge, patch or lettering on any of them. */
 export const OFFICER_BODIES: readonly string[] = ['Male_Adult_08', 'Business_Male_05', 'Male_Adult_12'];
 const UNIFORM = '#1a2238', UNIFORM_LEG = '#161c2e', UNIFORM_SHOE = '#101012';
@@ -118,6 +125,7 @@ export function personFor(spec: PedSpec, seed: string, bodies: readonly Body[]):
     const pool = OFFICER_BODIES.map(find).filter((b): b is Body => !!b);
     body = pool[h32(seed) % Math.max(1, pool.length)];
   } else if (fixed) body = find(fixed.body);
+  else if (spec.role === 'player') body = find(PLAYER_BODY[spec.group ?? 'ba'] ?? PLAYER_BODY.ba);
   else {
     const dark = lstar(spec.skin) < DARK_SPEC, grown = (b: Body): boolean => b.age === 'adult' || b.age === 'young';
     const pool = (age: (b: Body) => boolean) => bodies.filter((b) => (b.sex ?? 'm') === sex && age(b) && (!dark || darkBody(b)) && !RESERVED.has(b.name))
@@ -131,7 +139,8 @@ export function personFor(spec: PedSpec, seed: string, bodies: readonly Body[]):
   }
   if (!body) return null;
   const meta = metaOf(body.name); if (!meta) return null;
-  const look = lookFor(meta, spec, seed);
+  const own = spec.role === 'player' && !fixed ? { ...spec, id: `player-${spec.group}`, seed: `player-${spec.group}` } : spec;   // one build for the player, whatever is worn
+  const look = lookFor(meta, own, own === spec ? seed : own.seed!);
   const under = spec.top.under, layered = !!meta.cloth.layer;
   const colour: RocketLook['colour'] = {
     skin: safeSkin(fixed ? fixed.skin : look.colour.skin ?? spec.skin, body.tone), hair: fixed ? fixed.hair : kid || old ? undefined : spec.hairColor,      // tinting hair bleeds onto chins and foreheads: only where asked

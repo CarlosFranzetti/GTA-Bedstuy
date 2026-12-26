@@ -13,7 +13,7 @@ import { sitPose } from '@/entities/models/sitPose';
 import { handsOf } from '@/entities/models/pedHands';
 import { adoptRocket, readBakedHands, resetRocket, rocketTemplate, rocketCount, type RocketEntry } from '@/entities/models/rocketPeople';
 import { registerCast, type CastEntry } from '@/entities/models/rocketLooks';
-import { buildNamed, DARK_SPEC, floorTone, NAMED, OFFICER_BODIES, personFor, resetRocketNamed, type Body } from '@/entities/models/rocketNamed';
+import { buildNamed, DARK_SPEC, floorTone, NAMED, OFFICER_BODIES, PLAYER_BODY, personFor, resetRocketNamed, type Body } from '@/entities/models/rocketNamed';
 import { buildPerson, personSwap } from '@/entities/models/pedMesh';
 import { CAST_MEMBERS } from '@/game/story/cast/cast';
 import { castSpec } from '@/game/story/cast/specs';
@@ -65,6 +65,16 @@ describe('one person of ours, one realistic body', () => {
       const tone = of(p.body).tone, skin = p.look.colour.skin;
       if (s.role !== 'cop' && lstar(s.skin) < DARK_SPEC) expect(['brown', 'deep'], s.id).toContain(tone);
       if (skin) { expect(['tan', 'light'], s.id).toContain(tone); expect(lstar(skin), s.id).toBeGreaterThanOrEqual(floorTone(tone) - 3); }
+    }
+  });
+  it('keeps the player one person through every outfit', () => {
+    const players = PED_SPECS.filter((s) => s.role === 'player' && s.group);
+    expect(players.length).toBeGreaterThanOrEqual(40);
+    for (const g of new Set(players.map((s) => s.group))) {
+      const all = players.filter((s) => s.group === g).map((s) => person(s)!);
+      expect(new Set(all.map((p) => p.body)).size, g).toBe(1);
+      expect(new Set(all.map((p) => JSON.stringify(p.look.build))).size, g).toBe(1);
+      expect(all[0].body, g).toBe(PLAYER_BODY[g!]);
     }
   });
   it('gives children the children bodies, plain, and grown-ups never a child body', () => {

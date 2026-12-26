@@ -36,13 +36,24 @@ function measure(v: V[], joint: (n: string) => THREE.Vector3, g: THREE.BufferGeo
   const H = Math.max(...v.map((p) => p.y)), shL = joint('armL'), shR = joint('armR'), hip = joint('legL'), head = joint('head'), knee = joint('legL').y;
   const chinSet = v.filter((p) => p.j === 3 && p.w > 0.85 && Math.abs(p.x) < 0.02 && p.z < head.z - 0.055);
   const chin = Math.min(...chinSet.map((p) => p.y));
-  const slice = (y: number, keep: (p: V) => boolean, d = 0.015): V[] => v.filter((p) => Math.abs(p.y - y) < d && keep(p));
+  // a true cross-section: where the mesh's edges cross the plane, each point taking the bone of its nearer end
+  const ix = g.index!.array;
+  const slice = (y: number, keep: (p: V) => boolean): V[] => {
+    const out: V[] = [];
+    for (let i = 0; i < ix.length; i += 3) for (let e = 0; e < 3; e++) {
+      const a = v[ix[i + e]], b = v[ix[i + ((e + 1) % 3)]];
+      if ((a.y - y) * (b.y - y) >= 0) continue;
+      const t = (y - a.y) / (b.y - a.y), near = t < 0.5 ? a : b, q = { x: a.x + (b.x - a.x) * t, y, z: a.z + (b.z - a.z) * t, j: near.j, w: near.w };
+      if (keep(q)) out.push(q);
+    }
+    return out;
+  };
   const trunk = (y: number): V[] => slice(y, (p) => !arm(p));
-  let neck = 9; for (let y = shL.y + 0.05; y < chin - 0.005; y += 0.008) { const w = span(slice(y, (p) => !arm(p) && Math.abs(p.x) < 0.14, 0.008).map((p) => p.x)); if (w > 0.05) neck = Math.min(neck, w); }
+  let neck = 9; for (let y = shL.y + 0.05; y < chin - 0.005; y += 0.008) { const w = span(slice(y, (p) => !arm(p) && Math.abs(p.x) < 0.14).map((p) => p.x)); if (w > 0.05) neck = Math.min(neck, w); }
   const ankle = joint('ankleL'), foot = v.filter((p) => p.j === 12);
   const hand = findHand(g, new Set(elbowIdx.slice(0, 1)), H, 0);
   const chestY = shL.y - 0.14 * (H / 1.75), waistY = hip.y + 0.32 * (shL.y - hip.y), thighY = hip.y - 0.14 * (H / 1.75), hemY = ankle.y + 0.07;
-  const thigh = slice(thighY, (p) => !arm(p) && p.x < -0.005), hem = slice(hemY, (p) => !arm(p) && p.x < 0, 0.025);
+  const thigh = slice(thighY, (p) => !arm(p) && p.x < -0.005), hem = slice(hemY, (p) => !arm(p) && p.x < 0);
   return {
     'stature m': H, 'head (chin to crown) / stature': (H - chin) / H, 'shoulder breadth / stature': span(slice(shL.y - 0.05, () => true).map((p) => p.x)) / H,
     'shoulder joints apart / stature': Math.abs(shL.x - shR.x) / H, 'hip breadth / stature': span(trunk(hip.y).map((p) => p.x)) / H, 'neck width / stature': neck / H,
