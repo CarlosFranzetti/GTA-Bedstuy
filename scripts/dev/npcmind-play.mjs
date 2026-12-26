@@ -74,9 +74,9 @@ try {
     W.job = (kind, mode) => {
       const jobs = n.jobs, out = { kind, mode };
       let k = 0;
-      for (; jobs.current?.phase !== 'offered' && k < 60 * 300; k++) { if (jobs.current?.kind !== kind && k % 180 === 0 && !d.missions.isActive) { if (d.missions.isFailed) d.missions.abandon(); jobs.force(kind); } W.step(); }
+      for (; !(jobs.current?.kind === kind && jobs.current.phase === 'offered') && k < 60 * 300; k++) { if (jobs.current?.kind !== kind && k % 180 === 0 && !d.missions.isActive) { if (d.missions.isFailed) d.missions.abandon(); jobs.force(kind); } W.step(); }
       out.offeredAfterS = Math.round(k / 60);
-      if (jobs.current?.phase !== 'offered') return { ...out, offered: false };
+      if (!(jobs.current?.kind === kind && jobs.current.phase === 'offered')) return { ...out, offered: false };
       const t0 = { ...jobs.tally }, cash = d.missions.serialize().cash;
       if (mode === 'ignored') {
         const at = jobs.current.giver, id = jobs.current.id; d.teleport(at.x + 30, at.z + 30); d.settle(10);
@@ -118,7 +118,6 @@ try {
   await run('stroll', () => { window.__w.stroll(60); return { people: window.__gtaDebug.traffic.peds.length }; });
   await run('car', () => window.__w.car());
   await run('talk', () => window.__w.talk());
-  await run('door', () => { const d = window.__gtaDebug, W = window.__w, q = d.traffic.npc.o.keepClear; const p = d.player.body.pos; const doors = [...q].sort((x, y) => Math.hypot(x.x - p.x, x.z - p.z) - Math.hypot(y.x - p.x, y.z - p.z)); const at = doors[0]; d.teleport(at.x, at.z); d.settle(20); W.step(120); W.press(); W.step(240); const inside = d.interiors.inside, where = d.interiors.current; if (inside) { d.interiors.exit(); W.step(240); } return { inside, where, outAgain: !d.interiors.inside }; });
   await run('jobDone', () => window.__w.job('eggs', 'done'));
   await run('jobDone2', () => window.__w.job('hat', 'done'));
   await run('jobFailed', () => window.__w.job('eggs', 'failed'));
@@ -127,6 +126,7 @@ try {
   await run('carAgain', () => window.__w.car());
   await run('talkAgain', () => window.__w.talk());
   await run('rest', (m) => { const W = window.__w, left = m * 60 - W.steps / 60; for (let i = 0; i < left / 30; i++) { W.stroll(30); if (i % 3 === 2) { window.__gtaDebug.wanted.stars = i % 2 ? 0 : 2; window.__gtaDebug.setWeather(i % 2 ? 'dry' : 'rain', true); } } window.__gtaDebug.wanted.stars = 0; return {}; }, minutes);
+  await run('door', () => { const d = window.__gtaDebug, W = window.__w, q = d.traffic.npc.o.keepClear; const p = d.player.body.pos; const doors = [...q].sort((x, y) => Math.hypot(x.x - p.x, x.z - p.z) - Math.hypot(y.x - p.x, y.z - p.z)); const at = doors[0]; d.teleport(at.x, at.z); d.settle(20); W.step(120); W.press(); W.step(240); const inside = d.interiors.inside, where = d.interiors.current; if (inside) { d.interiors.exit(); W.step(240); } return { inside, where, outAgain: !d.interiors.inside }; });
   report.end = await page.evaluate(() => { const d = window.__gtaDebug, W = window.__w, n = d.traffic.npc; return { gameMin: +(W.steps / 3600).toFixed(1), captions: W.captions, doorSamples: W.doorSamples, atDoor: W.atDoor, stuck: W.stuck.size, people: d.traffic.peds.length, tally: n.jobs.tally, did: n.did }; });
 } catch (e) { report.fatal = String(e.stack ?? e).slice(0, 600); }
 report.errors = errors.slice(0, 20); report.errorCount = errors.length;
