@@ -14,7 +14,7 @@ const port = Number(arg('port', 4491)), q = arg('q', 'low'), dist = resolve(arg(
 const srv = spawn('node', [ROOT + '/node_modules/vite/bin/vite.js', 'preview', '--bypass-lock', '--outDir', dist, '--port', String(port), '--strictPort'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
 for (let i = 0; i < 120; i++) { try { if ((await fetch(`http://localhost:${port}/`)).ok) break; } catch { /* wait */ } await new Promise((r) => setTimeout(r, 250)); }
 const report = { q }, errors = [];
-const say = (k, v) => { report[k] = v; console.log(k, JSON.stringify(v)); writeFileSync(`${out}/${q}.json`, JSON.stringify(report, null, 1)); };
+const say = (k, v) => { report[k] = v; console.log(k, JSON.stringify(v)); writeFileSync(`${out}/${q}${a.includes('--late') ? '-late' : ''}.json`, JSON.stringify(report, null, 1)); };
 const hard = setTimeout(() => { say('fatal', 'timed out'); srv.kill(); process.exit(2); }, 18 * 60_000);
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--enable-precise-memory-info'] });
 try {
@@ -35,7 +35,7 @@ try {
   await page.waitForTimeout(1000);
   await page.evaluate(() => { const d = window.__gtaDebug; d.stopLoop(); d.setHour(14); d.step(120); d.settle(30); d.renderOnce(); });
   say('rocketAtStart', await page.evaluate(() => window.__gtaRocket?.()));
-  const step = (n) => page.evaluate((n) => window.__gtaDebug.step(n), n);
+  const step = (n) => page.evaluate((n) => { window.__gtaDebug.step(n); for (let i = 0; i < 60; i++) window.__gtaRocketDress?.(5); }, n);
   const rest = (ms) => page.waitForTimeout(ms);
   /** a picture from `dist` m in front (k 1) or behind (-1) of a place facing `h` (0 = -z) */
   const shot = async (name, at, k = 1, dist = 2.8, up = 1.25) => {
@@ -82,6 +82,8 @@ try {
       return res;
     };
   });
+  // --late: only the shop, the change of body, the Copy button and the guard (after a page lost for memory)
+  if (!a.includes('--late')) {
   const total = { samples: 0, people: 0, edges: 0, long: 0, worstCm: 0, who: {} };
   for (let i = 0; i < 24; i++) {
     await step(150); await rest(60);
@@ -146,6 +148,8 @@ try {
   say('stretchOfficers', await page.evaluate(() => { const r = window.__scan(); return { long: r.long, who: r.who, worstCm: Math.round(r.worst * 100) }; }));
   await page.evaluate(() => { const d = window.__gtaDebug; d.wanted.clear?.(); d.step(60); });
 
+  }
+
   // ---- a shop with a keeper: every door found near home is tried until one has a realistic person inside
   const doors = await page.evaluate(() => {
     const d = window.__gtaDebug, pp = d.player.body.pos, found = new Map();
@@ -158,7 +162,7 @@ try {
     const door = doors.find((x) => x[0] === id)?.[1]; if (!door) continue;
     const r = await page.evaluate(({ door }) => {
       const d = window.__gtaDebug; d.teleport(door.x, door.z); d.step(10);
-      const ok = d.interiors.tryEnter(d.player.body.pos); for (let i = 0; i < 30; i++) { d.step(4); d.renderOnce(); }
+      const ok = d.interiors.tryEnter(d.player.body.pos); for (let i = 0; i < 30; i++) { d.step(4); if (i % 10 === 9) d.renderOnce(); }
       const who = []; d.scene.updateMatrixWorld(true);
       d.scene.traverse((o) => { if (o.name === 'human' && o !== d.player.object3D && !d.traffic.peds.some((p) => p.object3D === o)) { let vis = true; for (let q = o; q; q = q.parent) vis &&= q.visible; if (!vis) return; const e = o.matrixWorld.elements, f = o.rotation.y; who.push({ body: o.userData.rocket ?? null, look: o.userData.pedVariant, x: e[12], y: e[13], z: e[14], h: -f }); } });
       return { ok, who };
@@ -166,7 +170,7 @@ try {
     inside.push({ id, entered: r.ok, people: r.who.map((w) => `${w.look}:${w.body}`) });
     const w = r.who.find((x) => x.body) ?? r.who[0];
     if (w) await shot(`room-${id}`, w, 1, 2.2, 1.45);
-    await page.evaluate(() => { const d = window.__gtaDebug; d.interiors.exit(); for (let i = 0; i < 40; i++) { d.step(4); d.renderOnce(); } d.interiors.abandon(); d.clearFreeCam(); });
+    await page.evaluate(() => { const d = window.__gtaDebug; d.interiors.exit(); for (let i = 0; i < 40; i++) { d.step(4); if (i % 20 === 19) d.renderOnce(); } d.interiors.abandon(); d.clearFreeCam(); });
   }
   say('rooms', inside);
 
