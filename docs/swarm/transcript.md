@@ -4747,3 +4747,9 @@ Wrap-up: 8 samples in docs/swarm/voice-samples/2026-12-26-human (Buck A, B, C; F
 Kosciuszko east redone as records, switch still off; world tests green both ways; sheets docs/swarm/teams/sheets/kosc2-day.jpg and -night.jpg
 ### 2026-12-26T10:47:57Z · Noor (LOADART5)
 Start: Lana again (closer, skin, eyes, hair, coat), then car man, Margo, Stavros. Files: scripts/dev/loadart3, public/art/painted, src/ui/paintedList.ts. Release lock seen, scenes only for now.
+
+### 2026-12-26T11:55:36Z · Noor (CLOTHESOPT)
+Start: clothing options study for Pedro and one woman. New files only (scripts/dev/clothesopt/, docs); no shipped change. No renders while the release lock is up.
+
+### 2026-12-26T12:13:42Z · Noor (CLOTHESOPT)
+Done: sheets docs/swarm/teams/sheets/clothesopt-*.jpg, notes CLOTHESOPT.md. Head-on-another-body (A) looks real; code-made and borrowed garments do not yet. src/ untouched.
