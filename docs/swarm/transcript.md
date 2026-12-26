@@ -4602,3 +4602,6 @@ Format v2 for the real people is written in docs/swarm/tasks/RP-CAST.md (one mat
 
 ### 2026-12-26T01:31:03Z · Ivo Santangelo (TALKTHEMES)
 Start: new themes, stings and effects for WBSY Talk (src/audio/voice/themes/**, TalkStation, shows sfx tags, pack loading), and the radio review page (scripts/dev/radiodeck). Not touching sc/**, RadioDirector, announcer, main.ts.
+
+### 2026-12-26T01:48:45Z · Ivo Santangelo (TALKTHEMES)
+Talk shows have themes, sign-offs, motifs, advert tags and 20 effects (hosted and native). Radio review page rebuilt with a New tab. Tests audio 769, radio 43, page check clean. Nothing has been heard.
