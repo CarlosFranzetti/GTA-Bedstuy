@@ -41,7 +41,7 @@ Table (sell five lamps). $0 to $70 and a reputation on the block. The first is o
 In `src/game/npc/index.ts` replace the `NPC_LIFE_ON` line with:
 `const ENV = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;`
 `export const NPC_LIFE_ON: boolean = ENV?.VITE_HOSTED === '1' && ENV?.VITE_NPCLIFE !== '0';`
-`VITE_NPCLIFE=0` or `?npclife=0` turns it off again. Not compiled or run yet.
+`VITE_NPCLIFE=0` or `?npclife=0` turns it off again. Compiles (tsc); not built or run yet.
 
 ## Limits
 - Nobody stands, sells or queues within 9 m of a door the player can use (`keepClear`, `loader.ts`).
