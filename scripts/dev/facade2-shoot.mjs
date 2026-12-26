@@ -32,7 +32,7 @@ try {
   await page.keyboard.press('Space'); await page.waitForTimeout(500);
   const dismiss = async () => { const b = page.getByRole('button', { name: 'Resume' }); if (await b.isVisible().catch(() => false)) { await b.click(); await page.waitForTimeout(300); } };
   await dismiss();
-  { // the view the game starts with
+  if (!process.argv.includes('--nostart')) { // the view the game starts with (--nostart: skip it, saves memory on a loaded box)
     const st = await page.evaluate(() => { const d = window.__gtaDebug; d.setHour(16); d.step(30); d.settle?.(30); let i; for (let k = 0; k < 3; k++) i = d.renderOnce(1, 1 / 60); const p = d.player.body.pos; return { p: [p.x, p.z], c: d.camera?.position?.toArray?.() ?? null, url: d.renderer.domElement.toDataURL('image/jpeg', 0.92), i }; });
     writeFileSync(`${out}/start.jpg`, Buffer.from(st.url.split(',')[1], 'base64')); console.log('start', JSON.stringify(st.p), JSON.stringify(st.c), st.i.triangles, st.i.total);
     report.push({ name: 'start', tris: st.i.triangles, calls: st.i.total });
