@@ -9,11 +9,13 @@
  * system-voice read when it has one and shows a text bubble otherwise (BarkDirector accepts any line with `text`). The slots in
  * BAKED_FALLBACK below can instead defer to a line the bark pack already holds for 12 voice groups (src/audio/voice/peds/barks.ts).
  */
+import { MIND_LINES } from './minds';
 import type { AffId, Slot } from './types';
 
 type Table = Partial<Record<AffId | 'any', readonly string[]>>;
 
 export const LINES: Readonly<Record<Slot, Table>> = {
+  ...MIND_LINES,
   greetFriend: {
     any: ['There you are!', 'Look at you, still alive.', 'I was just about to call you.', 'You owe me a text back.', 'Same time tomorrow?', 'Come here, come here.'],
     stoop: ['Pull up a step, we saved you the good one.', 'You are late. The gossip started without you.', 'Sit. You are making the stoop nervous.'],
