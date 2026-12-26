@@ -1,0 +1,46 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>rp-lite far</title><style>html,body{margin:0;background:#c9ced4;overflow:hidden}canvas{display:block}</style></head>
+<body><script type="module">
+// RP-LITE: the low set's levels at the pixel sizes a phone held sideways shows them (buffer 592 px high, 60 degree view).
+// SHEET=rp-lite-far SWARM_SMALL=1 scripts/swarm-render.sh node scripts/dev/grip-sheet.mjs <out> --views far
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { AnimController } from '@/entities/anim/controller';
+import { PLAYER_GAIT } from '@/entities/anim/gait';
+import { adoptRocket, buildRocketPerson, readBakedHands } from '@/entities/models/rocketPeople';
+import { stockOrder } from '@/entities/models/rocketStock';
+const base = '/rocket/low/', index = stockOrder(await (await fetch(base + 'index.json')).json()).slice(0, 8);
+const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+for (const e of index) { const g = await loader.loadAsync(base + e.file); adoptRocket(e, g.scene, await readBakedHands(g)); }
+const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xc9ced4);
+const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.55;
+const sun = new THREE.DirectionalLight(0xfff2dc, 2.2); sun.position.set(-2, 4, -3); scene.add(sun, new THREE.HemisphereLight(0xbfd8ff, 0x6a5a48, 0.6));
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardMaterial({ color: 0x9a9da0, roughness: 1 })); floor.rotation.x = -Math.PI / 2; scene.add(floor);
+const people = index.map((e, i) => {
+  const m = buildRocketPerson(i), lod = m.group.getObjectByName('pedLod'); lod.update = () => {};
+  const anim = new AnimController(m, PLAYER_GAIT); for (let k = 0; k < 37; k++) anim.update(1 / 60, { speed: 1.3 });
+  scene.add(m.group); return { m, lod };
+});
+// level, distance in metres
+const rows = [[0, 4], [1, 4], [1, 8], [2, 14], [2, 25]];
+const PX = 592 / (2 * Math.tan(Math.PI / 6));      // pixels a metre at 1 m
+const tall = rows.map(([, d]) => Math.ceil((2.1 * PX) / d)), wide = rows.map(([, d]) => Math.ceil((1.1 * PX) / d));
+const CW = Math.max(...wide), W = CW * people.length, H = tall.reduce((a, b) => a + b, 0);
+renderer.setPixelRatio(1); renderer.setSize(W, H); renderer.setScissorTest(true); document.body.appendChild(renderer.domElement);
+let top = 0;
+rows.forEach(([level, dist], r) => {
+  people.forEach((p, i) => {
+    people.forEach((q) => { q.m.group.visible = q === p; });
+    p.lod.levels.forEach((l, k) => { l.object.visible = k === level; });
+    const fov = 2 * Math.atan(tall[r] / 2 / PX) * 180 / Math.PI, cam = new THREE.PerspectiveCamera(fov, CW / tall[r], 0.1, 100);
+    const dir = new THREE.Vector3(-0.3, 0.1, -1).normalize(); cam.position.copy(dir.multiplyScalar(dist).add(new THREE.Vector3(0, 0.93, 0))); cam.lookAt(0, 0.93, 0);
+    renderer.setViewport(i * CW, H - top - tall[r], CW, tall[r]); renderer.setScissor(i * CW, H - top - tall[r], CW, tall[r]); renderer.render(scene, cam);
+  });
+  top += tall[r];
+});
+window.__ready = { W, H, rows: rows.map(([l, d]) => `${['close', 'mid', 'far'][l]} ${d} m`) };
+</script></body></html>
