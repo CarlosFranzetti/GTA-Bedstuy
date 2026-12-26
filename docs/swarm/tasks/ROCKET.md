@@ -40,6 +40,15 @@ check the single-file size after wiring; the single file never takes the branch 
   about as far as our own people's; hands are open mitts with no finger bones (ours close); no eye or face movement.
 - One look per body: clothes are painted into the texture, so seven bodies repeat in a crowd. No tint was tried.
 
-## Not done / not verified
+## Not done / not verified (kept current)
 
-See the seat's report in the transcript; this list is kept current below.
+- IN THE RUNNING GAME: not seen unless the lines below say otherwise. The render queue was 12 minutes deep; the first try died on the
+  dev server's dependency reload (fixed with a retry in `rocket-ingame.mjs`).
+- Draw calls on medium: NOT MEASURED. By construction each Rocketbox person is 2 draws a level (body, head) against 1 for ours, so a
+  street of 30 people with half swapped adds about 15 draws.
+- Knock-down, sitting, fighting, held things, the hand grip (`userData.hands` is absent: our Hands class is not built for them),
+  blob shadow, the people forge and prewarm (these bodies are built whole in the constructor, about 14 bones and 6 meshes: cheap, not timed).
+- No lashes or loose hair cards; no normal or specular maps; no tints; no finger, eye or jaw bones.
+- Six were asked; seven baked. Only 8 of the 40 adults were looked at. Children were not touched.
+- Single-file size after wiring: not measured (see the lines for main.ts).
+- The makers may ask for a citation of their paper: the repository README was not read by this seat.

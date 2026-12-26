@@ -21,7 +21,11 @@ try {
   await page.route('**/*', (r) => { const h = new URL(r.request().url()).hostname; return h === 'localhost' || h === '127.0.0.1' ? r.continue() : r.abort(); });
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 300)));
   await page.goto(`http://localhost:${port}/?perf=0&q=${q}&map=${map}&rocket=1`, { waitUntil: 'commit', timeout: 180_000 });
-  const n = await page.evaluate(async () => { const m = await import('/src/entities/models/rocketPeople.ts'), P = await import('/src/entities/Pedestrian.ts'); return m.enableRocket(P.Pedestrian, '/rocket/'); });
+  let n = 0;
+  for (let attempt = 0; attempt < 8 && !n; attempt++) {     // the dev server may re-optimise its dependencies and reload the page once
+    try { n = await page.evaluate(async () => { const m = await import('/src/entities/models/rocketPeople.ts'), P = await import('/src/entities/Pedestrian.ts'); return m.enableRocket(P.Pedestrian, '/rocket/'); }); }
+    catch (e) { await page.waitForTimeout(2500); }
+  }
   console.log('rocket people loaded', n);
   await page.waitForFunction(() => window.__gtaReady === true, null, { timeout: 15 * 60_000 });
   await page.evaluate(() => { window.__gtaDebug.renderer.domElement.style.visibility = 'hidden'; });
