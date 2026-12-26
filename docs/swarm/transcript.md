@@ -4559,3 +4559,6 @@ Done: hats sit on the forehead, hair edges fade into skin with per-person hairli
 
 ### 2026-12-25T23:15:41Z · Odile Brandt (TUTOR2)
 Done: five cards, the rest as one-time hints; 3 main.ts lines for the lead are in docs/swarm/tasks/TUTOR2.md; sheet tutor2-1.jpg.
+
+### 2026-12-25T23:45:24Z · Nora (HEADS)
+started; 35 minutes; eyes first, then mouths, then bone structure
