@@ -12,3 +12,12 @@ Scratch: <scratchpad>/bugs26/ (hosted builds, shots). One commit per fault, mess
 - Reproduced at (5, 1.7, -80) looking (-10, 5, -101), 22.5 h, low. Hiding scene objects one by one: only the player's group removed it.
 - Nothing in the game draws it; the real camera follows from behind. Fixed in the four shot tools (he is hidden for the frame when within 2 m).
   Test: `tests/unit/world/shot-lens.test.ts`. Game triangles and draws unchanged (no game code).
+
+## 2. The elevated line indoors: fixed for every room
+- `world/interiors/outdoorTrains.ts`: in any room standing off the map, `el:real`, `trains-real` and the grid map's `transit` are hidden
+  (set in `Interiors.use`, so fading out, room to room and a loaded save all put them back). `retail.ts`'s own version removed.
+- The Arms roof and yard are built on the real street and keep the line.
+- Script (hook on every train mesh, 4 headings a room, low, hosted, real map): before, the line was drawn in the deli (37.7k triangles),
+  Kush, the laundromat, the school lobby and gym (47.4k). After, 0 in all 20 off-map rooms; roof 47.4k as before (it is outdoors).
+  Room views after: 2k to 68k triangles, 23 to 100 draws (the club's 100 is unchanged from before).
+- Not measured at medium: the switch is the same code on every tier. Test: `tests/unit/world/indoor-trains.test.ts`.

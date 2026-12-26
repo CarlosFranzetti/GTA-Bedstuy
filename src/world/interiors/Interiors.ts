@@ -24,6 +24,7 @@ import { offsetRoomCam, roomCam } from '@/core/RoomCamera';
 import { playerSeat, type Seat } from '@/core/PlayerSeat';
 import { playerStyle } from '@/core/PlayerStyle';
 import { StyleDesk } from '@/game/style/desk';
+import { hideTrains, offMap } from './outdoorTrains';
 
 export const FADE_SECONDS = 0.28;
 export const DRINK_PRICE = 6;
@@ -80,6 +81,8 @@ export class Interiors {
   /** INSIDE4: the chair he is about to be in when the hour has passed (world coordinates). */
   private takes: Seat | null = null;
   private active: Room | null = null;
+  /** BUGS26: puts the elevated line back after a room off the map */
+  private showTrains: (() => void) | null = null;
   private readonly rooms = new Map<InteriorId, Room>();
   private readonly doors = new Map<InteriorId, THREE.Group>();
   private clubLamp: THREE.Mesh | null = null;
@@ -320,6 +323,8 @@ export class Interiors {
   /** Leaves the room in use (if any) and takes up `room`. */
   private use(room: Room | null): void {
     if (this.active === room) return;
+    this.showTrains?.();
+    this.showTrains = room && this.cur && offMap(INTERIORS[this.cur]) ? hideTrains(this.d.scene) : null;
     this.active?.leave?.();
     this.active = room;
     roomCam.mirror = null;

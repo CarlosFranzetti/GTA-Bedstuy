@@ -264,11 +264,7 @@ export function buildRetail(deps: RoomDeps, id: RetailId): Room {
 
   plan.light();
   const group = k.finish(deps.materials);
-  // SHOPLOOK2: these rooms are closed boxes, but the elevated line (44k triangles) was drawn through their walls: off while inside
-  let outside: { visible: boolean } | undefined, was = true;
   return {
-    enter() { let top: THREE.Object3D = group; while (top.parent) top = top.parent; outside = top.getObjectByName('el:real'); if (outside) { was = outside.visible; outside.visible = false; } },
-    leave() { if (outside) outside.visible = was; outside = undefined; },
     id: `shop:${id}`, group, spawn: { x: 0, z: d / 2 - (layout ? 1.75 : 2.0), heading: 0 }, dancers: 0, spots,
     camera: { minX: -w / 2, maxX: w / 2, minZ: -d / 2, maxZ: d / 2, ceil: h, dist: layout ? 2.5 : 2.8, height: layout ? 2.2 : 2.35, look: 1.2, fov: 66, blockers: k.blockers },
     update(t) { k.idle(t); },
