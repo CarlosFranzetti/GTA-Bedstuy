@@ -30,7 +30,8 @@ const INSIDE = [
   ['aisle', -0.2, -2.7, -1.5708],
   ['counter', 0.3, 1.5, 0.75],
   ['wall', -1.6, -0.55, 0],
-  ['decks', 2.3, 0.6, 0.45],
+  ['decks', 0.55, -2.55, 1.45],
+  ['till', 2.1, 1.05, 0.2],
   ['listen', 1.0, 1.8, 1.5708],
   ['window', -1.5, -0.55, 3.4],
 ];
@@ -103,6 +104,24 @@ try {
       const r = await page.evaluate(grab);
       r.inside = await page.evaluate(() => window.__gtaDebug.interiors.current);
       save(`in-${name}`, r);
+    }
+  }
+  if (jobs.includes('use')) {
+    // the game's own F at every spot: the shop panel at the bins, the counter and the post, the owner's line, the way out
+    await page.evaluate(() => {
+      const d = window.__gtaDebug; d.setHour(15);
+      const w = (d.interiors.cur = 'deli', d.interiors.doorway); d.interiors.cur = null;
+      d.teleport(w.x, w.z, w.heading + Math.PI); d.step(10); d.interiors.tryEnter({ x: w.x, z: w.z });
+      for (let i = 0; i < 40; i++) { d.interiors.update(1 / 20); d.step(1); }
+    });
+    for (const [name, x, z] of [['bins', -2.5, 1.9], ['counter', 1.2, 0.5], ['owner', 3.4, 0.5], ['listen', 3.2, 1.8], ['exit', 0, 3.3]]) {
+      await page.evaluate(([x, z]) => { const d = window.__gtaDebug; d.teleport(3000 + x, 3000 + z, 0); d.step(4); }, [x, z]);
+      await page.keyboard.down('KeyF'); await page.evaluate(() => window.__gtaDebug.step(2)); await page.keyboard.up('KeyF');
+      const r = await page.evaluate(() => { const d = window.__gtaDebug; for (let i = 0; i < 40; i++) { d.interiors.update(1 / 20); d.step(1); }
+        return { shopOpen: !!d.shopUi?.isOpen, room: d.interiors.current, records: document.querySelectorAll('.shop-card').length }; });
+      report[`use-${name}`] = r; console.log('use', name, JSON.stringify(r));
+      if (name === 'bins') await page.screenshot({ path: `${out}/${tag}-${q}-use-bins.jpg`, type: 'jpeg', quality: 85 });
+      await page.evaluate(() => { const d = window.__gtaDebug; d.shopUi?.close(); d.step(3); });
     }
   }
 } finally {

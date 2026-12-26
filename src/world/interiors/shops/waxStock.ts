@@ -30,12 +30,12 @@ export interface Bin { id: string; x: number; z: number; len: number; /** the si
 export const BIN_DEPTH = 0.66;
 /** the bins of the room, each section named for the genre it wants */
 const PLAN: Array<Omit<Bin, 'sections'> & { want: string[] }> = [
-  { id: 'back', x: -1.85, z: -3.65, len: 6.1, face: 's', want: ['new', 'house', 'house', 'disco', 'disco', 'electro', 'techno'] },
+  { id: 'back', x: -1.55, z: -3.65, len: 5.5, face: 's', want: ['new', 'house', 'house', 'disco', 'disco', 'electro', 'techno'] },
   { id: 'west', x: -4.65, z: -0.85, len: 4.1, face: 'e', want: ['breaks', 'hiphop', 'prewar', 'prewar'] },
   { id: 'isle-a-north', x: -2.05, z: -1.88, len: 2.7, face: 'n', want: ['house', 'electro', 'disco'] },
   { id: 'isle-a-south', x: -2.05, z: -1.22, len: 2.7, face: 's', want: ['prewar', 'house', 'odd'] },
-  { id: 'isle-b-north', x: -2.15, z: 0.27, len: 2.6, face: 'n', want: ['odd', 'breaks', 'house'] },
-  { id: 'isle-b-south', x: -2.15, z: 0.93, len: 2.6, face: 's', want: ['new', 'prewar', 'odd'] },
+  { id: 'isle-b-north', x: -2.15, z: 0.4, len: 2.6, face: 'n', want: ['odd', 'breaks', 'house'] },
+  { id: 'isle-b-south', x: -2.15, z: 1.06, len: 2.6, face: 's', want: ['new', 'prewar', 'odd'] },
 ];
 
 export function shelfPlan(stock: readonly RecordDef[]): Bin[] {

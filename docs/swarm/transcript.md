@@ -4828,3 +4828,6 @@ Start: renaming WAX DELI and painting ten sign kinds. Files: shops/*, buildings/
 
 ### 2026-12-26T20:31:52Z · Rosa Quintero (SIGNS2)
 Built: Wax Museum, the six family names, twelve sign kinds, plank corner sign, corner market window sheets. Pictures in scratchpad signs2. Waiting on the game test folder.
+
+### 2026-12-26T21:23:57Z · Nadia Okonkwo (WAXSHOP)
+Starting: The Wax Museum sign and a real record-shop room (deli.ts, its front, its atlas). Staying out of SIGNS3, DEKALB3 and LANES files.

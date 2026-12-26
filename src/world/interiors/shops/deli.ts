@@ -262,6 +262,11 @@ export function buildDeli(deps: RoomDeps): Room {
   // ---- the bins
   for (const b of shelfPlan(STOCK)) bins(k, rng, feet, b);
 
+  // the dead corner behind the two runs: crates nobody has got to
+  for (const [y, col] of [[0, '#4c5a3a'], [0.3, '#7a5c38'], [0.6, '#2b4f9e']] as const) { k.box(-hx + 0.35, y, -hz + 0.4, 0.56, 0.27, 0.56, col); k.box(-hx + 0.35, y + 0.19, -hz + 0.685, 0.2, 0.04, 0.004, '#171310'); }
+  for (let j = 0; j < 9; j++) k.box(-hx + 0.35, 0.87, -hz + 0.22 + j * 0.045, 0.46, 0.05 + rng.next() * 0.06, 0.012, rng.pick(HUES));
+  solid(k, feet, -hx + 0.35, -hz + 0.4, 0.58, 0.58, 1.0);
+
   // ---- the wall of sleeves, four ledges to the ceiling over the back bins
   const PER = 13, ROWS = 4, plan = wallPlan(STOCK, PER * ROWS);
   for (let r = 0; r < ROWS; r++) {
@@ -349,7 +354,7 @@ export function buildDeli(deps: RoomDeps): Room {
   k.box(hx - 0.14, 2.34, lz, 0.2, 0.08, 0.5, '#2f5d4a'); k.box(hx - 0.14, 2.325, lz, 0.15, 0.015, 0.44, '#fff1c4', true);
 
   // ---- light: shaded lamps over the bins and the counter, bulbs on strings, the street through the windows
-  for (const [x, z, drop, power] of [[-2.9, -2.45, 0.55, 0.85], [-0.4, -2.45, 0.55, 0.75], [-2.2, 0.6, 0.55, 0.85], [2.6, -0.75, 0.6, 0.7], [0.3, 2.2, 0.5, 0.45]] as const) lamps.push(pendant(k, x, z, h, drop, '#2f5d4a', power, 1.15));
+  for (const [x, z, drop, power] of [[-2.9, -2.45, 0.55, 0.85], [-0.4, -2.45, 0.55, 0.75], [-2.2, 0.73, 0.55, 0.85], [2.6, -0.75, 0.6, 0.7], [0.3, 2.2, 0.5, 0.45]] as const) lamps.push(pendant(k, x, z, h, drop, '#2f5d4a', power, 1.15));
   lamps.push({ x: 3.2, y: 2.0, z: -3.2, r: 0.8, power: 0.4 }, { x: 0, y: 1.9, z: hz - 0.5, r: 1.3, power: 0.5, color: [0.7, 0.85, 1] });
   bulbs(k, -hx + 0.1, hx - 0.1, -1.0, 2.98, 5); bulbs(k, -hx + 0.1, hx - 0.1, 1.55, 2.98, 5);
   // dust: a grey bloom in the corners

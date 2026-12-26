@@ -29,7 +29,7 @@ function walkable(world: World2D, from: { x: number; z: number }): Array<[number
   const seen = new Set<string>(), q: Array<[number, number]> = [[from.x, from.z]], out: Array<[number, number]> = [];
   while (q.length) {
     const [x, z] = q.pop()!;
-    const key = `${Math.round(x * 5)},${Math.round(z * 5)}`;
+    const key = `${Math.round((x - from.x) * 5)},${Math.round((z - from.z) * 5)}`; // counted from the start: halves would round two places into one
     if (seen.has(key) || Math.abs(x) > def.w / 2 || Math.abs(z) > def.d / 2 || world.overlapsSolid({ x: def.origin.x + x, z: def.origin.z + z }, 0.3)) continue;
     seen.add(key); out.push([x, z]);
     q.push([x + 0.2, z], [x - 0.2, z], [x, z + 0.2], [x, z - 0.2]);
