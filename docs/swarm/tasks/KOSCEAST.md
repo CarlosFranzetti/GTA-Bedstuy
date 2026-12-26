@@ -34,8 +34,24 @@ sampled from one, none is a texture source. Sizes: city lot data below. Surfaces
 
 ## Results (seat Ines Carvalho, 26 Dec)
 
-STATUS: code written, NOT YET compiled, tested or seen (release lock held). To continue: `npx tsc --noEmit`,
-`npx vitest run tests/unit/world/kosceast.test.ts`, then pictures with `FACADE_KIT_ON` true.
+STATUS: built, tested and seen in the built game (low tier, headless, still frames). Switch left OFF.
+Sheet: `docs/swarm/teams/sheets/kosceast-1.jpg` (in order: Gothic corner, the white, peach and dark houses from the east,
+red five, takeout corner, Assembly corner, white houses and the dark new build).
+
+- Tests: `tsc` clean; `tests/unit/world` with the switch off: 67 files, 1,225 passed, 6 skipped; with it on: `kosceast`,
+  `landmarks`, `facadekit`: 285 passed. Other folders not run (only world landmarks changed).
+- Fixed after first pictures and tests: the Assembly and Arcade sites moved inside their blocks, Arcade narrowed to 31 m
+  and Five Gutters to 24.6 m deep so they stop before the neighbours' lots; paired doors were blank pale slabs; the
+  takeout block's black street floor was blank; every shutter had the same posters.
+- Triangles / draw calls, low tier, hour 15, 960 x 540, switch off -> on:
+  Gothic 462k/157 -> 435k/163; Gothic close 456k/153 -> 434k/159; north row 513k/255 -> 461k/252;
+  red five 523k/274 -> 497k/268; takeout 495k/237 -> 478k/243; Assembly 491k/190 -> 472k/197; white houses 473k/225 -> 441k/222.
+  Several views are over the 220 draw budget both before and after.
+- Weak in the pictures: walls of the pale houses are flat; windows repeat one pattern; yard cars are simple blocks; a
+  street tree hides part of the Assembly sign.
+- Not looked at: medium and high tiers, night, the far level, walking into the fences and walls, a phone. The brief's
+  checks of the school front and the residence front were not done. Painted lamp-pole bands, tactile pads and delivery
+  riders were not built.
 
 - Files: `src/world/landmarks/facadeKit/koscEast.ts` (records, five site rows), `koscEastBuild.ts` (builder), test
   `tests/unit/world/kosceast.test.ts`, camera shots `scripts/dev/kosceast-shots.json`. Shared edits: two lines in `landmarks.ts`,

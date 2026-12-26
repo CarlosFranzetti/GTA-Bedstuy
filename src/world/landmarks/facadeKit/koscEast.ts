@@ -116,13 +116,13 @@ const SRC = [PLUTO, ROOFS];
 
 /**
  * Site rows (joined to the landmarks table behind FACADE_KIT_ON). Kind 'facade', `look.east` names the part koscEastBuild draws.
- * The residence ends at x = 139.39; Marcus Garvey's building lines are x = 231 (west) and about x = 251.8 (east).
+ * The residence ends at x = 139.39; Marcus Garvey's building lines are x = 231 (west) and x = 252.7 (east).
  */
 export const KOSC_EAST_SITES: readonly LandmarkRow[] = [
   {
     id: 'tartwell-arcade', name: 'Tartwell Arcade', kind: 'facade', district: 'Tartwell Arcade',
     blurb: 'A dark brick trading house with pointed arches, twisted columns and a parapet of little diamonds. Pink fronts on Kosciuszko.',
-    lots: [CORNER_SE_BBL], site: { ax: 252, az: 9.2, fx: 1, fz: 0, nx: 0, nz: 1, w: 37.6, d: 30.5, block: 421 },
+    lots: [CORNER_SE_BBL], site: { ax: 252.8, az: 9.2, fx: 1, fz: 0, nx: 0, nz: 1, w: 31, d: 30.5, block: 421 },
     look: { east: 'gothic', trim: '#d8c6a8' }, sources: SRC,
   },
   {
@@ -134,13 +134,13 @@ export const KOSC_EAST_SITES: readonly LandmarkRow[] = [
   {
     id: 'five-gutters', name: 'Five Gutters Row', kind: 'facade', district: 'Five Gutters Row',
     blurb: 'Five red brick houses of one design: a steel stair, a white garage door, a tall iron fence.',
-    lots: FIVE_GUTTERS.map((l) => l.rec.bbl), site: { ax: 231, az: -8.9, fx: -1, fz: 0, nx: 0, nz: -1, w: 31.6, d: 30.5, block: 405 },
+    lots: FIVE_GUTTERS.map((l) => l.rec.bbl), site: { ax: 231, az: -8.9, fx: -1, fz: 0, nx: 0, nz: -1, w: 31.6, d: 24.6, block: 405 },
     look: { east: 'five' }, sources: SRC,
   },
   {
     id: 'stoop-assembly', name: 'The Stoop Assembly', kind: 'facade', district: 'The Stoop Assembly',
     blurb: 'An orange-red corner under a heavy black cornice, a community group behind roller grilles, and four stoops beside it.',
-    lots: [CORNER_NE_BBL, ...STOOP_ROW.map((l) => l.rec.bbl)], site: { ax: 282.1, az: -8.9, fx: -1, fz: 0, nx: 0, nz: -1, w: 30.6, d: 25, block: 397 },
+    lots: [CORNER_NE_BBL, ...STOOP_ROW.map((l) => l.rec.bbl)], site: { ax: 283.3, az: -8.9, fx: -1, fz: 0, nx: 0, nz: -1, w: 30.6, d: 25, block: 397 },
     look: { east: 'assembly' }, sources: SRC,
   },
   {

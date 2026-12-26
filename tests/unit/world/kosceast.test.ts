@@ -36,9 +36,10 @@ function build(id: string, detail: number, far = false) {
 
 describe('KOSCEAST', () => {
   it('every record is valid for its lot, with yard and depth inside the site', () => {
-    for (const e of [...SALTBOX, ...FIVE_GUTTERS, ...STOOP_ROW]) {
+    // [lots, depth of their site]
+    for (const [lots, d] of [[SALTBOX, 30.5], [FIVE_GUTTERS, 24.6], [STOOP_ROW, 25]] as const) for (const e of lots) {
       expect(validateFacade(e.rec, e.lot)).toEqual([]);
-      expect(e.setback + Math.min(e.lot.bd, 30)).toBeLessThanOrEqual(30.5);
+      expect(e.setback + Math.min(e.lot.bd, 30)).toBeLessThanOrEqual(d);
     }
   });
   it('the lots of each house run fill its site within 8 percent', () => {

@@ -220,7 +220,10 @@ function dress(k: Kit, e: EastLot, r: ResolvedFacade, detail: number): void {
       // paired doors at the first floor, up a long straight steel stair
       const dy = r.levels[1].y0;
       paint(k, sx - 0.85, sx + 0.85, dy, dy + 2.35, frame, 0.04);
-      paint(k, sx - 0.02, sx + 0.02, dy, dy + 2.3, black ? '#3a3a3c' : '#8a8880', 0.055);
+      for (const x of [sx - 0.76, sx + 0.06]) {
+        paint(k, x, x + 0.7, dy, dy + 2.25, black ? '#0e0e0f' : '#4a2f27', 0.055);
+        if (detail > 0) paint(k, x + 0.18, x + 0.52, dy + 1.45, dy + 1.95, '#8fa4b0', 0.065);
+      }
       const steel = black ? '#1a1a1b' : '#3d4044', run = s - 0.3, n = detail > 1 ? 14 : 7;
       block(k, sx - 0.7, dy - 0.12, -0.65, sx + 0.7, dy, 0, steel, true);
       for (let i = 0; i < n; i++) { const t = i / n, y = dy * (1 - t) - dy / n, z = -0.65 - (run - 0.65) * t; block(k, sx - 0.6, y - 0.04, z - (run - 0.65) / n, sx + 0.6, y + 0.03, z, steel, true); }
@@ -399,7 +402,10 @@ function* assembly(c: BuildCtx): Generator<void> {
   for (let u = 2.6; u + 2.6 < D; u += 3.2) {
     g.quad(g.m('metalDark'), [u, 0.1, -0.06], [u + 2.6, 0.1, -0.06], [u + 2.6, 2.75, -0.06], [u, 2.75, -0.06], { hint: HINT });
     if (detail > 1) for (let y = 0.3; y < 2.7; y += 0.24) paint(g, u, u + 2.6, y, y + 0.03, '#77787a', 0.07);
-    if (detail > 0) { paint(g, u + 0.25, u + 0.85, 1.0, 1.85, '#e3d8b8', 0.085); paint(g, u + 1.0, u + 1.5, 1.2, 1.9, '#b8443c', 0.086); }
+    // posters: no two shutters papered alike
+    const j = Math.round(u / 3.2);
+    if (detail > 0 && j % 3 !== 2) paint(g, u + 0.2 + (j % 3) * 0.5, u + 0.75 + (j % 3) * 0.5, 0.95 + (j % 2) * 0.3, 1.8 + (j % 2) * 0.2, ['#e3d8b8', '#b8443c', '#d9d9d4'][j % 3], 0.085);
+    if (detail > 0 && j % 2) paint(g, u + 1.7, u + 2.15, 0.7, 1.3, ['#3f7d46', '#e2c04a', '#e3d8b8', '#5a6e9a'][j % 4], 0.086);
   }
   // the long white board, black letters
   paint(g, 2.6, D - 4, 3.05, 4.1, '#efede6', 0.09);
@@ -464,6 +470,10 @@ function* takeout(c: BuildCtx): Generator<void> {
     }
     yield;
   }
+  // the rest of the black street floor: barred windows and two house doors
+  for (const x of [8.2, 11.4, 18.0, 21.2, 27.4]) { win(k, detail, x, x + 1.5, 1.0, 2.7, '#2a2a2d', 2, 0.05, 1); }
+  for (const x of [14.6, 24.4]) win(k, detail, x, x + 1.2, 0.05, 2.7, '#4a4a4e', 1, 0.055, 1);
+  for (const x of [11, 14.4, 17.8, 21.2]) win(north, detail, x - 0.6, x + 0.6, 1.0, 2.7, '#2a2a2d', 2, 0.05, 1);
   // fire escape on the Marcus Garvey side
   if (detail > 1) {
     const a = 14, b = 20.5;
