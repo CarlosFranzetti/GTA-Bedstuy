@@ -13,8 +13,8 @@ export const FACADE_RUNS: Record<string, readonly FacadeRunEntry[]> = { ...THROO
 
 /** THROOP as it is today is on the map (owner, 26 Dec 2026: "merge everything go live"). `VITE_FACADES=0` builds without it. */
 export const FACADE_KIT_ON: boolean = import.meta.env.VITE_FACADES !== '0';
-/** Kosciuszko east of the residence (koscEast.ts, KOSC2's redo with front.ts): off until the lead has seen it. `VITE_FACADES=1` shows it. */
-export const KOSC_EAST_ON: boolean = import.meta.env.VITE_FACADES === '1';
+/** Kosciuszko from the residence to Marcus Garvey, rebuilt with front.ts like Throop (KOSC2, 26 Dec 2026). `VITE_FACADES=0` builds without it. */
+export const KOSC_EAST_ON: boolean = import.meta.env.VITE_FACADES !== '0';
 
 /** the site rows of the runs (joined to the landmarks table): frame from the placed lots (world metres) */
 export const FACADE_SITES: readonly LandmarkRow[] = [...THROOP_SITES];
