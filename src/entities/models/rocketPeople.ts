@@ -24,7 +24,9 @@ import type { HumanModel } from './humanModel';
 export interface RocketEntry {
   name: string; file: string; bytes: number; height: number; tris: { close: number; mid: number; far: number };
   /** version 2 index fields (docs/swarm/tasks/RP-CAST.md); absent on the first seven */
-  sex?: 'm' | 'f'; age?: 'child' | 'young' | 'adult' | 'elder';
+  sex?: 'm' | 'f'; age?: 'child' | 'young' | 'adult' | 'elder'; tone?: string;
+  /** mean linear colour of the skin in the picture */
+  skin?: number[];
 }
 const LEVELS = [['close', 0], ['mid', MID_DIST], ['far', FAR_DIST]] as const;
 /** the bones every person needs, by the names our code uses (the glb calls all elbows and knees by side) */
@@ -139,6 +141,44 @@ function relaxHands(g: THREE.BufferGeometry, b: BakedHands): void {
   }
 }
 
+/**
+ * Several of the photographed people have hands far paler than their faces (the worst: three and a half times as bright), and the recolour keeps
+ * the difference. The hands' corner of the picture is darkened toward the person's mean skin, which is what the recolour measures from.
+ * Deep-toned people only (on others it mottles the skin). Browser only; measured on the hands' own pixels, so a new bake that is right is left alone.
+ */
+function matchHands(g: THREE.BufferGeometry, map: THREE.Texture | null, b: BakedHands, entry: RocketEntry): void {
+  const img = map?.image as (CanvasImageSource & { width: number; height: number; close?: () => void }) | undefined;
+  if (entry.tone !== 'deep' || !entry.skin || !map || !img?.width || typeof document === 'undefined') return;
+  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+  const x = c.getContext('2d', { willReadFrequently: true });
+  if (!x) return;
+  x.drawImage(img, 0, 0);
+  const uv = g.getAttribute('uv'), at = (i: number): [number, number] => [uv.getX(i) * c.width, uv.getY(i) * c.height];
+  const lin = (v: number): number => Math.pow(v / 255, 2.2), sum = [0, 0, 0];
+  let n = 0;
+  for (let i = 0; i < b.ids.length; i += 3) {
+    const [u, v] = at(b.ids[i]), d = x.getImageData(Math.min(c.width - 1, u | 0), Math.min(c.height - 1, v | 0), 1, 1).data;
+    for (let k = 0; k < 3; k++) sum[k] += lin(d[k]);
+    n++;
+  }
+  // past the mean, because a face photographs darker than the mean of all the skin; palms may stay a little lighter
+  const gain = entry.skin.map((ref, k) => Math.min(1, ref / Math.max(1e-4, sum[k] / Math.max(1, n))));
+  if ((gain[0] + gain[1] + gain[2]) / 3 > 0.85) { c.width = c.height = 0; return; }
+  const hand = new Set<number>(Array.from(b.ids)), ix = g.getIndex()!, path = new Path2D();
+  for (let t = 0; t < ix.count; t += 3) {
+    const tri = [ix.getX(t), ix.getX(t + 1), ix.getX(t + 2)];
+    if (!tri.every((i) => hand.has(i))) continue;
+    path.moveTo(...at(tri[0])); path.lineTo(...at(tri[1])); path.lineTo(...at(tri[2])); path.closePath();
+  }
+  x.globalCompositeOperation = 'multiply';
+  x.fillStyle = x.strokeStyle = `rgb(${gain.map((v) => Math.round(255 * Math.pow(v, 1 / 2.2))).join(',')})`;
+  x.lineWidth = 2;
+  x.fill(path, 'nonzero'); x.stroke(path);      // the stroke covers the picture's seam round the island
+  img.close?.();
+  map.image = c;
+  map.needsUpdate = true;
+}
+
 /** Adds one baked person (a parsed glb) to the set. Returns false, and adds nothing, when the file lacks a bone or a level. */
 export function adoptRocket(entry: RocketEntry, scene: THREE.Object3D, baked: BakedHands | null = null): boolean {
   const byLevel = LEVELS.map(([name]) => {
@@ -168,6 +208,7 @@ export function adoptRocket(entry: RocketEntry, scene: THREE.Object3D, baked: Ba
     let hands: HandShapes | null = null;
     if (baked) {
       if (level === 0) relaxHands(g, baked);
+      if (level === 0) matchHands(g, mat.map, baked, entry);
       // a version 2 file: the resting hand is already curled, and the closed ones are kept beside the close level
       if (level === 0) {
         hands = new BakedHandShapes(g, baked);
