@@ -1,0 +1,58 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>rp-hair sheet</title><style>html,body{margin:0;background:#888;overflow:hidden}</style></head>
+<body><script type="module">
+// RP-HAIR: hair cards and head cloth against light and dark, close and at 8 m (true pixel size of a 720p, 55 degree view).
+// SHEET=rp-hair-sheet SWARM_SMALL=1 scripts/swarm-render.sh node scripts/dev/grip-sheet.mjs <out> --views "close;far;feet;dressed"   (&who=A,B)
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { AnimController } from '@/entities/anim/controller';
+import { PLAYER_GAIT } from '@/entities/anim/gait';
+import { PED_SPECS } from '@/textures/painters/ped';
+import { loadRocket, buildRocketPerson } from '@/entities/models/rocketPeople';
+import { loadCastLooks, lookFor, metaOf, lookMaterial, setLook, maskOf } from '@/entities/models/rocketLooks';
+const plain = GLTFLoader.prototype.loadAsync; GLTFLoader.prototype.loadAsync = function (...a) { this.setMeshoptDecoder(MeshoptDecoder); return plain.apply(this, a); };
+const q = new URLSearchParams(location.search), view = q.get('view') ?? 'close';
+await loadRocket('/rocket/');
+const index = await (await fetch('/rocket/index.json')).json(); await loadCastLooks(index, '/rocket/');
+const who = (q.get('who') ?? 'Sports_Male_03,Male_Adult_04,Female_Party_02,Female_Adult_05,Female_Adult_01,Female_Adult_06').split(',');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping;
+const scene = new THREE.Scene();
+const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.55;
+const sun = new THREE.DirectionalLight(0xfff2dc, 2.2); sun.position.set(-2, 4, -3); const hemi = new THREE.HemisphereLight(0xbfd8ff, 0x6a5a48, 0.6); scene.add(sun, hemi);
+const BG = { sky: 0xc9d6e4, brick: 0x6e3a2c, night: 0x10131b };
+const person = (name, old) => {
+  const i = index.findIndex((e) => e.name === name), m = buildRocketPerson(i), lod = m.group.getObjectByName('pedLod');
+  lod.update = () => {}; lod.levels.forEach((l, k) => { l.object.visible = k === 0; });
+  const anim = new AnimController(m, PLAYER_GAIT); for (let k = 0; k < 37; k++) anim.update(1 / 60, { speed: 0 });
+  if (old !== undefined) {      // dressed as the game dresses, young or greyed
+    const sp = { ...PED_SPECS.find((s) => s.role === 'civilian' && s.sex !== 'f'), skin: '#5a3a28', hat: 'none', age: old ? 'old' : 'adult' };
+    const l = lookFor(metaOf(name), sp, 'h' + name);
+    lod.levels[0].object.traverse((o) => { if (o.isSkinnedMesh) { o.material = lookMaterial(o.material, maskOf(name)); setLook(o.material, metaOf(name), l); if (!o.geometry.attributes.aPiece) o.geometry.setAttribute('aPiece', new THREE.BufferAttribute(new Float32Array(o.geometry.attributes.position.count * 4), 4)); } });
+  }
+  scene.add(m.group); m.group.updateMatrixWorld(true); const hb = m.head.getWorldPosition(new THREE.Vector3()); return { group: m.group, head: hb };
+};
+let cells = [], cw = 300, ch = 300, bgs = ['sky', 'brick', 'night'];
+if (view === 'dressed') { const n = (q.get('who') ?? 'Male_Adult_04,Male_Adult_05,Male_Adult_15,Wood_Male_01').split(','); cells = n.flatMap((x) => [{ p: person(x, false) }, { p: person(x, true) }]); bgs = ['sky']; }
+else if (view === 'feet') { cells = [{ p: person(q.get('who') ?? 'Sports_Male_03') }]; bgs = ['sky']; }
+else cells = who.map((n) => ({ p: person(n) }));
+const far = view === 'far'; if (far) { cw = 110; ch = 110; }
+const cols = cells.length, rows = bgs.length * (view === 'close' || view === 'far' ? 2 : 1), W = cw * cols, H = ch * rows;
+renderer.setPixelRatio(1); renderer.setSize(W, H); renderer.setScissorTest(true); document.body.appendChild(renderer.domElement);
+const angles = view === 'close' || view === 'far' ? [[-0.35, 0.05, -1], [0.95, 0.05, -0.35]] : view === 'feet' ? [[-0.6, 0.35, -1]] : [[-0.25, 0.02, -1]];
+let row = 0;
+for (const bg of bgs) for (const d of angles) {
+  scene.background = new THREE.Color(BG[bg]); const night = bg === 'night'; sun.intensity = night ? 0.35 : 2.2; scene.environmentIntensity = night ? 0.12 : 0.55; hemi.intensity = night ? 0.3 : 0.6;
+  cells.forEach((c, i) => {
+    cells.forEach((o) => { o.p.group.visible = o === c; });
+    const dist = far ? 8 : view === 'feet' ? 2.2 : 1.25, fov = far ? 9.8 : view === 'feet' ? 24 : 26;      // far: 110 px over 1.37 m = 80 px a metre, as 720p at 8 m
+    const at = view === 'feet' ? new THREE.Vector3(0, 0.22, 0) : c.p.head.clone().add(new THREE.Vector3(0, far ? -0.25 : view === 'dressed' ? 0.06 : 0.03, 0));
+    const cam = new THREE.PerspectiveCamera(fov, cw / ch, 0.05, 50); cam.position.copy(new THREE.Vector3(...d).normalize().multiplyScalar(view === 'dressed' ? 0.95 : dist).add(at)); cam.lookAt(at);
+    renderer.setViewport(i * cw, (rows - 1 - row) * ch, cw, ch); renderer.setScissor(i * cw, (rows - 1 - row) * ch, cw, ch); renderer.render(scene, cam);
+  });
+  row++;
+}
+window.__ready = { W, H, who };
+</script></body></html>

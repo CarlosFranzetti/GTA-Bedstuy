@@ -27,7 +27,7 @@ const mapBone = (b) => { for (let o = b; o; o = o.parent) for (const [re, i] of 
 const ARM_OUT = 0.07;   // rad: how far the rest arm hangs out from straight down (ours hang close)
 const report = [], reportLow = [];
 for (const spec of names) {
-  const name = spec, C = CAST[name], height = C.h;
+  const name = spec, C = CAST[name], height = C.h, has = (t) => (C.tags ?? []).includes(t);
   const buf = readFileSync(`${src}/${name}/Export/${name}.fbx`);
   const root = new FBXLoader().parse(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length), '');
   root.updateMatrixWorld(true);
@@ -143,6 +143,31 @@ for (const spec of names) {
       const [a, b, c] = [R(o[t]), R(o[t + 1]), R(o[t + 2])], m = [a, c, b].indexOf(Math.min(a, b, c)), rv = [[a, c, b][m], [a, c, b][(m + 1) % 3], [a, c, b][(m + 2) % 3]].join(); if (!sides.has(rv)) g.idx.push(o[t], o[t + 2], o[t + 1]); }
     for (const g of by.values()) { const c = g.box.getCenter(new THREE.Vector3()), s = g.box.getSize(new THREE.Vector3()); g.lash = Math.min(c.distanceTo(face.LEye), c.distanceTo(face.REye)) < 0.03 && s.length() < 0.06; cards.push(g); }
     cards.sort((a, b) => b.area - a.area);
+  }
+  // RP-HAIR: a card's back face must not carry the front face's normal: a normal that points away from the eye takes a grazing sheen and the
+  // hair turns flat grey. Every corner's normal is pulled onto the side its triangle is drawn from; the two sides get their own vertices.
+  const own = new Map(), used = new Set();      // vertex -> [{ g: summed face normal, verts: corner slots }]
+  for (const card of cards) if (!card.lash) for (let t = 0; t < card.idx.length; t += 3) {
+    const a = P3(card.idx[t]), g = P3(card.idx[t + 1]).sub(a).cross(P3(card.idx[t + 2]).sub(a)).normalize();
+    for (let c = 0; c < 3; c++) {
+      const i = card.idx[t + c]; if (!own.has(i)) own.set(i, []);
+      let side = own.get(i).find((s) => s.g.clone().normalize().dot(g) > 0.3); if (!side) own.get(i).push(side = { g: new THREE.Vector3(), at: [] });
+      side.g.add(g); side.at.push([card, t + c]);
+    }
+  }
+  const loose = has('hijab');      // a scarf's fringe hangs far below the head: the direction from the head is no normal for it
+  for (const [i, sides] of own) sides.forEach((side, k) => {
+    let j = i;
+    if (k) { j = w.pos.length / 3; w.pos.push(...w.pos.slice(i * 3, i * 3 + 3)); w.nor.push(...w.nor.slice(i * 3, i * 3 + 3)); w.uv.push(w.uv[i * 2], w.uv[i * 2 + 1]); w.ji.push(...w.ji.slice(i * 4, i * 4 + 4)); w.jw.push(...w.jw.slice(i * 4, i * 4 + 4)); w.fi.push(w.fi[i]); for (const [card, q] of side.at) card.idx[q] = j; }
+    used.add(j);
+  });
+  for (const [i, sides] of own) {
+    const radial = new THREE.Vector3().fromArray(w.nor, i * 3);      // still the radial one for every side: read before any is written
+    sides.forEach((side) => {
+      const g = side.g.normalize(), j = side.at[0][0].idx[side.at[0][1]];
+      const out = loose ? g : radial.clone().addScaledVector(g, Math.max(0, 0.7 - radial.dot(g))).normalize();
+      w.nor[j * 3] = out.x; w.nor[j * 3 + 1] = out.y; w.nor[j * 3 + 2] = out.z;
+    });
   }
   const mouth = (t) => { const [, , rw, rh] = RECT.head; const u = (w.uv[t * 2] * AW) / rw, vv = (w.uv[t * 2 + 1] * AH - 1024) / rh; return u < 0.23 && vv > 0.62 && P3(t).distanceTo(face.MBottomLip) < 0.09; };
   const headOut = []; for (let t = 0; t < part.head.length; t += 3) if (!(mouth(part.head[t]) && mouth(part.head[t + 1]) && mouth(part.head[t + 2]))) headOut.push(part.head[t], part.head[t + 1], part.head[t + 2]);
