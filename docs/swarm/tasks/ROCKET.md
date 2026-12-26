@@ -42,10 +42,13 @@ check the single-file size after wiring; the single file never takes the branch 
 
 ## Not done / not verified (kept current)
 
-- IN THE RUNNING GAME: not seen unless the lines below say otherwise. The render queue was 12 minutes deep; the first try died on the
-  dev server's dependency reload (fixed with a retry in `rocket-ingame.mjs`).
-- Draw calls on medium: NOT MEASURED. By construction each Rocketbox person is 2 draws a level (body, head) against 1 for ours, so a
-  street of 30 people with half swapped adds about 15 draws.
+- IN THE RUNNING GAME, 26 Dec 00:56 UTC, dev server, real map, MEDIUM, hour 15, canvas hidden, stepped by hand
+  (`rocket-ingame.mjs --q medium`, and `--off` for the pair): 17 of 35 pedestrians got a Rocketbox body, no page errors. Seen in
+  `docs/swarm/teams/sheets/rocket-street-1.jpg` and `rocket-street-wide.jpg`: three of them walking by the HOME door beside one of ours,
+  right size against the door, feet on the sidewalk, shadows cast, no torn limbs. They stand in a knot at the start (the opening crowd).
+- Draw calls, medium, the same start view, one run each: OFF 356 draws, 860,913 triangles; ON 410 draws, 901,679 triangles
+  (+54 draws, +40,766 triangles). More than one extra draw a person: each is two meshes and `castShadow` is set on both, so the
+  shadow passes draw them too. Not split by pass. Other views with the path on: 421, 456, 482 draws.
 - Knock-down, sitting, fighting, held things, the hand grip (`userData.hands` is absent: our Hands class is not built for them),
   blob shadow, the people forge and prewarm (these bodies are built whole in the constructor, about 14 bones and 6 meshes: cheap, not timed).
 - No lashes or loose hair cards; no normal or specular maps; no tints; no finger, eye or jaw bones.

@@ -4589,3 +4589,8 @@ started; 35 minutes; eyes first, then mouths, then bone structure
 
 ### 2026-12-26T01:00:20Z · Rosa Ndlovu (STORES3)
 Six DeKalb shops and the try-on/buy code are written and committed on my branch; nothing run yet, waiting for the release lock.
+### 2026-12-26T00:58:09Z · Rosa (CULL)
+Report-only cull list in progress: docs/swarm/tasks/CULL.md. Nothing deleted or changed.
+
+### 2026-12-26T00:59:13Z · Rosa (CULL)
+Done: cull list in docs/swarm/tasks/CULL.md, report only.
