@@ -114,7 +114,7 @@ const DEFS: Def[] = [
     blurb: 'A Brazilian lunch counter in green and yellow, with cheese bread, and a tired grill next door.',
     b: [
       { bbl: '3017760047', w: -23.3, e: -17.4, floors: 3, depth: 12, style: 'painted', tint: '#e0b53a', shops: [s('petiski', 'Petiski Brasiski', 'PAO DE QUEIJO, FEIJOADA, NO REGRETS', 'brazil', '#14703c', '#ffdf2e', { blade: true })] },
-      { bbl: '3017760046', w: -17.4, e: -10.7, floors: 3, depth: 14.5, style: 'brick', tint: '#8f4e3c', shops: [s('hearty', 'The Barely Hearty Grill', 'PORTIONS UNDER REVIEW', 'diner', '#7a2a1e', '#f7e6bf', { blade: true })] },
+      { bbl: '3017760046', w: -17.4, e: FACADE_KIT_ON ? -10.95 : -10.7, floors: 3, depth: 14.5, style: 'brick', tint: '#8f4e3c', shops: [FACADE_KIT_ON ? s('hearty', 'The Barely Hearty Grill', 'PORTIONS UNDER REVIEW', 'diner', '#17181a', '#e9e0c6') : s('hearty', 'The Barely Hearty Grill', 'PORTIONS UNDER REVIEW', 'diner', '#7a2a1e', '#f7e6bf', { blade: true })] },
     ],
   },
   {

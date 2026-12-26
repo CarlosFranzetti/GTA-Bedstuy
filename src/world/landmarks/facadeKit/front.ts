@@ -84,11 +84,11 @@ function fill(c: Ctx, o: Opening, off: number, i: number): void {
     if (detail > 1) for (let y = o.y + 0.06; y < y1 - 0.05; y += 0.13) k.quad(f.M.stucco, f.p(a0, y, off + 0.04), f.p(a1, y, off + 0.04), f.p(a1, y + 0.1, off + 0.005), f.p(a0, y + 0.1, off + 0.005), { hint: [f.outX, 0.6, f.outZ], color: 0x77797a });
     return;
   }
-  k.quad(k.m('window', kind === 'glass' ? 2 : i % 4), f.p(a0, o.y, off), f.p(a1, o.y, off), f.p(a1, y1, off), f.p(a0, y1, off), { hint: f.out, ru: 1, rv: 1 });
+  k.quad(k.m('window', kind === 'glass' ? 2 : i % 4), f.p(a0, o.y, off), f.p(a1, o.y, off), f.p(a1, y1, off), f.p(a0, y1, off), { hint: f.out, uv: detail > 0 ? [0.075, 0.05, 0.925, 0.95] : [0, 0, 1, 1] }); // the painted white frame is cut off: the iron-dark one below replaces it
   if (detail > 1) { // frame and meeting rail
     const fr = 0x24272a, t = 0.05;
     f.sbox(a0, a0 + t, o.y, y1, off, off + 0.035, fr, 'rf'); f.sbox(a1 - t, a1, o.y, y1, off, off + 0.035, fr, 'lf'); f.sbox(a0, a1, o.y, o.y + t, off, off + 0.035, fr, 'tf');
-    if (kind === 'sash') f.sbox(a0, a1, o.y + o.h * 0.5 - 0.03, o.y + o.h * 0.5 + 0.03, off, off + 0.05, fr, 'tbf');
+    if (kind === 'sash') f.sbox(a0, a1, o.y + o.h * 0.5 - 0.045, o.y + o.h * 0.5 + 0.045, off, off + 0.05, fr, 'tbf');
     else for (let a = a0 + 1.15; a < a1 - 0.5; a += 1.15) f.sbox(a - 0.03, a + 0.03, o.y, y1, off, off + 0.05, fr, 'lrf');
   }
 }
@@ -248,7 +248,10 @@ export function fitting(c: Ctx, t: Fitting, i: number): void {
       for (let p = a0 + 0.1; p < a1 - 0.2; p += 0.2) for (const s of [-1, 1]) f.poly(S, [[p, ym], [p + 0.06, ym + s * h * 0.36], [p + 0.17, ym + s * h * 0.24]], 0.05, lf); return;
     }
     case 'goose': if (fine) { const p = f.p(a, y, 0.55); f.bar(a, y, 0, a, y + 0.3, 0.25, 0.03, 0x1b1c1e); f.bar(a, y + 0.3, 0.25, a, y + 0.12, 0.55, 0.03, 0x1b1c1e); k.cone(S, p[0], p[2], 0.17, y - 0.02, y + 0.14, 8, { color: 0x1b1c1e }); } return;
-    case 'tag': { const cs = [0x2c3a52, 0x6d2f3c, 0x1f1f22, 0x8f8a7c]; for (let j = 0; j < 5; j++) { const p = a0 + (w * j) / 5; f.bar(p, y + h * ((j * 0.37) % 0.5), 0.015, p + w / 6, y + h * (0.5 + ((j * 0.61) % 0.5)), 0.015, 0.05, cs[i % 4]); f.bar(p + w / 6, y + h * 0.9, 0.015, p + w / 5, y + h * 0.15, 0.015, 0.05, cs[i % 4]); } return; }
+    case 'tag': { // a looping scrawl, another hand each time
+      const cc = [0x2c3a52, 0x6d2f3c, 0x1f1f22, 0x57534a][(i * 7 + Math.round(a * 3)) % 4], n = 34, s1 = 3 + ((a * 1.7) % 2), pt = (j: number): [number, number] => { const u = j / n; return [a0 + w * (u * 0.86 + 0.07 * (1 + Math.sin(u * 6.28 * s1 + a))), y + h * (0.5 + 0.42 * Math.sin(u * 6.28 * s1) * (0.55 + 0.45 * Math.sin(u * 9.1 + a * 2.3)))]; };
+      if (fine) { for (let j = 0; j < n; j++) { const p = pt(j), q = pt(j + 1); f.bar(p[0], p[1], 0.012, q[0], q[1], 0.012, 0.028, cc); } f.bar(a0, y - 0.02, 0.012, a1 - w * 0.15, y + 0.06, 0.012, 0.025, cc); } return;
+    }
     case 'dirt': f.st(a0, a1, y, y + h, 0.008, col); return;
     case 'bin': { const o = t.off ?? 0.45, p = f.p(a, 0, o); f.sbox(a - 0.29, a + 0.29, 0.08, 0.98, o - 0.3, o + 0.3, col); f.sbox(a - 0.32, a + 0.32, 0.98, 1.06, o - 0.33, o + 0.34, mul(col, 0.75)); if (fine) f.sbox(a - 0.29, a + 0.29, 0, 0.16, o - 0.28, o - 0.12, 0x151515); k.solidCircle(p[0], p[2], 0.34); return; }
     case 'basket': { const p = f.p(a, 0, t.off ?? 0.6); k.cyl(S, p[0], p[2], 0.24, 0.03, 0.8, 8, { color: 0x2a2c2d }); if (fine) for (let j = 0; j < 10; j++) { const s = (j / 10) * 6.2832; k.bar(S, [p[0] + Math.cos(s) * 0.27, 0, p[2] + Math.sin(s) * 0.27], [p[0] + Math.cos(s) * 0.33, 0.9, p[2] + Math.sin(s) * 0.33], 0.03, { color: 0x6f7476 }); } k.solidCircle(p[0], p[2], 0.33); return; }
@@ -308,8 +311,8 @@ export function buildFront(f: Fac, s: FrontSpec, o: FrontCtx): void {
     f.wall(o.wall, 0, W, bh, o.height, clip(bh, o.height), o.wallColour);
   } else if (bh > 0) f.rect(o.wall, 0, W, 0, bh, 0.015, colorOf(s.base!.colour));
   if (detail > 0) {
-    for (const b of s.spandrel ?? []) f.wall(k.m('brickRed'), b.a - b.w / 2, b.a + b.w / 2, b.y, b.y + b.h, inBox(b), colorOf(b.colour), 0.007);
-    for (const b of s.blotches ?? []) f.wall(k.m('brickRed'), b.a - b.w / 2, b.a + b.w / 2, b.y, b.y + b.h, inBox(b), colorOf(b.colour), 0.005);
+    for (const b of s.spandrel ?? []) f.wall(o.wall, b.a - b.w / 2, b.a + b.w / 2, b.y, b.y + b.h, inBox(b), colorOf(b.colour), 0.007);
+    for (const b of s.blotches ?? []) f.wall(o.wall, b.a - b.w / 2, b.a + b.w / 2, b.y, b.y + b.h, inBox(b), colorOf(b.colour), 0.005);
   }
   s.openings.forEach((q, i) => {
     const h = holes[i], x0 = h.a0, x1 = h.a1, stony = q.head === 'arch' || q.head === 'hood';
@@ -374,7 +377,7 @@ function frontStoop(c: Ctx, st: FrontStoop): void {
 
 /** an exposed flank: a plain wall colour over the box, and its own openings (flat on every tier) */
 export function buildFlank(f: Fac, s: Flank, o: { width: number; height: number; detail: number; stone: string }): void {
-  if (s.colour) f.rect(f.k.m('brickPainted'), 0, o.width, 0, o.height, 0.012, colorOf(s.colour));
+  if (s.colour) f.rect(f.k.m('brickPainted', 1), 0, o.width, 0, o.height, 0.012, colorOf(s.colour));
   const detail = f.k.far ? 0 : o.detail, st = colorOf(o.stone);
   if (s.base) f.rect(f.k.m('brickPainted'), 0, o.width, 0, s.base.h, 0.014, colorOf(s.base.colour));
   (s.fittings ?? []).forEach((t, i) => fitting({ f, detail }, t, i));

@@ -78,7 +78,7 @@ export function redBlock(w: number, o: { flip?: boolean; meters?: boolean; big: 
 }
 const STUCCO = '#d0c6b0';
 const END = (d: number): Opening[] => [W(d * 0.3, 1.3, 0.8, 1.1), W(d * 0.72, 3.85, 1.2, 1.4), W(d * 0.3, 4.1, 0.7, 1.0), W(d * 0.68, 6.75, 1.2, 1.35), W(d * 0.28, 7, 0.7, 1.0)];
-const RED = { mat: 'brick', colour: '#a5432f' } as const, RED_H = { storeyH: [3.0, 2.95, 2.75], parapet: 0.35, depth: 6.1 };
+const RED = { mat: 'brick', colour: '#96452f' } as const, RED_H = { storeyH: [3.0, 2.95, 2.75], parapet: 0.35, depth: 6.1 };
 
 // ---------------------------------------------------------------------------------------------- the runs
 const SLATE = '#4d5a66', WHITE = '#e9e8e4', OFF = '#d9d6cd';
@@ -114,13 +114,13 @@ export const THROOP_RUNS: Record<string, readonly FacadeRunEntry[]> = {
           fittings: [{ kind: 'grille', a: 1.65, w: 2.8, h: 2.55, colour: '#3d4042' }, { kind: 'grille', a: 5.75, w: 2.8, h: 2.55, colour: '#3d4042' }, { kind: 'fence', a: 3.7, y: 4, w: 7.1, h: 1.7, colour: '#6d7274' }, { kind: 'bin', a: 3.0, colour: '#3f4243' }],
         } } },
     { lot: { bbl: '3017760044', fl: 3, lf: 8.4, bd: 21.3, rf: 12.6, cls: 'C2', yr: 1931 },
-      rec: { bbl: '3017760044', width: 8.7, depth: 13.3, ...HOUSE_H, wall: { mat: 'brick', colour: BUFF }, roof: ['chimney', 'vent'],
+      rec: { bbl: '3017760044', width: 8.7, depth: 13.3, ...HOUSE_H, wall: { mat: 'paintedBrick', colour: BUFF }, roof: ['chimney', 'vent'],
         front: { ...buffHouse(8.7, { cornice: '#1f7f7c', escape: '#2a8784', ac: [0, 3, 5], walk: [{ kind: 'bin', a: 1.1, colour: '#4b4d4c' }, { kind: 'bin', a: 1.8, colour: '#2f5e9e' }] }), flank: { left: { colour: '#9c8a6c' } } } } },
     { lot: { bbl: '3017760043', fl: 3, lf: 8.4, bd: 21.3, rf: 12.9, cls: 'C2', yr: 1931 },
-      rec: { bbl: '3017760043', width: 8.7, depth: 13.3, ...HOUSE_H, wall: { mat: 'brick', colour: BUFF }, roof: ['vent', 'chimney'],
+      rec: { bbl: '3017760043', width: 8.7, depth: 13.3, ...HOUSE_H, wall: { mat: 'paintedBrick', colour: BUFF }, roof: ['vent', 'chimney'],
         front: buffHouse(8.7, { cornice: '#7a1d1e', ac: [1, 2, 4, 7], bars: 'flat', walk: [{ kind: 'bin', a: 7.4, colour: '#4b4d4c' }] }) } },
     { lot: { bbl: '3017767503', fl: 4, lf: 25.9, bd: 10.1, cls: 'R2', yr: 2017 },
-      rec: { bbl: '3017767503', width: 17, depth: 13.4, baseH: 0, storeyH: [3.7, 3.1, 3.1, 3.1], parapet: 0.6, wall: { mat: 'paintedBrick', colour: OFF }, roof: ['bulkhead', 'vent', 'vent'],
+      rec: { bbl: '3017767503', width: 17, depth: 13.4, baseH: 0, storeyH: [3.7, 3.1, 3.1, 3.1], parapet: 0.6, wall: { mat: 'stucco', colour: OFF }, roof: ['bulkhead', 'vent', 'vent'],
         front: {
           stone: OFF, base: { h: 3.4, colour: '#4a3a33' },
           openings: [
@@ -177,10 +177,10 @@ const grill = ((): FrontSpec => {
 THROOP_RUNS['throop-north'] = [
   ...([['3017730003', 7.3, '#4a2a24', [0, 6]], ['3017730002', 7.25, '#274a3a', [1, 5]], ['3017730002', 7.25, '#5f2321', [3, 4]]] as const).map(([bbl, w, cornice, ac]): FacadeRunEntry => ({
     lot: { bbl, fl: 3, lf: 8, bd: 19.8, rf: 12.3, cls: 'C2', yr: 1931 },
-    rec: { bbl, note: 'the same buff family; no close picture', width: w, depth: 14.9, ...HOUSE_H, wall: { mat: 'brick', colour: BUFF }, front: buffHouse(w, { cornice, ac, bars: 'flat' }) },
+    rec: { bbl, note: 'the same buff family; no close picture', width: w, depth: 14.9, ...HOUSE_H, wall: { mat: 'paintedBrick', colour: BUFF }, front: buffHouse(w, { cornice, ac, bars: 'flat' }) },
   })),
   { lot: { bbl: '3017730001', fl: 3, lf: 6.1, bd: 19.8, rf: 12.6, cls: 'S5', yr: 1931 },
-    rec: { bbl: '3017730001', width: 7.4, depth: 14.9, baseH: 0, storeyH: [4.4, 3.2, 3.3], parapet: 1.05, wall: { mat: 'brick', colour: BUFF }, roof: ['vent'], front: grill } },
+    rec: { bbl: '3017730001', width: 7.4, depth: 14.9, baseH: 0, storeyH: [4.4, 3.2, 3.3], parapet: 1.05, wall: { mat: 'paintedBrick', colour: BUFF }, roof: ['vent'], front: grill } },
 ];
 
 // ---------------------------------------------------------------------------------------------- the sites (world metres, from the placed lots)
