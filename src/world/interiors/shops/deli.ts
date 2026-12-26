@@ -1,5 +1,5 @@
 /**
- * ROOMS2: WAX DELI. A corner deli at the front (cold cuts, coffee, rolls, the cat, lucky-number posters) and, past a waist-high
+ * ROOMS2: THE WAX MUSEUM. A corner deli at the front (cold cuts, coffee, rolls, the cat, lucky-number posters) and, past a waist-high
  * shelf of tins with a bead curtain in the gap, the record room: crates with dividers, parody sleeves on the wall, a worn rug.
  * Odette runs both from one counter. The listening post is in the front corner. Every title, artist and brand is invented.
  */
@@ -68,7 +68,7 @@ export const DELI_ATLAS: AtlasDef = {
   name: 'waxdeli',
   panels: {
     ...Object.fromEntries(COVERS.map((p, i) => [`c${i}`, p])),
-    wax: sign(512, 112, 'WAX DELI|records  ·  heroes  ·  no requests', '#141414', '#ffd23f'),
+    wax: sign(512, 112, 'THE WAX MUSEUM|no figures inside  ·  heroes  ·  no requests', '#141414', '#ffd23f'),
     what: sign(384, 80, 'RECORDS? WHAT RECORDS.', '#2a2016', '#f4efdd'),
     menu: sign(384, 224, 'HEROES|TURKEY & PROVOLONE  $7|HAM, "NOT THAT ONE"  $6|THE B-SIDE  $8|ROLL w/ BUTTER  $1.50', '#173226', '#f4efdd'),
     coffee: sign(192, 96, 'COFFEE $1.25|strong, then stronger', '#5a2f16', '#ffe9bf'),

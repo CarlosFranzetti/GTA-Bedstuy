@@ -17,7 +17,7 @@ export { MapView } from './map/MapView';
 export type { MapStreetSource, MapStreet } from './map/streetSource';
 export { gridStreetSource, roadNetStreetSource } from './map/streetSource';
 
-/** A fixed place on the map: HOME, a venue (WAX DELI), a shop or an el station. */
+/** A fixed place on the map: HOME, a venue (THE WAX MUSEUM), a shop or an el station. */
 export interface MapPlace { id: string; kind: 'home' | 'venue' | 'shop' | 'station'; label: string; x: number; z: number; color?: string }
 /** A mission marker (same shape as MissionMarker, so `missions.markers` can be passed straight in). */
 export interface MapMarker { x: number; z: number; color: string; kind?: string; label?: string }
@@ -368,7 +368,7 @@ export class MapScreen {
       out.push({ id: `marker:${i}`, kind: giver ? 'giver' : 'goal', label: m.label ?? (giver ? 'Mission' : 'Goal'), x: m.x, z: m.z, color: m.color, letter: giver ? (m.label ?? 'M').charAt(0).toUpperCase() : undefined, prio: 4 });
     });
     for (const p of this.places) {
-      out.push({ id: p.id, kind: p.kind === 'home' ? 'home' : p.kind === 'venue' ? 'venue' : p.kind === 'station' ? 'station' : 'shop', label: p.label, x: p.x, z: p.z, color: p.color, letter: p.label.charAt(0), prio: p.kind === 'shop' ? 1 : 3 });
+      out.push({ id: p.id, kind: p.kind === 'home' ? 'home' : p.kind === 'venue' ? 'venue' : p.kind === 'station' ? 'station' : 'shop', label: p.label, x: p.x, z: p.z, color: p.color, letter: p.label.replace(/^THE /, '').charAt(0), prio: p.kind === 'shop' ? 1 : 3 });
     }
     out.push({ id: 'player', kind: 'player', label: 'You', x: this.player.x, z: this.player.z, prio: 0 });
     return out;

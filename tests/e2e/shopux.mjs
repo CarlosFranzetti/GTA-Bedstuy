@@ -1,4 +1,4 @@
-// Headless repro of the H4 shop bugs at 640x360: walk from the old stuck spot in the Wax Deli areaway to the door,
+// Headless repro of the H4 shop bugs at 640x360: walk from the old stuck spot in the Wax Museum areaway to the door,
 // enter, open the shop with F, navigate with keys, buy, preview, close; then the decks (home). Run as:
 //   npm run build && scripts/swarm-render.sh node tests/e2e/shopux.mjs
 import { createRequire } from 'node:module';
@@ -54,7 +54,7 @@ try {
   await D(() => window.__gtaDebug.teleport(13.6, 34.2, -Math.PI / 2));
   await page.waitForTimeout(600);
   const pr0 = await D(() => window.__gtaDebug.interiors.prompt(window.__gtaDebug.player.body.pos));
-  check('prompt shows in the doorstep band at the old spot', /WAX DELI/i.test(pr0), pr0);
+  check('prompt shows in the doorstep band at the old spot', /THE WAX MUSEUM/i.test(pr0), pr0);
   const p1 = await walkUntil('KeyA', (p) => p.x < 9.8);
   check('walked out of the areaway through the door gap (x < 11)', p1.x < 11, JSON.stringify(p1));
   // and straight back in from the sidewalk: onto the doorstep
@@ -63,7 +63,7 @@ try {
   // a few metres along the sidewalk the prompt still shows (band, not a spot)
   const prompts = [];
   for (const [x, z] of [[9.65, 32.6], [9.65, 35.4], [8.9, 34], [10.9, 34]]) { await D(([x, z]) => window.__gtaDebug.teleport(x, z), [x, z]); await page.waitForTimeout(350); prompts.push(await D(() => window.__gtaDebug.interiors.prompt(window.__gtaDebug.player.body.pos))); }
-  check('prompt across the band', prompts.every((p) => /WAX DELI/i.test(p)), JSON.stringify(prompts));
+  check('prompt across the band', prompts.every((p) => /THE WAX MUSEUM/i.test(p)), JSON.stringify(prompts));
   await shot('door');
 
   // --- enter with the real F key, then open the shop with F at the bins

@@ -35,7 +35,7 @@ ${[[18, 18], [182, 18], [18, 262], [182, 262]].map(([x, y]) => `<circle cx="${x}
 }
 
 const STICKERS_L = `
-<div class="stk wax" aria-hidden="true"><b>WAX</b><b>DELI</b></div>
+<div class="stk wax" aria-hidden="true"><b>WAX</b><b>MUSEUM</b></div>
 <div class="stk flyer" aria-hidden="true"><u>BLOCK PARTY</u><b>SAT 4PM</b><i>bring a chair<br>grill by the stoop</i></div>`;
 const STICKERS_R = `
 <div class="stk stkn" aria-hidden="true"><b>93.5</b><i>STOOP HIP HOP</i></div>

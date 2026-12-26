@@ -3,12 +3,13 @@
  * fades, the player is moved into the room (walls are 2D static colliders, so normal movement just works),
  * and F at the exit spot brings them back out. All state lives here; main.ts only forwards F and shows `prompt`.
  *
- *   interiors.prompt(pos)        -> '' or 'F  Enter WAX DELI' (for the HUD prompt line)
+ *   interiors.prompt(pos)        -> '' or 'F  Enter THE WAX MUSEUM' (for the HUD prompt line)
  *   interiors.tryEnter(pos)      -> true if a door was used
  *   interiors.exit()             -> true if the player was inside
  *   interiors.interact(pos)      -> F handler: enter / exit / use a spot (shop, decks, bar...)
  *   interiors.update(dt, beat?)  -> every frame (fade, animation); `locked` is true while fading
  */
+import { signMaterial } from '@/world/landmarks/signs';
 import * as THREE from 'three';
 import type { Vec2 } from '@/core/Math2';
 import type { Inventory } from '@/game/Inventory';
@@ -409,9 +410,10 @@ export class Interiors {
     // the frame's face stands 4 cm behind the leaf's: on one plane they fought, and the door showed a wedge of the other colour
     g.add(box(fw, 2.3, fz, id === 'club' ? '#2a2c30' : '#2b2118', dr.x - dr.outX * 0.07, 1.15, dr.z - dr.outZ * 0.07));
     if (id === 'deli') {
-      const m = this.d.materials.sign(def.sign, '#1b1b1b', '#ffd23f');
-      const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.5), m);
-      sign.position.set(dr.x + dr.outX * 0.12, 2.65, dr.z + dr.outZ * 0.12);
+      // SIGNS2: the dusty museum front, gold leaf on black glass (the heroes and the records are the disguise's other half)
+      const m = signMaterial(this.d.materials, 'THE WAX MUSEUM', '#111312', '#d9b25a', 'gold', 'NO FIGURES INSIDE');
+      const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 0.75), m);
+      sign.position.set(dr.x + dr.outX * 0.12, 2.75, dr.z + dr.outZ * 0.12);
       sign.rotation.y = Math.atan2(dr.outX, dr.outZ);
       g.add(sign);
       g.add(box(alongX ? 0.8 : 0.02, 1.2, alongX ? 0.02 : 0.8, '#9ed8e6', dr.x + dr.outX * 0.08, 1.1, dr.z + dr.outZ * 0.08));

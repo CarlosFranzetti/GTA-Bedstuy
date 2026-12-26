@@ -16,7 +16,7 @@ if (q.has('touch')) overlay.classList.add('touch');
 const phone = new Phone();
 phone.text('Auntie Dee', 'You ate today? Come by the deli before six, I saved you a plate.');
 phone.text('Rico', 'Flyers. Sunday. Do not put them on the church again.');
-phone.text('Ms. Odette', 'I need three records from Wax Deli and I need them before my knees give out on those stairs.');
+phone.text('Ms. Odette', 'I need three records from The Wax Museum and I need them before my knees give out on those stairs.');
 phone.pointer.title = 'The envelope';
 phone.pointer.blurb = 'Ms. Odette has something for the man on the second floor.';
 phone.pointer.hint = 'Offered all day';

@@ -1,5 +1,5 @@
 /**
- * Wax Deli door: the prompt zone is a band along the frontage (not one spot) and the areaway fence in front of the
+ * The Wax Museum door: the prompt zone is a band along the frontage (not one spot) and the areaway fence in front of the
  * shop's building line has a gap at the door, so the stoop / doorstep is walkable (H4 got wedged in the areaway pit).
  */
 import { describe, it, expect } from 'vitest';
@@ -74,7 +74,7 @@ describe('door prompt band', () => {
   });
 });
 
-describe('Wax Deli stoop and doorstep are walkable', () => {
+describe('The Wax Museum stoop and doorstep are walkable', () => {
   it('the door lies on a brownstone lot whose areaway fence now has a gap at the door', () => {
     const lot = lots.find((l) => l.id === 'r2c1-W-3')!;
     expect(doorLocalXs(lot)).toHaveLength(1);

@@ -25,7 +25,7 @@ mocks a religion or an ethnicity. The villains are a company and a clipboard, no
 **Act I: Welcome Back to the Block.** The paper goes up, the board votes, the records get moved, the first bill comes due.
 Opens after Bodega Run (`bodega-run`). The pointer leads through the openers, then Act I, then the DJ chapters.
 
-**Act II: The Vest Comes Out.** The block learns who is buying it and what they are using. Ends with the shutter on Wax Deli.
+**Act II: The Vest Comes Out.** The block learns who is buying it and what they are using. Ends with the shutter on The Wax Museum.
 
 **Act III: Last Call on Throop.** The consequences land: Tay on the club-yard floor, the fire, the name that should not be on
 the list, and a night where the whole block gets a vote. The finale needs the Aftersloth Residency (the DJ chain) done.
@@ -40,7 +40,7 @@ mission named in `reveal`. Speaker tags in subtitles are the `name` field.
 
 | Speaker | Who | Wants | Secret (revealed in) |
 |---|---|---|---|
-| Ms. Odette | Odette Brathwaite, 71, Barbados-born, owner of Wax Deli | one more winter for the shop | hid two years of lease notices in the jazz sleeves; owes far more than she says (`back-rent`) |
+| Ms. Odette | Odette Brathwaite, 71, Barbados-born, owner of The Wax Museum | one more winter for the shop | hid two years of lease notices in the jazz sleeves; owes far more than she says (`back-rent`) |
 | DJ Sloth | Kwame Mensah, 64, Ghanaian-American, resident DJ at Aftersloth | keep the room alive and hand it on | deaf in one ear and going in the other; training Dee as his ears (`last-call-on-throop`) |
 | Auntie G | Gloria Pettiford, 68, stoop captain, rent-stabilised since 1991 | nobody leaves, nobody says goodbye | binned the buyout letters addressed to her neighbours (`smoke-signals`) |
 | Mr. Alvin | Alvin Greaves, 74, Jamaican-born, community board gadfly | to be the man who stopped it | signed away his air rights in March for his late wife's hospital bill (`borough-hall-express`) |

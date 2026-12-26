@@ -268,7 +268,7 @@ export class DjUi {
     for (const id of [0, 1] as const) {
       const sel = this.decks[id].select; const cur = sel.value;
       sel.textContent = '';
-      const ph = this.doc.createElement('option'); ph.value = ''; ph.textContent = recs.length ? 'Choose a record...' : 'No records: visit WAX DELI'; sel.appendChild(ph);
+      const ph = this.doc.createElement('option'); ph.value = ''; ph.textContent = recs.length ? 'Choose a record...' : 'No records: visit THE WAX MUSEUM'; sel.appendChild(ph);
       for (const r of recs) { const o = this.doc.createElement('option'); o.value = r.id; o.textContent = `${r.title} (${Math.round(r.bpm)})`; sel.appendChild(o); }
       sel.value = recs.some((r) => r.id === cur) ? cur : '';
     }

@@ -71,7 +71,7 @@ Radio, records, effects, mix targets.
 | Document | What it is | Status |
 |---|---|---|
 | [docs/RADIO.md](RADIO.md) | The 15-station radio dial, where each station gets its audio, announcers, the Radio library. | partly out of date |
-| [docs/RECORDS.md](RECORDS.md) | Records, the WAX DELI shop, the DJ decks and the interiors. | current |
+| [docs/RECORDS.md](RECORDS.md) | Records, THE WAX MUSEUM shop, the DJ decks and the interiors. | current |
 | [docs/swarm/sound/SOUND-BAR.md](swarm/sound/SOUND-BAR.md) | The sound bar: dial rules, mix targets, vehicle identity, voice strategy, checks. | partly out of date |
 | [docs/swarm/sound/SOUNDCHECK.md](swarm/sound/SOUNDCHECK.md) | Offline measurements of engine levels, the street mix, stutter and speech rhythm (18 Nov). | historical record |
 | [docs/swarm/sound/brief-VOICE14.md](swarm/sound/brief-VOICE14.md) | Brief for the pedestrian and character voices lane. | historical record |

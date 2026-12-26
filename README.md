@@ -83,7 +83,7 @@ names; a PlayStation pad shows Cross, Circle, Square, Triangle, L1, R1, L2, R2. 
 | Radio next, previous (car) | . and , or wheel | d-pad right, left | RADIO |
 | Phone | Up arrow or middle click | D-pad up | PHONE |
 | Map | M | Start, then the Map tab | MAP |
-| Point at HOME or WAX DELI | N | | Tap the Offer or Nav chip |
+| Point at HOME or THE WAX MUSEUM | N | | Tap the Offer or Nav chip |
 | Full screen | Alt+Enter | | |
 | Pause menu (opens on the map) | Esc | Start | II |
 
@@ -118,7 +118,7 @@ or X abandon use those keys too.
   and a scripted talk show, WBSY Talk. Nothing is bundled. DJs and hosts speak with synthesized voices.
   The talk shows have their own themes and effects. If a station will not play, the dial moves on.
   See [docs/RADIO.md](docs/RADIO.md).
-- **Places to go in.** HOME, the WAX DELI record shop, the AFTERSLOTH club (open at night, once a mission unlocks it) with
+- **Places to go in.** HOME, THE WAX MUSEUM record shop, the AFTERSLOTH club (open at night, once a mission unlocks it) with
   DJ decks you can play, and on the real map the DeKalb shops and the other rooms listed above (six more clothes and goods
   shops are live since 26 Dec 11:02 UTC). An elevated train line you can ride.
 - **Weather, day and night.** A day and night cycle. Eight weather kinds on a seeded forecast (clear, partly cloudy,

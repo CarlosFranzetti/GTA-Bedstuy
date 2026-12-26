@@ -4818,3 +4818,8 @@ started: pistol, shotgun, phone, brick and flyer in the realistic hands
 
 ### 2026-12-26T20:15:40Z · Noor (HANDS3)
 pistol grip, stock wrist, phone, brick and the flyer picture done; sheet in teams/sheets/hands3-after.jpg
+### 2026-12-26T18:55:25Z · Rosa Quintero (SIGNS2)
+Start: renaming WAX DELI and painting ten sign kinds. Files: shops/*, buildings/mixeduse.ts, painters, landmark sign boards, UI labels. Not touching hands or cameo files.
+
+### 2026-12-26T20:31:52Z · Rosa Quintero (SIGNS2)
+Built: Wax Museum, the six family names, twelve sign kinds, plank corner sign, corner market window sheets. Pictures in scratchpad signs2. Waiting on the game test folder.

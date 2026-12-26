@@ -12,6 +12,8 @@ import { colorOf } from './kit';
 import { band, bench, lampPost, signBoard, tree, windowBand } from './parts';
 
 interface Seg { w: number; floors: number; shop: boolean }
+/** SIGNS2: the boards along a run take turns (unlit kinds only: these boards have no lamp) */
+const RUN_KINDS = ['painted', 'blade', 'banner', 'gold', 'letters'] as const;
 
 function parseRun(s: string): Seg[] {
   return s.split(';').map((p) => {
@@ -75,7 +77,7 @@ export function* buildShopRun(c: BuildCtx): Generator<void> {
     if (s.shop && !closed && !k.far) {
       const nm = names[i % names.length].toUpperCase();
       const w = Math.max(2.6, Math.min(4.4, bw - 0.8));
-      signBoard(k, nm, (x0 + x1) / 2, 3.1, -0.06, [0, -1], w, awnCols[i % awnCols.length], '#fff6dc', 0.1);
+      signBoard(k, nm, (x0 + x1) / 2, 3.1, -0.06, [0, -1], w, awnCols[i % awnCols.length], '#fff6dc', 0.1, RUN_KINDS[i % RUN_KINDS.length]);
     }
     // awning over a shop: a short plain fabric canopy under the fascia board (the name is on the board, not on the fabric)
     if (s.shop && !closed && detail >= 0 && !k.far) {

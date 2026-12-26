@@ -20,14 +20,14 @@ beforeEach(() => { root = document.createElement('div'); document.body.appendChi
 afterEach(() => { for (const h of huds.splice(0)) h.dispose(); root.remove(); setNavTarget(null); });
 
 describe('navigation targets (H6: HOME was invisible)', () => {
-  it('HOME and WAX DELI are targets, placed on their real doors', () => {
-    expect(NAV_TARGETS.map((t) => t.label)).toEqual(['HOME', 'WAX DELI']);
+  it('HOME and THE WAX MUSEUM are targets, placed on their real doors', () => {
+    expect(NAV_TARGETS.map((t) => t.label)).toEqual(['HOME', 'THE WAX MUSEUM']);
     const home = NAV_TARGETS[0];
     expect(Math.hypot(home.x - INTERIORS.home.door.x, home.z - INTERIORS.home.door.z)).toBeLessThan(2);
     expect(INTERIORS.home.sign).toBe('HOME');
   });
 
-  it('N cycles off -> HOME -> WAX DELI -> off and replaces the idle Offer pointer', () => {
+  it('N cycles off -> HOME -> THE WAX MUSEUM -> off and replaces the idle Offer pointer', () => {
     const hud = makeHud();
     hud.update(idle());
     hud.updatePointer([giver], { x: 0, z: 0 }, 0);
@@ -38,7 +38,7 @@ describe('navigation targets (H6: HOME was invisible)', () => {
     expect(root.querySelector('.msn-pointer-text')!.textContent).toMatch(/^Nav: HOME  \d+ m$/);
     document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyN', bubbles: true }));
     hud.updatePointer([giver], { x: 0, z: 0 }, 0);
-    expect(root.querySelector('.msn-pointer-text')!.textContent).toMatch(/^Nav: WAX DELI/);
+    expect(root.querySelector('.msn-pointer-text')!.textContent).toMatch(/^Nav: THE WAX MUSEUM/);
     expect(cycleNavTarget()).toBeNull();
     hud.updatePointer([giver], { x: 0, z: 0 }, 0);
     expect(root.querySelector('.msn-pointer-text')!.textContent).toMatch(/^Offer:/);
@@ -71,7 +71,7 @@ describe('navigation targets (H6: HOME was invisible)', () => {
     menu.open();
     const items = [...root.querySelectorAll('.gp-pane-settings .gp-list .gp-row')].filter((r) => (r as HTMLElement).dataset.id!.startsWith('l:')).map((r) => r.textContent);
     expect(items.length).toBe(MINIMAP_LEGEND.length);
-    expect(items.join('|')).toMatch(/You.*offer.*goal.*HOME.*WAX DELI.*Police.*north/is);
+    expect(items.join('|')).toMatch(/You.*offer.*goal.*HOME.*THE WAX MUSEUM.*Police.*north/is);
     menu.dispose();
   });
 });

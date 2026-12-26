@@ -127,7 +127,7 @@ dimensions, recoloured, lights and plates added at load time).
   clip except `Idle`, `Walk` and `Run` is dropped, vertex data is quantized and meshopt-compressed (EXT_meshopt_compression). Geometry
   shape and rig are unchanged; the near-black `Skin` colour of the pack is replaced by a natural skin tone per person. About 1.2 MB each became about 0.3 MB each. The raw sha256 values are in the MDL2 notes.
 
-## Records at WAX DELI: real recordings under parody sleeves (RECORDS 21 Nov 2026, reworked by RECORDS2 the same day; hosted build only)
+## Records at THE WAX MUSEUM: real recordings under parody sleeves (RECORDS 21 Nov 2026, reworked by RECORDS2 the same day; hosted build only)
 
 Two crates of real recordings, clipped, re-encoded and served from `public/records/` (loaded only when a record is previewed or put on a deck; 28 clips, about 12 MB). The sleeve (artist, title, label, catalogue number) is an invention of this project; the real credit is in the liner note in the shop and on the decks and in the tables below. Sleeve art is painted in code (`src/ui/sleeve.ts`, Anton and Barlow Condensed only); no real cover, label or logo is copied. Built by `scripts/records/crate.py`; evidence for every track: `docs/swarm/tasks/RECORDS2.md`.
 

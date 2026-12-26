@@ -96,7 +96,7 @@ Unlocks after ACT1-07 with whoever Pedro dated; others unlock by story (BIBLE 4.
 that evening.
 
 - Places (each with a mood bonus by person): Thistledown Park bandshell (+5 Margo), Troop Deli coffee (+5 everyone),
-  a gig of yours (+10 Remy, +0 Margo "I see you at work"), Sabor a Lunes dance (+10 Margo, +5 Remy), WAX DELI browse
+  a gig of yours (+10 Remy, +0 Margo "I see you at work"), Sabor a Lunes dance (+10 Margo, +5 Remy), THE WAX MUSEUM browse
   (+10 Remy), a rooftop at Tito's (+15 anyone, needs Tito's okay), Glenda's back booth (+5; Margo will not date at
   her own bar after the first time: −10).
 - A date: walk there together (escort tail), 3 rounds of the reply picker, one shared activity (a 2-minute dance at

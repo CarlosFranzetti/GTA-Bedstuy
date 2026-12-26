@@ -194,7 +194,7 @@ describe('MapScreen', () => {
     const places = placesFromPois(grid, data.pois);
     expect(places.length).toBeGreaterThanOrEqual(10);
     for (const p of places) { expect(Number.isFinite(p.x) && Number.isFinite(p.z)).toBe(true); expect(p.label.length).toBeGreaterThan(0); }
-    expect(navPlaces().map((p) => p.label)).toEqual(['HOME', 'WAX DELI']);
+    expect(navPlaces().map((p) => p.label)).toEqual(['HOME', 'THE WAX MUSEUM']);
   });
 
   it('dispose removes the button, overlay and key handler', () => {

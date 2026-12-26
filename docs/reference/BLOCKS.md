@@ -124,7 +124,7 @@ Lot counts are checked by `tests/unit/world/real-blocks.test.ts`: one row per fa
 
 ### Throop Ave (E face of c0, W face of c1)
 - Laundromat 442, day care 268, pantry 376, churches 299 / 417 / 583, six-flat 370 (1931), townhouse 405 (1899), infill 277 and 185. House numbers rise south from about Pulaski (330) to Lafayette (about 363-371 per 766 Lafayette listings), so 376 to 442 lie south of Lafayette; the game puts the pantry and the laundromat on the Lafayette-Van Buren faces accordingly (M for the numbers, L for the order of cross streets).
-- Existing mission frontages are untouched: WAX DELI (Throop west face, Kosciuszko-Lafayette), the club door (Throop east face, Pulaski-Kosciuszko) and HOME (Kosciuszko south face, Throop-Marcus Garvey) keep their coordinates; their faces got only trees or note edits, never width changes.
+- Existing mission frontages are untouched: THE WAX MUSEUM (Throop west face, Kosciuszko-Lafayette), the club door (Throop east face, Pulaski-Kosciuszko) and HOME (Kosciuszko south face, Throop-Marcus Garvey) keep their coordinates; their faces got only trees or note edits, never width changes.
 
 ### Marcus Garvey Blvd (E face of c1)
 - Bethany Baptist at 460 Marcus Garvey (directory, M for address, L for block): the church lot on the Kosciuszko-Lafayette face is noted as a stand-in.
