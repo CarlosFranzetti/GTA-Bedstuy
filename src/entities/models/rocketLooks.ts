@@ -51,7 +51,7 @@ const pickOf = <T>(a: readonly T[], r: number): T => a[Math.min(a.length - 1, Ma
  * Skin as people have it: measured-looking tones on one curve from very pale to very dark. Darker skin turns from pink to red-brown, and loses saturation again at the
  * dark end; the undertone (cool, neutral, olive or golden) moves it a little sideways. Hex colours are as a camera sees them in open shade.
  */
-export const SKIN_TONES = ['#e3b9a0', '#d9ab8e', '#cd9b7a', '#bf8a67', '#ab7753', '#966544', '#805338', '#6b432d', '#573524', '#45291d', '#362018'] as const;
+export const SKIN_TONES = ['#dcb39b', '#d3a78c', '#c8997c', '#b98a6c', '#a6795d', '#8f674f', '#7a5541', '#654536', '#51392d', '#412e26', '#332520'] as const;
 /** the nearest tones of a spec's own skin colour, moved into the range the face can carry */
 export function skinTone(hex: string, range: [number, number], seed: string): string {
   const L = Math.min(range[1], Math.max(range[0], lstar(hex) + (roll(seed, 'skinL') - 0.5) * 5));
@@ -68,10 +68,15 @@ const hexOf = (c: V3): string => `#${c.map((x) => Math.max(0, Math.min(255, Math
 const DENIM = ['#3a4a60', '#2c3646', '#5f7288', '#7c8c9c', '#23262c', '#55585e', '#4a5a6c', '#1c1d21'];
 const LEATHER = ['#1d1a18', '#2e221b', '#4a3524', '#6a5138', '#3a2c28', '#141416'];
 const SNEAKER = ['#cfccc4', '#1d1d20', '#8c8c8c', '#b8b2a4', '#3a4254', '#6a5a48', '#d8d6d0'];
-const TWILL_DARK = 22;
+/** what the wardrobe asked for, as cloth looks in daylight through the game's film curve: a flat swatch comes out louder on a photographed fold than on our painted one */
+function street(c: string, keep: boolean): string {
+  const [r, g, b] = rgb(c), y = 0.3 * r + 0.59 * g + 0.11 * b, k = keep ? 0.85 : 0.6, v = keep ? 0.9 : y > 150 ? 0.84 : 0.9;
+  return hexOf([(y + (r - y) * k) * v, (y + (g - y) * k) * v, (y + (b - y) * k) * v]);
+}
 
 /** the colour a garment picture can take: what the wardrobe asked for, moved to what that cloth comes in */
-function clothColour(want: string, cloth: Cloth | undefined, seed: string, cls: string): string {
+function clothColour(asked: string, cloth: Cloth | undefined, seed: string, cls: string): string {
+  const want = street(asked, roll(seed, 'accent') < 0.12 && (cls === 'top' || cls === 'layer'));
   if (cloth === 'denim') {
     const h = hsv(want), L = lstar(want), best = DENIM.map((c, i) => [Math.abs(lstar(c) - L) + (h[1] < 0.12 && hsv(c)[1] > 0.2 ? 8 : 0) + roll(seed, cls + i) * 14, c] as const).sort((a, b) => a[0] - b[0]);
     return best[0][1];
@@ -116,7 +121,7 @@ export function lookFor(meta: Pick<BodyMeta, 'cloth' | 'skinL' | 'hairL'>, spec:
   if (colour.layer && Math.abs(lstar(colour.layer) - lstar(colour.top!)) < 10) colour.top = lstar(colour.layer) > 45 ? '#2c2f36' : '#a8a398';
   if (hsv(over)[1] > 0.35 && hsv(colour.shoes)[1] > 0.35 && lstar(colour.shoes) > 35) colour.shoes = mute(colour.shoes);
   return {
-    seed, colour, wear: 0.15 + 0.6 * Math.pow(roll(seed, 'wear'), 1.5), hat, accessories: accessoryIdsFor(spec).filter((a) => ACC_OK.has(a)), hatColour: spec.hatColor, gearColour: spec.gearColor, trimColour: spec.hatTrim,
+    seed, colour, wear: 0.15 + 0.6 * Math.pow(roll(seed, 'wear'), 1.5), hat, accessories: accessoryIdsFor(spec).filter((a) => ACC_OK.has(a)), hatColour: street(spec.hatColor, false), gearColour: street(spec.gearColor, false), trimColour: spec.hatTrim,
     build: bodyBuildOf(spec), age,
   };
 }
@@ -144,9 +149,10 @@ float rkNoise(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 
 vec3 rkLook(vec3 tex, vec3 m) {
   vec3 n = 1.0 - m; float w[7];
   w[0] = m.r * n.g * n.b; w[1] = m.r * m.g * n.b; w[2] = m.r * n.g * m.b; w[3] = m.r * m.g * m.b; w[4] = n.r * n.g * m.b; w[5] = n.r * m.g * m.b; w[6] = n.r * m.g * n.b;
-  vec3 outc = tex * (n.r * n.g * n.b); rkRough = 0.6 * (n.r * n.g * n.b);
+  vec3 outc = tex * 0.72 * (n.r * n.g * n.b); rkRough = 0.6 * (n.r * n.g * n.b);
   for (int i = 0; i < 7; i++) {
-    vec3 q = tex / uRef[i]; float l = dot(q, vec3(0.2126, 0.7152, 0.0722));
+    vec3 q = tex / uRef[i]; q /= 1.0 + 0.16 * max(0.0, max(q.r, max(q.g, q.b)) - 1.5);      /* a stray pale texel in dark hair is not a light */
+    float l = dot(q, vec3(0.2126, 0.7152, 0.0722));
     q = pow(max(mix(vec3(l), q, uLk[i].x), vec3(0.003)), vec3(uLk[i].y));
     vec3 c = uTgt[i] * q; c = c / (1.0 + max(0.0, max(c.r, max(c.g, c.b)) - 0.8));      // highlights of a lifted garment roll off, they do not clip
     outc += w[i] * c; rkRough += w[i] * uLk[i].z;
@@ -174,7 +180,7 @@ export function lookMaterial(src: THREE.MeshStandardMaterial, mask: THREE.Textur
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aPiece; varying vec4 vPiece; varying vec3 vRest;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPiece = aPiece; vRest = position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${FRAG_HEAD}`)
-      .replace('#include <map_fragment>', 'if (vPiece.a > 0.12) { diffuseColor.rgb = rkPiece(vPiece, vRest); } else { diffuseColor.rgb = rkLook(texture2D(map, vMapUv).rgb, texture2D(uMask, vMapUv).rgb); }')
+      .replace('#include <map_fragment>', 'if (vPiece.a > 0.12) { diffuseColor.rgb = rkPiece(vPiece, vRest); } else { vec4 rkT = texture2D(map, vMapUv); diffuseColor.a *= rkT.a; diffuseColor.rgb = rkLook(rkT.rgb, texture2D(uMask, vMapUv).rgb); }')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rkRough;');
   };
   m.customProgramCacheKey = () => 'rocket-look-1';
@@ -218,6 +224,13 @@ export async function loadLooks(names: readonly string[], files: readonly string
 export function registerLook(name: string, ref: BodyMeta['ref'], about?: Omit<BodyMeta, 'ref'>): void {
   const cloth: BodyMeta['cloth'] = {}; for (const c of CLASSES) if (ref[c] && c !== 'skin' && c !== 'hair') cloth[c] = c === 'shoes' ? 'leather' : 'twill';
   metas.set(name, { ref, cloth, skinL: [28, 74], ...about });
+}
+/** RP-CAST's masks are one grey number a region (value = region x 36: keep skin hair top layer bottom shoes hat); this turns them into the cube form, which can be filtered smoothly */
+export const REGIONS: ReadonlyArray<LookClass | 'keep'> = ['keep', 'skin', 'hair', 'top', 'layer', 'bottom', 'shoes', 'accent'];
+export function cubeMask(grey: ArrayLike<number>, w: number, h: number, stride = 1): THREE.DataTexture {
+  const d = new Uint8Array(w * h * 4);
+  for (let i = 0; i < w * h; i++) { const c = MASK_RGB[REGIONS[Math.min(7, Math.round(grey[i * stride] / 36))]]; d[i * 4] = c[0] * 255; d[i * 4 + 1] = c[1] * 255; d[i * 4 + 2] = c[2] * 255; d[i * 4 + 3] = 255; }
+  const t = new THREE.DataTexture(d, w, h, THREE.RGBAFormat); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.flipY = false; t.needsUpdate = true; return t;
 }
 export const registerMask = (name: string, part: string, t: THREE.Texture): void => { masks.set(`${name}:${part}`, t); };
 export const metaOf = (name: string): BodyMeta | null => metas.get(name) ?? null;

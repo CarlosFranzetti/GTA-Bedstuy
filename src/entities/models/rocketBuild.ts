@@ -42,9 +42,10 @@ export function bodySource(name: string, scene: THREE.Object3D, height: number):
   }
   // the eyeballs have their own corner of the head picture (bottom left, right of the mouth): their vertices say exactly where the eyes are
   let ex = 0, ey = 0, ez = 0, n = 0, top = 0;
+  const one = levels.close.length === 1;      // version 2: body, head and opacity share one picture, the head in x 0..768 of 1024, y 1024..1792 of 1792
   for (const p of levels.close) {
-    const P = p.geo.getAttribute('position'), U = p.geo.getAttribute('uv');
-    for (let i = 0; i < P.count; i++) { top = Math.max(top, P.getY(i)); if (p.part !== 'body' && U.getY(i) > 0.86 && U.getX(i) > 0.19 && U.getX(i) < 0.36 && P.getY(i) > height * 0.85) { ex += Math.abs(P.getX(i)); ey += P.getY(i); ez = Math.min(ez || 9, P.getZ(i)); n++; } }
+    const P = p.geo.getAttribute('position'), U = p.geo.getAttribute('uv'), hu = (i: number): number => (one ? U.getX(i) / 0.75 : U.getX(i)), hv = (i: number): number => (one ? (U.getY(i) * 1792 - 1024) / 768 : U.getY(i));
+    for (let i = 0; i < P.count; i++) { top = Math.max(top, P.getY(i)); if (p.part !== 'body' && hv(i) > 0.86 && hv(i) < 1 && hu(i) > 0.19 && hu(i) < 0.36 && P.getY(i) > height * 0.85) { ex += Math.abs(P.getX(i)); ey += P.getY(i); ez = Math.min(ez || 9, P.getZ(i)); n++; } }
   }
   const S = height / 1.75;
   if (!n) { ex = 0.032; ey = top - 0.125 * S; ez = pos[3][2] - 0.09; n = 1; }
@@ -172,7 +173,7 @@ function toLod(parts: THREE.BufferGeometry[]): MhLod {
   let v = 0, t = 0;
   for (const g of parts) {
     const n = g.getAttribute('position').count, ix = g.getIndex()!, J = g.getAttribute('skinIndex'), W = g.getAttribute('skinWeight');
-    o.position.set(g.getAttribute('position').array as Float32Array, v * 3); o.normal.set(g.getAttribute('normal').array as Float32Array, v * 3);
+    o.position.set(g.getAttribute('position').array as Float32Array, v * 3); o.normal.set(g.getAttribute('normal').array as Float32Array, v * 3);      // always this file's own plain arrays (bend)
     for (let i = 0; i < n * 4; i++) { o.joints[v * 4 + i] = J.getComponent(i >> 2, i & 3); o.weights[v * 4 + i] = W.getComponent(i >> 2, i & 3); }
     for (let i = 0; i < ix.count; i++) o.index[t + i] = ix.getX(i) + v;
     v += n; t += ix.count;
