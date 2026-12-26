@@ -21,6 +21,9 @@ export async function landmarkKnowledge(real: boolean): Promise<NpcKnowledge['la
 // spelled out here, not imported: the bundler only drops his chunk when the test is in this file
 export const MCBIBBIMS_ON: boolean = import.meta.env.VITE_HOSTED === '1' && import.meta.env.VITE_MCBIBBIMS !== '0';
 
+/** CROWD: people asking for change and the bar COYOTTO (crowd/crowd.ts). Off until the owner has seen them: `VITE_CROWD=1` builds it in (hosted, real map). */
+export const CROWD_ON: boolean = import.meta.env.VITE_HOSTED === '1' && import.meta.env.VITE_CROWD === '1';
+
 export async function loadNpcLife(o: LoadOptions): Promise<NpcLife> {
   const landmarks = await landmarkKnowledge(o.real);
   // the city's own bus stops (the furniture file is already fetched for the street props: one promise per page)
@@ -32,6 +35,10 @@ export async function loadNpcLife(o: LoadOptions): Promise<NpcLife> {
   if (MCBIBBIMS_ON && o.real && o.cameo) {
     const { McBibbimsRegular } = await import('./mcbibbims');
     npc.cameo = new McBibbimsRegular({ host: o.cameo, record: INTERIORS.deli.door, club: INTERIORS.club.door, props: npc.props, scene: o.scene });
+  }
+  if (CROWD_ON && o.real && o.cameo) {
+    const { Crowd } = await import('./crowd/crowd');
+    npc.crowd = new Crowd({ host: o.cameo, events: o.events, scene: o.scene, props: npc.props, most: o.lite ? 6 : 14 });
   }
   return npc;
 }

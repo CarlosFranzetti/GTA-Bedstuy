@@ -188,6 +188,15 @@ export class Pedestrian implements Entity {
   /** MCBIBBIMS: set only on a cameo who cannot be hurt (src/game/npc/mcbibbims.ts): what they do instead of being hit, frightened or run over. */
   dodge: ((from: Vec2) => void) | null = null;
   get unhurtable(): boolean { return this.dodge !== null; }
+  // ---- CROWD (src/game/npc/crowd): inert unless that system put this person on the street. Hurt, frightened and run over like anyone.
+  /** a placed person: never recycled or removed by the crowd's own spawn rules, never given a street life errand */
+  regular = false;
+  /** held people only: gesturing as one does in talk */
+  gesturing = false;
+  /** one arm held where the director wants it (a hand held, a cigarette up): angles of the upper arm and the elbow */
+  armPose: { side: 0 | 1; x: number; z: number; elbow: number } | null = null;
+  /** held people only: down on a low seat, or looking at a phone */
+  settle(sit: boolean, phone = false): void { if (this.isHeld) { this.sitOnStoop = sit; this.phoneIdle = phone; } }
   // ---- NPCLIFE hooks: inert (null / false) unless src/game/npc is on
   /** Chooses the next sidewalk node from `fromId` (return a node id with an edge from it) or null to walk on as usual. */
   npcRoute: ((fromId: string, prevId: string | null) => string | null) | null = null;
@@ -286,7 +295,7 @@ export class Pedestrian implements Entity {
   get pose(): PedPose {
     if (this.state === 'down') return 'down';
     if (this.state === 'chatting') return 'talk';
-    if (this.state === 'sitting') return this.sitOnStoop ? 'sit' : this.phoneIdle ? 'phone' : 'stand';
+    if (this.state === 'sitting') return this.sitOnStoop ? 'sit' : this.phoneIdle ? 'phone' : this.gesturing && !this.movingNow ? 'talk' : 'stand';
     if (this.state === 'waiting') return this.phoneIdle ? 'phone' : 'stand';
     return this.movingNow ? 'walk' : 'stand';
   }
@@ -324,7 +333,7 @@ export class Pedestrian implements Entity {
 
   get groupLeader(): Pedestrian | null { return this.leader; }
   /** Walking alone (no leader, no followers): safe to remove without orphaning a group. */
-  get isFree(): boolean { return this.leader === null && this.followers === 0 && this.state !== 'down' && !this.dodge; }
+  get isFree(): boolean { return this.leader === null && this.followers === 0 && this.state !== 'down' && !this.dodge && !this.regular; }
   /** True while the pedestrian is waiting at a curb for the WALK signal. */
   get waitingForWalk(): boolean { return this.state === 'waiting' && this.waitCrossing !== null; }
 
@@ -1194,6 +1203,8 @@ export class Pedestrian implements Entity {
       if (!this.animLive) animateWalk(this.model, this.phase, this.amp);
       this.applyIdlePose(this.model);
       this.offerPose(this.model);
+      const a = this.armPose;
+      if (a && this.state !== 'down' && !this.special) { this.model.arms[a.side].rotation.set(a.x, 0, a.z); this.model.elbows[a.side].rotation.set(a.elbow, 0, 0); }
     }
   }
 

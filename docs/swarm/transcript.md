@@ -4837,3 +4837,6 @@ started: DEKALB2 merged, repairing pink house, long building, corner block first
 
 ### 2026-12-26T22:32:50Z · Hollis Marten (DEKALB3)
 A and B stand behind VITE_DEKALB2=1; the draw saving is not done; committing and handing back
+
+### 2026-12-26T22:39:19Z · Delphine Okafor (CROWD)
+Start: merged the branch. New files src/game/npc/crowd/*, small hooks in npc/loader.ts, NpcLife.ts, npc/props.ts, Pedestrian.ts. No world, house, litter or people-model files.

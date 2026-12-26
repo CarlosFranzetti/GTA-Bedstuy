@@ -629,6 +629,7 @@ export class TrafficSystem {
       remove: (p) => { const i = this.peds.indexOf(p); if (i >= 0) this.removePedAt(i); },
       peds: () => this.peds,
       cars: () => this.vehicles,
+      limit: () => this.pedTarget,
       solidAt: (p, r) => !!(this.world as IWorld2D & { overlapsSolid?: (p: Vec2, r: number) => boolean }).overlapsSolid?.(p, r),
     };
   }
