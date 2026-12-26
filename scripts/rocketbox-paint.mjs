@@ -3,6 +3,8 @@
 // colours), flat (a print to flatten). PREVIEW=<dir> writes a small front and back view, colour beside mask.
 import { writeFileSync } from 'node:fs';
 export const REGION = { keep: 0, skin: 1, hair: 2, top: 3, layer: 4, bottom: 5, shoes: 6, hat: 7 };
+/** heights (px) of the parts in the 256 px column right of the head; opacity takes what the others leave */
+export const SLOT = { helmet: 256, tools: 384, glasses: 128, opacity: 768 };
 const NAMES = Object.keys(REGION), SHOW = [[40, 40, 40], [240, 170, 130], [120, 60, 20], [60, 140, 255], [250, 200, 40], [60, 180, 80], [200, 60, 200], [230, 50, 50]];
 const LIN = Float32Array.from({ length: 256 }, (_, i) => { const x = i / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; });
 const enc = (x) => { x = Math.min(1, Math.max(0, x)); return Math.round(255 * (x <= 0.0031308 ? x * 12.92 : 1.055 * x ** (1 / 2.4) - 0.055)); };
@@ -46,7 +48,7 @@ export async function atlasAndMask(sharp, tga, prims, uvPos, ctx) {
   for (let t = 0; t < rh.length; t++) { if (H.isl[t] < 0) continue; L[t] = lab(...col(smallH, t)); const e = Math.min(D(t, face.LEye), D(t, face.REye)), s = stat.get(H.isl[t]) ?? { n: 0, e: 0, m: 0 }; s.n++; s.e = Math.max(s.e, e); s.m = Math.max(s.m, D(t, face.MBottomLip)); stat.set(H.isl[t], s); }
   const inner = (t) => { const s = stat.get(H.isl[t]), x = (t % 384) / 384, y = ((t / 384) | 0) / 384; return s.e < 0.024 || (x < 0.23 && y > 0.6 && D(t, face.MBottomLip) < 0.09 && s.m < 0.1); };
   for (let t = 0; t < rh.length; t++) if (L[t] && !inner(t)) { const dn = D(t, face.MNose), y = H.P[t * 3 + 1]; if (dn > 0.022 && dn < 0.05 && y > face.MNose.y - 0.01 && y < eyeY - 0.012) cheek.push(L[t]); if (y > eyeY + 0.085) crown.push(L[t]); }
-  const skinL = median(cheek), hats = (C.hat ?? []).map(hex), hairL = C.hair ? C.hair.map(hex) : has('bald') || hats.length ? [[Math.min(skinL[0] * 0.45, 26), 3, 5]] : [median(crown)];
+  const skinL = median(cheek), hats = (C.hat ?? []).map(hex), hairL = C.hair ? C.hair.map(hex) : has('bald') || hats.length || C.hatAbove ? [[Math.min(skinL[0] * 0.45, 26), 3, 5]] : [median(crown)];
   for (let t = 0; t < rh.length; t++) {
     if (!L[t]) continue; if (inner(t)) { rh[t] = 0; continue; }
     const x = H.P[t * 3], y = H.P[t * 3 + 1], z = H.P[t * 3 + 2], front = z < face.LEye.z + 0.035, e = Math.min(D(t, face.LEye), D(t, face.REye));
@@ -55,21 +57,25 @@ export async function atlasAndMask(sharp, tga, prims, uvPos, ctx) {
     if (front && Math.abs(x) < 0.055 && y < eyeY + 0.05 && y > face.MNose.y) ds *= 0.6;            // the open face
     if (y < face.MBottomLip.y - 0.05) ds *= has('beard') || has('locs') ? 0.6 : 0.4;                // neck and chest
     if (y > eyeY + 0.075 && !hats.length && !has('bald')) dh *= 0.45;                              // scalp
-    const dt = hats.length && y > eyeY - (has('hijab', 'hood') ? 9 : -0.02) ? Math.min(...hats.map((h) => dist(L[t], h, 0.5))) : 1e9;
-    rh[t] = dt < ds && dt < dh ? 7 : dh < ds ? 2 : 1;
+    const dt = C.hatAbove && y > eyeY + C.hatAbove ? (ds < 9 && y < eyeY + C.hatAbove + 0.02 ? 1e9 : 0) : hats.length && y > eyeY - (has('hijab', 'hood') ? 9 : -0.02) ? Math.min(...hats.map((h) => dist(L[t], h, 0.5))) : 1e9;
+    if (has('hijab')) { rh[t] = Math.hypot(x, (y - face.MNose.y - 0.008) * 0.82) < 0.062 && z < face.LEye.z + 0.05 && ds < 30 && ds < dt ? 1 : 7; continue; }
+    if (!has('beard') && y < face.MNose.y && front) dh = 1e8;
+    rh[t] = dt === 0 || (dt < ds && dt < dh) ? 7 : dh < ds ? 2 : 1;
   }
   if (C.headTop) { const T = C.headTop.map(hex); for (let t = 0; t < rh.length; t++) if (L[t] && H.P[t * 3 + 1] < face.MBottomLip.y - 0.05 && Math.min(...T.map((h) => dist(L[t], h, 0.4))) < dist(L[t], skinL, 0.4)) rh[t] = 3; }
   smooth(rh, H.isl, 384, 2);
-  // body
+  // body; a hand is what lies past the wrist along the forearm of the unposed shape
+  const wr = ctx.wrists, beyond = (t, m = -0.012) => { const b = B.bone[t]; if (b !== 5 && b !== 7) return false; const q = wr.find((e) => Math.sign(e.at.x) === Math.sign(B.P[t * 3])); return (B.P[t * 3] - q.at.x) * q.dir.x + (B.P[t * 3 + 1] - q.at.y) * q.dir.y + (B.P[t * 3 + 2] - q.at.z) * q.dir.z > m; };
   const B = raster(prims.get('body'), uvPos.body, 512), rb = new Uint8Array(512 * 512), LB = new Array(512 * 512), hand = [];
-  for (let t = 0; t < rb.length; t++) if (B.isl[t] >= 0) { LB[t] = lab(...col(smallB, t)); if (B.fing.has(B.isl[t])) hand.push(LB[t]); }
+  for (let t = 0; t < rb.length; t++) if (B.isl[t] >= 0) { LB[t] = lab(...col(smallB, t)); if (beyond(t, 0.02)) hand.push(LB[t]); }
   const handL = median(hand), P = (k) => (C[k] ?? []).map(hex), T = P('top'), Y = P('layer'), K = P('keep'), bare = new Set(C.bare ?? []), near = (c, list) => (list.length ? Math.min(...list.map((h) => dist(c, h, 0.6))) : 1e9);
   const votes = new Map();
   for (let t = 0; t < rb.length; t++) {
     const c = LB[t]; if (!c) continue; const y = B.P[t * 3 + 1] / height, b = B.bone[t], sk = dist(c, handL, 0.35), part = b === 4 || b === 5 || b === 6 || b === 7 ? 'arm' : b >= 12 ? 'foot' : b >= 8 ? 'leg' : 'chest';
     let r;
-    if (B.fing.has(B.isl[t]) && sk < (C.gloves ? 0 : 30)) r = 1;
+    if (beyond(t) && sk < 34) r = 1;
     else if (bare.has(part) && sk < (C.bareTol ?? 15) && (part !== 'chest' || y > 0.68)) r = 1;
+    else if (part === 'foot' && bare.has('foot') && sk < 13) r = 1;
     else if (part === 'foot' && y < (C.boot ?? 0.075)) r = 6;
     else if (C.boot && y < C.boot) r = 6;
     else if (y > 0.875 && b === 3) r = 7;
@@ -82,7 +88,7 @@ export async function atlasAndMask(sharp, tga, prims, uvPos, ctx) {
   // prints: a shirt with lettering or numbers becomes plain cloth: every texel over the mean of its own ink, borders filled from outside, times one colour
   for (const f of C.flat ?? []) {
     const inks = f.inks.map(hex), n = 1024, on = new Uint8Array(n * n), ink = new Int8Array(n * n).fill(-1), sum = inks.map(() => [0, 0]), sh = new Float32Array(n * n), LU = (t) => 0.2126 * LIN[body[t * 3]] + 0.7152 * LIN[body[t * 3 + 1]] + 0.0722 * LIN[body[t * 3 + 2]];
-    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const t = y * n + x, q = (y >> 1) * 512 + (x >> 1); if (rb[q] !== REGION[f.region ?? 'top'] || B.isl[q] < 0) continue; const Yh = B.P[q * 3 + 1] / height; if (f.y && (Yh < f.y[0] || Yh > f.y[1])) continue; on[t] = 1; const c = lab(...col(body, t)); let b = 0, bd = 1e9; inks.forEach((h, k) => { const d = dist(c, h, 0.8); if (d < bd) { bd = d; b = k; } }); ink[t] = b; sum[b][0] += LU(t); sum[b][1]++; }
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const t = y * n + x, q = (y >> 1) * 512 + (x >> 1); if (rb[q] !== REGION[f.region ?? 'top'] || B.isl[q] < 0) continue; const Yh = B.P[q * 3 + 1] / height; if (f.y && (Yh < f.y[0] || Yh > f.y[1])) continue; if (f.x && (B.P[q * 3] < f.x[0] || B.P[q * 3] > f.x[1])) continue; if (f.arm && !(B.bone[q] >= 4 && B.bone[q] <= 7)) continue; if (f.front && B.P[q * 3 + 2] > 0) continue; on[t] = 1; const c = lab(...col(body, t)); let b = 0, bd = 1e9; inks.forEach((h, k) => { const d = dist(c, h, 0.8); if (d < bd) { bd = d; b = k; } }); ink[t] = b; sum[b][0] += LU(t); sum[b][1]++; }
     const mean = sum.map((s) => s[0] / Math.max(1, s[1])); let hole = [];
     for (let t = 0; t < n * n; t++) if (on[t]) { let border = false; for (const d of [-3, -2, -1, 1, 2, 3, -n, n, -2 * n, 2 * n, -3 * n, 3 * n]) if (on[t + d] && ink[t + d] !== ink[t]) { border = true; break; } sh[t] = border ? -1 : Math.min(1.6, (LU(t) / mean[ink[t]]) ** (f.soft?.[ink[t]] ?? 0.8)); if (border) hole.push(t); }
     for (let r = 0; r < 40 && hole.length; r++) { const nx = [], set = []; for (const t of hole) { let s = 0, m = 0; for (const d of [-1, 1, -n, n, -n - 1, -n + 1, n - 1, n + 1]) if (on[t + d] && sh[t + d] >= 0) { s += sh[t + d]; m++; } if (m) set.push([t, s / m]); else nx.push(t); } for (const [t, s] of set) sh[t] = s; hole = nx; }
@@ -100,11 +106,13 @@ export async function atlasAndMask(sharp, tga, prims, uvPos, ctx) {
   // atlas
   const W = 1024, HH = 1792, A = Buffer.alloc(W * HH * 4, 255), put = (img, ch, ox, oy, w, h) => { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const s = (y * w + x) * ch, d = ((y + oy) * W + x + ox) * 4; A[d] = img[s]; A[d + 1] = img[s + 1]; A[d + 2] = img[s + 2]; A[d + 3] = ch === 4 ? img[s + 3] : 255; } };
   put(body, 3, 0, 0, 1024, 1024); put(head, 3, 0, 1024, 768, 768);
-  if (tga.opacity) put(await get(tga.opacity, 256, 768, true), 4, 768, 1024, 256, 768);
+  const slots = {}; let at = 0;
+  for (const k of Object.keys(SLOT)) if (tga[k]) { const h = k === 'opacity' ? 768 - at : SLOT[k]; slots[k] = [768, 1024 + at, 256, h]; put(await get(tga[k], 256, h, true), 4, 768, 1024 + at, 256, h); at += h; }
+  const slotReg = (y) => { for (const [k, r] of Object.entries(slots)) if (y >= r[1] - 1024 && y < r[1] - 1024 + r[3]) return k === 'opacity' ? (has('hijab') ? 7 : 2) : k === 'helmet' ? 7 : 0; return 0; };
   const src = () => sharp(A, { raw: { width: W, height: HH, channels: 4 } }), q = { quality: 80, alphaQuality: 70, effort: 6, smartSubsample: true };
-  const M = Buffer.alloc(512 * 896), cards = has('hijab') ? 7 : 2; for (let y = 0; y < 896; y++) for (let x = 0; x < 512; x++) M[y * 512 + x] = 36 * (y < 512 ? rb[y * 512 + x] : x < 384 ? rh[(y - 512) * 384 + x] : cards);
+  const M = Buffer.alloc(512 * 896); for (let y = 0; y < 896; y++) for (let x = 0; x < 512; x++) M[y * 512 + x] = 36 * (y < 512 ? rb[y * 512 + x] : x < 384 ? rh[(y - 512) * 384 + x] : slotReg((y - 512) * 2));
   const m1 = () => sharp(M, { raw: { width: 512, height: 896, channels: 1 } }), png = { compressionLevel: 9, palette: false };
-  return { full: await src().webp(q).toBuffer(), low: await src().resize(512, 896).webp({ ...q, quality: 74 }).toBuffer(), mask: await m1().toColourspace('b-w').png(png).toBuffer(), maskLow: await m1().resize(256, 448, { kernel: 'nearest' }).toColourspace('b-w').png(png).toBuffer(), skin, mean };
+  return { full: await src().webp(q).toBuffer(), low: await src().resize(512, 896).webp({ ...q, quality: 74 }).toBuffer(), mask: await m1().toColourspace('b-w').png(png).toBuffer(), maskLow: await m1().resize(256, 448, { kernel: 'nearest' }).toColourspace('b-w').png(png).toBuffer(), skin, mean, slots };
 }
 
 async function preview(sharp, prims, uvPos, im, height, file) {

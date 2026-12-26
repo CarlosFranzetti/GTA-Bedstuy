@@ -4,7 +4,7 @@
 // The FBX and TGA files are parsed as data only. Weights of the 80-odd Biped bones are merged into the nearest mapped ancestor, the A pose
 // arms are turned down to our rest pose, the figure is scaled to the asked height with the soles at y = 0, and three levels are written.
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from 'node:fs';
-import { atlasAndMask } from './rocketbox-paint.mjs';
+import { atlasAndMask, SLOT } from './rocketbox-paint.mjs';
 import { closedHands, FINGER } from './rocketbox-hands.mjs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
@@ -45,7 +45,7 @@ for (const spec of names) {
     const mats = Array.isArray(m.material) ? m.material : [m.material];
     const groups = g.groups.length ? g.groups : [{ start: 0, count: (g.index ? g.index.count : P.count), materialIndex: 0 }];
     for (const gr of groups) {
-      const mn = (mats[gr.materialIndex]?.name ?? 'body').toLowerCase(), key = /head/.test(mn) ? 'head' : /opac|hair|lash/.test(mn) ? 'opacity' : 'body';
+      const mn = (mats[gr.materialIndex]?.name ?? 'body').toLowerCase(), key = /helmet|tools|glasses/.exec(mn)?.[0] ?? (/head/.test(mn) ? 'head' : /opac|hair|lash/.test(mn) ? 'opacity' : 'body');
       if (!prims.has(key)) prims.set(key, { pos: [], nor: [], uv: [], ji: [], jw: [], fi: [], matName: mn });
       const p = prims.get(key);
       for (let k = gr.start; k < gr.start + gr.count; k++) {
@@ -77,6 +77,7 @@ for (const spec of names) {
   // A pose to arms down, in two turns: the upper arm about the shoulder (shoulder to elbow goes down), then the forearm about the
   // elbow (the A pose keeps the elbow bent), each by the vertex's weight on the bones below the pivot
   const uvPos = {}; for (const [k2, p] of prims) uvPos[k2] = new Float32Array(p.pos);   // the unposed shape, for the masks
+  const wrists = [[5, 'handL'], [7, 'handR']].map(([e, h]) => ({ at: jointPos[h].clone(), dir: jointPos[h].clone().sub(jointPos[e]).normalize() }));
   const turn = (pivot, q, ids) => {
     const id = new THREE.Quaternion(), qq = new THREE.Quaternion();
     for (const p of prims.values()) for (let i = 0; i < p.pos.length / 3; i++) {
@@ -102,20 +103,20 @@ for (const spec of names) {
     for (const j of own) j.sub(e).applyQuaternion(q2).add(e);
   }
   // pictures: one atlas (body, head, opacity) and the garment mask
-  const tex = `${src}/${name}/Textures`, tfs = readdirSync(tex), tgaRaw = (part) => { const f = tfs.find((q) => q.endsWith(`_${part}_color.tga`)); if (!f) return null; const b = readFileSync(`${tex}/${f}`), t = new TGALoader().parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); return { data: Buffer.from(t.data.buffer), width: t.width, height: t.height }; };
-  const paint = await atlasAndMask(sharp, { body: tgaRaw('body'), head: tgaRaw('head'), opacity: tgaRaw('opacity') }, prims, uvPos, { C, height, face, jointPos, name });
+  const tex = `${src}/${name}/Textures`, tfs = readdirSync(tex), tgaRaw = (part) => { const f = tfs.find((q) => q.endsWith(`_${part}_color.tga`) || q.endsWith(`_${part}_color_a.tga`) || (part === 'glasses' && q.endsWith('_glasses_opacity_color.tga'))) ; if (!f) return null; const b = readFileSync(`${tex}/${f}`), t = new TGALoader().parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); return { data: Buffer.from(t.data.buffer), width: t.width, height: t.height }; };
+  const paint = await atlasAndMask(sharp, { body: tgaRaw('body'), head: tgaRaw('head'), ...Object.fromEntries(Object.keys(SLOT).filter((k) => k === 'opacity' || prims.has(k)).map((k) => [k, tgaRaw(k)])) }, prims, uvPos, { C, height, face, jointPos, name, wrists });
   const HEAD_C = new THREE.Vector3((face.LEye.x + face.REye.x) / 2, face.LEye.y + 0.02, jointPos[3].z);
   // weld: one vertex list for body, head and opacity, uv in the atlas
-  const RECT = { body: [0, 0, 1024, 1024], head: [0, 1024, 768, 768], opacity: [768, 1024, 256, 768] }, AW = 1024, AH = 1792;
+  const RECT = { body: [0, 0, 1024, 1024], head: [0, 1024, 768, 768], ...paint.slots }, AW = 1024, AH = 1792;
   const w = { pos: [], nor: [], uv: [], ji: [], jw: [], fi: [] }, part = {};
   for (const [key, p] of prims) {
     const seen = new Map(), idx = [], [rx, ry, rw, rh] = RECT[key];
     for (let i = 0; i < p.pos.length / 3; i++) {
-      const h = [p.pos[i * 3], p.pos[i * 3 + 1], p.pos[i * 3 + 2], p.uv[i * 2], p.uv[i * 2 + 1], ...(key === 'opacity' ? [] : [p.nor[i * 3], p.nor[i * 3 + 1], p.nor[i * 3 + 2]])].map((x) => x.toFixed(4)).join(',');
+      const h = [p.pos[i * 3], p.pos[i * 3 + 1], p.pos[i * 3 + 2], p.uv[i * 2], p.uv[i * 2 + 1], ...(key === 'opacity' || key === 'glasses' ? [] : [p.nor[i * 3], p.nor[i * 3 + 1], p.nor[i * 3 + 2]])].map((x) => x.toFixed(4)).join(',');
       let j = seen.get(h);
       if (j === undefined) {
         j = w.pos.length / 3; seen.set(h, j); w.pos.push(p.pos[i * 3], p.pos[i * 3 + 1], p.pos[i * 3 + 2]);
-        if (key === 'opacity') { v.set(p.pos[i * 3], p.pos[i * 3 + 1], p.pos[i * 3 + 2]).sub(HEAD_C).normalize(); w.nor.push(v.x, v.y, v.z); } else w.nor.push(p.nor[i * 3], p.nor[i * 3 + 1], p.nor[i * 3 + 2]);
+        if (key === 'opacity' || key === 'glasses') { v.set(p.pos[i * 3], p.pos[i * 3 + 1], p.pos[i * 3 + 2]).sub(HEAD_C).normalize(); w.nor.push(v.x, v.y, v.z); } else w.nor.push(p.nor[i * 3], p.nor[i * 3 + 1], p.nor[i * 3 + 2]);
         const cu = Math.min(1 - 0.6 / rw, Math.max(0.6 / rw, p.uv[i * 2])), cv = Math.min(1 - 0.6 / rh, Math.max(0.6 / rh, p.uv[i * 2 + 1]));
         w.uv.push((rx + cu * rw) / AW, (ry + cv * rh) / AH);
         for (let c = 0; c < 4; c++) { w.ji.push(p.ji[i * 4 + c]); w.jw.push(p.jw[i * 4 + c]); }
@@ -127,11 +128,12 @@ for (const spec of names) {
     const keep = []; for (let t = 0; t < idx.length; t += 3) if (idx[t] !== idx[t + 1] && idx[t + 1] !== idx[t + 2] && idx[t] !== idx[t + 2]) keep.push(idx[t], idx[t + 1], idx[t + 2]);
     part[key] = keep;
   }
+  part.opacity = [...(part.opacity ?? []), ...(part.glasses ?? [])]; part.body.push(...(part.tools ?? []));
   const hands = closedHands(THREE, w, fj);      // curls the resting hand in place, returns the closed ones
   const P3 = (i) => new THREE.Vector3(w.pos[i * 3], w.pos[i * 3 + 1], w.pos[i * 3 + 2]);
   // loose hair: every card seen from both sides; split into cards, the big ones first
   const cards = [];
-  if (part.opacity) {
+  if (part.opacity.length) {
     const par = new Map(), find = (a) => { while (par.get(a) !== a) { par.set(a, par.get(par.get(a))); a = par.get(a); } return a; };
     const key = (i) => `${w.pos[i * 3].toFixed(4)},${w.pos[i * 3 + 1].toFixed(4)},${w.pos[i * 3 + 2].toFixed(4)}`, rep = new Map(), R = (i) => { const k2 = key(i); if (!rep.has(k2)) { rep.set(k2, i); par.set(i, i); } return rep.get(k2); };
     const o = part.opacity, sides = new Set();
@@ -144,6 +146,7 @@ for (const spec of names) {
   }
   const mouth = (t) => { const [, , rw, rh] = RECT.head; const u = (w.uv[t * 2] * AW) / rw, vv = (w.uv[t * 2 + 1] * AH - 1024) / rh; return u < 0.23 && vv > 0.62 && P3(t).distanceTo(face.MBottomLip) < 0.09; };
   const headOut = []; for (let t = 0; t < part.head.length; t += 3) if (!(mouth(part.head[t]) && mouth(part.head[t + 1]) && mouth(part.head[t + 2]))) headOut.push(part.head[t], part.head[t + 1], part.head[t + 2]);
+  part.head.push(...(part.helmet ?? [])); headOut.push(...(part.helmet ?? []));
   const attrs = new Float32Array(w.pos.length / 3 * 5); for (let i = 0; i < w.pos.length / 3; i++) attrs.set([w.nor[i * 3], w.nor[i * 3 + 1], w.nor[i * 3 + 2], w.uv[i * 2], w.uv[i * 2 + 1]], i * 5);
   const posF = new Float32Array(w.pos);
   const simp = (idx, tris) => { idx = new Uint32Array(idx); if (idx.length / 3 <= tris) return idx; let r = MeshoptSimplifier.simplifyWithAttributes(idx, posF, 3, attrs, 5, [0.25, 0.25, 0.25, 1, 1], null, tris * 3, 0.08)[0]; if (r.length > tris * 3 * 1.02) r = MeshoptSimplifier.simplifySloppy(r, posF, 3, null, tris * 3, 0.2)[0]; return r; };
