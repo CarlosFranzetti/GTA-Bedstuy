@@ -50,7 +50,7 @@ function layout(): { rects: Map<string, Rect>; shops: Shop[] } {
   flush();
   for (const sh of shops) if (sh.blade) put(`b:${sh.id}`, 170, 80);
   flush();
-  for (const t of TRADES) put(`w:${t}`, 192, 120);
+  for (const t of TRADES) if (shops.some((sh) => sh.trade === t)) put(`w:${t}`, 170, 120); // STORES3: six across, and only trades a front uses
   flush();
   for (const k of Object.keys(EXTRAS)) put(`x:${k}`, 256, 44);
   flush();

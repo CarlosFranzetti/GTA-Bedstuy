@@ -168,14 +168,14 @@ const DEFS: Def[] = [
       { bbl: '3017770042', w: 200.6, e: 212.6, floors: 1, depth: 16, style: 'painted', tint: '#c8beac', shops: [s('mary', 'Mary Go Ground Coffee', 'ONE MORE FOR THE ROAD', 'coffee', '#4a2c1a', '#f5deb3', { share: 6.5, blade: true }), s('nature', "Nature's Back Alley", 'SMOKES. VERY NATURAL.', 'smoke', '#2f4a2f', '#e8e2c4', { share: 5.5 })] },
       { bbl: '3017770041', w: 212.8, e: 218.8, floors: 4, depth: 15, style: 'brick', tint: '#944f3e', shops: [s('sajo', 'Sajomama', 'MOM SAYS SIT DOWN', 'diner', '#a31621', '#fff0d6', { blade: true })] },
       { bbl: '3017770040', w: 219.0, e: 225.0, floors: 4, depth: 15, style: 'painted', tint: '#b56a45', shops: [s('blossom', 'Soul Survivor Kitchen', 'SEASONED SINCE FOREVER', 'diner', '#5b2a86', '#ffe27a', { blade: true })] },
-      { bbl: '3017770039', w: 225.1, e: 231.0, floors: 4, depth: 15, style: 'brick', tint: '#7c4638', shops: [s('crease', 'Crease Anxiety', 'DO NOT BEND.', 'sneaker', '#1f2a3a', '#d8f04a', { blade: true, awning: false })] },
+      { bbl: '3017770039', w: 225.1, e: 231.0, floors: 4, depth: 15, style: 'brick', tint: '#7c4638', shops: [s('crease', 'Crease Anxiety', 'DO NOT BEND.', 'sneaker', '#1f2a3a', '#d8f04a', { awning: false })] },
     ],
   },
   {
     id: 'dough-row', name: "Doughmino's Row", side: 's', west: 101.3, east: 231.0, d: 30, block: 405,
     blurb: 'Pizza, nails, threading and a deli along the south side of the avenue.',
     b: [
-      { bbl: '3017827502', w: 101.3, e: 122.2, floors: 6, depth: 24, style: 'brick', tint: '#8c4a38', shops: [s('hype', 'Hype Tax', 'PRICES INCLUDE THE WAIT', 'streetwear', '#141414', '#ff5a1f', { blade: true, awning: false })] },
+      { bbl: '3017827502', w: 101.3, e: 122.2, floors: 6, depth: 24, style: 'brick', tint: '#8c4a38', shops: [s('hype', 'Hype Tax', 'PRICES INCLUDE THE WAIT', 'streetwear', '#141414', '#ff5a1f', { awning: false })] },
       { bbl: '3017820026', w: 144.7, e: 150.2, floors: 3, depth: 14, style: 'painted', tint: '#c3b59a', shops: [s('brow', 'Brow & Behold', 'THREADING. TEARS OPTIONAL.', 'salon', '#7b2d5e', '#ffe3f1', { blade: true })] },
       { bbl: '3017820030', w: 178.2, e: 193.0, floors: 2, depth: 30, style: 'brick', tint: '#7f4a3a', shops: [s('screws', 'Wrong Size Screws', 'BACK AGAIN? SURE.', 'hardware', '#8a2f1d', '#ffe27a', { blade: true })] },
       { bbl: '3017820032', w: 193.2, e: 212.9, floors: 1, depth: 30, style: 'painted', tint: '#dcd6c8', shops: [s('dough', "Doughmino's Pizza", 'DELIVERY IN 30 MINUTES. OR LATER.', 'pizza', '#1b4fa0', '#ffffff', { share: 11, blade: true }), s('nails', 'Maximum Nailage', 'NAILS. NO HAMMERS.', 'salon', '#e0447c', '#fff6fa', { share: 8.7 })] },

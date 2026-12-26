@@ -4,6 +4,7 @@
 import { describe, it, expect } from 'vitest';
 import * as THREE from 'three';
 import { Inventory } from '@/game/Inventory';
+import { World2D } from '@/physics/World2D';
 import { PROCEDURAL_RECORDS } from '@/game/records';
 import { StyleDesk } from '@/game/style/desk';
 import { STYLE_ITEMS, stock, styleItem } from '@/game/style/catalogue';
@@ -18,7 +19,7 @@ import { shopDoor } from '@/world/interiors/shops/install';
 const inv = (): Inventory => new Inventory(PROCEDURAL_RECORDS, null);
 const mk = (n: string): THREE.Material => { const m = new THREE.MeshBasicMaterial(); m.name = n; return m; };
 const materials = { get: mk, awning: mk, sign: mk, carPaint: mk, setNight: () => undefined } as unknown as IMaterialLibrary;
-const deps = { materials, quality: 'medium' } as unknown as RoomDeps;
+const deps = () => ({ materials, quality: 'medium', world: new World2D() }) as unknown as RoomDeps;
 
 describe('style desk', () => {
   it('a trial costs nothing until paid and is dropped at the door', () => {
@@ -85,7 +86,7 @@ describe('the look a purchase makes', () => {
 describe('the six rooms', () => {
   for (const id of Object.keys(RETAIL) as RetailId[]) {
     it(`${id}: every spot can be stood on and the rails work`, () => {
-      const r = RETAIL[id], room = buildRetail(deps, id);
+      const r = RETAIL[id], room = buildRetail(deps(), id);
       expect(room.id).toBe(`shop:${id}`);
       expect(room.spots.some((s) => s.kind === 'exit')).toBe(true);
       for (const s of room.spots) {
