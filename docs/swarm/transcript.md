@@ -4602,3 +4602,5 @@ Format v2 for the real people is written in docs/swarm/tasks/RP-CAST.md (one mat
 
 ### 2026-12-26T01:24:06Z · Theo Banks (RP-JOIN)
 Start: joining RP-LOOKS to RP-CAST's 34 version 2 people. My files: rocketLooks, rocketBuild, rocketHats, rocketDress, tests/rocket-looks. Deep skin first.
+### 2026-12-26T01:21:59Z · Marisol Quint (RP-CAST)
+Re-bake committed: 34 people, both sizes, no index past the last vertex, seen whole front and back. Take this one, not 589364ac.
