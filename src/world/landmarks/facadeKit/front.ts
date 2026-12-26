@@ -13,16 +13,20 @@ import type * as THREE from 'three';
 import { colorOf, type V3 } from '../kit';
 import { Fac, type Hole } from '../koscKit';
 import { signMaterial } from '../signs';
+import { yardFitting, yardKinds } from './yard';
 
 export type Head = 'none' | 'flat' | 'arch' | 'hood';
-export type Fill = 'sash' | 'louvre' | 'glass' | 'black' | 'door' | 'dark';
+export type Fill = 'sash' | 'louvre' | 'glass' | 'black' | 'door' | 'dark' | 'garage';
 export interface Opening {
   /** centre, sill (or threshold) height, width, height */ a: number; y: number; w: number; h: number;
   /** round top */ round?: boolean;
   /** what is over it: a flat stone, a broad rough stone arch with a keystone, a thin stone hood */ head?: Head;
   sill?: boolean; fill?: Fill; bars?: 'flat' | 'belly'; ac?: boolean;
   /** door leaf colour */ colour?: string;
+  /** window frame colour (else the front's) */ frame?: string;
 }
+/** thin joint lines across the wall (mortar, clapboard, scored render); `block` adds staggered upright joints that far apart */
+export interface Courses { y0: number; y1: number; pitch: number; colour: string; t?: number; block?: number }
 export type StripKind = 'plain' | 'teeth' | 'beads' | 'soldier';
 export interface Strip { y0: number; y1: number; a0?: number; a1?: number; out?: number; colour: string; kind?: StripKind; /** pitch of teeth, beads, bricks */ pitch?: number }
 export interface Pier { a: number; w: number; y0: number; y1: number; out?: number; colour?: string }
@@ -32,16 +36,21 @@ export interface Blotch { a: number; y: number; w: number; h: number; colour: st
 export interface RichCornice { y: number; h: number; out: number; colour: string; /** centres of the large scroll brackets */ big?: number[]; /** pitch of the small ones */ small?: number; garland?: boolean }
 export interface RoofRail { h: number; style: 'deck' | 'circles'; colour: string; /** brick piers between the rails */ piers?: number[]; a0?: number; a1?: number }
 export interface Escape { a0: number; a1: number; /** balcony floors, bottom up */ ys: number[]; colour: string; /** bellied basket rails */ basket?: boolean; wreath?: boolean }
-export type FitKind = 'meters' | 'pipe' | 'box' | 'vent' | 'gate' | 'scrollgate' | 'grille' | 'curvedAwning' | 'slopeAwning' | 'globe' | 'bell' | 'panel' | 'goose' | 'duct' | 'tag' | 'bin' | 'skip' | 'cellar' | 'grate' | 'basket' | 'fence' | 'dirt' | 'balcony' | 'planter';
+export type FitKind = 'meters' | 'pipe' | 'box' | 'vent' | 'gate' | 'scrollgate' | 'grille' | 'curvedAwning' | 'slopeAwning' | 'globe' | 'bell' | 'panel' | 'goose' | 'duct' | 'tag' | 'bin' | 'skip' | 'cellar' | 'grate' | 'basket' | 'fence' | 'dirt' | 'balcony' | 'planter'
+  | 'stair' | 'gable' | 'shrub' | 'car' | 'tarp' | 'column' | 'lancets' | 'crest' | 'gem' | 'shell' | 'stripes' | 'post' | 'hydrant' | 'dish' | 'paint' | 'tube' | 'key';
 export interface Fitting { kind: FitKind; a: number; y?: number; w?: number; h?: number; colour?: string; colour2?: string; /** metres in front of the wall (things on the pavement) */ off?: number }
 export interface Board { text: string; a: number; y: number; w: number; bg: string; fg: string; /** projecting board that hangs over the walk */ blade?: boolean }
 export interface FrontStoop { a: number; w: number; steps: number; rise: number; colour: string; rail?: string }
-export interface Flank { openings?: Opening[]; colour?: string; fittings?: Fitting[]; base?: { h: number; colour: string }; strips?: Strip[]; quoins?: Quoins[]; rail?: RoofRail; /** rain streaks down a plain wall (medium) */ streaks?: number }
+export interface Flank { openings?: Opening[]; colour?: string; fittings?: Fitting[]; base?: { h: number; colour: string }; strips?: Strip[]; quoins?: Quoins[]; rail?: RoofRail; /** rain streaks down a plain wall (medium) */ streaks?: number;
+  /** KOSC2: a second street face with real relief: openings cut in the wall like the front's; `a` from the viewer's left */ front?: FrontSpec }
 export interface FrontSpec {
   openings: Opening[];
   strips?: Strip[]; piers?: Pier[]; diamonds?: Diamond[]; quoins?: Quoins[]; blotches?: Blotch[];
   cornice?: RichCornice; rail?: RoofRail; escapes?: Escape[]; fittings?: Fitting[]; boards?: Board[]; stoop?: FrontStoop;
   /** colour of heads, sills and hoods */ stone?: string;
+  /** colour of window frames (thin; iron-dark when absent) */ frame?: string;
+  courses?: Courses[];
+  /** the viewer's right front corner cut across, this deep and wide, with a door in it */ cut?: { size: number; door?: string; windows?: number[] };
   /** rain streaks down a plain wall (medium) */ streaks?: number;
   /** a second brick colour behind the arches of a floor */ spandrel?: Blotch[];
   /** an exposed flank: openings with `a` from the viewer's left, and its plain wall colour when it differs */
@@ -63,13 +72,19 @@ export function validateFront(f: FrontSpec, width: number, height: number): stri
   return e;
 }
 
-interface Ctx { f: Fac; detail: number }
+export interface Ctx { f: Fac; detail: number }
 const mul = (c: number, k: number): number => { const g = (s: number): number => Math.max(0, Math.min(255, Math.round(((c >> s) & 255) * k))); return (g(16) << 16) | (g(8) << 8) | g(0); };
 
 /** a pane, door or louvre filling an opening at `off` */
-function fill(c: Ctx, o: Opening, off: number, i: number): void {
+function fill(c: Ctx, o: Opening, off: number, i: number, frame = 0x1d2023): void {
   const { f, detail } = c, k = f.k, a0 = o.a - o.w / 2, a1 = o.a + o.w / 2, y1 = o.y + o.h;
-  const kind = o.fill ?? 'sash';
+  const kind = o.fill ?? 'sash', fr = o.frame ? colorOf(o.frame) : frame;
+  if (kind === 'garage') { // a sectional door: one leaf, its joints up close
+    const col = colorOf(o.colour ?? '#e7e5de');
+    f.st(a0, a1, o.y, y1, off, col);
+    if (detail > 1) for (let y = o.y + 0.42; y < y1 - 0.1; y += 0.42) f.st(a0 + 0.05, a1 - 0.05, y, y + 0.025, off + 0.008, mul(col, 0.72));
+    return;
+  }
   if (kind === 'dark' || kind === 'door') {
     const col = colorOf(o.colour ?? (kind === 'door' ? '#3a2a22' : '#1c1f22'));
     f.st(a0, a1, o.y, y1, off, col);
@@ -88,13 +103,33 @@ function fill(c: Ctx, o: Opening, off: number, i: number): void {
   if (kind === 'black') { // an unlit modern pane: dark glass, one soft band of sky, thin black frame
     f.st(a0, a1, o.y, y1, off, 0x1b242b); if (detail === 0) return;
     f.poly(f.M.stucco, [[a0 + o.w * 0.12, y1 - o.h * 0.62], [a1 - o.w * 0.1, y1 - o.h * 0.3], [a1 - o.w * 0.1, y1 - o.h * 0.08], [a0 + o.w * 0.12, y1 - o.h * 0.4]], off + 0.004, 0x34434e);
-  } else k.quad(k.m('window', kind === 'glass' ? 2 : [0, 1, 1, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0][i % 13]), f.p(a0, o.y, off), f.p(a1, o.y, off), f.p(a1, y1, off), f.p(a0, y1, off), { hint: f.out, uv: detail > 0 ? kind === 'glass' ? [0.14, 0.16, 0.86, 0.92] : [0.1, 0.13, 0.9, 0.93] : [0, 0, 1, 1] }); // the painted white frame is cut off: the iron-dark one below replaces it
-  if (detail === 1 && kind !== 'black') f.st(a0 - 0.05, a1 + 0.05, o.y - 0.03, y1 + 0.05, off - 0.008, 0x1d2023); // low: a dark frame is one quad behind the pane
+  } else k.quad(k.m('window', kind === 'glass' ? 2 : [0, 1, 1, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0][i % 13]), f.p(a0, o.y, off), f.p(a1, o.y, off), f.p(a1, y1, off), f.p(a0, y1, off), { seed: kind === 'glass' ? undefined : paneSeed(f, o), hint: f.out, uv: detail > 0 ? kind === 'glass' ? [0.14, 0.16, 0.86, 0.92] : [0.1, 0.13, 0.9, 0.93] : [0, 0, 1, 1] }); // the painted white frame is cut off: the iron-dark one below replaces it
+  if (detail === 1 && kind !== 'black') f.st(a0 - 0.05, a1 + 0.05, o.y - 0.03, y1 + 0.05, off - 0.008, fr); // low: a dark frame is one quad behind the pane
   if (detail > 1) { // frame and meeting rail
-    const fr = 0x1d2023, t = kind === 'glass' ? 0.085 : 0.05;
+    const t = kind === 'glass' ? 0.085 : 0.05;
     f.sbox(a0, a0 + t, o.y, y1, off, off + 0.035, fr, 'rf'); f.sbox(a1 - t, a1, o.y, y1, off, off + 0.035, fr, 'lf'); f.sbox(a0, a1, o.y, o.y + t, off, off + 0.035, fr, 'tf');
     if (kind === 'sash') f.sbox(a0, a1, o.y + o.h * 0.5 - 0.045, o.y + o.h * 0.5 + 0.045, off, off + 0.05, fr, 'tbf');
     else if (kind === 'glass') for (let a = a0 + 1.15; a < a1 - 0.5; a += 1.15) f.sbox(a - 0.03, a + 0.03, o.y, y1, off, off + 0.05, fr, 'lrf');
+  }
+}
+
+/** KOSC2: a pane's own number from where it is, so each room behind the glass, lit or not, is its own (windowShader.ts) */
+export function paneSeed(f: Fac, o: { a: number; y: number }): number {
+  const p = f.p(o.a, o.y, 0), w = f.k.toWorld(p[0], p[2]);
+  let h = (Math.round(w.x * 10) * 374761393 + Math.round(w.z * 10) * 668265263 + Math.round(o.y * 10) * 2246822519) | 0;
+  h = Math.imul(h ^ (h >>> 13), 1274126177);
+  return ((h ^ (h >>> 16)) & 0xffffff) || 1;
+}
+
+/** joint lines: mortar, clapboard shadows, scored render. Medium and high; they stop at openings. */
+function courses(c: Ctx, q: Courses, width: number, holes: readonly Hole[]): void {
+  const col = q.colour, t = q.t ?? 0.018;
+  for (let y = q.y0, j = 0; y < q.y1 - 0.02; y += q.pitch, j++) {
+    strip(c, { y0: y, y1: y + t, colour: col, out: 0.006 }, width, holes);
+    if (q.block) for (let a = (j % 2 ? q.block / 2 : q.block); a < width - 0.1; a += q.block) {
+      const top = Math.min(q.y1, y + q.pitch);
+      if (!holes.some((h) => a > h.a0 - 0.04 && a < h.a1 + 0.04 && h.y1 > y && h.y0 < top)) c.f.st(a, a + t, y + t, top, 0.007, colorOf(col));
+    }
   }
 }
 
@@ -218,6 +253,7 @@ function solid(f: Fac, a0: number, a1: number, o0: number, o1: number): void { c
 /** wall and pavement fittings. Things that stand on the walk collide; those flat on it or above it do not. */
 export function fitting(c: Ctx, t: Fitting, i: number): void {
   const { f, detail } = c, k = f.k, a = t.a, y = t.y ?? 0, w = t.w ?? 1, h = t.h ?? 1, a0 = a - w / 2, a1 = a + w / 2, col = colorOf(t.colour ?? '#4a4c4e'), c2 = colorOf(t.colour2 ?? '#e8e4d8'), S = f.M.stucco;
+  if (yardKinds.has(t.kind)) { yardFitting(c, t, i); return; }
   if (k.far || (detail === 0 && !['gate', 'grille', 'slopeAwning', 'curvedAwning', 'skip'].includes(t.kind))) return;
   const fine = detail > 1;
   switch (t.kind) {
@@ -321,10 +357,10 @@ export function buildFront(f: Fac, s: FrontSpec, o: FrontCtx): void {
   }
   s.openings.forEach((q, i) => {
     const h = holes[i], x0 = h.a0, x1 = h.a1, stony = q.head === 'arch' || q.head === 'hood';
-    fill(c, q, cut ? -RE : 0.03, i);
+    fill(c, q, cut ? -RE : 0.03, i, s.frame ? colorOf(s.frame) : undefined);
     if (detail === 0) return;
     if (cut) f.reveal(h, RE, stony ? rough : o.wall, stony ? mul(stone, 0.85) : o.wallColour);
-    if (q.sill ?? !(q.fill === 'door' || q.fill === 'dark' || q.fill === 'louvre')) { if (cut) f.box(rough, x0 - 0.12, x1 + 0.12, q.y - 0.15, q.y, -0.02, 0.12, stone); else f.st(x0 - 0.1, x1 + 0.1, q.y - 0.14, q.y, 0.04, stone); }
+    if (q.sill ?? !(q.fill === 'door' || q.fill === 'dark' || q.fill === 'louvre' || q.fill === 'garage')) { if (cut) f.box(rough, x0 - 0.12, x1 + 0.12, q.y - 0.15, q.y, -0.02, 0.12, stone); else f.st(x0 - 0.1, x1 + 0.1, q.y - 0.14, q.y, 0.04, stone); }
     if (q.head && q.head !== 'none') {
       if (!cut) f.st(x0 - 0.12, x1 + 0.12, h.y1, h.y1 + (q.head === 'arch' ? 0.34 : 0.24), 0.04, stone);
       else if (q.head === 'flat') f.box(rough, x0 - 0.14, x1 + 0.14, h.y1, h.y1 + 0.26, 0, 0.07, stone);
@@ -336,6 +372,7 @@ export function buildFront(f: Fac, s: FrontSpec, o: FrontCtx): void {
   });
   if (cut) for (const p of s.piers ?? []) f.box(o.wall, p.a - p.w / 2, p.a + p.w / 2, p.y0, p.y1, 0, p.out ?? 0.12, p.colour ? colorOf(p.colour) : o.wallColour, 'lrtf');
   if (!k.far) for (const b of s.strips ?? []) strip(c, b, W, holes);
+  if (cut) for (const q of s.courses ?? []) courses(c, q, W, holes);
   if (detail > 0) for (const d of s.diamonds ?? []) if (cut) brickDiamond(f, d); else f.poly(f.M.stucco, [[d.a - d.r, d.y], [d.a, d.y - d.r], [d.a + d.r, d.y], [d.a, d.y + d.r]], 0.02, colorOf(d.colour));
   if (cut) for (const q of s.quoins ?? []) quoinRun(f, q, W);
   if (cut && s.streaks) wallStreaks(f, W, o.height, o.wallColour ?? 0xffffff, s.streaks, holes, 0.006);
@@ -405,7 +442,7 @@ export function buildFlank(f: Fac, s: Flank, o: FrontCtx & { stone: string }): v
   (s.fittings ?? []).forEach((t, i) => fitting({ f, detail }, t, i));
   (s.openings ?? []).forEach((q, i) => {
     fill({ f, detail }, q, 0.03, i);
-    if (detail > 0 && q.fill !== 'door' && q.fill !== 'louvre') {
+    if (detail > 0 && q.fill !== 'door' && q.fill !== 'louvre' && q.fill !== 'garage') {
       const a0 = q.a - q.w / 2, a1 = q.a + q.w / 2, y1 = q.y + q.h;
       if (q.sill !== false) f.sbox(a0 - 0.1, a1 + 0.1, q.y - 0.12, q.y, 0, 0.1, st, detail > 1 ? 'ltrbf' : 'f');
       if (q.head) f.sbox(a0 - 0.12, a1 + 0.12, y1, y1 + 0.22, 0, 0.08, st, detail > 1 ? 'ltrbf' : 'f');

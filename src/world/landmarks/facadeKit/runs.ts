@@ -6,9 +6,10 @@
 import type { LandmarkRow } from '../types';
 import type { FacadeRunEntry } from './build';
 import { THROOP_RUNS, THROOP_SITES } from './throop';
+import { KOSC_EAST_RUNS } from './koscEast';
 
 /** one file per street (throop.ts, ...), joined here */
-export const FACADE_RUNS: Record<string, readonly FacadeRunEntry[]> = { ...THROOP_RUNS };
+export const FACADE_RUNS: Record<string, readonly FacadeRunEntry[]> = { ...THROOP_RUNS, ...KOSC_EAST_RUNS };
 
 /** THROOP as it is today is on the map (owner, 26 Dec 2026: "merge everything go live"). `VITE_FACADES=0` builds without it. */
 export const FACADE_KIT_ON: boolean = import.meta.env.VITE_FACADES !== '0';
