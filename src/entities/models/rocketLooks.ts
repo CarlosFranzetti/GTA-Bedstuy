@@ -148,6 +148,8 @@ export function response(cls: LookClass, ref: V3, tgt: V3, cloth?: Cloth): V3 {
   return [chroma, g, cls === 'shoes' ? (cloth === 'leather' ? 0.55 : 0.8) : cloth === 'denim' ? 0.9 : 0.93];
 }
 
+/** the jaw and lips on the set's one head layout (picture pixels, 1024 x 1792): no hair paint inside */
+export const BEARD = { at: [384, 1390], r: [200, 150] } as const;
 const FRAG_HEAD = /* glsl */`
 uniform sampler2D uMask; uniform vec2 uFace; uniform vec2 uEye; uniform float uAge; float rkSkin = 0.0; uniform vec3 uRef[7]; uniform vec3 uTgt[7]; uniform vec3 uLk[7]; uniform vec3 uHatC; uniform vec3 uGearC; uniform vec3 uTrimC;
 varying vec4 vPiece; varying vec3 vRest; float rkRough = 0.9;
@@ -167,6 +169,7 @@ float rkAge(vec2 uv) {
   a += rkSeg(p, vec2(361.0, 1292.0), vec2(340.0, 1348.0), 4.5) * 1.3 + rkSeg(p, vec2(346.0, 1346.0), vec2(344.0, 1375.0), 3.5) * 0.8;
   return min(1.0, a);
 }
+const vec2 BEARD_AT = vec2(${BEARD.at.join('.0, ')}.0), BEARD_R = vec2(${BEARD.r.join('.0, ')}.0);
 vec3 rkLook(vec3 tex, vec3 m, vec2 uv) {
   vec3 n = 1.0 - m; float w[7];
   w[0] = m.r * n.g * n.b; w[1] = m.r * m.g * n.b; w[2] = m.r * n.g * m.b; w[3] = m.r * m.g * m.b; w[4] = n.r * n.g * m.b; w[5] = n.r * m.g * m.b; w[6] = n.r * m.g * n.b;
@@ -183,6 +186,8 @@ vec3 rkLook(vec3 tex, vec3 m, vec2 uv) {
     float rough = uLk[i].z;
     if (i == 0 && uAge > 0.5) c *= 1.0 - rkAge(uv) * vec3(0.34, 0.42, 0.42);
     if (i == 0) { float a = lip * max(uFace.x, uFace.y); c *= mix(vec3(1.0), vec3(1.3, 0.98, 1.06), a); rough = mix(rough, 0.36, lip); }      /* lips keep their own rose and shine */
+    /* greyed or dyed light, a beard breaks into white patches (the mask follows the photograph's gaps): jaw and lip hair keeps the photograph */
+    if (i == 1 && dot(uTgt[1], vec3(0.333)) > 1.5 * dot(uRef[1], vec3(0.333))) c = mix(c, tex * 0.92, 1.0 - smoothstep(0.85, 1.1, length((uv * vec2(1024.0, 1792.0) - BEARD_AT) / BEARD_R)));
     outc += w[i] * c; rkRough += w[i] * rough;
   }
   vec2 e = uv * vec2(1024.0, 1792.0) - uEye; float r = length(e);
@@ -218,7 +223,7 @@ export function lookMaterial(src: THREE.MeshStandardMaterial, mask: THREE.Textur
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * (0.07 * rkSkin * uFace.x);')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rkRough;');
   };
-  m.customProgramCacheKey = () => 'rocket-look-2';
+  m.customProgramCacheKey = () => 'rocket-look-3';
   return m;
 }
 export const lookMaterialsMade = (): number => program;
