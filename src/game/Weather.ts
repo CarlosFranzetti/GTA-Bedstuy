@@ -488,6 +488,7 @@ export class Weather {
       rainStreaks: opts.rainStreaks ?? 1200,
       rainSeconds: opts.rainSeconds ?? 100,
       wetSeconds: opts.wetSeconds ?? 120,
+      lanePaint: opts.lanePaint ?? false,
       dryingSeconds: opts.dryingSeconds ?? 70,
       autoCycle: opts.autoCycle ?? false,
       dryGapSeconds: opts.dryGapSeconds ?? 240,
