@@ -76,7 +76,7 @@ class Shell {
 }
 
 function hijab(f: HeadFit, hi: boolean): Piece {
-  const s = new Shell(), n = hi ? 27 : 15, far = reach(f), rows: number[] = [], top = f.c[1] + f.R[1] + 0.006, foot = f.chinY - 0.085, m = hi ? 15 : 8;
+  const s = new Shell(), n = hi ? 25 : 15, far = reach(f), rows: number[] = [], top = f.c[1] + f.R[1] + 0.006, foot = f.chinY - 0.085, m = hi ? 15 : 8;
   // half width of the opening for the face, by height: closed over the hairline, widest at the cheekbones, closed again under the chin
   const open = (y: number): number => { const a = f.eyeY + 0.062, b = f.chinY - 0.006; if (y >= a || y <= b) return 0; const t = (y - b) / (a - b); return 0.92 * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.8)), 0.55); };
   const at = (th: number, y: number, add: number): V3 => {
@@ -98,7 +98,7 @@ function hijab(f: HeadFit, hi: boolean): Piece {
 
 export function rocketHat(kind: RocketHat, f: HeadFit, detail: 'hi' | 'mid'): Piece {
   const hi = detail === 'hi'; if (kind === 'hijab') return hijab(f, hi);
-  const o = STYLE[kind], s = new Shell(), n = hi ? 28 : 14, up = hi ? 7 : 4, far = reach(f), cap = kind === 'kippah';
+  const o = STYLE[kind], s = new Shell(), n = hi ? 24 : 14, up = hi ? 7 : 4, far = reach(f), cap = kind === 'kippah';
   const Ry = f.R[1] + o.cloth + o.tall;
   const rimY = (th: number): number => { const c = Math.cos(th), a = c > 0 ? o.rim[1] + (o.rim[0] - o.rim[1]) * ease(c) : o.rim[1] + (o.rim[2] - o.rim[1]) * ease(-c * 1.35); return f.eyeY + a; };
   const lo = (th: number): number => (cap ? 0.86 : Math.asin(Math.max(-0.95, Math.min(0.95, (rimY(th) - f.c[1]) / Ry))));

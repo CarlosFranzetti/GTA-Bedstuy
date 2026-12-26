@@ -57,6 +57,7 @@ describe('builds', () => {
         for (let i = 0; i < P.length; i++) if (!Number.isFinite(P[i]) || !Number.isFinite(N[i])) bad++;
         expect(bad, `${b.name} ${lv.name}`).toBe(0); expect(m.geometry.getAttribute('aPiece').count).toBe(n); const ix = m.geometry.getIndex()!; let mx = 0; for (let i = 0; i < ix.count; i++) mx = Math.max(mx, ix.getX(i)); expect(mx).toBeLessThan(n);
       }
+      if (process.env.RK_REPORT) console.log(b.name, bmi, hat, d.triangles);
       expect(d.triangles).toBeLessThan(9000); expect(d.joints.flat().every(Number.isFinite)).toBe(true); d.release();
     }
   });
@@ -107,5 +108,19 @@ describe('hats laid round the measured head', () => {
       d.release(); bare.release();
     }
     if (process.env.RK_REPORT) console.log(report.join('\n'));
+  });
+});
+describe('a street of seventeen people on seven bodies', () => {
+  it('shows no body twice in the same top and trousers', () => {
+    const rows: string[] = []; let pairs = 0, twins = 0, near = 0;
+    const lab = (c: string): number[] => { const n = parseInt(c.slice(1), 16), f = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.pow(v / 255, 2.2)), X = (0.4124 * f[0] + 0.3576 * f[1] + 0.1805 * f[2]) / 0.95, Y = 0.2126 * f[0] + 0.7152 * f[1] + 0.0722 * f[2], Z = (0.0193 * f[0] + 0.1192 * f[1] + 0.9505 * f[2]) / 1.089, k = Math.cbrt; return [116 * k(Y) - 16, 500 * (k(X) - k(Y)), 200 * (k(Y) - k(Z))]; };
+    const dE = (a: string, b: string): number => { const p = lab(a), q = lab(b); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); };
+    for (let street = 0; street < 40; street++) {
+      const pick = new LookPicker(), out: Array<{ body: string; look: RocketLook }> = [];
+      for (let i = 0; i < 17; i++) { const s = civ[(street * 53 + i * 29) % civ.length], c = bodies.filter((b) => b.female === (s.sex === 'f')).flatMap((b) => [0, 1, 2].map((t) => ({ t, body: b.name, look: lookFor(metaOf(b.name)!, s, `${street}:${i}`, t) }))).sort((a, b) => a.t - b.t), w = pick.choose(c, 0, 0); pick.add({}, w.body, w.look, 0, 0); out.push(w); }
+      for (let i = 0; i < 17; i++) for (let j = 0; j < i; j++) if (out[i].body === out[j].body) { pairs++; const a = out[i].look.colour, b = out[j].look.colour, big = (c: typeof a): string => (c.layer ?? c.top)!, t = dE(big(a), big(b)), l = dE(a.bottom!, b.bottom!); if (t < 10 && l < 10) twins++; else if (t < 10) near++; }
+    }
+    rows.push(`same-body pairs ${pairs}, same outfit ${twins}, same top or jacket only ${near}`); if (process.env.RK_REPORT) console.log(rows.join('\n'));
+    expect(twins / pairs).toBeLessThan(0.02);
   });
 });

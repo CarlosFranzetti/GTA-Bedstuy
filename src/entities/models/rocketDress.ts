@@ -23,6 +23,8 @@ interface Hooks { choose?: (spec: PedSpec, pool: readonly number[], id: string) 
 const NAMES: readonly LevelName[] = ['close', 'mid', 'far'];
 const sources = new Map<string, BodySource>();
 const picker = new LookPicker();
+/** which day's clothes `choose` settled on, until `dress` reads it */
+const turns = new Map<string, number>();
 interface Job { model: Model; src: BodySource; look: RocketLook; spec: PedSpec; bones: THREE.Object3D[]; mats: THREE.Material[]; meshes: THREE.SkinnedMesh[][]; key: string; dead: boolean }
 const queue: Job[] = [];
 let run: { job: Job; it: Generator<void, string, void> } | null = null;
@@ -84,12 +86,13 @@ export async function installRocketLooks(hooks: Hooks, templates: readonly Templ
 export function joinRocketLooks(hooks: Hooks, templates: readonly Template[]): void {
   hooks.choose = (spec, pool, id) => {
     const at = [...id].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7) % pool.length;
-    const c = pool.map((_p, i) => pool[(at + i) % pool.length]).filter((i) => metaOf(templates[i].entry.name)).map((i) => ({ which: i, body: templates[i].entry.name, look: lookFor(metaOf(templates[i].entry.name)!, spec, id) }));
-    return c.length ? picker.choose(c, 0, 0).which : pool[at];
+    const c = pool.map((_p, i) => pool[(at + i) % pool.length]).filter((i) => metaOf(templates[i].entry.name)).map((i) => ({ which: i })).flatMap((c) => [0, 1, 2].map((turn) => ({ ...c, turn, body: templates[c.which].entry.name, look: lookFor(metaOf(templates[c.which].entry.name)!, spec, id, turn) }))).sort((a, b) => a.turn - b.turn);
+    if (!c.length) return pool[at];
+    const w = picker.choose(c, 0, 0); turns.set(id, w.turn); return w.which;
   };
   hooks.dress = ((model: Model, spec: PedSpec, t: Template, id: string) => {
     const meta = metaOf(t.entry.name); if (!meta) return;
-    const src = sourceOf(t), look = lookFor(meta, spec, id), lod = model.group.getObjectByName('pedLod') as THREE.LOD, mats = new Map<string, THREE.MeshStandardMaterial>();
+    const src = sourceOf(t), look = lookFor(meta, spec, id, turns.get(id) ?? 0), lod = model.group.getObjectByName('pedLod') as THREE.LOD, mats = new Map<string, THREE.MeshStandardMaterial>();
     const meshes = lod.levels.map((l) => { const a: THREE.SkinnedMesh[] = []; l.object.traverse((o) => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) a.push(o as THREE.SkinnedMesh); }); return a; });
     for (const l of meshes) for (const m of l) { const b = m.material as THREE.MeshStandardMaterial, part = b.name || 'all'; let x = mats.get(part); if (!x) { x = lookMaterial(b, maskOf(src.name, part)); setLook(x, meta, look, part === 'head' ? 'head' : part === 'body' ? 'body' : 'all'); mats.set(part, x); } m.material = x; }
     // everyone keeps the small height jitter they came with, on top of their own stature
@@ -99,7 +102,7 @@ export function joinRocketLooks(hooks: Hooks, templates: readonly Template[]): v
     // what the walk reads when a person is made is told at once, before the skin follows
     const S = shapeField(src, buildShapeOf(look)), u = model.group.userData, half = t.halfWidth, g = model.group;
     u.splay = Math.max((u.splay as number | undefined) ?? 0, S.splay); u.halfWidth = (y: number): number => half(y / g.scale.y) * g.scale.x * (1 + S.fat);
-    picker.add(model, src.name, look, 0, 0); model.group.userData.look = look;
+    turns.delete(id); picker.add(model, src.name, look, 0, 0); model.group.userData.look = look;
     model.group.userData.lookRelease = () => { job.dead = true; for (const m of job.mats) m.dispose(); picker.remove(model); };
     if (isBaked(job.key)) wear(job); else queue.push(job);
   }) as unknown as Hooks['dress'];

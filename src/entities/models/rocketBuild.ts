@@ -191,14 +191,14 @@ const box = (r: Parameters<typeof uvIn>[0]): [number, number, number, number] =>
 const HAT_BOX = box(SWATCH.hat), NEU_BOX = box(NEUTRAL), inBox = (b: number[], u: number, v: number): boolean => u >= b[0] && u <= b[2] && v >= b[1] && v <= b[3];
 
 /** joins the worn pieces to a body part: colour class 1 hat, 2 bag, 3 plain (frames, straps' metal) in the fourth number of `aPiece` */
-function join(base: THREE.BufferGeometry, pieces: Piece[], hideY = Infinity): THREE.BufferGeometry {
+function join(base: THREE.BufferGeometry, pieces: Piece[], hideY = Infinity, behind: [number, number] | null = null): THREE.BufferGeometry {
   const V0 = base.getAttribute('position').count, add = pieces.reduce((s, p) => s + p.geo.getAttribute('position').count, 0), V = V0 + add, g = new THREE.BufferGeometry();
   const pos = new Float32Array(V * 3), nor = new Float32Array(V * 3), uv = new Float32Array(V * 2), si = new Uint8Array(V * 4), sw = new Float32Array(V * 4), ap = new Uint8Array(V * 4), bi = base.getIndex()!, idx: number[] = Array.from(bi.array as ArrayLike<number>);
   pos.set(base.getAttribute('position').array as Float32Array); nor.set(base.getAttribute('normal').array as Float32Array);
   const U = base.getAttribute('uv'), I = base.getAttribute('skinIndex'), W = base.getAttribute('skinWeight');
   for (let i = 0; i < V0; i++) { uv[i * 2] = U.getX(i); uv[i * 2 + 1] = U.getY(i); for (let k = 0; k < 4; k++) { si[i * 4 + k] = I.getComponent(i, k); sw[i * 4 + k] = W.getComponent(i, k); } }
   if (hideY < Infinity) {      // the scalp under a hat is never seen: its triangles pay for the hat's
-    let n = 0; const hid = (i: number): boolean => pos[i * 3 + 1] > hideY && si[i * 4] === 3 && sw[i * 4] > 0.9;
+    let n = 0; const hid = (i: number): boolean => (pos[i * 3 + 1] > hideY || (!!behind && pos[i * 3 + 1] > behind[0] && pos[i * 3 + 2] > behind[1])) && si[i * 4] === 3 && sw[i * 4] > 0.9;
     for (let i = 0; i < idx.length; i += 3) if (!(hid(idx[i]) && hid(idx[i + 1]) && hid(idx[i + 2]))) { idx[n] = idx[i]; idx[n + 1] = idx[i + 1]; idx[n + 2] = idx[i + 2]; n += 3; }
     idx.length = n;
   }
@@ -253,7 +253,7 @@ export function* bakeRocketSteps(src: BodySource, look: RocketLook, spec: PedSpe
       // far away the middle set stands in: the far body is too coarse to fit rays to
       const pieces: Piece[] = l === 'far' ? midPieces ?? [] : piecesFor(src, S, parts.map((p) => p.geo), look, spec, l === 'close' ? 'hi' : 'mid');
       if (l === 'mid') midPieces = pieces.map((p) => ({ ...p, geo: p.geo.clone() }));
-      if (pieces.length) { const old = parts[home].geo; parts[home].geo = join(old, pieces, look.hat && look.hat !== 'kippah' ? src.eyeY + 0.078 + S.joints[3][1] - src.joints[3][1] : Infinity); old.dispose(); }
+      if (pieces.length) { const old = parts[home].geo; parts[home].geo = join(old, pieces, look.hat && look.hat !== 'kippah' ? src.eyeY + 0.078 + S.joints[3][1] - src.joints[3][1] : Infinity, look.hat === 'hijab' ? [src.chinY + S.joints[3][1] - src.joints[3][1], src.skullC[2] + S.joints[3][2] - src.joints[3][2]] : null); old.dispose(); }
       yield;
     }
     if (l === 'close') tris = parts.reduce((s, p) => s + p.geo.getIndex()!.count / 3, 0);

@@ -95,12 +95,14 @@ export interface RocketLook {
 }
 const HAIR_YOUNG = ['#120e0c', '#1a1310', '#241812', '#33221a', '#171212'], HAIR_LIGHT = ['#4a3322', '#5e4430', '#7a5c3c', '#96774e', '#3a271c', '#6a3a22'], HAIR_GREY = ['#6e6a66', '#8c8884', '#aaa6a0', '#4c4844', '#c4c0ba'];
 
+const OTHER_TOP = ['#6b2f33', '#2f4a3c', '#394a63', '#8a7a5c', '#4b4f56', '#a59a86', '#5c4634', '#7a868f', '#25272c', '#c9c3b5', '#5a5f45', '#8f5a3c', '#4a5f7e', '#6a5672', '#9a7b35'], OTHER_LEGS = ['#2a3346', '#1f2024', '#6f6350', '#8d8268', '#4a4d52', '#5f7288', '#4b4a38', '#3b2f28'];
+
 /** the pieces this seat can fit to a photographic head today. Left out: anything that has to blend into skin (painted beards), helmets and caps of office, the cane (held things are RP-MOVE's) */
 const HATS_OK: ReadonlySet<string> = new Set(['fitted', 'snapback', 'beanie', 'bucket', 'flatCap', 'kufi', 'kippah', 'fedora', 'headscarf', 'hijab', 'durag']);
 const ACC_OK: ReadonlySet<string> = new Set(['glasses', 'sunglasses', 'headphones', 'backpack']);
 
 /** One person's look on one body: the wardrobe's colours for this spec, laid on the garments the body actually has. Deterministic. */
-export function lookFor(meta: Pick<BodyMeta, 'cloth' | 'skinL' | 'hairL'>, spec: PedSpec, seed = spec.seed ?? spec.id): RocketLook {
+export function lookFor(meta: Pick<BodyMeta, 'cloth' | 'skinL' | 'hairL'>, spec: PedSpec, seed = spec.seed ?? spec.id, turn = 0): RocketLook {
   const age = spec.age ?? 'adult', has = (c: LookClass): boolean => !!meta.cloth[c], hatId = hatIdFor(spec), hat = hatId && HATS_OK.has(hatId) ? hatId : null;
   const colour: Partial<Record<LookClass, string>> = {};
   colour.skin = skinTone(spec.skin, meta.skinL, seed);
@@ -110,10 +112,11 @@ export function lookFor(meta: Pick<BodyMeta, 'cloth' | 'skinL' | 'hairL'>, spec:
   if (age === 'old') hair = pickOf(HAIR_GREY, r); else if (age === 'adult' && roll(seed, 'greying') < 0.1) hair = HAIR_GREY[3];
   if (lstar(hair) > (meta.hairL ?? 80)) hair = shade(hair, (meta.hairL ?? 80));
   colour.hair = hair;
-  const outer = spec.top.color, under = spec.top.under ?? (lstar(outer) > 45 ? '#3a3f48' : '#b4b0a4');
+  // another day's clothes, for someone who would otherwise match a neighbour
+  const outer = turn ? pickOf(age === 'old' ? OTHER_TOP.slice(0, 11) : OTHER_TOP, roll(seed, `top${turn}`)) : spec.top.color, legs = turn ? pickOf(OTHER_LEGS, roll(seed, `legs${turn}`)) : spec.bottom.color, under = spec.top.under ?? (lstar(outer) > 45 ? '#3a3f48' : '#b4b0a4');
   if (has('layer')) { colour.layer = clothColour(outer, meta.cloth.layer, seed, 'layer'); colour.top = clothColour(under, meta.cloth.top, seed, 'top'); }
   else colour.top = clothColour(outer, meta.cloth.top, seed, 'top');
-  colour.bottom = clothColour(spec.bottom.color, meta.cloth.bottom, seed, 'bottom');
+  colour.bottom = clothColour(legs, meta.cloth.bottom, seed, 'bottom');
   colour.shoes = clothColour(spec.shoes.color, meta.cloth.shoes, seed, 'shoes');
   // the rules once more on the colours that were really used: a lightness step between top and trousers, one accent
   const over = colour.layer ?? colour.top!;
@@ -237,26 +240,27 @@ export const metaOf = (name: string): BodyMeta | null => metas.get(name) ?? null
 export const maskOf = (name: string, part: string): THREE.Texture | null => masks.get(`${name}:${part}`) ?? null;
 
 // ---------------------------------------------------------------- no two alike in view
-export interface Seen { body: string; sig: string; x: number; z: number; key: object }
+export interface Seen { body: string; over: V3; legs: V3; hat: string | null; x: number; z: number; key: object }
 /** what the eye remembers of a person across the street: the body, and the rough colours of the outer garment and the trousers, and what is on the head */
 export function signature(look: RocketLook): string {
   const q = (h: string | undefined): string => { if (!h) return '-'; const [hue, s] = hsv(h); return `${Math.round(lstar(h) / 14)}${s < 0.15 ? 'n' : Math.round(hue / 45)}`; };
   return `${q(look.colour.layer ?? look.colour.top)}/${q(look.colour.bottom)}/${look.hat ?? '-'}`;
 }
+const cieLab = (h = '#808080'): V3 => { const f = rgb(h).map((v) => Math.pow(v / 255, 2.2)), k = Math.cbrt, X = k((0.4124 * f[0] + 0.3576 * f[1] + 0.1805 * f[2]) / 0.95), Y = k(0.2126 * f[0] + 0.7152 * f[1] + 0.0722 * f[2]), Z = k((0.0193 * f[0] + 0.1192 * f[1] + 0.9505 * f[2]) / 1.089); return [116 * Y - 16, 500 * (X - Y), 200 * (Y - Z)]; };
 /** Keeps who is about and chooses a body and look unlike anyone within `radius`. The same body may stand in one view only in clearly different clothes and never within `close`. */
 export class LookPicker {
   private seen: Seen[] = [];
   constructor(readonly radius = 45, readonly close = 14) {}
-  add(key: object, body: string, look: RocketLook, x: number, z: number): void { this.remove(key); this.seen.push({ key, body, sig: signature(look), x, z }); }
+  add(key: object, body: string, look: RocketLook, x: number, z: number): void { this.remove(key); this.seen.push({ key, body, over: cieLab(look.colour.layer ?? look.colour.top), legs: cieLab(look.colour.bottom), hat: look.hat, x, z }); }
   move(key: object, x: number, z: number): void { const s = this.seen.find((e) => e.key === key); if (s) { s.x = x; s.z = z; } }
   remove(key: object): void { const i = this.seen.findIndex((e) => e.key === key); if (i >= 0) this.seen.splice(i, 1); }
   get size(): number { return this.seen.length; }
   /** how much a candidate looks like someone near: 0 nobody */
-  clash(body: string, sig: string, x: number, z: number): number {
-    let c = 0; const [a, b, h] = sig.split('/');
+  clash(body: string, look: RocketLook, x: number, z: number): number {
+    let c = 0; const a = cieLab(look.colour.layer ?? look.colour.top), b = cieLab(look.colour.bottom), h = look.hat, like = (p: V3, q: V3): number => Math.max(0, 1 - Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) / 24);
     for (const s of this.seen) {
       const d = Math.hypot(s.x - x, s.z - z); if (d > this.radius) continue;
-      const [sa, sb, sh] = s.sig.split('/'), same = (a === sa ? 1.5 : 0) + (b === sb ? 0.7 : 0) + (h !== '-' && h === sh ? 0.6 : 0), near = 1 - 0.6 * (d / this.radius);
+      const same = 1.5 * like(a, s.over) + 0.7 * like(b, s.legs) + (h && h === s.hat ? 0.6 : 0) + (s.body === body ? 3 * like(a, s.over) * like(b, s.legs) : 0), near = 1 - 0.6 * (d / this.radius);
       c += near * (s.body === body ? 1 + (d < this.close ? 3 : 0) + same * 3 : same * 0.35);
     }
     return c;
@@ -264,7 +268,7 @@ export class LookPicker {
   /** the least alike of the candidates; the first that clashes with nobody wins, so the crowd's own draw is kept when it can be */
   choose<T extends { body: string; look: RocketLook }>(candidates: readonly T[], x: number, z: number): T {
     let best = candidates[0], bc = Infinity;
-    for (const c of candidates) { const k = this.clash(c.body, signature(c.look), x, z); if (k < bc) { bc = k; best = c; } if (k === 0) break; }
+    for (const c of candidates) { const k = this.clash(c.body, c.look, x, z); if (k < bc) { bc = k; best = c; } if (k < 1e-6) break; }
     return best;
   }
 }
