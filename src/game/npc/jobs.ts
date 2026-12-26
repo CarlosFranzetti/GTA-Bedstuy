@@ -126,7 +126,7 @@ export class StreetJobs {
     if (kind === 'eggs') ok = !!(get('giver', { old: true, kinds: ['shop', 'stoop'], minD: 3, maxD: 45 }) ?? get('giver', { kinds: ['shop', 'stoop'], minD: 3, maxD: 45 }));
     else if (kind === 'hat' || kind === 'late') ok = !!get('giver', { kinds: ['stoop', 'shop'], minD: 3, maxD: 45 });
     else if (kind === 'table') ok = !!get('giver', { kinds: ['shop', 'stoop'], minD: 3, maxD: 55, table: true });
-    else if (kind === 'phone') { ok = !!get('giver', { kinds: ['stoop', 'shop'], minD: 3, maxD: 40 }); for (let i = 0; ok && i < 3; i++) get(i === 0 ? 'owner' : 'other', { kinds: ['stoop', 'shop'], minD: 12, maxD: 60 }); ok = ok && cast.length >= 3 && apart(cast); }
+    else if (kind === 'phone') { ok = !!get('giver', { kinds: ['stoop', 'shop'], minD: 3, maxD: 40 }); for (let i = 0; ok && i < 3; i++) get(i === 0 ? 'owner' : 'other', { kinds: ['stoop', 'shop'], minD: 12, maxD: 60 }); ok = ok && cast.length >= 3 && apart(cast) && together(cast, PHONE_SPREAD); }
     else { const a = get('giver', { kinds: ['stoop'], minD: 3, maxD: 45 }); ok = !!a && !!a.place && !!get('other', { kinds: ['stoop'], minD: 3, maxD: 45, place: a.place, slotK: 3 }); }
     if (!ok) { for (const c of cast) this.npc.uncast(c.who, null); this.next = this.clock + 6; return false; }
     this.run = { kind, id: `street:${kind}:${this.seq++}`, cast, def: null, since: this.clock, offeredAt: 0, phase: 'casting', hat: null, dest: null, waveAt: 0, failAt: 0, riding: false };
@@ -312,6 +312,11 @@ function ahead(path: Vec2[], d: number): Vec2[] {
   return [];
 }
 
+/** the three who might own the phone stand on the same stretch of street: round them all can be done inside the job's two minutes */
+const PHONE_SPREAD = 65;
+function together(c: Cast[], max: number): boolean {
+  return c.every((p, i) => c.every((q, j) => j <= i || (!!p.who.place && !!q.who.place && hyp(p.who.place.centre.x - q.who.place.centre.x, p.who.place.centre.z - q.who.place.centre.z) <= max)));
+}
 /** Rings that overlap would make a fork a coin toss: the people have to stand clear of each other. */
 function apart(c: Cast[]): boolean {
   for (let i = 0; i < c.length; i++) for (let j = i + 1; j < c.length; j++) if (c[i].who.place === c[j].who.place || !c[i].who.place || !c[j].who.place || hyp(c[i].who.place!.centre.x - c[j].who.place!.centre.x, c[i].who.place!.centre.z - c[j].who.place!.centre.z) < 5.5) return false;

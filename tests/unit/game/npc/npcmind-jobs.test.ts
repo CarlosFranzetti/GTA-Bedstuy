@@ -58,6 +58,34 @@ describe('street jobs', () => {
     r.w.traffic.dispose();
   }, 900000);
 
+  it('taken and left to run out: it fails and goes; a save in the middle of one carries nothing of it', () => {
+    const w = setup(), jobs = w.npc.jobs!;
+    for (let i = 0; i < 60 * 45; i++) w.step();
+    const take = (): void => {
+      for (let i = 0; jobs.current?.phase !== 'offered'; i++) { if (i % 180 === 0 && jobs.current?.kind !== 'hat') jobs.force('hat'); w.step(); expect(i).toBeLessThan(60 * 300); }
+      const g = jobs.current!.giver!;
+      for (let i = 0; i < 3600 && !w.missions.hud.prompt; i++) { toward(w.player, g, 5); w.step(); }
+      expect(w.missions.interact(w.player)).toBe(true);
+    };
+    take();
+    for (let i = 0; i < 60 * 200 && w.missions.isActive; i++) w.step();
+    expect(['timeUp', 'lostTarget']).toContain(w.missions.failReason); // the hat blows out of reach first
+    for (let i = 0; i < 60 * 12; i++) w.step();
+    expect(jobs.tally.failed).toBe(1);
+    expect(jobs.current).toBeNull();
+    expect(w.missions.markers.length).toBe(0);
+    take();
+    for (let i = 0; i < 120; i++) w.step();
+    const save = JSON.stringify(w.missions.serialize());
+    expect(save).not.toContain('street');
+    expect(w.missions.restore(JSON.parse(save))).toBe(true);
+    for (let i = 0; i < 60 * 8; i++) w.step();
+    expect(w.missions.isActive).toBe(false);
+    expect(jobs.current?.phase).not.toBe('active');
+    expect(w.missions.markers.filter((m) => m.id.startsWith('street:') && !jobs.current).length).toBe(0);
+    w.traffic.dispose();
+  }, 900000);
+
   it('nobody under age is cast, and a job left alone is withdrawn', () => {
     const w = setup(), jobs = w.npc.jobs!;
     for (let i = 0; i < 60 * 260 && jobs.tally.withdrawn === 0; i++) {
