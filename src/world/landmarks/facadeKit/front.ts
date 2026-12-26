@@ -50,6 +50,7 @@ export interface FrontSpec {
   /** colour of heads, sills and hoods */ stone?: string;
   /** colour of window frames (thin; iron-dark when absent) */ frame?: string;
   courses?: Courses[];
+  /** draw stone, roof and trim as flat paint and one pane material: fewer draws per block (KOSC2) */ plain?: boolean;
   /** the viewer's right front corner cut across, this deep and wide, with a door in it */ cut?: { size: number; door?: string; windows?: number[] };
   /** rain streaks down a plain wall (medium) */ streaks?: number;
   /** a second brick colour behind the arches of a floor */ spandrel?: Blotch[];
@@ -76,7 +77,7 @@ export interface Ctx { f: Fac; detail: number }
 const mul = (c: number, k: number): number => { const g = (s: number): number => Math.max(0, Math.min(255, Math.round(((c >> s) & 255) * k))); return (g(16) << 16) | (g(8) << 8) | g(0); };
 
 /** a pane, door or louvre filling an opening at `off` */
-function fill(c: Ctx, o: Opening, off: number, i: number, frame = 0x1d2023): void {
+function fill(c: Ctx, o: Opening, off: number, i: number, frame = 0x1d2023, plain = false): void {
   const { f, detail } = c, k = f.k, a0 = o.a - o.w / 2, a1 = o.a + o.w / 2, y1 = o.y + o.h;
   const kind = o.fill ?? 'sash', fr = o.frame ? colorOf(o.frame) : frame;
   if (kind === 'garage') { // a sectional door: one leaf, its joints up close
@@ -103,7 +104,7 @@ function fill(c: Ctx, o: Opening, off: number, i: number, frame = 0x1d2023): voi
   if (kind === 'black') { // an unlit modern pane: dark glass, one soft band of sky, thin black frame
     f.st(a0, a1, o.y, y1, off, 0x1b242b); if (detail === 0) return;
     f.poly(f.M.stucco, [[a0 + o.w * 0.12, y1 - o.h * 0.62], [a1 - o.w * 0.1, y1 - o.h * 0.3], [a1 - o.w * 0.1, y1 - o.h * 0.08], [a0 + o.w * 0.12, y1 - o.h * 0.4]], off + 0.004, 0x34434e);
-  } else k.quad(k.m('window', kind === 'glass' ? 2 : [0, 1, 1, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0][i % 13]), f.p(a0, o.y, off), f.p(a1, o.y, off), f.p(a1, y1, off), f.p(a0, y1, off), { seed: kind === 'glass' && o.y < 3.5 ? undefined : paneSeed(f, o), /* street glass is a lit shop, all of it */ hint: f.out, uv: detail > 0 ? kind === 'glass' ? [0.14, 0.16, 0.86, 0.92] : [0.1, 0.13, 0.9, 0.93] : [0, 0, 1, 1] }); // the painted white frame is cut off: the iron-dark one below replaces it
+  } else k.quad(k.m('window', plain ? 0 : kind === 'glass' ? 2 : [0, 1, 1, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0][i % 13]), f.p(a0, o.y, off), f.p(a1, o.y, off), f.p(a1, y1, off), f.p(a0, y1, off), { seed: kind === 'glass' && o.y < 3.5 ? undefined : paneSeed(f, o), /* street glass is a lit shop, all of it */ hint: f.out, uv: detail > 0 ? kind === 'glass' ? [0.14, 0.16, 0.86, 0.92] : [0.1, 0.13, 0.9, 0.93] : [0, 0, 1, 1] }); // the painted white frame is cut off: the iron-dark one below replaces it
   if (detail === 1 && kind !== 'black') f.st(a0 - 0.05, a1 + 0.05, o.y - 0.03, y1 + 0.05, off - 0.008, fr); // low: a dark frame is one quad behind the pane
   if (detail > 1) { // frame and meeting rail
     const t = kind === 'glass' ? 0.085 : 0.05;
@@ -134,8 +135,8 @@ function courses(c: Ctx, q: Courses, width: number, holes: readonly Hole[]): voi
 }
 
 /** stones along an arched head (the curve of Fac's arched holes): `n` blocks `th` thick, a taller keystone in the middle */
-export function stoneArch(f: Fac, h: Hole, th: number, out: number, colour: number, n = 9, key = true): void {
-  const w = h.a1 - h.a0, r = h.arch ?? 0, mat = f.k.m('brownstone');
+export function stoneArch(f: Fac, h: Hole, th: number, out: number, colour: number, n = 9, key = true, mat: THREE.Material = f.k.m('brownstone')): void {
+  const w = h.a1 - h.a0, r = h.arch ?? 0;
   const at = (t: number, d: number): [number, number] => { const s = (-8 * r * (t - 0.5)) / w, L = Math.hypot(1, s); return [h.a0 + w * t - (s / L) * d, h.y1 - r * (2 * t - 1) ** 2 + d / L]; };
   for (let i = 0; i < n; i++) {
     const g = 0.006, t0 = i / n + g, t1 = (i + 1) / n - g, mid = i === (n - 1) / 2 && key, d = mid ? th * 1.35 : th, o = out + (mid ? 0.05 : i % 2 ? 0.02 : 0), col = mul(colour, [1, 0.93, 1.04][i % 3]);
@@ -342,7 +343,7 @@ export interface FrontCtx { width: number; height: number; detail: number; wall:
 /** the whole front of one building; the wall box behind it is the caller's (without its street face on medium and high) */
 export function buildFront(f: Fac, s: FrontSpec, o: FrontCtx): void {
   const k = f.k, detail = k.far ? 0 : o.detail, W = o.width, c: Ctx = { f, detail };
-  const stone = colorOf(s.stone ?? '#cdc4b0'), rough = k.m('brownstone'), RE = 0.17, cut = detail > 1;
+  const stone = colorOf(s.stone ?? '#cdc4b0'), rough = s.plain ? f.M.stucco : k.m('brownstone'), RE = 0.17, cut = detail > 1;
   const holes = s.openings.map((q): Hole => ({ a0: q.a - q.w / 2, a1: q.a + q.w / 2, y0: q.y, y1: q.y + q.h, arch: q.round ? q.w * 0.46 : undefined }));
   const inBox = (b: Blotch): Hole[] => (cut ? holes.filter((h) => h.y1 > b.y && h.y0 < b.y + b.h && h.a1 > b.a - b.w / 2 && h.a0 < b.a + b.w / 2) : []);
   const bh = s.base?.h ?? 0;
@@ -357,14 +358,14 @@ export function buildFront(f: Fac, s: FrontSpec, o: FrontCtx): void {
   }
   s.openings.forEach((q, i) => {
     const h = holes[i], x0 = h.a0, x1 = h.a1, stony = q.head === 'arch' || q.head === 'hood';
-    fill(c, q, cut ? -RE : 0.03, i, s.frame ? colorOf(s.frame) : undefined);
+    fill(c, q, cut ? -RE : 0.03, i, s.frame ? colorOf(s.frame) : undefined, s.plain);
     if (detail === 0) return;
     if (cut) f.reveal(h, RE, stony ? rough : o.wall, stony ? mul(stone, 0.85) : o.wallColour);
     if (q.sill ?? !(q.fill === 'door' || q.fill === 'dark' || q.fill === 'louvre' || q.fill === 'garage')) { if (cut) f.box(rough, x0 - 0.12, x1 + 0.12, q.y - 0.15, q.y, -0.02, 0.12, stone); else f.st(x0 - 0.1, x1 + 0.1, q.y - 0.14, q.y, 0.04, stone); }
     if (q.head && q.head !== 'none') {
       if (!cut) f.st(x0 - 0.12, x1 + 0.12, h.y1, h.y1 + (q.head === 'arch' ? 0.34 : 0.24), 0.04, stone);
       else if (q.head === 'flat') f.box(rough, x0 - 0.14, x1 + 0.14, h.y1, h.y1 + 0.26, 0, 0.07, stone);
-      else if (h.arch) stoneArch(f, h, q.head === 'arch' ? 0.32 : 0.24, q.head === 'arch' ? 0.09 : 0.15, stone, q.head === 'arch' ? 9 : 7);
+      else if (h.arch) stoneArch(f, h, q.head === 'arch' ? 0.32 : 0.24, q.head === 'arch' ? 0.09 : 0.15, stone, q.head === 'arch' ? 9 : 7, true, rough);
       else { f.box(rough, x0 - 0.2, x1 + 0.2, h.y1, h.y1 + 0.34, 0, 0.08, stone); f.box(rough, q.a - 0.16, q.a + 0.16, h.y1 - 0.04, h.y1 + 0.5, 0.02, 0.15, mul(stone, 1.05)); }
     }
     if (q.bars && cut) windowBars(f, x0 + 0.03, x1 - 0.03, q.y, h.y1 - (h.arch ?? 0) * 0.35, q.bars);
@@ -381,7 +382,7 @@ export function buildFront(f: Fac, s: FrontSpec, o: FrontCtx): void {
   (s.fittings ?? []).forEach((t, i) => fitting(c, t, i));
   if (s.rail && detail > 0) roofRail(c, s.rail, W, o);
   if (!k.far) for (const b of s.boards ?? []) board(c, b);
-  if (s.stoop && detail > 0) frontStoop(c, s.stoop);
+  if (s.stoop && detail > 0) frontStoop(c, s.stoop, rough);
 }
 
 function quoinRun(f: Fac, q: Quoins, W: number): void { for (let y = q.y0, j = 0; y < q.y1 - 0.1; y += 0.36, j++) { const w = j % 2 ? 0.34 : 0.56, e = q.end === 'left'; f.box(f.k.m('brownstone'), e ? 0 : W - w, e ? w : W, y + 0.012, Math.min(q.y1, y + 0.348), 0, 0.05, colorOf(q.colour)); } }
@@ -408,9 +409,9 @@ function board(c: Ctx, b: Board): void {
 }
 
 /** solid steps from the walk to the door, iron rails */
-function frontStoop(c: Ctx, st: FrontStoop): void {
+function frontStoop(c: Ctx, st: FrontStoop, mat: THREE.Material): void {
   const { f, detail } = c, col = colorOf(st.colour), a0 = st.a - st.w / 2, a1 = st.a + st.w / 2, tr = 0.27, D = st.steps * tr, H = st.steps * st.rise;
-  for (let i = 0; i < st.steps; i++) f.box(f.k.m('brownstone'), a0, a1, i * st.rise, (i + 1) * st.rise, 0, D - i * tr, mul(col, i % 2 ? 0.95 : 1), 'lrtf');
+  for (let i = 0; i < st.steps; i++) f.box(mat, a0, a1, i * st.rise, (i + 1) * st.rise, 0, D - i * tr, mul(col, i % 2 ? 0.95 : 1), 'lrtf');
   solid(f, a0, a1, 0, D);
   if (!st.rail || detail < 2) return;
   const rc = colorOf(st.rail);

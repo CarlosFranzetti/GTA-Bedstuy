@@ -218,18 +218,19 @@ function buildFrontLot(k: Kit, r: ResolvedFacade, x0: number, detail: number): v
   else k.wall(wall, x0 + cut, 0.22, x1, 0.22, r.height, H, [0, 1], { color: tint }); // the back of the parapet
   if (k.far) { if (fr) k.wall(wall, x0, cut, x0, r.depth, 0, H, [-1, 0], { color: tint }); if (fl) k.wall(wall, x1, 0, x1, r.depth, 0, H, [1, 0], { color: tint }); }
   const plan: [number, number][] = cut ? [[x0 + cut, 0], [x1, 0], [x1, r.depth], [x0, r.depth], [x0, cut]] : [[x0, 0], [x1, 0], [x1, r.depth], [x0, r.depth]];
-  k.floor(m2(k), plan, r.height);
+  const paint = s.plain && !k.far ? koscMats(k.lib).stucco : null;
+  k.floor(paint ?? m2(k), plan, r.height, paint ? { color: 0x2c2b29 } : undefined);
   k.solidPoly(plan);
   buildFront(new Fac(k, x1, 0, -1, 0, 0, -1), s, { width: r.width - cut, height: H, detail, wall, wallColour: tint });
   const stone = s.stone ?? '#cdc4b0';
   const side = (spec: NonNullable<NonNullable<FrontSpec['flank']>['left']>, f: Fac, w: number): void => {
-    if (spec.front) { if (!k.far) { if (detail < 2) f.wall(wall, 0, w, 0, H, [], tint); buildFront(f, spec.front, { width: w, height: H, detail, wall, wallColour: tint }); } return; }
+    if (spec.front) { if (!k.far) { if (detail < 2) f.wall(wall, 0, w, 0, H, [], tint); buildFront(f, { ...spec.front, plain: s.plain }, { width: w, height: H, detail, wall, wallColour: tint }); } return; }
     buildFlank(f, spec, { width: w, height: H, detail, stone, wall, wallColour: tint });
   };
   if (s.flank?.left) side(s.flank.left, new Fac(k, x1, r.depth, 0, -1, 1, 0), r.depth);
   if (s.flank?.right) side(s.flank.right, new Fac(k, x0, cut, 0, 1, -1, 0), r.depth - cut);
   if (cut && s.cut) cutCorner(k, x0, cut, H, detail, wall, tint, s);
-  if (!k.far && detail > 0) for (let i = 0; i < r.roof.length; i++) { const x = x0 + r.width * (0.2 + 0.6 * ((i * 0.618) % 1)), z = r.depth * (0.4 + 0.3 * ((i * 0.382) % 1)); if (r.roof[i] === 'vent') k.cyl(k.m('metalDark'), x, z, 0.2, r.height, H + 0.7, 6); else k.box(r.roof[i] === 'chimney' ? k.m('brickRed') : wall, x - 0.5, r.height, z - 0.5, x + 0.5, H + 1.3, z + 0.5, { color: r.roof[i] === 'chimney' ? undefined : tint }); }
+  if (!k.far && detail > 0) for (let i = 0; i < r.roof.length; i++) { const x = x0 + r.width * (0.2 + 0.6 * ((i * 0.618) % 1)), z = r.depth * (0.4 + 0.3 * ((i * 0.382) % 1)); if (r.roof[i] === 'vent') k.cyl(paint ?? k.m('metalDark'), x, z, 0.2, r.height, H + 0.7, 6, paint ? { color: 0x3a3b3d } : undefined); else k.box(r.roof[i] === 'chimney' ? k.m('brickRed') : wall, x - 0.5, r.height, z - 0.5, x + 0.5, H + 1.3, z + 0.5, { color: r.roof[i] === 'chimney' ? undefined : tint }); }
 }
 const m2 = (k: Kit): THREE.Material => k.m('tarRoof', 1);
 
@@ -239,7 +240,7 @@ function cutCorner(k: Kit, x0: number, cut: number, H: number, detail: number, w
   f.wall(wall, 0, L, 0, H, [], tint);
   if (k.far) return;
   const spec: FrontSpec = {
-    stone: s.stone, frame: s.frame, cornice: s.cornice && { ...s.cornice, big: undefined, garland: false },
+    stone: s.stone, frame: s.frame, plain: s.plain, cornice: s.cornice && { ...s.cornice, big: undefined, garland: false },
     openings: [{ a: L / 2, y: 0.02, w: Math.min(1.3, L - 0.5), h: 2.6, fill: 'door', colour: s.cut!.door ?? '#141416' }, ...(s.cut!.windows ?? []).map((y) => ({ a: L / 2, y, w: L - 0.9, h: 1.8, head: 'flat' as const }))],
     strips: s.strips?.filter((p) => p.a0 === undefined && p.a1 === undefined),
   };
@@ -283,14 +284,15 @@ export interface Yard {
 /** the paved yard between the building line and a set-back front, and its fence along the pavement */
 function frontYard(k: Kit, y: Yard, x0: number, w: number, depth: number, detail: number): void {
   if (k.far) return;
-  k.floor(k.flatM, [[x0, 0], [x0 + w, 0], [x0 + w, depth], [x0, depth]], 0.02, { color: colorOf(y.paving ?? '#77746d') });
+  const mat = koscMats(k.lib).stucco;
+  k.floor(mat, [[x0, 0], [x0 + w, 0], [x0 + w, depth], [x0, depth]], 0.02, { color: colorOf(y.paving ?? '#77746d') });
   const { kind, h } = y.fence;
   if (kind === 'none') return;
   const z = 0.12, col = { color: colorOf(y.fence.colour ?? (kind === 'slats' ? '#cfc8b8' : '#141516')) }, x1 = x0 + w;
   k.solidSeg(x0, z, x1, z);
   if (detail === 0) return;
-  const bar = (a: V3, b: V3, t: number): void => k.bar(k.flatM, a, b, t, col);
-  if (kind === 'slats') { for (let x = x0 + 0.1; x < x1 - 0.1; x += detail > 1 ? 0.22 : 0.6) k.box(k.flatM, x, 0.1, z - 0.03, x + 0.14, h, z + 0.03, col); return; }
+  const bar = (a: V3, b: V3, t: number): void => k.bar(mat, a, b, t, col);
+  if (kind === 'slats') { for (let x = x0 + 0.1; x < x1 - 0.1; x += detail > 1 ? 0.22 : 0.6) k.box(mat, x, 0.1, z - 0.03, x + 0.14, h, z + 0.03, col); return; }
   bar([x0, h, z], [x1, h, z], 0.05); bar([x0, 0.2, z], [x1, 0.2, z], 0.05);
   const step = detail > 1 ? 0.26 : 0.75;
   for (let x = x0 + step / 2; x < x1; x += step) bar([x, 0, z], [x, h + (detail > 1 ? 0.14 : 0), z], 0.028);

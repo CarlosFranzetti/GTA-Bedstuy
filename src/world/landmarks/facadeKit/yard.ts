@@ -27,7 +27,7 @@ export function yardCar(f: Fac, a: number, off: number, style: PassengerStyle, c
     for (let i = 0; i + 2 < n; i += 3) {
       const v = [0, 1, 2].map((j) => (ix ? ix.getX(i + j) : i + j));
       const [A, B, C] = v.map((j) => P(q.getX(j) + o.x, q.getY(j) + o.y, q.getZ(j) + o.z));
-      k.tri(k.flatM, A, B, C, { color: col, hint: hint([nm.getX(v[0]) + nm.getX(v[1]) + nm.getX(v[2]), nm.getY(v[0]) + nm.getY(v[1]) + nm.getY(v[2]), nm.getZ(v[0]) + nm.getZ(v[1]) + nm.getZ(v[2])]) });
+      k.tri(f.M.stucco, A, B, C, { color: col, hint: hint([nm.getX(v[0]) + nm.getX(v[1]) + nm.getX(v[2]), nm.getY(v[0]) + nm.getY(v[1]) + nm.getY(v[2]), nm.getZ(v[0]) + nm.getZ(v[1]) + nm.getZ(v[2])]) });
     }
   };
   put(p.paint, colour); put(p.glass, 0x1d2830); put(p.trim, 0x222325); put(p.lampHead, 0xd8d6c8); put(p.lampTail, 0x7a1c18);
@@ -37,8 +37,8 @@ export function yardCar(f: Fac, a: number, off: number, style: PassengerStyle, c
     const t0 = (i / n) * 6.2832, t1 = ((i + 1) / n) * 6.2832, side = Math.sign(w.x) || 1;
     const at = (x: number, th: number, r: number): V3 => P(x, R + Math.sin(th) * r, w.z + Math.cos(th) * r);
     const rim: V3 = hint([0, Math.sin((t0 + t1) / 2), Math.cos((t0 + t1) / 2)]);
-    k.quad(k.flatM, at(w.x - t, t0, R), at(w.x + t, t0, R), at(w.x + t, t1, R), at(w.x - t, t1, R), { color: 0x151517, hint: rim });
-    for (const [r, x, col] of [[R, w.x + t * side, 0x1b1b1d], [R * 0.58, w.x + (t + 0.012) * side, 0x9a9d9f]] as const) k.tri(k.flatM, P(x, R, w.z), at(x, t0, r), at(x, t1, r), { color: col, hint: hint([side, 0, 0]) });
+    k.quad(f.M.stucco, at(w.x - t, t0, R), at(w.x + t, t0, R), at(w.x + t, t1, R), at(w.x - t, t1, R), { color: 0x151517, hint: rim });
+    for (const [r, x, col] of [[R, w.x + t * side, 0x1b1b1d], [R * 0.58, w.x + (t + 0.012) * side, 0x9a9d9f]] as const) k.tri(f.M.stucco, P(x, R, w.z), at(x, t0, r), at(x, t1, r), { color: col, hint: hint([side, 0, 0]) });
   }
   for (const g of [p.paint, p.paint2, p.glass, p.trim, p.lampHead, p.lampTail, p.plate, p.hood?.geo]) g?.dispose();
 }
@@ -53,15 +53,15 @@ export function tarpCar(f: Fac, a: number, off: number, colour: number): void {
     const p = ring(R[i]), q = ring(R[i + 1]);
     for (let j = 0; j < 6; j++) {
       const s = j < 3 ? -1 : 1, up = j === 2 || j === 3 ? 1 : 0.25;
-      k.quad(k.flatM, p[j], p[j + 1], q[j + 1], q[j], { color: mul(colour, [0.82, 0.93, 1.05, 1, 0.9, 0.8][j] * (i % 2 ? 0.95 : 1)), hint: [f.dx * s * (1 - up * 0.8), up, f.dz * s * (1 - up * 0.8)] });
+      k.quad(f.M.stucco, p[j], p[j + 1], q[j + 1], q[j], { color: mul(colour, [0.82, 0.93, 1.05, 1, 0.9, 0.8][j] * (i % 2 ? 0.95 : 1)), hint: [f.dx * s * (1 - up * 0.8), up, f.dz * s * (1 - up * 0.8)] });
     }
   }
-  for (const [r, sgn] of [[R[0], -1], [R[R.length - 1], 1]] as const) { const p = ring(r); for (let j = 1; j < 6; j++) k.tri(k.flatM, p[0], p[j], p[j + 1], { color: mul(colour, 0.78), hint: [f.outX * sgn, 0, f.outZ * sgn] }); }
+  for (const [r, sgn] of [[R[0], -1], [R[R.length - 1], 1]] as const) { const p = ring(r); for (let j = 1; j < 6; j++) k.tri(f.M.stucco, p[0], p[j], p[j + 1], { color: mul(colour, 0.78), hint: [f.outX * sgn, 0, f.outZ * sgn] }); }
   for (const x of [-0.82, 0.82]) for (const z of [-1.45, 1.45]) f.sbox(a + x - 0.1, a + x + 0.1, 0.02, 0.36, off + z - 0.3, off + z + 0.3, 0x141416, 'lrf');
 }
 
 export function yardFitting(c: Ctx, t: Fitting, i: number): void {
-  const { f, detail } = c, k = f.k, a = t.a, y = t.y ?? 0, w = t.w ?? 1, h = t.h ?? 1, a0 = a - w / 2, a1 = a + w / 2, col = colorOf(t.colour ?? '#4a4c4e'), c2 = colorOf(t.colour2 ?? '#e8e4d8'), S = k.flatM, off = t.off ?? 0;
+  const { f, detail } = c, k = f.k, a = t.a, y = t.y ?? 0, w = t.w ?? 1, h = t.h ?? 1, a0 = a - w / 2, a1 = a + w / 2, col = colorOf(t.colour ?? '#4a4c4e'), c2 = colorOf(t.colour2 ?? '#e8e4d8'), S = f.M.stucco, off = t.off ?? 0;
   if (k.far || (detail === 0 && !['stair', 'stripes', 'gable'].includes(t.kind))) return;
   const fine = detail > 1;
   const solid = (p0: number, p1: number, o0: number, o1: number): void => { const p = f.p(p0, 0, o0), q = f.p(p1, 0, o1); k.solidRect(Math.min(p[0], q[0]), Math.min(p[2], q[2]), Math.max(p[0], q[0]), Math.max(p[2], q[2])); };
@@ -94,16 +94,16 @@ export function yardFitting(c: Ctx, t: Fitting, i: number): void {
     case 'car': yardCar(f, a, off || 2.7, STYLES[Math.abs(Math.round(w * 7 + i)) % STYLES.length], col); solid(a - 0.95, a + 0.95, (off || 2.7) - 2.3, (off || 2.7) + 2.3); return;
     case 'tarp': tarpCar(f, a, off || 2.7, col); solid(a - 0.95, a + 0.95, (off || 2.7) - 2.3, (off || 2.7) + 2.3); return;
     case 'column': { // a thin twisted column with a base and a cap
-      const r = t.w ?? 0.09, p = f.p(a, 0, 0.1), m = k.m('limestone');
-      if (!fine) { f.box(m, a - r * 0.8, a + r * 0.8, y, y + h, 0, 0.09, undefined, 'lrf'); return; }
-      k.cyl(m, p[0], p[2], r, y, y + h, 6, { noTop: true });
+      const r = t.w ?? 0.09, p = f.p(a, 0, 0.1), m = S;
+      if (!fine) { f.box(m, a - r * 0.8, a + r * 0.8, y, y + h, 0, 0.09, col, 'lrf'); return; }
+      k.cyl(m, p[0], p[2], r, y, y + h, 6, { noTop: true, color: col });
       for (let q = y + 0.15; q < y + h - 0.45; q += 0.42) f.bar(a - r - 0.01, q, 0.1 + r, a + r + 0.01, q + 0.3, 0.1 + r, 0.055, col);
-      for (const q of [y, y + h - 0.2]) f.box(m, a - r - 0.07, a + r + 0.07, q, q + 0.2, 0, 0.2 + r);
+      for (const q of [y, y + h - 0.2]) f.box(m, a - r - 0.07, a + r + 0.07, q, q + 0.2, 0, 0.2 + r, col);
       return;
     }
     case 'lancets': { // a band of small pointed arches on little corbels
-      const m = k.m('limestone'), pitch = fine ? 0.62 : 1.2, n = Math.max(1, Math.round(w / pitch)), q = w / n;
-      f.box(m, a0, a1, y + h, y + h + 0.16, 0, 0.18, undefined, 'tbf'); f.box(m, a0, a1, y - 0.14, y, 0, 0.1, undefined, 'tbf');
+      const m = S, pitch = fine ? 0.62 : 1.2, n = Math.max(1, Math.round(w / pitch)), q = w / n;
+      f.box(m, a0, a1, y + h, y + h + 0.16, 0, 0.18, col, 'tbf'); f.box(m, a0, a1, y - 0.14, y, 0, 0.1, col, 'tbf');
       for (let j = 0; j < n; j++) {
         const l = a0 + j * q, mid = l + q / 2, sp = y + h * 0.42;
         f.st(l + 0.07, l + q - 0.07, y, sp, 0.012, mul(col, 0.55));
@@ -114,15 +114,15 @@ export function yardFitting(c: Ctx, t: Fitting, i: number): void {
       f.bar(a1, y, 0.07, a1, y + h * 0.42, 0.07, 0.09, col); return;
     }
     case 'crest': { // an arched stone head standing on the parapet, a fan cut into it and a finial
-      const r = w / 2, n = fine ? 7 : 4, m = k.m('limestone');
-      f.box(m, a - r, a + r, y, y + 0.18, -0.25, 0.1);
+      const r = w / 2, n = fine ? 7 : 4, m = S;
+      f.box(m, a - r, a + r, y, y + 0.18, -0.25, 0.1, col);
       for (let j = 0; j < n; j++) {
         const p = Math.PI * (j / n), q = Math.PI * ((j + 1) / n), P = (th: number): [number, number] => [a + Math.cos(th) * r, y + 0.18 + Math.sin(th) * h];
         tri([a, y + 0.18], P(p), P(q), 0.06, j % 2 && fine ? mul(col, 0.82) : col);
         k.tri(S, f.p(a, y + 0.18, -0.2), f.p(...P(p), -0.2), f.p(...P(q), -0.2), { hint: [-f.outX, 0, -f.outZ], color: col });
         k.quad(S, f.p(...P(p), -0.2), f.p(...P(q), -0.2), f.p(...P(q), 0.06), f.p(...P(p), 0.06), { hint: [0, 1, 0], color: mul(col, 1.08) });
       }
-      f.box(m, a - 0.07, a + 0.07, y + 0.18 + h, y + 0.18 + h + 0.28, -0.14, 0.04); return;
+      f.box(m, a - 0.07, a + 0.07, y + 0.18 + h, y + 0.18 + h + 0.28, -0.14, 0.04, col); return;
     }
     case 'gem': { // a small stone diamond set in the brick
       tri([a - w / 2, y], [a, y - h / 2], [a + w / 2, y], 0.025, col); tri([a - w / 2, y], [a + w / 2, y], [a, y + h / 2], 0.025, mul(col, 1.08));

@@ -67,8 +67,8 @@ describe('KOSC2 Kosciuszko east', () => {
       expect(phone.tris).toBeLessThan(2500);
       expect(low.tris).toBeLessThan(med.tris);
       expect(med.tris).toBeLessThan(75000);
-      expect(med.meshes.length).toBeLessThanOrEqual(14);
-      expect(low.meshes.length).toBeLessThanOrEqual(13);
+      expect(med.meshes.length).toBeLessThanOrEqual(5);
+      expect(low.meshes.length).toBeLessThanOrEqual(5);
       // nothing reaches into the road (2.7 m of pavement is used by stoops, posts and awnings), or out of the site behind
       const s = row.site;
       const corners = [[-2, -2.8], [s.w + 2, -2.8], [-2, s.d + 1], [s.w + 2, s.d + 1]].map(([x, z]) => [s.ax + s.fx * x + s.nx * z, s.az + s.fz * x + s.nz * z]);

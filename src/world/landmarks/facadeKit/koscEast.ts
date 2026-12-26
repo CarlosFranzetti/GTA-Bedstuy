@@ -15,7 +15,7 @@ const BLACK_IRON = '#161718';
 
 /** one lot: its facts, its box and its written front */
 function house(l: LotFacts, rec: Omit<FacadeRecord, 'bbl'>, setback = 0, yard?: Yard): FacadeRunEntry {
-  return { lot: l, rec: { ...rec, bbl: l.bbl }, setback, yard };
+  return { lot: l, rec: { ...rec, bbl: l.bbl, front: { ...rec.front!, plain: true } }, setback, yard };
 }
 
 // ---------------------------------------------------------------------------------------------- the white stucco pair
@@ -102,12 +102,14 @@ function peachFront(w: number): FrontSpec {
     stone: '#cbb8a4', frame: WHITE, courses: [{ y0: 0.4, y1: 6.5, pitch: 0.3, colour: MORTAR, t: 0.012 }], streaks: 16,
     openings: [
       W(w * 0.27, 3.95, 1.2, 1.4), W(w * 0.73, 3.95, 1.2, 1.4, { ac: true }), W(0.95, 1.0, 1.0, 1.35),
-      W(porch - 0.55, 0.2, 0.9, 2.3, { fill: 'door', colour: '#5b4a42' }), W(porch + 0.55, 0.2, 0.9, 2.3, { fill: 'door', colour: '#4c3a34' }),
+      W(porch - 0.55, 0.2, 0.9, 2.3, { fill: 'door', colour: '#86665a' }), W(porch + 0.55, 0.2, 0.9, 2.3, { fill: 'door', colour: '#7a5a50' }),
     ],
     strips: [{ y0: 2.75, y1: 3.0, out: 0.4, colour: '#bfa895', a0: porch - 1.35, a1: porch + 1.35 }, { y0: 6.55, y1: 6.68, out: 0.05, colour: '#8d6c58' }],
     piers: [{ a: porch - 1.25, w: 0.2, y0: 0, y1: 2.75, out: 0.38, colour: '#d8d2c6' }, { a: porch + 1.25, w: 0.2, y0: 0, y1: 2.75, out: 0.38, colour: '#d8d2c6' }],
     fittings: [
-      { kind: 'paint', a: porch, y: 0.1, w: 2.3, h: 2.65, colour: '#4a3731', off: 0.012 },
+      // the dark of the porch round its two doors
+      { kind: 'paint', a: porch - 1.08, y: 0.1, w: 0.16, h: 2.65, colour: '#33241f' }, { kind: 'paint', a: porch + 1.08, y: 0.1, w: 0.16, h: 2.65, colour: '#33241f' },
+      { kind: 'paint', a: porch, y: 0.2, w: 0.2, h: 2.3, colour: '#33241f' }, { kind: 'paint', a: porch, y: 2.5, w: 2.3, h: 0.25, colour: '#33241f' },
       { kind: 'dish', a: w * 0.25, y: 6.6 }, { kind: 'dish', a: w * 0.75, y: 6.6 },
     ],
   };
@@ -154,7 +156,7 @@ function redHouse(w: number, o: { black?: boolean; bay?: boolean }): FrontSpec {
   const trim = o.black ? '#141415' : WHITE, stairX = w * 0.25, gx = w * 0.69;
   const triple = (c: number, y: number): Opening[] => [-0.8, 0, 0.8].map((d) => W(c + d, y, 0.76, 1.5, { frame: trim }));
   return {
-    stone: '#b9a794', frame: trim, courses: [{ y0: 0.3, y1: 8.6, pitch: 0.3, colour: '#c8a598', t: 0.012 }],
+    stone: '#b9a794', frame: trim, courses: [{ y0: 0.3, y1: 8.6, pitch: 0.3, colour: '#c4877a', t: 0.012 }],
     openings: [
       ...triple(gx, 3.55), ...triple(w / 2, 6.45),
       W(stairX - 0.38, 2.75, 0.7, 2.25, { fill: 'door', colour: o.black ? '#0e0e0f' : '#4a2f27' }), W(stairX + 0.38, 2.75, 0.7, 2.25, { fill: 'door', colour: o.black ? '#0e0e0f' : '#4a2f27' }),
@@ -177,7 +179,7 @@ const redYard = (slats = false): Yard => ({ fence: slats ? { kind: 'slats', h: 1
 const redEntry = (bbl: string, o: { black?: boolean; bay?: boolean; slats?: boolean; flank?: boolean }): FacadeRunEntry => {
   const f = redHouse(6.3, o);
   if (o.flank) f.flank = { right: { fittings: [{ kind: 'tag', a: 2.2, y: 0.5, w: 2.4, h: 1.0 }, { kind: 'tag', a: 6.4, y: 0.7, w: 1.6, h: 0.8 }, { kind: 'tag', a: 9.6, y: 0.45, w: 2.0, h: 0.9 }] } };
-  return house(lot(bbl, 3, 6.1, 13.7, 9.6, 'B2', 2004), { width: 6.3, depth: 13.7, baseH: 0, storeyH: [2.75, 2.9, 2.95], parapet: 0.25, wall: { mat: 'brick', colour: o.black ? '#c9a49a' : '#e6c8bc' }, roof: ['vent'], front: f }, 3.5, redYard(o.slats));
+  return house(lot(bbl, 3, 6.1, 13.7, 9.6, 'B2', 2004), { width: 6.3, depth: 13.7, baseH: 0, storeyH: [2.75, 2.9, 2.95], parapet: 0.25, wall: { mat: 'paintedBrick', colour: o.black ? '#8c3d30' : '#a84a37' }, roof: ['vent'], front: f }, 3.5, redYard(o.slats));
 };
 
 // ---------------------------------------------------------------------------------------------- the north-east corner and its stoop row
@@ -214,7 +216,6 @@ function assemblyFlank(D: number): FrontSpec {
 function assemblyCorner(w: number, D: number): FrontSpec {
   const f = assemblyFace(w, 3);
   f.openings.push(W(1.7, 0.7, 1.9, 2.1, { fill: 'glass' }), W(5.1, 0.1, 1.3, 2.7, { fill: 'door', colour: '#3a3734' }));
-  f.boards = [{ text: 'ASK INSIDE', a: 1.7, y: 3.02, w: 2.4, bg: '#efede6', fg: '#141414' }];
   f.flank = { left: { front: assemblyFlank(D) } };
   return f;
 }
@@ -222,7 +223,7 @@ function assemblyCorner(w: number, D: number): FrontSpec {
 function stoopHouse(w: number, i: number): FrontSpec {
   const bays = [w * 0.28, w * 0.72], door = bays[i % 2 ? 0 : 1], other = bays[i % 2 ? 1 : 0];
   return {
-    stone: STONE, frame: ['#e8e6df', '#23252a', '#4a2b22', '#e8e6df'][i], courses: [{ y0: 0.3, y1: 7.9, pitch: 0.3, colour: '#c9a294', t: 0.012 }],
+    stone: STONE, frame: ['#e8e6df', '#23252a', '#4a2b22', '#e8e6df'][i], courses: [{ y0: 0.3, y1: 7.9, pitch: 0.3, colour: '#bd8072', t: 0.012 }],
     openings: [
       ...bays.map((a) => W(a, 5.35, 1.05, 1.85, { head: 'flat', ac: i === 2 && a === bays[0] })), W(other, 2.15, 1.1, 1.95, { head: 'flat' }),
       W(door, 1.33, 1.15, 2.6, { fill: 'door', colour: '#3a2620', head: 'flat' }), W(other, 0.3, 1.0, 0.72, { fill: 'dark', bars: 'flat' }),
@@ -234,14 +235,14 @@ function stoopHouse(w: number, i: number): FrontSpec {
 }
 
 // ---------------------------------------------------------------------------------------------- the Gothic corner
-const TERRA = '#dcccae', DARK_BRICK = '#b79c8c';
+const TERRA = '#dcccae', DARK_BRICK = '#73564a';
 /** one street face of the dark brick trading house: `n` bays, `pink` of them (from the viewer's left) painted as shop fronts */
 function gothicFace(L: number, n: number, o: { pink?: number; lobby: number }): FrontSpec {
   const p = L / n, mids = Array.from({ length: n }, (_, i) => (i + 0.5) * p), edges = Array.from({ length: n + 1 }, (_, i) => Math.max(0.14, Math.min(L - 0.14, i * p)));
   const floors = [5.5, 8.35, 11.2], w = p - 1.15, pink = o.pink ?? 0;
   return {
     stone: TERRA, frame: '#111214', base: { h: 0.55, colour: '#3b3538' },
-    courses: [{ y0: 0.7, y1: 14.3, pitch: 0.3, colour: '#d1baa8', t: 0.012 }],
+    courses: [{ y0: 0.7, y1: 14.3, pitch: 0.3, colour: '#97796a', t: 0.012 }],
     openings: [
       ...mids.map((a, i): Opening => i === o.lobby ? W(a, 0.05, 1.7, 3.3, { fill: 'door', colour: '#141416' }) : W(a, 0.75, p - 1.0, 2.7, { fill: 'glass', frame: i < pink ? (i % 2 ? '#d5679c' : '#7e4f97') : '#17181a' })),
       ...floors.flatMap((y) => mids.map((a) => W(a, y, w, 1.95, { fill: 'glass', sill: true }))),
@@ -279,7 +280,7 @@ function gothic(): FrontSpec {
 }
 
 // ---------------------------------------------------------------------------------------------- the takeout corner
-const CREAM = '#cbbc9c', BROWN_RED = '#a87b70', TAN_RENDER = '#b59b78';
+const CREAM = '#cbbc9c', BROWN_RED = '#77433a', TAN_RENDER = '#b59b78';
 /** one street face of the takeout block: four floors, stone band under the top one, round arches near the corner, black street floor */
 function potFace(L: number, n: number, arched: (i: number) => boolean): FrontSpec {
   const p = L / n, mids = Array.from({ length: n }, (_, i) => (i + 0.5) * p);
@@ -334,7 +335,7 @@ export const KOSC_EAST_RUNS: Record<string, readonly FacadeRunEntry[]> = {
     house(lot('3017820050', 2, 6.2, 13.7, 7.6, 'C0', 2000), { width: 6.2, depth: 13.7, baseH: 0.2, storeyH: [3.1, 3.1], parapet: 0.35, wall: { mat: 'paintedBrick', colour: PEACH }, front: peachFront(6.2) }),
     ...(['3017820049', '3017820048', '3017820047'] as const).map((bbl, i) => house(lot(bbl, 3, 6.1, 13.7, 7.9, i ? 'C0' : 'B1', 2000),
       { width: 6.1, depth: 13.7, floors: 2, baseH: 0.55, storeyH: [3.0, 3.0], parapet: 0.35, wall: { mat: 'paintedBrick', colour: PEACH }, roof: ['vent'], front: peach(6.1, i) }, 5.0, fenceYard(1.55, '#8b877e'))),
-    house(lot('3017820046', 2, 7.6, 10.7, 8.7, 'B2', 1899), { width: 7.6, depth: 10.7, baseH: 0.6, storeyH: [3.1, 3.1], parapet: 0.2, wall: { mat: 'stucco', colour: '#b4c2b0' }, roof: ['chimney'], front: oldClap(7.6) }, 5.0, { fence: { kind: 'iron', h: 1.0, colour: '#33302c' } }),
+    house(lot('3017820046', 2, 7.6, 10.7, 8.7, 'B2', 1899), { width: 7.6, depth: 10.7, baseH: 0.6, storeyH: [3.1, 3.1], parapet: 0.2, wall: { mat: 'stucco', colour: '#b4c2b0' }, roof: ['vent'], front: oldClap(7.6) }, 5.0, { fence: { kind: 'iron', h: 1.0, colour: '#33302c' } }),
   ],
   /** five red brick houses of one design; the last is the corner, with a plain flank on Marcus Garvey */
   'five-gutters': [
@@ -346,15 +347,15 @@ export const KOSC_EAST_RUNS: Record<string, readonly FacadeRunEntry[]> = {
   ],
   /** the orange-red corner, then the red brick stoop row east of it */
   'stoop-assembly': [
-    house(lot('3016010068', 3, 7.0, 25, 10.6, 'S3', 1920), { width: 7.0, depth: 24.7, baseH: 0, storeyH: [3.6, 3.0, 3.0], parapet: 0.95, wall: { mat: 'paintedBrick', colour: ORANGE }, roof: ['vent', 'chimney'], front: assemblyCorner(7.0, 24.7) }),
+    house(lot('3016010068', 3, 7.0, 25, 10.6, 'S3', 1920), { width: 7.0, depth: 24.7, baseH: 0, storeyH: [3.6, 3.0, 3.0], parapet: 0.95, wall: { mat: 'paintedBrick', colour: ORANGE }, roof: ['vent',], front: assemblyCorner(7.0, 24.7) }),
     ...(['3016010067', '3016010066', '3016010065', '3016010064'] as const).map((bbl, i) => house(lot(bbl, 2, 5.9, 13.7, 9.8, 'C0', 1899),
-      { width: 5.9, depth: 13.7, baseH: 1.33, storeyH: [3.3, 3.3], parapet: 0.6, wall: { mat: 'brick', colour: ['#f0d2c4', '#ffe0d0', '#dcc0b4', '#f4d4c4'][i] }, roof: ['chimney'], front: stoopHouse(5.9, i) }, 2.5, fenceYard(0.95))),
+      { width: 5.9, depth: 13.7, baseH: 1.33, storeyH: [3.3, 3.3], parapet: 0.6, wall: { mat: 'paintedBrick', colour: ['#9b4535', '#a55040', '#8f3f32', '#9f4a38'][i] }, roof: ['vent'], front: stoopHouse(5.9, i) }, 2.5, fenceYard(0.95))),
   ],
   'tartwell-arcade': [
-    house(lot('3016050001', 4, 31, 30.5, 14.4, 'O5', 1930), { width: 31, depth: 30.2, baseH: 0, storeyH: [5.0, 2.85, 2.85, 2.9], parapet: 1.3, wall: { mat: 'brick', colour: DARK_BRICK }, roof: ['bulkhead', 'vent'], front: gothic() }),
+    house(lot('3016050001', 4, 31, 30.5, 14.4, 'O5', 1930), { width: 31, depth: 30.2, baseH: 0, storeyH: [5.0, 2.85, 2.85, 2.9], parapet: 1.3, wall: { mat: 'paintedBrick', colour: DARK_BRICK }, roof: ['bulkhead', 'vent'], front: gothic() }),
   ],
   'pepperpot-corner': [
-    house(lot('3017870036', 4, 30.5, 25.3, 13.3, 'C1', 1915), { width: 30.5, depth: 25.0, baseH: 0, storeyH: [4.1, 3.05, 3.05, 3.1], parapet: 1.4, wall: { mat: 'brick', colour: BROWN_RED }, roof: ['vent', 'vent', 'chimney'], front: takeout() }),
+    house(lot('3017870036', 4, 30.5, 25.3, 13.3, 'C1', 1915), { width: 30.5, depth: 25.0, baseH: 0, storeyH: [4.1, 3.05, 3.05, 3.1], parapet: 1.4, wall: { mat: 'paintedBrick', colour: BROWN_RED }, roof: ['vent', 'vent',], front: takeout() }),
   ],
 };
 
