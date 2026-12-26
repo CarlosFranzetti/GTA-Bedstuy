@@ -59,29 +59,29 @@ our masks through its `REGIONS`; one of the two should go once both are in.)
 | Male_Adult_20 | light | m adult | average | 1.77 | casual hoodie | 216 | 107 |
 | Business_Male_05 | brown | m adult | average | 1.81 | office suit | 217 | 113 |
 | Business_Male_07 | light | m elder | heavy | 1.75 | office tie bald | 242 | 116 |
-| Construction_Male_03 | deep | m adult | average | 1.79 | worker builder hardhat toolbelt | 247 | 122 |
-| Construction_Male_08 | brown | m adult | average | 1.77 | worker builder hardhat vest | 265 | 123 |
+| Construction_Male_03 | deep | m adult | average | 1.79 | worker builder hardhat toolbelt | 250 | 125 |
+| Construction_Male_08 | brown | m adult | average | 1.77 | worker builder hardhat vest | 265 | 125 |
 | Wood_Male_01 | brown | m adult | average | 1.76 | worker casual cap beard | 269 | 119 |
 | Sports_Male_03 | brown | m young | athletic | 1.80 | sport locs | 270 | 124 |
 | Delivery_Male_01 | light | m adult | heavy | 1.83 | worker casual beanie beard | 328 | 134 |
-| Business_Female_01 | brown | f adult | average | 1.68 | office suit | 259 | 125 |
-| Female_Party_02 | brown | f young | slim | 1.66 | party afro skirt | 390 | 156 |
-| Female_Adult_11 | tan | f young | slim | 1.67 | smart dress boots | 298 | 129 |
+| Business_Female_01 | brown | f adult | average | 1.68 | office suit | 262 | 127 |
+| Female_Party_02 | brown | f young | slim | 1.66 | party afro skirt | 391 | 157 |
+| Female_Adult_11 | tan | f young | slim | 1.67 | smart dress boots | 301 | 132 |
 | Medical_Female_01 | tan | f adult | average | 1.65 | worker medic | 260 | 123 |
-| Female_Adult_06 | tan | f adult | average | 1.64 | modest hijab | 252 | 129 |
-| Chef_Female_01 | light | f adult | average | 1.62 | worker cook | 212 | 116 |
+| Female_Adult_06 | tan | f adult | average | 1.64 | modest hijab | 253 | 130 |
+| Chef_Female_01 | light | f adult | average | 1.62 | worker cook | 214 | 117 |
 | Female_Adult_01 | light | f young | slim | 1.64 | casual | 329 | 139 |
-| Female_Adult_03 | light | f young | slim | 1.61 | casual | 290 | 130 |
-| Female_Adult_05 | light | f adult | average | 1.66 | smart blazer | 366 | 130 |
-| Female_Adult_09 | light | f elder | average | 1.65 | casual cardigan | 322 | 128 |
-| Business_Female_02 | light | f elder | stocky | 1.63 | office blazer glasses | 380 | 145 |
-| Sports_Female_02 | light | f young | athletic | 1.66 | sport casual | 245 | 118 |
+| Female_Adult_03 | light | f young | slim | 1.61 | casual | 291 | 132 |
+| Female_Adult_05 | light | f adult | average | 1.66 | smart blazer | 366 | 133 |
+| Female_Adult_09 | light | f elder | average | 1.65 | casual cardigan | 322 | 130 |
+| Business_Female_02 | light | f elder | stocky | 1.63 | office blazer glasses | 381 | 145 |
+| Sports_Female_02 | light | f young | athletic | 1.66 | sport casual | 245 | 119 |
 | Male_Child_02 | deep | m child | slim | 1.36 | casual | 204 | 108 |
 | Male_Child_01 | light | m child | average | 1.42 | casual | 215 | 112 |
 | Female_Child_01 | light | f child | slim | 1.38 | casual | 218 | 114 |
 | Female_Child_02 | tan | f child | average | 1.36 | modest hijab | 201 | 113 |
 
-Totals: full 34 glb 9,212,872 bytes and masks 141,928; low 4,207,820 and 61,577. Median 260 kB. Over the 350 kB aim: Male_Adult_03 (403), Female_Party_02 (390), Business_Female_02 (380), Female_Adult_05 (366): fine cloth patterns, kept rather than blurred. The body picture is 1024, not the 512 of the
+Totals: full 34 glb 9,227,064 bytes and masks 141,928; low 4,229,020 and 61,577. Median 262 kB. Over the 350 kB aim: Male_Adult_03 (403), Female_Party_02 (391), Business_Female_02 (381), Female_Adult_05 (366): fine cloth patterns, kept rather than blurred. The body picture is 1024, not the 512 of the
 brief: at 1024 the body already has only about 5 texels a cm; 512 is what the low set carries.
 Shared heads: Female_Adult_11 and Medical_Female_01; Female_Adult_03 and Chef_Female_01. Do not stand them side by side untinted.
 
@@ -110,6 +110,8 @@ scripts/swarm-render.sh node scripts/dev/grip-sheet.mjs <out> --views "all,backs
   stay. A light face made very dark (row 1, last two) does NOT: short-cropped sides stay pale beside the skin, lips go flat, pale blue eyes stay. The woman (row 2) holds to `umber`; at
   `deep` her lips and eyes give her away. So: light faces no darker than `brown` (men with cropped hair) or `umber`; for deeper skin use the deep and brown avatars. Real features do not come from a tone.
 - `rp-cast-hands.jpg`: open, fist, grip, gun on a man, a woman, a child. Fist and gun read. In the grip the first finger stands a little off the others; the fist's first finger leaves a small gap.
+- `rp-cast-far.jpg`: the far level (600 triangles, from 40 m) close up: rough hands and faces, small dark patches on a few coats, bodies whole. The middle level and the low set's close level were
+  looked at for twelve people: right. The low set's far level is only tested.
 
 ## Lesson
 
