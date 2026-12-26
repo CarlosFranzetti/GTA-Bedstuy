@@ -166,7 +166,6 @@ export class LandmarkLayer {
     const seen = new Set<string>();
     const out: MapPlaceOut[] = [];
     for (const e of this.entries) {
-      if (e.row.kind === 'facade') continue; // FACADEKIT: ordinary lots get no map label
       if (e.row.kind === 'subway') { if (seen.has(e.row.name)) continue; seen.add(e.row.name); }
       out.push({ id: `lm:${e.row.id}`, kind: 'venue', label: e.row.name, x: e.cx, z: e.cz, color: e.row.kind === 'subway' ? '#7fb2e8' : '#8fd18a' });
     }

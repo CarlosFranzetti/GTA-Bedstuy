@@ -75,7 +75,19 @@ guess from class and year (a 2017 elevator block, a 1906 walk-up, a 2004 three-f
 
 ## Measured
 
-See the seat's report (numbers from `facadekit.test.ts` and from the running game) at the end of this file.
+- Sample run of four lots in the test (27.5 m of frontage), triangles / merged meshes: phone 204 / 12, low 484 / 15, medium and
+  high 2,062 / 15. In the game the layer merges shown sites per material and ground cell, so meshes here are an upper bound.
+- BEFORE, running game, real map, low tier, hosted build without the run (26 Dec 00:04 UTC), whole view: front 472,244 triangles,
+  276 draws; oblique 464,791 / 198; close 524,310 / 296. Seen in the picture: the generic lots there are already a dark walk-up,
+  a red brick house with a stoop, a grey three-storey house and a stone gabled church with a cross.
+- AFTER in the running game: NOT CAPTURED by the hard stop. The shared render queue was eight jobs deep; the chain may still be
+  running. Until someone looks at an after picture the builder is UNSEEN in the game (tests only).
+  To finish: build hosted to `<dist>`, then
+  `scripts/swarm-render.sh node scripts/dev/facade2-shoot.mjs <out> --dist <dist> --shots scripts/dev/facadekit-shots.json --q low --static`
+  (and `--q medium`), then `node scripts/dev/facadekit-sheet.mjs <beforeDir> <afterDir> docs/swarm/teams/sheets/facadekit-1.jpg`.
+  For a before build drop `...FACADE_SITES,` from the `LANDMARKS` line in `landmarks.ts`.
+- Tests: `tests/unit/world` 1,221 passed, 1 failed, 6 skipped at 00:08 (the one failure was my map-label skip against
+  `landmarks.test.ts`; skip removed, `landmarks` + `facadekit` then 262 passed). `npx tsc --noEmit` clean.
 
 ## Not done, known
 
@@ -83,8 +95,9 @@ See the seat's report (numbers from `facadekit.test.ts` and from the running gam
   for the flank; a true second front needs a second run).
 - 'stucco' and 'siding' are painted brick with a tint: the brick pattern still shows through.
 - Graffiti is flat dull colour blocks, the shopfront is glass or a gate with a sign board: no painted lettering beyond the sign.
-- The HUD names a run when the player stands on it (`areaAt`), because a test requires every landmark row to name its place; the
-  map screen does not label runs. Lead's call whether ordinary runs should be silent on the HUD too.
+- A run is a landmark row, so the HUD names it when the player stands on it and the map screen labels it (`areaAt`,
+  `mapPlaces`): `landmarks.test.ts` requires both of every row and I did not touch that test. For 20 ordinary lots a block that
+  is too many labels: the lead should decide whether kind 'facade' is exempt (two one-line skips in `layer.ts` plus the test).
 - No tool yet prints a site frame and `lot` facts for a list of BBLs; I did it with a throwaway test (placeLotsDetailed on the
   tiles round the start). Worth a `scripts/dev/facadekit-lots.mjs` before a cheap seat enters 20 lots.
 - Checklist by street for the owner's pictures: not started here.
