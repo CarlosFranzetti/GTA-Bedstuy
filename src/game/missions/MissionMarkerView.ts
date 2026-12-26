@@ -10,7 +10,7 @@ const COLUMN_HEIGHT = 8;
 const RING_Y = 0.12;
 const MIN_VISUAL_RADIUS = 1.2;
 /** STREETREAL: camera distance (m) at which the column is gone, and at which it is at full strength. Close up it read as a yellow glass wall. */
-const FADE_NEAR = 4, FADE_FAR = 22;
+const FADE_NEAR = 3, FADE_FAR = 16;
 
 /** An open cylinder whose light is strongest at the foot and gone at the top (vertex colours: additive, so black is clear). */
 function fadedColumn(): THREE.CylinderGeometry {

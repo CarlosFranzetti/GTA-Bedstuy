@@ -35,12 +35,19 @@ try {
     home: { hour: 15, cam: at(8.5, 2.5, 2.3, 1.3) },
     homeClose: { hour: 15, cam: at(4.6, -3.2, 1.7, 1.3) },
     dekalb: { hour: 15, cam: [-27, 2.6, -75.5, -38, 3, -93.1] },
-    night: { hour: 22, cam: [-13, 9.5, 27, 13, 5.5, -14] },
+    night: { hour: 22, cam: [-27, 2.6, -75.5, -38, 3, -93.1] },
+    column: { hour: 15, cam: at(15, 9, 3, 1.5) },
     homeNight: { hour: 22, cam: at(8.5, 2.5, 2.3, 1.3) },
   };
   for (const name of views) {
     const v = V[name];
-    const r = await page.evaluate(([hour, c]) => { const d = window.__gtaDebug; d.setHour(hour); d.setFreeCam(...c); d.renderOnce(); d.step(2); d.setHour(hour); d.renderOnce(); const r = d.renderOnce(); return { url: d.renderer.domElement.toDataURL('image/jpeg', 0.9), draws: r.total, tris: r.triangles }; }, [v.hour, v.cam]);
+    // let the streamed blocks around this camera arrive before counting: draw until the triangle count has held for six frames
+    let last = 0, same = 0;
+    for (let i = 0; i < 80 && same < 6; i++) {
+      const t = await page.evaluate(([hour, c]) => { const d = window.__gtaDebug; d.setHour(hour); d.setFreeCam(...c); d.step(1); d.setFreeCam(...c); return d.renderOnce().triangles; }, [v.hour, v.cam]);
+      same = Math.abs(t - last) < 1500 ? same + 1 : 0; last = t; await page.waitForTimeout(200);
+    }
+    const r = await page.evaluate(([hour, c]) => { const d = window.__gtaDebug; d.setHour(hour); d.setFreeCam(...c); d.renderOnce(); const r = d.renderOnce(); return { url: d.renderer.domElement.toDataURL('image/jpeg', 0.9), draws: r.total, tris: r.triangles }; }, [v.hour, v.cam]);
     // the street alone (people and cars hidden): counts that do not move with the crowd
     const s = await page.evaluate(() => { const d = window.__gtaDebug; const was = []; for (const p of d.traffic.peds) { was.push([p.object3D, p.object3D.visible]); p.object3D.visible = false; }
       const r = d.renderOnce(); for (const [o, x] of was) o.visible = x; return { draws: r.total, tris: r.triangles }; });

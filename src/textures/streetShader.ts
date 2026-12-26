@@ -377,9 +377,6 @@ float kerbM = 9.0; float bldT = 0.0;
 float kerbG = 1.0 - smoothstep( 0.0, 0.35 + 0.25 * gdNoise( gw * 1.7 ), kerbM );
 gdCol *= mix( vec3( 1.0 ), vec3( 0.78, 0.75, 0.7 ), kerbG * 0.8 );
 gdTone *= 1.0 - bldT * ( 0.2 + 0.2 * gdNoise( gw * 2.1 ) ) - 0.05 * smoothstep( 0.5, 0.0, kerbM );
-// the arris beside the kerb stone: pale where heels and wheels have worn it, broken by dark spalls
-float wornE = 1.0 - smoothstep( 0.03, 0.14, kerbM );
-gdTone *= 1.0 + wornE * ( gdNoise( gw * 7.0 ) > 0.62 ? -0.3 : 0.14 );
 #ifdef USE_COLOR_ALPHA
 if ( gdRd.w > 0.5 && gdRd.z <= 0.0 ) {
   // tree pit: uv is metres / 3 from the pit centre. Dark soil and mulch inside, a heaved concrete ring, roots cracking the slab outwards
