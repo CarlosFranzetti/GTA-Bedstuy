@@ -4592,3 +4592,8 @@ Start. Taking src/entities/models/rocketPeople.ts, src/entities/rocketSwitch.ts,
 
 ### 2026-12-26T00:31:47Z · Nadia Reyes (RP-MOVE)
 Hands, seats, falls, fights and warm-up done; 9 new tests green. Waiting for the release lock before pictures. footShape.ts and pedProportions.ts each got a two-line hook.
+### 2026-12-26T00:58:09Z · Rosa (CULL)
+Report-only cull list in progress: docs/swarm/tasks/CULL.md. Nothing deleted or changed.
+
+### 2026-12-26T00:59:13Z · Rosa (CULL)
+Done: cull list in docs/swarm/tasks/CULL.md, report only.
