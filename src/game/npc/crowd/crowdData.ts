@@ -62,10 +62,10 @@ export const outNow = (hours: Regular['hours'], h: number): boolean => hours.som
 // ---------------------------------------------------------------- COYOTTO and its people
 
 /**
- * The front is added to the building already standing on Throop's east side just south of Lafayette (lot 3017920006). `x` is where the
- * wall is looked for from (the pavement side), `z` the middle of the front.
+ * The front is added to the plain brick building already standing on Throop's east side south of Lafayette (lot 3017920001, a warehouse:
+ * no shopfront of its own). `x` is where the wall is looked for from (the pavement side), `z` the middle of the front.
  */
-export const COYOTTO = { x: 8.6, z: 108.5, outX: -1, outZ: 0, width: 6.4 } as const;
+export const COYOTTO = { x: 8.6, z: 147, outX: -1, outZ: 0, width: 6.4 } as const;
 
 export const CROWD: readonly Person[] = [
   person('sunny', 'Sunny', 'f', 'adult', '#8a5a3c', ['Female_Party_02', 'Female_Adult_11', 'Business_Female_01'], { top: ['dress', '#c2407a'], bottom: ['skirt', '#a53268'], shoes: '#e0b84a', hair: 'afro' }),

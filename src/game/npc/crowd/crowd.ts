@@ -133,6 +133,7 @@ export class Crowd {
     this.stepDay(step);
     this.stepBar(step);
     for (const a of [...this.actors.values()]) this.stepActor(a, step);
+    if (this.actors.size) this.makeRoom(0);
     this.chatter();
     this.passers();
   }
@@ -197,23 +198,26 @@ export class Crowd {
     return who.spec.id;
   }
 
-  /** room inside the tier's limit: a stranger far off and out of view goes first */
-  private makeRoom(): void {
+  /** room inside the tier's limit: strangers out of view go, the farthest first, until there is room for `spare` more */
+  private makeRoom(spare: number): void {
     const limit = this.o.host.limit?.();
     if (!limit) return;
-    const peds = this.o.host.peds();
-    if (peds.length < limit) return;
-    let best: Pedestrian | null = null, far = 18;
-    for (const p of peds) {
-      if (!p.isFree) continue;
-      const d = this.dist(p.body.pos);
-      if (d > far && !this.seen(p.body.pos)) { far = d; best = p; }
+    for (let k = 0; k < 3 && this.o.host.peds().length + spare > limit; k++) {
+      let best: Pedestrian | null = null, far = 12;
+      for (const p of this.o.host.peds()) {
+        const d = this.dist(p.body.pos);
+        // one of a pair or a group may be taken out of it only well away; a leader is free once the others have gone
+        if (p.regular || !(p.isFree || (d > 60 && p.groupLeader && p.state === 'walking'))) continue;
+        if (d > far && !this.seen(p.body.pos)) { far = d; best = p; }
+      }
+      if (!best) return;
+      if (best.groupLeader) best.npcLeaveGroup();
+      this.o.host.remove(best);
     }
-    if (best) this.o.host.remove(best);
   }
 
   private spawn(key: string, role: Role, who: Person, from: Vec2, post: Vec2, face: number): Actor {
-    this.makeRoom();
+    this.makeRoom(1);
     const p = this.o.host.add(from, this.variant(who));
     p.regular = true;
     p.object3D.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.onBeforeRender = (_r, _s, camera) => { this.camera = camera; }; });
@@ -375,7 +379,11 @@ export class Crowd {
   // ------------------------------------------------------------------ outside the bar
 
   /** how many belong outside now */
-  wanted(): number { return crowdSize(this.hour, this.day % 7, this.o.most); }
+  wanted(): number {
+    // never more than three quarters of the people the tier has on the streets at this hour (six at the least)
+    const limit = this.o.host.limit?.() ?? this.o.most * 2;
+    return crowdSize(this.hour, this.day % 7, Math.min(this.o.most, Math.max(6, Math.round(limit * 0.75))));
+  }
 
   private stepBar(dt: number): void {
     const want = this.wanted(), here = [...this.actors.values()].filter((a) => (a.role === 'bar' || a.role === 'door') && a.state !== 'leaving' && a.state !== 'gone');
