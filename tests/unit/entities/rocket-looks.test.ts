@@ -140,7 +140,7 @@ describe('the cast format, version 2', () => {
   });
   it('turns regions into colour corners', () => {
     registerCast({ name: 'T', v: 2, tone: 'deep', skin: [0.1, 0.06, 0.04], mean: { hair: [0.01, 0.01, 0.01] } }, [0, 36, 72, 108, 144, 180, 216, 252], 4, 2);
-    expect(Array.from((maskOf('T') as THREE.DataTexture).image.data as Uint8Array).slice(0, 12)).toEqual([0, 0, 0, 255, 255, 0, 0, 255, 255, 255, 0, 255]);
+    expect(Array.from((maskOf('T') as THREE.DataTexture).image.data as Uint8Array).slice(0, 3)).toEqual([0, 36, 72]);      // one channel: the region number x 36
   });
   it('moves a face only a few steps from its photograph, and never repaints a light one deep', () => {
     for (const e of index) {

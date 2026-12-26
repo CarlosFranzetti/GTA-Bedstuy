@@ -4686,3 +4686,6 @@ Starting: street realism on the real map (sidewalk, shade, walls, windows, colum
 Done: concrete, painted lower wall with ledge, window glass, mission column, shade a little; sheet in teams/sheets/streetreal-before-after.jpg
 ### 2026-12-26T04:23:51Z · Nadia Okafor (NPCMIND)
 Street life handed back, still off: dog redone, groups face each other, home door kept clear, six pictures. Not done, the release lock was up: stoop group and job caption pictures, on/off counts, the three test folders.
+
+### 2026-12-26T07:40:12Z · Priya (RP-FINAL)
+Step 1 in my branch: phone boots and hands re-baked (all 34), stock keeps player and officer bodies and counts every wearer. Folder runs next, after the release lock.

@@ -30,6 +30,7 @@ export interface BodyMeta { /** came with something on the head */ ownHat?: bool
   eye?: [number, number]; /** photographed old: no lines need drawing */ elder?: boolean;
 }
 // ---------------------------------------------------------------- colour helpers
+const REGIONS_GLSL = (): string => (['keep', 'skin', 'hair', 'top', 'layer', 'bottom', 'shoes', 'accent'] as const).map((r, k) => `code[${k}] = vec3(${MASK_RGB[r].map((x) => x.toFixed(1)).join(', ')});`).join(' ');
 const toLin = (x: number): number => (x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4));
 export const lin = (hex: string): V3 => { const n = parseInt(hex.replace('#', ''), 16) || 0; return [toLin(((n >> 16) & 255) / 255), toLin(((n >> 8) & 255) / 255), toLin((n & 255) / 255)]; };
 const lum = (c: V3): number => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
@@ -148,15 +149,36 @@ export function response(cls: LookClass, ref: V3, tgt: V3, cloth?: Cloth): V3 {
   return [chroma, g, cls === 'shoes' ? (cloth === 'leather' ? 0.55 : 0.8) : cloth === 'denim' ? 0.9 : 0.93];
 }
 
+/**
+ * The mask is one channel holding the region number (x 36), a quarter of the memory of a colour per region. A number cannot be blended by
+ * the card (between 1 and 3 is not 2), so the shader reads the four texels round a point and blends what each one stands for.
+ */
+const MASK_GLSL = `
+vec3 rkMask(vec2 uv) {
+  vec3 code[8]; ${REGIONS_GLSL()}
+  vec2 full = vec2(textureSize(uMask, 0)), dx = dFdx(uv * full), dy = dFdy(uv * full);
+  int top = int(log2(max(full.x, full.y)));
+  int lv = clamp(int(floor(0.5 * log2(max(max(dot(dx, dx), dot(dy, dy)), 1.0)) + 0.5)), 0, top);
+  ivec2 size = textureSize(uMask, lv), last = size - 1;
+  vec2 p = uv * vec2(size) - 0.5, f = fract(p); ivec2 i = ivec2(floor(p));
+  vec3 a = code[int(texelFetch(uMask, clamp(i, ivec2(0), last), lv).r * 255.0 / 36.0 + 0.5)];
+  vec3 b = code[int(texelFetch(uMask, clamp(i + ivec2(1, 0), ivec2(0), last), lv).r * 255.0 / 36.0 + 0.5)];
+  vec3 c = code[int(texelFetch(uMask, clamp(i + ivec2(0, 1), ivec2(0), last), lv).r * 255.0 / 36.0 + 0.5)];
+  vec3 d = code[int(texelFetch(uMask, clamp(i + ivec2(1, 1), ivec2(0), last), lv).r * 255.0 / 36.0 + 0.5)];
+  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+`;
+
 /** the jaw and lips on the set's one head layout (picture pixels, 1024 x 1792): no hair paint inside */
 export const BEARD = { at: [384, 1390], r: [200, 150] } as const;
 const FRAG_HEAD = /* glsl */`
-uniform sampler2D uMask; uniform vec2 uFace; uniform vec2 uEye; uniform float uAge; float rkSkin = 0.0; uniform vec3 uRef[7]; uniform vec3 uTgt[7]; uniform vec3 uLk[7]; uniform vec3 uHatC; uniform vec3 uGearC; uniform vec3 uTrimC;
+uniform highp sampler2D uMask; uniform vec2 uFace; uniform vec2 uEye; uniform float uAge; float rkSkin = 0.0; uniform vec3 uRef[7]; uniform vec3 uTgt[7]; uniform vec3 uLk[7]; uniform vec3 uHatC; uniform vec3 uGearC; uniform vec3 uTrimC;
 varying vec4 vPiece; varying vec3 vRest; float rkRough = 0.9;
 float rkHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float rkNoise(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(rkHash(i), rkHash(i + vec3(1,0,0)), f.x), mix(rkHash(i + vec3(0,1,0)), rkHash(i + vec3(1,1,0)), f.x), f.y),
              mix(mix(rkHash(i + vec3(0,0,1)), rkHash(i + vec3(1,0,1)), f.x), mix(rkHash(i + vec3(0,1,1)), rkHash(i + vec3(1,1,1)), f.x), f.y), f.z); }
+${MASK_GLSL}
 /* an elder's lines, drawn where the set's one head layout puts them (picture pixels, 1024 x 1792): forehead, under the eyes, their corners, nose to mouth, mouth down */
 float rkSeg(vec2 p, vec2 a, vec2 b, float w) { vec2 d = b - a; float t = clamp(dot(p - a, d) / dot(d, d), 0.0, 1.0); float q = length(p - a - d * t) / w; return exp(-q * q) * (0.45 + 0.55 * sin(3.14159 * t)); }
 float rkAge(vec2 uv) {
@@ -219,11 +241,11 @@ export function lookMaterial(src: THREE.MeshStandardMaterial, mask: THREE.Textur
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aPiece; varying vec4 vPiece; varying vec3 vRest;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPiece = aPiece; vRest = position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${FRAG_HEAD}`)
-      .replace('#include <map_fragment>', 'if (vPiece.a > 0.12) { diffuseColor.rgb = rkPiece(vPiece, vRest); } else { vec4 rkT = texture2D(map, vMapUv); diffuseColor.a *= rkT.a; diffuseColor.rgb = rkLook(rkT.rgb, texture2D(uMask, vMapUv).rgb, vMapUv); }')
+      .replace('#include <map_fragment>', 'if (vPiece.a > 0.12) { diffuseColor.rgb = rkPiece(vPiece, vRest); } else { vec4 rkT = texture2D(map, vMapUv); diffuseColor.a *= rkT.a; diffuseColor.rgb = rkLook(rkT.rgb, rkMask(vMapUv), vMapUv); }')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * (0.07 * rkSkin * uFace.x);')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rkRough;');
   };
-  m.customProgramCacheKey = () => 'rocket-look-3';
+  m.customProgramCacheKey = () => 'rocket-look-4';
   return m;
 }
 export const lookMaterialsMade = (): number => program;
@@ -289,11 +311,21 @@ export function registerCast(e: CastEntry, grey: ArrayLike<number>, w: number, h
   const g = new Uint8Array(w * h); for (let i = 0; i < w * h; i++) g[i] = grey[i * stride];
   greys.set(e.name, { grey: g, w, h }); masks.delete(e.name);
 }
+/** the region textures: level 0 and the smaller ones, each texel of a smaller one the commonest of the four under it */
 export function cubeMask(grey: ArrayLike<number>, w: number, h: number): THREE.DataTexture {
-  const d = new Uint8Array(w * h * 4), lut = new Uint32Array(8), d32 = new Uint32Array(d.buffer);
-  REGIONS.forEach((r, k) => { const c = MASK_RGB[r]; lut[k] = (c[0] * 255) | ((c[1] * 255) << 8) | ((c[2] * 255) << 16) | (255 << 24); });      // little endian, as every target is
-  for (let i = 0; i < w * h; i++) d32[i] = lut[Math.min(7, ((grey[i] + 18) / 36) | 0)];
-  const t = new THREE.DataTexture(d, w, h, THREE.RGBAFormat); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.flipY = false; t.needsUpdate = true; return t;
+  let data = new Uint8Array(w * h);
+  for (let i = 0; i < w * h; i++) data[i] = Math.min(7, ((grey[i] + 18) / 36) | 0) * 36;
+  const t = new THREE.DataTexture(data, w, h, THREE.RedFormat), levels = [{ data, width: w, height: h }];
+  for (let W = w, H = h; W > 1 || H > 1;) {
+    const nw = Math.max(1, W >> 1), nh = Math.max(1, H >> 1), next = new Uint8Array(nw * nh);
+    for (let y = 0; y < nh; y++) for (let x = 0; x < nw; x++) {
+      const x1 = Math.min(W - 1, 2 * x + 1), y1 = Math.min(H - 1, 2 * y + 1), a = data[2 * y * W + 2 * x], b = data[2 * y * W + x1], c = data[y1 * W + 2 * x], d = data[y1 * W + x1];
+      next[y * nw + x] = a === b || a === c || a === d ? a : b === c || b === d ? b : c === d ? c : a;
+    }
+    data = next; W = nw; H = nh; levels.push({ data, width: W, height: H });
+  }
+  t.mipmaps = levels as unknown as THREE.DataTexture['mipmaps'];
+  t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestMipmapNearestFilter; t.generateMipmaps = false; t.flipY = false; t.needsUpdate = true; return t;
 }
 /** RP-LITE: the body is being let go: its mask leaves the card and memory (all of it is read again if the body comes back) */
 export function forgetLook(name: string): void { masks.get(name)?.dispose(); masks.delete(name); greys.delete(name); metas.delete(name); }

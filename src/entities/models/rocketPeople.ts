@@ -313,7 +313,8 @@ export function buildRocketPerson(which: number, rng?: Rng): PedModel | null {
     const g = new THREE.Group(); g.name = level === 0 ? 'body' : `body-${name}`;
     for (const part of L.levels[level]) {
       const m = new THREE.SkinnedMesh(part.geometry, part.material);
-      m.frustumCulled = false; m.castShadow = true; m.bind(skeleton, new THREE.Matrix4());
+      // the far level's shadow is a few pixels: not worth a draw
+      m.frustumCulled = false; m.castShadow = level < 2; m.bind(skeleton, new THREE.Matrix4());
       if (part.hands) handy.push({ mesh: m, shapes: part.hands });
       g.add(m);
     }
