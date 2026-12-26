@@ -400,7 +400,7 @@ export const concretePainter: Painter = (ctx, w, h, rng, variant, aux) => {
     ctx.fillRect(2 * k, 2 * k, w, k);
   });
   // expansion joint on the tile's left edge: wider, asphalt-impregnated filler (half on each side so the tile wraps)
-  ctx.fillStyle = dark ? '#171615' : '#5a5650';
+  ctx.fillStyle = dark ? '#171615' : '#34312d';
   ctx.fillRect(0, 0, 3 * k, h);
   ctx.fillRect(w - 3 * k, 0, 3 * k, h);
   if (H) {
