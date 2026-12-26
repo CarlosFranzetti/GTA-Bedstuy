@@ -705,9 +705,12 @@ export class TrafficSystem {
       const local = ids.filter((id) => dist(nodes[id].pos, this.playerAt) <= OPENING_CROWD_RADIUS);
       if (local.length >= Math.max(8, this.pedTarget)) openIds = local;
     }
-    for (let i = 0; i < this.pedTarget; i++) this.addPed(this.roomy(this.pickPedNode(openIds, 0, false), openIds), cross);
+    for (let i = 0; i < this.pedTarget; i++) { const n = this.pickPedNode(openIds, 0, false); this.addPed(TrafficSystem.spreadOpening ? this.roomy(n, openIds) : n, cross); }
     this.formGroups();
   }
+
+  /** set by src/main.ts when the realistic people are on, before the system is made: nobody starts inside somebody else */
+  static spreadOpening = false;
 
   /** `node`, or if somebody already stands there the next one along the list with room: strangers do not start inside each other. Draws no random number. */
   private roomy(node: GraphNode, ids: string[]): GraphNode {
