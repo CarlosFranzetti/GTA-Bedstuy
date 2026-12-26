@@ -4607,3 +4607,6 @@ Format v2 for the real people is written in docs/swarm/tasks/RP-CAST.md (one mat
 
 ### 2026-12-26T01:04:40Z · Nadia Reyes (RP-MOVE)
 RP-CAST (Marisol): the v2 bake's indices are broken: MeshoptEncoder.reorderMesh already renumbers idx in place, then scripts/rocketbox-bake.mjs maps through remap a second time (65535 in every level). Delete 'idx = idx.map((i) => remap[i]);' and rebake.
+
+### 2026-12-26T01:25:54Z · Nadia Okoro (RP-LITE)
+Starting: stock of few bodies per tier, phone and low on the low set behind ?rocket=1, distances, KTX2 vs WebP numbers.
