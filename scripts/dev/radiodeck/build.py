@@ -12,7 +12,13 @@ if not os.path.exists(deck + '/items.json'): subprocess.run(['python3', 'scripts
 js = f"""import {{build}} from 'vite';import {{resolve}} from 'node:path';
 await build({{configFile:false,root:{json.dumps(ROOT)},logLevel:'error',resolve:{{alias:{{'@':resolve({json.dumps(ROOT)},'src')}}}},define:{{'import.meta.env.VITE_HOSTED':'"1"'}},
 build:{{ssr:resolve({json.dumps(ROOT)},'scripts/dev/radiodeck/entry.ts'),outDir:{json.dumps(tmp)},emptyOutDir:false,copyPublicDir:false,rollupOptions:{{output:{{entryFileNames:'radio.mjs'}}}}}}}});
-process.stdout.write(JSON.stringify((await import({json.dumps(tmp + '/radio.mjs')})).data()));"""
+await build({{configFile:false,root:{json.dumps(ROOT)},logLevel:'error',resolve:{{alias:{{'@':resolve({json.dumps(ROOT)},'src')}}}},define:{{'import.meta.env.VITE_HOSTED':'"1"'}},
+build:{{ssr:resolve({json.dumps(ROOT)},'scripts/dev/radiodeck/sample-entry.ts'),outDir:{json.dumps(tmp)},emptyOutDir:false,copyPublicDir:false,rollupOptions:{{output:{{entryFileNames:'samples.mjs'}}}}}}}});
+import {{readFileSync}} from 'node:fs';
+const j=(f)=>JSON.parse(readFileSync(resolve({json.dumps(ROOT)},f),'utf8'));
+const d=(await import({json.dumps(tmp + '/radio.mjs')})).data();
+d.samples=(await (await import({json.dumps(tmp + '/samples.mjs')})).samples({{...j('public/voice/manifest.json').entries,...j('public/voice/manifest-talk.json').entries}},j('public/voice/themes/index.json'))).out;
+process.stdout.write(JSON.stringify(d));process.exit(0);"""
 open('scripts/dev/radiodeck/.tmp.mjs', 'w').write(js)
 try: game = json.loads(subprocess.run(['node', 'scripts/dev/radiodeck/.tmp.mjs'], check=True, capture_output=True, text=True).stdout)
 finally: os.remove('scripts/dev/radiodeck/.tmp.mjs')
@@ -125,11 +131,48 @@ for s in game['stations']:
     if ann: ann['said'] = [x['t'] for x in ann['said']]
     s['id2'] = 'station:' + s['id']; s['ann'] = ann; stations.append(s)
 
-data = {'stations': stations, 'shows': shows, 'writing': writing, 'hosts': hosts, 'title': {'id': 'theme:title-a', 'title': items['theme:title-a']['title'], 'audio': title, 'text': items['theme:title-a']['lines'][0]['t']}}
+# ---- TALKTHEMES: the new music and effects, and one whole-show sample per theme (mixed from the game's own schedule)
+import numpy as np
+TH = 'public/voice/themes/'; index = json.load(open(TH + 'index.json')); SR = 24000
+dec_cache = {}
+def dec(path, off=None, ln=None):
+    k = (path, off)
+    if k not in dec_cache:
+        raw = open(path, 'rb').read(); raw = raw if off is None else raw[off:off + ln]
+        dec_cache[k] = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', 'pipe:0', '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], input=raw, capture_output=True, check=True).stdout, np.float32)
+    return dec_cache[k]
+def mix(sample):
+    y = np.zeros(int(sample['end'] * SR) + SR)
+    for e in sample['events']:
+        x = dec('public/voice/' + e['file'], e['off'], e['len']).astype(float) if e['kind'] == 'clip' else dec(TH + e['name'] + '.mp3').astype(float)
+        if e['rate'] != 1: x = np.interp(np.arange(int(len(x) / e['rate'])) * e['rate'], np.arange(len(x)), x)
+        i = int(e['at'] * SR); x = x[:len(y) - i]
+        if e['gain']:
+            t = e['at'] + np.arange(len(x)) / SR; ts = [p[2] for p in e['gain']]; vs = [p[1] for p in e['gain']]; x = x * np.interp(t, ts, vs)
+        y[i:i + len(x)] += x
+    peak = np.abs(y).max()
+    if peak > .89: y *= .89 / peak
+    f = tmp + '/s.mp3'
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', 'pipe:0', '-c:a', 'libmp3lame', '-b:a', '40k', f], input=y.astype(np.float32).tobytes(), check=True)
+    return pack('pack-show-samples.mp3', open(f, 'rb').read())
+def one(n): return pack('pack-themes.mp3', open(f'{TH}{n}.mp3', 'rb').read())
+smp = {s['theme']: s for s in game.pop('samples')}
+music = []
+for name_, i in ((k[6:], v) for k, v in index.items() if k.startswith('theme-')):
+    s = smp.get(name_)
+    music.append({'id': 'theme:show-' + name_, 'key': name_, 'line': i['line'], 'tune': i['key'] + ', ' + str(i['bpm']) + ' beats a minute', 'show': s['title'] if s else None,
+        'sample': mix(s) if s else None, 'min': round(s['end'] / 60, 1) if s else 0, 'fx': sum(1 for e in s['events'] if e['kind'] == 'sound' and e['name'].startswith('fx-')) if s else 0,
+        'theme': one('theme-' + name_), 'outro': one('outro-' + name_), 'motif': one('motif-' + name_)})
+FXN = {'rimshot': 'Rimshot', 'scratch': 'Record scratch', 'trombone': 'Sad trombone', 'siren': 'Siren passing the studio', 'subway': 'Subway under the building', 'buzzer': 'Buzzer', 'gavel': 'Gavel', 'airhorn': 'Air horn', 'gong': 'Gong',
+    'laugh': 'Crowd laugh', 'chuckle': 'Small laugh', 'groan': 'Crowd groan', 'applause': 'Small applause', 'door': 'Door', 'click': 'Phone line click', 'hangup': 'Caller hangs up', 'paper': 'Paper', 'sip': 'Coffee sip', 'dog': 'Dog', 'register': 'Cash register'}
+effects = [{'id': 'fx:' + k, 'name': n, 'audio': one('fx-' + k)} for k, n in FXN.items()]
+STN = {'jingle': 'Jingle (food and drink)', 'bargain': 'Bargain bin (cars, lottery, gadgets)', 'corporate': 'Corporate (banks, lawyers)', 'local': 'Neighbourhood (gym, school, records)'}
+stings = [{'id': 'sting:' + k, 'name': n, 'audio': one('sting-' + k)} for k, n in STN.items()]
+data = {'music': music, 'effects': effects, 'stings': stings, 'stations': stations, 'shows': shows, 'writing': writing, 'hosts': hosts, 'title': {'id': 'theme:title-a', 'title': items['theme:title-a']['title'], 'audio': title, 'text': items['theme:title-a']['lines'][0]['t']}}
 s = json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace(' — ', ', ').replace('—', ', ').replace('–', '-')
 open(out + '/data.json', 'w').write(s.replace('},{', '},\n{'))
 shutil.copy('scripts/dev/radiodeck/index.html', out + '/index.html')
 files = {f: os.path.getsize(f'{out}/{f}') for f in sorted(os.listdir(out))}
-print(len(stations), 'stations', len(shows), 'shows', len(writing), 'writing', len(hosts), 'hosts', sum(len(h['opts']) for h in hosts), 'samples')
+print(len(music), 'themes', len(effects), 'effects', sum(1 for m in music if m['sample']), 'show samples', len(stations), 'stations', len(shows), 'shows', len(writing), 'writing', len(hosts), 'hosts', sum(len(h['opts']) for h in hosts), 'samples')
 for f, n in files.items(): print(f'{n:>10}  {f}')
 print(f'{sum(files.values()):>10}  total, {len(files)} files')
