@@ -6,7 +6,7 @@
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from 'node:fs';
 import { atlasAndMask, SLOT } from './rocketbox-paint.mjs';
 import { closedHands, FINGER } from './rocketbox-hands.mjs';
-import { findTga, ageHead, ageShape, greyPicture, retone, cheek } from './rocketbox-age.mjs';   // FACEHUNT: only for entries with `age` or `src`
+import { findTga, ageHead, ageShape, greyPicture, retone, cheek } from './rocketbox-age.mjs';   // FACEHUNT: only for entries with `older`, `src`, `headFrom` or `tint`
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 globalThis.self = globalThis.window = globalThis;
@@ -17,7 +17,7 @@ const { MeshoptSimplifier, MeshoptEncoder } = await import('meshoptimizer');
 const sharp = require('sharp');
 await MeshoptSimplifier.ready; await MeshoptEncoder.ready;
 THREE.TextureLoader.prototype.load = function () { return new THREE.Texture(); };
-// CAST=<file> bakes another list: an entry may take its body from another avatar (src), its face picture from a third (headFrom) and be made older (age)
+// CAST=<file> bakes another list: an entry may take its body from another avatar (src), its face picture from a third (headFrom) and be made older (older; `age` stays the index word: young, adult, elder)
 const CAST = JSON.parse(readFileSync(process.env.CAST ?? new URL('./rocketbox-cast.json', import.meta.url), 'utf8'));
 const [src, out, ...asked] = process.argv.slice(2), names = asked.length ? asked : Object.keys(CAST);
 mkdirSync(`${out}/low`, { recursive: true });
@@ -76,7 +76,7 @@ for (const spec of names) {
     [jointPos[a], jointPos[b]] = [jointPos[b], jointPos[a]]; if (a === 4) [jointPos.handL, jointPos.handR] = [jointPos.handR, jointPos.handL];
     for (const p of prims.values()) for (let i = 0; i < p.ji.length; i++) p.ji[i] = p.ji[i] === a ? b : p.ji[i] === b ? a : p.ji[i];
   }
-  if (C.age) ageShape(prims, face, C.age.shape);
+  if (C.older) ageShape(prims, face, C.older.shape);
   // A pose to arms down, in two turns: the upper arm about the shoulder (shoulder to elbow goes down), then the forearm about the
   // elbow (the A pose keeps the elbow bent), each by the vertex's weight on the bones below the pivot
   const uvPos = {}; for (const [k2, p] of prims) uvPos[k2] = new Float32Array(p.pos);   // the unposed shape, for the masks
@@ -114,8 +114,8 @@ for (const spec of names) {
     if (C.opacityFrom) pictures.opacity = findTga(TGALoader, src, C.headFrom, 'opacity_color');
   }
   if (C.tint) { const was = cheek(pictures.head.data), to = was.map((x, i) => x * C.tint[i]); retone(pictures.head.data, was, to); retone(pictures.body.data, was, to); }
-  if (C.age) {
-    const A = C.age, donors = {};
+  if (C.older) {
+    const A = C.older, donors = {};
     if (A.donor) donors.detail = findTga(TGALoader, src, A.donor, 'head_color');
     if (A.forehead) donors.wrinkle = [findTga(TGALoader, src, 'Female_Adult_01', 'head_normal'), findTga(TGALoader, src, 'Female_Adult_01', 'head_normal_wrinkle')];
     ageHead(pictures.head.data, A, donors);

@@ -1,6 +1,6 @@
 // FACEHUNT: an older face made from a Rocketbox face, in the library's own head picture layout (2048, male and female alike: eyes at
 // (881,575) and (1163,575), nose tip (1022,720), mouth (1022,822)). The pictures are worked on before the atlas is painted; the shape
-// before the levels are cut. Used only by a cast file entry that has `age` (scripts/rocketbox-facehunt.json). docs/swarm/tasks/FACEHUNT.md.
+// before the levels are cut. Used only by a cast file entry that has `older` (scripts/rocketbox-facehunt.json). docs/swarm/tasks/FACEHUNT.md.
 import { readFileSync, readdirSync } from 'node:fs';
 
 const N = 2048, MID = 1022;
@@ -63,7 +63,7 @@ function fold(mul, pts, width, depth, mirror = true) {
 }
 
 /**
- * d = the head picture, RGBA, changed in place. age: { lines 0..1, donor, forehead 0..1, grey 0..1, beard, spots 0..1, lips 0..1 }
+ * d = the head picture, RGBA, changed in place. older: { lines 0..1, donor, forehead 0..1, grey 0..1, beard, spots 0..1, lips 0..1 }
  * donors: detail = an older face whose pores and creases are laid over (luminance only, so the colour stays the person's own),
  * wrinkle = [normal, wrinkle normal] of the library's one wrinkle map (Female_Adult_01's forehead).
  */
