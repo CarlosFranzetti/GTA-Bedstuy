@@ -1,0 +1,198 @@
+{
+ "brickDeepRed": {
+  "w": 2.436,
+  "h": 2.448,
+  "depth": 0.008,
+  "rough": 0.88,
+  "mortarRough": 0.08,
+  "mean": [
+   119,
+   67,
+   57
+  ],
+  "use": "the long building on Throop (832/834): upper floors, deep red with scattered charcoal bricks",
+  "ground": false
+ },
+ "brickRedCharcoalBand": {
+  "w": 2.436,
+  "h": 2.448,
+  "depth": 0.008,
+  "rough": 0.82,
+  "mortarRough": 0.1,
+  "mean": [
+   87,
+   59,
+   57
+  ],
+  "use": "the same building at street level and over the laundry: red and charcoal courses in turn, to about 2.5 m",
+  "ground": false
+ },
+ "brickOldRed": {
+  "w": 2.436,
+  "h": 2.448,
+  "depth": 0.012,
+  "rough": 0.93,
+  "mortarRough": 0.05,
+  "mean": [
+   126,
+   106,
+   96
+  ],
+  "use": "the old works by the iron gate on Throop, and the rough old brick at the Kosciuszko corner",
+  "ground": false
+ },
+ "brickOrange": {
+  "w": 2.436,
+  "h": 2.448,
+  "depth": 0.006,
+  "rough": 0.86,
+  "mortarRough": 0.06,
+  "mean": [
+   169,
+   99,
+   67
+  ],
+  "use": "the red row on Throop (THROOP1 / DEKALB2 section 5): smooth orange-red brick; the cream bands are a second material",
+  "ground": false
+ },
+ "brickSlateGlaze": {
+  "w": 2.436,
+  "h": 2.448,
+  "depth": 0.006,
+  "rough": 0.34,
+  "mortarRough": 0.55,
+  "mean": [
+   96,
+   100,
+   102
+  ],
+  "use": "the 5-storey glazed slate-grey house on DeKalb east of Throop (section 7a)",
+  "ground": false
+ },
+ "brickPaleGlaze": {
+  "w": 2.436,
+  "h": 2.448,
+  "depth": 0.006,
+  "rough": 0.34,
+  "mortarRough": 0.55,
+  "mean": [
+   177,
+   175,
+   171
+  ],
+  "use": "the pale grey glazed brick piers of the market tower (825 lot, DeKale Market)",
+  "ground": false
+ },
+ "brickPurpleWhiteJoint": {
+  "w": 2.436,
+  "h": 2.448,
+  "depth": 0.008,
+  "rough": 0.8,
+  "mortarRough": 0.14,
+  "mean": [
+   80,
+   67,
+   71
+  ],
+  "use": "dark red-purple brick with white joints (Tompkins Avenue; also the brown-black brick of section 4)",
+  "ground": false
+ },
+ "paintRoseBrick": {
+  "w": 3.04,
+  "h": 3.04,
+  "depth": 0.006,
+  "rough": 0.86,
+  "mortarRough": 0,
+  "mean": [
+   159,
+   87,
+   89
+  ],
+  "use": "Garnetwick Corner church above 3 m: dusty rose paint on brick, flaking",
+  "ground": false
+ },
+ "paintOxbloodBrick": {
+  "w": 3.04,
+  "h": 3.04,
+  "depth": 0.006,
+  "rough": 0.8,
+  "mortarRough": 0,
+  "mean": [
+   87,
+   39,
+   44
+  ],
+  "use": "Garnetwick Corner church below 3 m: oxblood painted brick",
+  "ground": false
+ },
+ "stuccoCream": {
+  "w": 2.4,
+  "h": 2.4,
+  "depth": 0.003,
+  "rough": 0.9,
+  "mortarRough": 0,
+  "mean": [
+   211,
+   203,
+   187
+  ],
+  "use": "the new corner building (836 lot, Corner the Market): off-white stucco panels; also pale cream side walls of the red row",
+  "ground": false
+ },
+ "walkPlain": {
+  "w": 3.04,
+  "h": 3.04,
+  "depth": 0.004,
+  "rough": 0.9,
+  "mortarRough": 0,
+  "mean": [
+   159,
+   157,
+   152
+  ],
+  "use": "concrete sidewalk, newer flags (1.52 m), saw cuts in the tile",
+  "ground": true
+ },
+ "walkStone": {
+  "w": 3.04,
+  "h": 3.04,
+  "depth": 0.004,
+  "rough": 0.92,
+  "mortarRough": 0,
+  "mean": [
+   127,
+   125,
+   121
+  ],
+  "use": "older sidewalk with the stone showing",
+  "ground": true
+ },
+ "asphaltOld": {
+  "w": 3.0,
+  "h": 3.0,
+  "depth": 0.005,
+  "rough": 0.9,
+  "mortarRough": 0,
+  "mean": [
+   81,
+   82,
+   85
+  ],
+  "use": "old cracked asphalt",
+  "ground": true
+ },
+ "laneBusRed": {
+  "w": 3.0,
+  "h": 3.0,
+  "depth": 0.004,
+  "rough": 0.85,
+  "mortarRough": 0,
+  "mean": [
+   147,
+   81,
+   83
+  ],
+  "use": "DeKalb red bus lane",
+  "ground": true
+ }
+}

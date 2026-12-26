@@ -609,3 +609,9 @@ The people are our own invented cast and stand for nobody real. No lettering any
 | People `Male_Adult_04` (Pedro) and `Female_Adult_01` (Lana), clothes re-coloured, maker's print painted out | https://github.com/microsoft/Microsoft-Rocketbox | Microsoft, "Copyright (c) 2020 Microsoft" | MIT (notice carried in the in-game credits) |
 | Cars (the DanielZhabotinsky models listed in the LOADART3 table above), badges and plates removed, repainted | as above | DanielZhabotinsky | CC BY 4.0 (attribution in the in-game credits) |
 | Surfaces: old_sandstone_02, red_sandstone_wall, red_brick, brick_wall_006, white_sandstone_blocks_02, concrete_pavement_02, asphalt_04; sky light venice_sunset | https://polyhaven.com/a/<name> | Poly Haven authors, see each page | CC0 |
+
+## Surface photographs (PHOTOTEX, 26 Dec 2026; `src/assets/textures/photo/`, hosted and native builds only)
+
+Surface photographs by Carlos Franzetti, taken in Bedford-Stuyvesant, December 2026, used with his permission ("Yes I took them you can use them at will", 26 Dec). No photo is in the repository or any build:
+each tile is rebuilt by `scripts/dev/phototex/make.py` from small patches of plain surface (brick faces, paint, render, paving), with no person, plate, face, name, number, poster, brand or graffiti, and no metadata.
+Tiles: brickDeepRed, brickRedCharcoalBand, brickOldRed, brickOrange, brickSlateGlaze, brickPaleGlaze, brickPurpleWhiteJoint, paintRoseBrick, paintOxbloodBrick, stuccoCream, walkPlain, walkStone, asphaltOld, laneBusRed.

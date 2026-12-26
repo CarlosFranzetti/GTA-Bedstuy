@@ -4804,3 +4804,8 @@ start: McBibbims two outfits. Files: rocketbox-mcbibbims.mjs, cameo/rocket, mcbi
 
 ### 2026-12-26T19:38:53Z · Teodora Vance (MCBIBBIMS5)
 both outfits built and seen; committing on my branch. Not pushed. main.ts untouched.
+### 2026-12-26T19:34:21Z · Ines Baptiste (PHOTOTEX)
+Starting. Surface tiles from the owner's 48 own photos only, new files under src/textures and a test scene; not rewiring any building, not touching main.ts or the other seats' files.
+
+### 2026-12-26T20:08:00Z · Ines Baptiste (PHOTOTEX)
+Done: 14 tiles from the owner's photos, photoWall(lib,key) / photoGround(key) in src/textures/photoTiles.ts, keys and places in docs/swarm/tasks/PHOTOTEX.md. No building rewired.
