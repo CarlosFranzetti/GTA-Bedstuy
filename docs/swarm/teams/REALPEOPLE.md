@@ -21,4 +21,15 @@ it along these guidelines this is the new bible". The picture he saw: `docs/swar
 | next | the player, Pedro, Lana and the named cast; low and phone; then the old bodies are retired one by one | |
 
 The format between the seats is the one in `docs/swarm/tasks/ROCKET.md`. RP-CAST may ADD to it (masks, fingers) and writes each addition there first; the others must work with and without the addition.
-Everything stays behind `?rocket=1` until the owner has seen the street full of them.
+Everything stays behind `?rocket=1` until the owner has seen the street full of them. (Superseded: see State below.)
+
+## State on 26 Dec 2026, about 10:00 UTC
+- **Live** (round 25): the code and 34 bodies are in the files, reached only with `?rocket=1` on the hosted build.
+- **Being released**: on by default on low, medium and high (`ROCKET_DEFAULT` in `src/entities/rocketSwitch.ts`); phone off. Settings,
+  Game, "People: New / Classic". 39 bodies: five made for Odette, Clem, Akira, Adele and one more elder (FACESIN).
+- **Done**: RP-CAST, RP-LOOKS, RP-MOVE, RP-JOIN, RP-HAIR, RP-NAMED (player, Pedro, cast, officers, shopkeepers), RP-LITE (phone, first
+  version), OFFICERS (invented uniform), FACEHUNT and FACESIN, the review fixes of REVIEW4.
+- **Not verified**: medium and high booted in a browser with them (in `RP-FINAL.md` as of 08:15), a shopkeeper in a room, an outfit
+  change, the officers and the new faces in the running game, a real phone or Mac.
+- **Open**: strangers can still be dealt Odette's, Clem's, Akira's and Adele's bodies (`rocketStock.ts`); clothing choices (garments are
+  part of the body, to be shown to him with pictures); the phone link promised to him; old bodies are retired one by one, later.

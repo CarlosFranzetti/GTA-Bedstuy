@@ -144,6 +144,17 @@ Voice: pitch 0.95, rate 1.05.
   in free roam; her missions never ask it). Her missions are about promotion, people and time: she wins by knowing who
   needs what, and when. Her car: an old hatchback with a parking permit for the hospital and nowhere else.
 
+### Looks on the realistic bodies (26 Dec 2026, being released)
+The realistic people change how some of the cast look. Where this differs from a description below, this is what is drawn
+(`src/entities/models/rocketNamed.ts`; the set has no locs on a woman):
+- Pedro: short curls and afro, full beard, brown skin, mustard hooded jacket. The owner: "Yes, keep this Pedro".
+- Lana: fair hair, long and tied back (not the platinum bob), her outfit colours. Her body stands for now.
+- Adele: an East Asian woman's face, with glasses (body `East_Female_02`).
+- Akira: a new East Asian face, with glasses (`East_Male_01`).
+- Clem: an older body with a deep face, grey in the picture, bareheaded (`Elder_Male_02`; no knit cap).
+- Ms. Odette: an older body with grey hair and glasses (`Elder_Female_02`; no locs).
+The new faces of Odette, Clem, Akira and Adele have not been seen dressed in the running game.
+
 ### 4.4 Stavros Yanos: the promoter
 
 **Stavros** (Stavros Yanos). 52. Voice: pitch 0.85, rate 1.1.

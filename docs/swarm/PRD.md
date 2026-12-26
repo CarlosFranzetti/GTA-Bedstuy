@@ -611,3 +611,35 @@ it's the environment audio"; "don't have the theme song playing while loading cu
 Story and venues, from the 27 Nov state: built and tested, off. Pedro Act 1 (`PEDRO_STORY_ON`) needs a scene UI, the flyer key, a rack UI and the bridge
 lines in `src/main.ts` (SCENEUI built the scene card, flyer prompt, thrift rack and Settings switch; its `main.ts` diff is not applied); with the story on
 the single-file build is 11,852 bytes over its limit. Venues (`VENUES_ON`) are unseen in the game.
+
+## Stage 22 asks (owner, 24 to 26 Dec)
+Words are taken from `MEMORY.md`, "What the owner wants" and its "State on 24 Dec 2026". Status words: live (on the site; the
+latest is round 25, `8a145f5b`, 26 Dec about 09:34 UTC, release check clean), being released (on the session branch, not on
+`master`), waiting (needs his eyes, ears or answer), not started. No status means anything was heard, played by hand or run on
+a real phone or graphics card.
+
+| Ask | State |
+|---|---|
+| Deploy every incremental update once the release check is clean (24 Dec) | standing; rounds 2 to 25 deployed |
+| Voice actors with more personality, free voices first; a better writing team | waiting: samples and review page; recordings not switched on |
+| Parody shops and the real streets around Kosciuszko and DeKalb; go inside shops and part of the school | live: the listed places, the school lobby and gym, the apartment roof and yard |
+| Keep the real brick on Kosciuszko and DeKalb (25 Dec) | decided |
+| Title music: keep track A; no vocals | live |
+| Fix speed: stops every few seconds, frame rate decaying; 60 a second limit | live fixes; not proven on his Mac: waiting for the `?debug=perf` text |
+| Faces, hair, clothes, bodies, hands closing | live |
+| Short tutorial; aim view stays off | live; decided |
+| Save and load indoors, seats, cutscenes | live (opening and two mission scenes); SCENES2 staging kept as a patch, unseen |
+| "Make the stream work or move to another station"; music before the announcer | live |
+| Sound effects, motifs and theme songs on talk shows | live after his votes; not heard by the studio |
+| Realistic people, the new bible for every person (26 Dec) | being released on computers, with Settings "People: New / Classic"; phone off |
+| Knees that stand like a person; keep this Pedro; officers that read as police; better faces for Odette, Clem, Akira, Adele | knees and Pedro agreed by him; uniform and faces being released, not seen in the running game |
+| The realistic people in the browser and on his phone, with a link | first phone version behind `?rocket=1`; link promised, not sent |
+| Street life and more objectives, people with personalities | being released (captions only); a ten-minute browser play test never finished |
+| Substantially more stores and clothing options and body types | six DeKalb shops being released; clothing choices on realistic bodies waiting for him |
+| Loading screens more like realism than illustration; "Yes, this style" | two of six pictures (Pedro, Lana) being released; the other four not started |
+| Real buildings from his street pictures, Throop as it is today | Throop being released (old views to be refreshed); Kosciuszko east built, off |
+| Checklist by street | made (private page), checked at each check-in |
+| Open-licensed models, vehicles and textures in place of GTA IV's | realistic people; open car behind `?opencars=1`; new wall photos live |
+| Simpler phone game, landscape only | paper only (`docs/swarm/tasks/TIERS.md`); to be discussed with him |
+| A better demo and review page; cull what is crap | review page updated; cull report written, nothing deleted |
+

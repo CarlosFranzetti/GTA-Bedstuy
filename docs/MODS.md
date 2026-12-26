@@ -151,7 +151,8 @@ a crash. If a mod ever breaks the game, open it with `?mods=off` at the end of t
   ours (the community `.dff` people carry a skin and a bone hierarchy that can be mapped by bone id or name); the skin weights
   re-targeted to our 163-bone rig; our animation retargeted for different proportions; a triangle budget (about 5,000 for the close
   level); and an atlas for the face and clothes. None of that is built. The hook point is `src/entities/models/pedMesh.ts`, which the
-  mods lane did not touch.
+  mods lane did not touch. Since 26 Dec 2026 computers draw a second kind of person (Microsoft Rocketbox bodies,
+  `src/entities/models/rocketPeople.ts`, being released); a mod person would have to fit that path too, or be shown in "Classic".
 - `.img` archives and zip files; collision, handling and sound files; damage parts and doors that open; mod buildings and props.
 - Texture slots for the shared "wall sheet" are replaced layer by layer through the material library: unverified in the running game.
 

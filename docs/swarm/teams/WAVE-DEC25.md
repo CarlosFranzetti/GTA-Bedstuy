@@ -34,3 +34,26 @@ Street checklist page: https://claude.ai/artifact/2685uj7tfTSvzccQQMCtEe (privat
 | RESOURCES | free cloud computers, skills and connectors, step by step | RESOURCES.md |
 
 While `/tmp/claude-0/s/790617274491/scratchpad/release-lock` exists a release check runs: no renders, builds or whole test folders until it is gone.
+
+## State per item, 26 Dec 2026, about 10:00 UTC
+From `MEMORY.md`, the lanes' notes and the branch. Live = on the site (round 25). Being released = on the session branch only.
+
+| Seat | State |
+|---|---|
+| HEADS | live since round 23 |
+| CLOTHES | live since round 23 |
+| FACADEKIT | kit in the code; its Throop use (THROOP1) being released, Kosciuszko east off |
+| STREETLIST | checklist page made; Throop pictures ticked |
+| HUNTPEOPLE, HUNTCARS, HUNTWALLS | research done |
+| SCENES2 | kept as a patch (`docs/swarm/tasks/SCENES2.patch`); staging unseen, not in the game |
+| LOADART2 | four directions; replaced by the realistic renders (LOADART3, then LOADART4) |
+| TIERS | paper only, done |
+| ROCKET | proof done; carried on by REALPEOPLE.md |
+| OPENCAR | in the files, only with `?opencars=1` |
+| WALLS2 | wall pictures in the facade sheet |
+| NPCMIND | built; with LIFEFIN, being released |
+| STORES3 | six DeKalb shops, then SHOPLOOK and SHOPLOOK2; being released |
+| MHWEAR, BLENDER | no notes file in `docs/swarm/tasks/`; BLENDER's tool is used by LOADART3 and LOADART4 |
+| DECK2 | review page updated |
+| CULL | report only, nothing deleted; safe list waits for him |
+| RESOURCES | report done |

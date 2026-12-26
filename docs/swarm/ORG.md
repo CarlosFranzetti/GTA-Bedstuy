@@ -5,6 +5,8 @@ Status: partly out of date (checked 21 Nov 2026): the reporting lines and team n
 The CEO is **Fable Hart** ("Hart", after Hart Street, the northern edge of the first map we built; the studio's switchboard, since everything routes through that desk). Four directors report to Hart. Every worker reports to one director. Nobody is anonymous: each agent
 has a name and signs posts as `Name (LANE)`.
 
+Note, 26 Dec 2026: the lead still directs single-purpose seats, each with its own name and a notes file in `docs/swarm/tasks/`; the waves of 24 to 26 Dec are in `docs/swarm/teams/WAVE-DEC24.md`, `WAVE-DEC25.md` and `REALPEOPLE.md`.
+
 ## Reporting lines
 | Team (working title) | Director | Workers |
 |---|---|---|

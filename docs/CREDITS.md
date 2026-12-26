@@ -484,6 +484,11 @@ The macOS (Apple Silicon) and Windows (x64) apps are the hosted web build inside
 | The game code, procedural audio, title theme, credits | `resources/web/assets/index-*.js` | original to this project | n/a |
 | Fonts Anton, Barlow, Barlow Condensed | `resources/web/fonts/` | SIL OFL 1.1 (texts beside the fonts) | see Fonts above |
 | Textures, car and character models, MakeHuman base mesh | inside the game files | CC0 1.0 | see Textures, Models, People above |
+| Microsoft Rocketbox avatars (realistic people; added 26 Dec 2026) | `resources/web/rocket/` | MIT, "Copyright (c) 2020 Microsoft", notice in `resources/web/rocket/LICENSE.txt` | see People above |
+| Painted loading pictures (added 26 Dec 2026) | `resources/web/art/painted/` | our renders of Rocketbox people (MIT), CC BY 4.0 cars and CC0 surfaces | see Painted loading pictures below |
+| Radio crate tracks and dance records | `resources/web/records/` | CC0, CC BY, CC BY-SA and public domain, per track | see Radio crate tracks and Records above |
+| Talk show themes and effects (added 26 Dec 2026) | `resources/web/voice/themes/` | ours; eleven effects CC0 (Freesound) | see Talk show themes above |
+| Open car (only with `?opencars=1`) | `resources/web/opencar/` | CC BY 4.0, Daniel Zhabotinsky | see Open car above |
 | Captured body motion (CMU) | `resources/web/anim/*.bin` | CMU mocap terms (free for all uses) | see Body motion above |
 | Baked DJ and talk-show voice clips (Kokoro-82M output, 8 MP3 banks plus `manifest.json`; from the next build also 13 talk-host banks plus `manifest-talk.json`) | `resources/web/voice/` | the model is Apache-2.0; the clips are audio rendered by them. eSpeak NG ran only on the machine that rendered them; its code is not in the clips or the installer. | see HD voices and Recorded talk hosts above |
 | Brooklyn overview map layer (street centrelines `inkn-q76z`, borough boundaries `gthc-hcne`, neighbourhood label points `9nt8-h7nd`) and real-map street furniture | `resources/web/data/*.json` | NYC Open Data public datasets (credit: City of New York). The terms page was not re-read by NATIVE2; the rows above treat these datasets the same way. | https://opendata.cityofnewyork.us |

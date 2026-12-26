@@ -1,6 +1,6 @@
 # Native desktop apps (macOS Apple Silicon, Windows x64, Linux x64)
 
-Status: current (checked 21 Nov 2026; release and audio notes added 29 Nov 2026; Linux, per-system downloads and signing costs 24 Dec 2026)
+Status: current (checked 21 Nov 2026; release and audio notes added 29 Nov 2026; Linux, per-system downloads and signing costs 24 Dec 2026; licence table and what is in a build 26 Dec 2026)
 
 GTA Bed-Stuy is a non-commercial fan tribute. The desktop apps are a thin Electron shell (`native/`) around the same hosted web build the browser version uses, so the browser and the app draw the same game with the same Chromium WebGL2 engine. The web build and the 12 MB single-file artifact are untouched.
 
@@ -15,6 +15,10 @@ GTA Bed-Stuy is a non-commercial fan tribute. The desktop apps are a thin Electr
   them. Nobody has heard the fixes on a real Mac or PC, so whether the stutter is gone in the apps is still unconfirmed.
 - Recorded talk-host voices (`public/voice/banks/talk-*.mp3`) are part of builds made from the current source.
 - **Linux is new (24 Dec 2026)**: built on the studio's Linux machine (AppImage 175 MB, deb 158 MB) and the AppImage passed the boot test there with software graphics. The deb was not installed, nothing was tried on a desktop Linux with a real graphics card, and the workflow has not run its Linux build job yet.
+
+- **26 Dec 2026**: an app built from the live source has the radio that moves on by itself and the talk show music. One built
+  after the next releases also gets the realistic people (Settings, Game, "People: New / Classic"), street life, six more
+  DeKalb shops and the painted loading pictures, all being released. No app has been run on real hardware by the studio.
 
 ## Download and open, per system (owner)
 
@@ -113,6 +117,10 @@ Sources and long form: `docs/CREDITS.md`, section "Desktop apps (NATIVE2)".
 | Game code, procedural audio (title theme, credits music) | original to this project |
 | Fonts Anton, Barlow, Barlow Condensed | SIL OFL 1.1 |
 | PBR textures; car and character models; MakeHuman base mesh | CC0 1.0 |
+| Microsoft Rocketbox avatars, and our painted loading pictures made with them | MIT (notice ships in `rocket/LICENSE.txt`) |
+| Radio crate tracks and dance records | CC0, CC BY, CC BY-SA, public domain, per track |
+| Talk show themes and effects | ours; some effects CC0 (Freesound) |
+| Open car (only with `?opencars=1`) | CC BY 4.0 (Daniel Zhabotinsky) |
 | Captured walk and run motion (CMU) | free for all uses, acknowledgement kept in the credits |
 | Baked DJ and talk voice clips (Kokoro-82M output) | Apache-2.0 model; clips are our own render |
 | Brooklyn overview and street-furniture data | NYC Open Data public data (terms page not re-read, see CREDITS) |

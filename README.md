@@ -5,9 +5,10 @@
 # GTA Bed-Stuy
 
 GTA Bed-Stuy is a free, non-commercial fan tribute: an open-world, third-person driving and walking game set in
-Bedford-Stuyvesant, Brooklyn. You walk the streets, drive, fight a little, take jobs from people on the block, listen to
-the car radio, and get chased by the police. It runs in a web browser (Three.js, Vite, TypeScript) and as desktop apps.
-Almost everything is generated in code: the streets, the buildings, the people, the cars, the textures and the sound.
+Bedford-Stuyvesant, Brooklyn. You walk the streets, drive, fight a little, take jobs from people on the block, go into
+shops, listen to the car radio, and get chased by the police. It runs in a web browser (Three.js, Vite, TypeScript) and as desktop apps.
+Most of it is generated in code: the streets, the buildings, the cars, the textures and the sound. The realistic people on
+computers are open Microsoft Rocketbox avatars, rebuilt for the game.
 It is not affiliated with Rockstar Games or Take-Two Interactive (see the disclaimer at the end).
 
 ## Play it
@@ -19,28 +20,46 @@ It is not affiliated with Rockstar Games or Take-Two Interactive (see the discla
 | Desktop browser | The main way to play. Needs WebGL 2. The game picks a quality tier from your graphics card. The owner has played it in Chrome on a Mac. |
 | Phone browser | Starts on a reduced "phone" tier with on-screen controls. It works but it is rough, and a pass on phones is in progress. It has not been tested on a real iPhone by the studio yet. |
 | Mac (Apple Silicon) and Windows apps | **No public release exists yet.** The owner has to run [the native workflow](https://github.com/CarlosFranzetti/GTA-Bedstuy/actions/workflows/native.yml) by hand with a release tag to publish one on [the Releases page](https://github.com/CarlosFranzetti/GTA-Bedstuy/releases) (a tag push from the studio's machine is refused). Until then each build is under "Artifacts" on a green run of the workflow (needs a GitHub login). A draft release on that page was not made by the studio and is not published. Electron builds, unsigned, so the first start needs an "Open anyway" step: [docs/NATIVE.md](docs/NATIVE.md). An app only gets the game and audio fixes made after its build, so an old download does not have them. The studio has not run the apps on real hardware. |
-| Radio page | [gta-bedstuy.vercel.app/radio](https://gta-bedstuy.vercel.app/radio/): the car radio without the game, drawn as a boombox on a stoop and laid out for phones first (the SoundCloud player, the status and the caption fit on the first phone screen). Every station (SoundCloud DJ mixes in SoundCloud's own player, live streams, the two talk stations), the announcer naming the DJ, captions with a PARODY tag where a host is a parody, and a log. Only WBSY Talk's voice is analysed for the visualiser; the rest is labelled simulated. Hosted site only. In a phone-sized browser all 17 stations showed "On air"; nobody at the studio has heard it, and it has not been tried on a real iPhone. |
+| Radio page | [gta-bedstuy.vercel.app/radio](https://gta-bedstuy.vercel.app/radio/): the car radio without the game, drawn as a boombox on a stoop and laid out for phones first (the SoundCloud player, the status and the caption fit on the first phone screen). Every station (SoundCloud DJ mixes in SoundCloud's own player, live streams, the two talk stations), the announcer naming the DJ, captions with a PARODY tag where a host is a parody, and a log. Only WBSY Talk's voice is analysed for the visualiser; the rest is labelled simulated. Hosted site only. On 27 Nov every station on the dial of that day showed "On air" in a phone-sized browser; nobody at the studio has heard it, and it has not been tried on a real iPhone. |
 
 On the title screen press Space (or Enter, tap the screen, click the prompt, or press A or Start on a gamepad).
 
-Some things below are marked "in development". The live site was last built on 27 Nov 2026 (car entry and the stuck fixes,
-with the Classic camera and the audio fixes of that week). The source in this repository holds more that is not live and not
-yet seen in the running game: larger, wider cars in the proportions of the owner's reference pack, shrunk by 5 percent to fit the real street widths (trucks and the bus keep their old size), recorded
-voices for three talk hosts, the radio voice polish, the bars and venues, and the Pedro Martinez story. None of that is on the
-live site, so do not look for it there.
+### State on 26 Dec 2026
 
-What changed in the live game on 27 Nov: the camera is the "Classic" one by default (fixed far chase, lazy follow; switch to
-the modern over-the-shoulder camera in Settings, Controls); getting in or out of a car cuts the camera on the key press and
-takes about half a second; cars and people that used to wedge in tight gaps are freed; the loading screen is silent; the
-always-on city sound beds loop over 6 to 8 seconds instead of 1 to 2. Nobody at the studio has heard or driven any of it:
-they were measured with scripts and tests.
+Two words are used below. **Live** is on the site today (round 25, deployed about 09:34 UTC on 26 Dec). **Being released** is
+finished enough to be on the way, in the repository's session branch, but not yet on the live site. Every check was made in
+a headless browser on a machine that draws in software. Nobody at the studio has heard the game, played it with hands, or
+run it on a real phone or graphics card.
+
+Live:
+
+- The radio moves on by itself: a station counts as playing only when its sound moves, a dead mix is retried and swapped,
+  then the dial goes to the next station with a line on screen. About five seconds of music come before the announcer.
+- Talk show music: themes, stings and effects on the talk shows (`?showmusic=0` turns it off).
+- A cleaner street: sidewalk, the wall by the home door, window glass, window fans and shadows under people's feet.
+- A short opening scene and two mission scenes (skippable, and a switch in Settings), a phone with six apps, and several
+  places to walk into on the real map (two DeKalb shops, DeKale Market, a Brazilian place, a laundry, a kitchen, a church,
+  a school lobby and gym, an apartment house with its roof and yard).
+- The frame rate is limited to 60 a second by default (Settings).
+
+Being released:
+
+- **Realistic people on computers** (the low, medium and high tiers). Settings, Game, **"People: New / Classic"** switches
+  between them and the older drawn ones; a change takes effect at the next start. Phones keep the older people.
+  `?rocket=1` or `?rocket=0` forces it for one page.
+- **Street life and street jobs** on the hosted build: people with things to do, and jobs offered on the street, with lines
+  shown as captions (nothing is recorded). `?npclife=0` turns it off. A ten-minute browser play test never finished.
+- **Six new shops on DeKalb** to walk into, where you can try on and buy clothes.
+- **Throop Avenue as it is today**, between Pulaski and DeKalb and at the crossing.
+- **Painted loading pictures** (renders painted over): the first two, Pedro and Lana.
+
+The single-file build keeps the older people and has no street life.
 
 ## Controls
 
 These come from `src/core/ControlsHelp.ts`, `src/core/Input.ts`, `src/core/Gamepad.ts`, `src/ui/TouchControls.ts` and the
-pause menu's Controls tab (`src/ui/Menu.ts`). The touch column is the released layout. In the source tree it is being
-reworked (in development): a stick that appears under your thumb anywhere on the left, GAS, BRAKE and HAND buttons in a car,
-and VIEW doubling as look-behind. This column will change when that is released.
+pause menu's Controls tab (`src/ui/Menu.ts`). The touch layout was reworked after this table was written (a stick under your
+thumb on the left, GAS, BRAKE and HAND buttons in a car) and the touch column has not been re-checked line by line.
 
 The layout follows GTA V on PC (keys and pad) with GTA IV where the two agree: if you know either, your hands are already
 in the right place. Bindings are conventions only; nothing is taken from any game. Every keyboard key can be changed in the
@@ -86,11 +105,12 @@ or X abandon use those keys too.
   no real-street code or data. Phones open the grid unless the address says `?map=real`, until the real map has been tried on a real
   iPhone (it is heavier in memory). Each map keeps its own save slots; a first visit to the real map with only grid saves starts
   fresh and brings the cash, records and look along.
-- **People.** Pedestrians built from open MakeHuman data, with their own clothes, hair, hats and bags, moving with
-  captured walking and running motion. Thirty body types and about 60 outfits that mix by age and formality were deployed on 23 Nov.
+- **People.** On computers (being released) the people are realistic open avatars (Microsoft Rocketbox): 39 bodies, each
+  dealt with its own colours, build, hats and glasses, moving with our own walking and running motion. On phones, in the
+  single-file build and in "Classic" they are the older ones, built from open MakeHuman data with their own clothes, hair,
+  hats and bags.
 - **Vehicles.** The source defines 37 vehicle types (`VEHICLE_SPECS` in `src/entities/Vehicle.ts`): sedans, SUVs, vans,
   pickups, a bus, box, garbage and ice-cream trucks, taxis, police cars, an ambulance, a limo, sports and electric cars.
-  The live game has fewer, because the new types are in development.
 - **Traffic, police and fighting.** Cars obey signals on the grid map. Crimes raise a wanted level of up to three stars
   and patrol cops chase you; a bust sends you to a station house. On foot the action button punches, or swings a bat or pipe,
   throws a bottle or brick, or fires a pistol or shotgun once you have picked one up. Anyone adult on the street can be hit;
@@ -99,13 +119,15 @@ or X abandon use those keys too.
 - **Missions and story.** Jobs are offered at gold markers on the street. There are three openers (Bodega Run,
   Laundromat Getaway, Block Party), a three-act story called "Air Rights" ([docs/reference/STORY.md](docs/reference/STORY.md)),
   a DJ chain, and optional side jobs. A phone with messages, contacts, goals, a map and settings sits in the game.
-- **Radio.** A dial of 17 stations: SoundCloud sets played through SoundCloud's own player, live public radio streams,
+- **Radio.** A dial of 15 stations: SoundCloud sets played through SoundCloud's own player, live public radio streams,
   and a scripted talk show, WBSY Talk. Nothing is bundled. DJs and hosts speak with synthesized voices.
+  The talk shows have their own themes and effects. If a station will not play, the dial moves on.
   See [docs/RADIO.md](docs/RADIO.md).
-- **Places to go in.** HOME, the WAX DELI record shop, and the AFTERSLOTH club (open at night, once a mission unlocks it) with
-  DJ decks you can play. An elevated train line you can ride.
+- **Places to go in.** HOME, the WAX DELI record shop, the AFTERSLOTH club (open at night, once a mission unlocks it) with
+  DJ decks you can play, and on the real map the DeKalb shops and the other rooms listed above (six more clothes and goods
+  shops are being released). An elevated train line you can ride.
 - **Weather, day and night.** A day and night cycle. Eight weather kinds on a seeded forecast (clear, partly cloudy,
-  overcast, light rain, heavy rain, thunderstorm, fog, windy): in development.
+  overcast, light rain, heavy rain, thunderstorm, fog, windy).
 - **Saves and settings.** Saves and settings are kept in your browser (or the app's profile folder).
 
 ## Quality settings and URL parameters
@@ -124,7 +146,11 @@ crowd and traffic density, anti-aliasing, bloom and more).
 | `?q=ultra` | Hosted builds only: `high` with 16x anisotropic filtering. |
 | `?map=grid` (or `?map=classic`) | Hosted and desktop-app builds: the older stylised grid map instead of the real streets (the default there). The single-file build is always the grid. |
 | `?debug=gfx` | A panel with the graphics card, tier and passes, switches to turn effects off, and a Copy report button. Used for bug reports ([docs/PLATFORM-CHECK.md](docs/PLATFORM-CHECK.md)). |
-| `?debug=mem` | A memory overlay, for phone testing. |
+| `?debug=mem` | A memory overlay with a Copy button, for phone testing. |
+| `?debug=perf` | The last stops and how long each took, with a Copy button. |
+| `?rocket=1`, `?rocket=0` | Hosted builds: force realistic people on or off (being released). |
+| `?npclife=0`, `?npclife=1` | Hosted builds: street life off or on (being released). |
+| `?showmusic=0` | No talk show music. |
 | `?perf=0` | Keep the chosen tier; no automatic step-down. |
 | `?lod=0`, `?proxies=0` | Measurement switches: full-detail cars everywhere, full shadow scenes. |
 
@@ -171,7 +197,8 @@ More for contributors: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 The world, people, cars, textures and sound are generated by code from small data files. Third-party material is limited to
 open sources, each recorded with its licence in [docs/CREDITS.md](docs/CREDITS.md): CC0 texture sets (ambientCG, Poly
-Haven), the CC0 MakeHuman base-mesh data, captured motion from the CMU Graphics Lab database, Anton and Barlow fonts under
+Haven), the CC0 MakeHuman base-mesh data, the Microsoft Rocketbox avatars (MIT), CC0 sound effects from Freesound, a few
+CC BY music tracks and car models with their credits, captured motion from the CMU Graphics Lab database, Anton and Barlow fonts under
 the SIL Open Font Licence, and neural voices (Kokoro, Apache-2.0) rendered ahead of time into the voice pack. Map data is
 NYC Open Data (street centrelines, MapPLUTO tax lots, building footprints, signals, street furniture), plus wall colours
 read from openly licensed street photos (Wikimedia Commons, KartaView). No Google Maps or Street View data is used. Real
