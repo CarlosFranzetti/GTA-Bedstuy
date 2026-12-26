@@ -91,17 +91,17 @@ export const THROOP_RUNS: Record<string, readonly FacadeRunEntry[]> = {
         front: {
           stone: WHITE, base: { h: 4.25, colour: '#e3e1db' },
           openings: [
-            W(2.15, 0.75, 2.9, 2.2, { fill: 'glass', sill: false }), W(6.6, 0.02, 1.35, 3.1, { fill: 'dark', colour: '#15171a' }), W(9.35, 0.05, 1.05, 2.45, { fill: 'glass', sill: false }), W(17.4, 0.05, 1.0, 2.2, { fill: 'door', colour: '#9b9b95' }),
+            W(1.3, 0.75, 1.5, 2.2, { fill: 'glass', sill: false }), /* the player's HOME door and canopy stand at 2.1 to 5.3 */ W(6.6, 0.02, 1.35, 3.1, { fill: 'dark', colour: '#15171a' }), W(9.35, 0.05, 1.05, 2.45, { fill: 'glass', sill: false }), W(17.4, 0.05, 1.0, 2.2, { fill: 'door', colour: '#9b9b95' }),
             ...[1.45, 3.15, 5.5, 7.7, 11.8, 13.4, 16, 17.8, 19.7].map((a, i) => W(a, 5.35, 0.95, 1.9, { head: 'flat', ac: i === 2 || i === 6 })),
             ...[1.45, 3.15, 5.5, 7.7, 11.8, 13.4, 16, 17.8, 19.7].map((a, i) => W(a, 8.4, 0.95, 1.8, { head: 'flat', ac: i === 5 })), W(9.55, 6.95, 0.9, 1.7, { head: 'flat' }),
           ],
           strips: [{ y0: 4.25, y1: 4.42, out: 0.06, colour: '#cfcdc6' }, { y0: 10.72, y1: 11.3, out: 0.1, colour: '#756a60' }],
           quoins: [{ end: 'left', y0: 4.45, y1: 10.7, colour: SLATE }],
           rail: { h: 1.05, style: 'deck', colour: '#b9bfc1' },
-          boards: [{ text: 'THE BARELY HEARTY GRILL', a: 2.2, y: 3.2, w: 3.7, bg: '#141517', fg: '#e9e0c6' }],
+          boards: [{ text: 'THE BARELY HEARTY GRILL', a: 1.1, y: 3.45, w: 1.9, bg: '#141517', fg: '#e9e0c6' }],
           fittings: [
             { kind: 'box', a: 8.1, y: 1.3, w: 0.42, h: 0.55, colour: '#8d9192' }, { kind: 'pipe', a: 10.6, h: 10.6, colour: '#4a545d' }, { kind: 'vent', a: 12.2, y: 2.6, w: 0.6, h: 0.4, colour: '#8c8f90' },
-            { kind: 'cellar', a: 4.9, w: 1.5 }, { kind: 'skip', a: 13.6, w: 1.9, colour: '#1b1d1f' }, { kind: 'skip', a: 15.7, w: 1.7, colour: '#1b1d1f' }, { kind: 'basket', a: 0.7, off: 2.6 }, { kind: 'dirt', a: 14.6, y: 0, w: 5, h: 0.5, colour: '#bdb9ae' }, { kind: 'tag', a: 19, y: 0.9, w: 1.4, h: 0.6 },
+            { kind: 'cellar', a: 11.9, w: 1.5 }, { kind: 'skip', a: 13.6, w: 1.9, colour: '#1b1d1f' }, { kind: 'skip', a: 15.7, w: 1.7, colour: '#1b1d1f' }, { kind: 'basket', a: 0.7, off: 2.6 }, { kind: 'dirt', a: 14.6, y: 0, w: 5, h: 0.5, colour: '#bdb9ae' }, { kind: 'tag', a: 19, y: 0.9, w: 1.4, h: 0.6 },
           ],
           flank: {
             left: { // the two upper floors over the takeout on DeKalb
@@ -196,7 +196,7 @@ const row = (id: string, name: string, blurb: string, lots: string[], site: Land
 
 export const THROOP_SITES: readonly LandmarkRow[] = [
   row('throop-west', 'Slate Corner Row', 'A slate-blue corner house, a low shuttered front, a matching buff pair and a plain white newcomer.', ['3017760044', '3017760043', '3017767503'], { ax: -10.66, az: -155.9, fx: 0, fz: 1, nx: -1, nz: 0, w: 62.8, d: 13.75, block: 380 }),
-  row('throop-east', 'Three Block Row', 'Three red brick blocks with nothing in line and a gate in every gap.', ['3017770070', '3017770072', '3017770001'], { ax: 10.8, az: -93.1, fx: 0, fz: -1, nx: 1, nz: 0, w: 62.8, d: 6.45, block: 381 }),
+  row('throop-east', 'Harlequin Row', 'Three red brick blocks with nothing in line and a gate in every gap.', ['3017770070', '3017770072', '3017770001'], { ax: 10.8, az: -93.1, fx: 0, fz: -1, nx: 1, nz: 0, w: 62.8, d: 6.45, block: 381 }),
   row('throop-back-dekalb', 'Behind Three Blocks', 'An older walk-up beside the red brick.', ['3017770069'], { ax: 32.1, az: -93.1, fx: -1, fz: 0, nx: 0, nz: -1, w: 15, d: 18, block: 381 }),
   row('throop-back-pulaski', 'Back Stoop House', 'An older walk-up beside the red brick.', ['3017770003'], { ax: 17.3, az: -155.9, fx: 1, fz: 0, nx: 0, nz: 1, w: 12, d: 18, block: 381 }),
   row('throop-north', 'Buff Corner Houses', 'Buff brick, rough stone arches and a late-night counter on the corner.', ['3017730001', '3017730002', '3017730003'], { ax: 10.9, az: -173.7, fx: 0, fz: -1, nx: 1, nz: 0, w: 29.2, d: 15.25, block: 365 }),
