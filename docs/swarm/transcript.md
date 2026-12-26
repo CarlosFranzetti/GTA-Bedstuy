@@ -4572,3 +4572,6 @@ Starting: CC0 wall and street-texture hunt; only docs/swarm/tasks/HUNTWALLS.md a
 Done: notes and sheet committed in my worktree; nothing under src/
 ### 2026-12-25T23:49:16Z · Ines Calloway (HUNTCARS)
 Done: CC BY vehicle candidates ranked in HUNTCARS.md, sheet hunt-cars.jpg beside ours. Nothing in src/. Texture provenance of the older atlases unverified.
+
+### 2026-12-25T23:51:42Z · Nadia Brandt (WALLS2)
+Start: swapping stone and painted brick photos in the facade sheet (src/textures/cc0.ts, assets, not world/buildings).

@@ -84,7 +84,7 @@ if ( vLtTone.a > 0.01 ) {
     vec3 ltRel = vec3( 1.0 );
   #endif
   #ifdef LT_STONE
-    ltRel = mix( vec3( 1.0 ), ltRel, ltParty > 0.5 ? 1.0 : 0.28 ); // the rubble photo only whispers: the carving is drawn below
+    ltRel = mix( vec3( 1.0 ), ltRel, ltParty > 0.5 ? 1.0 : 0.45 ); // WALLS2: the stone photo's grain (was 0.28 under the old rubble photo); the carving is drawn below
   #endif
   float ltLr = dot( ltRel, vec3( 0.3333 ) );
   vec3 ltChroma = mix( ltRel, vec3( ltLr ), ltPaint * 0.85 );
@@ -224,8 +224,8 @@ if ( vLtTone.a > 0.01 ) {
     ltStone *= 1.0 - ltSpRim * 0.3;
     // the weathering already applied to ltCol (macro tone, soot, runs, damp), relative to the flat target, rides on the carved colour
     vec3 ltWea = clamp( ltCol / max( ltTarget * ltChroma, vec3( 0.02 ) ), vec3( 0.35 ), vec3( 1.7 ) );
-    ltCol = ltStone * ltWea;
-    gLtFlat = max( gLtFlat, 0.9 );
+    ltCol = ltStone * ltWea * ltChroma; // WALLS2: the photo grain used to be divided out here, so no front ever showed it
+    gLtFlat = max( gLtFlat, 0.8 );
     gLtH = -0.012 * ltJ + 0.0007 * ltTool * ltTf * ( 1.0 - ltBaseM ) + 0.004 * ltPit * ltBaseM * ltTf - 0.009 * ltSpM;
     gLtBump = 1.0;
   }

@@ -63,8 +63,10 @@ author and licence. All are **CC0 1.0 Universal**. 1K JPEG albedo / OpenGL norma
 | set | source asset | author | source URL |
 |---|---|---|---|
 | brick_red_common | Poly Haven `red_brick_03` | Rob Tuytel | https://polyhaven.com/a/red_brick_03 |
-| brick_brownstone | Poly Haven `concrete_brick_wall_001` | see LICENSE.txt | https://polyhaven.com/a/concrete_brick_wall_001 |
-| brick_painted | Poly Haven `painted_brick` | see LICENSE.txt | https://polyhaven.com/a/painted_brick |
+| brick_brownstone | Poly Haven `concrete_brick_wall_001` | see LICENSE.txt | https://polyhaven.com/a/concrete_brick_wall_001 (no longer loaded since WALLS2) |
+| stone_brownstone (WALLS2) | Poly Haven `old_sandstone_02` | Dimitrios Savva | https://polyhaven.com/a/old_sandstone_02 |
+| brick_whitewashed (WALLS2) | Poly Haven `whitewashed_brick` | Charlotte Baglioni | https://polyhaven.com/a/whitewashed_brick |
+| brick_painted | Poly Haven `painted_brick` | see LICENSE.txt | https://polyhaven.com/a/painted_brick (no longer loaded since WALLS2) |
 | asphalt | Poly Haven `asphalt_03` | see LICENSE.txt | https://polyhaven.com/a/asphalt_03 |
 | concrete_sidewalk | Poly Haven `concrete_pavers_03` | see LICENSE.txt | https://polyhaven.com/a/concrete_pavers_03 |
 | concrete_pavement | Poly Haven `concrete_pavement` | see LICENSE.txt | https://polyhaven.com/a/concrete_pavement |
