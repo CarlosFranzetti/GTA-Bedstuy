@@ -4586,3 +4586,6 @@ record types + validation + builder in src/world/landmarks/facadeKit/, kind 'fac
 Folds are modelled once as small maps and painted into the existing person texture; first sheet looks right, tuning the armhole seam next.
 ### 2026-12-25T23:45:24Z · Nora (HEADS)
 started; 35 minutes; eyes first, then mouths, then bone structure
+
+### 2026-12-26T00:26:15Z · Nadia Reyes (RP-MOVE)
+Start. Taking src/entities/models/rocketPeople.ts, src/entities/rocketSwitch.ts, the one hook in Pedestrian.ts (tiny), tests/unit/entities/rocket-*.

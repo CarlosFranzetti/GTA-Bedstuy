@@ -1,0 +1,104 @@
+/**
+ * RP-MOVE: hands for the Rocketbox people. Their fingers are rigid on the forearm bone (the bake merges every finger bone into it), so a
+ * relaxed hand, a grip and a fist are vertex positions: the hand is bent along an arc toward the palm, once per body, and shared by every
+ * person of that body. `RocketHands` looks like pedHands' `Hands`, so poses, the held bat and the left hand's reach work unchanged.
+ */
+import * as THREE from 'three';
+import type { HandPose } from './pedHands';
+
+/** total bend (rad) from the knuckles to the fingertips; the thumb takes THUMB of it */
+export const CURL = { relaxed: 0.55, grip: 2.5, fist: 3.3 } as const;
+export type HandShape = 'open' | 'grip' | 'fist';
+const THUMB = 0.3;
+export const shapeFor = (p: HandPose): HandShape => (p === 'open' ? 'open' : p === 'fist' ? 'fist' : 'grip');
+
+export interface HandFrame { side: 0 | 1; ids: number[]; wrist: THREE.Vector3; u: THREE.Vector3; n: THREE.Vector3; length: number; t0: number }
+
+const P = new THREE.Vector3(), D = new THREE.Vector3(), sstep = (a: number, b: number, x: number): number => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+
+/** The hand on forearm bone(s) `bones` in a standing figure of height `height`; null when there is no hand-like cluster there. */
+export function findHand(g: THREE.BufferGeometry, bones: ReadonlySet<number>, height: number, side: 0 | 1): HandFrame | null {
+  const pos = g.getAttribute('position'), si = g.getAttribute('skinIndex'), sw = g.getAttribute('skinWeight');
+  const arm: number[] = [];
+  let low = Infinity;
+  for (let i = 0; i < pos.count; i++) {
+    let w = 0; for (let k = 0; k < 4; k++) if (bones.has(si.getComponent(i, k))) w += sw.getComponent(i, k);
+    if (w < 0.6) continue;
+    arm.push(i); low = Math.min(low, pos.getY(i));
+  }
+  const reach = 0.11 * height;   // wrist to fingertip
+  const ids = arm.filter((i) => pos.getY(i) < low + reach);
+  if (ids.length < 20) return null;
+  const centre = (from: number, to: number): THREE.Vector3 => {
+    const c = new THREE.Vector3(); let n = 0;
+    for (const i of arm) { const y = pos.getY(i) - low; if (y >= from && y < to) { c.add(P.fromBufferAttribute(pos, i)); n++; } }
+    return n ? c.divideScalar(n) : c.set(NaN, 0, 0);
+  };
+  const wrist = centre(reach * 0.85, reach * 1.15), tip = centre(0, reach * 0.3);
+  if (!Number.isFinite(wrist.x) || !Number.isFinite(tip.x)) return null;
+  const u = tip.clone().sub(wrist).normalize();
+  // the palm faces the body
+  const n = new THREE.Vector3(wrist.x < 0 ? 1 : -1, 0, 0);
+  n.addScaledVector(u, -n.dot(u)).normalize();
+  let length = 0, t0 = 0;
+  for (const i of ids) { D.fromBufferAttribute(pos, i).sub(wrist); length = Math.max(length, D.dot(u)); t0 += D.dot(n); }
+  return { side, ids, wrist, u, n, length, t0: t0 / ids.length };
+}
+
+/** Bends the hand `h` by `angle` radians, in place (positions and normals). */
+export function curlHand(pos: THREE.BufferAttribute, nrm: THREE.BufferAttribute | null, h: HandFrame, angle: number): void {
+  if (angle === 0) return;
+  const s0 = h.length * 0.48, k = angle / (h.length - s0), axis = h.u.clone().cross(h.n).normalize(), q = new THREE.Quaternion();
+  for (const i of h.ids) {
+    D.fromBufferAttribute(pos, i).sub(h.wrist);
+    const s = D.dot(h.u), t = D.dot(h.n) - h.t0;
+    if (s <= s0 - 0.01) continue;
+    // the thumb stands forward of the fingers (people face -z) and starts nearer the wrist: it only closes a little
+    const thumb = sstep(0.02, 0.038, -D.z) * (1 - sstep(h.length * 0.66, h.length * 0.8, s));
+    const kk = k * (1 - (1 - THUMB) * thumb), bend = Math.max(0, s - s0), a = kk * bend;
+    if (a < 1e-4) continue;
+    const r = 1 / kk - t;
+    const ds = r * Math.sin(a) - bend, dt = 1 / kk - r * Math.cos(a) - t;
+    P.fromBufferAttribute(pos, i).addScaledVector(h.u, ds).addScaledVector(h.n, dt);
+    pos.setXYZ(i, P.x, P.y, P.z);
+    if (nrm) { q.setFromAxisAngle(axis, a); P.fromBufferAttribute(nrm, i).applyQuaternion(q); nrm.setXYZ(i, P.x, P.y, P.z); }
+  }
+}
+
+/** The closed-hand copies of one body mesh, made on first use and shared by everybody who wears that body. */
+export class RocketHandShapes {
+  private readonly made = new Map<string, THREE.BufferGeometry>();
+  /** `open` is the mesh's own geometry, already relaxed; `hands` are its left and right hand. */
+  constructor(readonly open: THREE.BufferGeometry, private readonly hands: Array<HandFrame | null>) {}
+  get size(): number { return this.made.size; }
+  get(left: HandShape, right: HandShape): THREE.BufferGeometry {
+    if (left === 'open' && right === 'open') return this.open;
+    const key = `${left}:${right}`;
+    let g = this.made.get(key);
+    if (g) return g;
+    g = new THREE.BufferGeometry();
+    for (const [name, a] of Object.entries(this.open.attributes)) g.setAttribute(name, name === 'position' || name === 'normal' ? a.clone() : a);
+    g.setIndex(this.open.getIndex());
+    const pos = g.getAttribute('position') as THREE.BufferAttribute, nrm = (g.getAttribute('normal') ?? null) as THREE.BufferAttribute | null;
+    [left, right].forEach((shape, i) => { const h = this.hands[i]; if (h && shape !== 'open') curlHand(pos, nrm, h, CURL[shape] - CURL.relaxed); });
+    this.made.set(key, g);
+    return g;
+  }
+  dispose(): void { for (const g of this.made.values()) g.dispose(); this.made.clear(); }
+}
+
+/** One person's hands: the same members pedHands' `Hands` has, so `poseHands`, `reachOff` and the combat view drive them. */
+export class RocketHands {
+  private key = 'open:open';
+  held: HandPose | null = null;
+  heldOff: HandPose = 'open';
+  offTarget: THREE.Object3D | null = null;
+  constructor(private readonly meshes: Array<{ mesh: THREE.Mesh; shapes: RocketHandShapes }>, readonly holdL: THREE.Vector3, readonly holdR: THREE.Vector3, readonly scale: number) {}
+  get pose(): string { return this.key; }
+  set(left: HandPose, right: HandPose): void {
+    const key = `${left}:${right}`;
+    if (key === this.key) return;
+    this.key = key;
+    for (const m of this.meshes) m.mesh.geometry = m.shapes.get(shapeFor(left), shapeFor(right));
+  }
+}

@@ -3,98 +3,280 @@
  * 13 bones, so the same clips, Pedestrian behaviour and knock-down drive them. Off by default: the host imports this module dynamically
  * behind `?rocket=1` on hosted and native builds (medium and high), so the single file and phones never carry it.
  * Each person is two draw calls (body and head materials) per level against one for our own people.
+ *
+ * RP-MOVE: each body is prepared ONCE at load (softer shoulder weights, relaxed hands, torso widths for the arm clearance, shoe sizes);
+ * a person is then fresh bones and six meshes over shared geometry, materials and textures. Nothing per person to free but the skeleton's
+ * bone texture, which `Pedestrian.dispose` already frees.
  */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { Rng } from '@/core/Rng';
-import { PED_SPECS } from '@/textures/painters/ped';
+import { PED_SPECS, type PedSpec } from '@/textures/painters/ped';
 import { Rng as RngClass } from '@/core/Rng';
+import { measureFeet } from '@/entities/anim/footShape';
 import { pickPedVariant } from './pedBody';
 import { FAR_DIST, MID_DIST, PedLod } from './pedBodyHi';
+import { CURL, RocketHands, RocketHandShapes, curlHand, findHand, type HandFrame } from './rocketHands';
 import type { PedModel } from './pedBody';
 import type { HumanModel } from './humanModel';
 
-interface Entry { name: string; file: string; bytes: number; height: number; tris: { close: number; mid: number; far: number } }
-interface Loaded { entry: Entry; scene: THREE.Group; female: boolean }
-const LOADED: Loaded[] = [];
-export const rocketCount = (): number => LOADED.length;
+export interface RocketEntry { name: string; file: string; bytes: number; height: number; tris: { close: number; mid: number; far: number } }
+const LEVELS = [['close', 0], ['mid', MID_DIST], ['far', FAR_DIST]] as const;
+/** the bones every person needs, by the names our code uses (the glb calls all elbows and knees by side) */
+const NEED = ['rig', 'hips', 'torso', 'head', 'armL', 'elbowL', 'armR', 'elbowR', 'legL', 'kneeL', 'legR', 'kneeR', 'ankleL', 'ankleR'] as const;
+const OUR_NAME: Record<string, string> = { elbowL: 'elbow', elbowR: 'elbow', kneeL: 'knee', kneeR: 'knee' };
 
-/** Fetches the baked people under `base` (default: the site's /rocket/). Safe to call twice. */
+interface Part { geometry: THREE.BufferGeometry; material: THREE.Material; hands: RocketHandShapes | null }
+export interface RocketTemplate {
+  entry: RocketEntry;
+  female: boolean;
+  /** skeleton in the glb's joint order: name, parent index (-1 the rig), rest transform (extra bones a later bake adds come along) */
+  bones: Array<{ name: string; parent: number; position: THREE.Vector3; quaternion: THREE.Quaternion }>;
+  levels: Part[][];
+  halfWidth: (height: number) => number;
+  feet: ReturnType<typeof measureFeet>;
+  holdL: THREE.Vector3;
+  holdR: THREE.Vector3;
+  handScale: number;
+}
+
+const LOADED: RocketTemplate[] = [];
+export const rocketCount = (): number => LOADED.length;
+export const rocketTemplate = (i: number): RocketTemplate | undefined => LOADED[i];
+let built = 0;
+/** what exists: bodies loaded, people built from them, closed-hand geometries made so far */
+export const rocketStats = (): { bodies: number; built: number; handGeometries: number } =>
+  ({ bodies: LOADED.length, built, handGeometries: LOADED.reduce((s, t) => s + t.levels.reduce((a, l) => a + l.reduce((b, p) => b + (p.hands?.size ?? 0), 0), 0), 0) });
+/** tests: forget everything loaded */
+export function resetRocket(): void { LOADED.length = 0; built = 0; warm = null; turn.m = 0; turn.f = 0; }
+
+/**
+ * The seats' hooks. RP-LOOKS: `dress` runs on every new person after the bones and meshes exist and before anything measures or animates
+ * them (swap a mesh's material for a tinted one, scale bones for a build, add a hat); `choose` picks the body. Both may stay unset.
+ */
+export const rocketHooks: {
+  choose?: (spec: PedSpec, pool: readonly number[], id: string) => number;
+  dress?: (model: PedModel, spec: PedSpec, template: RocketTemplate, id: string) => void;
+} = {};
+
+/** The share of coverable adult pedestrians that get a Rocketbox body when the path is on (children, teens and elders keep ours). */
+export const rocketOptions = { share: 1 };
+
+// ------------------------------------------------------------------ preparing a body, once
+
+/** Softens the weights round each shoulder, so a raised arm bends the flesh over a wider band instead of creasing at one ring. */
+export function smoothShoulders(parts: THREE.BufferGeometry[], shoulders: THREE.Vector3[], radius = 0.16, rounds = 6): void {
+  const ids = new Map<string, number>(), at: THREE.Vector3[] = [], weight: Array<Map<number, number>> = [], near: Array<Set<number>> = [], refs: Array<[THREE.BufferGeometry, number, number]> = [];
+  const P = new THREE.Vector3();
+  for (const g of parts) {
+    const pos = g.getAttribute('position'), si = g.getAttribute('skinIndex'), sw = g.getAttribute('skinWeight'), index = g.getIndex()!;
+    const mine = new Int32Array(pos.count);
+    for (let i = 0; i < pos.count; i++) {
+      P.fromBufferAttribute(pos, i);
+      const key = `${Math.round(P.x * 2000)},${Math.round(P.y * 2000)},${Math.round(P.z * 2000)}`;
+      let v = ids.get(key);
+      if (v === undefined) {
+        v = at.length; ids.set(key, v); at.push(P.clone()); near.push(new Set());
+        const w = new Map<number, number>();
+        for (let k = 0; k < 4; k++) { const x = sw.getComponent(i, k); if (x > 0) w.set(si.getComponent(i, k), (w.get(si.getComponent(i, k)) ?? 0) + x); }
+        weight.push(w);
+      }
+      mine[i] = v; refs.push([g, i, v]);
+    }
+    for (let t = 0; t < index.count; t += 3) for (let e = 0; e < 3; e++) { const a = mine[index.getX(t + e)], b = mine[index.getX(t + ((e + 1) % 3))]; if (a !== b) { near[a].add(b); near[b].add(a); } }
+  }
+  const amount = at.map((p) => { const d = Math.min(...shoulders.map((s) => p.distanceTo(s))); return d >= radius ? 0 : Math.min(1, (1 - d / radius) * 2) * 0.6; });
+  let now = weight;
+  for (let r = 0; r < rounds; r++) {
+    now = now.map((w, v) => {
+      const a = amount[v];
+      if (a === 0 || near[v].size === 0) return w;
+      const out = new Map<number, number>();
+      for (const [j, x] of w) out.set(j, x * (1 - a));
+      for (const n of near[v]) for (const [j, x] of now[n]) out.set(j, (out.get(j) ?? 0) + (x * a) / near[v].size);
+      return out;
+    });
+  }
+  for (const [g, i, v] of refs) {
+    if (amount[v] === 0) continue;
+    const top = [...now[v]].sort((a, b) => b[1] - a[1]).slice(0, 4), sum = top.reduce((s, e) => s + e[1], 0) || 1;
+    const si = g.getAttribute('skinIndex') as THREE.BufferAttribute, sw = g.getAttribute('skinWeight') as THREE.BufferAttribute;
+    for (let k = 0; k < 4; k++) { si.setComponent(i, k, top[k]?.[0] ?? 0); sw.setComponent(i, k, (top[k]?.[1] ?? 0) / sum); }
+  }
+}
+
+/** Half the trunk's width by height (2 cm bands), arms left out: what the arm clearance of bodyLayers asks for. */
+function trunkWidths(g: THREE.BufferGeometry, arms: ReadonlySet<number>): (height: number) => number {
+  const pos = g.getAttribute('position'), si = g.getAttribute('skinIndex'), sw = g.getAttribute('skinWeight');
+  const bands: number[] = new Array(120).fill(0);
+  for (let i = 0; i < pos.count; i++) {
+    let w = 0; for (let k = 0; k < 4; k++) if (arms.has(si.getComponent(i, k))) w += sw.getComponent(i, k);
+    if (w > 0.25) continue;
+    const b = Math.floor(pos.getY(i) / 0.02);
+    if (b >= 0 && b < bands.length) bands[b] = Math.max(bands[b], Math.abs(pos.getX(i)));
+  }
+  return (height) => { const b = Math.min(bands.length - 1, Math.max(0, Math.floor(height / 0.02))); return Math.max(bands[b], bands[b - 1] ?? 0, bands[b + 1] ?? 0) || 0.15; };
+}
+
+/** Adds one baked person (a parsed glb) to the set. Returns false, and adds nothing, when the file lacks a bone or a level. */
+export function adoptRocket(entry: RocketEntry, scene: THREE.Object3D): boolean {
+  const byLevel = LEVELS.map(([name]) => {
+    const meshes: THREE.SkinnedMesh[] = [];
+    scene.getObjectByName(name)?.traverse((o) => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) meshes.push(o as THREE.SkinnedMesh); });
+    return meshes;
+  });
+  const skeleton = byLevel[0][0]?.skeleton;
+  if (!skeleton || byLevel.some((l) => !l.length)) return false;
+  scene.updateMatrixWorld(true);
+  const joints = skeleton.bones, names = joints.map((b) => b.name);
+  if (NEED.some((n) => !names.includes(n))) return false;
+  const order = joints.map((b) => ({ name: OUR_NAME[b.name] ?? b.name, parent: joints.indexOf(b.parent as THREE.Bone), position: b.position.clone(), quaternion: b.quaternion.clone() }));
+  const world = (n: string): THREE.Vector3 => new THREE.Vector3().setFromMatrixPosition(joints[names.indexOf(n)].matrixWorld);
+  /** a bone and everything hung on it (a later bake may keep finger bones under the elbows) */
+  const chain = (n: string): Set<number> => { const root = joints[names.indexOf(n)], s = new Set<number>(); joints.forEach((b, i) => { for (let o: THREE.Object3D | null = b; o; o = o.parent) if (o === root) { s.add(i); break; } }); return s; };
+  const arms = new Set([...chain('armL'), ...chain('armR')]), shoulders = [world('armL'), world('armR')];
+  for (const meshes of byLevel.slice(0, 2)) smoothShoulders(meshes.map((m) => m.geometry), shoulders);
+  const halfWidth = trunkWidths(byLevel[0][0].geometry, arms);
+  let holds: HandFrame[] = [];
+  const levels: Part[][] = byLevel.map((meshes, level) => meshes.map((m) => {
+    const g = m.geometry, mat = m.material as THREE.MeshStandardMaterial;
+    mat.roughness = 0.86; mat.metalness = 0; mat.envMapIntensity = 0.35;
+    if (mat.map) { mat.map.colorSpace = THREE.SRGBColorSpace; mat.map.anisotropy = 4; }
+    let hands: RocketHandShapes | null = null;
+    if (level < 2) {
+      const found = [findHand(g, chain('elbowL'), entry.height, 0), findHand(g, chain('elbowR'), entry.height, 1)];
+      if (found[0] || found[1]) {
+        for (const h of found) if (h) curlHand(g.getAttribute('position') as THREE.BufferAttribute, (g.getAttribute('normal') ?? null) as THREE.BufferAttribute | null, h, CURL.relaxed);
+        hands = new RocketHandShapes(g, found);
+        if (level === 0 && found[0] && found[1]) holds = found as HandFrame[];
+      }
+    }
+    g.computeBoundingSphere();
+    return { geometry: g, material: mat, hands };
+  }));
+  // where a handle sits, in the forearm bone's space: just past the knuckles, against the palm
+  const hold = (i: 0 | 1): THREE.Vector3 => {
+    const h = holds[i], elbow = world(i ? 'elbowR' : 'elbowL');
+    return h ? h.wrist.clone().addScaledVector(h.u, h.length * 0.48).addScaledVector(h.n, h.t0 + 0.03).sub(elbow) : new THREE.Vector3(0, -0.3, -0.01);
+  };
+  const t: RocketTemplate = { entry, female: /^female/i.test(entry.name), bones: order, levels, halfWidth, feet: null, holdL: hold(0), holdR: hold(1), handScale: holds[0] ? holds[0].length / 0.19 : 1 };
+  LOADED.push(t);
+  // the shoe is read from the skin once here and handed to every person of this body (measureFeet walks the whole mesh)
+  const sample = buildRocketPerson(LOADED.length - 1);
+  if (sample) { delete sample.group.userData.feet; t.feet = measureFeet(sample.group, sample.ankles); sample.group.traverse((o) => (o as THREE.SkinnedMesh).skeleton?.dispose()); built--; }
+  return true;
+}
+
+/** Fetches the baked people under `base` (default: the site's /rocket/). Safe to call twice; a file that fails is left out. */
 export async function loadRocket(base = `${import.meta.env.BASE_URL ?? '/'}rocket/`): Promise<number> {
   if (LOADED.length) return LOADED.length;
-  const index = (await (await fetch(`${base}index.json`)).json()) as Entry[];
+  const index = (await (await fetch(`${base}index.json`)).json()) as RocketEntry[];
   const loader = new GLTFLoader();
-  for (const entry of index) {
-    const gltf = await loader.loadAsync(base + entry.file);
-    gltf.scene.traverse((o) => {
-      const m = o as THREE.SkinnedMesh;
-      if (!m.isSkinnedMesh) return;
-      const mat = m.material as THREE.MeshStandardMaterial;
-      mat.roughness = 0.86; mat.metalness = 0; mat.envMapIntensity = 0.35;
-      if (mat.map) { mat.map.colorSpace = THREE.SRGBColorSpace; mat.map.anisotropy = 4; }
-    });
-    LOADED.push({ entry, scene: gltf.scene, female: /^female/i.test(entry.name) });
+  const files = await Promise.all(index.map((e) => loader.loadAsync(base + e.file).catch((err) => { console.warn('rocket person failed', e.name, err); return null; })));
+  // prepared one per task, in index order, so the loading card keeps painting and the order never depends on the network
+  for (let i = 0; i < index.length; i++) {
+    const gltf = files[i];
+    if (!gltf) continue;
+    adoptRocket(index[i], gltf.scene);
+    await new Promise((r) => setTimeout(r, 0));
   }
   return LOADED.length;
 }
 
-const BONES = ['rig', 'hips', 'torso', 'head', 'armL', 'elbowL', 'armR', 'elbowR', 'legL', 'kneeL', 'legR', 'kneeR', 'ankleL', 'ankleR'];
-const PARENT = [-1, 0, 0, 0, 2, 4, 2, 6, 0, 8, 0, 10, 9, 11];
+// ------------------------------------------------------------------ one person
 
 /** One Rocketbox person as a PedModel. `which` picks the body; `rng` gives the 3 percent height jitter our own people have. */
 export function buildRocketPerson(which: number, rng?: Rng): PedModel | null {
   if (!LOADED.length) return null;
   const L = LOADED[((which % LOADED.length) + LOADED.length) % LOADED.length];
   const group = new THREE.Group(); group.name = 'human';
-  group.userData.rocket = L.entry.name; group.userData.splay = 0.04;
-  // fresh bones at the baked joints (rest rotations are identity, as on our own rig)
-  const src = BONES.map((n) => L.scene.getObjectByName(n) as THREE.Object3D);
-  const bones = BONES.map((n, i) => { const b = new THREE.Bone(); b.name = i === 5 || i === 7 ? 'elbow' : i === 9 || i === 11 ? 'knee' : n; b.position.copy(src[i].position); return b; });
-  bones.forEach((b, i) => { if (PARENT[i] >= 0) bones[PARENT[i]].add(b); });
-  group.add(bones[0]); group.updateMatrixWorld(true);
+  const bones = L.bones.map((s) => { const b = new THREE.Bone(); b.name = s.name; b.position.copy(s.position); b.quaternion.copy(s.quaternion); return b; });
+  bones.forEach((b, i) => { const p = L.bones[i].parent; if (p >= 0) bones[p].add(b); });
+  const bone = (n: (typeof NEED)[number]): THREE.Bone => {
+    const side = n.endsWith('R') ? 'R' : 'L';
+    if (n.startsWith('elbow')) return bone(`arm${side}`).children.find((c) => c.name === 'elbow') as THREE.Bone;
+    if (n.startsWith('knee')) return bone(`leg${side}`).children.find((c) => c.name === 'knee') as THREE.Bone;
+    return bones[L.bones.findIndex((s) => s.name === n)];
+  };
+  bones.forEach((b, i) => { if (L.bones[i].parent < 0) group.add(b); });
+  group.updateMatrixWorld(true);
   const skeleton = new THREE.Skeleton(bones);
   const lod = new PedLod(); lod.name = 'pedLod';
-  for (const [name, dist] of [['close', 0], ['mid', MID_DIST], ['far', FAR_DIST]] as Array<[string, number]>) {
-    const level = new THREE.Group(); level.name = dist === 0 ? 'body' : `body-${name}`;
-    const node = L.scene.getObjectByName(name);
-    node?.traverse((o) => {
-      const s = o as THREE.SkinnedMesh;
-      if (!s.isSkinnedMesh) return;
-      const m = new THREE.SkinnedMesh(s.geometry, s.material);
+  const handy: Array<{ mesh: THREE.Mesh; shapes: RocketHandShapes }> = [];
+  LEVELS.forEach(([name, dist], level) => {
+    const g = new THREE.Group(); g.name = level === 0 ? 'body' : `body-${name}`;
+    for (const part of L.levels[level]) {
+      const m = new THREE.SkinnedMesh(part.geometry, part.material);
       m.frustumCulled = false; m.castShadow = true; m.bind(skeleton, new THREE.Matrix4());
-      level.add(m);
-    });
-    lod.addLevel(level, dist);
-  }
+      if (part.hands) handy.push({ mesh: m, shapes: part.hands });
+      g.add(m);
+    }
+    lod.addLevel(g, dist);
+  });
   group.add(lod);
   if (rng) group.scale.setScalar(rng.range(0.97, 1.03));
+  group.userData.rocket = L.entry.name;
+  group.userData.splay = 0.02;
+  group.userData.hands = new RocketHands(handy, L.holdL, L.holdR, L.handScale);
+  group.userData.halfWidth = (y: number): number => L.halfWidth(y / group.scale.y) * group.scale.x;
+  if (L.feet) group.userData.feet = L.feet;
   const sex = L.female ? 'f' : 'm';
   const variant = Math.max(0, PED_SPECS.findIndex((s) => s.role === 'civilian' && s.sex === sex && (s.age ?? 'adult') === 'adult'));
+  const legs = [bone('legL'), bone('legR')] as [THREE.Bone, THREE.Bone];
+  built++;
   return {
-    group, rig: bones[0], hips: bones[1], torso: bones[2], head: bones[3], arms: [bones[4], bones[6]], elbows: [bones[5], bones[7]],
-    legs: [bones[8], bones[10]], knees: [bones[9], bones[11]], ankles: [bones[12], bones[13]],
-    spec: PED_SPECS[variant], variant, triangles: L.entry.tris.close,
+    group, rig: bone('rig'), hips: bone('hips'), torso: bone('torso'), head: bone('head'), arms: [bone('armL'), bone('armR')], elbows: [bone('elbowL'), bone('elbowR')],
+    legs, knees: [bone('kneeL'), bone('kneeR')], ankles: [bone('ankleL'), bone('ankleR')],
+    spec: bare(PED_SPECS[variant]), variant, triangles: L.entry.tris.close,
   };
 }
 
-/** The share of adult pedestrians that get a Rocketbox body when the path is on. */
-export const ROCKET_SHARE = 0.5;
+/** The cast's person without their bag or cane: the Rocketbox body carries none, so no arm may be held as if it did. */
+const bare = (s: PedSpec): PedSpec => ({ ...s, gear: 'none' });
+
+/** bodies go round in turn per sex, so two newcomers in a row are never the same one */
+const turn = { m: 0, f: 0 };
 
 /**
  * The hook for `Pedestrian.rocket`: draws the crowd's own pick first, so children, teens and elders keep our bodies and the mix of
- * sexes holds, then gives about half of the adults a Rocketbox body of the same sex. Returns null for "use our own".
+ * sexes holds, then gives `rocketOptions.share` of the adults a Rocketbox body of the same sex. Returns null for "use our own".
  */
 export function rocketPick(rng: Rng, id: string): PedModel | null {
   if (!LOADED.length) return null;
   const h = RngClass.hash(`${id}:rocket`) >>> 0;
-  if ((h % 1000) / 1000 >= ROCKET_SHARE) return null;
+  if ((h % 1000) / 1000 >= rocketOptions.share) return null;
   const spec = PED_SPECS[pickPedVariant(rng)];
   if (spec.role !== 'civilian' || (spec.age ?? 'adult') !== 'adult') return null;
-  const pool = LOADED.map((l, i) => [l, i] as const).filter(([l]) => l.female === (spec.sex === 'f'));
+  const female = spec.sex === 'f', pool = LOADED.map((_, i) => i).filter((i) => LOADED[i].female === female);
   if (!pool.length) return null;
-  const m = buildRocketPerson(pool[(h >>> 10) % pool.length][1], rng);
-  if (m) { m.spec = spec; m.group.userData.pedVariant = spec.id; }
+  const which = rocketHooks.choose ? rocketHooks.choose(spec, pool, id) : pool[turn[female ? 'f' : 'm']++ % pool.length];
+  const m = buildRocketPerson(which, rng);
+  if (!m) return null;
+  m.spec = bare(spec); m.group.userData.pedVariant = spec.id;
+  rocketHooks.dress?.(m, spec, LOADED[which], id);
   return m;
+}
+
+// ------------------------------------------------------------------ ready before first use
+
+let warm: THREE.Group | null = null;
+/**
+ * One hidden mesh per material, to be added to the scene BEFORE the loading card's warm-up: `compileAsync`, the texture upload loop and
+ * `drawOneOfEach` all walk invisible objects, so no shader or texture is left for the frame a person first appears on. Never drawn after.
+ */
+export function rocketWarmGroup(): THREE.Group {
+  if (warm) return warm;
+  warm = new THREE.Group(); warm.name = 'rocket-warm'; warm.visible = false;
+  for (let i = 0; i < LOADED.length; i++) {
+    const m = buildRocketPerson(i);
+    if (!m) continue;
+    built--;
+    const lod = m.group.getObjectByName('pedLod') as THREE.LOD;
+    lod.autoUpdate = false;
+    lod.levels.slice(1).forEach((l) => l.object.removeFromParent());
+    warm.add(m.group);
+  }
+  return warm;
 }
 
 /** Loads the people and switches the path on for pedestrians made from now on. The host calls this behind `?rocket=1`. */
