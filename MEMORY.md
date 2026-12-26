@@ -54,6 +54,7 @@ https://github.com/CarlosFranzetti/GTA-Bedstuy.
 
 ## What the owner wants (his words, newest first)
 
+- 26 Dec, 00:21 UTC, on the four loading art styles: "Loading screens more like gta4 less illustrator more realism". A to D (flat vector) are OUT. Now: realistic renders of open 3D people and cars, painted over (seat LOADART3). Style only, nothing copied from any game.
 - 26 Dec, just after 00:00 UTC (his words): "substantially more [stores] and clothing options and body types like the gta games and I want them to have more personalities for the npcs and more objectives aka gta 6 I want voices etc all this and run in
   [parallel] ... Show me samples get the [demo] artifact working better and let's start culling crap and pushing gold. AAA is the way use blender use [three.js] what other skills do [I] need to add and step by step show me how to add that and give you more resources I read I can use
   cloud free demo computers to help this along". Other games stay STYLE references (rule 1). This is his go-ahead for the street life work (NPCLIFE) once he has seen samples.
