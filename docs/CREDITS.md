@@ -107,6 +107,12 @@ dimensions, recoloured, lights and plates added at load time).
   `@netforge/asset-library-files@0.2.0`.
 - Not included: `truck-box` from `munim-maps-vehicles@0.5.0` (Apache-2.0), held until its wheels are split into nodes.
 
+### Open car: Fairheaven LT '80 (OPENCAR, 25 Dec 2026; hosted and native builds, only with `?opencars=1`, medium and high)
+
+| Title | Author | Source | Licence | Changes |
+|---|---|---|---|---|
+| "80s Generic midsize sedan - Low poly model" (the author's Fairheaven LT '80) | Daniel Zhabotinsky, https://sketchfab.com/DanielZhabotinsky | https://sketchfab.com/3d-models/80s-generic-midsize-sedan-low-poly-model-e2678da920cc4be68dbc193727919ffb (file fetched from the Objaverse mirror, see `docs/swarm/tasks/HUNTCARS.md`) | CC BY 4.0, https://creativecommons.org/licenses/by/4.0/ (on the model page and in the file's `asset.extras`) | Modified: geometry only (none of its textures or texture coordinates are used or shipped); number plates, badges, engine bay, suspension and inner panels removed; cabin and trim reduced to 42 percent of their triangles, a second level reduced to about 4,150; fitted to our sedan's length, width and axles; our own paint, glass and lamp materials. File `public/opencar/fairheaven80.bin`, made by `scripts/opencar-bake.mjs`. |
+
 ### Quaternius Ultimate Animated Character Pack (five civilians, MDL2 research, MDLI2 integration)
 
 - **Quaternius Ultimate Animated Character Pack**: `character-casual-male.glb`, `character-casual-female.glb`, `character-suit-male.glb`,

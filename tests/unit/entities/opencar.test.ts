@@ -33,3 +33,25 @@ describe('OPENCAR: the open sedan mesh', () => {
     for (const g of b.paintMeshes) for (const v of g.geometry.getAttribute('position').array as Float32Array) expect(Number.isFinite(v)).toBe(true);
   });
 });
+
+import { CarDamage, flushDents } from '@/entities/models/carDamage';
+describe('OPENCAR: damage', () => {
+  for (const level of ['lite', 'full'] as const) {
+    it(`takes a hit at level ${level} without breaking the mesh`, () => {
+      const group = new THREE.Group();
+      group.userData.carLevel = level;
+      const paint = new THREE.MeshStandardMaterial(), glass = new THREE.MeshStandardMaterial(), hm = new THREE.MeshStandardMaterial(), tm = new THREE.MeshStandardMaterial();
+      const b = makeOpenCarBuilder(data)({ group, length: 5.1, width: 1.96, axleFront: -1.5, axleRear: 1.4, paint, glass, headMat: hm, tailMat: tm });
+      const model = { group, wheels: b.wheels, steerPivots: b.steerPivots, headlights: b.headlights, taillights: b.taillights, paintMeshes: b.paintMeshes, wheelRadius: b.wheelRadius, ownMaterials: [] };
+      const rig = new CarDamage(model, { length: 5.1, width: 1.96, height: 1.4 }, 7, []);
+      const before = Float32Array.from(b.paintMeshes[0].geometry.getAttribute('position').array as Float32Array);
+      rig.apply([{ x: 0.2, y: 0.6, z: -2.5, dx: 0, dy: 0, dz: 1, e: 0.8 }], 0.7);
+      flushDents();
+      const after = b.paintMeshes[0].geometry.getAttribute('position').array as Float32Array;
+      let moved = 0;
+      for (let i = 0; i < Math.min(before.length, after.length); i++) { expect(Number.isFinite(after[i])).toBe(true); if (Math.abs(after[i] - before[i]) > 0.01) moved++; }
+      console.log(`OPENCAR damage ${level}: stage ${rig.stage}, coordinates moved ${moved}, extra triangles ${rig.extraTris}`);
+      if (level === 'full') expect(moved).toBeGreaterThan(0);
+    });
+  }
+});

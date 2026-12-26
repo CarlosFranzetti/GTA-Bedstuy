@@ -1,0 +1,70 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>opencar sheet</title>
+<style>html,body{margin:0;background:#789;overflow:hidden}canvas{display:block}</style></head>
+<body><script type="module">
+// OPENCAR sheet: our sedan and the open mesh, front three-quarter, side, rear, by day and by night. ?tw= &th= &seed= &level=mid
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { Rng } from '@/core/Rng';
+import { MaterialLibrary } from '@/textures/MaterialLibrary';
+import { buildCarModel } from '@/entities/models/carModel';
+import { VEHICLE_SPECS } from '@/entities/Vehicle';
+import { lookFor } from '@/entities/models/carLook';
+import { CarDamage, flushDents } from '@/entities/models/carDamage';
+import { setOpenCarBuilder } from '@/entities/models/openCar';
+import { makeOpenCarBuilder, parseOpenCar } from '@/entities/models/openCarBuild';
+const q = new URLSearchParams(location.search);
+const TW = Number(q.get('tw') ?? 480), TH = Number(q.get('th') ?? 270), seed = Number(q.get('seed') ?? 1);
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(TW, TH);
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x8aa4bc);
+const pm = new THREE.PMREMGenerator(renderer);
+scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.5;
+const sun = new THREE.DirectionalLight(0xfff2dc, 2.4); sun.position.set(-6, 10, -5); scene.add(sun);
+const hemi = new THREE.HemisphereLight(0xbfd8ff, 0x6a5a48, 0.8); scene.add(hemi);
+const lamp = new THREE.PointLight(0xffb060, 0, 30, 1.6); lamp.position.set(-3, 6, -2); scene.add(lamp);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ color: 0x5a5d62, roughness: 1 }));
+ground.rotation.x = -Math.PI / 2; scene.add(ground);
+const materials = new MaterialLibrary(new Rng(7)); materials.carPaintDetail(); materials.setEnvironment(scene.environment);
+const cam = new THREE.PerspectiveCamera(34, TW / TH, 0.05, 100);
+const sp = { ...VEHICLE_SPECS.sedan, color: q.get('color') ? '#' + q.get('color') : VEHICLE_SPECS.sedan.color };
+const lk = lookFor('sedan', sp.color, seed);
+const build = () => buildCarModel('sedan', sp, materials, seed % 4, 'sedan', false, lk, seed);
+const ours = build();
+setOpenCarBuilder(makeOpenCarBuilder(parseOpenCar(await (await fetch('/opencar/fairheaven80.bin')).arrayBuffer())));
+const open = build();
+if (!open.group.userData.openCar) throw new Error('the open car was not built');
+if (q.get('dent')) for (const m of [ours, open]) { const rig = new CarDamage(m, sp, seed, []); rig.apply([{ x: -0.5, y: 0.6, z: -sp.length / 2, dx: 0, dy: 0, dz: 1, e: 0.9 }, { x: sp.width / 2, y: 0.7, z: 1.6, dx: -1, dy: 0, dz: 0, e: 0.6 }], Number(q.get('dent'))); flushDents(); }
+const sheet = document.createElement('canvas'); sheet.width = TW * 3; sheet.height = TH * 4;
+const ctx = sheet.getContext('2d'); ctx.font = '15px sans-serif';
+const L = sp.length, H = sp.height;
+const views = [
+  ['front three-quarter', () => { cam.position.set(-3.6, 1.55, -(L * 0.5 + 3.6)); cam.lookAt(0, H * 0.42, -0.2); }],
+  ['side', () => { cam.position.set(-7.6, 1.15, 0); cam.lookAt(0, H * 0.45, 0); }],
+  ['rear three-quarter', () => { cam.position.set(3.4, 1.6, L * 0.5 + 3.8); cam.lookAt(0, H * 0.42, 0.2); }],
+];
+const info = [];
+let row = 0;
+for (const night of [false, true]) {
+  scene.background.set(night ? 0x0b0d14 : 0x8aa4bc); sun.intensity = night ? 0.05 : 2.4; hemi.intensity = night ? 0.12 : 0.8; scene.environmentIntensity = night ? 0.06 : 0.5; lamp.intensity = night ? 160 : 0;
+  for (const [name, m] of [['ours', ours], ['open: Fairheaven LT 80', open]]) {
+    for (const h of m.headlights) h.material.emissiveIntensity = night ? 2.2 : 0;
+    for (const t of m.taillights) t.material.emissiveIntensity = night ? 1.4 : 0;
+    scene.add(m.group);
+    if (q.get('level') === 'mid') m.group.traverse((o) => { if (o.isLOD) { o.autoUpdate = false; o.levels.forEach((l, i) => { l.object.visible = i === o.levels.length - 1; }); } });
+    let tris = 0; m.group.traverse((o) => { let v = o.visible; for (let p = o.parent; p && v; p = p.parent) v = p.visible; if (o.isMesh && v && !o.parent?.isLOD?.valueOf() ) { /* counted below */ } });
+    views.forEach(([vn, fn], i) => {
+      fn(); cam.updateProjectionMatrix();
+      for (let k = 0; k < 2; k++) renderer.render(scene, cam);
+      if (i === 0 && !night) { renderer.info.autoReset = true; scene.remove(ground); renderer.render(scene, cam); info.push({ name, tris: renderer.info.render.triangles, calls: renderer.info.render.calls }); scene.add(ground); renderer.render(scene, cam); }
+      ctx.drawImage(renderer.domElement, i * TW, row * TH);
+      ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(i * TW, row * TH, 330, 22);
+      ctx.fillStyle = '#fff'; ctx.fillText(`${name}, ${vn}, ${night ? 'night' : 'day'}`, i * TW + 6, row * TH + 16);
+    });
+    scene.remove(m.group);
+    row++;
+  }
+}
+window.__ready = { info, data: sheet.toDataURL('image/jpeg', 0.9) };
+</script></body></html>

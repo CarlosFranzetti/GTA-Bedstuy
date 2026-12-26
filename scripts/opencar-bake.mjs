@@ -35,7 +35,8 @@ const RULES = [
   [/^(Headlights_Glass|Turn_signals_Glass)_/, 'lampHead', null],
   [/^(Stoplights_Glass|Turnsignal_rear_Glass|Reverselights_Glass)_/, 'lampTail', null],
   [/^Wheel_(FL|FR|RL|RR)_/, 'wheel', null],
-  [/^(bumper_front|bumper_rear|grill|Bodytrim|Sidemirror_left|Sidemirror_right)_UCB/, 'details', CHROME],
+  [/^(bumper_front|bumper_rear|Bodytrim|Sidemirror_left|Sidemirror_right)_UCB/, 'details', CHROME],
+  [/^grill_UCB/, 'details', [0.2, 0.2, 0.21]],
   [/^(headlights|Taillights)_UCB/, 'details', HOUSING],
   [/^(Sweepers|exhaust|bottom)_UCB/, 'details', BLACK],
   [/^(Seats|interior|Doorcard_\w\w|Rearview_mirror)_GEN4DR/, 'details', CABIN],
@@ -110,7 +111,7 @@ for (const k of ['FL', 'FR', 'RL', 'RR']) {
     w.p[i] -= c.x; w.p[i + 1] -= c.y; w.p[i + 2] -= c.z;
     if (left) { w.p[i] = -w.p[i]; w.n[i] = -w.n[i]; } // stored as a RIGHT wheel (outboard = +x)
     const r = Math.hypot(w.p[i + 1], w.p[i + 2]);
-    const col = r > wheelR * 0.66 ? [0.03, 0.03, 0.032] : r > wheelR * 0.2 ? [0.62, 0.63, 0.65] : [0.3, 0.3, 0.32];
+    const col = r > wheelR * 0.66 ? [0.03, 0.03, 0.032] : r > wheelR * 0.5 ? [0.5, 0.51, 0.53] : r > wheelR * 0.22 ? [0.3, 0.3, 0.32] : [0.55, 0.56, 0.58];
     w.c[i] = col[0]; w.c[i + 1] = col[1]; w.c[i + 2] = col[2];
   }
   if (left) for (let i = 0; i < w.p.length; i += 9) for (const a of [w.p, w.n, w.c]) for (let k = 0; k < 3; k++) { const t = a[i + 3 + k]; a[i + 3 + k] = a[i + 6 + k]; a[i + 6 + k] = t; }

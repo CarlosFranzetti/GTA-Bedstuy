@@ -748,14 +748,14 @@ export function buildCarModel(type: VehicleType, spec: VehicleSpec, materials: I
   const tyreMat = materials.get('tireSidewall');
 
   // OPENCAR: `?opencars=1` on hosted and native, medium and high: the plain sedan's near model is the open mesh; its far level stays ours
-  if (!split && lv === 'full' && type === 'sedan' && st === 'sedan' && carPaintTier() !== 'low' && carPaintTier() !== 'phone') {
+  if (!split && lv === 'full' && type === 'sedan' && st === 'sedan') { // lv 'full' = medium and high (carNearLevel)
     const oc = openCarBuilder();
     if (oc) {
       const headMat = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff4d6, emissiveIntensity: 0, roughness: 0.2, metalness: 0.1 });
       const tailMat = new THREE.MeshStandardMaterial({ color: 0x7a1010, emissive: 0xff2020, emissiveIntensity: 0, roughness: 0.35, metalness: 0.1 });
       const zF = parts.wheels.find((w) => w.front)!.z, zR = parts.wheels.find((w) => !w.front)!.z;
       const b = oc({ group, length: spec.length, width: spec.width, axleFront: zF, axleRear: zR, paint: materials.carPaint(spec.color), glass: glassMat, headMat, tailMat });
-      group.userData.carLevel = 'lite'; // carDamage.ts: darkening only, no dents on this mesh yet
+      // carDamage.ts dents the painted body (both levels) as it does ours; bumpers, chrome and lamps do not bend yet
       group.userData.openCar = true;
       return { group, wheels: b.wheels, steerPivots: b.steerPivots, headlights: b.headlights, taillights: b.taillights, paintMeshes: b.paintMeshes, wheelRadius: b.wheelRadius,
         ownMaterials: [headMat, tailMat, ...b.ownMaterials], style: st, farSource: () => buildCarModel(type, spec, materials, variant, st, true, look, seed), release: paintGone };

@@ -12,7 +12,7 @@ interface Header { unit: number; parts: Record<string, PartRec>; wheels: { x: nu
 export interface OpenCarData { header: Header; bin: ArrayBuffer; base: number }
 
 /** Distance at which the mid level replaces the close one (m). Beyond the far-car range our own merged car is drawn, as for every car. */
-export const OPEN_MID_AT = 18;
+export const OPEN_MID_AT = 28;
 
 export function parseOpenCar(buf: ArrayBuffer): OpenCarData {
   const n = new DataView(buf).getUint32(0, true);
