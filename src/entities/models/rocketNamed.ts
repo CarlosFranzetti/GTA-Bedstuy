@@ -20,6 +20,7 @@ import { buildRocketPerson, rocketCount, rocketOptions, rocketTemplate, type Roc
 import { lookFor, loadCastLooks, metaOf, type CastEntry, type RocketLook, type V3 } from './rocketLooks';
 import { bodyFrom, buildKey, buildShapeOf, dressRocket, RK_BONES, SOURCE_BMI, type BodySource, type LevelName, type RocketDress } from './rocketBuild';
 import { ROCKET_HATS } from './rocketHats';
+import { wearUniform } from './rocketUniform';
 import { RocketHands, type HandShapes } from './rocketHands';
 import type { RocketEntry } from './rocketFormat';
 
@@ -53,9 +54,9 @@ export const PLAYER_BODY: Readonly<Record<string, string>> = {
   ba: 'Male_Adult_12', ca: 'Sports_Male_03', la: 'Male_Adult_04', wh: 'Male_Adult_20', ea: 'Male_Adult_10', sa: 'Male_Adult_17', me: 'Male_Adult_17', mx: 'Business_Male_05',
 };
 
-/** bodies an officer may wear: a shirt or a jacket with trousers, tinted one dark navy. No badge, patch or lettering on any of them. */
-export const OFFICER_BODIES: readonly string[] = ['Male_Adult_08', 'Business_Male_05', 'Male_Adult_12'];
-const UNIFORM = '#1a2238', UNIFORM_LEG = '#161c2e', UNIFORM_SHOE = '#101012';
+/** bodies an officer may wear: a shirt, jacket or tunic with trousers and a plain head. The uniform itself is rocketUniform.ts. */
+export const OFFICER_BODIES: readonly string[] = ['Male_Adult_08', 'Male_Adult_12', 'Medical_Female_01'];
+export const UNIFORM = '#1a2238', UNIFORM_LEG = '#161c2e', UNIFORM_SHOE = '#101012';
 
 /** what the picker needs to know of a body; `RocketEntry` of the index carries all of it */
 export type Body = Pick<RocketEntry, 'name' | 'height' | 'sex' | 'age' | 'build' | 'tone' | 'tags'>;
@@ -96,8 +97,8 @@ function misfit(b: Body, s: PedSpec): number {
 export const DARK_SPEC = 50;
 const darkBody = (b: Body): boolean => b.tone === 'brown' || b.tone === 'deep';
 
-/** pieces that draw wrongly on these heads today (glasses show as one bar across the face: rocketHats' owner to fix); empty this when fixed */
-export const BROKEN_PIECES: readonly string[] = ['glasses', 'sunglasses'];
+/** pieces that draw wrongly on these heads and are left off (none today: glasses have their own thin frames in rocketHats) */
+export const BROKEN_PIECES: readonly string[] = [];
 
 export interface Person { body: string; look: RocketLook; officer?: boolean; named?: boolean }
 
@@ -130,8 +131,9 @@ export function personFor(spec: PedSpec, seed: string, bodies: readonly Body[]):
   }
   if (!body) return null;
   const meta = metaOf(body.name); if (!meta) return null;
-  const own = spec.role === 'player' && !fixed ? { ...spec, id: `player-${spec.group}`, seed: `player-${spec.group}` } : spec;   // one build for the player, whatever is worn
-  const look = lookFor(meta, own, own === spec ? seed : own.seed!);
+  // one build for the player, whatever is worn; an officer's build follows the body that was drawn, woman or man
+  const own = spec.role === 'player' && !fixed ? { ...spec, id: `player-${spec.group}`, seed: `player-${spec.group}` } : spec.role === 'cop' ? { ...spec, sex: body.sex ?? 'm' } as PedSpec : spec;
+  const look = lookFor(meta, own, own === spec || spec.role === 'cop' ? seed : own.seed!);
   // clothes: RP-JOIN's rules on the spec's own colours. Skin: the spec's (the shader keeps each face within a few steps of its photograph)
   const colour: RocketLook['colour'] = {
     ...look.colour, skin: fixed ? fixed.skin ?? spec.skin : spec.skin,
@@ -146,12 +148,12 @@ export function personFor(spec: PedSpec, seed: string, bodies: readonly Body[]):
   let hat = hatIdFor(spec) as HatId | null, acc = look.accessories;
   if (fixed) { if (fixed.hat !== undefined) hat = fixed.hat; if (fixed.acc) acc = [...new Set([...fixed.acc, ...look.accessories])]; }
   if (spec.role === 'cop') {
-    delete colour.skin; delete colour.hair;                                // officers keep the faces they were photographed with: three bodies, three tones
+    delete colour.skin; delete colour.hair;                                // officers keep the faces they were photographed with: three bodies, two men and a woman
     colour.top = UNIFORM; colour.layer = layered ? UNIFORM : undefined; colour.bottom = UNIFORM_LEG; colour.shoes = UNIFORM_SHOE;
-    hat = 'fitted'; acc = [];
+    hat = 'peaked' as HatId; acc = [];
   }
   acc = acc.filter((a) => !BROKEN_PIECES.includes(a));
-  if (meta.ownHat || !hat || !ROCKET_HATS.has(hat) || kid) hat = null;
+  if ((meta.ownHat && spec.role !== 'cop') || !hat || !ROCKET_HATS.has(hat) || kid) hat = null;
   if (kid) acc = [];                                                       // our pieces are cut for a grown head and back
   // a child's body is its own build: the grown-up offsets are not laid over it
   const build = kid ? { ...look.build, bmi: sex === 'f' ? SOURCE_BMI.f : SOURCE_BMI.m, muscle: 0 } : look.build;
@@ -207,10 +209,11 @@ export function buildNamed(spec: PedSpec, seed: string, variant: number): PedMod
   const which = templates.findIndex((t) => t.entry.name === who.body), t = templates[which];
   const m = buildRocketPerson(which); if (!m) return null;
   const src = sourceOf(t), L = who.look;
-  const key = `${who.body}|${Object.values(L.colour).join(',')}|${buildKey(buildShapeOf(L))}|${L.hat}|${L.accessories.join('+')}|${L.wear.toFixed(2)}`;
+  const key = `${who.officer ? 'officer|' : ''}${who.body}|${Object.values(L.colour).join(',')}|${buildKey(buildShapeOf(L))}|${L.hat}|${L.accessories.join('+')}|${L.wear.toFixed(2)}`;
   let made = dressed.get(key);
   if (!made) {
-    const d = dressRocket(src, L, spec);
+    let d = dressRocket(src, L, spec);
+    if (who.officer) d = { ...d, ...wearUniform(src, d, (t.entry as unknown as CastEntry).mean, Math.max(0, Math.sqrt(L.build.bmi / (t.female ? SOURCE_BMI.f : SOURCE_BMI.m)) - 1)) };
     made = { d, hands: d.levels.map((level, i) => level.meshes.map((x, k) => { const h = t.levels[i][k].hands; return h ? new BentShapes(x.geometry, h) : null; })) };
     dressed.set(key, made);
   }
@@ -248,7 +251,8 @@ function swap(own: PedModel, opts: { variant?: number | string; heightScale?: nu
   const spec = PED_SPECS[own.variant] ?? own.spec;
   // the crowd's grown-ups are dealt by rocketPeople.ts itself; an unasked-for adult civilian here is its own choice to keep ours
   if (opts.variant === undefined && spec.role === 'civilian' && (spec.age ?? 'adult') === 'adult') return own;
-  const m = buildNamed(spec, spec.seed ?? (opts.variant === undefined ? seed : spec.id), own.variant);
+  // officers are all one spec: each one asked for is dealt a body of their own
+  const m = buildNamed(spec, spec.role === 'cop' ? seed : spec.seed ?? (opts.variant === undefined ? seed : spec.id), own.variant);
   if (!m) return own;
   own.group.traverse((o) => (o as THREE.SkinnedMesh).skeleton?.dispose());      // geometry and material are the shared cache's
   if (opts.heightScale !== undefined) (m.group.getObjectByName('pedLod') as PedLod).exempt = true;      // the player

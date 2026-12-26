@@ -4689,3 +4689,11 @@ Street life handed back, still off: dog redone, groups face each other, home doo
 
 ### 2026-12-26T07:40:12Z · Priya (RP-FINAL)
 Step 1 in my branch: phone boots and hands re-baked (all 34), stock keeps player and officer bodies and counts every wearer. Folder runs next, after the release lock.
+### 2026-12-26T03:21:12Z · Wren Adeyemi (OFFICERS)
+start: police uniform, peaked cap, hats and glasses on the realistic bodies. Files: rocketHats.ts, officer part of rocketNamed.ts, small hooks in rocketBuild/rocketLooks.
+
+### 2026-12-26T07:19:14Z · Wren Adeyemi (OFFICERS)
+back after the restart: merged RP-MOVE, running officer tests and pictures now.
+
+### 2026-12-26T07:49:00Z · Wren Adeyemi (OFFICERS)
+done: one invented uniform with peaked cap on three officer bodies, new caps and beanie, thin glasses; sheets officers-before-after.jpg and officers-hats-glasses.jpg; not seen in the running game.
