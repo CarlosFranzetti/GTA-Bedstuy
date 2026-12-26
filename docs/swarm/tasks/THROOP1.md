@@ -4,7 +4,33 @@ From the lead's look at ten pictures the owner sent on 26 Dec 2026 (Street View 
 measured or sampled from them, and they are never a texture source. Sizes come from the city's open lot data, surfaces from our CC0 photos.
 The pictures are OLD (the south-west corner is still a building site). Shops follow today's list in `DEKALB.md`; the old pictures only guide the walls above the shops.
 
-## West side, three storeys, one long wall (lots 3017760046 at DeKalb, 3017760044, 3017760043; 1931 in the records)
+## READ FIRST: how it looks TODAY (sixteen more pictures, most of them recent). This wins over everything older below.
+The owner's rule: build Throop as it is now.
+- WEST, corner building at DeKalb (3 storeys): now painted DARK SLATE BLUE-GREY, corner blocks the same colour, window heads and sills WHITE. The old bracketed cornice is
+  GONE: a plain flat grey-brown band and a light metal roof-deck railing instead. Street floor WHITE and plain, with dark doors (one tall dark gate, one glazed black door) and a small
+  metal box; corner restaurant with a black board, pale raised letters and a small dark red awning on the DeKalb side; black skips piled with flattened boxes. One big tree in front.
+  Its north flank is bare, dull olive-grey. The two awning shops of the old pictures: today's fronts are not seen, except a low one-storey front at the north end with dark
+  see-through roller grilles and a wire-fenced terrace on its roof.
+- WEST, the pair of apartment houses next (lots 3017760044 and 43, 3 storeys on a raised base, one design, mirrored): buff yellow brick, flat brick piers between bays,
+  rough pale stone trim. Each house four bays. Top floor: round-arched windows under broad rough stone arches with a keystone, darker brick filling above. Middle floor: flat-headed
+  windows, rough stone band and big keystones. Street floor: a run of arched windows with stone hoods that touch each other, black window bars (some bellied), and an arched
+  dark brown glazed door in the middle, two white globe lamps, a red bell dome. Between floors: toothed and beaded brick bands. Base: carved leaf panels under
+  the windows, a dark red water table, barred cellar windows. Red-brown stone stoop of six or seven steps with thin iron rails. South house: TEAL cornice and a teal
+  fire escape over the two middle bays (two balconies, one stair). North house: DEEP RED cornice, no fire escape on the front. Cornices: large scroll brackets at the piers, small ones between, garlands.
+  Many air conditioners. No house number is to be copied.
+- WEST, next north: a new plain off-white building of four storeys, sharp edges, narrow tall dark windows set in ones, a thin dark cap along the roof; hidden by two big street trees.
+- EAST, the 2005 red brick row: unchanged, now seen as THREE separate blocks with gaps; the flank walls in the gaps are pale stucco. Gaps closed at the walk by
+  white-painted board gates and corrugated sheet. Roof railing: black iron with a row of small circles, between brick piers. Bands of upright cream bricks run at the level of the small louvred
+  windows. Doors dark brown and scratched, under curved red metal awnings with two white stripes and a scalloped edge. Three round meters on pipes, twice. The street trees are now tall
+  and full, up to the roof; one is dead and broken.
+- NORTH of Pulaski, east corner (lot 3017730001, 3 storeys): the same buff brick and rough stone family as the pair, DARK GREEN bracketed cornice, a brown metal duct climbing the Pulaski flank, wall
+  units, tags on the flank. Street floor: a black modern grill-deli front, full glass, black board with white letters and an orange line, goose-neck lamps, shelves of bright packets in the window.
+  Green steel cabinet and grey signal pole on the corner. Invent the name.
+- STREET: bike lane on the west side with painted bike marks, parking both sides, ladder crosswalk at Pulaski, one way signs, a yellow walk signal box. Cars parked: mostly recent SUVs, a minivan, one blue muscle sedan with black stripes.
+
+## OLDER VIEW (first ten pictures; use only where the section above says nothing)
+
+### West side, three storeys, one long wall (lots 3017760046 at DeKalb, 3017760044, 3017760043; 1931 in the records)
 - Upper floors: cream to pinkish painted brick, thin and patchy, old brick showing through in blotches, darker toward the corner.
 - Heavy dark red-brown cornice over the whole length: big brackets, a toothed band under it, deep overhang.
 - Windows: tall, narrow, single, unevenly spaced, dark frames, two sashes; flat brown-red stone heads and sills. A few hold air conditioners. The window over the
