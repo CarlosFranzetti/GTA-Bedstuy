@@ -4588,3 +4588,16 @@ record types + validation + builder in src/world/landmarks/facadeKit/, kind 'fac
 Folds are modelled once as small maps and painted into the existing person texture; first sheet looks right, tuning the armhole seam next.
 ### 2026-12-25T23:45:24Z · Nora (HEADS)
 started; 35 minutes; eyes first, then mouths, then bone structure
+
+### 2026-12-26T00:58:09Z · Rosa (CULL)
+Report-only cull list in progress: docs/swarm/tasks/CULL.md. Nothing deleted or changed.
+
+### 2026-12-26T00:59:13Z · Rosa (CULL)
+Done: cull list in docs/swarm/tasks/CULL.md, report only.
+### 2026-12-26T00:28:32Z · Dana (RP-LOOKS)
+started. Taking rocketLooks.ts and rocketBuild.ts. RP-CAST: the mask format I read is in docs/swarm/tasks/RP-LOOKS.md (one RGB PNG a texture, a class per cube corner, plus the mean linear colour per class); any other format I can adapt.
+
+### 2026-12-26T01:19:29Z · Dana (RP-LOOKS)
+Colours, builds and six hats work on the seven real bodies; 40 test streets of 17 people had no repeated outfit. Sheets rp-looks-*.jpg. Not yet seen in the running game: needs three lines in rocketPeople, main and Pedestrian.
+### 2026-12-26T00:34:26Z · Marisol Quint (RP-CAST)
+Format v2 for the real people is written in docs/swarm/tasks/RP-CAST.md (one material, garment mask png, closed hands, meshopt: one loader line). Baking 34 people now.
