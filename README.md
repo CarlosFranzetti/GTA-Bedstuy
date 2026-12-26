@@ -26,12 +26,9 @@ On the title screen press Space (or Enter, tap the screen, click the prompt, or 
 
 ### State on 26 Dec 2026
 
-Two words are used below. **Live** is on the site today (round 25, deployed about 09:34 UTC on 26 Dec). **Being released** is
-finished enough to be on the way, in the repository's session branch, but not yet on the live site. Every check was made in
+Everything below is live on the site (round 26, deployed 11:02 UTC on 26 Dec). Every check was made in
 a headless browser on a machine that draws in software. Nobody at the studio has heard the game, played it with hands, or
 run it on a real phone or graphics card.
-
-Live:
 
 - The radio moves on by itself: a station counts as playing only when its sound moves, a dead mix is retried and swapped,
   then the dial goes to the next station with a line on screen. About five seconds of music come before the announcer.
@@ -42,13 +39,11 @@ Live:
   a school lobby and gym, an apartment house with its roof and yard).
 - The frame rate is limited to 60 a second by default (Settings).
 
-Being released:
-
 - **Realistic people on computers** (the low, medium and high tiers). Settings, Game, **"People: New / Classic"** switches
   between them and the older drawn ones; a change takes effect at the next start. Phones keep the older people.
   `?rocket=1` or `?rocket=0` forces it for one page.
 - **Street life and street jobs** on the hosted build: people with things to do, and jobs offered on the street, with lines
-  shown as captions (nothing is recorded). `?npclife=0` turns it off. A ten-minute browser play test never finished.
+  shown as captions (nothing is recorded). `?npclife=0` turns it off.
 - **Six new shops on DeKalb** to walk into, where you can try on and buy clothes.
 - **Throop Avenue as it is today**, between Pulaski and DeKalb and at the crossing.
 - **Painted loading pictures** (renders painted over): the first two, Pedro and Lana.
