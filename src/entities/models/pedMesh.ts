@@ -1334,6 +1334,8 @@ export function buildMhPedModel(materials: IMaterialLibrary, rng: Rng, opts: Ped
 
 // ---------------------------------------------------------------- STOPS2: a look made ahead, in slices (src/entities/models/pedForge.ts drives these)
 
+/** SHOPLOOK: on while the player's own new look is being made: the forge waits, because two sliced bakes restart each other. */
+export const forgeHold = { on: false };
 /** Set by the forge during play: given the look the street picked, returns the look to build now (the same one when it is ready). */
 let lookDefer: ((materials: IMaterialLibrary, variant: number) => number) | null = null;
 export function setLookDefer(fn: ((materials: IMaterialLibrary, variant: number) => number) | null): void { lookDefer = fn; }
@@ -1345,6 +1347,18 @@ export function lookReady(materials: IMaterialLibrary, variant: number): boolean
   if (!shape || !matCache.get(materials)?.has(`${variant}:${phone ? 'p' : 'n'}`)) return false;
   for (const d of lookLevels(phone)) if (!geoCache.has(`${shape.name}:${variant}:${d}`)) return false;
   return true;
+}
+/** STORES3: lets one look's map and meshes go (clothes the player tried on and left on the rail). Nobody may still be drawn with it. */
+export function forgetLook(materials: IMaterialLibrary, variant: number): void {
+  const byV = matCache.get(materials);
+  for (const k of [`${variant}:p`, `${variant}:n`]) {
+    const m = byV?.get(k) as THREE.MeshStandardMaterial | undefined;
+    if (m) { m.map?.dispose(); m.dispose(); byV!.delete(k); }
+  }
+  for (const s of shapes.values()) for (const d of ['hi', 'mid', 'far'] as const) {
+    const k = `${s.name}:${variant}:${d}`;
+    geoCache.get(k)?.geo.dispose(); geoCache.delete(k); dressCache.delete(k);
+  }
 }
 /** The painted map of a look that is made (null when it is not, or was painted flat). */
 export function lookMap(materials: IMaterialLibrary, variant: number): THREE.Texture | null {

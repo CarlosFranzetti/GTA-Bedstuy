@@ -20,11 +20,13 @@ type Facing = 'n' | 's' | 'e' | 'w';
 
 class Soup {
   pos: number[] = []; col: number[] = []; uv: number[] = [];
+  /** SHOPLOOK: one flag a triangle; true for a lamp, which a light bake leaves alone */
+  lamp: boolean[] = [];
   /** the whole room is a little dim: nothing in it was cleaned or relamped lately */
   dim = 0.86;
   private readonly c = new THREE.Color();
   tri(a: P, b: P, c: P, color: string | number, shade: number, uv?: number[]): void {
-    this.pos.push(...a, ...b, ...c);
+    this.pos.push(...a, ...b, ...c); this.lamp.push(shade > 1.5);
     this.c.set(color).multiplyScalar(shade > 1.5 ? shade - 1 : shade * this.dim); // over 1.5: a lamp, drawn as painted
     for (let i = 0; i < 3; i++) this.col.push(this.c.r, this.c.g, this.c.b);
     if (uv) this.uv.push(...uv);
@@ -168,7 +170,8 @@ export class ShopKit {
     if (lod && lod.levels.length > 1) {
       // one level, chosen once: a room is small enough that distance says nothing, and the triangles are counted
       lod.autoUpdate = false;
-      const want = near || this.phone ? 0 : 1;
+      // SHOPLOOK2: on a phone everyone in a clothes shop or barber is the middle level
+      const want = this.phone ? (this.name.startsWith('retail-') ? 1 : 0) : near ? 0 : 1;
       lod.levels.forEach((l, i) => { l.object.visible = i === want; });
     }
     const splay = (m.group.userData.splay as number | undefined) ?? 0.06;

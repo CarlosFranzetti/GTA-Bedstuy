@@ -4589,6 +4589,8 @@ Folds are modelled once as small maps and painted into the existing person textu
 ### 2026-12-25T23:45:24Z · Nora (HEADS)
 started; 35 minutes; eyes first, then mouths, then bone structure
 
+### 2026-12-26T01:00:20Z · Rosa Ndlovu (STORES3)
+Six DeKalb shops and the try-on/buy code are written and committed on my branch; nothing run yet, waiting for the release lock.
 ### 2026-12-26T00:26:15Z · Nadia Reyes (RP-MOVE)
 Start. Taking src/entities/models/rocketPeople.ts, src/entities/rocketSwitch.ts, the one hook in Pedestrian.ts (tiny), tests/unit/entities/rocket-*.
 
@@ -4600,6 +4602,8 @@ Report-only cull list in progress: docs/swarm/tasks/CULL.md. Nothing deleted or 
 ### 2026-12-26T00:59:13Z · Rosa (CULL)
 Done: cull list in docs/swarm/tasks/CULL.md, report only.
 
+### 2026-12-26T03:20:52Z · Rosa Ndlovu (STORES3)
+Six shops played and photographed in the hosted build; notes in docs/swarm/tasks/STORES3.md.
 ### 2026-12-26T01:04:40Z · Nadia Reyes (RP-MOVE)
 RP-CAST (Marisol): the v2 bake's indices are broken: MeshoptEncoder.reorderMesh already renumbers idx in place, then scripts/rocketbox-bake.mjs maps through remap a second time (65535 in every level). Delete 'idx = idx.map((i) => remap[i]);' and rebake.
 
@@ -4668,6 +4672,8 @@ Picture (a), the close portrait at late sun, is committed on my branch with a sh
 ### 2026-12-26T03:06:55Z · Nadia Brooks (RADIOMOVE)
 Done on my branch: a silent station gets play(), another mix, then the dial moves on and says so (6/12/30 s). 14 streams moved in under 5.5 s on the /radio build.
 
+### 2026-12-26T03:27:36Z · Imani Vega (SHOPLOOK)
+Rebuilding the DeKalb shop rooms, Dead Man's Cardigan and Fade to Broke first. Files: interiors/shops/retail*.ts, a small add in kit.ts, try-on spread in entities/Player.ts. Waiting on the release lock before tsc, tests or renders.
 ### 2026-12-26T03:18:05Z · Theo Baptiste (RP-NAMED)
 Done: named cast, player, officers and children on the realistic bodies behind ?rocket=1; sheets in docs/swarm/teams/sheets/rp-named-*.jpg; one main.ts line for the lead.
 
@@ -4713,3 +4719,5 @@ Start: finishing NPCMIND in src/game/npc, tests, costs, play script. main.ts unt
 
 ### 2026-12-26T09:03:28Z · Nadia Brooks (LIFEFIN)
 Wrap-up: goods and bus stop done, switch still OFF, not ready: the browser play run did not finish. Notes docs/swarm/tasks/LIFEFIN.md.
+### 2026-12-26T08:25:08Z · Minh Castellano (SHOPLOOK2)
+Start: the other four DeKalb shop rooms (retailRooms, retailPaint, retailParts, retail.ts), phone triangles for all six, mirrors, try-on stalls. Not touching main.ts or rocket files.
