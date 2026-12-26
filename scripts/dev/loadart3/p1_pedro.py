@@ -2,7 +2,7 @@
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from street import *
 sc = reset(); rng = random.Random(21); PORT = bool(arg('port'))
-p = Person('Adults/Male_Adult_04', skin_bones=('Hand', 'Finger'))   # the owner's Pedro (rp-named-3q.jpg): the maker's own afro and beard
+p = Person('Adults/Male_Adult_04', bald_cards=True, skin_bones=('Hand', 'Finger'))   # the owner's Pedro (rp-named-3q.jpg): the maker's own afro and beard
 SEAT = .5625       # third step of the stoop
 # sits half turned from the steps toward us: `F` is the way he faces, `Lf` his left
 YAW = 48; p.place((0, 0, 0), YAW)
@@ -13,11 +13,11 @@ for sd, k in (('L', 1), ('R', -1)): p.leg_to(sd, P0+F*(.47 if k > 0 else .53)+Lf
 for sd, k in (('L', 1), ('R', -1)):
     f = p.head_of(sd+' Foot'); p.aim(sd+' Foot', sd+' Toe0', f+F*.14+Lf*k*.05+Vector((0, 0, -.085)))
 p.turn('Spine', tuple(Lf), 15); p.turn('Spine1', tuple(Lf), 9); p.turn('Spine2', tuple(Lf), 3)
-p.turn('Neck', tuple(Lf), -9); p.turn('Head', tuple(Lf), -11); p.turn('Neck', 'z', -10); p.turn('Head', 'z', -17); p.turn('Head', tuple(F), 4)
+p.turn('Neck', tuple(Lf), -9); p.turn('Head', tuple(Lf), -15); p.turn('Neck', 'z', -10); p.turn('Head', 'z', -17); p.turn('Head', tuple(F), 4)
 kl, kr = p.head_of('L Calf'), p.head_of('R Calf')
 p.arm_to('L', kl-Lf*.09+F*.05+Vector((0, 0, .06)), Lf-F*.2-Vector((0, 0, .2))); p.hand('L', F*.45-Lf*.55-Vector((0, 0, .7)), -F*.4-Lf*.8-Vector((0, 0, .3))); p.curl('L', (16, 24, 32, 40), 8)
 p.arm_to('R', kr+Lf*.10+F*.04+Vector((0, 0, .06)), -Lf-F*.2-Vector((0, 0, .2))); p.hand('R', F*.5+Lf*.45-Vector((0, 0, .7)), -F*.4+Lf*.8-Vector((0, 0, .3))); p.curl('R', (20, 30, 38, 44), 10)
-p.face(EyeSquintLeft=.5, EyeSquintRight=.55, MouthSmileLeft=.34, MouthSmileRight=.46, BrowDownLeft=.12, BrowDownRight=.1, BrowOuterUpRight=.2, EyeBlinkLeft=.14, EyeBlinkRight=.14, CheekSquintLeft=.25, CheekSquintRight=.3)
+p.face(EyeSquintLeft=.5, EyeSquintRight=.55, MouthSmileLeft=.34, MouthSmileRight=.46, BrowDownLeft=.12, BrowDownRight=.1, BrowOuterUpRight=.2, EyeBlinkLeft=.06, EyeBlinkRight=.06, CheekSquintLeft=.25, CheekSquintRight=.3)
 
 def sleeve(at, rz, tilt, col, label):
     """one record in its sleeve, plain colours, no words"""
@@ -42,7 +42,7 @@ def bag(cx, cy, z):
 if __name__ == '__main__':
     e = (p.head_of('LEye')+p.head_of('REye'))/2
     beard(p, n=90000, thr=.17, length=(.0025, .006), melanin=.95, region=lambda q: (q[:, 2] < .028) & (np.abs(q[:, 1]) < .075) & (q[:, 2] > -.085) & (q[:, 0] > -.02))
-    curls(p, n=9000, keepout=.135, length=(.025, .05), r=(.003, .006))     # soft edge on the afro's cards
+    curls(p, n=60000, keepout=.128, length=(.022, .05), r=(.003, .006))   # his afro grown curl by curl (the maker's cards render as stripes up close)
     M = mats()
     M['trim'] = textured('stoopstone', f'{W}/ph/old_sandstone_02/old_sandstone_02', scale=1.6, tint=(.55, .36, .27), sat=.7, val=.8, bump=.8)
     bag(.02, -.50, SEAT)
@@ -75,6 +75,9 @@ if __name__ == '__main__':
         cam = e+Vector((.82, -2.85, -.10)); camera(cam, e+Vector((.0, 0, -.16)), 75, focus=e, fstop=1.8, shift=(0, 0))
     else:
         cam = e+Vector((.80, -2.80, -.06)); camera(cam, e+Vector((.0, 0, -.22)), 56, focus=e, fstop=1.8, shift=(.03, 0))
+    for sd in ('L', 'R'): p.turn(sd+'Eye', tuple(Lf), -3)     # eyes up to the viewer
+    m = D.materials['eyeball'].node_tree.nodes['Principled BSDF'].inputs; m['Coat Weight'].default_value = .25     # no blue sky lying on the eye
+    e = (p.head_of('LEye')+p.head_of('REye'))/2
     sc.view_settings.exposure = float(arg('ev', .2))
     out = arg('out', ROOT+'/la4/p1.png'); w, h = (1080, 1920) if PORT else (1920, 1080)
     render(out, w, h, int(arg('s', 32)), int(arg('pct', 40)))
