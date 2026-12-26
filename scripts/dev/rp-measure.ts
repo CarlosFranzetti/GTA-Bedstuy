@@ -63,7 +63,7 @@ function old(sex: string): { row: Row; ease: Row } {
     const m = buildMhPedModel(mats, new Rng('measure' + spec.id), { variant: PED_SPECS.indexOf(spec), heightScale: 1 }) as PedModel;
     m.group.updateMatrixWorld(true);
     const at = (n: string): THREE.Vector3 => new THREE.Vector3().setFromMatrixPosition((n.startsWith('leg') || n.startsWith('arm') || n === 'head' ? m.group.getObjectByName(n)! : m.group.getObjectByName('knee' + n.slice(-1))!).matrixWorld);
-    const jt = (n: string): THREE.Vector3 => (n.startsWith('ankle') ? m.ankles[n.endsWith('L') ? 0 : 1].getWorldPosition(new THREE.Vector3()) : at(n));
+    const jt = (n: string): THREE.Vector3 => (n.startsWith('ankle') ? m.ankles![n.endsWith('L') ? 0 : 1].getWorldPosition(new THREE.Vector3()) : at(n));
     const g = (m.group.getObjectByName('body') as THREE.SkinnedMesh).geometry, r = measure(verts(g, []), jt, g, [5]);
     rows.push(r);
     // what the clothes add: the same person's skin without them

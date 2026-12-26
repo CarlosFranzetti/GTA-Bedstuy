@@ -74,7 +74,7 @@ function misfit(b: Body, s: PedSpec): number {
   for (const [t, ok] of Object.entries(ONLY)) if (tags.includes(t) && !ok(s)) return Infinity;
   if (s.hat === 'hijab' && !tags.includes('hijab')) return Infinity;      // a covered head stays covered, on a body photographed that way (or our own)
   let d = Math.abs(lstar(s.skin) - (TONE_L[b.tone ?? 'tan'] ?? 55)) / 22;
-  const skirt = s.bottom.kind === 'skirt', smart = /blazer|suit|overcoat|dress/.test(`${s.top.kind} ${s.outfit ?? ''}`);
+  const skirt = s.bottom.kind === 'skirt', smart = /blazer|suit|overcoat|dress/.test(`${s.top.kind} ${s.id}`);
   if (skirt !== (tags.includes('skirt') || tags.includes('dress'))) d += skirt ? 0.8 : 1.6;
   if (smart !== (tags.includes('suit') || tags.includes('smart') || tags.includes('office') || tags.includes('blazer'))) d += 0.9;
   if (/hoodie/.test(s.top.kind) && !(tags.includes('hoodie') || tags.includes('hood'))) d += 0.4;
@@ -124,7 +124,7 @@ export function personFor(spec: PedSpec, seed: string, bodies: readonly Body[]):
     hat = 'fitted'; acc = [];
   }
   if (meta.ownHat || !hat || !ROCKET_HATS.has(hat) || kid) hat = null;
-  if (kid) acc = acc.filter((a) => a === 'backpack' && false);             // our pieces are cut for a grown head and back
+  if (kid) acc = [];                                                       // our pieces are cut for a grown head and back
   // a child's body is its own build: the grown-up offsets are not laid over it
   const build = kid ? { ...look.build, bmi: sex === 'f' ? SOURCE_BMI.f : SOURCE_BMI.m, muscle: 0 } : look.build;
   return { body: body.name, look: { ...look, colour, wear: fixed ? 0.2 : look.wear, hat, accessories: acc, hatColour: spec.role === 'cop' ? UNIFORM : look.hatColour, build }, officer: spec.role === 'cop', named: !!fixed };
@@ -153,7 +153,7 @@ class BentShapes implements HandShapes {
   get(l: Parameters<HandShapes['get']>[0], r: Parameters<HandShapes['get']>[1]): THREE.BufferGeometry {
     if (l === 'open' && r === 'open') return this.open;
     const key = `${l}:${r}`; let g = this.made.get(key); if (g) return g;
-    const a = this.plain.open, b = this.plain.get(l, r); g = new THREE.BufferGeometry();
+    const a = (this.plain as unknown as { open: THREE.BufferGeometry }).open, b = this.plain.get(l, r); g = new THREE.BufferGeometry();
     for (const [name, at] of Object.entries(this.open.attributes)) g.setAttribute(name, name === 'position' || name === 'normal' ? at.clone() : at);
     g.setIndex(this.open.getIndex());
     for (const name of ['position', 'normal']) { const o = g.getAttribute(name), p = a.getAttribute(name), q = b.getAttribute(name); for (let i = 0; i < p.count; i++) o.setXYZ(i, o.getX(i) + q.getX(i) - p.getX(i), o.getY(i) + q.getY(i) - p.getY(i), o.getZ(i) + q.getZ(i) - p.getZ(i)); }
@@ -196,7 +196,7 @@ export function buildNamed(spec: PedSpec, seed: string, variant: number): PedMod
     });
   });
   // joints go where the build put them, and the skin is bound at that rest
-  const bones = [m.rig, m.hips, m.torso, m.head, m.arms[0], m.elbows[0], m.arms[1], m.elbows[1], m.legs[0], m.knees[0], m.legs[1], m.knees[1], m.ankles[0], m.ankles[1]] as THREE.Object3D[];
+  const bones = [m.rig, m.hips, m.torso, m.head, m.arms[0], m.elbows[0], m.arms[1], m.elbows[1], m.legs[0], m.knees[0], m.legs[1], m.knees[1], m.ankles![0], m.ankles![1]] as THREE.Object3D[];
   const was = src.joints;
   bones.forEach((b, i) => { const p = PARENT[i]; for (const [a, k] of [['x', 0], ['y', 1], ['z', 2]] as const) b.position[a] += (d.joints[i][k] - was[i][k]) - (p >= 0 ? d.joints[p][k] - was[p][k] : 0); });
   const sk = skinned[0].skeleton;
