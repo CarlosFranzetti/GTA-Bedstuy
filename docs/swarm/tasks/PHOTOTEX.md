@@ -26,10 +26,11 @@ Status (26 Dec): DONE as a delivery: 14 tiles, loader, sheet support, test scene
 ## How they are made
 `python3 -I scripts/dev/phototex/make.py <photo folder> src/assets/textures/photo` (rectangles in `tiles.json`). Brick: brick-face samples laid on an exact running-bond grid, joint colour from the photo's joints (perspective and shadows go away
 because nothing larger than a brick face is copied). Others: windowed samples blended on a torus; joints and paint relief drawn in code. Sizes ASSUMED: course 68 mm with joint, stretcher 203 mm, flag 5 ft. Colour: each tile's mean set by hand towards a daylight reading.
+Sheet of every tile, day and night: `docs/swarm/teams/sheets/phototex-tiles-day-night.jpg` (game renders only).
 Test scene: `scripts/swarm-render.sh node scripts/dev/phototex/shoot.mjs <out> --q low` (vite dev server, VITE_HOSTED=1; walls put in the running game by `scene.ts`; medium kills the page on this box).
 
 ## Cost
-28 files, about 1.4 MB of download if every key is used; nothing is fetched until a key is asked for. GPU, per wall key with mips: medium/high 512 px colour + normal/roughness, 2.8 MB (10 wall keys 28 MB);
+28 files, 1.29 MB of download in the hosted build if every key is used (identical height maps are shared); nothing is fetched until a key is asked for. GPU, per wall key with mips: medium/high 512 px colour + normal/roughness, 2.8 MB (10 wall keys 28 MB);
 low 256 px, 0.7 MB (7 MB); phone 256 px colour only, 0.35 MB (3.5 MB). A ground key: three 512 textures, 4.2 MB (phone: one 256, 0.35 MB). Draw calls: none added for walls. Single file: only meta.json and code.
 
 ## Rejected (made or looked at, not shipped)
@@ -41,3 +42,5 @@ green bike lane (a flat colour), pink render, planks over the grocery (lettering
 - Colour is set by hand, not measured against a grey card. Brick size is assumed, not measured.
 - Repeat every 2.4 to 3 m; the swell of light hides it at 8 m in the test pictures, not proven on a whole facade or at grazing angles.
 - A photo wall takes no lot tone, so it has no weathering or painted wall signs.
+
+Builds (26 Dec): hosted build holds the pictures as assets; single file 10,848,936 bytes with no picture in it. `tsc` clean; tests/unit/textures 460 passed.
