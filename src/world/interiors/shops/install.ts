@@ -12,6 +12,7 @@ import { DEKALE, buildDekale } from './dekale';
 import { PETISKI, buildPetiski } from './petiski';
 import { CHURCH, buildChurch } from './church';
 import { LANDMARKS6 } from '../../landmarks/landmarks6';
+import { RETAIL, buildRetail, type RetailId } from './retail';
 
 const SHOPS = [
   { id: 'shop:bravado', site: 'bravado-market', shop: 'bravado', name: 'Bravado Market', event: 'bravado-market', room: BRAVADO, build: buildBravado },
@@ -21,6 +22,12 @@ const SHOPS = [
   { id: 'shop:dekale', site: 'dekale-market', shop: 'dekale', name: 'DeKale Market', event: 'dekale-market', room: DEKALE, build: buildDekale },
   { id: 'shop:petiski', site: 'petiski-brasiski', shop: 'petiski', name: 'Petiski Brasiski', event: 'petiski-brasiski', room: PETISKI, build: buildPetiski },
 ] as const;
+
+/** STORES3: the six with one builder (`retail.ts`): [room, the landmark row and shop whose glazed door it is entered by] */
+const RETAIL_DOORS: Array<[RetailId, string, string]> = [
+  ['hype', 'dough-row', 'hype'], ['cardigan', 'rocko-corner', 'cardigan'], ['crease', 'hollar-row', 'crease'],
+  ['screws', 'dough-row', 'screws'], ['fade', 'blaze-row', 'chopper'], ['battery', 'hollar-row', 'diaz'],
+];
 
 /** the church's own double doors, on the north face of the wing that grows out of the folded roof (`buildFoldedChurch`: face north(2.6, 12.5, 7.6), u 3.6) */
 export function churchDoor(): { x: number; z: number; outX: number; outZ: number } {
@@ -60,6 +67,10 @@ export function installShops(): void {
       door: { ...shopDoor(s.site, s.shop), radius: 2.0 },
     };
     add(def, s.event);
+  }
+  for (const [rid, site, shop] of RETAIL_DOORS) {
+    const r = RETAIL[rid], name = DEKALB_BUILDINGS.get(site)!.flatMap((b) => b.shops).find((s) => s.id === shop)!.name;
+    add({ id: `shop:${rid}`, name, origin: { ...r.origin }, w: r.w, d: r.d, h: r.h, sign: '', build: (deps) => buildRetail(deps, rid), door: { ...shopDoor(site, shop), radius: 2.0 } }, `shop-${rid}`);
   }
   const c = CHURCH;
   add({ id: 'shop:church', name: 'Mossbell Christian Fellowship', origin: { ...c.origin }, w: c.w, d: c.d, h: c.h, sign: '', build: buildChurch, door: { ...churchDoor(), radius: 2.0 } }, 'mossbell');

@@ -1346,6 +1346,18 @@ export function lookReady(materials: IMaterialLibrary, variant: number): boolean
   for (const d of lookLevels(phone)) if (!geoCache.has(`${shape.name}:${variant}:${d}`)) return false;
   return true;
 }
+/** STORES3: lets one look's map and meshes go (clothes the player tried on and left on the rail). Nobody may still be drawn with it. */
+export function forgetLook(materials: IMaterialLibrary, variant: number): void {
+  const byV = matCache.get(materials);
+  for (const k of [`${variant}:p`, `${variant}:n`]) {
+    const m = byV?.get(k) as THREE.MeshStandardMaterial | undefined;
+    if (m) { m.map?.dispose(); m.dispose(); byV!.delete(k); }
+  }
+  for (const s of shapes.values()) for (const d of ['hi', 'mid', 'far'] as const) {
+    const k = `${s.name}:${variant}:${d}`;
+    geoCache.get(k)?.geo.dispose(); geoCache.delete(k); dressCache.delete(k);
+  }
+}
 /** The painted map of a look that is made (null when it is not, or was painted flat). */
 export function lookMap(materials: IMaterialLibrary, variant: number): THREE.Texture | null {
   const m = matCache.get(materials)?.get(`${variant}:${pedPhone() ? 'p' : 'n'}`) as THREE.MeshStandardMaterial | undefined;

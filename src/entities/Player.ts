@@ -15,7 +15,11 @@ import { sitPose } from '@/entities/models/sitPose';
 import {
   AUTO_VAULT_SPEED, VAULT_REACH, outlineDistance, planVault, topProfile, vaultHeight, vaultProgress, vaultSettings, type VaultCar, type VaultPlan,
 } from '@/entities/vault';
-import { buildPerson as buildPedModel } from '@/entities/models/pedMesh';
+import { buildPerson as buildPedModel, forgetLook } from '@/entities/models/pedMesh';
+import { styleVariant } from '@/entities/models/styleSpec';
+import { playerStyle } from '@/core/PlayerStyle';
+import { roomCam } from '@/core/RoomCamera';
+import { PED_SPECS } from '@/textures/painters/ped';
 import { doorTimeline, DOOR_OPEN_S, DOOR_SHUT_S } from '@/entities/models/carDoors';
 import type { CharacterRig, CharacterSource } from '@/world/types';
 import { Rng } from '@/core/Rng';
@@ -307,12 +311,14 @@ export class Player implements Entity {
   private animHeading = 0;
   /** INSIDE4: the seat the figure is drawn on (null when on his feet). */
   private sat: Seat | null = null;
-  private model: HumanModel | null = null;
+  private model: (HumanModel & { variant?: number }) | null = null;
+  /** STORES3: the `playerStyle.version` the figure was built in. */
+  private styled = 0;
   private rig: CharacterRig | null = null;
   /** Optional rigged character source (GLB) for the player; set once at boot before constructing the Player. */
   static characterSource: CharacterSource | null = null;
 
-  constructor(readonly id: string, pos: Vec2, materials: IMaterialLibrary, private events: EventBus) {
+  constructor(readonly id: string, pos: Vec2, private readonly materials: IMaterialLibrary, private events: EventBus) {
     this.body = {
       id,
       kind: 'player',
@@ -928,6 +934,9 @@ export class Player implements Entity {
   update(dt: number): void {
     const b = this.body;
     this.prevPos.x = b.pos.x; this.prevPos.z = b.pos.z; this.prevHeading = b.heading;
+    if (this.styled !== playerStyle.version) this.restyle();
+    const mirror = playerStyle.mirror; // STORES3: a step away from the shop mirror and the lens comes back
+    if (mirror && (this.moveDir || this.vehicle || Math.hypot(mirror.x - b.pos.x, mirror.z - b.pos.z) > 0.5)) { playerStyle.mirror = null; roomCam.mirror = null; }
     if (this.doorAnim) this.stepDoor(dt);
     if (this.vaultTail > 0) {
       // the lens was left on the far side of the car: it keeps ignoring that car while the player is within a lens length of it (the line from lens to body
@@ -1275,6 +1284,21 @@ export class Player implements Entity {
     this.body.vel.z = v.body.vel.z;
     this.body.heading = v.body.heading;
     applyPose(this.object3D, this.body.pos, this.body.heading, 0);
+  }
+
+  /** STORES3: `playerStyle.worn` changed (a shop, or a loaded save): the figure is built again in it. */
+  private restyle(): void {
+    this.styled = playerStyle.version;
+    const old = this.model;
+    if (!old) return; // a rigged character source is not dressed by the shops
+    const variant = styleVariant(playerStyle.worn), was = old.variant;
+    this.object3D.remove(old.group);
+    this.model = buildPedModel(this.materials, new Rng('player'), { variant, heightScale: 1 });
+    this.object3D.add(this.model.group);
+    this.anim = null; this.sat = null;
+    if (this.firstPerson) this.model.head.visible = false;
+    // a look tried on and left behind is not kept
+    if (was !== undefined && was !== this.model.variant && PED_SPECS[was]?.id.startsWith('worn-')) forgetLook(this.materials, was);
   }
 
   private buildMesh(materials: IMaterialLibrary): void {

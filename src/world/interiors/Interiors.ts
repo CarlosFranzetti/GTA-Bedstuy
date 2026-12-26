@@ -22,6 +22,8 @@ import { buildVenueExterior, type VenueExterior } from '../venues/exterior';
 import { hoursText, isOpen as venueIsOpen, venueById } from '../venues/venues';
 import { offsetRoomCam, roomCam } from '@/core/RoomCamera';
 import { playerSeat, type Seat } from '@/core/PlayerSeat';
+import { playerStyle } from '@/core/PlayerStyle';
+import { StyleDesk } from '@/game/style/desk';
 
 export const FADE_SECONDS = 0.28;
 export const DRINK_PRICE = 6;
@@ -91,8 +93,11 @@ export class Interiors {
   private dark = false;
   /** Where the player was last seen outside, so `exit()` can fall back to the door. */
   private readonly root = new THREE.Group();
+  private readonly style: StyleDesk;
+  private styleTick = 0;
 
   constructor(private readonly d: InteriorsDeps) {
+    this.style = new StyleDesk(d.inventory);
     this.root.name = 'interiors';
     for (const id of INTERIOR_IDS) this.buildDoor(id);
     d.scene.add(this.root);
@@ -236,10 +241,21 @@ export class Interiors {
       case 'window': this.d.onMessage?.('Throop Ave goes about its business below.'); return true;
       case 'use':
         s.use?.({ spend: (n) => this.d.inventory.spend(n), say: (t) => this.d.onMessage?.(t), eat: (n) => this.d.onEat?.(n),
-          wait: (h) => { this.waiting = h; this.begin(interior); }, launder: () => this.d.onLaunder?.() ?? false });
+          wait: (h) => { this.waiting = h; this.begin(interior); }, launder: () => this.d.onLaunder?.() ?? false,
+          style: this.style, give: (item) => this.d.inventory.giveItem(item), mirror: (at, lens) => this.mirror(at, lens) });
         return true;
     }
     return false;
+  }
+
+  /** STORES3: the fixed lens in front of a shop mirror. */
+  private mirror(at: { x: number; z: number; heading: number }, lens: { x: number; y: number; z: number; ly: number }): void {
+    if (playerStyle.mirror) { playerStyle.mirror = null; roomCam.mirror = null; return; }
+    if (!this.cur) return;
+    const o = INTERIORS[this.cur].origin;
+    this.d.teleport(o.x + at.x, o.z + at.z, at.heading);
+    playerStyle.mirror = { x: o.x + at.x, z: o.z + at.z };
+    roomCam.mirror = { x: o.x + lens.x, y: lens.y, z: o.z + lens.z, lx: o.x + at.x, ly: lens.ly, lz: o.z + at.z };
   }
 
   /** VENUES: tells the missions which marked spot the player used (`venue:spot` { id: venue id, spot: spot id }). */
@@ -274,6 +290,7 @@ export class Interiors {
   update(dt: number, beat: { phase: number; bpm: number; level: number } | null = null): void {
     const step = Math.min(dt, 0.1);
     this.clock += step;
+    if (this.styleTick++ % 20 === 0) this.style.publish(); // STORES3: a loaded or new game puts its own clothes back on
     if (this.venueFronts.size && this.venueTick++ % 20 === 0) { const hr = this.d.getHour(); for (const ext of this.venueFronts.values()) ext.update(hr, (f) => this.d.inventory.hasFlag(f)); }
     if (this.clubLamp) (this.clubLamp.material as THREE.MeshBasicMaterial).color.set(this.doorOpen('club') ? '#2cff72' : '#552222');
     if (this.st === 'fadingIn' || this.st === 'fadingOut') {
@@ -305,6 +322,8 @@ export class Interiors {
     if (this.active === room) return;
     this.active?.leave?.();
     this.active = room;
+    roomCam.mirror = null;
+    this.style.dropTrial(); // STORES3: what was not paid for stays in the shop
     room?.enter?.();
   }
 

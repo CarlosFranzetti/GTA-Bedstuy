@@ -1,0 +1,102 @@
+/**
+ * STORES3: the clothes shops' rules (try, pay, leave, save) and the six rooms (what you stand on is free, prices are charged).
+ */
+import { describe, it, expect } from 'vitest';
+import * as THREE from 'three';
+import { Inventory } from '@/game/Inventory';
+import { PROCEDURAL_RECORDS } from '@/game/records';
+import { StyleDesk } from '@/game/style/desk';
+import { STYLE_ITEMS, stock, styleItem } from '@/game/style/catalogue';
+import { playerStyle } from '@/core/PlayerStyle';
+import { styleVariant } from '@/entities/models/styleSpec';
+import { PED_SPECS } from '@/textures/painters/ped';
+import { RETAIL, buildRetail, type RetailId } from '@/world/interiors/shops/retail';
+import type { RoomDeps, SpotApi } from '@/world/interiors/rooms';
+import type { IMaterialLibrary } from '@/world/types';
+
+const inv = (): Inventory => new Inventory(PROCEDURAL_RECORDS, null);
+const mk = (n: string): THREE.Material => { const m = new THREE.MeshBasicMaterial(); m.name = n; return m; };
+const materials = { get: mk, awning: mk, sign: mk, carPaint: mk, setNight: () => undefined } as unknown as IMaterialLibrary;
+const deps = { materials, quality: 'medium' } as unknown as RoomDeps;
+
+describe('style desk', () => {
+  it('a trial costs nothing until paid and is dropped at the door', () => {
+    const i = inv(), d = new StyleDesk(i), cash = i.cash;
+    const item = d.cycle(stock('th-', 'top'))!;
+    expect(playerStyle.worn.top).toBe(item.id);
+    expect(i.cash).toBe(cash);
+    d.dropTrial();
+    expect(playerStyle.worn).toEqual({});
+    expect(i.cash).toBe(cash);
+  });
+  it('paying charges once, keeps it, and another desk on the same inventory reads it back', () => {
+    const i = inv(), d = new StyleDesk(i), cash = i.cash;
+    const item = d.cycle(stock('th-', 'bottom'))!;
+    const res = d.buy();
+    expect(res).not.toBe('poor');
+    expect(i.cash).toBe(cash - item.price);
+    const flags = i.flags;
+    const loaded = inv();
+    for (const f of flags) loaded.setFlag(f, true);
+    expect(new StyleDesk(loaded).saved()).toEqual({ bottom: item.id });
+    d.ownClothes();
+    expect(d.saved()).toEqual({});
+    d.cycle(stock('th-', 'bottom'));
+    d.buy();
+    expect(i.cash).toBe(cash - item.price); // already owned
+  });
+  it('a shopper without the money gets nothing', () => {
+    const i = inv(), d = new StyleDesk(i);
+    i.spend(i.cash);
+    d.cycle(stock('st-', 'top'));
+    expect(d.buy()).toBe('poor');
+    expect(d.saved()).toEqual({});
+    d.dropTrial();
+  });
+  it('a haircut is paid for every time and is never owned', () => {
+    const i = inv(), d = new StyleDesk(i), cash = i.cash;
+    const cut = d.cycle(stock('', 'hair'))!;
+    expect(playerStyle.worn.hat).toBeTruthy(); // the hat is off in the chair
+    d.buy();
+    expect(d.saved()).toEqual({ hair: cut.id });
+    expect(playerStyle.worn.hat).toBeUndefined();
+    expect(d.owns(cut.id)).toBe(false);
+    expect(i.cash).toBe(cash - cut.price);
+  });
+});
+
+describe('the look a purchase makes', () => {
+  it('every item makes a player spec with that garment on', () => {
+    expect(styleVariant({})).toBe('player');
+    for (const item of STYLE_ITEMS) {
+      const v = styleVariant({ [item.slot]: item.id });
+      expect(typeof v, item.id).toBe('number');
+      const spec = PED_SPECS[v as number];
+      expect(spec.role, item.id).toBe('player');
+      if (item.hair) expect(spec.hair).toBe(item.hair);
+      if (item.hat) expect(spec.hat).toBe(item.hat);
+    }
+    expect(new Set(STYLE_ITEMS.map((i) => i.id)).size).toBe(STYLE_ITEMS.length);
+    expect(styleItem('st-highs')!.price).toBeGreaterThan(0);
+  });
+});
+
+describe('the six rooms', () => {
+  for (const id of Object.keys(RETAIL) as RetailId[]) {
+    it(`${id}: every spot can be stood on and the rails work`, () => {
+      const r = RETAIL[id], room = buildRetail(deps, id);
+      expect(room.id).toBe(`shop:${id}`);
+      expect(room.spots.some((s) => s.kind === 'exit')).toBe(true);
+      for (const s of room.spots) {
+        expect(Math.abs(s.x), s.id).toBeLessThan(r.w / 2);
+        expect(Math.abs(s.z), s.id).toBeLessThan(r.d / 2);
+      }
+      const i = inv(), d = new StyleDesk(i), said: string[] = [];
+      const api = { style: d, say: (t: string) => said.push(t), spend: (n: number) => i.spend(n), give: (x: string) => i.giveItem(x), mirror: () => undefined } as unknown as SpotApi;
+      for (const s of room.spots) if (s.kind === 'use') s.use!(api);
+      expect(said.length).toBeGreaterThan(0);
+      for (const rail of r.rails) expect(stock(r.prefix, rail.slot).length, rail.slot).toBeGreaterThan(0);
+      d.dropTrial();
+    });
+  }
+});

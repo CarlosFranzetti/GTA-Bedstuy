@@ -29,7 +29,8 @@ export interface RoomLens {
   floor: number;
 }
 
-export const roomCam: { current: RoomCamSpec | null } = { current: null };
+/** STORES3: `mirror`, a fixed lens (world) that replaces the following one while the player stands at a shop mirror. */
+export const roomCam: { current: RoomCamSpec | null; mirror: { x: number; y: number; z: number; lx: number; ly: number; lz: number } | null } = { current: null, mirror: null };
 
 export const WALL_GAP = 0.3, SHELF_GAP = 0.22;
 const MIN_NEAR = 1.3;
@@ -69,6 +70,7 @@ export function roomReach(s: RoomCamSpec, x: number, z: number, dx: number, dz: 
 }
 
 export function stepRoomCamera(s: RoomCamSpec, l: RoomLens, dt: number, tx: number, tz: number, yaw: number, heading: number, recentre: boolean, cut: boolean): void {
+  if (roomCam.mirror) { const m = roomCam.mirror; l.x = m.x; l.y = m.y; l.z = m.z; l.lx = m.lx; l.ly = m.ly; l.lz = m.lz; l.tx = tx; l.tz = tz; l.px = tx; l.pz = tz; l.yawStep = 0; return; }
   const moved = cut ? 0 : Math.hypot(tx - l.tx, tz - l.tz) / Math.max(dt, 1e-4);
   l.tx = tx; l.tz = tz;
   const k = cut ? 1 : 1 - Math.exp(-14 * dt);
