@@ -1,0 +1,163 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>clothes options</title><style>html,body{margin:0;background:#c9ced4;overflow:hidden}</style></head>
+<body><script type="module">
+// CLOTHESOPT: ?view=A | B | C | Aw | Bw | Cw | builds. SHEET=clothesopt/sheet SWARM_SMALL=1 scripts/swarm-render.sh node scripts/dev/grip-sheet.mjs <out> --views "A;B;C"
+// Same light as rp-cast-sheet.html. Columns: front, side, back, walking, close at the join.
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { AnimController } from '@/entities/anim/controller';
+import { PLAYER_GAIT } from '@/entities/anim/gait';
+import { loadRocket, buildRocketPerson, rocketCount, rocketTemplate } from '@/entities/models/rocketPeople';
+import { bodyFrom, dressRocket } from '@/entities/models/rocketBuild';
+import { bindJoints } from '@/entities/models/rocketDress';
+import { headOn, split, garment, fitted, fromBuffer, toBuffer } from './mix';
+
+const q = new URLSearchParams(location.search), view = q.get('view') ?? 'A';
+await loadRocket('/rocket/');
+const index = await (await fetch('/rocket/index.json')).json();
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xc9ced4);
+const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.55;
+const sun = new THREE.DirectionalLight(0xfff2dc, 2.2); sun.position.set(-2, 4, -3); scene.add(sun, new THREE.HemisphereLight(0xbfd8ff, 0x6a5a48, 0.6));
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: 0x9a9da0, roughness: 1 })); floor.rotation.x = -Math.PI / 2; scene.add(floor);
+
+const BONES = ['rig', 'hips', 'torso', 'head', 'armL', 'elbowL', 'armR', 'elbowR', 'legL', 'kneeL', 'legR', 'kneeR', 'ankleL', 'ankleR'];
+const boneOf = (group, n) => { const side = n.slice(-1); if (n.startsWith('elbow') || n.startsWith('knee')) return group.getObjectByName((n.startsWith('elbow') ? 'arm' : 'leg') + side).children.find((c) => c.name === n.slice(0, -1)); return group.getObjectByName(n); };
+const idx = (name) => { const i = index.findIndex((e) => e.name === name); if (i < 0) throw new Error('no ' + name); return i; };
+const people = new Map();
+async function person(name) {
+  if (people.has(name)) return people.get(name);
+  const i = idx(name), e = index[i], t = rocketTemplate(i), part = t.levels[0][0];
+  const m = buildRocketPerson(i); m.group.updateMatrixWorld(true);
+  const J = {}; for (const n of BONES) { const v = new THREE.Vector3().setFromMatrixPosition(boneOf(m.group, n).matrixWorld); J[n] = [v.x, v.y, v.z]; }
+  const pic = document.createElement('canvas'); pic.width = 1024; pic.height = 1792; pic.getContext('2d').drawImage(part.material.map.image, 0, 0);
+  const mi = await createImageBitmap(await (await fetch('/rocket/' + e.mask)).blob(), { colorSpaceConversion: 'none' });
+  const mc = document.createElement('canvas'); mc.width = mi.width; mc.height = mi.height; const mx = mc.getContext('2d', { willReadFrequently: true }); mx.drawImage(mi, 0, 0);
+  const p = { name, height: e.height, skin: e.skin, geo: fromBuffer(part.geometry), J, pic, mask: mx.getImageData(0, 0, mc.width, mc.height), bytes: e.bytes, mat: part.material };
+  people.set(name, p); return p;
+}
+
+let buildN = 0;
+/** puts a made mesh on the base person's skeleton; `bmi` runs the game's own build shaping over it */
+function stand(base, made, { scale = 1, bmi = null } = {}) {
+  const i = idx(base.name), m = buildRocketPerson(i), lod = m.group.getObjectByName('pedLod');
+  lod.update = () => {}; lod.levels.forEach((l, k) => { l.object.visible = k === 0; });
+  const mesh = lod.levels[0].object.children[0];
+  let geo = made ? toBuffer(made.geo) : mesh.geometry;
+  let mat = base.mat;
+  if (made) { const tex = new THREE.CanvasTexture(made.pic); tex.flipY = false; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; mat = base.mat.clone(); mat.map = tex; mat.alphaTest = 0.4; }
+  let joints = null;
+  if (bmi) {
+    const bones = BONES.map((n) => boneOf(m.group, n)), was = BONES.map((n) => base.J[n]);
+    const parts = [{ part: 'body', geo, mat }], src = bodyFrom(`opt-${buildN++}`, base.height, was, { close: parts, mid: parts, far: parts });
+    const look = { build: { bmi, muscle: 0, type: 'average', statureM: base.height }, age: 'adult', hat: null, accessories: [], colour: {} };
+    const d = dressRocket(src, look, { face: {} });
+    geo = d.levels[0].meshes[0].geometry; joints = d.joints; bindJoints(bones, joints, was, mesh.skeleton); m.group.userData.splay = d.splay; m.group.userData.splayMax = 0.3;
+  }
+  mesh.geometry = geo; mesh.material = mat; m.group.scale.setScalar(scale);
+  return { m, mesh, tris: geo.getIndex().count / 3, mb: +(mat.map.image.width * mat.map.image.height * 4 * 4 / 3 / 1048576).toFixed(1), height: base.height * scale };
+}
+
+const rows = [], stats = [];
+async function row(label, sub, base, make, opts, seam) {
+  const b = await person(base), deps = [];
+  const t0 = performance.now(), made = make ? await make(b, deps) : null, ms = performance.now() - t0;
+  const s = stand(b, made, typeof opts === 'function' ? opts(b) : opts ?? {});
+  scene.add(s.m.group);
+  const extra = [...new Set([base, ...deps])].filter((d) => d !== PEDRO && d !== WOMAN).reduce((n, d) => n + people.get(d).bytes, 0);
+  stats.push({ label, tris: s.tris, ms: Math.round(ms), mb: s.mb, extraKB: Math.round(extra / 1024) });
+  rows.push({ label, sub: `${sub ? sub + '  ' : ''}${Math.round(s.tris)} tris, 1 draw, picture ${s.mb} MB`, s, seam });
+}
+const get = async (deps, name) => { deps.push(name); return person(name); };
+const BELT = { Male_Adult_04: 0.545 };
+const PEDRO = 'Male_Adult_04', WOMAN = 'Female_Adult_01';
+
+const headRow = (who, base, label, sub, opts) => row(label, sub, base, async (b, deps) => headOn(await get(deps, who), b, opts), (b) => ({ scale: people.get(who).height / b.height }), 'neck');
+if (view === 'A') {
+  await row('Pedro today', '', PEDRO, null, {}, 'neck');
+  await headRow(PEDRO, 'Male_Adult_12', 'Pedro in the denim jacket', 'body of Male_Adult_12');
+  await headRow(PEDRO, 'Male_Adult_20', 'Pedro in the hoodie', 'body of Male_Adult_20');
+  await headRow(PEDRO, 'Business_Male_05', 'Pedro in the suit', 'body of Business_Male_05');
+  await headRow(PEDRO, 'Male_Adult_05', 'Pedro in the vest', 'body of Male_Adult_05 (stocky)');
+  await headRow(PEDRO, 'Sports_Male_03', 'Pedro in shorts', 'body of Sports_Male_03');
+  await headRow(PEDRO, 'Male_Adult_12', 'the same, nothing fixed', 'no skin match, no seam fit', { matchSkin: false, fitSeam: false });
+}
+if (view === 'Aw') {
+  await row('woman today', '', WOMAN, null, {}, 'neck');
+  await headRow(WOMAN, 'Female_Adult_05', 'in the blazer', 'body of Female_Adult_05');
+  await headRow(WOMAN, 'Business_Female_01', 'in the office suit', 'body of Business_Female_01');
+  await headRow(WOMAN, 'Female_Adult_11', 'in the dress and boots', 'body of Female_Adult_11');
+  await headRow(WOMAN, 'Female_Party_02', 'in the party outfit', 'body of Female_Party_02');
+}
+const splitRow = (top, bot, waist, label, sub, shoes) => row(label, sub, top, async (a, deps) => split(a, await get(deps, bot), waist, shoes ? await get(deps, shoes) : undefined), {}, 'belt');
+if (view === 'B') {
+  await splitRow(PEDRO, 'Male_Adult_12', 0.55, "Pedro's top, other jeans", 'legs of Male_Adult_12');
+  await splitRow(PEDRO, 'Business_Male_05', 0.55, "Pedro's top, suit trousers", 'legs of Business_Male_05');
+  await splitRow(PEDRO, 'Sports_Male_03', 0.55, "Pedro's top, shorts", 'legs of Sports_Male_03');
+  await splitRow(PEDRO, 'Construction_Male_03', 0.55, "Pedro's top, work trousers", 'legs of Construction_Male_03');
+  await splitRow('Male_Adult_05', PEDRO, 0.53, "vest top, Pedro's jeans", 'Male_Adult_05 + his legs');
+  await splitRow(PEDRO, 'Male_Adult_12', 0.55, 'jeans and work boots', 'boots of Construction_Male_03', 'Construction_Male_03');
+}
+if (view === 'Bw') {
+  await splitRow(WOMAN, 'Business_Female_01', 0.56, 'her top, suit trousers', 'legs of Business_Female_01');
+  await splitRow(WOMAN, 'Female_Party_02', 0.56, 'her top, skirt', 'legs of Female_Party_02');
+  await splitRow('Female_Adult_05', WOMAN, 0.56, 'blazer top, her jeans', 'Female_Adult_05 + her legs');
+  await splitRow(WOMAN, 'Sports_Female_02', 0.56, 'her top, sport bottoms', 'legs of Sports_Female_02');
+}
+const G = {
+  leather: { colour: '#17151a', thick: 0.014, hem: 0.545, sleeve: 'long', open: [0.028, 0.075], collar: 0.04, zip: '#b9b4a6', grain: 0.1 },
+  hoodie: { colour: '#7c2430', thick: 0.02, hem: 0.52, sleeve: 'long', open: [0, 0], collar: 0.012, hood: true, grain: 0.2 },
+  coat: { colour: '#8a6a3e', thick: 0.022, hem: 0.3, sleeve: 'long', open: [0.04, 0.085], collar: 0.055, grain: 0.14 },
+  shirt: { colour: '#c9cfc0', thick: 0.008, hem: 0.5, sleeve: 'long', open: [0, 0], collar: 0.022, grain: 0.06 },
+  tee: { colour: '#1f5c46', thick: 0.006, hem: 0.54, sleeve: 'short', open: [0, 0], collar: 0.008, grain: 0.08 },
+  bomber: { colour: '#2e4a86', thick: 0.02, hem: 0.56, sleeve: 'long', open: [0.012, 0.03], collar: 0.02, zip: '#c2a552', grain: 0.08 },
+};
+const gRow = (base, name, label, extra) => row(label, 'made by code', base, async (b) => garment(b, { ...G[name], ...extra }), {}, 'neck');
+if (view === 'C') { await gRow(PEDRO, 'leather', 'leather jacket'); await gRow(PEDRO, 'bomber', 'bomber'); await gRow(PEDRO, 'hoodie', 'hoodie'); await gRow(PEDRO, 'coat', 'long coat'); await gRow(PEDRO, 'shirt', 'long shirt'); await gRow(PEDRO, 'tee', 'tee'); }
+if (view === 'Cw') { await gRow(WOMAN, 'leather', 'leather jacket'); await gRow(WOMAN, 'hoodie', 'hoodie', { colour: '#3d5a63' }); await gRow(WOMAN, 'coat', 'long coat', { colour: '#6e2b2b' }); await gRow(WOMAN, 'shirt', 'long shirt', { colour: '#d8b64a' }); }
+if (view === 'D') {
+  for (const [base, label, file, hem, col] of [[PEDRO, "fisherman sweater (CC0, MakeHuman's)", 'sweater', 0.53], [PEDRO, "polo shirt (CC0, MakeHuman's)", 'polo', 0.53], [WOMAN, 'the same sweater on her', 'sweater', 0.55]]) {
+    const obj = await (await fetch(`./tmp/${file}.obj`)).text(), img = await createImageBitmap(await (await fetch(`./tmp/${file}.png`)).blob());
+    await row(label, 'fitted by code', base, async (b) => fitted(b, obj, img, hem), {}, 'neck');
+  }
+}
+if (view === 'builds') {
+  for (const [bmi, w] of [[20.5, 'slim'], [33.5, 'heavy']]) {
+    await row(`${w}: today`, '', PEDRO, async () => null, { bmi }, 'neck');
+    await row(`${w}: hoodie body (A)`, '', 'Male_Adult_20', async (b, d) => headOn(await get(d, PEDRO), b), (b) => ({ scale: 1.79 / b.height, bmi }), 'neck');
+    await row(`${w}: suit trousers (B)`, '', PEDRO, async (a, d) => split(a, await get(d, 'Business_Male_05'), 0.55), { bmi }, 'belt');
+    await row(`${w}: leather jacket (C)`, '', PEDRO, async (b) => garment(b, G.leather), { bmi }, 'neck');
+    await row(`${w}: long coat (C)`, '', PEDRO, async (b) => garment(b, G.coat), { bmi }, 'belt');
+  }
+}
+
+const cw = 250, ch = 470, W = cw * 5, H = ch * rows.length;
+renderer.setPixelRatio(1); renderer.setSize(W, H); renderer.setScissorTest(true);
+const out = document.createElement('canvas'); out.width = W; out.height = H; const ox = out.getContext('2d'); document.body.appendChild(out);
+let calls = 0;
+const whole = (yaw) => ({ at: [0, 0.92, 0], dir: [Math.sin(yaw), 0.07, -Math.cos(yaw)], dist: 4.05, fov: 28 });
+rows.forEach((r, i) => {
+  rows.forEach((d) => { d.s.m.group.visible = d === r; });
+  const anim = new AnimController(r.s.m, PLAYER_GAIT);
+  const shot = (c, col) => {
+    const cam = new THREE.PerspectiveCamera(c.fov, cw / ch, 0.05, 50), at = new THREE.Vector3(...c.at); cam.position.copy(new THREE.Vector3(...c.dir).normalize().multiplyScalar(c.dist).add(at)); cam.lookAt(at);
+    r.s.m.group.updateMatrixWorld(true);
+    renderer.setViewport(col * cw, H - ch * (i + 1), cw, ch); renderer.setScissor(col * cw, H - ch * (i + 1), cw, ch); renderer.render(scene, cam); calls = Math.max(calls, renderer.info.render.calls);
+  };
+  for (let k = 0; k < 37; k++) anim.update(1 / 60, { speed: 0 });
+  shot(whole(-0.12), 0); shot(whole(Math.PI / 2), 1); shot(whole(Math.PI - 0.35), 2);
+  const h = r.s.height;
+  shot(r.seam === 'belt' ? { at: [0, h * 0.54, 0], dir: [-0.5, 0.05, -1], dist: 1.25, fov: 30 } : { at: [0, h * 0.84, 0], dir: [-0.45, 0.08, -1], dist: 1.0, fov: 28 }, 4);
+  for (let k = 0; k < 52; k++) anim.update(1 / 60, { speed: 1.4 });
+  shot(whole(Math.PI / 2 - 0.5), 3);
+});
+ox.drawImage(renderer.domElement, 0, 0);
+ox.font = 'bold 17px sans-serif'; ox.textBaseline = 'top';
+rows.forEach((r, i) => {
+  ox.fillStyle = 'rgba(255,255,255,0.85)'; ox.fillRect(0, i * ch, W, 22); ox.fillStyle = '#111'; ox.fillText(r.label, 8, i * ch + 3); ox.font = '14px sans-serif'; ox.fillText(r.sub, 330, i * ch + 5); ox.font = 'bold 17px sans-serif';
+  ox.fillStyle = '#555'; ox.fillRect(0, i * ch, W, 1);
+});
+['front', 'side', 'back', 'walking', 'close at the join'].forEach((t, k) => { ox.font = '13px sans-serif'; ox.fillStyle = '#111'; ox.fillText(t, k * cw + 8, 25); });
+window.__ready = { W, H, n: rocketCount(), callsWithFloor: calls, stats };
+</script></body></html>
