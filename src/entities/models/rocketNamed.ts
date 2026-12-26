@@ -29,19 +29,19 @@ export interface Named { body: string; skin?: string; hair?: string; hat?: HatId
  * character. Where the set has no face of a person's heritage the note says so.
  */
 export const NAMED: Readonly<Record<string, Named>> = {
-  'cast-pedro': { body: 'Male_Adult_04', hair: '#1a120c', note: 'Colombian DJ, early thirties: short curls and beard, brown skin as photographed' },
-  'cast-lana': { body: 'Female_Adult_01', skin: '#e0b090', hair: '#d8d0bc', acc: [], note: 'platinum hair, her outfit colours; the hair is long, not the bob of the old body' },
-  'cast-adele': { body: 'Female_Adult_05', skin: '#b27c55', hair: '#3a2416', acc: ['glasses'], note: 'Filipino-American nurse: glasses; the set has no Filipino face, this one is warmed one step' },
-  'cast-stavros': { body: 'Business_Male_07', skin: '#c89472', hair: '#a8a8a8', note: 'promoter: big, bald, blazer and tie' },
-  'cast-akira': { body: 'Male_Adult_10', skin: '#cfa07a', hair: '#0e0a08', acc: ['glasses'], note: 'Japanese-American: the set has NO East Asian man; this face may not read as one' },
-  'cast-clem': { body: 'Business_Male_05', hair: '#a8a8a8', hat: 'beanie', note: 'sixty-one, grey hair, knit cap; no brown or deep elder in the set, so the face is younger' },
-  'cast-kyle': { body: 'Male_Adult_20', skin: '#d8a888', hair: '#4a3524', note: 'money at the bar' },
-  'cast-margo': { body: 'Female_Party_02', hair: '#17110d', note: 'bartender, natural hair' },
-  'cast-remy': { body: 'Male_Adult_12', hair: '#0e0a08', acc: ['headphones'], note: 'sound engineer, deep skin as photographed, headphones' },
-  'cast-hollis': { body: 'Male_Adult_17', hair: '#c8c8cc', note: 'sixty-six, his own dark cap; no brown elder in the set' },
+  'cast-pedro': { body: 'Male_Adult_04', note: 'Colombian DJ, early thirties: short curls and beard, brown skin as photographed' },
+  'cast-lana': { body: 'Female_Adult_01', acc: [], note: 'fair hair as photographed, her outfit colours; the hair is long and tied back, not the platinum bob of the old body' },
+  'cast-adele': { body: 'Female_Adult_05', skin: '#b27c55', acc: ['glasses'], note: 'Filipino-American nurse: glasses; the set has no Filipino face, this one is warmed one step' },
+  'cast-stavros': { body: 'Business_Male_07', skin: '#c89472', note: 'promoter: big, bald, blazer and tie' },
+  'cast-akira': { body: 'Male_Adult_10', skin: '#cfa07a', acc: ['glasses'], note: 'Japanese-American: the set has NO East Asian man; this face may not read as one' },
+  'cast-clem': { body: 'Business_Male_05', hair: '#77777c', hat: 'beanie', note: 'sixty-one, grey hair, knit cap; no brown or deep elder in the set, so the face is younger' },
+  'cast-kyle': { body: 'Male_Adult_20', skin: '#d8a888', note: 'money at the bar' },
+  'cast-margo': { body: 'Female_Party_02', note: 'bartender, natural hair' },
+  'cast-remy': { body: 'Male_Adult_12', acc: ['headphones'], note: 'sound engineer, deep skin as photographed, headphones' },
+  'cast-hollis': { body: 'Male_Adult_17', note: 'sixty-six, his own dark cap; no brown elder in the set' },
   odette: { body: 'Business_Female_01', hair: '#bcbcc0', acc: ['glasses'], note: 'record shop owner, 71: grey hair, glasses; no brown or deep elder woman and no locs on a woman' },
   dj: { body: 'Male_Adult_18', note: 'resident DJ, deep skin as photographed, hood up' },
-  mohammed: { body: 'Wood_Male_01', hair: '#5a544e', note: 'bodega owner, Bangladeshi-born: work shirt, his own cap' },
+  mohammed: { body: 'Wood_Male_01', note: 'bodega owner, Bangladeshi-born: work shirt, his own cap' },
 };
 
 /** bodies an officer may wear: a shirt or a jacket with trousers, tinted one dark navy. No badge, patch or lettering on any of them. */
@@ -65,7 +65,7 @@ const RESERVED = new Set(['Male_Adult_12', 'Female_Adult_01']);
 /** clothes that say a job or a faith: only for someone whose spec says the same */
 const ONLY: Record<string, (s: PedSpec) => boolean> = {
   cook: () => false, medic: (s) => s.top.kind === 'uniform' && s.role !== 'cop', hardhat: () => false, toolbelt: () => false,
-  hijab: (s) => s.hat === 'hijab', kufi: (s) => s.hat === 'kufi' || s.hat === 'skullcap' as PedSpec['hat'], party: (s) => s.bottom.kind === 'skirt',
+  hijab: (s) => s.hat === 'hijab', kufi: (s) => s.hat === 'kufi' || s.hat === 'skullcap' as PedSpec['hat'], party: (s) => s.bottom.kind === 'skirt' && (s.age ?? 'adult') === 'adult',
 };
 
 /** how badly a body suits a stranger: smaller is better */
@@ -97,6 +97,9 @@ export function safeSkin(want: string | undefined, tone: string | undefined): st
 /** a spec this dark is only ever given a face photographed brown or deep */
 export const DARK_SPEC = 50;
 const darkBody = (b: Body): boolean => b.tone === 'brown' || b.tone === 'deep';
+
+/** pieces that draw wrongly on these heads today (glasses show as one bar across the face: rocketHats' owner to fix); empty this when fixed */
+export const BROKEN_PIECES: readonly string[] = ['glasses', 'sunglasses'];
 
 export interface Person { body: string; look: RocketLook; officer?: boolean; named?: boolean }
 
@@ -131,11 +134,11 @@ export function personFor(spec: PedSpec, seed: string, bodies: readonly Body[]):
   const look = lookFor(meta, spec, seed);
   const under = spec.top.under, layered = !!meta.cloth.layer;
   const colour: RocketLook['colour'] = {
-    skin: safeSkin(fixed ? fixed.skin : look.colour.skin ?? spec.skin, body.tone), hair: fixed ? fixed.hair : spec.hairColor ?? look.colour.hair,
+    skin: safeSkin(fixed ? fixed.skin : look.colour.skin ?? spec.skin, body.tone), hair: fixed ? fixed.hair : kid || old ? undefined : spec.hairColor,      // tinting hair bleeds onto chins and foreheads: only where asked
     top: calm(layered && under ? under : spec.top.color), layer: layered ? calm(spec.top.color) : undefined,
     bottom: calm(spec.bottom.color), shoes: calm(spec.shoes.color),
   };
-  if (old && body.age !== 'elder' && !fixed) colour.hair = '#b4b4b8';
+  if (old && body.age !== 'elder' && !fixed) colour.hair = '#8a8a8e';
   let hat = hatIdFor(spec) as HatId | null, acc = look.accessories;
   if (fixed) { if (fixed.hat !== undefined) hat = fixed.hat; if (fixed.acc) acc = [...new Set([...fixed.acc, ...look.accessories])]; }
   if (spec.role === 'cop') {
@@ -143,6 +146,7 @@ export function personFor(spec: PedSpec, seed: string, bodies: readonly Body[]):
     colour.top = UNIFORM; colour.layer = layered ? UNIFORM : undefined; colour.bottom = UNIFORM_LEG; colour.shoes = UNIFORM_SHOE;
     hat = 'fitted'; acc = [];
   }
+  acc = acc.filter((a) => !BROKEN_PIECES.includes(a));
   if (meta.ownHat || !hat || !ROCKET_HATS.has(hat) || kid) hat = null;
   if (kid) acc = [];                                                       // our pieces are cut for a grown head and back
   // a child's body is its own build: the grown-up offsets are not laid over it

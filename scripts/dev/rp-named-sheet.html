@@ -1,8 +1,8 @@
 <!doctype html>
 <html><head><meta charset="utf-8"><title>rp-named sheet</title><style>html,body{margin:0;background:#c9ced4;overflow:hidden}canvas{display:block}</style></head>
 <body><script type="module">
-// RP-NAMED: our named people, old body (top row) beside the realistic one (bottom row). ?set=cast|more&view=front|3q|faces
-//   SHEET=rp-named-sheet SWARM_SMALL=1 scripts/swarm-render.sh node scripts/dev/grip-sheet.mjs <outDir> --views "cast~set=cast~view=front;..."
+// RP-NAMED: our named people, old body (top row) beside the realistic one (bottom row). ?set=cast|more&shot=front|3q|faces
+//   SHEET=rp-named-sheet SWARM_SMALL=1 scripts/swarm-render.sh node scripts/dev/grip-sheet.mjs <outDir> --views "cast~set=cast~shot=front;..."
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Rng } from '@/core/Rng';
@@ -17,7 +17,7 @@ import { buildNamed, enableRocketNamed } from '@/entities/models/rocketNamed';
 import { personSwap } from '@/entities/models/pedMesh';
 import { castVariant } from '@/game/story/cast/specs';
 
-const q = new URLSearchParams(location.search), view = q.get('view') ?? 'front', set = q.get('set') ?? 'cast';
+const q = new URLSearchParams(location.search), view = q.get('shot') ?? 'front', set = q.get('set') ?? 'cast';
 await loadPeople(); setPeopleMode('skin'); await loadRocket('/rocket/'); await enableRocketNamed('/rocket/'); personSwap.fn = null;
 const id = (v) => PED_SPECS.findIndex((s) => s.id === v);
 const first = (f) => PED_SPECS.findIndex(f);
