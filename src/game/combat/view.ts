@@ -234,8 +234,8 @@ export class CombatView implements CombatFx {
     // GRIP: at the hold point of the closed hand (a figure without skin: just below the wrist)
     const hands = handsAt(anchor);
     // HANDS2: the realistic people's thing sits in the hollow measured for the shape the hand takes (a brick in the cup, a gun in the gun hand)
-    const hand = HELD[item].hand, measured = (hands as { frame?: (p: string, side: 0 | 1) => { at: THREE.Vector3 } | null } | null)?.frame?.(hand, 1);
-    this.held = new HeldItem(item, measured?.at ?? hands?.holdR ?? FALLBACK_HOLD, hands?.scale ?? 1);
+    const hand = HELD[item].hand, measured = (hands as { frame?: (p: string, side: 0 | 1) => { at: THREE.Vector3 } | null } | null)?.frame?.(HELD[item].frame ?? hand, 1);
+    this.held = new HeldItem(item, measured?.at ?? hands?.holdR ?? FALLBACK_HOLD, hands?.scale ?? 1, !!measured);
     if (hands) { hands.held = this.held.def.hand; hands.heldOff = this.held.def.off; hands.offTarget = this.held.off; }
     let o: THREE.Object3D | null = anchor; while (o && o.name !== 'human') o = o.parent;
     this.figure = o;

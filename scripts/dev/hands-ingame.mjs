@@ -54,7 +54,7 @@ try {
   const me = await page.evaluate(() => { const d = window.__gtaDebug, o = d.player.object3D; let who = null; o.traverse((x) => { who ??= x.userData.rocket ?? null; }); const g = o.getObjectByName('human'); return { x: o.position.x, y: o.position.y, z: o.position.z, h: d.player.body.heading, who, pose: (g ?? o).userData.hands?.pose }; });
   say('player', me);
   const mf = { x: Math.sin(me.h), z: -Math.cos(me.h) }, mr = { x: Math.cos(me.h), z: Math.sin(me.h) };
-  await shot('player-aim-side', [me.x + mr.x * 2.0 + mf.x * 0.3, me.y + 1.5, me.z + mr.z * 2.0 + mf.z * 0.3, me.x + mf.x * 0.3, me.y + 1.25, me.z + mf.z * 0.3]);
+  if (!a.includes('--close')) await shot('player-aim-side', [me.x + mr.x * 2.0 + mf.x * 0.3, me.y + 1.5, me.z + mr.z * 2.0 + mf.z * 0.3, me.x + mf.x * 0.3, me.y + 1.25, me.z + mf.z * 0.3]);
   await shot('player-aim-close', [me.x + mr.x * 0.8 + mf.x * 0.55, me.y + 1.55, me.z + mr.z * 0.8 + mf.z * 0.55, me.x + mf.x * 0.5, me.y + 1.38, me.z + mf.z * 0.5]);
   await page.keyboard.up('KeyG');
   }

@@ -9,9 +9,10 @@ import { collarOf, dogShape, PHASES } from './dogShape';
 import { handsOf, type HandPose } from '@/entities/models/pedHands';
 
 /** HANDS2: the shape the right hand takes for each thing held in it */
-export const PROP_HAND: Partial<Record<PropKind, HandPose>> = { bag: 'grip', dog: 'grip', phone: 'pinch', flyers: 'pinch' };
+export const PROP_HAND: Partial<Record<PropKind, HandPose>> = { bag: 'grip', dog: 'grip', phone: 'phone', flyers: 'pinch' };
 /** where a pinched thing stands in the hand: the flyer's lower edge a centimetre under the pinch, the phone held a third up */
 const PINCHED: Partial<Record<PropKind, number>> = { flyers: 0, phone: 0 };
+const PHONE_UP = 0.048;
 type Framed = { frame?: (pose: HandPose, side: 0 | 1) => { at: THREE.Vector3; palm: THREE.Vector3; thumb: THREE.Vector3 } | null };
 
 export type PropKind = 'bag' | 'dog' | 'phone' | 'table' | 'hat' | 'stop' | 'flyers';
@@ -95,8 +96,28 @@ function stopParts(): Part[] {
   }
   return out;
 }
-interface Template { pos: Float32Array; nrm: Float32Array; col: Float32Array; n: number }
+interface Template { pos: Float32Array; nrm: Float32Array; col: Float32Array; n: number; uv?: Float32Array }
 const cache = new Map<string, Template>();
+/**
+ * HANDS3: a printed picture for the flyer, on the one material all props share: the picture above, a white strip below that every other
+ * corner points at. A corner's uv is the same across its triangle there, so only the full-size level is ever read for them.
+ */
+const PAGE_W = 256, PAGE_H = 384, ART_H = 358, BLANK_V = (PAGE_H - ART_H) / 2 / PAGE_H;
+let pictured: Template | null = null;
+function picturedFlyer(): Template {
+  if (pictured) return pictured;
+  const box = new THREE.BoxGeometry(0.13, 0.185, 0.005).toNonIndexed().translate(0, 0.0825, 0), n = box.getAttribute('position').count;
+  const uv = Float32Array.from(box.getAttribute('uv').array), col = new Float32Array(n * 3).fill(0.8);
+  // the box's corners run +x, -x, +y, -y, +z, -z: the last two are the printed faces, the edges stay paper
+  for (let i = 0; i < n; i++) {
+    if (i >= 24) { uv[i * 2 + 1] = 1 - ART_H / PAGE_H * (1 - uv[i * 2 + 1]); col.fill(1, i * 3, i * 3 + 3); }
+    else { uv[i * 2] = 0.5; uv[i * 2 + 1] = BLANK_V; }
+  }
+  pictured = { pos: Float32Array.from(box.getAttribute('position').array), nrm: Float32Array.from(box.getAttribute('normal').array), col, uv, n };
+  box.dispose();
+  return pictured;
+}
+
 function template(kind: PropKind, seed: number, phase = 0): Template {
   if (kind === 'dog') { const k = `dog:${seed % 36}:${phase}`; let d = cache.get(k); if (!d) cache.set(k, d = dogShape(seed % 36, phase)); return d; }
   const s = kind === 'hat' || kind === 'phone' || kind === 'stop' ? 0 : seed % 30, key = `${kind}:${s}`;
@@ -145,6 +166,8 @@ export class NpcProps {
   private readonly pos: THREE.BufferAttribute;
   private readonly nrm: THREE.BufferAttribute;
   private readonly col: THREE.BufferAttribute;
+  private readonly uv: THREE.BufferAttribute;
+  private page: THREE.CanvasTexture | null = null;
   private readonly max: number;
   private readonly m = new THREE.Matrix4();
   private readonly v = new THREE.Vector3();
@@ -156,7 +179,9 @@ export class NpcProps {
   constructor(private readonly scene: THREE.Object3D, readonly cap: number) {
     this.max = cap * 300 + 4 * (DOG_VERTS + LEAD_VERTS) + MAX_TABLES * TABLE_VERTS + MAX_STOPS * STOP_VERTS;
     this.pos = new THREE.BufferAttribute(new Float32Array(this.max * 3), 3); this.nrm = new THREE.BufferAttribute(new Float32Array(this.max * 3), 3); this.col = new THREE.BufferAttribute(new Float32Array(this.max * 3), 3);
-    for (const a of [this.pos, this.nrm, this.col]) a.setUsage(THREE.DynamicDrawUsage);
+    this.uv = new THREE.BufferAttribute(new Float32Array(this.max * 2), 2);
+    for (const a of [this.pos, this.nrm, this.col, this.uv]) a.setUsage(THREE.DynamicDrawUsage);
+    this.geo.setAttribute('uv', this.uv);
     this.geo.setAttribute('position', this.pos); this.geo.setAttribute('normal', this.nrm); this.geo.setAttribute('color', this.col);
     this.mesh = new THREE.Mesh(this.geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 }));
     this.mesh.name = 'npcProps'; this.mesh.frustumCulled = false; this.mesh.visible = false; this.mesh.castShadow = false; this.mesh.receiveShadow = true;
@@ -170,6 +195,20 @@ export class NpcProps {
     for (const a of at.slice(0, MAX_STOPS)) this.stops.push({ kind: 'stop', ped: null, seed: 0, at: a, t: 0 });
   }
   get stopCount(): number { return this.stops.length; }
+
+  /** HANDS3: print `paint` on the flyers people hold (no new draw: one small picture on the material the props already have). */
+  usePicture(paint: (c: CanvasRenderingContext2D, w: number, h: number) => void): void {
+    if (this.page || typeof document === 'undefined') return;
+    const cv = document.createElement('canvas'); cv.width = PAGE_W; cv.height = PAGE_H;
+    const c = cv.getContext('2d');
+    if (!c) return;
+    const draw = (): void => { c.fillStyle = '#ffffff'; c.fillRect(0, 0, PAGE_W, PAGE_H); paint(c, PAGE_W, ART_H); if (this.page) this.page.needsUpdate = true; };
+    draw();
+    this.page = new THREE.CanvasTexture(cv); this.page.colorSpace = THREE.SRGBColorSpace; this.page.anisotropy = 4;
+    void document.fonts?.ready.then(draw);
+    const m = this.mesh.material as THREE.MeshStandardMaterial;
+    m.map = this.page; m.needsUpdate = true;
+  }
 
   get count(): number { return this.list.length; }
   countOf(kind: PropKind): number { let n = 0; for (const p of this.list) if (p.kind === kind) n++; return n; }
@@ -214,14 +253,14 @@ export class NpcProps {
       if (p.ped && PROP_HAND[p.kind]) this.hand(p, true);
       if (!this.place(p, player)) continue;
       const walking = p.kind === 'dog' && p.ped?.pose === 'walk';
-      const t = template(p.kind, p.seed, walking ? 1 + Math.floor((p.t * 1.7 % 1) * (PHASES - 1)) : 0);
+      const t = p.kind === 'flyers' && this.page ? picturedFlyer() : template(p.kind, p.seed, walking ? 1 + Math.floor((p.t * 1.7 % 1) * (PHASES - 1)) : 0);
       if (o + t.n + (p.kind === 'dog' ? LEAD_VERTS : 0) > this.max) break;
       this.write(t, o); o += t.n;
-      if (p.kind === 'dog') o += this.lead(p, o);
+      if (p.kind === 'dog') { const n = this.lead(p, o); for (let i = o; i < o + n; i++) this.uv.array.set([0.5, BLANK_V], i * 2); o += n; }
     }
     this.mesh.visible = o > 0;
     this.geo.setDrawRange(0, o);
-    for (const a of [this.pos, this.nrm, this.col]) { a.clearUpdateRanges(); a.addUpdateRange(0, o * 3); a.needsUpdate = true; }
+    for (const a of [this.pos, this.nrm, this.col, this.uv]) { a.clearUpdateRanges(); a.addUpdateRange(0, o * a.itemSize); a.needsUpdate = true; }
   }
 
   private place(p: Prop, player: { x: number; z: number }): boolean {
@@ -257,6 +296,7 @@ export class NpcProps {
       const Z = this.z.copy(f.palm).transformDirection(elbow.matrixWorld), Y = this.y.copy(f.thumb).transformDirection(elbow.matrixWorld);
       Y.addScaledVector(Z, -Y.dot(Z)).normalize();
       this.v.copy(f.at).applyMatrix4(elbow.matrixWorld);
+      if (p.kind === 'phone') this.v.addScaledVector(Y, -PHONE_UP);   // its template stands this far above its own origin
       this.m.makeBasis(this.x.crossVectors(Y, Z), Y, Z).setPosition(this.v);
       return true;
     }
@@ -295,7 +335,9 @@ export class NpcProps {
       N[k] = m[0] * a + m[4] * b + m[8] * c; N[k + 1] = m[1] * a + m[5] * b + m[9] * c; N[k + 2] = m[2] * a + m[6] * b + m[10] * c;
     }
     (this.col.array as Float32Array).set(t.col, o * 3);
+    const U = this.uv.array as Float32Array;
+    if (t.uv) U.set(t.uv, o * 2); else for (let i = o; i < o + t.n; i++) { U[i * 2] = 0.5; U[i * 2 + 1] = BLANK_V; }
   }
 
-  dispose(): void { for (const p of [...this.list]) this.remove(p); this.stops.length = 0; this.mesh.removeFromParent(); this.geo.dispose(); (this.mesh.material as THREE.Material).dispose(); }
+  dispose(): void { for (const p of [...this.list]) this.remove(p); this.stops.length = 0; this.mesh.removeFromParent(); this.geo.dispose(); this.page?.dispose(); (this.mesh.material as THREE.Material).dispose(); }
 }
