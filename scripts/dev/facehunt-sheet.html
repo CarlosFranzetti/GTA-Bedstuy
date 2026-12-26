@@ -1,0 +1,77 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>facehunt sheet</title><style>html,body{margin:0;background:#20242a;overflow:hidden}canvas{display:block}</style></head>
+<body><script type="module">
+// FACEHUNT: each new candidate beside the person the game shows today, at 1.2 m (head) and 6 m (whole body), front and three-quarter.
+//   SHEET=facehunt-sheet SWARM_SMALL=1 scripts/swarm-render.sh node scripts/dev/grip-sheet.mjs <outDir> --views "people~rows=odette,clem"
+// "Today" needs src/entities/models/rocketNamed.ts (seat RP-NAMED); without it that block says so. Candidates are shown as baked.
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { AnimController } from '@/entities/anim/controller';
+import { PLAYER_GAIT } from '@/entities/anim/gait';
+import { loadRocket, adoptRocket, readBakedHands, buildRocketPerson, rocketCount, rocketTemplate } from '@/entities/models/rocketPeople';
+
+const ROWS = {
+  odette: ['Odette, 71', 'odette', ['Elder_Female_01', 'Elder_Female_02']],
+  clem: ['Clem, 61', 'clem', ['Elder_Male_01', 'Elder_Male_02']],
+  akira: ['Akira', 'akira', ['East_Male_01', 'East_Male_02']],
+  adele: ['Adele, nurse', 'adele', ['East_Female_01', 'East_Female_02']],
+  elder: ['Older neighbour', null, ['Elder_Male_03']],
+};
+const q = new URLSearchParams(location.search), rows = (q.get('rows') ?? Object.keys(ROWS).join(',')).split(','), base = '/docs/swarm/teams/candidates/facehunt/';
+await loadRocket('/rocket/');
+let named = null;
+try {
+  const path = '/src/entities/models/rocketNamed.ts';
+  const mod = await import(/* @vite-ignore */ path);
+  const peds = await import('@/textures/painters/ped'), mesh = await import('@/entities/models/pedMesh'), cast = await import('@/game/story/cast/specs');
+  await (await import('@/entities/models/pedMesh')).loadPeople();
+  await mod.enableRocketNamed('/rocket/'); mesh.personSwap.fn = null;
+  named = (id) => { const v = id === 'odette' ? peds.PED_SPECS.findIndex((s) => s.id === id) : cast.castVariant(id), spec = peds.PED_SPECS[v]; return mod.buildNamed(spec, spec.seed ?? spec.id, v); };
+} catch (e) { console.warn('no rocketNamed', String(e)); }
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xc9ced4);
+const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.55;
+const sun = new THREE.DirectionalLight(0xfff2dc, 2.2); sun.position.set(-2, 4, -3); scene.add(sun, new THREE.HemisphereLight(0xbfd8ff, 0x6a5a48, 0.6));
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ color: 0x9a9da0, roughness: 1 })); floor.rotation.x = -Math.PI / 2; scene.add(floor);
+// 1.2 m front, 1.2 m three-quarter, 6 m front, 6 m three-quarter
+const SHOTS = [[1.2, 0, 260], [1.2, 1, 260], [6, 0, 110], [6, 1, 110]], CH = 340, BW = SHOTS.reduce((s, x) => s + x[2], 0), GAP = 14, HEAD = 22;
+const out = document.createElement('canvas'); out.width = BW * 3 + GAP * 2; out.height = rows.length * (CH + HEAD); document.body.appendChild(out);
+const g = out.getContext('2d'); g.fillStyle = '#20242a'; g.fillRect(0, 0, out.width, out.height);
+renderer.setPixelRatio(1); renderer.setSize(260, CH);
+const shoot = (m, x, y) => {
+  const anim = new AnimController(m, PLAYER_GAIT); for (let k = 0; k < 90; k++) anim.update(1 / 60, { speed: 0 });
+  const lod = m.group.getObjectByName('pedLod'); lod.autoUpdate = false; lod.update = () => {}; lod.levels.forEach((l, k) => { l.object.visible = k === 0; });
+  scene.add(m.group); m.group.updateMatrixWorld(true);
+  const head = new THREE.Vector3().setFromMatrixPosition(m.head.matrixWorld);
+  for (const [dist, turn, w] of SHOTS) {
+    const near = dist < 2, cam = new THREE.PerspectiveCamera(near ? 24 : 20, w / CH, 0.05, 50);
+    const at = near ? new THREE.Vector3(head.x, head.y + 0.03, head.z) : new THREE.Vector3(0, 0.9, 0);
+    const dir = (turn ? new THREE.Vector3(-0.68, 0.05, -0.73) : new THREE.Vector3(0, 0.05, -1)).normalize();
+    cam.position.copy(at).addScaledVector(dir, dist); cam.lookAt(at);
+    renderer.setSize(w, CH); renderer.render(scene, cam); g.drawImage(renderer.domElement, x, y); x += w;
+  }
+  scene.remove(m.group);
+};
+const label = (t, x, y) => { g.fillStyle = '#fff'; g.font = '15px sans-serif'; g.fillText(t, x + 4, y + 16); };
+rows.forEach((r, i) => {
+  const [title, id] = ROWS[r], y = i * (CH + HEAD), m = id && named ? named(id) : null;
+  label(id ? (m ? `${title}: TODAY` : `${title}: today's look not available here`) : `${title} (none today)`, 0, y);
+  if (m) shoot(m, 0, y + HEAD);
+});
+// candidates are added after "today", so that today's picker never sees them
+const index = await (await fetch(base + 'index.json')).json(), loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+const at = {};
+for (const e of index) { const gltf = await loader.loadAsync(base + e.file); adoptRocket(e, gltf.scene, await readBakedHands(gltf)); at[e.name] = rocketCount() - 1; }
+rows.forEach((r, i) => {
+  const [title, , names] = ROWS[r], y = i * (CH + HEAD);
+  names.forEach((n, k) => {
+    const x = (k + 1) * (BW + GAP);
+    if (at[n] === undefined) { label(`${n}: not baked`, x, y); return; }
+    label(`${title}: ${'AB'[k]}  (${n}, from ${rocketTemplate(at[n]).entry.from ?? '?'})`, x, y); shoot(buildRocketPerson(at[n]), x, y + HEAD);
+  });
+});
+window.__ready = { W: out.width, H: out.height };
+</script></body></html>

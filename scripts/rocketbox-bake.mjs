@@ -6,6 +6,7 @@
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from 'node:fs';
 import { atlasAndMask, SLOT } from './rocketbox-paint.mjs';
 import { closedHands, FINGER } from './rocketbox-hands.mjs';
+import { findTga, ageHead, ageShape, greyPicture, retone, cheek } from './rocketbox-age.mjs';   // FACEHUNT: only for entries with `age` or `src`
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 globalThis.self = globalThis.window = globalThis;
@@ -16,7 +17,8 @@ const { MeshoptSimplifier, MeshoptEncoder } = await import('meshoptimizer');
 const sharp = require('sharp');
 await MeshoptSimplifier.ready; await MeshoptEncoder.ready;
 THREE.TextureLoader.prototype.load = function () { return new THREE.Texture(); };
-const CAST = JSON.parse(readFileSync(new URL('./rocketbox-cast.json', import.meta.url), 'utf8'));
+// CAST=<file> bakes another list: an entry may take its body from another avatar (src), its face picture from a third (headFrom) and be made older (age)
+const CAST = JSON.parse(readFileSync(process.env.CAST ?? new URL('./rocketbox-cast.json', import.meta.url), 'utf8'));
 const [src, out, ...asked] = process.argv.slice(2), names = asked.length ? asked : Object.keys(CAST);
 mkdirSync(`${out}/low`, { recursive: true });
 const OURS = ['rig', 'hips', 'torso', 'head', 'armL', 'elbowL', 'armR', 'elbowR', 'legL', 'kneeL', 'legR', 'kneeR', 'ankleL', 'ankleR'];
@@ -27,8 +29,8 @@ const mapBone = (b) => { for (let o = b; o; o = o.parent) for (const [re, i] of 
 const ARM_OUT = 0.07;   // rad: how far the rest arm hangs out from straight down (ours hang close)
 const report = [], reportLow = [];
 for (const spec of names) {
-  const name = spec, C = CAST[name], height = C.h, has = (t) => (C.tags ?? []).includes(t);
-  const buf = readFileSync(`${src}/${name}/Export/${name}.fbx`);
+  const name = spec, C = CAST[name], S = C.src ?? name, height = C.h, has = (t) => (C.tags ?? []).includes(t);
+  const buf = readFileSync(`${src}/${S}/Export/${S}.fbx`);
   const root = new FBXLoader().parse(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length), '');
   root.updateMatrixWorld(true);
   const meshes = []; root.traverse((o) => { if (o.isSkinnedMesh) meshes.push(o); });
@@ -74,6 +76,7 @@ for (const spec of names) {
     [jointPos[a], jointPos[b]] = [jointPos[b], jointPos[a]]; if (a === 4) [jointPos.handL, jointPos.handR] = [jointPos.handR, jointPos.handL];
     for (const p of prims.values()) for (let i = 0; i < p.ji.length; i++) p.ji[i] = p.ji[i] === a ? b : p.ji[i] === b ? a : p.ji[i];
   }
+  if (C.age) ageShape(prims, face, C.age.shape);
   // A pose to arms down, in two turns: the upper arm about the shoulder (shoulder to elbow goes down), then the forearm about the
   // elbow (the A pose keeps the elbow bent), each by the vertex's weight on the bones below the pivot
   const uvPos = {}; for (const [k2, p] of prims) uvPos[k2] = new Float32Array(p.pos);   // the unposed shape, for the masks
@@ -103,8 +106,22 @@ for (const spec of names) {
     for (const j of own) j.sub(e).applyQuaternion(q2).add(e);
   }
   // pictures: one atlas (body, head, opacity) and the garment mask
-  const tex = `${src}/${name}/Textures`, tfs = readdirSync(tex), tgaRaw = (part) => { const f = tfs.find((q) => q.endsWith(`_${part}_color.tga`) || q.endsWith(`_${part}_color_a.tga`) || (part === 'glasses' && q.endsWith('_glasses_opacity_color.tga'))) ; if (!f) return null; const b = readFileSync(`${tex}/${f}`), t = new TGALoader().parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); return { data: Buffer.from(t.data.buffer), width: t.width, height: t.height }; };
-  const paint = await atlasAndMask(sharp, { body: tgaRaw('body'), head: tgaRaw('head'), ...Object.fromEntries(Object.keys(SLOT).filter((k) => k === 'opacity' || prims.has(k)).map((k) => [k, tgaRaw(k)])) }, prims, uvPos, { C, height, face, jointPos, name, wrists });
+  const tex = `${src}/${S}/Textures`, tfs = readdirSync(tex), tgaRaw = (part) => { const f = tfs.find((q) => q.endsWith(`_${part}_color.tga`) || q.endsWith(`_${part}_color_a.tga`) || (part === 'glasses' && q.endsWith('_glasses_opacity_color.tga'))) ; if (!f) return null; const b = readFileSync(`${tex}/${f}`), t = new TGALoader().parse(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); return { data: Buffer.from(t.data.buffer), width: t.width, height: t.height }; };
+  const pictures = { body: tgaRaw('body'), head: tgaRaw('head'), ...Object.fromEntries(Object.keys(SLOT).filter((k) => k === 'opacity' || prims.has(k)).map((k) => [k, tgaRaw(k)])) };
+  if (C.headFrom) {      // another face of the library in the same picture layout; the hands and neck follow its colour
+    const was = cheek(pictures.head.data); pictures.head = findTga(TGALoader, src, C.headFrom, 'head_color');
+    retone(pictures.body.data, was, cheek(pictures.head.data));
+    if (C.opacityFrom) pictures.opacity = findTga(TGALoader, src, C.headFrom, 'opacity_color');
+  }
+  if (C.tint) { const was = cheek(pictures.head.data), to = was.map((x, i) => x * C.tint[i]); retone(pictures.head.data, was, to); retone(pictures.body.data, was, to); }
+  if (C.age) {
+    const A = C.age, donors = {};
+    if (A.donor) donors.detail = findTga(TGALoader, src, A.donor, 'head_color');
+    if (A.forehead) donors.wrinkle = [findTga(TGALoader, src, 'Female_Adult_01', 'head_normal'), findTga(TGALoader, src, 'Female_Adult_01', 'head_normal_wrinkle')];
+    ageHead(pictures.head.data, A, donors);
+    if (A.grey && pictures.opacity) greyPicture(pictures.opacity.data, A.grey, () => 1);
+  }
+  const paint = await atlasAndMask(sharp, pictures, prims, uvPos, { C, height, face, jointPos, name: S, wrists });
   const HEAD_C = new THREE.Vector3((face.LEye.x + face.REye.x) / 2, face.LEye.y + 0.02, jointPos[3].z);
   // weld: one vertex list for body, head and opacity, uv in the atlas
   const RECT = { body: [0, 0, 1024, 1024], head: [0, 1024, 768, 768], ...paint.slots }, AW = 1024, AH = 1792;
@@ -225,7 +242,7 @@ for (const spec of names) {
       asset: { version: '2.0', generator: 'rocketbox-bake 2', copyright: 'Copyright (c) 2020 Microsoft. MIT License: see LICENSE.txt beside this file.' }, extensionsUsed: ['EXT_meshopt_compression', 'EXT_texture_webp', 'KHR_mesh_quantization'], extensionsRequired: ['EXT_meshopt_compression', 'EXT_texture_webp', 'KHR_mesh_quantization'],
       scene: 0, scenes: [{ nodes: [0, ...gmeshes.map((_, i) => OURS.length + i)] }], nodes: all, meshes: gmeshes, skins: [skin],
       materials: [{ name: 'person', alphaMode: 'MASK', alphaCutoff: 0.4, pbrMetallicRoughness: { baseColorTexture: { index: 0 }, metallicFactor: 0, roughnessFactor: 0.85 } }], textures: [{ sampler: 0, extensions: { EXT_texture_webp: { source: 0 } } }], samplers: [{ magFilter: 9729, minFilter: 9987, wrapS: 33071, wrapT: 33071 }], images: [{ bufferView: imgView, mimeType: 'image/webp' }],
-      accessors: G.accessors, bufferViews: G.views, buffers: [{ byteLength: G.off }, { byteLength: Math.max(4, G.fb), extensions: { EXT_meshopt_compression: { fallback: true } } }], extras: { height, source: name, v: 2 },
+      accessors: G.accessors, bufferViews: G.views, buffers: [{ byteLength: G.off }, { byteLength: Math.max(4, G.fb), extensions: { EXT_meshopt_compression: { fallback: true } } }], extras: { height, source: S, v: 2 },
     };
     let js = Buffer.from(JSON.stringify(json)); js = Buffer.concat([js, Buffer.alloc((4 - (js.length % 4)) % 4, 0x20)]);
     const bin = Buffer.concat(G.chunks), head = Buffer.alloc(12), h1 = Buffer.alloc(8), h2 = Buffer.alloc(8);
@@ -233,7 +250,7 @@ for (const spec of names) {
     h1.writeUInt32LE(js.length, 0); h1.writeUInt32LE(0x4e4f534a, 4); h2.writeUInt32LE(bin.length, 0); h2.writeUInt32LE(0x004e4942, 4);
     const low = name.toLowerCase(), dir = set ? `${out}/low` : out;
     writeFileSync(`${dir}/${low}.glb`, Buffer.concat([head, h1, js, h2, bin])); writeFileSync(`${dir}/${low}.mask.png`, set ? paint.maskLow : paint.mask);
-    const r = { v: 2, name, file: `${low}.glb`, mask: `${low}.mask.png`, bytes: 28 + js.length + bin.length, height, sex: /Female/.test(name) ? 'f' : 'm', age: C.age, build: C.build, tone: C.tone, tags: C.tags, tris, skin: paint.skin, mean: paint.mean };
+    const r = { v: 2, name, ...(C.src ? { from: S } : {}), file: `${low}.glb`, mask: `${low}.mask.png`, bytes: 28 + js.length + bin.length, height, sex: /Female/.test(S) ? 'f' : 'm', age: C.age, build: C.build, tone: C.tone, tags: C.tags, tris, skin: paint.skin, mean: paint.mean };
     (set ? reportLow : report).push(r); console.log(name, set || 'full', r.bytes, 'img', imgRaw.byteLength, 'mask', (set ? paint.maskLow : paint.mask).length, JSON.stringify(tris), 'hands', handX.n);
   }
 }
