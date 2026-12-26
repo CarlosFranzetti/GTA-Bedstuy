@@ -1,4 +1,4 @@
-# DEKALB2: DeKalb Avenue round Throop as it looks today (brief, from sixty-one pictures the owner sent on 26 Dec 2026)
+# DEKALB2: DeKalb Avenue round Throop as it looks today (brief, from sixty-three pictures the owner sent on 26 Dec 2026)
 
 Words only, from the lead's look. The pictures look like the owner's own phone photos (winter, low sun). They are not in the repository. He took them himself and allows their use: PHOTOTEX makes surface tiles from patches; use its keys. Real shop names, phone numbers, plates and house numbers are never copied: names come from `DEKALB.md`. No person in them is described or built.
 
@@ -109,6 +109,12 @@ Street names on the green signs are only partly readable; placed by the pizzeria
 - SOUTH-WEST corner of DeKalb, better seen: 4 storeys, dark purple-brown brick, cream stone: flat arches with keystones, diamonds, tall carved frames with broken pediments in the middle, a frieze with green tiles, GREEN COPPER cornice; next to it on Tompkins a church front in cream terracotta, wide pediment, patterned bands. The sidewalk shed goes round the corner. West on DeKalb a dark grey new building with a grid of windows. SOUTH-EAST corner: plain brown-red brick, rough concrete base, iron gate.
 - STREET: two lanes one way north, parking both sides, a painted bike line; old wooden utility poles, one leaning, black transformer boxes and wires; pale grey signal cabinet on a post thick with stickers; corner ramps with RED bumpy pads and new pale concrete; a tall red fire alarm post; black hydrant with a silver cap and a steel guard post; blue letter box; grey perforated oval bins; tree pits edged with old granite blocks;
   ginkgo-like street trees, bare. Bus stop board on DeKalb: use an invented line.
+
+## 10. Two more: the gap between the corner market building and the OLD WORKS on Throop's east side (adds to sections 3 and 7)
+- OLD WORKS, north end, close: rough red-brown brick, wide pale mortar, lime bloom in patches, some darker bricks. Windows are tall sashes, black-brown frames, under low SEGMENTAL ARCHES of two rows of upright bricks; plain pale grey stone sills
+  that stand proud. A flat brick pier at the corner with a pale vertical joint beside it. Under the old roof line a stepped brick band, three or four courses deep, runs along and turns down at the pier. Pale stone coping. The added top: BURNT ORANGE render in large panels with thin joints, a row of
+  low dark windows with grey panels between right on the coping, a thin grey ledge, and a deep GREY CORNICE that flares out like a scoop. A brown tube lamp on the wall.
+- CORNER BUILDING, south end: off-white render in panels, dark brown band at every floor that wraps the corner and runs down the whole blank side wall; side wall warmer cream. Windows: two tall panes over two low ones, dark bronze, pale green blinds. Faint streaks under the sills. A black cable sags across the gap.
 
 ## Order of work
 1 the street paint (bus lane, bike lane) from Tompkins to Marcus Garvey; 2 the corner building of section 3; 3 the market building and its neighbour; 4 the north side to the church; 5 the dark brick building; 6 the low buildings and the supermarket; 7 corrections to the red row.
