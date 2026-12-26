@@ -17,7 +17,7 @@ import { Rng as RngClass } from '@/core/Rng';
 import { measureFeet } from '@/entities/anim/footShape';
 import { pickPedVariant } from './pedBody';
 import { FAR_DIST, MID_DIST, PedLod } from './pedBodyHi';
-import { BakedHandShapes, CURL, RocketHands, RocketHandShapes, curlHand, findHand, withShapes, type BakedHands, type HandFrame, type HandHolds, type HandShapes } from './rocketHands';
+import { BakedHandShapes, CURL, RocketHands, RocketHandShapes, curlHand, findHand, withShapes, type BakedHands, type HandFit, type HandFrame, type HandHolds, type HandShapes } from './rocketHands';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import type { PedModel } from './pedBody';
 import type { HumanModel } from './humanModel';
@@ -29,7 +29,11 @@ export interface RocketEntry {
   /** mean linear colour of the skin in the picture */
   skin?: number[];
   tags?: string[];
+  /** where things sit in its left and right hand, searched once and kept (HandFit in rocketHands.ts) */
+  hold?: Array<HandFit | null>;
 }
+/** what each file's hands were given, stored or searched: for the test that writes the rows */
+export const handFits = new Map<string, Array<HandFit | null>>();
 /** a body made for one real cameo (MCBIBBIMS): built by name only, never dealt to the crowd */
 export const isCameo = (e: { tags?: string[] }): boolean => !!e.tags?.includes('cameo');
 const LEVELS = [['close', 0], ['mid', MID_DIST], ['far', FAR_DIST]] as const;
@@ -240,8 +244,8 @@ export function adoptRocket(entry: RocketEntry, scene: THREE.Object3D, baked: Ba
       if (level === 0) {
         const found = [findHand(g, chain('elbowL'), entry.height, 0), findHand(g, chain('elbowR'), entry.height, 1)];
         // HANDS2: the pinch, the cup and the hold points, from the hand as baked (before it is relaxed)
-        const made = withShapes(g, baked, found, [world('elbowL'), world('elbowR')]);
-        table = made.holds;
+        const made = withShapes(g, baked, found, [world('elbowL'), world('elbowR')], entry.hold);
+        handFits.set(entry.file, made.fit); table = made.holds;
         relaxHands(g, made.baked);
         matchHands(g, mat.map, made.baked, entry);
         hands = new BakedHandShapes(g, made.baked);

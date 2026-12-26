@@ -85,10 +85,18 @@ export type HoldKind = 'grip' | 'gun' | 'long' | 'cup' | 'pinch' | 'phone';
 export type HandHolds = Record<HoldKind, [HoldFrame | null, HoldFrame | null]>;
 
 /**
+ * What the slow searches found for one hand, model space (m): the closed hand's hollow (x y z, room; all 0: none), the pistol's place, the shotgun's, how far
+ * the cup opens for a brick, the brick's place. Searching takes about half a second a hand, so it is done once per body file and kept in its index row
+ * (`hold`: [left, right]; tests/unit/entities/rocket-hand-fit.test.ts writes and checks them). A body without a row is searched when it loads.
+ */
+export type HandFit = readonly number[];
+
+/**
  * Makes the pinch and cup of one body and measures its hold points. `g` still has the baked resting hand; `frames` are its hands (findHand);
  * `elbows` the elbow joints' places. Returns the baked sets with the two new ones, and the table.
  */
-export function withShapes(g: THREE.BufferGeometry, baked: BakedHands, frames: ReadonlyArray<HandFrame | null>, elbows: readonly [THREE.Vector3, THREE.Vector3]): { baked: BakedHands; holds: HandHolds } {
+export function withShapes(g: THREE.BufferGeometry, baked: BakedHands, frames: ReadonlyArray<HandFrame | null>, elbows: readonly [THREE.Vector3, THREE.Vector3], stored?: ReadonlyArray<HandFit | null>): { baked: BakedHands; holds: HandHolds; fit: Array<HandFit | null> } {
+  const fit: Array<HandFit | null> = [null, null], point = (a: HandFit, i: number): THREE.Vector3 => new THREE.Vector3(a[i], a[i + 1], a[i + 2]);
   const count = baked.ids.length, open: Shape = { pos: new Float32Array(count * 3), nrm: new Float32Array(count * 3) };
   const P = g.getAttribute('position'), N = g.getAttribute('normal'), slot = new Map<number, number>();
   for (let i = 0; i < count; i++) {
@@ -110,14 +118,15 @@ export function withShapes(g: THREE.BufferGeometry, baked: BakedHands, frames: R
     if (!h) continue;
     const frame = (p: { at: THREE.Vector3; room: number } | null): HoldFrame | null => p && { at: p.at.clone().sub(elbows[side]), along: h.u.clone(), palm: h.n.clone(), thumb: h.z.clone(), room: p.room };
     holds.pinch[side] = frame(pinch(h, open, grip, pinched));
-    holds.grip[side] = frame(hollow(h, grip.pos));
+    const kept = stored?.[side] ?? null, hole = kept ? (kept[3] > 0 ? { at: point(kept, 0), room: kept[3] } : null) : hollow(h, grip.pos);
+    holds.grip[side] = frame(hole);
     // the gun hand: the baked one (index along), the pistol and the shotgun's wrist each fitted to it, the thumb laid along the far side
-    const pistol = fitItem(h, gun.pos, PISTOL_FIT).at, long = fitItem(h, gun.pos, SHOTGUN_FIT).at;
+    const pistol = kept ? point(kept, 4) : fitItem(h, gun.pos, PISTOL_FIT).at, long = kept ? point(kept, 7) : fitItem(h, gun.pos, SHOTGUN_FIT).at;
     thumbOn(h, gun, pistol, PISTOL_FIT);
     holds.gun[side] = frame({ at: pistol, room: 0 }); holds.long[side] = frame({ at: long, room: 0 });
     // the brick: as far open as lets it lie in the hand with the least skin inside it
-    let brick: { at: THREE.Vector3; score: number } | null = null, open2 = 0;
-    for (const w of [0.1, 0.2, 0.3, 0.4, 0.5]) {
+    let brick: { at: THREE.Vector3; score: number } | null = kept ? { at: point(kept, 11), score: 0 } : null, open2 = kept ? kept[10] : 0;
+    if (!kept) for (const w of [0.1, 0.2, 0.3, 0.4, 0.5]) {
       cup(h, open, grip, cupped, w);
       const f2 = fitItem(h, cupped.pos, BRICK_FIT);
       if (!brick || f2.score > brick.score) { brick = f2; open2 = w; }
@@ -125,9 +134,10 @@ export function withShapes(g: THREE.BufferGeometry, baked: BakedHands, frames: R
     cup(h, open, grip, cupped, open2);
     thumbOn(h, cupped, brick!.at, BRICK_FIT);
     holds.cup[side] = frame({ at: brick!.at, room: 0 });
+    fit[side] = kept ?? [...(hole ? [...hole.at.toArray(), hole.room] : [0, 0, 0, 0]), ...pistol.toArray(), ...long.toArray(), open2, ...brick!.at.toArray()].map((v) => Math.round(v * 1e4) / 1e4);
     holds.phone[side] = frame({ at: phoneShape(h, open, phoned), room: PHONE_HALF });
   }
-  return { baked: { ...baked, gun: [gun.pos, gun.nrm], pinch: [pinched.pos, pinched.nrm], cup: [cupped.pos, cupped.nrm], phone: [phoned.pos, phoned.nrm] }, holds };
+  return { baked: { ...baked, gun: [gun.pos, gun.nrm], pinch: [pinched.pos, pinched.nrm], cup: [cupped.pos, cupped.nrm], phone: [phoned.pos, phoned.nrm] }, holds, fit };
 }
 
 /** The same as RocketHandShapes, from the baked sets instead of a bend made here. */
