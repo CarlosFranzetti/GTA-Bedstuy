@@ -6,8 +6,8 @@
  * module is a lazy file asked for by `TrafficSystem.startNpc`, so with the switch off nothing of it is fetched and no pedestrian
  * behaves differently. `?npclife=1` turns it on for one page of a hosted build (for looking before the switch goes on).
  */
-const ENV = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
-export const NPC_LIFE_ON: boolean = ENV?.VITE_NPCLIFE === '1' || (ENV?.VITE_HOSTED === '1' && ENV?.VITE_NPCLIFE !== '0');
+// each variable is read by itself: reading import.meta.env whole would carry the host's build variables into the page (the release check looks for it)
+export const NPC_LIFE_ON: boolean = import.meta.env?.VITE_NPCLIFE === '1' || (import.meta.env?.VITE_HOSTED === '1' && import.meta.env?.VITE_NPCLIFE !== '0');
 const HOSTED: boolean = (import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_HOSTED === '1';
 /** true when this build carries the system at all (as a lazy file nobody fetches while it is off): hosted, native and test runs, never the single file */
 export const NPC_LIFE_BUILT: boolean = HOSTED || (import.meta as unknown as { env?: Record<string, string | undefined> }).env?.MODE === 'test';
