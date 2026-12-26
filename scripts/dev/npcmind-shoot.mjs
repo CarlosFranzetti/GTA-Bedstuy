@@ -23,7 +23,7 @@ try {
   await page.route('**/*', (r) => { const h = new URL(r.request().url()).hostname; return h === 'localhost' || h === '127.0.0.1' ? r.continue() : r.abort(); });
   page.on('console', (m) => { if (m.type() === 'error' && !/ERR_FAILED/.test(m.text())) errors.push('console: ' + m.text().slice(0, 200)); });
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 300)));
-  await page.goto(`http://localhost:${port}/?perf=0&q=low&map=real&npclife=${arg('life', '1')}`, { waitUntil: 'load', timeout: 180_000 });
+  await page.goto(`http://localhost:${port}/?perf=0&q=low&map=real&npclife=${arg('life', '1')}${arg('query', '')}`, { waitUntil: 'load', timeout: 180_000 });
   await page.waitForFunction(() => window.__gtaReady === true, null, { timeout: 15 * 60_000 });
   await page.evaluate(() => { window.__gtaDebug.renderer.domElement.style.visibility = 'hidden'; });
   await page.waitForTimeout(2500);
@@ -64,7 +64,7 @@ try {
     const N = window.__near = () => [...n.npcs.values()].filter((m) => Math.hypot(m.ped.body.pos.x - d.player.body.pos.x, m.ped.body.pos.z - d.player.body.pos.z) < 58);
     window.__find = {
       bag: () => { const m = N().find((m) => m.prop?.kind === 'bag' && m.phase !== 'inside' && !m.job); return m && [m]; },
-      bus: () => { const m = N().filter((m) => m.obj === 'busStop' && m.ped.npcHolding); return m.length ? m : null; },
+      bus: () => { const all = N().filter((m) => m.obj === 'busStop' && m.ped.npcHolding); for (const m of all) { const g = all.filter((q) => q.place === m.place); if (g.length > 1) return g; } return null; },
       argue: () => { const g = n.gatherings.find((g) => g.kind === 'argue' && g.members.length === 2 && g.members.every((m) => m.ped.npcHolding && m.ped.currentReaction)); return g && g.members; },
       vendor: () => { const m = N().find((m) => m.prop?.kind === 'table'); return m && [m]; },
       group: () => { const g = n.gatherings.find((g) => g.kind !== 'argue' && g.members.filter((m) => m.ped.npcHolding).length > 1); return g && g.members.filter((m) => m.ped.npcHolding); },
@@ -83,6 +83,19 @@ try {
       let fx, fz; const pl = m[0].place;
       if (pl && m[0].ped.npcHolding) { fx = pl.outward.x; fz = pl.outward.z; } else { const h = ps[0].body.heading; fx = Math.sin(h); fz = -Math.cos(h); }
       const shots = [], y = ps[0].object3D.position.y;
+      const snap = (x, z, h, lx, ly, lz) => { d.setFreeCam(x, y + h, z, lx, y + ly, lz); d.renderOnce(); shots.push(d.renderer.domElement.toDataURL('image/jpeg', 0.9)); };
+      if (name === 'vendor') { // the table itself, then the stall with its seller
+        const t = m[0].prop.at, sx = m[0].place.along.x, sz = m[0].place.along.z;
+        snap(t.x + fx * 1.55 + sx * 0.35, t.z + fz * 1.55 + sz * 0.35, 1.6, t.x, 0.8, t.z);
+        snap(t.x + fx * 3 - sx * 1.2, t.z + fz * 3 - sz * 1.2, 1.7, (t.x + cx) / 2, 0.95, (t.z + cz) / 2);
+        return { shots, info: m.map((q) => q.aff + '/' + q.temper + '/' + q.obj + '/' + q.phase).join(' '), hud: {} };
+      }
+      if (name === 'bus') { // the pole and the row, from the road side, both ways
+        const pl = m[0].place, ax = pl.along.x, az = pl.along.z, mx = pl.centre.x + ax * 1.2 + pl.outward.x * 1.3, mz = pl.centre.z + az * 1.2 + pl.outward.z * 1.3;
+        snap(mx + fx * 4.2 - ax * 2.2, mz + fz * 4.2 - az * 2.2, 1.7, mx, 1.15, mz);
+        snap(mx + fx * 1.4 - ax * 5, mz + fz * 1.4 - az * 5, 1.75, mx, 1.15, mz);
+        return { shots, info: m.map((q) => q.aff + '/' + q.obj + '/' + q.phase).join(' '), hud: {} };
+      }
       for (const [f, s] of name === 'dog' ? [[0.5, 2.9], [2, 2.5]] : name === 'job' || name === 'bag' || name === 'filming' ? [[2.3, 1.6], [2.3, -1.6]] : [[2.9, 1.8], [2.9, -1.8]]) { const x = cx + fx * f - fz * s, z = cz + fz * f + fx * s; d.setFreeCam(x, y + (name === 'dog' ? 1.25 : 1.6), z, cx, y + (name === 'dog' ? 0.75 : 1.05), cz); d.renderOnce(); shots.push(d.renderer.domElement.toDataURL('image/jpeg', 0.9)); }
       return { shots, info: m.map((q) => q.aff + '/' + q.temper + '/' + q.obj + '/' + q.phase + '/' + (q.ped.currentReaction ?? '')).join(' '), hud: d.missions.hud };
     }, { name });
@@ -120,6 +133,7 @@ try {
       for (const x of names) if (!got.has(x) && i >= (wait[x] ?? 0) && await shoot(x)) { wait[x] = i + 14; if (x === 'job') await caption(); if (count[x] >= 2) got.add(x); }
     }
   };
+  if (arg('stop')) await page.evaluate(() => { const d = window.__gtaDebug, n = d.traffic.npc, p = d.player.body.pos; const s = [...n.o.stops].sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0]; d.teleport(s.x + 9, s.z + 9); d.settle(60); });
   for (let i = 0; i < 60; i++) await page.evaluate(() => window.__step(15));
   if (!arg('only')) // the cost of the system on one still view: the props mesh and nothing else
   report.cost = await page.evaluate(() => { const d = window.__gtaDebug, n = d.traffic.npc, o = {}; d.clearFreeCam(); d.settle(60); const r = () => { const x = d.renderOnce(); return { draws: x.total, tris: x.triangles }; }; r(); const vis = n.props.mesh.visible; o.on = r(); n.props.mesh.visible = false; o.off = r(); n.props.mesh.visible = vis; o.props = n.props.count; return o; });
