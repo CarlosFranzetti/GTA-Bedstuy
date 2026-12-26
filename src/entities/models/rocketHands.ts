@@ -5,12 +5,16 @@
  */
 import * as THREE from 'three';
 import type { HandPose } from './pedHands';
+import { cup, hollow, pinch, sideHand, type HoldFrame, type Shape, type SideHand } from './rocketPinch';
+
+export type { HoldFrame } from './rocketPinch';
 
 /** total bend (rad) from the knuckles to the fingertips; the thumb takes THUMB of it */
 export const CURL = { relaxed: 0.55, grip: 2.5, fist: 3.3 } as const;
-export type HandShape = 'open' | 'grip' | 'fist';
+export type HandShape = 'open' | 'grip' | 'fist' | 'gun' | 'cup' | 'pinch';
 const THUMB = 0.3;
-export const shapeFor = (p: HandPose): HandShape => (p === 'open' ? 'open' : p === 'fist' ? 'fist' : 'grip');
+/** HANDS2: each pose has its own shape; the brick's 'block' is the wide cup */
+export const shapeFor = (p: HandPose): HandShape => (p === 'block' ? 'cup' : p);
 
 export interface HandFrame { side: 0 | 1; ids: number[]; wrist: THREE.Vector3; u: THREE.Vector3; n: THREE.Vector3; length: number; t0: number }
 
@@ -69,7 +73,46 @@ export function curlHand(pos: THREE.BufferAttribute, nrm: THREE.BufferAttribute 
 export interface HandShapes { get(left: HandShape, right: HandShape): THREE.BufferGeometry; readonly size: number; dispose(): void }
 
 /** Closed hands a version 2 file carries as vertex sets (docs/swarm/tasks/RP-CAST.md): the first `n` of `ids` are the left hand. */
-export interface BakedHands { ids: ArrayLike<number>; n: number; fist: [Float32Array, Float32Array]; grip: [Float32Array, Float32Array] }
+export interface BakedHands {
+  ids: ArrayLike<number>; n: number; fist: [Float32Array, Float32Array]; grip: [Float32Array, Float32Array]; gun?: [Float32Array, Float32Array];
+  /** HANDS2: made at load (withShapes) */
+  pinch?: [Float32Array, Float32Array]; cup?: [Float32Array, Float32Array];
+}
+
+/** Where a thing sits in each shape of each hand, forearm bone space: [left, right]; null where it could not be measured. */
+export type HandHolds = Record<'grip' | 'gun' | 'cup' | 'pinch', [HoldFrame | null, HoldFrame | null]>;
+
+/**
+ * Makes the pinch and cup of one body and measures its hold points. `g` still has the baked resting hand; `frames` are its hands (findHand);
+ * `elbows` the elbow joints' places. Returns the baked sets with the two new ones, and the table.
+ */
+export function withShapes(g: THREE.BufferGeometry, baked: BakedHands, frames: ReadonlyArray<HandFrame | null>, elbows: readonly [THREE.Vector3, THREE.Vector3]): { baked: BakedHands; holds: HandHolds } {
+  const count = baked.ids.length, open: Shape = { pos: new Float32Array(count * 3), nrm: new Float32Array(count * 3) };
+  const P = g.getAttribute('position'), N = g.getAttribute('normal'), slot = new Map<number, number>();
+  for (let i = 0; i < count; i++) {
+    const v = baked.ids[i]; slot.set(v, i);
+    for (let c = 0; c < 3; c++) { open.pos[i * 3 + c] = P.getComponent(v, c); open.nrm[i * 3 + c] = N.getComponent(v, c); }
+  }
+  const tris: number[] = [], ix = g.getIndex();
+  for (let t = 0; ix && t < ix.count; t += 3) { const a = slot.get(ix.getX(t)), b = slot.get(ix.getX(t + 1)), c = slot.get(ix.getX(t + 2)); if (a !== undefined && b !== undefined && c !== undefined) tris.push(a, b, c); }
+  const grip: Shape = { pos: baked.grip[0], nrm: baked.grip[1] };
+  // a hand with no thumb to be found keeps the grip for both new shapes
+  const pinched: Shape = { pos: grip.pos.slice(), nrm: grip.nrm.slice() }, cupped: Shape = { pos: grip.pos.slice(), nrm: grip.nrm.slice() };
+  const holds: HandHolds = { grip: [null, null], gun: [null, null], cup: [null, null], pinch: [null, null] };
+  for (const side of [0, 1] as const) {
+    // only the side and the palm's way are taken from it: where findHand saw no hand, the palm faces the body
+    const f = frames[side] ?? { side, ids: [], wrist: new THREE.Vector3(), u: new THREE.Vector3(0, -1, 0), n: new THREE.Vector3(side ? -1 : 1, 0, 0), length: 0, t0: 0 };
+    const h: SideHand | null = sideHand(open.pos, tris, side ? baked.n : 0, side ? count : baked.n, f);
+    if (!h) continue;
+    const frame = (p: { at: THREE.Vector3; room: number } | null): HoldFrame | null => p && { at: p.at.clone().sub(elbows[side]), along: h.u.clone(), palm: h.n.clone(), thumb: h.z.clone(), room: p.room };
+    holds.pinch[side] = frame(pinch(h, open, grip, pinched));
+    cup(h, open, grip, cupped);
+    holds.cup[side] = frame(hollow(h, cupped.pos));
+    holds.grip[side] = frame(hollow(h, grip.pos));
+    holds.gun[side] = frame(hollow(h, baked.gun?.[0] ?? grip.pos));
+  }
+  return { baked: { ...baked, pinch: [pinched.pos, pinched.nrm], cup: [cupped.pos, cupped.nrm] }, holds };
+}
 
 /** The same as RocketHandShapes, from the baked sets instead of a bend made here. */
 export class BakedHandShapes implements HandShapes {
@@ -94,7 +137,7 @@ export class BakedHandShapes implements HandShapes {
     const { ids, n } = this.baked;
     [left, right].forEach((shape, side) => {
       if (shape === 'open') return;
-      const [p, q] = this.baked[shape];
+      const [p, q] = this.baked[shape] ?? this.baked.grip;
       for (let i = side ? n : 0; i < (side ? ids.length : n); i++) for (let c = 0; c < 3; c++) { pos[ids[i] * 3 + c] = p[i * 3 + c]; nrm[ids[i] * 3 + c] = q[i * 3 + c]; }
     });
     g.boundingSphere = this.open.boundingSphere;
@@ -119,7 +162,7 @@ export class RocketHandShapes implements HandShapes {
     for (const [name, a] of Object.entries(this.open.attributes)) g.setAttribute(name, name === 'position' || name === 'normal' ? a.clone() : a);
     g.setIndex(this.open.getIndex());
     const pos = g.getAttribute('position') as THREE.BufferAttribute, nrm = (g.getAttribute('normal') ?? null) as THREE.BufferAttribute | null;
-    [left, right].forEach((shape, i) => { const h = this.hands[i]; if (h && shape !== 'open') curlHand(pos, nrm, h, CURL[shape] - CURL.relaxed); });
+    [left, right].forEach((shape, i) => { const h = this.hands[i]; if (h && shape !== 'open') curlHand(pos, nrm, h, CURL[shape === 'fist' ? 'fist' : 'grip'] - CURL.relaxed); });
     this.made.set(key, g);
     return g;
   }
@@ -132,12 +175,16 @@ export class RocketHands {
   held: HandPose | null = null;
   heldOff: HandPose = 'open';
   offTarget: THREE.Object3D | null = null;
-  constructor(private readonly meshes: Array<{ mesh: THREE.Mesh; shapes: HandShapes }>, readonly holdL: THREE.Vector3, readonly holdR: THREE.Vector3, readonly scale: number) {}
+  constructor(private readonly meshes: Array<{ mesh: THREE.Mesh; shapes: HandShapes }>, readonly holdL: THREE.Vector3, readonly holdR: THREE.Vector3, readonly scale: number, readonly holds: HandHolds | null = null) {}
+  /** where a thing sits in this hand in that shape (forearm bone space) */
+  frame(pose: HandPose, side: 0 | 1): HoldFrame | null { const s = shapeFor(pose); return this.holds && s !== 'open' && s !== 'fist' ? this.holds[s][side] : null; }
   get pose(): string { return this.key; }
   set(left: HandPose, right: HandPose): void {
     const key = `${left}:${right}`;
     if (key === this.key) return;
     this.key = key;
-    for (const m of this.meshes) m.mesh.geometry = m.shapes.get(shapeFor(left), shapeFor(right));
+    // the hand that supports a gun closes on it with a grip, not the wide cup
+    const l = left === 'cup' && right === 'gun' ? 'grip' : shapeFor(left);
+    for (const m of this.meshes) m.mesh.geometry = m.shapes.get(l, shapeFor(right));
   }
 }

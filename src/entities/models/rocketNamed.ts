@@ -209,7 +209,7 @@ export function buildNamed(spec: PedSpec, seed: string, variant: number): PedMod
   const half = t.halfWidth, fat = Math.max(0, Math.sqrt(L.build.bmi / (t.female ? SOURCE_BMI.f : SOURCE_BMI.m)) - 1);
   g.userData.halfWidth = (y: number): number => half(y / g.scale.y) * g.scale.x * (1 + fat);
   g.userData.splay = Math.max(0.02, d.splay);
-  g.userData.hands = new RocketHands(handy, t.holdL, t.holdR, t.handScale);
+  g.userData.hands = new RocketHands(handy, t.holdL, t.holdR, t.handScale, t.holds ?? null);
   g.userData.pedVariant = spec.id; g.userData.look = L;
   m.spec = { ...spec, gear: 'none' }; m.variant = variant; m.triangles = d.triangles;
   rocketOptions.worn?.(g);
