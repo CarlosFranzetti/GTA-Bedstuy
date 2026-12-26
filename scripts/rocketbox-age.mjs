@@ -124,12 +124,12 @@ export function ageHead(d, age, donors) {
     const face = ell(x, y, MID, 690, y > 690 ? 430 : 320, 330), ears = Math.min(ell(x, y, 545, 800, 80, 150), ell(x, y, 1500, 800, 80, 150));
     const scalp = step(0.9, 1.05, face) * step(0.85, 1.25, ears) * (1 - step(850, 940, y));
     return Math.max(brow * dark * 0.5, beard * dark * 0.7, scalp * dark);
-  });
+  }, age.white);
   return d;
 }
 
 /** hair going grey: each strand keeps its own light and dark, lifted and without colour. where(x, y, i) = how much of a texel is hair */
-export function greyPicture(d, amount, where) {
+export function greyPicture(d, amount, where, white = 0) {   // white 0..1: from iron grey toward white
   const w = Math.round(d.length / 4 / N) === N ? N : Math.round(Math.sqrt(d.length / 4));
   for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) {
     const i = (y * w + x) * 4, m = where(x, y, i);
@@ -137,7 +137,7 @@ export function greyPicture(d, amount, where) {
     const l = lum(d, i), hash = (u, v) => { const h = Math.sin(u * 12.9898 + v * 78.233) * 43758.5453; return h - Math.floor(h); };
     const fine = hash(x >> 1, y >> 2), fx = x / 23, fy = y / 31, ix = Math.floor(fx), iy = Math.floor(fy), tx = fx - ix, ty = fy - iy;      // salt and pepper: whole locks differ
     const patch = (hash(ix, iy) * (1 - tx) + hash(ix + 1, iy) * tx) * (1 - ty) + (hash(ix, iy + 1) * (1 - tx) + hash(ix + 1, iy + 1) * tx) * ty;
-    const g = clamp(48 + l * 1.7 + (fine - 0.5) * 26, 0, 205), a = m * clamp(amount * (0.35 + patch * 1.1));
+    const g = clamp(48 + 85 * white + l * 1.7 + (fine - 0.5) * 26, 0, 205 + 30 * white), a = m * clamp(amount * (0.35 + 0.45 * white + patch * (1.1 - 0.7 * white)));
     for (let c = 0; c < 3; c++) d[i + c] = d[i + c] + (g * (c === 0 ? 1.01 : c === 2 ? 0.985 : 1) - d[i + c]) * a;
   }
 }

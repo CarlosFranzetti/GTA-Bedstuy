@@ -119,7 +119,7 @@ for (const spec of names) {
     if (A.donor) donors.detail = findTga(TGALoader, src, A.donor, 'head_color');
     if (A.forehead) donors.wrinkle = [findTga(TGALoader, src, 'Female_Adult_01', 'head_normal'), findTga(TGALoader, src, 'Female_Adult_01', 'head_normal_wrinkle')];
     ageHead(pictures.head.data, A, donors);
-    if (A.grey && pictures.opacity) greyPicture(pictures.opacity.data, A.grey, () => 1);
+    if (A.grey && pictures.opacity) greyPicture(pictures.opacity.data, A.grey, () => 1, A.white);
   }
   const paint = await atlasAndMask(sharp, pictures, prims, uvPos, { C, height, face, jointPos, name: S, wrists });
   const HEAD_C = new THREE.Vector3((face.LEye.x + face.REye.x) / 2, face.LEye.y + 0.02, jointPos[3].z);
