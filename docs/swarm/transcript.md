@@ -4589,3 +4589,6 @@ started; 35 minutes; eyes first, then mouths, then bone structure
 
 ### 2026-12-26T00:26:15Z · Nadia Reyes (RP-MOVE)
 Start. Taking src/entities/models/rocketPeople.ts, src/entities/rocketSwitch.ts, the one hook in Pedestrian.ts (tiny), tests/unit/entities/rocket-*.
+
+### 2026-12-26T00:31:47Z · Nadia Reyes (RP-MOVE)
+Hands, seats, falls, fights and warm-up done; 9 new tests green. Waiting for the release lock before pictures. footShape.ts and pedProportions.ts each got a two-line hook.
