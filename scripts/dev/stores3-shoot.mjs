@@ -52,10 +52,10 @@ try {
   const toast = () => page.evaluate(() => [...document.querySelectorAll('[class*=toast],[id*=toast]')].map((e) => e.textContent).join('|').slice(0, 240));
   const state = () => page.evaluate(() => { const d = window.__gtaDebug; return { cash: d.inventory.cash, hp: d.vitals.health, hour: +d.dayNight?.timeOfDay?.toFixed(2), stars: d.getWanted?.(), room: d.interiors.current, state: d.interiors.state }; });
   const pressF = async (label) => {
-    await page.keyboard.down('KeyF'); await page.evaluate(() => window.__gtaDebug.step(2)); await page.keyboard.up('KeyF');
-    const t = await page.evaluate(() => { const d = window.__gtaDebug; let worst = 0; for (let i = 0; i < 25; i++) { const s = performance.now(); d.interiors.update(1 / 30); worst = Math.max(worst, performance.now() - s); d.step(2); } return Math.round(worst); });
+    await page.keyboard.down('KeyF'); const pressMs = await page.evaluate(() => { const s = performance.now(); window.__gtaDebug.step(2); return Math.round(performance.now() - s); }); await page.keyboard.up('KeyF');
+    const t = await page.evaluate(() => { const d = window.__gtaDebug; let worst = 0; for (let i = 0; i < 25; i++) { const s = performance.now(); d.interiors.update(1 / 30); d.step(2); worst = Math.max(worst, performance.now() - s); } return Math.round(worst); });
     await frames(4);
-    const r = { swapMs: t, ...(await state()), toast: await toast() };
+    const r = { pressMs, swapMs: t, ...(await state()), toast: await toast() };
     console.log('F', label, JSON.stringify(r)); report[`F ${label}`] = r;
   };
   const tp = (x, z, h) => page.evaluate(([x, z, h]) => { const d = window.__gtaDebug; d.teleport(x, z, h); d.cam.yaw = h; d.step(12); d.cam.yaw = h; d.step(3); }, [x, z, h]);

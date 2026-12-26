@@ -126,12 +126,14 @@ function dressBay(k: ShopKit, r: RetailDef, at: number, slot: StyleSlot | 'thing
       if (slot === 'outfit') put(u, 0.35, 0.3, 0.07, 0.6, '#2a2c32');
     }
   } else if (slot === 'shoes') {
+    for (const s of [-1, 1]) put(s * len / 2, 0, 0.3, 0.04, 1.74, '#3c3d40'); // uprights
     for (let s = 0; s < 4; s++) {
       const y = 0.45 + s * 0.42;
       put(0, y, 0.34, len, 0.03, '#d9cfb4');
       for (let i = 0; i < 4; i++) { const u = -len / 2 + 0.22 + i * (len - 0.44) / 3, c = tint(s * 4 + i); put(u, y + 0.03, 0.26, 0.13, 0.05, '#e9e6da'); put(u, y + 0.08, 0.2, 0.12, 0.08, c, -0.02); put(u, y + 0.16, 0.09, 0.11, 0.05, c, -0.07); }
     }
   } else if (slot === 'hat') {
+    for (const s of [-1, 1]) put(s * len / 2, 0, 0.26, 0.04, 1.59, '#3c3d40');
     for (let s = 0; s < 3; s++) {
       const y = 0.8 + s * 0.38;
       put(0, y, 0.3, len, 0.03, '#6b5238');
@@ -208,7 +210,7 @@ export function buildRetail(deps: RoomDeps, id: RetailId): Room {
   tillSpot.use = till(r, tillSpot);
   const spots: Spot[] = [
     { id: 'exit', kind: 'exit', x: 0, z: d / 2 - 0.7, r: 1.2, label: 'Leave' },
-    tillSpot,
+    ...(r.rails.length ? [tillSpot] : []), // the phone shop is paid at the shelf
     { id: 'keeper', kind: 'use', x: -0.7, z: cz + 0.95, r: 0.75, label: `Talk to ${r.keeper}`, use: (a) => a.say(r.lines[line++ % r.lines.length]) },
   ];
   for (const rail of r.rails) {
