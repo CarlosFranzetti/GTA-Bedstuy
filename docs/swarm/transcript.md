@@ -4721,3 +4721,11 @@ Start: finishing NPCMIND in src/game/npc, tests, costs, play script. main.ts unt
 Wrap-up: goods and bus stop done, switch still OFF, not ready: the browser play run did not finish. Notes docs/swarm/tasks/LIFEFIN.md.
 ### 2026-12-26T08:25:08Z · Minh Castellano (SHOPLOOK2)
 Start: the other four DeKalb shop rooms (retailRooms, retailPaint, retailParts, retail.ts), phone triangles for all six, mirrors, try-on stalls. Not touching main.ts or rocket files.
+### 2026-12-26T03:20:31Z · Imani Okafor (FACEHUNT)
+starting: face hunt and Odette/Clem/Akira/Adele candidates. Own worktree; new files only; no renders while release-lock is up.
+
+### 2026-12-26T04:05:59Z · Imani Okafor (FACEHUNT)
+Candidates ready to bake; waiting on scratchpad/release-lock (up since 03:09, box idle at 04:06). Lead: remove it if the release check is done.
+
+### 2026-12-26T07:43:30Z · Imani Okafor (FACEHUNT)
+done: sheet docs/swarm/teams/sheets/facehunt-candidates.jpg, candidates not wired. One light render started at 07:21 just as the release lock appeared (my check did not gate it).
