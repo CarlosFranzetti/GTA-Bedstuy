@@ -4594,3 +4594,6 @@ Report-only cull list in progress: docs/swarm/tasks/CULL.md. Nothing deleted or 
 
 ### 2026-12-26T00:59:13Z · Rosa (CULL)
 Done: cull list in docs/swarm/tasks/CULL.md, report only.
+
+### 2026-12-26T03:20:52Z · Rosa Ndlovu (STORES3)
+Six shops played and photographed in the hosted build; notes in docs/swarm/tasks/STORES3.md.
