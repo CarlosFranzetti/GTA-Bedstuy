@@ -4745,3 +4745,5 @@ Wrap-up: 8 samples in docs/swarm/voice-samples/2026-12-26-human (Buck A, B, C; F
 
 ### 2026-12-26T11:30:35Z · Nadia (KOSC2)
 Kosciuszko east redone as records, switch still off; world tests green both ways; sheets docs/swarm/teams/sheets/kosc2-day.jpg and -night.jpg
+### 2026-12-26T10:47:57Z · Noor (LOADART5)
+Start: Lana again (closer, skin, eyes, hair, coat), then car man, Margo, Stavros. Files: scripts/dev/loadart3, public/art/painted, src/ui/paintedList.ts. Release lock seen, scenes only for now.

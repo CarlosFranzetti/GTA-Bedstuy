@@ -13,7 +13,9 @@ const iph = devices['iPhone 13'];
 const SHAPES = { desktop: { viewport: { width: 1920, height: 1080 } }, phone: { ...iph, viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 }, wide: { ...iph, viewport: { width: 844, height: 390 }, deviceScaleFactor: 2 } };
 try {
   for (const [shape, opts] of Object.entries(SHAPES)) {
-    for (const [id, skip] of [['pedro', null], ['lana', 'pedro']].filter(([i]) => !existsSync(`${out}/loading-${shape}-${i}.jpg`))) {
+    const IDS = ['pedro', 'lana', 'redcar', 'margo'];
+    for (const id of IDS.filter((i) => !existsSync(`${out}/loading-${shape}-${i}.jpg`))) {
+      const skip = IDS.slice(0, IDS.indexOf(id));
       const ctx = await browser.newContext(opts);
       const page = await ctx.newPage();
       const errors = [];
@@ -21,7 +23,7 @@ try {
       await page.route('**/*', (r) => {
         const u = new URL(r.request().url());
         if (u.hostname !== 'localhost') return r.abort();
-        if (skip && u.pathname.includes(`/art/painted/${skip}`)) return r.abort();
+        if (skip.some((k) => u.pathname.includes(`/art/painted/${k}`))) return r.abort();
         return r.continue();
       });
       await page.goto(`http://localhost:${port}/?perf=0&q=low`, { waitUntil: 'commit' });

@@ -30,12 +30,12 @@ a = dye(a, tee, (206, 198, 180), 105, .35)
 a = dye(a, lining, (146, 104, 38), 160, .9)
 a = dye(a, legs & ~skin, (30, 34, 46), 58, .9)
 Image.fromarray(a).save(R+k+'_fix.png'); Image.fromarray(a).resize((700, 700)).save(R+'../la4/tx_pedro.png'); print(k)
-# Lana (Female_Adult_01): acid green jacket over black, black jeans
+# Lana (Female_Adult_01): black top, black jeans
 k = 'Adults/Female_Adult_01/Textures/f001_body_color'
 if os.path.exists(R+k+'.tga'):
     a = load(k); h = hsv(a)
     pinkm = ((h[..., 0] > 160) | (h[..., 0] < 6)) & (h[..., 1] > 40) & (h[..., 2] > 40) & ~rect(a.shape, (0, 0, 150, 150), (550, 0, 700, 150))
     jeans = (h[..., 0] > 90) & (h[..., 0] < 130) & (h[..., 1] > 40) & rect(a.shape, (0, 390, 210, 700), (490, 390, 700, 700))
-    a = dye(a, pinkm, (112, 142, 44), 140, 1.0)
+    a = dye(a, pinkm, (30, 27, 31), 140, 1.0)        # LOADART5: a plain black top under the jacket (jacket.py)
     a = dye(a, jeans, (30, 30, 36), 80, 1.0)
     Image.fromarray(a).save(R+k+'_fix.png'); Image.fromarray(a).resize((700, 700)).save(R+'../la4/tx_lana.png'); print(k)
