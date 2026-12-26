@@ -26,7 +26,7 @@ On the title screen press Space (or Enter, tap the screen, click the prompt, or 
 
 ### State on 26 Dec 2026
 
-Everything below is live on the site (round 26, deployed 11:02 UTC on 26 Dec). Every check was made in
+Everything below is live on the site (round 28, deployed 12:10 UTC on 26 Dec). Every check was made in
 a headless browser on a machine that draws in software. Nobody at the studio has heard the game, played it with hands, or
 run it on a real phone or graphics card.
 
@@ -46,7 +46,7 @@ run it on a real phone or graphics card.
   shown as captions (nothing is recorded). `?npclife=0` turns it off.
 - **Six new shops on DeKalb** to walk into, where you can try on and buy clothes.
 - **Throop Avenue as it is today**, between Pulaski and DeKalb and at the crossing.
-- **Painted loading pictures** (renders painted over): the first two, Pedro and Lana.
+- **Painted loading pictures** (renders painted over): Pedro, Lana, the man on the red car and Margo.
 
 The single-file build keeps the older people and has no street life.
 
