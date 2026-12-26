@@ -5,6 +5,7 @@ import type { BedstuyData, GridModel, IMaterialLibrary, Lot, StaticCollider } fr
 import { buildGrid } from '@/world/Grid';
 import { buildRoads } from '@/world/RoadBuilder';
 import { subdivideLots } from '@/world/LotSubdivider';
+import { dressSigns } from '@/world/buildings/mixeduse';
 import { getBedstuyFaces } from '@/world/data/faces';
 import { buildBuildings, lotSeeds } from '@/world/BuildingGen';
 import { BuildingStream, STREAM_MESH, emptyLike } from '@/world/BuildingStream';
@@ -107,6 +108,7 @@ export function buildWorld(data: BedstuyData, materials: IMaterialLibrary, rng: 
   colliders.push(...roads.colliders);
 
   const lots = subdivideLots(grid, data.pois, rng.fork('lots'), getBedstuyFaces());
+  dressSigns(lots); // SIGNS2: neighbouring shops get different kinds of sign
   // phone: the classes this tier never draws (fire escapes, tanks, scaffolds, fences...: a fifth of the building triangles) are not baked at all
   if (tier === 'phone') setBatchSkip((name) => PHONE_HIDDEN_MESH.test('buildings:' + name));
   let stream: BuildingStream | null = null;

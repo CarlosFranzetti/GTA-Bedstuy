@@ -27,7 +27,7 @@
 import * as THREE from 'three';
 import { disposeShadowOnly, shadowOnlyJob, type ShadowOnlyJob } from '@/render/ShadowOnly';
 import { cancelWarm, gpuWarmActive, gpuWarmOff, requestWarm } from '@/render/GpuWarm';
-import { flushSheetUploads, holdSheetUploads, keepStorefrontCanvases, releaseStorefrontUse, storefrontStreaming } from '@/world/buildings/mixeduse';
+import { dressSigns, flushSheetUploads, holdSheetUploads, keepStorefrontCanvases, releaseStorefrontUse, storefrontStreaming } from '@/world/buildings/mixeduse';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Vec2 } from '@/core/Math2';
 import { Rng } from '@/core/Rng';
@@ -329,6 +329,7 @@ export class RealBuildingStreamer {
 
   /** Adds lots after construction (MAP7: lot tiles stream in as the player nears them). Chunks are keyed as at construction. */
   addLots(lots: ReadonlyArray<RealLot>): void {
+    dressSigns(lots, (l) => specForBuild(l as RealLot, this.o.looks)); // SIGNS2: neighbours get different kinds of sign (a block's lots arrive together)
     const o = this.o, map = this.map;
     for (const lot of lots) {
       const mx = (lot.frontA.x + lot.frontB.x) / 2, mz = (lot.frontA.z + lot.frontB.z) / 2;

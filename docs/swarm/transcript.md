@@ -4793,3 +4793,9 @@ Renamed the cameo to McBibbims everywhere (files, ids, switch MCBIBBIMS_ON / VIT
 
 ### 2026-12-26T18:46:11Z · Imani Castellanos (MCBIBBIMS4)
 Done: look fixes, posters, play-through, switch proven. Committed in my branch. Pictures docs/swarm/teams/sheets/mcbibbims4-*.
+
+### 2026-12-26T18:55:25Z · Rosa Quintero (SIGNS2)
+Start: renaming WAX DELI and painting ten sign kinds. Files: shops/*, buildings/mixeduse.ts, painters, landmark sign boards, UI labels. Not touching hands or cameo files.
+
+### 2026-12-26T20:31:52Z · Rosa Quintero (SIGNS2)
+Built: Wax Museum, the six family names, twelve sign kinds, plank corner sign, corner market window sheets. Pictures in scratchpad signs2. Waiting on the game test folder.

@@ -106,13 +106,13 @@ describe('cash ticker', () => {
 describe('mission subtitle', () => {
   it('shows the objective bottom-centre with keywords highlighted, once per objective change', () => {
     const m = new MissionHud(root);
-    m.update(ms({ status: 'active', title: 'T', objective: 'Deliver the crate to Wax Deli for $40' }), 0.1);
+    m.update(ms({ status: 'active', title: 'T', objective: 'Deliver the crate to The Wax Museum for $40' }), 0.1);
     const sub = q(root, '.msn-sub');
     expect(sub.hidden).toBe(false);
-    expect([...sub.querySelectorAll('.msn-kw')].map((e) => e.textContent)).toEqual(['Wax Deli', '$40']);
+    expect([...sub.querySelectorAll('.msn-kw')].map((e) => e.textContent)).toEqual(['The Wax Museum', '$40']);
     vi.advanceTimersByTime(SUBTITLE_MS + 10);
     expect(sub.hidden).toBe(true);
-    m.update(ms({ status: 'active', title: 'T', objective: 'Deliver the crate to Wax Deli for $40' }), 0.1);
+    m.update(ms({ status: 'active', title: 'T', objective: 'Deliver the crate to The Wax Museum for $40' }), 0.1);
     expect(sub.hidden).toBe(true); // same objective: no replay
   });
   it('does not highlight a capitalised first word', () => {

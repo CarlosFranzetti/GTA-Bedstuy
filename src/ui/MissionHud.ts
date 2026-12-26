@@ -162,9 +162,9 @@ export class MissionHud {
     this.passedEl.append(pw, this.passedTitle, this.passedReward);
     root.append(this.col, this.cashEl, this.deltaEl, this.subEl, this.toastEl, this.retryEl, this.passedEl);
 
-    // Idle pointer: N (or a tap on the chip) cycles Offer -> HOME -> WAX DELI -> Offer (see game/missions/NavTargets).
+    // Idle pointer: N (or a tap on the chip) cycles Offer -> HOME -> THE WAX MUSEUM -> Offer (see game/missions/NavTargets).
     this.pointerEl.style.pointerEvents = 'auto';
-    this.pointerEl.title = `Press ${glyphFor('pointAt', { mode: 'keyboard' })} (or tap) to point at HOME or WAX DELI`;
+    this.pointerEl.title = `Press ${glyphFor('pointAt', { mode: 'keyboard' })} (or tap) to point at HOME or THE WAX MUSEUM`;
     this.pointerEl.addEventListener('click', () => { if (this.lastStatus === 'idle') cycleNavTarget(); });
     this.onKey = (e: KeyboardEvent): void => {
       if (!codeBound('pointAt', e.code) || e.repeat || e.ctrlKey || e.metaKey || e.altKey || this.lastStatus !== 'idle' || this.inside) return;

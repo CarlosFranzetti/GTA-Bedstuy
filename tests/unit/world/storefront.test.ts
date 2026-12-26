@@ -81,6 +81,9 @@ afterEach(() => {
   setStorefrontCanvasFactory(undefined);
 });
 
+/** SIGNS2: these tests measure the light box over an awning, one of the ten kinds: the lot is told to wear it */
+const boxed = (lot: Lot): Lot => { lot.signStyle = { kind: 'lightbox', pal: 0, awning: true }; return lot; };
+
 const SPEC = (kind: StoreKind, over: Partial<StorefrontSpec> = {}): StorefrontSpec => ({
   kind, cuisine: kind === 'restaurant' ? 'soul' : null, name: STORE_NAMES[kind][0], signCopy: STORE_SIGNS[kind][0], awningColor: '#d62828', closesAt: 23, shuttered: false,
   floorsAbove: null, ...over,
@@ -91,7 +94,7 @@ const SPEC = (kind: StoreKind, over: Partial<StorefrontSpec> = {}): StorefrontSp
 describe('awning and sign textures are sized from the real geometry', () => {
   it('every tile has one pixel density across and down, and covers what it is mapped onto', () => {
     const W = 10.4, D = 16;
-    const lot = lotOf('c-left', W, D, true);
+    const lot = boxed(lotOf('c-left', W, D, true));
     const built = buildLot(lot, 'left');
     const tiles = built.kit.tiles;
     expect(tiles.length).toBeGreaterThanOrEqual(6); // lettered valance + slope, plain pair, sign faces
@@ -121,7 +124,7 @@ describe('awning and sign textures are sized from the real geometry', () => {
   });
 
   it('on the mesh, valance and sign UVs advance as many texels per metre across as up', () => {
-    const built = buildLot(lotOf('mesh-aspect', 9.2, 15, true), 'left', { storefront: 'bodega' } as LotCtx['spec']);
+    const built = buildLot(boxed(lotOf('mesh-aspect', 9.2, 15, true)), 'left', { storefront: 'bodega' } as LotCtx['spec']);
     let valance = 0, sign = 0;
     for (const { name, mat, g } of built.geoms) {
       if (!/^sf:(awning|sign|board):/.test(name)) continue;
@@ -148,10 +151,10 @@ describe('awning and sign textures are sized from the real geometry', () => {
   });
 
   it('a wider frontage gets a longer lightbox, the same density, and the same lettering tile for the same name', () => {
-    const narrow = buildLot(lotOf('mid-a', 6, 15, false), null, { storefront: { archetype: 'bodega', name: 'SAME NAME DELI', shuttered: false } } as unknown as LotCtx['spec']).kit;
+    const narrow = buildLot(boxed(lotOf('mid-a', 6, 15, false)), null, { storefront: { archetype: 'bodega', name: 'SAME NAME DELI', shuttered: false } } as unknown as LotCtx['spec']).kit;
     const nTiles = [...narrow.tiles];
     disposeStorefrontKits();
-    const wide = buildLot(lotOf('mid-b', 9, 15, false), null, { storefront: { archetype: 'bodega', name: 'SAME NAME DELI', shuttered: false } } as unknown as LotCtx['spec']).kit;
+    const wide = buildLot(boxed(lotOf('mid-b', 9, 15, false)), null, { storefront: { archetype: 'bodega', name: 'SAME NAME DELI', shuttered: false } } as unknown as LotCtx['spec']).kit;
     const pick = (tiles: typeof nTiles, kind: string) => tiles.find((t) => t.kind === kind && !t.text.startsWith('plain'))!;
     expect(pick(wide.tiles, 'sign').widthM).toBeGreaterThan(pick(nTiles, 'sign').widthM);
     expect(pick(wide.tiles, 'awning-valance').widthM).toBe(pick(nTiles, 'awning-valance').widthM);
@@ -163,7 +166,7 @@ describe('awning and sign textures are sized from the real geometry', () => {
 
   it('shops with the same name share one lettering tile; a thousand shops need few tiles', () => {
     const lib = new StubMaterials();
-    for (let i = 0; i < 40; i++) buildLot(lotOf(`share-${i}`, 7 + (i % 4), 15, false), null, { storefront: { archetype: 'deli', name: 'ONE NAME DELI', shuttered: false } } as unknown as LotCtx['spec'], lib);
+    for (let i = 0; i < 40; i++) buildLot(boxed(lotOf(`share-${i}`, 7 + (i % 4), 15, false)), null, { storefront: { archetype: 'deli', name: 'ONE NAME DELI', shuttered: false } } as unknown as LotCtx['spec'], lib);
     const kit = getStorefrontKit(lib);
     expect(kit.tiles.filter((t) => t.kind === 'awning-valance' && t.text === 'ONE NAME DELI').length).toBe(1);
     expect(kit.tiles.filter((t) => t.kind === 'sign').length).toBeLessThanOrEqual(4); // one copy, a few width classes
@@ -334,7 +337,7 @@ describe('corner shops wrap the corner', () => {
 
   it('geometry: the awning mitres past the corner and the sign returns onto the cross street, on the right side', () => {
     for (const cs of ['left', 'right'] as const) {
-      const { geoms } = buildLot(lotOf(`wrap-${cs}`, W, D, true), cs);
+      const { geoms } = buildLot(boxed(lotOf(`wrap-${cs}`, W, D, true)), cs);
       const awnings = geoms.filter((x) => x.name.startsWith('sf:awning:')).flatMap((x) => verts(x.g));
       const signs = geoms.filter((x) => x.name.startsWith('sf:sign:')).flatMap((x) => verts(x.g));
       const cornerX = cs === 'left' ? 0 : W;

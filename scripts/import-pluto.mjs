@@ -380,7 +380,7 @@ async function run(args) {
       if (dist > 25 || converted) poiMoved.push(`${poi.id}: nearest suitable lot is ${dist.toFixed(0)} m from t=${poi.t}${converted ? ' (a non-shop lot was converted)' : ''}`);
     }
 
-    // ---- the interior doors (WAX DELI, the club door, HOME) are fixed world coordinates: the lot in front of each must be a real wall with a door
+    // ---- the interior doors (THE WAX MUSEUM, the club door, HOME) are fixed world coordinates: the lot in front of each must be a real wall with a door
     {
       const defs = await vite.ssrLoadModule('/src/world/interiors/defs.ts');
       const set2 = schema.loadFaces({ ...source, faces: newFaces });

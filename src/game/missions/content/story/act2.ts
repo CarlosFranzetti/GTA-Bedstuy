@@ -232,7 +232,7 @@ export function crateExpectations(ctx: PlaceCtx): MissionDef {
         lines: ['This garage is empty because my father forgot it. I have been paying the electric. He knows. He never mentions it. That is how we say love.', 'I leaked you the chart. The company on your notice is owned by a company that is owned by a man whose name is a bird.'],
       },
       {
-        kind: 'timer', seconds: 7, text: 'Watch the shutter come down on Wax Deli',
+        kind: 'timer', seconds: 7, text: 'Watch the shutter come down on the Wax Museum',
         beat: { letterbox: 7 },
         say: [
           { who: 'Ms. Odette', text: 'Thirty-eight years. I opened it the week the other shop went. I had four records and a hot plate.' },

@@ -184,6 +184,8 @@ export interface Lot {
   type: LotType;
   corner: boolean;
   poi?: PoiDef;
+  /** SIGNS2: the kind of shop sign this lot hangs, set by `dressSigns` so neighbours differ; unset = picked from the lot id */
+  signStyle?: { kind: import('@/textures/painters/signKinds').SignKind; pal: number; /** an awning under it (unset = as the kind decides) */ awning?: boolean };
 }
 
 // ---------------------------------------------------------------- materials / textures

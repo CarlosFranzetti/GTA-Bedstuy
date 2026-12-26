@@ -267,7 +267,7 @@ function gothicFace(L: number, n: number, o: { pink?: number; lobby: number }): 
       ...edges.map((a): Fitting => ({ kind: 'crest', a: Math.max(0.55, Math.min(L - 0.55, a)), y: 14.9, w: 1.05, h: 0.62, colour: TERRA })),
       ...(o.lobby >= 0 ? [-1.2, 1.2].map((d): Fitting => ({ kind: 'planter', a: mids[o.lobby] + d, w: 0.6, colour: '#232325' })) : []),
     ],
-    boards: pink ? [{ text: 'PINK PELICAN NAILS', a: (pink / 2) * p, y: 2.7, w: 4.2, bg: '#e58ab4', fg: '#3a1430' }] : undefined,
+    boards: pink ? [{ text: 'PINK PELICAN NAILS', a: (pink / 2) * p, y: 2.7, w: 4.2, bg: '#e58ab4', fg: '#3a1430', kind: 'painted' }] : undefined,
   };
 }
 function gothic(): FrontSpec {
@@ -304,7 +304,7 @@ function takeout(): FrontSpec {
     W(shop - 2.35, 0.55, 1.9, 2.2, { fill: 'glass' }), W(shop - 0.55, 0.05, 1.05, 2.7, { fill: 'glass', sill: false }), W(shop + 1.85, 0.55, 2.8, 2.2, { fill: 'glass' }),
   );
   f.escapes = [{ a0: 12.6, a1: 18.8, ys: [4.3, 7.35, 10.4], colour: '#141516' }];
-  f.boards = [{ text: 'AUNTIE PEPPERPOT', a: shop, y: 2.98, w: 6.2, bg: '#0e0e10', fg: '#efe2c0' }];
+  f.boards = [{ text: 'AUNTIE PEPPERPOT', a: shop, y: 2.98, w: 6.2, bg: '#0e0e10', fg: '#efe2c0', kind: 'gold' }];
   f.fittings!.push(
     // the carved black doorway and its pediment
     { kind: 'gable', a: door, y: 3.0, w: 2.3, h: 0.6, off: 0.24, colour: '#262325', colour2: '#1d1b1c' },

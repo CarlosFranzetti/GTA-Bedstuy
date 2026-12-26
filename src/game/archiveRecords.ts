@@ -1,5 +1,5 @@
 /**
- * The WAX DELI crates of REAL recordings under parody sleeves: ten public-domain "Pre-war dance floor" 78s (this file) and the open-licence
+ * The Wax Museum crates of REAL recordings under parody sleeves: ten public-domain "Pre-war dance floor" 78s (this file) and the open-licence
  * dance crate, 2005 to 2018 (src/game/danceRecords.ts).
  *
  * Every record is a REAL recording that is free to use, shown under an INVENTED artist, title, label and catalogue number with a sleeve painted

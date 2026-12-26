@@ -190,7 +190,7 @@ export function lastCallOnThroop(ctx: PlaceCtx): MissionDef {
     phoneIntro: { from: 'DJ Sloth', text: 'Midnight. The whole block, and a billboard, and a man with a check. I need you in the booth. I need your ears, if you can spare them.' },
     failJoke: { lowScore: 'The room walks out and takes the bass with it. The bass was the only thing holding the building up.', copsCalled: 'The cops arrive in a van that says COMMUNITY SAFETY on the side. It is not a joke. It is a van.' },
     followUps: [
-      { from: 'Ms. Odette', text: 'Gloria and I are going to run the old Wax Deli out of the land trust basement. We have a name. It is "Wax Deli, But Nobody Can Evict It Now."', delay: 90, ifFlag: F.END_TRUST },
+      { from: 'Ms. Odette', text: 'Gloria and I are going to run the old Wax Museum out of the land trust basement. We have a name. It is "The Wax Museum, But Nobody Can Evict It Now."', delay: 90, ifFlag: F.END_TRUST },
       { from: 'Hobbs', text: 'Congratulations on your acquisition. Please take care of the heat. I know a guy. I am the guy.', delay: 90, ifFlag: F.END_LANDLORD },
       { from: 'Pryce', text: 'Thank you for choosing to move forward. Your sublet is in the sky. The sky has a nice lobby.', delay: 90, ifFlag: F.END_BUYOUT },
       { from: 'DJ Sloth', text: 'I could not hear a single note, you know. I watched the room. The room told me. Thank you for being my ears.', delay: 150 },

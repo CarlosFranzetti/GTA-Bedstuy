@@ -1,4 +1,4 @@
-// ROOMS2: WAX DELI and the home room in the RUNNING hosted build: F at the built door, photographs with the game's own camera,
+// ROOMS2: THE WAX MUSEUM and the home room in the RUNNING hosted build: F at the built door, photographs with the game's own camera,
 // triangles and draws, every spot with the game's own F, F out again. Canvas hidden, loop stopped (MEMORY.md).
 // Usage: scripts/swarm-render.sh node scripts/dev/rooms2-shoot.mjs <outDir> --dist <hostedDist> [--q medium|phone] [--map real|grid] [--views 0] [--only home]
 import { createRequire } from 'node:module';

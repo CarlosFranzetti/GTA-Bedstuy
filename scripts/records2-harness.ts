@@ -1,4 +1,4 @@
-// RECORDS2 lane harness: the real WAX DELI shop UI over the real clips, no 3D world. For screenshots and the end-to-end clip check.
+// RECORDS2 lane harness: the real THE WAX MUSEUM shop UI over the real clips, no 3D world. For screenshots and the end-to-end clip check.
 import '@/ui/type.css';
 import { ShopUi } from '@/ui/ShopUi';
 import { Inventory } from '@/game/Inventory';

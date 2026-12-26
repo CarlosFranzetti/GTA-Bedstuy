@@ -220,7 +220,7 @@ export function buildRealBuildings(lots: ReadonlyArray<RealLot>, materials: IMat
     spec.widthM = fp.xr - fp.xl;
     specLots.push({
       id: lot.id, blockId: lot.blockId, side: lot.side, frontA: fa, frontB: fb, width: fp.xr - fp.xl, depth: fp.depth,
-      outward: lot.outward, type: lot.type, corner, spec, poi: lot.poi,
+      outward: lot.outward, type: lot.type, corner, spec, poi: lot.poi, signStyle: lot.signStyle,
     });
   }
   const built = buildBuildings(specLots, materials, rng);

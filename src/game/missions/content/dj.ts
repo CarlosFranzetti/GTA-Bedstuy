@@ -1,5 +1,5 @@
 /**
- * The DJ storyline, four chapters: Crate Digger (buy three records at Wax Deli), Open Decks (a two-minute set at the
+ * The DJ storyline, four chapters: Crate Digger (buy three records at The Wax Museum), Open Decks (a two-minute set at the
  * block party), The Password (find the hidden door to Aftersloth by following a flyer trail at night) and Aftersloth
  * Residency (a four-minute set with a generator twist). Interior ids, record ids and flags live in djIds.ts.
  */
@@ -15,7 +15,7 @@ export function crateDigger(): MissionDef {
   return {
     id: 'crate-digger',
     title: 'Crate Digger',
-    blurb: 'Wax Deli sells sandwiches, heroes and, in the back, records. Ms. Odette wants to see what you pick.',
+    blurb: 'The Wax Museum sells sandwiches, heroes and, in the back, records. Ms. Odette wants to see what you pick.',
     giverPoi: 'wax-deli',
     giver: door,
     triggerRadius: 3,
@@ -26,7 +26,7 @@ export function crateDigger(): MissionDef {
     failJoke: { timeUp: 'Ms. Odette: "Taste takes time. Yours is still loading."' },
     followUp: { from: 'Ms. Odette', text: "There is an open-decks slot at the block party. Evening. Don't be late and don't bring a laptop.", delay: 80 },
     objectives: [
-      { kind: 'enterInterior', id: INTERIOR_DELI, at: door, radius: 4, text: 'Walk into WAX DELI' },
+      { kind: 'enterInterior', id: INTERIOR_DELI, at: door, radius: 4, text: 'Walk into THE WAX MUSEUM' },
       { kind: 'buy', shop: SHOP_WAX_DELI, items: [...CRATE_RECORDS], at: door, text: 'Browse the bins (F) and buy Throop Night Bus, Spin Cycle Love and Fire Escape Sunrise', banter: ['Ms. Odette: "Nope. That one is a crime. The one next to it."'] },
       {
         kind: 'timer', seconds: 10, text: 'Wait for Ms. Odette, then head back outside',
@@ -61,7 +61,7 @@ export function openDecks(ctx: PlaceCtx): MissionDef {
     followUp: { from: 'Mama Rue', text: 'Somebody from Aftersloth heard you. Look for the flyers after 11. Do not tell them I told you.', delay: 90 },
     objectives: [
       { kind: 'goTo', at: party, radius: 14, presence: 'any', text: 'Head to the block party on Van Buren St' },
-      { kind: 'talkTo', at: mama, radius: 5, presence: 'onFoot', npc: 'Mama Rue', text: 'Check in with Mama Rue at the decks', lines: ['You must be the Wax Deli kid.', 'Two minutes. Keep the bass out of Mr. Pat\'s window.', 'The set goes on at seven. Evening, not early.'] },
+      { kind: 'talkTo', at: mama, radius: 5, presence: 'onFoot', npc: 'Mama Rue', text: 'Check in with Mama Rue at the decks', lines: ['You must be the Wax Museum kid.', 'Two minutes. Keep the bass out of Mr. Pat\'s window.', 'The set goes on at seven. Evening, not early.'] },
       { kind: 'waitUntilHour', from: 19, to: 22, at: party, radius: 22, text: 'Wait for the party to fill up (seven in the evening)', banter: ['A cookout gets lit. Smoke and string lights.'] },
       { kind: 'djSet', venue: VENUE_BLOCKPARTY, minutes: 2, minScore: 60, at: party, radius: 10, text: 'Play a two-minute set on the block party decks (score 60+)' },
     ],

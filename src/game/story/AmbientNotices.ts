@@ -54,7 +54,7 @@ export function ambientItems(grid: GridModel, real?: RealFrontage): AmbientItem[
     ...[['r3c1', 'W', 0.45], ['r3c1', 'W', 0.78], ['r4c1', 'W', 0.15], ['r4c1', 'W', 0.45]].map(([b, s, t], i) =>
       at(b as string, s as Side, t as number, base(`notice-${i}`, 'notice', 1.7, 0.5, 0.7, 'NOTICE OF INTENT', 'to accept offers\nfrom parties unknown\n\nSigned: nobody', { not: F.ACT1 }))),
     at('r1c1', 'S', 0.5, base('billboard-parallax', 'billboard', 6.5, 9, 3.4, 'PARALLAX LIVING', 'Live on a street that used to have a name.', { flag: F.ACT1 }, [F.END_TRUST])),
-    at('r2c1', 'W', 0.4, base('save-wax', 'poster', 2.0, 0.9, 1.2, 'SAVE WAX DELI', 'Records, patties, and a counter\nthat has never once asked\nwhat you do for a living.', { flag: F.ACT1, not: F.ODETTE_EVICTED })),
+    at('r2c1', 'W', 0.4, base('save-wax', 'poster', 2.0, 0.9, 1.2, 'SAVE THE WAX MUSEUM', 'Records, patties, and a counter\nthat has never once asked\nwhat you do for a living.', { flag: F.ACT1, not: F.ODETTE_EVICTED })),
     at('r0c0', 'W', 0.5, base('stillwater', 'poster', 1.9, 0.8, 1.1, 'STILLWATER COLLECTIVE', 'Sound baths. Breathwork.\nSliding scale. Silence extra.', { not: F.ACT3 })),
     at('r0c0', 'W', 0.56, base('community-partner', 'decal', 1.6, 0.55, 0.55, 'COMMUNITY PARTNER', 'Parallax Living\n(non-renewing)', { flag: F.ACT1 }, [F.END_TRUST])),
     at('r2c1', 'W', 0.4, base('wax-closed', 'notice', 1.5, 1.1, 1.4, 'CLOSED BY ORDER OF THE MARSHAL', 'Thirty-eight years.\nThe records are not here.', { flag: F.ODETTE_EVICTED })),

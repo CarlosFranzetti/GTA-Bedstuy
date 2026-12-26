@@ -1,5 +1,5 @@
 /**
- * The dance crate at WAX DELI: real, openly licensed dance tracks under parody sleeves.
+ * The dance crate at THE WAX MUSEUM: real, openly licensed dance tracks under parody sleeves.
  *
  * Rules (owner, 21 Nov 2026): dance records only, released 1980 to 2025, and ONLY under CC0, CC BY or CC BY-SA (any version, no NC, no ND).
  * Every row names the real artist, title, label, year, source page and the licence as the source shows it; the liner note prints them and the

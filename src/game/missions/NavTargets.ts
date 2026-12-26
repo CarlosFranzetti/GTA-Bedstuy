@@ -27,7 +27,7 @@ export function setNavTarget(id: InteriorId | null): void {
   for (const fn of listeners) fn();
 }
 
-/** Off -> HOME -> WAX DELI -> off. Returns the new selection. */
+/** Off -> HOME -> THE WAX MUSEUM -> off. Returns the new selection. */
 export function cycleNavTarget(): NavTarget | null {
   const i = selected === null ? -1 : NAV_TARGETS.findIndex((t) => t.id === selected);
   setNavTarget(i + 1 >= NAV_TARGETS.length ? null : NAV_TARGETS[i + 1].id);

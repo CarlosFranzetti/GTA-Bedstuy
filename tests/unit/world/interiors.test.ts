@@ -65,7 +65,7 @@ describe('interior state machine', () => {
   });
   it('walks outside -> fadingIn -> inside -> fadingOut -> outside with teleports at full black', () => {
     const t = make(12);
-    expect(t.it.prompt(at('deli'))).toBe('F  Enter WAX DELI');
+    expect(t.it.prompt(at('deli'))).toBe('F  Enter THE WAX MUSEUM');
     expect(t.it.prompt({ x: 0, z: 0 })).toBe('');
     expect(t.it.tryEnter(at('deli'))).toBe(true);
     expect(t.it.state).toBe('fadingIn'); expect(t.it.locked).toBe(true);
@@ -153,7 +153,7 @@ describe('interior state machine', () => {
   });
 });
 
-describe('H7: WAX DELI bins prompt and HOME visibility', () => {
+describe('H7: THE WAX MUSEUM bins prompt and HOME visibility', () => {
   it('the north crates and the counter both offer "Browse the bins" and open the shop panel', () => {
     const t = make(12);
     t.it.tryEnter(at('deli')); t.run(1);
