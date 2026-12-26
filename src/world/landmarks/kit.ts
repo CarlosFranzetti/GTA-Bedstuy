@@ -34,11 +34,13 @@ export interface QuadOpt {
   hint?: V3;
   /** vertex colour (flat material only): 0xrrggbb */
   color?: number;
+  /** KOSC2: a window pane's own number (windowShader.ts): which room, lit or dark, what colour at night. 1..0xffffff */
+  seed?: number;
   /** explicit uv rect [u0, v0, u1, v1] */
   uv?: [number, number, number, number];
 }
 
-interface Raw { p: number[]; n: number[]; uv: number[]; c: number[] }
+interface Raw { p: number[]; n: number[]; uv: number[]; c: number[]; seeds?: Map<number, number> }
 
 const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _c = new THREE.Vector3();
 const col = new THREE.Color();
@@ -146,7 +148,7 @@ export class Kit {
   }
 
   /** a triangle a-b-c, front = counter-clockwise; uv given per vertex (or planar by world size) */
-  tri(mat: THREE.Material, a: V3, b: V3, c: V3, o?: { hint?: V3; color?: number; uv?: [number, number][] }): void {
+  tri(mat: THREE.Material, a: V3, b: V3, c: V3, o?: { hint?: V3; color?: number; uv?: [number, number][]; seed?: number }): void {
     _a.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
     _b.set(c[0] - a[0], c[1] - a[1], c[2] - a[2]);
     _c.crossVectors(_a, _b);
@@ -171,6 +173,7 @@ export class Kit {
     this.push(r, a, n, ua[0], ua[1], col0);
     this.push(r, bb, n, ub[0], ub[1], col0);
     this.push(r, cc, n, uc[0], uc[1], col0);
+    if (o?.seed) for (let i = r.p.length / 3 - 3; i < r.p.length / 3; i++) (r.seeds ??= new Map()).set(i, o.seed);
     this.triangles++;
   }
 
@@ -181,7 +184,7 @@ export class Kit {
     const ru = o?.ru ?? lab / TILE, rv = o?.rv ?? lad / TILE;
     const [u0, v0, u1, v1] = o?.uv ?? [0, 0, ru, rv];
     const uvs: [number, number][] = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
-    const t = { hint: o?.hint, color: o?.color };
+    const t = { hint: o?.hint, color: o?.color, seed: o?.seed };
     this.tri(mat, a, b, c, { ...t, uv: [uvs[0], uvs[1], uvs[2]] });
     this.tri(mat, a, c, d, { ...t, uv: [uvs[0], uvs[2], uvs[3]] });
   }
@@ -360,6 +363,12 @@ export class Kit {
       g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
       g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
       g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      // KOSC2: window glass always carries the seed attribute (0 = the plain pane), so seeded and unseeded sites batch together
+      if (mat.userData.nightIntensity !== undefined) {
+        const st = new Uint8Array(nv * 4);
+        for (const [i, v] of r.seeds ?? []) { st[i * 4] = v & 255; st[i * 4 + 1] = (v >> 8) & 255; st[i * 4 + 2] = 1 + ((v >> 16) % 255); }
+        g.setAttribute('aStyle', new THREE.BufferAttribute(st, 4, true));
+      }
       if (colr) g.setAttribute('color', new THREE.BufferAttribute(colr, 3));
       if (tint) g.setAttribute('aTint', new THREE.BufferAttribute(tint, 3));
       g.computeBoundingSphere();

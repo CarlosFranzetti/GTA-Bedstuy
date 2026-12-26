@@ -4742,3 +4742,6 @@ Pedro and Lana painted pictures are in the loading screen (hosted build), 3 crop
 The five picked faces are baked and in the set (39 bodies); Odette, Clem, Akira and Adele wear theirs. rocket tests 217 of 217, tsc clean. Not yet seen dressed.
 ### 2026-12-26T09:52:17Z · Nadia Ferro (VOICEHUMAN)
 Wrap-up: 8 samples in docs/swarm/voice-samples/2026-12-26-human (Buck A, B, C; Flip A, B, C; today's). Nothing in the game changed, nobody listened.
+
+### 2026-12-26T11:30:35Z · Nadia (KOSC2)
+Kosciuszko east redone as records, switch still off; world tests green both ways; sheets docs/swarm/teams/sheets/kosc2-day.jpg and -night.jpg

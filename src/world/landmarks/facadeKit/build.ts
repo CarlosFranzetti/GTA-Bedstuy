@@ -16,7 +16,7 @@ import { resolveFacade, type FacadeRecord, type LotFacts, type ResolvedFacade, t
 import { FACADE_RUNS } from './runs';
 import { Fac } from '../koscKit';
 import { koscMats } from '../koscArt';
-import { buildFlank, buildFront, gapGate } from './front';
+import { buildFlank, buildFront, gapGate, paneSeed, type FrontSpec } from './front';
 
 const OUT: [number, number] = [0, -1];
 const HINT: V3 = [0, 0, -1];
@@ -111,7 +111,7 @@ export function buildFacadeLot(k: Kit, r: ResolvedFacade, x0: number, detail: nu
       const cx = bayX(b), a = cx - w.w / 2, c = cx + w.w / 2, top = sillY + w.h;
       const bayOut = w.type === 'bay' && detail > 0 ? 0.55 : 0;
       if (bayOut) k.box(wallOf(f), a - 0.25, L.y0, -bayOut, c + 0.25, L.y0 + L.h, 0, { color: tintOf(f) });
-      quadAt(m('window', (b * 7 + f * 3) % 4), a, c, sillY, top, bayOut + (detail > 1 ? 0.02 : 0.05));
+      k.quad(m('window', (b * 7 + f * 3) % 4), [a, sillY, -(bayOut + (detail > 1 ? 0.02 : 0.05))], [c, sillY, -(bayOut + (detail > 1 ? 0.02 : 0.05))], [c, top, -(bayOut + (detail > 1 ? 0.02 : 0.05))], [a, top, -(bayOut + (detail > 1 ? 0.02 : 0.05))], { hint: HINT, ru: 1, rv: 1, seed: paneSeed(new Fac(k, 0, 0, 1, 0, 0, -1), { a: cx, y: sillY }) });
       if (w.type === 'arched' || w.type === 'segmental') {
         // the head: a fan of the pane material over the flat pane (arched = half round, segmental = a shallow curve)
         const rise = w.type === 'arched' ? w.w / 2 : w.w * 0.16, n = detail > 1 ? 6 : 3;
@@ -209,22 +209,45 @@ export function buildFacadeLot(k: Kit, r: ResolvedFacade, x0: number, detail: nu
 function buildFrontLot(k: Kit, r: ResolvedFacade, x0: number, detail: number): void {
   const x1 = x0 + r.width, H = r.height + r.parapet, s = r.front!, [key, v] = WALL_KEY[r.levels[0].mat], wall = r.levels[0].mat === 'stucco' ? koscMats(k.lib).stucco : k.m(key, v), // smooth render for 'stucco' fronts
      tint = shade(r.levels[0].colour, r.wear.soot);
-  k.wall(wall, x0, 0, x0, r.depth, 0, H, [-1, 0], { color: tint });
-  k.wall(wall, x1, 0, x1, r.depth, 0, H, [1, 0], { color: tint });
+  // the viewer's right is x0: a flank with a full front (`flank.right.front`) replaces the plain wall there, `cut` takes the corner off
+  const cut = s.cut?.size ?? 0, fr = s.flank?.right?.front, fl = s.flank?.left?.front;
+  if (!fr) k.wall(wall, x0, cut, x0, r.depth, 0, H, [-1, 0], { color: tint });
+  if (!fl) k.wall(wall, x1, 0, x1, r.depth, 0, H, [1, 0], { color: tint });
   k.wall(wall, x0, r.depth, x1, r.depth, 0, H, [0, 1], { color: tint });
-  if (k.far || detail < 2) k.wall(wall, x0, 0, x1, 0, 0, H, [0, -1], { color: tint });
-  else k.wall(wall, x0, 0.22, x1, 0.22, r.height, H, [0, 1], { color: tint }); // the back of the parapet
-  k.floor(m2(k), [[x0, 0], [x1, 0], [x1, r.depth], [x0, r.depth]], r.height);
-  k.solidRect(x0, 0, x1, r.depth);
-  buildFront(new Fac(k, x1, 0, -1, 0, 0, -1), s, { width: r.width, height: H, detail, wall, wallColour: tint });
+  if (k.far || detail < 2) k.wall(wall, x0 + cut, 0, x1, 0, 0, H, [0, -1], { color: tint });
+  else k.wall(wall, x0 + cut, 0.22, x1, 0.22, r.height, H, [0, 1], { color: tint }); // the back of the parapet
+  if (k.far) { if (fr) k.wall(wall, x0, cut, x0, r.depth, 0, H, [-1, 0], { color: tint }); if (fl) k.wall(wall, x1, 0, x1, r.depth, 0, H, [1, 0], { color: tint }); }
+  const plan: [number, number][] = cut ? [[x0 + cut, 0], [x1, 0], [x1, r.depth], [x0, r.depth], [x0, cut]] : [[x0, 0], [x1, 0], [x1, r.depth], [x0, r.depth]];
+  const paint = s.plain && !k.far ? koscMats(k.lib).stucco : null;
+  k.floor(paint ?? m2(k), plan, r.height, paint ? { color: 0x2c2b29 } : undefined);
+  k.solidPoly(plan);
+  buildFront(new Fac(k, x1, 0, -1, 0, 0, -1), s, { width: r.width - cut, height: H, detail, wall, wallColour: tint });
   const stone = s.stone ?? '#cdc4b0';
-  if (s.flank?.left) buildFlank(new Fac(k, x1, r.depth, 0, -1, 1, 0), s.flank.left, { width: r.depth, height: H, detail, stone, wall, wallColour: tint });
-  if (s.flank?.right) buildFlank(new Fac(k, x0, 0, 0, 1, -1, 0), s.flank.right, { width: r.depth, height: H, detail, stone, wall, wallColour: tint });
-  if (!k.far && detail > 0) for (let i = 0; i < r.roof.length; i++) { const x = x0 + r.width * (0.2 + 0.6 * ((i * 0.618) % 1)), z = r.depth * (0.4 + 0.3 * ((i * 0.382) % 1)); if (r.roof[i] === 'vent') k.cyl(k.m('metalDark'), x, z, 0.2, r.height, H + 0.7, 6); else k.box(r.roof[i] === 'chimney' ? k.m('brickRed') : wall, x - 0.5, r.height, z - 0.5, x + 0.5, H + 1.3, z + 0.5, { color: r.roof[i] === 'chimney' ? undefined : tint }); }
+  const side = (spec: NonNullable<NonNullable<FrontSpec['flank']>['left']>, f: Fac, w: number): void => {
+    if (spec.front) { if (!k.far) { if (detail < 2) f.wall(wall, 0, w, 0, H, [], tint); buildFront(f, { ...spec.front, plain: s.plain }, { width: w, height: H, detail, wall, wallColour: tint }); } return; }
+    buildFlank(f, spec, { width: w, height: H, detail, stone, wall, wallColour: tint });
+  };
+  if (s.flank?.left) side(s.flank.left, new Fac(k, x1, r.depth, 0, -1, 1, 0), r.depth);
+  if (s.flank?.right) side(s.flank.right, new Fac(k, x0, cut, 0, 1, -1, 0), r.depth - cut);
+  if (cut && s.cut) cutCorner(k, x0, cut, H, detail, wall, tint, s);
+  if (!k.far && detail > 0) for (let i = 0; i < r.roof.length; i++) { const x = x0 + r.width * (0.2 + 0.6 * ((i * 0.618) % 1)), z = r.depth * (0.4 + 0.3 * ((i * 0.382) % 1)); if (r.roof[i] === 'vent') k.cyl(paint ?? k.m('metalDark'), x, z, 0.2, r.height, H + 0.7, 6, paint ? { color: 0x3a3b3d } : undefined); else k.box(r.roof[i] === 'chimney' ? k.m('brickRed') : wall, x - 0.5, r.height, z - 0.5, x + 0.5, H + 1.3, z + 0.5, { color: r.roof[i] === 'chimney' ? undefined : tint }); }
 }
 const m2 = (k: Kit): THREE.Material => k.m('tarRoof', 1);
 
-export interface FacadeRunEntry { rec: FacadeRecord; lot: LotFacts }
+/** the face across a cut corner: the wall, the corner door, a window a floor, and the cornice carried round */
+function cutCorner(k: Kit, x0: number, cut: number, H: number, detail: number, wall: THREE.Material, tint: number | undefined, s: FrontSpec): void {
+  const L = Math.hypot(cut, cut), q = Math.SQRT1_2, f = new Fac(k, x0 + cut, 0, -q, q, -q, -q); // from the front's end to the flank's start
+  f.wall(wall, 0, L, 0, H, [], tint);
+  if (k.far) return;
+  const spec: FrontSpec = {
+    stone: s.stone, frame: s.frame, plain: s.plain, cornice: s.cornice && { ...s.cornice, big: undefined, garland: false },
+    openings: [{ a: L / 2, y: 0.02, w: Math.min(1.3, L - 0.5), h: 2.6, fill: 'door', colour: s.cut!.door ?? '#141416' }, ...(s.cut!.windows ?? []).map((y) => ({ a: L / 2, y, w: L - 0.9, h: 1.8, head: 'flat' as const }))],
+    strips: s.strips?.filter((p) => p.a0 === undefined && p.a1 === undefined),
+  };
+  buildFront(f.shift(0.012), spec, { width: L, height: H, detail: Math.min(detail, 1), wall, wallColour: tint });
+}
+
+export interface FacadeRunEntry { rec: FacadeRecord; lot: LotFacts; /** metres the front stands behind the building line (a front yard) */ setback?: number; yard?: Yard }
 
 /** resolved lots of a run (in the run's order: left to right as seen from the street), scaled so their widths fill `siteW` exactly */
 export function resolveRun(entries: readonly FacadeRunEntry[], siteW: number): ResolvedFacade[] {
@@ -233,6 +256,48 @@ export function resolveRun(entries: readonly FacadeRunEntry[], siteW: number): R
   if (Math.abs(total - siteW) > Math.max(1.5, siteW * 0.08)) throw new Error(`facade run: the lots are ${total.toFixed(1)} m wide, the site is ${siteW.toFixed(1)} m`);
   const f = siteW / total;
   return Math.abs(f - 1) < 1e-3 ? rs : rs.map((r) => ({ ...r, width: r.width * f, gap: r.gap ? { ...r.gap, w: r.gap.w * f } : null }));
+}
+
+/**
+ * The same kit seen through a turned and moved frame: the child's (x, z) is (ox + ux x - uz z, oz + uz x + ux z) of the parent.
+ * A pure rotation, so winding holds. Used for a front set back behind the building line.
+ */
+export function turned(k: Kit, ox: number, oz: number, ux = 1, uz = 0): Kit {
+  const p = (v: V3): V3 => [ox + ux * v[0] - uz * v[2], v[1], oz + uz * v[0] + ux * v[2]];
+  const p2 = (x: number, z: number): [number, number] => [ox + ux * x - uz * z, oz + uz * x + ux * z];
+  const c = Object.create(k) as Kit;
+  c.tri = (mat, a, b, d, o) => k.tri(mat, p(a), p(b), p(d), o?.hint ? { ...o, hint: [ux * o.hint[0] - uz * o.hint[2], o.hint[1], uz * o.hint[0] + ux * o.hint[2]] } : o);
+  c.solidPoly = (pts) => k.solidPoly(pts.map((q) => p2(q[0], q[1])));
+  c.solidSeg = (a, b, d, e) => k.solidSeg(...p2(a, b), ...p2(d, e));
+  c.solidCircle = (x, z, r) => k.solidCircle(...p2(x, z), r);
+  c.solidRect = (a, b, d, e) => c.solidPoly([[a, b], [d, b], [d, e], [a, e]]);
+  c.toWorld = (x, z) => k.toWorld(...p2(x, z));
+  return c;
+}
+
+export interface Yard {
+  paving?: string;
+  /** the fence at the pavement line: iron pickets (with sunburst panels), pale slats, or none; `gap` = an open gate, metres from the viewer's left */
+  fence: { kind: 'iron' | 'sun' | 'slats' | 'none'; h: number; colour?: string };
+}
+
+/** the paved yard between the building line and a set-back front, and its fence along the pavement */
+function frontYard(k: Kit, y: Yard, x0: number, w: number, depth: number, detail: number): void {
+  if (k.far) return;
+  const mat = koscMats(k.lib).stucco;
+  k.floor(mat, [[x0, 0], [x0 + w, 0], [x0 + w, depth], [x0, depth]], 0.02, { color: colorOf(y.paving ?? '#77746d') });
+  const { kind, h } = y.fence;
+  if (kind === 'none') return;
+  const z = 0.12, col = { color: colorOf(y.fence.colour ?? (kind === 'slats' ? '#cfc8b8' : '#141516')) }, x1 = x0 + w;
+  k.solidSeg(x0, z, x1, z);
+  if (detail === 0) return;
+  const bar = (a: V3, b: V3, t: number): void => k.bar(mat, a, b, t, col);
+  if (kind === 'slats') { for (let x = x0 + 0.1; x < x1 - 0.1; x += detail > 1 ? 0.22 : 0.6) k.box(mat, x, 0.1, z - 0.03, x + 0.14, h, z + 0.03, col); return; }
+  bar([x0, h, z], [x1, h, z], 0.05); bar([x0, 0.2, z], [x1, 0.2, z], 0.05);
+  const step = detail > 1 ? 0.26 : 0.75;
+  for (let x = x0 + step / 2; x < x1; x += step) bar([x, 0, z], [x, h + (detail > 1 ? 0.14 : 0), z], 0.028);
+  for (const x of [x0 + 0.05, x1 - 0.05]) bar([x, 0, z], [x, h + 0.2, z], 0.09);
+  if (kind === 'sun' && detail > 1) for (let cx = x0 + 1; cx < x1 - 0.5; cx += 1.8) for (let i = 0; i < 5; i++) { const a = Math.PI * (0.15 + i * 0.175); bar([cx, 0.25, z - 0.03], [cx + Math.cos(a) * 0.75, 0.25 + Math.sin(a) * 0.75, z - 0.03], 0.035); }
 }
 
 /** the builder of a 'facade' site (layer.ts): `look.run` names the run in runs.ts */
@@ -244,7 +309,9 @@ export function* buildFacadeRun(c: BuildCtx): Generator<void> {
   let x = 0;
   for (const r of rs.slice().reverse()) { // the run lists lots left to right as seen from the street: local x runs right to left
     const g = r.gap, bx = x + (g?.side === 'right' ? g.w : 0); // the viewer's right is the lower local x
-    buildFacadeLot(k, { ...r, depth: Math.min(r.depth, row.site.d - 0.3) }, bx, detail);
+    const e = entries[rs.indexOf(r)], sb = e.setback ?? 0, ky = sb ? turned(k, 0, sb) : k;
+    buildFacadeLot(ky, { ...r, depth: Math.min(r.depth, row.site.d - 0.3 - sb) }, bx, detail);
+    if (sb && e.yard) frontYard(k, e.yard, bx, r.width, sb, detail);
     if (g) { const gx = g.side === 'right' ? x : x + r.width; gapGate(new Fac(k, gx + g.w, 0, -1, 0, 0, -1), 0, g.w, g.gate, detail); }
     x += r.width + (g?.w ?? 0);
     yield;
