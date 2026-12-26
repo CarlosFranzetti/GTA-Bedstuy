@@ -13,3 +13,24 @@ Brief: clothes in the running game read as smooth plastic shells. Paint only, in
 
 ## How to look
 `scripts/dev/clothes-shoot.sh <outDir> <tag>`: the eight outfits of `scripts/dev/clothes-people.txt`, front, back, chest, legs.
+`scripts/dev/clothes-game.mjs <out> --dist <dist> --q medium [--ids a,b]`: the nearest people in the running game, whole body, front and back.
+
+## Measured (25 to 26 Dec)
+- Painting a new look at 512, processor time in node, 16 people, old and new painter in turn in one process on a loaded box: median 537 ms before, 485 ms after (about 10 percent less).
+  Taken without the face picture layer. The six fold maps are built once and were not timed on their own.
+- No new texture, material, triangle or draw call: the paint goes into the map each person already has.
+- Tests: the textures folder, 448 tests, green after one fix (below); in entities only the five files that reach the painter were run.
+- `face-bake.test.ts` ("without a seam", la-denim, 0.458 against 0.45): the texel it reads there is sleeve cloth of the denim jacket, bled in from the tile below, not skin.
+  The test was left alone; the armhole seam was made fainter (0.17 to 0.13), which also looks better on white shirts.
+
+## Seen
+- `docs/swarm/teams/sheets/clothes-1.jpg`: eight outfits, before and after, front and back (showcase light, not the game's).
+- Better: elbows, waist, fork, knees and the stack on the shoe read as cloth; jackets have chest and hand pockets, yokes and armholes; stitching is a line instead of dots.
+
+## Weak or not done
+- Folds are painted: they do not move when a knee bends. Silhouettes are as before (straight tubes, square shoulders).
+- Skirts, coat flaps, hoods, collars and bags take the flat swatches of `pedPaintSwatch.ts`: no folds there. The hips above the leg seam have little.
+- The jeans' slanted pocket stitch still breaks into dashes: a texel is 4 mm there. Quilted puffers keep only faint folds.
+- A pale mark across the knee of one pair of jeans (flannelBoots) was there before and is not explained. The work jacket's zip still opens into a V with a bow of collar.
+- Not verified: a real graphics card, the phone tier (256 map).
+- The in-game picture is not done: the "before" frames (medium, old build) were taken, the "after" run waited in the shared render queue past the seat's hand-back time.
