@@ -28,3 +28,9 @@ Samples and the measurement table: `docs/swarm/voice-samples/2026-12-26-human/RE
   understands (per-line level, breath and grunt clips, overlaps). Not built.
 - Record Hakim, Tanya, Dev, Gerald (or cut Buck's replies to them).
 - Flip C has not been redone with Turbo takes. Turbo's speed here ran from about 10 to 45 s per take to over 4 min (loaded box).
+
+## Word check (whisper base.en; names are often misheard)
+- Flip B's 15 Turbo takes, one by one: every word heard; p02 reads as "your child at home" for "childhood home".
+- Mercer B whole file 175 of 196 words, Mercer C 150 of 193; C's one big gap (Line one ... six years) was re-heard alone
+  and is all there. B's gap "The mute button is pacing, Buck" (today's Boards clip) was not re-checked.
+- NOT checked: mercer-now, mercer-A, flip-now, flip-A, flip-C (time).
