@@ -13,7 +13,7 @@ const iph = devices['iPhone 13'];
 const SHAPES = { desktop: { viewport: { width: 1920, height: 1080 } }, phone: { ...iph, viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 }, wide: { ...iph, viewport: { width: 844, height: 390 }, deviceScaleFactor: 2 } };
 try {
   for (const [shape, opts] of Object.entries(SHAPES)) {
-    for (const [id, skip] of [['pedro', null], ['lana', 'pedro']]) {
+    for (const [id, skip] of [['pedro', null], ['lana', 'pedro']].filter(([i]) => !existsSync(`${out}/loading-${shape}-${i}.jpg`))) {
       const ctx = await browser.newContext(opts);
       const page = await ctx.newPage();
       const errors = [];

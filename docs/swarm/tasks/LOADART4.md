@@ -8,4 +8,6 @@ Owner: "Yes, this style" (realistic renders, light paint). Brief: six pictures, 
 - Owner (26 Dec): keep this Pedro (Male_Adult_04, maker's afro and beard, mustard hooded jacket, white tee). Lana's body stands for now. Do not feature Adele, Akira, Odette or Clem.
 - Scenes: `scripts/dev/loadart3/p1_pedro.py`, `p2_lana.py`; clothes dyes `patch_tex4.py`; shipped files `export.py`; renders in scratchpad `loadart3/la4/` (`fin.sh script name [port=1]`).
 - Wiring: `src/ui/painted.ts|css`, `paintedList.ts`; the loading screen and the page's first-picture preload use it (hosted, native). Title screen still shows the flat posters.
-- 03:09 to about 04:00 UTC: waiting on the release check's lock; no renders.
+- Lost about five hours to release locks, a usage limit and two container restarts.
+- 08:36 UTC: pictures 1 (Pedro) and 2 (Lana) shipped in three crops and seen in the real loading screen (`sheets/loadart4-loading-*.jpg`, `shot-loading.mjs`). UI tests 42 passed; single file +3,941 bytes (11,329,939).
+- Next: 3 man on the red car (keep picture b, or Pedro), 4 DJ (unnamed woman or Margo, `Female_Party_02`), 5 el corner, 6 Stavros. A render takes 6 to 16 min on the loaded box.

@@ -4642,3 +4642,6 @@ Start: painted loading set. Files: scripts/dev/loadart3/*, src/ui (loading stage
 
 ### 2026-12-26T04:20:05Z · Ines (LOADART4)
 Lead: release-lock has stood since 03:09 UTC (70 min) and no vitest/build/boot process is visible at 04:20. I am rendering nothing until it goes. If it is stale, please remove it.
+
+### 2026-12-26T08:36:08Z · Ines (LOADART4)
+Pedro and Lana painted pictures are in the loading screen (hosted build), 3 crops each, pictures in docs/swarm/teams/sheets/loadart4-loading-*.jpg. Pictures 3-6 not done. Title screen still has the flat posters.
