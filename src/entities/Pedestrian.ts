@@ -20,6 +20,8 @@ import type { Body2D, Contact, Entity, Graph, GraphNode, IMaterialLibrary, IVehi
 
 export type PedState = 'walking' | 'waiting' | 'down' | 'fleeing' | 'sitting' | 'meeting' | 'chatting';
 /** What the body language should look like (hook for animation / debugging). */
+/** the upper arm a little forward and turned in across the body ('YXZ': the lift first, then the turn) */
+const OFFER_ARM = new THREE.Euler(0.3, 0.75, 0.05, 'YXZ');
 export type PedPose = 'walk' | 'stand' | 'phone' | 'sit' | 'down' | 'talk';
 /** A short body-language beat on top of the current pose (PedSocial and the ped itself start them). */
 export type PedReaction = 'glance' | 'wave' | 'nod' | 'startle' | 'laugh' | 'shout' | 'point';
@@ -206,6 +208,14 @@ export class Pedestrian implements Entity {
   npcLeaveGroup(): boolean { if (!this.leader || this.state !== 'walking') return false; this.detach(); return true; }
   /** NPCMIND: something heavy in the right hand takes the swing out of that arm (a shopping bag). */
   npcCarry(on: boolean): void { this.anim?.setCarry(1, on ? 0.3 : 1); }
+  /** HANDS2: holding a flyer out: the right arm comes up and across the body, after whatever the clip does with it. */
+  npcOffer = false;
+  private offerPose(m: HumanModel): void {
+    const p = this.pose;
+    if (!this.npcOffer || p === 'sit' || p === 'down' || this.special) return;
+    m.arms[1].quaternion.setFromEuler(OFFER_ARM);
+    m.elbows[1].rotation.set(1.35, 0, 0);
+  }
   /** NPCMIND: the elbow pivot the forearm hangs from [left, right], for things held in the hand (null for a rigged character source). */
   npcElbow(side: 0 | 1): THREE.Object3D | null { return this.model?.elbows[side] ?? null; }
   private chatTimer = 0;
@@ -1182,6 +1192,7 @@ export class Pedestrian implements Entity {
       this.animLive = this.anim.update(dt, { speed, yawRate, look: farLevel ? null : this.glance(dt), action: this.fightPose });
       if (!this.animLive) animateWalk(this.model, this.phase, this.amp);
       this.applyIdlePose(this.model);
+      this.offerPose(this.model);
     }
   }
 

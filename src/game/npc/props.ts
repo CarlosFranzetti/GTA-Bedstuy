@@ -6,6 +6,13 @@
 import * as THREE from 'three';
 import type { Pedestrian } from '@/entities/Pedestrian';
 import { collarOf, dogShape, PHASES } from './dogShape';
+import { handsOf, type HandPose } from '@/entities/models/pedHands';
+
+/** HANDS2: the shape the right hand takes for each thing held in it */
+export const PROP_HAND: Partial<Record<PropKind, HandPose>> = { bag: 'grip', dog: 'grip', phone: 'pinch', flyers: 'pinch' };
+/** where a pinched thing stands in the hand: the flyer's lower edge a centimetre under the pinch, the phone held a third up */
+const PINCHED: Partial<Record<PropKind, number>> = { flyers: 0, phone: 0 };
+type Framed = { frame?: (pose: HandPose, side: 0 | 1) => { at: THREE.Vector3; palm: THREE.Vector3; thumb: THREE.Vector3 } | null };
 
 export type PropKind = 'bag' | 'dog' | 'phone' | 'table' | 'hat' | 'stop' | 'flyers';
 export interface Prop {
@@ -28,12 +35,13 @@ function boxes(kind: PropKind, seed: number): Part[] {
   const g = (i: number): string => GOODS[(seed + i * 3) % GOODS.length];
   switch (kind) {
     case 'bag': { const b = BAGS[seed % BAGS.length]; return [[0.26, 0.3, 0.13, 0, -0.28, 0, b], [0.02, 0.16, 0.02, -0.08, -0.06, 0, b, 0.8], [0.02, 0.16, 0.02, 0.08, -0.06, 0, b, 0.8], [0.08, 0.12, 0.06, 0.05, -0.1, 0.01, '#7d8b4a'], [0.05, 0.2, 0.05, -0.05, -0.08, 0, '#c39a5b']]; }
-    case 'phone': return [[0.075, 0.15, 0.012, 0, 0.05, 0, '#1b1d20']];
+    case 'phone': return [[0.072, 0.146, 0.009, 0, 0.048, 0, '#1b1d20']];
     case 'hat': return [[0.34, 0.025, 0.32, 0, 0.02, 0, '#6d2f2a'], [0.21, 0.13, 0.2, 0, 0.09, 0, '#7a352e'], [0.215, 0.03, 0.205, 0, 0.045, 0, '#22201f']];
     case 'dog': return []; // dogShape.ts
     case 'table': return tableParts(seed);
     case 'stop': return stopParts();
-    case 'flyers': return [[0.13, 0.19, 0.022, 0, 0.03, 0, '#e9dfc6'], [0.132, 0.11, 0.024, 0, 0.065, 0, '#3b2a5e'], [0.134, 0.022, 0.026, 0, 0.012, 0, '#f0913a']];
+    // held by the lower edge: the sheet stands up from the pinch (y 0), a centimetre of it below
+    case 'flyers': return [[0.13, 0.185, 0.005, 0, 0.0825, 0, '#e9dfc6'], [0.116, 0.092, 0.007, 0, 0.12, 0, '#3b2a5e'], [0.116, 0.018, 0.008, 0, 0.055, 0, '#f0913a']];
   }
 }
 
@@ -140,6 +148,9 @@ export class NpcProps {
   private readonly max: number;
   private readonly m = new THREE.Matrix4();
   private readonly v = new THREE.Vector3();
+  private readonly x = new THREE.Vector3();
+  private readonly y = new THREE.Vector3();
+  private readonly z = new THREE.Vector3();
   private readonly e = new THREE.Euler(0, 0, 0, 'YXZ');
 
   constructor(private readonly scene: THREE.Object3D, readonly cap: number) {
@@ -169,7 +180,25 @@ export class NpcProps {
     this.list.push(p);
     return p;
   }
-  remove(p: Prop | null): void { if (!p) return; const i = this.list.indexOf(p); if (i >= 0) this.list.splice(i, 1); }
+  remove(p: Prop | null): void {
+    if (!p) return;
+    const i = this.list.indexOf(p);
+    if (i < 0) return;
+    this.list.splice(i, 1);
+    if (p.ped && PROP_HAND[p.kind] && !this.list.some((q) => q.ped === p.ped && PROP_HAND[q.kind])) this.hand(p, false);
+  }
+
+  /** HANDS2: the holder's right hand takes the shape of what is in it, or lets go. */
+  private hand(p: Prop, on: boolean): void {
+    const ped = p.ped!, h = handsOf(ped.object3D);
+    // the older bodies (and phones) keep what they had: an open hand and the old places
+    if (!h || !('frame' in h)) return;
+    if (p.kind === 'flyers') ped.npcOffer = on;
+    const pose = on ? PROP_HAND[p.kind]! : null;
+    if (h.held === pose) return;
+    h.held = pose;
+    h.set('open', pose ?? 'open');
+  }
 
   /** Once a frame: every prop near the player at its owner's hand, side or front. */
   update(dt: number, player: { x: number; z: number }): void {
@@ -182,6 +211,7 @@ export class NpcProps {
     }
     for (const p of this.list) {
       p.t += dt;
+      if (p.ped && PROP_HAND[p.kind]) this.hand(p, true);
       if (!this.place(p, player)) continue;
       const walking = p.kind === 'dog' && p.ped?.pose === 'walk';
       const t = template(p.kind, p.seed, walking ? 1 + Math.floor((p.t * 1.7 % 1) * (PHASES - 1)) : 0);
@@ -221,9 +251,26 @@ export class NpcProps {
     const elbow = ped.npcElbow(1);
     if (!elbow) { put(0.28, 0, g.y + 0.72); return true; }
     elbow.updateWorldMatrix(true, false);
-    this.v.set(0, p.kind === 'phone' ? -0.33 : -0.3, 0).applyMatrix4(elbow.matrixWorld);
+    const f = this.frameOf(p);
+    if (f && p.kind in PINCHED) {
+      // stood in the pinch: flat against the palm's line, its top toward the thumb side, whatever the arm is doing
+      const Z = this.z.copy(f.palm).transformDirection(elbow.matrixWorld), Y = this.y.copy(f.thumb).transformDirection(elbow.matrixWorld);
+      Y.addScaledVector(Z, -Y.dot(Z)).normalize();
+      this.v.copy(f.at).applyMatrix4(elbow.matrixWorld);
+      this.m.makeBasis(this.x.crossVectors(Y, Z), Y, Z).setPosition(this.v);
+      return true;
+    }
+    this.v.copy(f?.at ?? this.v.set(0, p.kind === 'phone' ? -0.33 : -0.3, 0)).applyMatrix4(elbow.matrixWorld);
+    // the older bodies hold a flyer at the old place: its middle there, as before
+    if (!f && p.kind === 'flyers') this.v.y -= 0.055;
     this.m.makeRotationFromEuler(e.set(0, yaw + (p.kind === 'bag' ? Math.PI / 2 : 0), 0)).setPosition(this.v.x, this.v.y, this.v.z);
     return true;
+  }
+
+  /** where the holder's right hand holds this thing (forearm bone space); null on the older bodies, which keep the old places */
+  private frameOf(p: Prop): ReturnType<NonNullable<Framed['frame']>> {
+    const pose = PROP_HAND[p.kind], h = pose ? handsOf(p.ped?.object3D) as Framed | null : null;
+    return h?.frame?.(pose!, 1) ?? null;
   }
 
   /** The lead: from the hand to the collar, hanging a little. Returns the corners written. */
@@ -231,7 +278,7 @@ export class NpcProps {
     const elbow = p.ped!.npcElbow(1);
     if (!elbow) return 0;
     elbow.updateWorldMatrix(true, false);
-    const a = new THREE.Vector3(0, -0.3, 0).applyMatrix4(elbow.matrixWorld), k = collarOf(p.seed % 36), b = new THREE.Vector3(0, k.y, k.z).applyMatrix4(this.m);
+    const a = (this.frameOf(p)?.at.clone() ?? new THREE.Vector3(0, -0.3, 0)).applyMatrix4(elbow.matrixWorld), k = collarOf(p.seed % 36), b = new THREE.Vector3(0, k.y, k.z).applyMatrix4(this.m);
     const mid = a.clone().add(b).multiplyScalar(0.5); mid.y -= 0.1;
     const P = this.pos.array as Float32Array, N = this.nrm.array as Float32Array, C = this.col.array as Float32Array, w = 0.007;
     let i = o * 3;
@@ -250,5 +297,5 @@ export class NpcProps {
     (this.col.array as Float32Array).set(t.col, o * 3);
   }
 
-  dispose(): void { this.list.length = 0; this.stops.length = 0; this.mesh.removeFromParent(); this.geo.dispose(); (this.mesh.material as THREE.Material).dispose(); }
+  dispose(): void { for (const p of [...this.list]) this.remove(p); this.stops.length = 0; this.mesh.removeFromParent(); this.geo.dispose(); (this.mesh.material as THREE.Material).dispose(); }
 }

@@ -15,7 +15,7 @@ import { applyBodyLayers, armClearRad, makeBodyLayerState, type BodyLayerIn } fr
 import { applyRunStyle, runStyleWeight } from './runStyle';
 import { armSegments, torsoHalfWidthAt } from '../models/pedProportions';
 import type { PedModel } from '../models/pedBody';
-import { poseHands, reachOff } from './offHand';
+import { carryOut, poseHands, reachOff } from './offHand';
 import { measureFeet } from './footShape';
 import { tidyLeg, type FootTurn } from './legTidy';
 
@@ -548,6 +548,7 @@ export class AnimController {
     // GRIP: closed fists, a gripped weapon, the left hand on it
     const t = this.target, act = this.actionW > 0.01 ? this.lastAction : null;
     poseHands(t.group, act, this.actionW);
+    carryOut(t.group, t.arms[1], act ? this.actionW : 0);
     if (act && t.group && t.torso) reachOff(t.group, t.torso, t.arms[0], t.elbows[0], act, this.actionW);
     return true;
   }

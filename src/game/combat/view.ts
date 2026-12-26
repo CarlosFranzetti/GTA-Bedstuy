@@ -12,10 +12,16 @@ import type { Blood } from './blood';
 import { BloodView } from './bloodView';
 import type { ThrowKind } from './projectile';
 import type { Hands } from '@/entities/models/pedHands';
-import { HeldItem } from './weaponModels';
+import { HELD, HeldItem } from './weaponModels';
 
 /** the hold point on a figure without skin (forearm bone space) */
 const FALLBACK_HOLD = new THREE.Vector3(0, -0.3, 0);
+
+/** the hands of the person whose forearm this is: on the bone itself, or on the figure it belongs to (the realistic people) */
+function handsAt(anchor: THREE.Object3D): Hands | null {
+  for (let o: THREE.Object3D | null = anchor; o; o = o.parent) { const h = o.userData.hands as Hands | undefined; if (h) return h; if (o.name === 'human') break; }
+  return null;
+}
 
 export type Burst = 'glass' | 'dust' | 'spark' | 'puff';
 export interface V3 { x: number; y: number; z: number }
@@ -226,8 +232,10 @@ export class CombatView implements CombatFx {
     this.heldItem = item; this.heldAnchor = anchor;
     if (item === 'fists' || !anchor) return;
     // GRIP: at the hold point of the closed hand (a figure without skin: just below the wrist)
-    const hands = (anchor.userData.hands as Hands | undefined) ?? null;
-    this.held = new HeldItem(item, hands?.holdR ?? FALLBACK_HOLD, hands?.scale ?? 1);
+    const hands = handsAt(anchor);
+    // HANDS2: the realistic people's thing sits in the hollow measured for the shape the hand takes (a brick in the cup, a gun in the gun hand)
+    const hand = HELD[item].hand, measured = (hands as { frame?: (p: string, side: 0 | 1) => { at: THREE.Vector3 } | null } | null)?.frame?.(hand, 1);
+    this.held = new HeldItem(item, measured?.at ?? hands?.holdR ?? FALLBACK_HOLD, hands?.scale ?? 1);
     if (hands) { hands.held = this.held.def.hand; hands.heldOff = this.held.def.off; hands.offTarget = this.held.off; }
     let o: THREE.Object3D | null = anchor; while (o && o.name !== 'human') o = o.parent;
     this.figure = o;
@@ -237,7 +245,7 @@ export class CombatView implements CombatFx {
   private drop(): void {
     this.held?.root.removeFromParent();
     this.held = null;
-    const hands = this.heldAnchor?.userData.hands as Hands | undefined;
+    const hands = this.heldAnchor ? handsAt(this.heldAnchor) : null;
     if (hands) { hands.held = null; hands.offTarget = null; }
   }
 

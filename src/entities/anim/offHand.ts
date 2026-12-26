@@ -21,6 +21,17 @@ export function poseHands(group: THREE.Object3D | undefined, a: ActionPose | nul
 }
 
 const T = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Vector3(), X = new THREE.Vector3(1, 0, 0), Q = new THREE.Quaternion(), K = new THREE.Quaternion();
+const Z = new THREE.Vector3(0, 0, 1), CARRY_OUT = 0.11;
+/**
+ * HANDS2: a thing carried with the arm hanging sits on the body side of the hollow, inside a wide hip: the realistic person's right arm is held
+ * a little further out (`w`: how far an action has taken the arm over). The arm was written this frame, so this never adds up.
+ */
+export function carryOut(group: THREE.Object3D | undefined, arm: THREE.Object3D, w: number): void {
+  const h = handsOf(group);
+  if (!h?.held || !('frame' in h) || w >= 1) return;
+  arm.quaternion.premultiply(K.setFromAxisAngle(Z, CARRY_OUT * (1 - w)));
+}
+
 /** Put the left hand on `offTarget`. Runs after the pose is written; `arm` and `elbow` are the left arm's bones, `torso` their parent. */
 export function reachOff(group: THREE.Object3D | undefined, torso: THREE.Object3D, arm: THREE.Object3D, elbow: THREE.Object3D, a: ActionPose | null, w: number): void {
   const h = handsOf(group);

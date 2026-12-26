@@ -9,8 +9,8 @@
  */
 import * as THREE from 'three';
 
-export type HandPose = 'open' | 'fist' | 'grip' | 'gun' | 'cup' | 'block';
-export const HAND_POSES: readonly HandPose[] = ['open', 'fist', 'grip', 'gun', 'cup', 'block'];
+export type HandPose = 'open' | 'fist' | 'grip' | 'gun' | 'cup' | 'block' | 'pinch';
+export const HAND_POSES: readonly HandPose[] = ['open', 'fist', 'grip', 'gun', 'cup', 'block', 'pinch'];
 
 /** wrist to fingertip of the adult hand the numbers below were set on (m) */
 export const HAND_REF = 0.198;
@@ -27,6 +27,8 @@ const POSE: Record<Exclude<HandPose, 'open'>, { f: readonly number[]; i: readonl
   gun: { f: [0.95, 1.1, 0.6], i: [0.3, 0.75, 0.3], thumb: [-0.62, -0.75, -0.2], end: [0.1, -1, 0] },
   block: { f: [0.12, 1.15, 0.45], i: [0.12, 1.15, 0.45], thumb: [-1, -0.22, -0.1], end: [-0.3, -1, 0.15] },
   cup: { f: [0.7, 0.75, 0.4], i: [0.6, 0.7, 0.35], thumb: [-0.35, -0.9, -0.3], end: [-0.1, -1, 0.05] },
+  // HANDS2: the realistic people have a pinch of their own (rocketPinch.ts); this coarse hand only closes a little round a flat thing
+  pinch: { f: [0.25, 0.25, 0.15], i: [0.25, 0.25, 0.15], thumb: [-0.55, -0.82, -0.15], end: [-0.45, -0.9, 0] },
 };
 /** the resting thumb lies along the front of the palm (the baked one had been swung over the back of the hand, and was as long as the index finger) */
 const THUMB_REST = [-0.24, -0.93, -0.28] as const, THUMB_LEN = 0.84;

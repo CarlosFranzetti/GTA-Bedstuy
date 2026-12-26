@@ -16,7 +16,7 @@ import { Rng as RngClass } from '@/core/Rng';
 import { measureFeet } from '@/entities/anim/footShape';
 import { pickPedVariant } from './pedBody';
 import { FAR_DIST, MID_DIST, PedLod } from './pedBodyHi';
-import { BakedHandShapes, CURL, RocketHands, RocketHandShapes, curlHand, findHand, type BakedHands, type HandFrame, type HandShapes } from './rocketHands';
+import { BakedHandShapes, CURL, RocketHands, RocketHandShapes, curlHand, findHand, withShapes, type BakedHands, type HandFrame, type HandHolds, type HandShapes } from './rocketHands';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import type { PedModel } from './pedBody';
 import type { HumanModel } from './humanModel';
@@ -47,6 +47,8 @@ export interface RocketTemplate {
   feet: ReturnType<typeof measureFeet>;
   holdL: THREE.Vector3;
   holdR: THREE.Vector3;
+  /** HANDS2: where things sit in each shape of each hand (null for a file without baked hands) */
+  holds?: HandHolds | null;
   handScale: number;
 }
 
@@ -223,7 +225,7 @@ export function adoptRocket(entry: RocketEntry, scene: THREE.Object3D, baked: Ba
   for (const meshes of byLevel) for (const m of meshes) exactWeights(m.geometry);
   for (const meshes of byLevel.slice(0, 2)) smoothShoulders(meshes.map((m) => m.geometry), shoulders);
   const halfWidth = trunkWidths(byLevel[0][0].geometry, arms);
-  let holds: HandFrame[] = [];
+  let holds: HandFrame[] = [], table: HandHolds | null = null;
   const levels: Part[][] = byLevel.map((meshes, level) => meshes.map((m) => {
     const g = m.geometry, mat = m.material as THREE.MeshStandardMaterial;
     // the look shader reads `aPiece` (worn pieces); a body that waits for its build must say "none", or it is painted as a hat
@@ -233,12 +235,16 @@ export function adoptRocket(entry: RocketEntry, scene: THREE.Object3D, baked: Ba
     if (mat.map) { mat.map.colorSpace = THREE.SRGBColorSpace; mat.map.anisotropy = 4; }
     let hands: HandShapes | null = null;
     if (baked) {
-      if (level === 0) relaxHands(g, baked);
-      if (level === 0) matchHands(g, mat.map, baked, entry);
       // a version 2 file: the resting hand is already curled, and the closed ones are kept beside the close level
       if (level === 0) {
-        hands = new BakedHandShapes(g, baked);
-        holds = [findHand(g, chain('elbowL'), entry.height, 0), findHand(g, chain('elbowR'), entry.height, 1)].filter(Boolean) as HandFrame[];
+        const found = [findHand(g, chain('elbowL'), entry.height, 0), findHand(g, chain('elbowR'), entry.height, 1)];
+        // HANDS2: the pinch, the cup and the hold points, from the hand as baked (before it is relaxed)
+        const made = withShapes(g, baked, found, [world('elbowL'), world('elbowR')]);
+        table = made.holds;
+        relaxHands(g, made.baked);
+        matchHands(g, mat.map, made.baked, entry);
+        hands = new BakedHandShapes(g, made.baked);
+        holds = found.filter(Boolean) as HandFrame[];
       }
     } else if (level < 2) {
       const found = [findHand(g, chain('elbowL'), entry.height, 0), findHand(g, chain('elbowR'), entry.height, 1)];
@@ -253,10 +259,12 @@ export function adoptRocket(entry: RocketEntry, scene: THREE.Object3D, baked: Ba
   }));
   // where a handle sits, in the forearm bone's space: just past the knuckles, against the palm
   const hold = (i: 0 | 1): THREE.Vector3 => {
+    const measured = (table as HandHolds | null)?.grip[i];
+    if (measured) return measured.at.clone();
     const h = holds[i], elbow = world(i ? 'elbowR' : 'elbowL');
     return h ? h.wrist.clone().addScaledVector(h.u, h.length * 0.48).addScaledVector(h.n, h.t0 + 0.03).sub(elbow) : new THREE.Vector3(0, -0.3, -0.01);
   };
-  const t: RocketTemplate = { entry, female: entry.sex ? entry.sex === 'f' : /female/i.test(entry.name), bones: order, levels, halfWidth, feet: null, holdL: hold(0), holdR: hold(1), handScale: holds[0] ? holds[0].length / 0.19 : 1 };
+  const t: RocketTemplate = { entry, female: entry.sex ? entry.sex === 'f' : /female/i.test(entry.name), bones: order, levels, halfWidth, feet: null, holdL: hold(0), holdR: hold(1), holds: table, handScale: holds[0] ? holds[0].length / 0.19 : 1 };
   LOADED.push(t);
   // the shoe is read from the skin once here and handed to every person of this body (measureFeet walks the whole mesh)
   const sample = buildRocketPerson(LOADED.length - 1);
@@ -283,12 +291,12 @@ export async function loadRocket(base = `${import.meta.env.BASE_URL ?? '/'}rocke
 
 /** The closed hands of a version 2 file, or null. (RP-CAST's `rocketFormat.readHands` reads the same block.) */
 export async function readBakedHands(gltf: { parser: { json: unknown; getDependency(type: string, i: number): Promise<unknown> } }): Promise<BakedHands | null> {
-  const meshes = (gltf.parser.json as { meshes?: Array<{ name: string; extras?: { hands?: { ids: number; n: number; fist: number[]; grip: number[] } } }> }).meshes;
+  const meshes = (gltf.parser.json as { meshes?: Array<{ name: string; extras?: { hands?: { ids: number; n: number; fist: number[]; grip: number[]; gun?: number[] } } }> }).meshes;
   const h = meshes?.find((m) => m.name === 'close')?.extras?.hands;
   if (!h) return null;
   const get = async (i: number): Promise<THREE.BufferAttribute> => (await gltf.parser.getDependency('accessor', i)) as THREE.BufferAttribute;
   const pair = async (p: number[]): Promise<[Float32Array, Float32Array]> => [(await get(p[0])).array as Float32Array, (await get(p[1])).array as Float32Array];
-  return { ids: (await get(h.ids)).array as Uint16Array, n: h.n, fist: await pair(h.fist), grip: await pair(h.grip) };
+  return { ids: (await get(h.ids)).array as Uint16Array, n: h.n, fist: await pair(h.fist), grip: await pair(h.grip), gun: h.gun ? await pair(h.gun) : undefined };
 }
 
 // ------------------------------------------------------------------ one person
@@ -331,7 +339,7 @@ export function buildRocketPerson(which: number, rng?: Rng): PedModel | null {
   if (elbow) group.userData.armRest = Math.atan2(Math.abs(elbow.position.x), Math.abs(elbow.position.y)) + 0.05;
   // judged on pictures (26 Dec): a jacket's width must not hold the arms out, the idle lean and glances read large on these bodies, feet a hip apart
   group.userData.splayMax = 0.07; group.userData.calm = 0.55; group.userData.stance = 0.033;
-  group.userData.hands = new RocketHands(handy, L.holdL, L.holdR, L.handScale);
+  group.userData.hands = new RocketHands(handy, L.holdL, L.holdR, L.handScale, L.holds ?? null);
   group.userData.halfWidth = (y: number): number => L.halfWidth(y / group.scale.y) * group.scale.x;
   if (L.feet) group.userData.feet = L.feet;
   const sex = L.female ? 'f' : 'm';

@@ -4793,3 +4793,9 @@ Renamed the cameo to McBibbims everywhere (files, ids, switch MCBIBBIMS_ON / VIT
 
 ### 2026-12-26T18:46:11Z · Imani Castellanos (MCBIBBIMS4)
 Done: look fixes, posters, play-through, switch proven. Committed in my branch. Pictures docs/swarm/teams/sheets/mcbibbims4-*.
+
+### 2026-12-26T18:52:07Z · Imani (HANDS2)
+Start: taking rocketHands.ts, rocketPeople.ts hand bits, combat/view+weaponModels holds, npc/props.ts holds. Not touching mcbibbims bake, cameo/ or colours.
+
+### 2026-12-26T19:36:12Z · Imani (HANDS2)
+Done: pinch and cup hands, gun hand used, measured hold points; fixed realistic hands never closing on weapons. Uncommitted in my worktree (branch worktree-agent-ab51e6002351d33af). Notes docs/swarm/tasks/HANDS2.md.
