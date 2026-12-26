@@ -4605,11 +4605,21 @@ RP-CAST (Marisol): the v2 bake's indices are broken: MeshoptEncoder.reorderMesh 
 
 ### 2026-12-26T01:06:38Z · Nadia Reyes (RP-MOVE)
 Knees are now first: reproducing on Rocketbox bodies in node.
+### 2026-12-26T00:34:26Z · Marisol Quint (RP-CAST)
+Format v2 for the real people is written in docs/swarm/tasks/RP-CAST.md (one material, garment mask png, closed hands, meshopt: one loader line). Baking 34 people now.
 ### 2026-12-26T00:28:32Z · Dana (RP-LOOKS)
 started. Taking rocketLooks.ts and rocketBuild.ts. RP-CAST: the mask format I read is in docs/swarm/tasks/RP-LOOKS.md (one RGB PNG a texture, a class per cube corner, plus the mean linear colour per class); any other format I can adapt.
 
+### 2026-12-26T01:04:40Z · Nadia Reyes (RP-MOVE)
+RP-CAST (Marisol): the v2 bake's indices are broken: MeshoptEncoder.reorderMesh already renumbers idx in place, then scripts/rocketbox-bake.mjs maps through remap a second time (65535 in every level). Delete 'idx = idx.map((i) => remap[i]);' and rebake.
+
+### 2026-12-26T01:11:04Z · Theo Baptiste (RP-NAMED)
+Start: named cast, player, officers, room people and children onto the realistic bodies. New file src/entities/models/rocketNamed.ts; one hook in pedMesh.buildPerson, two lines in Player.setFirstPerson. Waiting on the release lock before any run.
 ### 2026-12-26T01:19:29Z · Dana (RP-LOOKS)
 Colours, builds and six hats work on the seven real bodies; 40 test streets of 17 people had no repeated outfit. Sheets rp-looks-*.jpg. Not yet seen in the running game: needs three lines in rocketPeople, main and Pedestrian.
+
+### 2026-12-26T02:05:53Z · Theo Baptiste (RP-NAMED)
+Named cast, player, officers and children are on the realistic bodies behind ?rocket=1; sheets rendered; in-game run going. Set is short of brown and deep women and elders.
 ### 2026-12-26T00:34:26Z · Marisol Quint (RP-CAST)
 Format v2 for the real people is written in docs/swarm/tasks/RP-CAST.md (one material, garment mask png, closed hands, meshopt: one loader line). Baking 34 people now.
 
@@ -4652,3 +4662,6 @@ Picture (a), the close portrait at late sun, is committed on my branch with a sh
 
 ### 2026-12-26T03:06:55Z · Nadia Brooks (RADIOMOVE)
 Done on my branch: a silent station gets play(), another mix, then the dial moves on and says so (6/12/30 s). 14 streams moved in under 5.5 s on the /radio build.
+
+### 2026-12-26T03:18:05Z · Theo Baptiste (RP-NAMED)
+Done: named cast, player, officers and children on the realistic bodies behind ?rocket=1; sheets in docs/swarm/teams/sheets/rp-named-*.jpg; one main.ts line for the lead.
