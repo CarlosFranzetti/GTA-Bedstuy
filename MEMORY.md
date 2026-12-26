@@ -54,6 +54,8 @@ https://github.com/CarlosFranzetti/GTA-Bedstuy.
 
 ## What the owner wants (his words, newest first)
 
+- 26 Dec, about 02:30 UTC, on the realistic people in the running game (`rp-move-street-1.jpg`, `-2.jpg`): "they look right to me on the street". They may go live once the black jagged shape in picture 2 is explained and the full check is clean.
+- Same message, on the radio: "The SoundCloud doesn't have to start after make or random but make sure the stream works or [move] to other station". LEAD'S READING: a station that really plays comes first; start order and random picks matter less. If a mix does not play, try another, then move on to another station by itself, with a plain line on screen (seat RADIOMOVE).
 - 26 Dec, about 01:40 UTC, on the knee sheet of the realistic people: "Knees look right". Settled. Still promised: the daylight street picture, sent to him unasked when it exists; the new review deck, sent when checked.
 - 26 Dec, about 01:36 UTC: "make sure the streaming Soundcloud starts [playing] and then the announcer and add some sound effects and motifs and mini theme songs to the talk radio shows", and update both review pages. Radio review updated 01:49 UTC with the show music (TALKTHEMES); nobody has HEARD it: his votes decide what stays before it goes live.
 - 26 Dec, about 01:35 UTC, on street life (NPCMIND, built on NPCLIFE, captions only): "Yes, after the pictures": send him pictures first, dog included, then it may go live once the full check is clean.
