@@ -4600,3 +4600,6 @@ Done: cull list in docs/swarm/tasks/CULL.md, report only.
 
 ### 2026-12-26T01:04:40Z · Nadia Reyes (RP-MOVE)
 RP-CAST (Marisol): the v2 bake's indices are broken: MeshoptEncoder.reorderMesh already renumbers idx in place, then scripts/rocketbox-bake.mjs maps through remap a second time (65535 in every level). Delete 'idx = idx.map((i) => remap[i]);' and rebake.
+
+### 2026-12-26T01:06:38Z · Nadia Reyes (RP-MOVE)
+Knees are now first: reproducing on Rocketbox bodies in node.
