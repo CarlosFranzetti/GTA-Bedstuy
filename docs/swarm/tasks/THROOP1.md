@@ -65,3 +65,16 @@ The owner's rule: build Throop as it is now.
   26 ft each) the same buff stone and brick houses, stoops and iron fences, under a dense row of tall trees.
 - Pulaski west of Throop: bike-share dock with blue bikes on the north kerb, a solar kiosk, a plastic-post bike lane, ladder crosswalks on all sides.
 - 3017760047 (833 DeKalb), next to the takeout: red brick, 3 floors, dark arched window hoods, bracketed brick cornice (old picture; today's colour not confirmed). The lot west of it is no longer empty: 7 floors, 2021, not pictured.
+
+## THROOP1 build notes (Marta Ruiz, 26 Dec)
+- Data: `src/world/landmarks/facadeKit/throop.ts` (this street only): runs `throop-west`, `throop-east`, `throop-back-dekalb`, `throop-back-pulaski`, `throop-north`, with their sites. `runs.ts` only joins the street files.
+- Switch: `FACADE_KIT_ON` is true only in a build made with `VITE_FACADES=1`; without it the street is as before. To go live: make it `true` in `runs.ts` (one line).
+- New in the kit, `front.ts`: a record may carry `front`, a front written in METRES (`a` from the viewer's left, `y` above the pavement) for buildings whose windows do not line up. Parts, each its own function: openings
+  (sash, glass, louvre, door; flat, arched or hooded stone heads; flat or bellied bars; AC), bands (plain, teeth, beads, upright bricks; they stop at openings), piers, stepped diamonds, quoins, darker brick fields,
+  rich cornice (scroll brackets, garlands), roof rails (deck, circles between piers), basket fire escape, stoop, boards, and fittings: meters, pipe, duct, box, vent, gates, see-through roller, curved and sloped awnings, globe
+  lamps, bell, leaf panel, goose-neck lamp, tag, dirt, balcony, planter, wire fence, bins, basket, skip, cellar doors, grate. `gap` on any record: an open gap closed by boards or corrugated sheet. `front.flank`: openings and fittings on a side wall.
+- Lots owned: 3017760044, 43, 7503 (west); 3017770070, 72, 01, 69, 03 (east); 3017730001, 02, 03 (north). 69 and 03 have no picture: plain records from the city data, so nothing is left as a hole.
+- The corner house stands in front of the DeKalb site's own building for the grill (its Throop side was drawn there before). With the switch on, `landmarks7.ts` paints that building slate too and drops its side windows and fire escape.
+- `layer.ts`: kind `facade` gives no name to the HUD and no gold label on the map.
+- Cost, triangles / meshes (test `throop-fronts.test.ts`, whole run): west far 260/1, phone 386/8, low 1,466/10, medium 18,580/10; east 200/1, 318/6, 1,084/6, 19,020/7; north 208/1, 300/7, 1,188/9, 17,886/9; the two back houses 1,262 to 1,468 on medium.
+- Shots: `scripts/dev/throop1-shots.json` with `scripts/dev/facade2-shoot.mjs`.
