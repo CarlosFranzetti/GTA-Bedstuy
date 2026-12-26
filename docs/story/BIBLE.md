@@ -60,7 +60,7 @@ wants to sell the night back to the people who made it. Pedro comes from a city 
 on a corner on a Sunday), so he sees it before most people do. The story's argument: the best room in Brooklyn is a block
 that decides to dance together, and nobody owns it.
 
-The map's existing places are the story's places: WAX DELI (records, Ms. Odette), Aftersloth (the hidden room, DJ Sloth),
+The map's existing places are the story's places: THE WAX MUSEUM (records, Ms. Odette), Aftersloth (the hidden room, DJ Sloth),
 Troop Deli (Mohammed's bodega), the laundromat (Doña Marisol), Thistledown Park, Wexcombe Medical Center (Adele works
 there), Ironside Station House (the police). The "Air Rights" neighbours are still on the block, still fighting their
 landlord; Pedro walks into the middle of that world, not a new one.
@@ -197,7 +197,7 @@ The new faces of Odette, Clem, Akira and Adele have not been seen dressed in the
 
 - Who: born in Bed-Stuy, four years in the Navy at eighteen (he boxed on the ship, badly), then played electric bass on more records than he can count in the 1980s and 90s: session work,
   wedding bands, a disco label that paid in cash and promises. Never famous. His name is on the back of three sleeves in
-  WAX DELI's bins, spelled wrong on one of them.
+  THE WAX MUSEUM's bins, spelled wrong on one of them.
 - How he lost the apartment: his building was "renovated" around him; a buyout he signed while his wife Dolores was dying,
   money that went to the hospital. After she died he could not stand the rooms that were left. Shelters, then a friend's
   floor, then the corner by the side wall of the old box factory that is now Mothhouse. Two years.
@@ -208,7 +208,7 @@ The new faces of Odette, Clem, Akira and Adele have not been seen dressed in the
   club security moves his chair "for the line". Clem tears the posters down and grabs Pedro's flyer bag. It is about the
   sign, which Dolores lettered for him. It is not about the flyers.
 - How it is talked down: listen first (do not pick the threatening replies), give his name back ("You are Clem"), take the
-  blame for the poster, and either fix the sign or put his corner on the flyer. If the player has visited WAX DELI and
+  blame for the poster, and either fix the sign or put his corner on the flyer. If the player has visited THE WAX MUSEUM and
   looked at the credits on a certain sleeve (a flag from ACT1-01), a reply "You played on Brooklyn Lights" ends it at once.
 - If the player fights: Clem goes down, hurt. It is not funny and the camera does not linger. The flyer bag is torn,
   the line outside Mothhouse watches, and Stavros says "beautiful, now there is a video". Clem is not seen on his corner
@@ -274,7 +274,7 @@ Existing cast members keep their entries in `src/game/story/cast.ts`; new ones a
 
 1. **Yesenia** NEW (Yesenia Ospino). 34. Pedro's cousin; a home health aide; owns the couch. Loves him, invoices him by
    text ("Rent. Not records. R-E-N-T."). Voice pitch 1.1, rate 1.15.
-2. **Ms. Odette** (existing). WAX DELI. Sells Pedro his records, judges them, extends credit once.
+2. **Ms. Odette** (existing). THE WAX MUSEUM. Sells Pedro his records, judges them, extends credit once.
 3. **DJ Sloth** (existing). Resident at Aftersloth. The only DJ in the neighbourhood older than Stavros; Pedro's
    second mentor, the opposite of Stavros: never promises, always shows up.
 4. **Rafa** NEW (Rafael Ochoa). 58. Owner of Sabor a Lunes, the Latin bar; Puerto Rican from the Bronx; plays congas badly
@@ -396,7 +396,7 @@ Suggested ids (lowercase): pedro, lana, adele, stavros, akira, clem, kyle, whit,
 hollis, ines, corinne, teodor, junior.
 
 Story flags the Act 1 pages use (MISSIONS may rename; keep the meaning):
-`pico.sleeveCredit` (looked at Clem's credit in WAX DELI), `pico.clem.talked` / `pico.clem.fought` / `pico.clem.walked`,
+`pico.sleeveCredit` (looked at Clem's credit in THE WAX MUSEUM), `pico.clem.talked` / `pico.clem.fought` / `pico.clem.walked`,
 `pico.date.margo` / `pico.date.remy` / `pico.date.none`, `pico.morningAfter`, `pico.guest.clem`, `pico.guest.lana`,
 `pico.lunes.resident`, `pico.plush.offered`, `pico.flip.ok`.
 

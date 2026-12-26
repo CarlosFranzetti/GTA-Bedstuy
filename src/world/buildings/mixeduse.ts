@@ -33,6 +33,10 @@ import type { Archetype as PoiArchetype, IMaterialLibrary, Lot } from '@/world/t
 import { SHOP_TYPES, shopTradeCode, typeOfArchetype, typesOfKind, type DressingKind, type ShopType } from '@/world/shops/shopTypes';
 import { pickShopType, shopIdentity } from '@/world/shops/shopNames';
 import { addShopDressing } from '@/world/shops/shopDressing';
+import { FAMILY_SHOPS } from '@/world/shops/familyShops';
+import { SIGN_POOL, SIGN_SHAPE } from '@/world/shops/signStyles';
+import { LIT_KINDS, PALETTES, fade, letteringOf, paintShopSign, type SignArt, type SignKind } from '@/textures/painters/signKinds';
+import { FACES, loadSignFonts, signFontsReady } from '@/textures/painters/signFonts';
 import { bayCentres, buildUpperFloors, familyMats, sideWallFrame, tipped, wallWithHoles, windows } from './facade';
 import type { Hole, LotBatch, LotCtx, LotOutput, RectOpt, V3 } from './facade';
 
@@ -110,6 +114,10 @@ export interface StorefrontSpec {
   /** hand-painted board instead of a lit box */
   fascia?: boolean;
   dressing?: readonly DressingKind[];
+  /** SIGNS2: the kind of sign and its colourway (unset for the hand-made POI shops: the classic light box over an awning) */
+  signKind?: SignKind;
+  signPal?: number;
+  signAwning?: boolean;
 }
 
 /**
@@ -226,16 +234,19 @@ export function resolveStorefront(lot: Lot, lotSpec?: SpecLike | null, cornerLot
   const h = Rng.hash(lot.id);
   // The `sign` text the WBURG import wrote into data lots was never checked against real shops: it is a hint for the trade
   // only, and the sign says what the shops generator says. An explicit `name` and the 15 hand-made POIs keep their own text.
-  const fixedName: string | undefined = poi?.sign ?? input?.name ?? (poi ? input?.sign : undefined);
+  // SIGNS2: the owner's New Fresh Deli family trades on a few ordinary lots (shops/familyShops.ts)
+  const family = poi ? undefined : FAMILY_SHOPS[lot.id];
+  if (family) { kind = SHOP_TYPES[family.type].kind; cuisine = null; }
+  const fixedName: string | undefined = family ? `${family.name}  ·  ${family.tagline}` : poi?.sign ?? input?.name ?? (poi ? input?.sign : undefined);
   const authored = !!fixedName;
   // STORES2: the trade. A hand-authored shop keeps its own name and takes the look of its archetype; a generated one
   // picks a trade of its store kind (a "restaurant" lot becomes a pizzeria, a takeout, a jerk kitchen, a wing shop or a
   // halal grill; a "generic" lot a dollar store, a braider, a hardware store, ...) and a parody name to match.
-  let shopType: ShopType | null = typeOfArchetype(input?.archetype ?? input?.kind ?? (poi ? String(poi.archetype) : undefined));
+  let shopType: ShopType | null = family ? family.type : typeOfArchetype(input?.archetype ?? input?.kind ?? (poi ? String(poi.archetype) : undefined));
   // a plain bodega, deli or liquor hint is only a store kind: the block gets the mix (corner grocery with a fruit stand, bakery,
   // coffee shop, bar) unless the shop is a hand-made POI
   const broad = shopType === 'bodega' || shopType === 'deli' || shopType === 'liquor';
-  if (!shopType || SHOP_TYPES[shopType].kind !== kind || (broad && !poi && !authored)) {
+  if (!family && (!shopType || SHOP_TYPES[shopType].kind !== kind || (broad && !poi && !authored))) {
     let cands = typesOfKind(kind).map((i) => ({ type: i.type, weight: i.weight }));
     if (kind === 'restaurant' && cuisine) cands = cands.filter((c) => SHOP_TYPES[c.type].cuisine === cuisine);
     shopType = cands.length ? pickShopType(cands, lot.id) : null;
@@ -254,12 +265,65 @@ export function resolveStorefront(lot: Lot, lotSpec?: SpecLike | null, cornerLot
   if (input && 'closesAt' in input) closesAt = input.closesAt ?? null;
   if (input?.open24) closesAt = null;
   // a few mid-block shops are closed down for good
-  const shuttered = input?.shuttered ?? (!cornerLot && !poi && kind !== 'church' && r.chance(0.07));
+  const shuttered = family ? false : input?.shuttered ?? (!cornerLot && !poi && kind !== 'church' && r.chance(0.07));
   const fl = (lotSpec ?? (lot as LotWithSpec).spec)?.floors;
   return {
     kind, cuisine, name: text, signCopy, awningColor, closesAt, shuttered, floorsAbove: typeof fl === 'number' && fl >= 2 ? Math.min(5, Math.round(fl) - 1) : null,
-    shopType: shopType ?? undefined, tagline: id?.tagline, signColors: info?.sign, stickerSet: info?.stickers, fascia: info?.fascia, dressing: info?.dressing,
+    shopType: shopType ?? undefined, tagline: family?.tagline ?? (authored ? undefined : id?.tagline), signColors: info?.sign, stickerSet: info?.stickers, fascia: info?.fascia,
+    dressing: family?.neonBox ? ['sandwichBoard', 'crates'] : info?.dressing,
+    ...(poi ? {} : signOf(lot, kind, text, shopType ?? undefined, shuttered, family)),
   };
+}
+
+/** SIGNS2: a closed-down shop keeps only its old painted board; otherwise the lot's assigned kind, or one from its id */
+function signOf(lot: Lot, kind: StoreKind, text: string, type: ShopType | undefined, shuttered: boolean, family: { sign: SignKind; pal: number } | undefined): { signKind: SignKind; signPal: number; signAwning: boolean } {
+  const h = Rng.hash(`${lot.id}:sign`) >>> 0;
+  const pool = SIGN_POOL[type ?? 'bodega'];
+  const signKind: SignKind = family?.sign ?? (shuttered ? 'painted' : lot.signStyle?.kind ?? pool[h % pool.length]);
+  // SIGNS3: an awning on about half the shops: the awning kind, and four in nine of the rest (never under a plank fascia)
+  const signAwning = kind !== 'church' && (lot.signStyle?.awning ?? (signKind === 'awning'
+    || (!family && !shuttered && signKind !== 'planks' && (Rng.hash(`${lot.id}:awning`) >>> 3) % 9 < 4)));
+  return { signKind, signPal: family?.pal ?? lot.signStyle?.pal ?? (h >>> 8) % PALETTES[signKind].length, signAwning };
+}
+
+/**
+ * SIGNS2: give every shop of a run of lots its kind of sign so that two shops next to each other along a face never wear the same
+ * one. Deterministic from the lots alone (a face's lots always arrive together: a block is placed whole).
+ */
+export function dressSigns(lots: readonly Lot[], specOf: (l: Lot) => SpecLike | undefined = (l) => (l as LotWithSpec).spec): void {
+  const faces = new Map<string, Lot[]>();
+  for (const l of lots) {
+    if (l.type !== 'mixeduse') continue;
+    const key = `${l.blockId}|${l.side}`;
+    const list = faces.get(key);
+    if (list) list.push(l); else faces.set(key, [l]);
+  }
+  for (const list of faces.values()) {
+    // the hand-made POI shops keep their light box and are only counted as neighbours
+    const d = list[0];
+    const dx = d.frontB.x - d.frontA.x, dz = d.frontB.z - d.frontA.z;
+    list.sort((a, b) => a.frontA.x * dx + a.frontA.z * dz - (b.frontA.x * dx + b.frontA.z * dz) || (a.id < b.id ? -1 : 1));
+    let prev: SignKind | null = null, prev2: SignKind | null = null, prevPal = -1;
+    for (let i = 0; i < list.length; i++) {
+      const lot = list[i];
+      lot.signStyle = undefined;
+      const sf = resolveStorefront(lot, specOf(lot));
+      const next = list[i + 1] && !list[i + 1].poi ? FAMILY_SHOPS[list[i + 1].id]?.sign : undefined;
+      let kind = sf.signKind;
+      let pal = sf.signPal;
+      if (!sf.signKind) { kind = 'lightbox'; pal = 0; }
+      else if (!FAMILY_SHOPS[lot.id] && !sf.shuttered) {
+        const pool = SIGN_POOL[sf.shopType ?? 'bodega'];
+        const at = (Rng.hash(`${lot.id}:sign`) >>> 0) % pool.length;
+        const order = [...pool.slice(at), ...pool.slice(0, at), 'painted' as const, 'gold' as const, 'letters' as const];
+        kind = order.find((c) => c !== prev && c !== prev2 && c !== next) ?? order.find((c) => c !== prev && c !== next) ?? kind;
+        pal = (Rng.hash(`${lot.id}:pal`) >>> 0) % PALETTES[kind!].length;
+        if (pal === prevPal) pal = (pal! + 1) % PALETTES[kind!].length;
+        lot.signStyle = { kind: kind!, pal: pal! };
+      }
+      prev2 = prev; prev = kind!; prevPal = pal!;
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------------------------- plan (pure layout)
@@ -336,18 +400,22 @@ export function planStorefront(spec: StorefrontSpec, W: number, D: number, cs: C
   const mirror = cs === 'right';
   const kind = spec.kind;
   const cut = corner ? CORNER_CUT : 0;
-  const lit = kind !== 'church' && kind !== 'daycare' && !spec.shuttered && !spec.fascia;
+  // SIGNS2: most kinds hang right over the opening with no awning. A spec with no kind is the classic box over an awning.
+  const sk = spec.signKind;
+  const classicLit = kind !== 'church' && kind !== 'daycare' && !spec.shuttered && !spec.fascia;
+  const keepsAwning = sk ? !!spec.signAwning : kind !== 'church';
+  const lit = sk ? !spec.shuttered && LIT_KINDS.has(sk) : classicLit;
   const sign: StorefrontPlan['sign'] = {
     front: corner ? { a: -SIGN_D, b: W - 0.3 } : { a: 0.3, b: W - 0.3 },
     side: null,
     lit,
-    depth: lit ? SIGN_D : BOARD_D,
-    height: SIGN_H,
+    depth: sk ? SIGN_SHAPE[sk].depth : lit ? SIGN_D : BOARD_D,
+    height: !sk ? SIGN_H : sk === 'awning' ? 0 : keepsAwning ? Math.max(SIGN_H, Math.min(0.82, SIGN_SHAPE[sk].h)) : SIGN_SHAPE[sk].h,
   };
   let door: Run | null = null;
   let glass: Run[];
   let sideGlass: Run | null = null;
-  let awning: StorefrontPlan['awning'] = kind === 'church' ? null : { front: corner ? { a: 0, b: W - 0.15 } : { a: 0.15, b: W - 0.15 }, side: null };
+  let awning: StorefrontPlan['awning'] = !keepsAwning ? null : { front: corner ? { a: 0, b: W - 0.15 } : { a: 0.15, b: W - 0.15 }, side: null };
   if (corner) {
     glass = [{ a: cut + 0.06, b: W - PIER }];
     const ls = Math.min(cut + 0.06 + Math.min(6, Math.max(3, D * 0.4)), D - 2.5);
@@ -535,6 +603,8 @@ class Atlas {
   readonly sheets: Sheet[] = [];
   /** sheets made so far (names stay unique after one is freed) */
   private made = 0;
+  /** tiles painted before the sign fonts arrived, to paint again */
+  private readonly repaints = new Map<Sheet, Array<() => void>>();
   /** freed sheets (probes) */
   freed = 0;
   /** called with the material of a freed sheet, so the kit forgets the tiles on it */
@@ -557,9 +627,20 @@ class Atlas {
     tex.wrapT = THREE.ClampToEdgeWrapping;
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 8;
-    if (!keepSheetCanvases()) releaseCanvasAfterUpload(tex); // phone and low: the 8 MB canvas is emptied once the sheet is on the GPU (all tiles are painted at build time)
+    const late = !signFontsReady(); // SIGNS3: painted again when the fonts arrive, so the canvas must live until then
+    if (!keepSheetCanvases() && !late) releaseCanvasAfterUpload(tex); // phone and low: the 8 MB canvas is emptied once the sheet is on the GPU (all tiles are painted at build time)
     const sheet: Sheet = { canvas, ctx, tex, mat: this.makeMat(tex, this.made++), x: 0, y: 0, rowH: 0, refs: 0, pinned: false };
     this.sheets.push(sheet);
+    if (late) {
+      void loadSignFonts().then(() => {
+        const again = this.repaints.get(sheet);
+        this.repaints.delete(sheet);
+        if (!again || !this.sheets.includes(sheet) || canvasReleased(sheet.tex)) return;
+        for (const f of again) f();
+        if (!keepSheetCanvases()) releaseCanvasAfterUpload(sheet.tex);
+        sheet.tex.needsUpdate = true;
+      });
+    }
     sheetOf.set(sheet.mat, { sheet, atlas: this });
     return sheet;
   }
@@ -611,10 +692,17 @@ class Atlas {
   paint(sheet: Sheet, rect: { x: number; y: number; w: number; h: number }, painter: Painter, seed: number): void {
     if (canvasReleased(sheet.tex)) return; // a tile painted after the sheet's canvas was emptied (cannot happen at build time)
     const { ctx } = sheet;
-    ctx.save();
-    ctx.translate(rect.x, rect.y);
-    painter(ctx, rect.w, rect.h, new Rng(seed >>> 0), 0);
-    ctx.restore();
+    const draw = (): void => {
+      ctx.save();
+      ctx.translate(rect.x, rect.y);
+      painter(ctx, rect.w, rect.h, new Rng(seed >>> 0), 0);
+      ctx.restore();
+    };
+    draw();
+    if (!signFontsReady()) {
+      const list = this.repaints.get(sheet);
+      if (list) list.push(draw); else this.repaints.set(sheet, [draw]);
+    }
     if (holding) held.add(sheet.tex); else sheet.tex.needsUpdate = true;
   }
 
@@ -803,11 +891,11 @@ export class StorefrontKit {
    * Awning tile for a name on a run at most `availW` metres long: the lettering at awnValPpm() over `textW` metres
    * (just what the name needs), the slope art at awnSlopePpm(), and the shared plain pieces for the remainder.
    */
-  awningTile(color: string, text: string, availW: number, fullW = availW): AwningTile {
-    const need = awningTextWidth(text);
+  awningTile(color: string, text: string, availW: number, fullW = availW, worn = false, font?: string): AwningTile {
+    const need = awningTextWidth(text) * (font ? 1.25 : 1); // the sign faces are wider than the condensed vinyl one
     const full = need > availW - 0.5;
     const textW = full ? fullW : need;
-    const key = `${color}|${text}|${full ? textW.toFixed(1) : 'n'}`;
+    const key = `${color}|${text}|${full ? textW.toFixed(1) : 'n'}${worn ? '|worn' : ''}${font ? `|${font}` : ''}`;
     const hit = this.awningCache.get(key);
     if (hit && reusable(hit.valance.mat) && reusable(hit.plainValance.mat)) { touch(hit.valance.mat); touch(hit.plainValance.mat); return hit; }
     let tile: AwningTile;
@@ -818,8 +906,10 @@ export class StorefrontKit {
       const sw = Math.max(16, Math.round(textW * awnSlopePpm())), sh = Math.max(8, Math.round(AWN_SLOPE * awnSlopePpm()));
       const { sheet, rects } = this.awnings.place([{ w: vw, h: vh }, { w: sw, h: sh }]);
       const seed = (Rng.hash(key) ^ this.seed) >>> 0;
-      this.awnings.paint(sheet, rects[0], awningValancePainter(color, text, { widthM: textW, slopeM: 0, valanceM: AWN_VAL, fringeM: AWN_FRINGE }), seed);
+      this.awnings.paint(sheet, rects[0], awningValancePainter(color, text, { widthM: textW, slopeM: 0, valanceM: AWN_VAL, fringeM: AWN_FRINGE }, undefined, font), seed);
       this.awnings.paint(sheet, rects[1], awningSlopePainter(color, text, textW), seed ^ 0x9e37);
+      // SIGNS2: kind 4, the lettered flap faded by the sun and patched
+      if (worn) for (const [i, rect] of rects.entries()) this.awnings.paint(sheet, rect, (ctx, w, h, rng) => fade(ctx, w, h, rng), seed ^ (0x77 + i));
       this.record('awning-valance', text, textW, AWN_VAL + AWN_FRINGE, vw, vh);
       this.record('awning-slope', text, textW, AWN_SLOPE, sw, sh);
       const v = this.awnings.uv(rects[0]);
@@ -859,6 +949,31 @@ export class StorefrontKit {
       tile = { mat: sheet.mat, uv: atlas.uv(rects[0]), widthM };
     } else {
       tile = { mat: this.lib.sign(text, bg, fg), uv: [0, 0, 1, 1], widthM };
+    }
+    this.signCache.set(key, tile);
+    return tile;
+  }
+
+  /**
+   * SIGNS2: one face of a shop sign of `kind`, `widthM` x `heightM`. Lit kinds go on the light-box sheet; painted ones go on the
+   * AWNING sheet (the same matt, unlit surface), so a block of mixed kinds draws no more materials than a block of light boxes
+   * over awnings did: a third sheet cost about one draw per cell (measured, 18 in the Throop view on low).
+   */
+  artTile(kind: SignKind, art: SignArt, widthM: number, heightM: number, lit: boolean): SignTile {
+    const key = `${kind}|${art.name}|${art.tag}|${art.pal}|${widthM.toFixed(2)}|${heightM.toFixed(2)}|${lit ? 1 : 0}`;
+    const hit = this.signCache.get(key);
+    if (hit && reusable(hit.mat)) { touch(hit.mat); return hit; }
+    let tile: SignTile;
+    const atlas = lit ? this.lit : this.awnings;
+    if (atlas) {
+      const ppm = Math.min(SIGN_PPM_FULL * ATLAS_SCALE(), ppmFor(widthM) * ATLAS_SCALE(), (sheetW() - 2 * SHEET_PAD) / widthM);
+      const sw = Math.max(16, Math.floor(widthM * ppm)), sh = Math.max(16, Math.floor(heightM * ppm));
+      const { sheet, rects } = atlas.place([{ w: sw, h: sh }]);
+      atlas.paint(sheet, rects[0], (ctx, w, h) => paintShopSign(ctx, w, h, kind, art, (Rng.hash(key) ^ this.seed) >>> 0), 0);
+      this.record(lit ? 'sign' : 'board', art.name, widthM, heightM, sw, sh);
+      tile = { mat: sheet.mat, uv: atlas.uv(rects[0]), widthM };
+    } else {
+      tile = { mat: this.lib.sign(art.name, '#222222', '#ffffff'), uv: [0, 0, 1, 1], widthM };
     }
     this.signCache.set(key, tile);
     return tile;
@@ -1129,6 +1244,16 @@ function awningRun(b: LotBatch, tile: AwningTile, run: AwningRun, yAtt: number):
 
 // ---------------------------------------------------------------------------------------------- ground floor
 
+/** the back face of a projecting sign */
+const BLADE_BACKS = ['WE HAVE IT', 'ASK FOR SAL', 'STILL HERE', 'OTHER DOOR', 'SINCE 19??', 'COME BACK'] as const;
+
+/** What a shop's sign says: the name, and the tagline (or the trade where the shop is hand-named without one). */
+export function signArtOf(spec: StorefrontSpec): SignArt {
+  const [main, ...rest] = spec.name.split('·');
+  const tag = spec.tagline ?? (rest.join('·').trim() || (spec.shopType ? SHOP_TYPES[spec.shopType].label : spec.kind));
+  return { name: main.trim().toUpperCase(), tag: tag.toUpperCase(), trade: spec.shopType, pal: spec.signPal ?? 0 };
+}
+
 /** Everything the ground-floor builder needs to place stuff on the cross-street (side) face of a corner lot. */
 interface Frame {
   W: number;
@@ -1337,7 +1462,8 @@ export function buildGroundFloor(c: LotCtx, plan: StorefrontPlan, brick: THREE.M
     for (const { run, len } of faces) {
       const wallLen = Math.hypot(run.b[0] - run.a[0], run.b[1] - run.a[1]);
       const tile: AwningTile = unique
-        ? kit.awningTile(colour, spec.name, wallLen, len)
+        ? kit.awningTile(colour, spec.name, wallLen, len, spec.signKind === 'awning',
+          spec.signKind ? FACES[letteringOf('awning', Rng.hash(`${spec.name}:flap`) >>> 4)].family : undefined)
         : (() => {
           const p: Piece = { mat: m.plainAwnings[Rng.hash(c.lot.id) & 1], uv: [0, 0.28, 1, 1] };
           const v: Piece = { mat: p.mat, uv: [0, 0.06, 1, 0.28] };
@@ -1347,39 +1473,84 @@ export function buildGroundFloor(c: LotCtx, plan: StorefrontPlan, brick: THREE.M
     }
   }
 
-  // ---- sign box above the awning: lit box on most shops, a flat painted board on churches and day cares. The box
-  // snaps to a face-width class (so the same copy is one shared tile) and hugs the corner on corner shops.
+  // ---- SIGNS2: the sign, one of ten kinds (painters/signKinds.ts). Over an awning it sits high; with none it starts just over the
+  // shop opening, and its height, depth and share of the frontage go with the kind.
   const sg = plan.sign;
-  const [bg, fg] = spec.signColors ?? SIGN_COLORS[spec.kind];
-  const signStyle = spec.fascia ? 'fascia' : 'box';
-  const y0 = SIGN_Y0, y1 = SIGN_Y0 + sg.height;
-  const dep = sg.depth;
-  const faceH = sg.height - 2 * SIGN_F;
-  const copy = spec.signCopy;
-  const boxOf = (run: Run, hugStart: boolean): Run => {
-    const face = signFaceWidth(run.b - run.a - 2 * SIGN_F);
-    const w = face + 2 * SIGN_F;
-    const a = hugStart ? run.a : run.a + (run.b - run.a - w) / 2;
-    return { a, b: a + w };
-  };
-  {
+  const sk = spec.signKind;
+  if (sg.height > 0) {
+    const span = sk ? SIGN_SHAPE[sk].span : 1;
+    const [bg, fg] = spec.signColors ?? SIGN_COLORS[spec.kind];
+    const faceTile = (w: number, h: number): SignTile => (sk
+      ? kit.artTile(sk, art, w, h, sg.lit)
+      : kit.signTile(spec.signCopy, bg, fg, w, h, sg.lit, spec.fascia ? 'fascia' : 'box'));
+    const y0 = plan.awning ? SIGN_Y0 : SHOP_H + 0.04, y1 = y0 + sg.height;
+    const dep = sg.depth;
+    const edge = sk === 'painted' || sk === 'gold' || sk === 'blade' ? 0.035 : SIGN_F;
+    const faceH = sg.height - 2 * edge;
+    const art = signArtOf(spec);
+    const boxOf = (run: Run, hugStart: boolean): Run => {
+      const avail = (run.b - run.a) * span;
+      const face = signFaceWidth(avail - 2 * edge);
+      const w = face + 2 * edge;
+      const a = hugStart ? run.a : run.a + (run.b - run.a - w) / 2;
+      return { a, b: a + w };
+    };
     const box = boxOf(sg.front, plan.corner);
     // WEAR: one shop in eight has a sign that has slipped a couple of degrees
     const slip = Rng.hash(`${c.lot.id}:slip`);
     tipped(b, wx((box.a + box.b) / 2), (y0 + y1) / 2, 0, slip % 8 === 0 ? (slip & 256 ? 0.028 : -0.022) : 0, () => {
       frontBox(m.metal, box.a, box.b, y0, y1, 0, dep, 'rludf');
       if (unique) {
-        const tile = kit.signTile(copy, bg, fg, box.b - box.a - 2 * SIGN_F, faceH, sg.lit, signStyle);
-        front(tile.mat, box.a + SIGN_F, box.b - SIGN_F, y0 + SIGN_F, y1 - SIGN_F, dep + 0.005, { uvRect: [tile.uv[0], tile.uv[1], tile.uv[2], tile.uv[3]] });
+        const tile = faceTile(box.b - box.a - 2 * edge, faceH);
+        front(tile.mat, box.a + edge, box.b - edge, y0 + edge, y1 - edge, dep + 0.005, { uvRect: [tile.uv[0], tile.uv[1], tile.uv[2], tile.uv[3]] });
       }
     });
-  }
-  if (sg.side) {
-    const box = boxOf(sg.side, true);
-    sideBox(m.metal, box.a, box.b, y0, y1, 0, dep, 'fbud' + (f.nx < 0 ? 'l' : 'r'));
-    if (unique) {
-      const tile = kit.signTile(copy, bg, fg, box.b - box.a - 2 * SIGN_F, faceH, sg.lit, signStyle);
-      side(tile.mat, box.a + SIGN_F, box.b - SIGN_F, y0 + SIGN_F, y1 - SIGN_F, dep + 0.005, { uvRect: [tile.uv[0], tile.uv[1], tile.uv[2], tile.uv[3]] });
+    // the corner shop's small green neon box, in the front window
+    if (unique && FAMILY_SHOPS[c.lot.id]?.neonBox && !c.lot.poi && plan.glass[0]) {
+      const x0 = plan.glass[0].a + 0.3;
+      frontBox(m.metal, x0, x0 + 0.86, 1.98, 2.52, 0.07 - SHOP_RECESS, 0.1 - SHOP_RECESS, 'rlud');
+      const tile = kit.artTile('neon', { name: 'OPEN', tag: 'COME IN', pal: 1 }, 0.86, 0.54, true);
+      front(tile.mat, x0, x0 + 0.86, 1.98, 2.52, 0.105 - SHOP_RECESS, { uvRect: [tile.uv[0], tile.uv[1], tile.uv[2], tile.uv[3]] });
+    }
+    // goose-neck lamps over a painted board and a plank fascia; phones get the same kinds without the small ironwork
+    const lamps = (run: Run, put: (X0: number, X1: number, y0: number, y1: number, z0: number, z1: number, faces: string) => void): void => {
+      const n = run.b - run.a > 6 ? 3 : 2;
+      for (let i = 0; i < n; i++) {
+        const x = run.a + ((i + 0.5) * (run.b - run.a)) / n;
+        put(x - 0.014, x + 0.014, y1 + 0.09, y1 + 0.115, 0, 0.42, 'rlud');
+        put(x - 0.09, x + 0.09, y1 + 0.02, y1 + 0.1, 0.36, 0.5, 'rludfb');
+      }
+    };
+    const lamped = (sk === 'painted' || sk === 'planks') && ATLAS_SCALE() >= 1;
+    if (lamped) lamps(box, (a, b2, ya, yb, z0, z1, faces) => frontBox(m.metal, a, b2, ya, yb, z0, z1, faces));
+    // the corner shop's drink poster on the side pane (both faces carry the same board and lamps)
+    if (sk === 'planks' && unique && plan.sideGlass) {
+      const z0 = plan.sideGlass.a + 0.15;
+      const tile = kit.artTile('sheets', { name: 'DRINKS', tag: '', pal: 1 }, 0.9, 1.1, true);
+      side(tile.mat, z0, z0 + 0.9, 0.75, 1.85, 0.08 - SHOP_RECESS, { uvRect: [tile.uv[0], tile.uv[1], tile.uv[2], tile.uv[3]] });
+    }
+    // kind 8: a second sign at right angles, with a different face each way
+    if (sk === 'blade') {
+      const X = plan.corner ? W - 0.24 : box.b - 0.1;
+      const x = wx(X), by0 = y1 + 0.1, by1 = by0 + 0.78, z0 = 0.08, z1 = 1.14;
+      b.box(m.metal, x - 0.035, by0 - 0.03, z0, x + 0.035, by1 + 0.03, z1, 'udfb');
+      frontBox(m.metal, X - 0.02, X + 0.02, by1 + 0.03, by1 + 0.07, 0, z1, 'rlu');
+      if (unique) {
+        const other: SignArt = { ...art, name: BLADE_BACKS[Rng.hash(`${c.lot.id}:back`) % BLADE_BACKS.length], tag: art.name, pal: art.pal + 1 };
+        for (const [dir, face] of [[1, art], [-1, other]] as const) {
+          const tile = kit.artTile('blade', face === art ? { ...art, tag: '' } : face, z1 - z0, by1 - by0, sg.lit || !spec.shuttered);
+          b.rect(tile.mat, [x + dir * 0.037, by0, dir > 0 ? z1 : z0], [0, 0, dir > 0 ? z0 - z1 : z1 - z0], [0, by1 - by0, 0], { hint: [dir, 0, 0], uvRect: [tile.uv[0], tile.uv[1], tile.uv[2], tile.uv[3]] });
+        }
+      }
+    }
+    if (sg.side) {
+      const side2 = boxOf(sg.side, true);
+      sideBox(m.metal, side2.a, side2.b, y0, y1, 0, dep, 'fbud' + (f.nx < 0 ? 'l' : 'r'));
+      if (unique) {
+        const tile = faceTile(side2.b - side2.a - 2 * edge, faceH);
+        side(tile.mat, side2.a + edge, side2.b - edge, y0 + edge, y1 - edge, dep + 0.005, { uvRect: [tile.uv[0], tile.uv[1], tile.uv[2], tile.uv[3]] });
+      }
+      if (lamped && sk === 'planks') lamps(side2, (a, b2, ya, yb, z0, z1, faces) => sideBox(m.metal, a, b2, ya, yb, z0, z1, faces));
     }
   }
   // ---- STORES2: what this trade puts on the pavement and in the window (merged boxes and painted quads; no new material)

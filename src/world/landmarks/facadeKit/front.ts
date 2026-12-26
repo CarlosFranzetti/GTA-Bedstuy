@@ -43,7 +43,7 @@ export type FitKind = 'meters' | 'pipe' | 'box' | 'vent' | 'gate' | 'scrollgate'
   /* DEKALB2 */ | 'boxBalcony' | 'paneBand' | 'irongate' | 'roundpost' | 'potTree' | 'art' | 'bamboo' | 'blade' | 'shelf' | 'penthouse'
   | 'stair' | 'gable' | 'shrub' | 'car' | 'tarp' | 'column' | 'lancets' | 'crest' | 'gem' | 'shell' | 'stripes' | 'post' | 'hydrant' | 'dish' | 'paint' | 'tube' | 'key';
 export interface Fitting { kind: FitKind; a: number; y?: number; w?: number; h?: number; colour?: string; colour2?: string; /** metres in front of the wall (things on the pavement) */ off?: number }
-export interface Board { text: string; a: number; y: number; w: number; bg: string; fg: string; /** projecting board that hangs over the walk */ blade?: boolean }
+export interface Board { text: string; a: number; y: number; w: number; bg: string; fg: string; /** projecting board that hangs over the walk */ blade?: boolean; /** SIGNS2: painted as this kind of sign */ kind?: import('@/textures/painters/signKinds').SignKind }
 export interface FrontStoop { a: number; w: number; steps: number; rise: number; colour: string; rail?: string }
 /** DEKALB2: part of a wall in another photo tile */
 export interface Patch { a0: number; a1: number; y0: number; y1: number; photo: PhotoKey }
@@ -411,7 +411,7 @@ function roofRail(c: Ctx, r: RoofRail, W: number, o: FrontCtx): void {
 }
 
 function board(c: Ctx, b: Board): void {
-  const { f, detail } = c, mat = signMaterial(f.k.lib, b.text, b.bg, b.fg), h = b.w / 4, uv: [number, number, number, number] = [0, 0, 1, 1];
+  const { f, detail } = c, mat = signMaterial(f.k.lib, b.text, b.bg, b.fg, b.kind), h = b.w / 4, uv: [number, number, number, number] = [0, 0, 1, 1];
   if (b.blade) {
     for (const d of [1, -1]) { const x = b.a + d * 0.05, L = d > 0 ? 0.15 + b.w : 0.15, R = d > 0 ? 0.15 : 0.15 + b.w; f.k.quad(mat, f.p(x, b.y, L), f.p(x, b.y, R), f.p(x, b.y + h, R), f.p(x, b.y + h, L), { hint: [f.dx * d, 0, f.dz * d], uv }); }
     f.bar(b.a, b.y + h, 0, b.a, b.y + h, 0.15 + b.w, 0.05, 0x222326); return;

@@ -19,7 +19,7 @@ export const SHOP_WAX_DELI = 'wax-deli';
 /** The three records Ms. Odette wants you to own before she trusts you (record ids from src/game/records.ts). */
 export const CRATE_RECORDS = ['wax-03', 'wax-04', 'wax-09'] as const;
 
-/** Sidewalk spot in front of the Wax Deli door and the unmarked Aftersloth door. */
+/** Sidewalk spot in front of the Wax Museum door and the unmarked Aftersloth door. */
 export function deliDoor(): Vec2 { return doorTrigger(INTERIORS.deli); }
 export function clubDoor(): Vec2 { return doorTrigger(INTERIORS.club); }
 

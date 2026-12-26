@@ -53,7 +53,7 @@ export const ACTIONS: readonly ActionDef[] = [
   { id: 'enter', label: 'Enter / exit vehicle', group: 'Anywhere', ctx: 'both', canon: ['KeyF'], kb: ['KeyF'] },
   { id: 'phone', label: 'Phone', group: 'Anywhere', ctx: 'both', canon: ['KeyP'], kb: ['ArrowUp', 'MouseMiddle'] },
   { id: 'map', label: 'Map', group: 'Anywhere', ctx: 'both', canon: ['MapKey'], kb: ['KeyM'] },
-  { id: 'pointAt', label: 'Point at HOME / WAX DELI', group: 'Anywhere', ctx: 'both', canon: ['PointKey'], kb: ['KeyN'] },
+  { id: 'pointAt', label: 'Point at HOME / THE WAX MUSEUM', group: 'Anywhere', ctx: 'both', canon: ['PointKey'], kb: ['KeyN'] },
   { id: 'lookBack', label: 'Look behind (hold)', group: 'Anywhere', ctx: 'both', canon: ['KeyC'], kb: ['KeyC'] },
   { id: 'camera', label: 'Camera view (tap twice: last two)', group: 'Anywhere', ctx: 'both', canon: ['KeyV'], kb: ['KeyV'] },
   { id: 'shoulder', label: 'Swap shoulder', group: 'Anywhere', ctx: 'both', canon: ['KeyB', 'MouseMiddle'], kb: ['KeyB'] },

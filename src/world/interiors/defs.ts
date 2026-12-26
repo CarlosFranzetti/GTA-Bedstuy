@@ -57,7 +57,7 @@ export interface InteriorDef {
 /** The map spans about +-300 m; interiors sit 3 km out, 120 m apart. */
 export const INTERIORS: Record<InteriorId, InteriorDef> = {
   deli: {
-    id: 'deli', name: 'WAX DELI', origin: { x: 3000, z: 3000 }, w: 10, d: 8, h: 3.2, sign: 'WAX DELI · RECORDS & HEROES',
+    id: 'deli', name: 'THE WAX MUSEUM', origin: { x: 3000, z: 3000 }, w: 10, d: 8, h: 3.2, sign: 'THE WAX MUSEUM · NO FIGURES INSIDE',
     // the deli door sits on a brownstone's building line: its areaway and stoop (2.8 m deep) count as the doorstep
     door: { x: 11.05, z: 34, outX: -1, outZ: 0, radius: 2.1, depthIn: 2.8 },
   },

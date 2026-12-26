@@ -42,7 +42,7 @@ export function sleeveSvg(def: RecordDef): string {
   const rng = new Rng(`sleeve:${def.id}`);
   const [c0, c1] = def.colors;
   const head = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" class="sleeve sleeve-${style}" role="img" aria-label="${esc(`${def.title}, ${def.artist}`)}" preserveAspectRatio="xMidYMid slice">`;
-  const label = def.label ?? (def.kind === 'procedural' ? 'WAX DELI PRESS' : def.artist);
+  const label = def.label ?? (def.kind === 'procedural' ? 'WAX MUSEUM PRESS' : def.artist);
   const cat = def.cat ?? def.id.toUpperCase();
   const year = def.year ?? '';
   let body = '';

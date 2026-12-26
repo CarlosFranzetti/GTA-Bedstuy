@@ -4823,3 +4823,11 @@ Start: merged the photo-tile branch. Building the DeKalb/Throop corner block and
 
 ### 2026-12-26T21:17:53Z · Nadia Ferreira (DEKALB2)
 Items 1 and 2 built behind VITE_DEKALB2=1 (off): corner block with market and gate, long brick building, pink house. Sheet docs/swarm/teams/sheets/dekalb2-1.jpg. No doors moved. Items 3 to 5 not started.
+### 2026-12-26T18:55:25Z · Rosa Quintero (SIGNS2)
+Start: renaming WAX DELI and painting ten sign kinds. Files: shops/*, buildings/mixeduse.ts, painters, landmark sign boards, UI labels. Not touching hands or cameo files.
+
+### 2026-12-26T20:31:52Z · Rosa Quintero (SIGNS2)
+Built: Wax Museum, the six family names, twelve sign kinds, plank corner sign, corner market window sheets. Pictures in scratchpad signs2. Waiting on the game test folder.
+
+### 2026-12-26T21:44:54Z · Nadia Ferreira (SIGNS3)
+done on my branch: seven open sign fonts, rivals side by side, awnings back; Wax Museum front left to WAXSHOP. Not merged, not deployed.

@@ -7,6 +7,8 @@
  * Local frame as kit.ts: x along the frontage, z into the site, the street faces [0, -1].
  */
 import * as THREE from 'three';
+import { LIT_KINDS, paintShopSign, type SignKind } from '@/textures/painters/signKinds';
+import { loadSignFonts } from '@/textures/painters/signFonts';
 import type { IMaterialLibrary } from '@/world/types';
 import type { BuildCtx } from './buildPark';
 import type { V3 } from './kit';
@@ -33,6 +35,35 @@ const EXTRAS: Record<string, [string, string, string]> = {
   chopped: ['CHOPPED CHEESE $7. HAS A PULSE.', '#fff1cf', '#a81f1c'],
 };
 
+/** SIGNS2: the kind each front wears (no two side by side the same) and, where the place is described, its own colours */
+export const DEKALB_SIGNS: Record<string, readonly [SignKind, string?]> = {
+  dekale: ['painted', '#f2c230'], petiski: ['neon', '#ffffff'], hearty: ['letters'],
+  brake: ['painted', '#c2412c'], swill: ['gold'], tenmin: ['lightbox', '#f2c230'], kush: ['neon', '#c58bff'],
+  cornerm: ['banner', '#f2d94a'], troop: ['lightbox', '#f2b62e'], bravado: ['channel', '#ffd23f'],
+  bros: ['led'], cardigan: ['painted', '#8a2f1d'], rocko: ['neon', '#ff5a5a'],
+  blaze: ['neon', '#59d8ff'], chopper: ['gold'],
+  spin: ['letters'], hollar: ['banner', '#15120e'], diaz: ['led'], mary: ['painted', '#8a2f1d'], nature: ['neon', '#ffd257'],
+  sajo: ['lightbox', '#f2c230'], blossom: ['channel', '#ffffff'], crease: ['neon', '#ffffff'],
+  hype: ['channel', '#ffffff'], brow: ['neon', '#59d8ff'], screws: ['painted', '#2b2a27'], dough: ['lightbox', '#c8372a'], nails: ['banner', '#1d3f7a'],
+  liam: ['letters'], tired: ['painted', '#c99a2e'], tot: ['channel', '#f2c94c'],
+  super: ['neon', '#ffb347'],
+};
+/** kinds whose ground and letters follow the shop's own colours (the rest keep their black glass, dots or letter board) */
+const OWN_COLOURS: ReadonlySet<SignKind> = new Set<SignKind>(['painted', 'channel', 'neon', 'lightbox', 'banner']);
+
+function signBoardOf(g: CanvasRenderingContext2D, [x, y, w, h]: Rect, sh: Shop): void {
+  const [kind, accent] = DEKALB_SIGNS[sh.id] ?? ['painted'];
+  const colors = OWN_COLOURS.has(kind) && kind !== 'channel' ? [sh.bg, sh.fg, accent ?? sh.fg] as const
+    : kind === 'channel' ? [sh.bg, sh.fg, accent ?? '#ffffff'] as const : undefined;
+  g.save();
+  g.translate(x, y);
+  paintShopSign(g, w, h, kind, { name: sh.name, tag: sh.tag, trade: sh.trade, pal: sh.id.length, colors }, sh.id.length * 7919 + sh.name.length);
+  g.restore();
+}
+
+/** Corner the Market's windows: printed sheets in frames of bulbs, one word each */
+const MARKET_WORDS = ['GROCERY', 'SNACKS', 'DRINKS'] as const;
+
 function layout(): { rects: Map<string, Rect>; shops: Shop[] } {
   const shops: Shop[] = [];
   for (const list of DEKALB_BUILDINGS.values()) for (const b of list) shops.push(...b.shops, ...(b.side ? [b.side.shop] : []));
@@ -50,7 +81,8 @@ function layout(): { rects: Map<string, Rect>; shops: Shop[] } {
   flush();
   for (const sh of shops) if (sh.blade) put(`b:${sh.id}`, 170, 80);
   flush();
-  for (const t of TRADES) if (shops.some((sh) => sh.trade === t)) put(`w:${t}`, 170, 120); // STORES3: six across, and only trades a front uses
+  for (const t of TRADES) if (shops.some((sh) => sh.trade === t)) put(`w:${t}`, 146, 120); // STORES3: only trades a front uses (SIGNS2: seven across, with the market sheets)
+  for (let i = 0; i < MARKET_WORDS.length; i++) put(`m:${i}`, 146, 120); // the corner market's printed window sheets
   flush();
   for (const k of Object.keys(EXTRAS)) put(`x:${k}`, 256, 44);
   flush();
@@ -233,7 +265,7 @@ function paintAtlas(g: CanvasRenderingContext2D): void {
   g.fillStyle = '#222222'; g.fillRect(0, 0, AW, AH);
   for (const sh of shops) {
     const f = rects.get(`f:${sh.id}`)!;
-    board(g, f, sh.name.toUpperCase(), sh.bg, sh.fg);
+    signBoardOf(g, f, sh);
     const a = rects.get(`a:${sh.id}`)!;
     stripes(g, a, sh);
     const b = rects.get(`b:${sh.id}`);
@@ -244,6 +276,10 @@ function paintAtlas(g: CanvasRenderingContext2D): void {
     const [x, y, w, h] = rects.get(`w:${t}`)!;
     g.save(); g.translate(x, y); g.scale(w / 256, h / 160); display(g, [0, 0, 256, 160], t); g.restore();
   }
+  MARKET_WORDS.forEach((word, i) => {
+    const [x, y, w, h] = rects.get(`m:${i}`)!;
+    g.save(); g.translate(x, y); paintShopSign(g, w, h, 'sheets', { name: word, tag: '', pal: i }, 4201 + i * 97); g.restore();
+  });
   for (const [key, [text, bg, fg]] of Object.entries(EXTRAS)) (key === 'chalk' ? stack : board)(g, rects.get(`x:${key}`)!, text, bg, fg);
 }
 
@@ -251,7 +287,9 @@ function paintAtlas(g: CanvasRenderingContext2D): void {
 function paintGlow(g: CanvasRenderingContext2D, src: HTMLCanvasElement, scale: number): void {
   g.fillStyle = '#000000'; g.fillRect(0, 0, g.canvas.width, g.canvas.height);
   for (const [key, [x, y, w, h]] of lay().rects) {
-    g.globalAlpha = key.startsWith('a:') ? 0.06 : key.startsWith('w:') ? 0.55 : 0.85;
+    // a painted board, a banner and gold leaf have no lamp of their own: they only catch the street
+    const lamp = !key.startsWith('f:') || LIT_KINDS.has(DEKALB_SIGNS[key.slice(2)]?.[0] ?? 'painted');
+    g.globalAlpha = key.startsWith('a:') ? 0.06 : key.startsWith('w:') ? 0.55 : key.startsWith('m:') ? 0.85 : lamp ? 0.85 : 0.3;
     g.drawImage(src, x * scale, y * scale, w * scale, h * scale, x * scale / 2, y * scale / 2, w * scale / 2, h * scale / 2);
   }
   g.globalAlpha = 1;
@@ -290,7 +328,7 @@ export function dekalbMaterial(lib: IMaterialLibrary, phone: boolean): THREE.Mat
   free(map, c); free(glow, e);
   const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;
   if (fonts && typeof fonts.load === 'function') {
-    void Promise.all([fonts.load('60px "Anton"'), fonts.load('700 40px "Barlow Condensed"')]).then(() => {
+    void Promise.all([fonts.load('60px "Anton"'), fonts.load('700 40px "Barlow Condensed"'), loadSignFonts()]).then(() => {
       if (c.width === AW * scale) { draw(); map.needsUpdate = true; glow.needsUpdate = true; }
       ready = true;
     }).catch(() => { ready = true; });
@@ -384,7 +422,7 @@ function front(c: BuildCtx, atlas: THREE.Material, sh: Shop, x0: number, x1: num
     if (b - a < 0.5) continue;
     const n = Math.max(1, Math.round((b - a) / 3));
     const pw = (b - a) / n;
-    for (let i = 0; i < n; i++) panel(k, atlas, `w:${sh.trade}`, a + i * pw + 0.03, a + (i + 1) * pw - 0.03, 0.45, 2.72, -0.08);
+    for (let i = 0; i < n; i++) panel(k, atlas, sh.id === 'cornerm' ? `m:${i % MARKET_WORDS.length}` : `w:${sh.trade}`, a + i * pw + 0.03, a + (i + 1) * pw - 0.03, 0.45, 2.72, -0.08);
     k.box(dark, a, 0, -0.16, b, 0.45, -0.04);
   }
   // the name board: what is read from across the street

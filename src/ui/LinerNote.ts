@@ -1,5 +1,5 @@
 /**
- * Liner note: the truth behind a parody sleeve. Used by the WAX DELI shop and the DJ decks.
+ * Liner note: the truth behind a parody sleeve. Used by THE WAX MUSEUM shop and the DJ decks.
  * The sleeve is the joke; the note gives the real performer, title, year, source and licence (CC BY and honesty both need it).
  */
 import { linerFor } from '@/game/archiveRecords';

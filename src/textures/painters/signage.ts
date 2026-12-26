@@ -215,6 +215,8 @@ interface Zone {
   rng: Rng;
   color: string;
   text: string;
+  /** SIGNS3: the flap lettered in one of the sign faces instead of the condensed vinyl one */
+  font?: string;
   layout: AwningLayout;
 }
 
@@ -355,8 +357,8 @@ function valanceZone(ctx: CanvasRenderingContext2D, z: Zone, fringe: number, pit
       ctx.fillStyle = '#000000';
       ctx.fillRect(0, 0, w, 2);
     });
-    if (light) valanceTextAbs(ctx, z.y0 ?? 0, w, 0, textBottom, ppm, layout, VINYL_FONT, '#1a1a1a', 'rgba(255,255,255,0.75)', 0.07, '#2a2a2a');
-    else valanceTextAbs(ctx, z.y0 ?? 0, w, 0, textBottom, ppm, layout, VINYL_FONT, '#ffffff', 'rgba(0,0,0,0.6)', 0.07, '#f3f3ee');
+    if (light) valanceTextAbs(ctx, z.y0 ?? 0, w, 0, textBottom, ppm, layout, z.font ?? VINYL_FONT, '#1a1a1a', 'rgba(255,255,255,0.75)', 0.07, '#2a2a2a');
+    else valanceTextAbs(ctx, z.y0 ?? 0, w, 0, textBottom, ppm, layout, z.font ?? VINYL_FONT, '#ffffff', 'rgba(0,0,0,0.6)', 0.07, '#f3f3ee');
     return;
   }
   const { ground, yellow } = metalGround(color, z.text);
@@ -443,12 +445,12 @@ export function awningSlopePainter(color: string, text: string, widthM: number, 
  * Just the front valance + fringe rows (canvas = widthM x (valanceM + fringeM)). `style` overrides the style the text
  * implies, so an empty-text plain tile can match a named one.
  */
-export function awningValancePainter(color: string, text: string, geom: AwningGeom, style?: AwningStyle): Painter {
+export function awningValancePainter(color: string, text: string, geom: AwningGeom, style?: AwningStyle, font?: string): Painter {
   return (ctx, w, h, rng) => {
     const layout = layoutAwning(text);
     if (style) layout.style = style;
     const ppm = w / geom.widthM;
-    valanceZone(ctx, { w, h, ppm, rng, color, text, layout }, Math.round((geom.fringeM ?? 0) * ppm), scallopPitchPx(geom.widthM, ppm), false);
+    valanceZone(ctx, { w, h, ppm, rng, color, text, layout, font }, Math.round((geom.fringeM ?? 0) * ppm), scallopPitchPx(geom.widthM, ppm), false);
   };
 }
 

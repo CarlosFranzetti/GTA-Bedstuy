@@ -32,6 +32,24 @@ Hosted and native builds load subset woff2 files from `public/fonts/` (Latin onl
 | Barlow Condensed (Jeremy Tribby / Barlow Project Authors) | HUD labels and numbers | https://fonts.google.com/specimen/Barlow+Condensed | `public/fonts/OFL-Barlow.txt` |
 | Barlow (Jeremy Tribby / Barlow Project Authors) | body text, prompts | https://fonts.google.com/specimen/Barlow | `public/fonts/OFL-Barlow.txt` |
 
+## Shop sign fonts (SIGNS3)
+
+Seven fonts for the painted shop signs, in `public/fonts/signs/`, all **SIL Open Font License 1.1**, taken from the npm
+`@fontsource` packages (version 6.0.0) with their licence texts. Each file is cut down to capitals, figures and punctuation (the
+serif keeps lower case) and renamed "GTAB Sign ..." because a cut-down font is a changed version and must not use a reserved
+name. Hosted and native builds only; the single-file build falls back to fonts it has. The neon tube alphabet, the stencil cuts
+and the dot matrix are our own code.
+
+| Font (authors) | File (bytes) | Package | Licence text |
+|---|---|---|---|
+| Caveat Brush (2015 Google Inc.) | `sign-block.woff2` (12,036) | @fontsource/caveat-brush | `OFL-sign-block.txt` |
+| Kaushan Script (Pablo Impallari, Igino Marini) | `sign-brush.woff2` (8,312) | @fontsource/kaushan-script | `OFL-sign-brush.txt` |
+| Alfa Slab One (The Alfa Slab One Project Authors) | `sign-slab.woff2` (3,544) | @fontsource/alfa-slab-one | `OFL-sign-slab.txt` |
+| Lilita One (Juan Montoreano) | `sign-round.woff2` (4,152) | @fontsource/lilita-one | `OFL-sign-round.txt` |
+| Archivo Black (The Archivo Black Project Authors) | `sign-grot.woff2` (3,404) | @fontsource/archivo-black | `OFL-sign-grot.txt` |
+| PT Serif Bold (ParaType Ltd.) | `sign-serif.woff2` (7,588) | @fontsource/pt-serif | `OFL-sign-serif.txt` |
+| Cinzel Bold (The Cinzel Project Authors) | `sign-roman.woff2` (6,016) | @fontsource/cinzel | `OFL-sign-roman.txt` |
+
 ## Textures
 
 The photo-based PBR texture sets in `src/assets/textures/` are derived from
@@ -127,7 +145,7 @@ dimensions, recoloured, lights and plates added at load time).
   clip except `Idle`, `Walk` and `Run` is dropped, vertex data is quantized and meshopt-compressed (EXT_meshopt_compression). Geometry
   shape and rig are unchanged; the near-black `Skin` colour of the pack is replaced by a natural skin tone per person. About 1.2 MB each became about 0.3 MB each. The raw sha256 values are in the MDL2 notes.
 
-## Records at WAX DELI: real recordings under parody sleeves (RECORDS 21 Nov 2026, reworked by RECORDS2 the same day; hosted build only)
+## Records at THE WAX MUSEUM: real recordings under parody sleeves (RECORDS 21 Nov 2026, reworked by RECORDS2 the same day; hosted build only)
 
 Two crates of real recordings, clipped, re-encoded and served from `public/records/` (loaded only when a record is previewed or put on a deck; 28 clips, about 12 MB). The sleeve (artist, title, label, catalogue number) is an invention of this project; the real credit is in the liner note in the shop and on the decks and in the tables below. Sleeve art is painted in code (`src/ui/sleeve.ts`, Anton and Barlow Condensed only); no real cover, label or logo is copied. Built by `scripts/records/crate.py`; evidence for every track: `docs/swarm/tasks/RECORDS2.md`.
 

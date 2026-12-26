@@ -1,5 +1,5 @@
 /**
- * The WAX DELI listening post: real commercial dance records, STREAMED through SoundCloud's own player and nothing else (owner rule 8).
+ * The Wax Museum listening post: real commercial dance records, STREAMED through SoundCloud's own player and nothing else (owner rule 8).
  *
  * Nothing here is downloaded, cached, re-hosted or put on the decks: a row is a parody sleeve plus a button that opens SoundCloud's official
  * embedded player (an iframe at w.soundcloud.com), which shows the real artist and title itself. The liner link goes to the track's official page.

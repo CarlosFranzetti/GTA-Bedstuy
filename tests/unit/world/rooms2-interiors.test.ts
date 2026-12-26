@@ -1,4 +1,4 @@
-/** ROOMS2: WAX DELI and the home room built with the shop kit, their cameras, and the people who sit. */
+/** ROOMS2: THE WAX MUSEUM and the home room built with the shop kit, their cameras, and the people who sit. */
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { INTERIORS } from '@/world/interiors/defs';

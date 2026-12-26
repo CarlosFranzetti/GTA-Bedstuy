@@ -15,7 +15,7 @@ import { venuePoint } from '@/game/story/venueTable';
 let home: Vec2 | null = null;
 export const setPicoHome = (p: Vec2 | null): void => { home = p; };
 
-/** Two records the bridge sells at WAX DELI for the rent. PLACEHOLDER ids: the writer's "Cumbia del Malecon" and "Salsa Para Lavar Platos" are not in records.ts yet. */
+/** Two records the bridge sells at THE WAX MUSEUM for the rent. PLACEHOLDER ids: the writer's "Cumbia del Malecon" and "Salsa Para Lavar Platos" are not in records.ts yet. */
 export const PICO_RENT_RECORDS = ['wax-03', 'wax-04'] as const;
 
 export const PICO_IDS = ['pico-rent-money', 'pico-lunes-night', 'pico-paper-the-walls', 'pico-clems-corner', 'pico-size-medium', 'pico-second-wind', 'pico-not-a-date', 'pico-warm-up-slot'] as const;
@@ -30,13 +30,13 @@ export function picoRentMoney(c: PlaceCtx): MissionDef {
     blurb: 'An envelope that says RENT, a record shop that texts the whole block. Just to look.',
     giverPoi: 'home', giver: stoop, triggerRadius: 5,
     phoneIntro: { from: 'Yesenia', text: 'The envelope says RENT. Do not make me say it twice.' },
-    failJoke: { clockUp: 'WAX DELI opens at nine and shuts at eight. The rent is still in the envelope. Who are you?' },
+    failJoke: { clockUp: 'THE WAX MUSEUM opens at nine and shuts at eight. The rent is still in the envelope. Who are you?' },
     followUp: { from: 'Yesenia', text: 'The landlord moved it to Friday. You have until Friday. Do not tell me anything. I can feel it from here.', delay: 6 },
     setFlags: ['pico.rentMoney.done', 'pico.rafa.number'],
     objectives: [
       { kind: 'talkTo', at: stoop, radius: 4, npc: 'Yesenia', text: 'Take the envelope from Yesenia', lines: ['Pedro. Look at me. This is the envelope. What does it say on it?', 'R-E-N-T. And what does it not say? Records. Good. The landlord comes at six.', 'You said that in March. I love you. Do not make me sell your couch. It is your couch? That is why I can sell it.'] },
-      { kind: 'timer', seconds: 6, text: 'Read the text from WAX DELI', say: [{ who: 'Ms. Odette', text: 'Collector\'s estate in today. Latin, disco, two crates of things I cannot pronounce. Come early. O.' }] },
-      { kind: 'goTo', at: door, radius: 5, presence: 'onFoot', text: 'Walk to WAX DELI. Just to look.', banter: ['Pedro: Just to look.', 'Pedro: Hands in pockets. Like a gentleman.'], banterEvery: 12 },
+      { kind: 'timer', seconds: 6, text: 'Read the text from THE WAX MUSEUM', say: [{ who: 'Ms. Odette', text: 'Collector\'s estate in today. Latin, disco, two crates of things I cannot pronounce. Come early. O.' }] },
+      { kind: 'goTo', at: door, radius: 5, presence: 'onFoot', text: 'Walk to THE WAX MUSEUM. Just to look.', banter: ['Pedro: Just to look.', 'Pedro: Hands in pockets. Like a gentleman.'], banterEvery: 12 },
       { kind: 'enterInterior', id: INTERIOR_DELI, at: door, radius: 4, text: 'Walk in', say: [{ who: 'Ms. Odette', text: 'Good morning. You have the face. The face of a man holding an envelope.' }] },
       { kind: 'buy', shop: SHOP_WAX_DELI, items: [...PICO_RENT_RECORDS], at: door, text: 'Browse the Latin bin and buy two records', banter: ['Pedro: Ninety dollars? For this, ninety is a gift.', 'Ms. Odette: That one is fifty. You are reading the price of the frame.'], banterEvery: 9 },
       { kind: 'scene', scene: 'sleeve', at: door, radius: 6, presence: 'any', prompt: 'Look at the disco sleeve', text: 'Look at the sleeve of "Brooklyn Lights" (or put it back)', outcomes: { read: ['pico.sleeveCredit'], skip: [] }, doneMessage: 'Bass: Clement Ashy. Ms. Odette: "Ashby. They spelled him wrong."' },

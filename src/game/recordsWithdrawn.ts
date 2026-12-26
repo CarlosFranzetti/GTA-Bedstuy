@@ -1,5 +1,5 @@
 /**
- * Records that were withdrawn from WAX DELI, and what an old save holding one gets back.
+ * Records that were withdrawn from THE WAX MUSEUM, and what an old save holding one gets back.
  *
  *  - 21 Nov 2026 (owner's request): 18 of the 28 public-domain 78s (1909 to 1925) left the shop, and the synthesised jazz, dub and trap
  *    loops (wax-05, wax-06, wax-07, wax-10) went with them because the whole shop is dance records now.

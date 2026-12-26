@@ -1,12 +1,12 @@
 # ACT1-01 Rent Money (`pico-rent-money`)
 
-Who: Pedro. Where: Yesenia's stoop (the player's home spawn), then WAX DELI. Hours: any, 9:00 to 20:00 (the shop's hours).
+Who: Pedro. Where: Yesenia's stoop (the player's home spawn), then THE WAX MUSEUM. Hours: any, 9:00 to 20:00 (the shop's hours).
 Requires: the tutorial done (or skipped). Giver: Yesenia, at the home stoop. Act 1.
 
 ## The scene
 
 Morning. Pedro on his cousin's stoop with a coffee from Troop Deli and $120 in an envelope marked RENT in Yesenia's
-handwriting. Yesenia leaves for work and reminds him, twice, what the envelope is for. Then WAX DELI texts the whole
+handwriting. Yesenia leaves for work and reminds him, twice, what the envelope is for. Then THE WAX MUSEUM texts the whole
 neighbourhood: a dead collector's Latin crates came in. Pedro walks there "just to look". He does not just look.
 Ms. Odette watches him spend the rent and, instead of a lecture, gives him a phone number: Rafa, at Sabor a Lunes, needs
 somebody for Monday. The joke is that the player is complicit: the game hands you the envelope as the stake.
@@ -14,8 +14,8 @@ somebody for Monday. The joke is that the player is complicit: the game hands yo
 ## Objectives (play terms)
 
 1. Talk to Yesenia on the stoop (talkTo, `npc: Yesenia`). She hands over the envelope (stake $120, item `envelope`).
-2. Read the text from WAX DELI (phone; the objective completes when the message is opened or after 8 s).
-3. Walk to WAX DELI (goTo, on foot; the HUD says "Just to look").
+2. Read the text from THE WAX MUSEUM (phone; the objective completes when the message is opened or after 8 s).
+3. Walk to THE WAX MUSEUM (goTo, on foot; the HUD says "Just to look").
 4. Walk inside (enterInterior, the deli).
 5. Browse the Latin bin and buy two records: "Cumbia del Malecón" and "Salsa Para Lavar Platos" (buy; new parody
    records, see Notes). Together they cost $110: Pedro has exactly enough rent.
@@ -28,7 +28,7 @@ somebody for Monday. The joke is that the player is complicit: the game hands yo
 
 - Leave the shop before buying, then walk more than 150 m away: "You walked off with the rent intact. Who are you?"
   (fail joke; retry from the door). Rare; the mission is a walk.
-- Shop closes (20:00) before step 5: `clockUp`. Retry hint: "WAX DELI opens at nine."
+- Shop closes (20:00) before step 5: `clockUp`. Retry hint: "THE WAX MUSEUM opens at nine."
 
 ## Rewards
 
@@ -56,9 +56,9 @@ Step 1, on the stoop:
 - Pedro: It is your couch.
 - Yesenia: That is why I can sell it.
 
-Step 2, the text (phone, from WAX DELI):
+Step 2, the text (phone, from THE WAX MUSEUM):
 
-- WAX DELI: Collector's estate in today. Latin, disco, two crates of things I cannot pronounce. Come early. O.
+- THE WAX MUSEUM: Collector's estate in today. Latin, disco, two crates of things I cannot pronounce. Come early. O.
 
 Step 3, banter while walking (one line every 12 s):
 
@@ -108,7 +108,7 @@ Step 8, outside, the text (phone, from Yesenia):
 
 - Yesenia: The landlord moved it to Friday. You have until Friday. Do not tell me anything. I can feel it from here.
 
-## Barks (bystanders near WAX DELI)
+## Barks (bystanders near THE WAX MUSEUM)
 
 - Passer-by: They got sandwiches in there or not?
 - Passer-by: Every time I walk past, somebody comes out poorer and happier.
