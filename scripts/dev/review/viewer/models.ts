@@ -1,5 +1,6 @@
 /** What each card turns into: the game's own builders, nothing drawn here by hand. */
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Rng } from '@/core/Rng';
 import { MaterialLibrary } from '@/textures/MaterialLibrary';
 import { loadTexturePacks } from '@/textures/packs';
@@ -25,7 +26,7 @@ import barlow from '../../../../public/fonts/BarlowCondensed-Bold.woff2?inline';
 import type { VehicleType } from '@/world/types';
 
 /** v: car type, cast id, landmark row ids joined by commas, or prop name; back: look at a place from behind */
-export interface ModelRef { t: 'car' | 'cast' | 'street' | 'place' | 'prop'; v: string; back?: boolean }
+export interface ModelRef { t: 'car' | 'cast' | 'street' | 'place' | 'prop' | 'file'; v: string; back?: boolean }
 export interface Pick { label: string; options: string[]; value: number }
 export interface Model {
   object: THREE.Object3D; centre: THREE.Vector3; radius: number;
@@ -210,4 +211,17 @@ async function prop(ref: ModelRef, picked: number[], renderer: THREE.WebGLRender
   return { object, ...f, picks, fill: 1.2, from: ref.v === 'signal' ? [-0.3, 0.1, -1] : [-0.6, 0.25, -0.75], light: 'street', setNight: (n) => { lib.setNight(n); night?.(n); }, dispose: () => { for (const x of own) x.dispose(); } };
 }
 
-export const MODELS: Record<ModelRef['t'], (ref: ModelRef, picked: number[], renderer: THREE.WebGLRenderer) => Promise<Model>> = { car, cast, street, place, prop };
+/** an open-licence model from its own file beside the page (open-models.mjs), sent only when asked for */
+async function file(ref: ModelRef): Promise<Model> {
+  const r = await fetch(`open-${ref.v}.glb`); if (!r.ok) throw Error(`open-${ref.v} ${r.status}`);
+  const loader = new GLTFLoader();
+  // pictures through <img>: the page may show a blob picture, but not every browser lets it fetch one
+  loader.register((parser) => { parser.textureLoader = new THREE.TextureLoader(parser.options.manager) as never; return { name: 'plain-pictures' }; });
+  const gltf = await loader.parseAsync(await r.arrayBuffer(), '');
+  const object = new THREE.Group(); object.add(gltf.scene);
+  const size = new THREE.Box3().setFromObject(object).getSize(new THREE.Vector3());
+  if (size.x > size.z) gltf.scene.rotation.y = Math.PI / 2;
+  return { object, ...frame(object), dispose: () => object.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; m.geometry.dispose(); for (const x of Array.isArray(m.material) ? m.material : [m.material]) { (x as THREE.MeshStandardMaterial).map?.dispose(); x.dispose(); } }) };
+}
+
+export const MODELS: Record<ModelRef['t'], (ref: ModelRef, picked: number[], renderer: THREE.WebGLRenderer) => Promise<Model>> = { car, cast, street, place, prop, file };

@@ -215,10 +215,10 @@ let running: RocketStock | null = null;
 export const rocketStock = (): RocketStock | null => running;
 
 /** The line `?debug=mem` shows. */
-export function stockLine(s: RocketStock, built?: { kept: number; bytes: number }): string {
+export function stockLine(s: RocketStock, built?: { kept: number; bytes: number }, masks?: { picture: number }): string {
   let picture = 0, geometry = 0;
   for (let i = 0; i < rocketCount(); i++) { const b = templateBytes(rocketTemplate(i)!); picture += b.picture; geometry += b.geometry; }
-  return `${built ? `builds ${(built.bytes / 1048576).toFixed(1)} MB (${built.kept})  ` : ''}rocket ${s.size}/${s.target} bodies  ${s.people} people  pictures ~${(picture / 1048576).toFixed(0)} MB  geo ${(geometry / 1048576).toFixed(1)} MB  freed ${s.freed}  failed ${s.failed}`;
+  return `${built ? `builds ${(built.bytes / 1048576).toFixed(1)} MB (${built.kept})  ` : ''}rocket ${s.size}/${s.target} bodies  ${s.people} people  pictures ~${(picture / 1048576).toFixed(0)} MB  masks ~${((masks?.picture ?? 0) / 1048576).toFixed(1)} MB  geo ${(geometry / 1048576).toFixed(1)} MB  freed ${s.freed}  failed ${s.failed}`;
 }
 
 /**
@@ -260,7 +260,7 @@ export async function startRocketStock(quality: Quality, ped: { rocket: ((rng: R
   if (dress && typeof requestAnimationFrame === 'function') { const frame = (): void => { dress.stepRocketLooks(1.5); requestAnimationFrame(frame); }; requestAnimationFrame(frame); }
   running = stock;
   const builds = dress ? await import('./rocketBuild') : null;
-  (window as unknown as { __gtaRocket?: () => string }).__gtaRocket = () => stockLine(stock, builds?.rocketBuildStats());
+  (window as unknown as { __gtaRocket?: () => string }).__gtaRocket = () => stockLine(stock, builds?.rocketBuildStats(), looks?.maskBytes());
   ped.rocket = (rng, id) => {
     const m = rocketPick(rng, id);
     if (m) { fitPerson(m, tier); stock.wore(m.group); }

@@ -21,8 +21,8 @@ header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var
 .hd{display:flex;justify-content:space-between;align-items:center;gap:10px;max-width:900px;margin:0 auto}
 h1{font:400 22px/1.1 var(--display);letter-spacing:.04em;text-transform:uppercase;margin:0}
 #saved{font:600 15px var(--label);text-align:right}#saved.bad{color:var(--bad)}
-nav{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;max-width:900px;margin:8px auto 0}
-nav button{padding:4px 2px;font-size:16px}
+nav{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;max-width:900px;margin:8px auto 0}
+nav button{padding:4px 1px;font-size:15px;min-width:0}
 main{max-width:900px;margin:0 auto;padding:16px;display:flex;flex-direction:column;gap:14px}
 h2{font:400 24px/1.15 var(--display);letter-spacing:.03em;text-transform:uppercase;margin:12px 0 0;text-wrap:balance}
 h3{font:700 21px/1.2 var(--label);margin:0;overflow-wrap:anywhere}
@@ -34,7 +34,7 @@ p{margin:0}.dim{color:var(--dim)}small{font-size:14px;color:var(--dim)}
 .go{background:var(--go);color:var(--goink);border-color:#06210b;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;padding:0 14px;font:700 17px var(--label);text-decoration:none}
 summary{display:flex;align-items:center;font:700 16px var(--label);color:var(--accent)}
 details p{margin:0 0 8px}
-textarea{width:100%;min-height:64px;padding:8px 10px;font-size:16px;background:var(--bg);border:1px solid var(--line);border-radius:6px;resize:vertical}
+textarea{width:100%;min-height:64px;padding:8px 10px;font-size:16px;background:var(--bg);border:1px solid var(--line);border-radius:6px;resize:vertical}.rv .row+textarea{margin-top:10px}
 /* boombox face */
 .box{background:var(--face);color:var(--faceink);border:2px solid #000;border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:10px;box-shadow:inset 0 2px 0 #fff2,0 10px 24px #0005}
 .strip{position:relative;height:54px;background:var(--glass);border-radius:8px;overflow:hidden}
@@ -56,6 +56,7 @@ textarea{width:100%;min-height:64px;padding:8px 10px;font-size:16px;background:v
 #seek,#vol{width:100%;height:44px;accent-color:var(--amber)}
 #seekbox{grid-column:1/4}#volbox{grid-column:4;display:flex;align-items:center;gap:4px;font:600 14px var(--label)}
 .vo{display:grid;grid-template-columns:72px minmax(0,1fr);gap:8px}.vo>button{text-align:left}.vo>button[data-opt]{grid-column:2}
+.fxrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center}.fxrow .rv{flex-wrap:nowrap;gap:6px}
 .order li{display:flex;gap:6px;align-items:center;margin:0 0 6px}.order li span{flex:1}
 ol.order{list-style:none;padding:0;margin:0}
 pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;font:500 14px/1.5 var(--body);margin:0}
@@ -74,7 +75,7 @@ pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--card);border:1p
 const $=i=>document.getElementById(i),RADIO='https://gta-bedstuy.vercel.app/radio';
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const key=id=>id.replace(/[^A-Za-z0-9_-]/g,'_');
-let D,tab='Radio',db=null,timer=0,ready=false;
+let D,tab='New',db=null,timer=0,ready=false;
 /* state: marks[id]={vote,note,at}, opts[id]={value,label,title,at}; dirty holds "marks|id" not yet in the database */
 const S={marks:{},options:{}},dirty=new Set(),busy=new Set(),meta={};
 const LS='radiodeck.v1';
@@ -126,6 +127,17 @@ const onAir=()=>{const by=g=>D.shows.filter(x=>x.group===g&&x.airs&&x.audio),sho
 
 /* ---- views ---- */
 const V={};
+const thumbs=(id,kind,title)=>{const m=mark(id);return `<div class="rv row" data-id="${esc(id)}" data-kind="${kind}" data-title="${esc(title)}"><button data-vote="up" aria-pressed="${m.vote==='up'}" aria-label="Thumbs up: ${esc(title)}">Up</button><button data-vote="down" aria-pressed="${m.vote==='down'}" aria-label="Thumbs down: ${esc(title)}">Down</button></div>`};
+const fxRow=(e,kind)=>`<div class="fxrow"><span>${esc(e.name)}</span>${PLAY(e.audio,e.name)}${thumbs(e.id,kind,e.name)}</div>`;
+V.New=()=>`<div class="card"><h3>New: the talk shows have music now</h3><p>Press <b>Play the show</b>: theme, host, sound effects, sign-off. Then thumbs up or down. That is all.</p><p class="dim">All music was written for this game. Nobody on the team has heard any of it: your ears decide.</p></div>`+
+  D.music.map(m=>`<div class="card" id="c-${key(m.id)}"><h3>${esc(m.show||SHOWNAME[m.key]||m.key)}</h3><p class="dim">${esc(m.line)}</p>
+  <div class="row">${m.sample?PLAY(m.sample,m.show+': the whole show','Play the show ('+m.min+' min)'):'<p><small>This show is not on air yet, so only its music is here.</small></p>'}</div>
+  <div class="row">${PLAY(m.theme,(m.show||m.key)+': theme','Theme')}${PLAY(m.outro,(m.show||m.key)+': sign-off','Sign-off')}${PLAY(m.motif,(m.show||m.key)+': short motif','Motif')}</div>
+  ${review(m.id,'Show music',m.show||SHOWNAME[m.key]||m.key)}</div>`).join('')+
+  `<div class="card"><h3>Before an advert</h3>${D.stings.map(e=>fxRow(e,'Advert tags')).join('')}${review('fxnote:stings','Advert tags','Advert tags')}</div>
+  <div class="card"><h3>Sound effects</h3><p class="dim">In the shows they come at most about once every 20 seconds.</p>${D.effects.map(e=>fxRow(e,'Effects')).join('')}${review('fxnote:all','Effects','All the effects')}</div>
+  <div class="card"><h3>Everything else</h3><p>Stations, scripts and voices are in the other tabs, as before.</p><div class="row"><button data-go="Radio">Go to the radio</button></div></div>`;
+const SHOWNAME={board:'Community Board',phonestudies:'Phone Studies with Dr. Penelope Thrum',defender:'The Consumer Defender',quiz:'The Stoop Quiz',wisdom:'Stoop Wisdom',laststop:'Last Stop with Winston Pruitt'};
 V.Radio=()=>{
   const st=station(),a=st.ann,dec=opt(st.id2,'');
   const ticks=[90,92,94,96,98,100,102].map(f=>{const x=(0.03+(f-89)/15*0.74)*100;return `<i style="left:${x}%"></i><b style="left:${x}%">${f}</b>`}).join('')+'<b style="left:90%">LIVE</b>';
@@ -221,7 +233,7 @@ async function connect(){
 (async()=>{
   restore();
   try{D=await(await fetch('data.json')).json()}catch{$('main').innerHTML='<p>The radio did not load. Reload the page.</p>';return}
-  for(const [t,l] of [['Radio','Radio'],['Shows','Shows'],['Voices','Voices'],['Your mix','Your mix'],['Choices','Summary']]){const b=document.createElement('button');b.dataset.t=t;b.textContent=l;b.onclick=()=>go(t);$('tabs').append(b)}
+  for(const [t,l] of [['New','New'],['Radio','Radio'],['Shows','Shows'],['Voices','Voices'],['Your mix','Your mix'],['Choices','Summary']]){const b=document.createElement('button');b.dataset.t=t;b.textContent=l;b.onclick=()=>go(t);$('tabs').append(b)}
   $('vol').value=opt('volume',80);render();connect();
 })();
 }</script></body></html>

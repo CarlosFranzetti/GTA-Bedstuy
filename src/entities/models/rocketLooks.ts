@@ -3,7 +3,8 @@
  * the picture divided by the mean colour of that garment gives the folds, stitching, pores and wear; the person's own colour goes under it.
  * One program for everybody, shared pictures and masks, a few numbers per person, no extra draw call.
  *
- * MASK (docs/swarm/tasks/RP-LOOKS.md): one RGB picture a texture, a class at each corner of the colour cube (`CLASSES`).
+ * MASK: RP-CAST's grey region picture (docs/swarm/tasks/RP-CAST.md), turned here into one class at each corner of the colour cube so it filters cleanly.
+ * SKIN (RP-JOIN): a face moves only a few steps from how it was photographed (`SKIN_RANGE`); deep tones only on faces photographed deep or brown.
  * Colours come from our own wardrobe: a look is read from a `PedSpec`, which already went through the outfit and palette rules.
  */
 import * as THREE from 'three';
@@ -21,22 +22,13 @@ export const MASK_RGB: Record<LookClass | 'keep', V3> = { keep: [0, 0, 0], skin:
 /** what each body's garments are made of: denim keeps to washes a denim picture can carry, leather and canvas shoes to theirs */
 export type Cloth = 'denim' | 'twill' | 'shirt' | 'knit' | 'wool' | 'leather' | 'sneaker' | 'stripe';
 export interface BodyMeta { /** came with something on the head */ ownHat?: boolean; /** fair and red hair never suit this face */ darkHair?: boolean;
-  ref: Partial<Record<LookClass | 'headSkin', V3>>;
+  ref: Partial<Record<LookClass, V3>>;
   cloth: Partial<Record<LookClass, Cloth>>;
   /** lightest and darkest skin (L*) this face carries without looking wrong */ skinL: [number, number];
   /** lightest hair (L*) the hair picture carries before its noise shows */ hairL?: number;
-  /** hair stands off the skull (bob, ponytail): the piece fitter presses it down under a hat */ bigHair?: boolean;
+  /** how the face was photographed: deep, brown, tan or light */ tone?: string;
+  eye?: [number, number]; /** photographed old: no lines need drawing */ elder?: boolean;
 }
-const META: Record<string, Omit<BodyMeta, 'ref'>> = {
-  Male_Adult_01: { cloth: { top: 'stripe', bottom: 'twill', shoes: 'sneaker' }, skinL: [30, 74], hairL: 56, bigHair: true },
-  Female_Adult_01: { cloth: { top: 'shirt', bottom: 'denim', shoes: 'leather' }, skinL: [36, 76], bigHair: true },
-  Male_Adult_08: { cloth: { top: 'shirt', bottom: 'twill', shoes: 'leather' }, skinL: [26, 74] },
-  Female_Adult_05: { cloth: { layer: 'wool', top: 'shirt', bottom: 'denim', shoes: 'leather' }, skinL: [32, 74], hairL: 40, bigHair: true },
-  Male_Adult_05: { cloth: { layer: 'twill', top: 'knit', bottom: 'twill', shoes: 'leather' }, skinL: [32, 74] },
-  Female_Adult_03: { darkHair: true, cloth: { top: 'shirt', bottom: 'twill', shoes: 'leather' }, skinL: [28, 74], hairL: 36, bigHair: true },
-  Male_Adult_12: { darkHair: true, cloth: { layer: 'denim', top: 'knit', bottom: 'denim', shoes: 'sneaker' }, skinL: [15, 58], hairL: 46 },
-};
-
 // ---------------------------------------------------------------- colour helpers
 const toLin = (x: number): number => (x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4));
 export const lin = (hex: string): V3 => { const n = parseInt(hex.replace('#', ''), 16) || 0; return [toLin(((n >> 16) & 255) / 255), toLin(((n >> 8) & 255) / 255), toLin((n & 255) / 255)]; };
@@ -62,6 +54,16 @@ export function skinTone(hex: string, range: [number, number], seed: string): st
   const c: V3 = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
   return hexOf([c[0] * (1 + u * 0.05), c[1] * (1 - u * 0.03), c[2] * (1 - u * 0.12)]);
 }
+/** where the eyeball sits in the 1024 x 1792 picture: one layout for the whole set but two, whose capped heads moved it */
+export const eyeAt = (name: string): [number, number] => (name === 'Male_Adult_17' || name === 'Wood_Male_01' ? [146, 1573] : [203, 1739]);
+/** how far a face may move from its photograph, in stops of light: [darker, lighter]. Light faces barely darken: pale eyes and hairline give a repaint away. */
+export const SKIN_RANGE: Record<string, [number, number]> = { deep: [-0.3, 0.55], brown: [-0.75, 0.25], tan: [-0.6, 0.25], light: [-0.3, 0.12] };
+/** the skin colour (linear) a face photographed as `own` takes when `want` is asked for: its own colour, a few steps darker or lighter, warmer as it deepens */
+export function skinTarget(own: V3, want: V3, tone = 'tan'): V3 {
+  const [lo, hi] = SKIN_RANGE[tone] ?? SKIN_RANGE.tan, d = Math.min(hi, Math.max(lo, Math.log2(Math.max(1e-3, lum(want)) / Math.max(1e-3, lum(own))))), k = Math.pow(2, d), down = Math.max(0, -d);
+  const c: V3 = [own[0] * (1 + 0.07 * down), own[1] * (1 - 0.01 * down), own[2] * (1 - 0.14 * down)], f = k * lum(own) / lum(c);
+  return [c[0] * f, c[1] * f, c[2] * f];
+}
 const rgb = (h: string): V3 => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
 const hexOf = (c: V3): string => `#${c.map((x) => Math.max(0, Math.min(255, Math.round(x))).toString(16).padStart(2, '0')).join('')}`;
 
@@ -76,7 +78,9 @@ function street(c: string, keep: boolean): string {
 
 /** the colour a garment picture can take: what the wardrobe asked for, moved to what that cloth comes in */
 function clothColour(asked: string, cloth: Cloth | undefined, seed: string, cls: string): string {
-  const want = street(asked, roll(seed, 'accent') < 0.12 && (cls === 'top' || cls === 'layer'));
+  let want = street(asked, roll(seed, 'accent') < 0.12 && (cls === 'top' || cls === 'layer'));
+  // a light tint on a photographed fold reads as pastel: it is either a plain off-white or a full mid colour, never in between
+  if ((cls === 'top' || cls === 'layer') && lstar(want) > 52 && hsv(want)[1] > 0.1) want = roll(seed, cls + 'pale') < 0.4 ? greyed(want, 0.2) : shade(want, 46);
   if (cloth === 'denim') {
     const h = hsv(want), L = lstar(want), best = DENIM.map((c, i) => [Math.abs(lstar(c) - L) + (h[1] < 0.12 && hsv(c)[1] > 0.2 ? 8 : 0) + roll(seed, cls + i) * 14, c] as const).sort((a, b) => a[0] - b[0]);
     return best[0][1];
@@ -110,7 +114,7 @@ export function lookFor(meta: Pick<BodyMeta, 'cloth' | 'skinL' | 'hairL' | 'ownH
   const skinL = lstar(spec.skin), r = roll(seed, 'hair');
   let hair = skinL < 58 || meta.darkHair ? pickOf(HAIR_YOUNG, r) : r < 0.45 ? pickOf(HAIR_YOUNG, r / 0.45) : pickOf(HAIR_LIGHT, (r - 0.45) / 0.55);
   if (age === 'old') hair = pickOf(HAIR_GREY, r); else if (age === 'adult' && roll(seed, 'greying') < 0.1) hair = HAIR_GREY[3];
-  if (lstar(hair) > (meta.hairL ?? 80)) hair = shade(hair, (meta.hairL ?? 80));
+  const cap = age === 'old' ? (skinL < 58 || meta.darkHair ? 48 : 66) : meta.hairL ?? 80; if (lstar(hair) > cap) hair = shade(hair, cap);
   colour.hair = hair;
   // another day's clothes, for someone who would otherwise match a neighbour
   const outer = turn ? pickOf(age === 'old' ? OTHER_TOP.slice(0, 11) : OTHER_TOP, roll(seed, `top${turn}`)) : spec.top.color, legs = turn ? pickOf(OTHER_LEGS, roll(seed, `legs${turn}`)) : spec.bottom.color, under = spec.top.under ?? (lstar(outer) > 45 ? '#3a3f48' : '#b4b0a4');
@@ -128,37 +132,69 @@ export function lookFor(meta: Pick<BodyMeta, 'cloth' | 'skinL' | 'hairL' | 'ownH
     build: bodyBuildOf(spec), age,
   };
 }
+const greyed = (hex: string, k: number): string => { const [r, g, b] = rgb(hex), y = 0.3 * r + 0.59 * g + 0.11 * b; return hexOf([y + (r - y) * k, y + (g - y) * k, y + (b - y) * k]); };
 function shade(hex: string, L: number): string { let c = hex; for (let i = 0; i < 12 && lstar(c) > L; i++) { const v = rgb(c); c = hexOf([v[0] * 0.92, v[1] * 0.92, v[2] * 0.92]); } return c; }
 
 // ---------------------------------------------------------------- the shader
-export interface LookUniforms { uRef: { value: THREE.Vector3[] }; uTgt: { value: THREE.Vector3[] }; uLk: { value: THREE.Vector3[] }; uMask: { value: THREE.Texture | null }; uHatC: { value: THREE.Vector3 }; uGearC: { value: THREE.Vector3 }; uTrimC: { value: THREE.Vector3 } }
+export interface LookUniforms { uRef: { value: THREE.Vector3[] }; uTgt: { value: THREE.Vector3[] }; uLk: { value: THREE.Vector3[] }; /** deepness of the skin, how much it was darkened */ uFace: { value: THREE.Vector2 }; uEye: { value: THREE.Vector2 }; /** 1: draw an elder's lines on a face that was photographed young */ uAge: { value: number }; uMask: { value: THREE.Texture | null }; uHatC: { value: THREE.Vector3 }; uGearC: { value: THREE.Vector3 }; uTrimC: { value: THREE.Vector3 } }
 
 /** per class: how much of the picture's own colour play survives, the exponent on its light and shade, the roughness */
 export function response(cls: LookClass, ref: V3, tgt: V3, cloth?: Cloth): V3 {
   const up = Math.log2(Math.max(0.004, lum(tgt)) / Math.max(0.004, lum(ref)));      // stops the garment is lifted (+) or lowered (-)
-  if (cls === 'skin') return [0.82, up < 0 ? 0.92 : 1 - 0.12 * Math.min(3, up), lum(tgt) < 0.1 ? 0.58 : 0.68];
-  if (cls === 'hair') return [Math.max(...tgt) - Math.min(...tgt) < 0.25 * Math.max(...tgt) ? 0.08 : 0.5, up > 0 ? 1 / (1 + 0.28 * up) : 1, 0.7];
+  // the face's own shade and colour play, unchanged when the tone is its own; deep skin is glossier, which is where its highlights come from
+  if (cls === 'skin') return [up < 0 ? 1 - Math.min(0.3, -up * 0.35) : 1 - Math.min(0.15, up * 0.2), up < 0 ? 1 - Math.min(0.08, -up * 0.08) : 1, lum(tgt) < 0.1 ? 0.48 : lum(tgt) < 0.2 ? 0.54 : 0.62];
+  if (cls === 'hair') return [Math.max(...tgt) - Math.min(...tgt) < 0.25 * Math.max(...tgt) ? 0.08 : 0.5, up > 0 ? Math.max(0.75, 1 / (1 + 0.12 * up)) : 1, 0.7];
   const chroma = cloth === 'denim' ? 0.55 : cloth === 'stripe' ? 0.6 : 0.45, g = up > 0 ? 1 / (1 + 0.2 * up) : 1 - 0.03 * Math.max(-4, up) * 0;
   return [chroma, g, cls === 'shoes' ? (cloth === 'leather' ? 0.55 : 0.8) : cloth === 'denim' ? 0.9 : 0.93];
 }
 
+/** the jaw and lips on the set's one head layout (picture pixels, 1024 x 1792): no hair paint inside */
+export const BEARD = { at: [384, 1390], r: [200, 150] } as const;
 const FRAG_HEAD = /* glsl */`
-uniform sampler2D uMask; uniform vec3 uRef[7]; uniform vec3 uTgt[7]; uniform vec3 uLk[7]; uniform vec3 uHatC; uniform vec3 uGearC; uniform vec3 uTrimC;
+uniform sampler2D uMask; uniform vec2 uFace; uniform vec2 uEye; uniform float uAge; float rkSkin = 0.0; uniform vec3 uRef[7]; uniform vec3 uTgt[7]; uniform vec3 uLk[7]; uniform vec3 uHatC; uniform vec3 uGearC; uniform vec3 uTrimC;
 varying vec4 vPiece; varying vec3 vRest; float rkRough = 0.9;
 float rkHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float rkNoise(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
   return mix(mix(mix(rkHash(i), rkHash(i + vec3(1,0,0)), f.x), mix(rkHash(i + vec3(0,1,0)), rkHash(i + vec3(1,1,0)), f.x), f.y),
              mix(mix(rkHash(i + vec3(0,0,1)), rkHash(i + vec3(1,0,1)), f.x), mix(rkHash(i + vec3(0,1,1)), rkHash(i + vec3(1,1,1)), f.x), f.y), f.z); }
-vec3 rkLook(vec3 tex, vec3 m) {
+/* an elder's lines, drawn where the set's one head layout puts them (picture pixels, 1024 x 1792): forehead, under the eyes, their corners, nose to mouth, mouth down */
+float rkSeg(vec2 p, vec2 a, vec2 b, float w) { vec2 d = b - a; float t = clamp(dot(p - a, d) / dot(d, d), 0.0, 1.0); float q = length(p - a - d * t) / w; return exp(-q * q) * (0.45 + 0.55 * sin(3.14159 * t)); }
+float rkAge(vec2 uv) {
+  vec2 p = uv * vec2(1024.0, 1792.0); p.x = 384.0 - abs(p.x - 384.0);      /* one side drawn, the other mirrored */
+  if (p.x < 270.0 || p.y < 1100.0 || p.y > 1400.0) return 0.0;
+  float wave = 2.5 * sin(p.x * 0.09);
+  float a = rkSeg(p, vec2(330.0, 1150.0), vec2(384.0, 1153.0), 3.0 + 0.0 * wave) * 0.7 + rkSeg(vec2(p.x, p.y + wave), vec2(322.0, 1172.0), vec2(384.0, 1176.0), 3.0) + rkSeg(vec2(p.x, p.y - wave), vec2(332.0, 1194.0), vec2(384.0, 1196.0), 2.5) * 0.7;
+  a += rkSeg(p, vec2(318.0, 1255.0), vec2(356.0, 1258.0), 3.5) * 0.8;
+  a += rkSeg(p, vec2(312.0, 1236.0), vec2(294.0, 1228.0), 2.5) + rkSeg(p, vec2(312.0, 1242.0), vec2(292.0, 1248.0), 2.5);
+  a += rkSeg(p, vec2(361.0, 1292.0), vec2(340.0, 1348.0), 4.5) * 1.3 + rkSeg(p, vec2(346.0, 1346.0), vec2(344.0, 1375.0), 3.5) * 0.8;
+  return min(1.0, a);
+}
+const vec2 BEARD_AT = vec2(${BEARD.at.join('.0, ')}.0), BEARD_R = vec2(${BEARD.r.join('.0, ')}.0);
+vec3 rkLook(vec3 tex, vec3 m, vec2 uv) {
   vec3 n = 1.0 - m; float w[7];
   w[0] = m.r * n.g * n.b; w[1] = m.r * m.g * n.b; w[2] = m.r * n.g * m.b; w[3] = m.r * m.g * m.b; w[4] = n.r * n.g * m.b; w[5] = n.r * m.g * m.b; w[6] = n.r * m.g * n.b;
-  vec3 outc = tex * 0.72 * (n.r * n.g * n.b); rkRough = 0.6 * (n.r * n.g * n.b);
+  vec3 outc = tex * 0.92 * (n.r * n.g * n.b); rkRough = 0.6 * (n.r * n.g * n.b); rkSkin = w[0];
+  /* every head of this set shares one layout: the mouth and the eyeball sit in the same places of the picture */
+  float lip = 1.0 - smoothstep(0.6, 1.35, length((uv - vec2(0.375, 0.747)) / vec2(0.036, 0.0095)));
   for (int i = 0; i < 7; i++) {
-    vec3 q = tex / uRef[i]; q /= 1.0 + 0.16 * max(0.0, max(q.r, max(q.g, q.b)) - 1.5);      /* a stray pale texel in dark hair is not a light */
+    vec3 q = tex / uRef[i];
+    if (i > 0) q /= 1.0 + 0.16 * max(0.0, max(q.r, max(q.g, q.b)) - 1.5);      /* a stray pale texel in dark hair is not a light */
+    if (i == 1) q /= 1.0 + uFace.y * max(0.0, q.g - 1.1);      /* nor is pale scalp between the hairs of a darkened face */
     float l = dot(q, vec3(0.2126, 0.7152, 0.0722));
     q = pow(max(mix(vec3(l), q, uLk[i].x), vec3(0.003)), vec3(uLk[i].y));
     vec3 c = uTgt[i] * q; c = c / (1.0 + max(0.0, max(c.r, max(c.g, c.b)) - 0.8));      // highlights of a lifted garment roll off, they do not clip
-    outc += w[i] * c; rkRough += w[i] * uLk[i].z;
+    float rough = uLk[i].z;
+    if (i == 0 && uAge > 0.5) c *= 1.0 - rkAge(uv) * vec3(0.34, 0.42, 0.42);
+    if (i == 0) { float a = lip * max(uFace.x, uFace.y); c *= mix(vec3(1.0), vec3(1.3, 0.98, 1.06), a); rough = mix(rough, 0.36, lip); }      /* lips keep their own rose and shine */
+    /* greyed or dyed light, a beard breaks into white patches (the mask follows the photograph's gaps): jaw and lip hair keeps the photograph */
+    if (i == 1 && dot(uTgt[1], vec3(0.333)) > 1.5 * dot(uRef[1], vec3(0.333))) c = mix(c, tex * 0.92, 1.0 - smoothstep(0.85, 1.1, length((uv * vec2(1024.0, 1792.0) - BEARD_AT) / BEARD_R)));
+    outc += w[i] * c; rkRough += w[i] * rough;
+  }
+  vec2 e = uv * vec2(1024.0, 1792.0) - uEye; float r = length(e);
+  if (r < 60.0) {      /* the eyeball: the white of a deep face is warmer and lower, a pale iris on a darkened face turns brown, the glint stays */
+    float a = max(uFace.x, min(1.0, uFace.y * 2.0)), l = dot(tex, vec3(0.2126, 0.7152, 0.0722));
+    vec3 white = tex * mix(vec3(0.9), vec3(0.62, 0.53, 0.48), a), iris = l > 0.45 ? tex : mix(tex * 0.92, vec3(1.5, 0.82, 0.48) * min(l, 0.16) * 0.8, a);
+    outc = mix(iris, white, smoothstep(15.0, 19.0, r)); rkRough = 0.25; rkSkin = 0.0;
   }
   return outc;
 }
@@ -177,31 +213,41 @@ let program = 0;
 export function lookMaterial(src: THREE.MeshStandardMaterial, mask: THREE.Texture | null): THREE.MeshStandardMaterial {
   const m = src.clone(); m.map = src.map; m.envMapIntensity = src.envMapIntensity; m.vertexColors = false;
   const v = (): THREE.Vector3[] => CLASSES.map(() => new THREE.Vector3(1, 1, 1));
-  const u: LookUniforms = { uRef: { value: v() }, uTgt: { value: v() }, uLk: { value: v().map(() => new THREE.Vector3(1, 1, 0.9)) }, uMask: { value: mask }, uHatC: { value: new THREE.Vector3(0.05, 0.05, 0.05) }, uGearC: { value: new THREE.Vector3(0.05, 0.05, 0.05) }, uTrimC: { value: new THREE.Vector3(0.05, 0.05, 0.05) } };
+  const u: LookUniforms = { uAge: { value: 0 }, uFace: { value: new THREE.Vector2() }, uEye: { value: new THREE.Vector2(203, 1739) }, uRef: { value: v() }, uTgt: { value: v() }, uLk: { value: v().map(() => new THREE.Vector3(1, 1, 0.9)) }, uMask: { value: mask }, uHatC: { value: new THREE.Vector3(0.05, 0.05, 0.05) }, uGearC: { value: new THREE.Vector3(0.05, 0.05, 0.05) }, uTrimC: { value: new THREE.Vector3(0.05, 0.05, 0.05) } };
   m.userData.look = u; program++;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, u);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aPiece; varying vec4 vPiece; varying vec3 vRest;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPiece = aPiece; vRest = position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${FRAG_HEAD}`)
-      .replace('#include <map_fragment>', 'if (vPiece.a > 0.12) { diffuseColor.rgb = rkPiece(vPiece, vRest); } else { vec4 rkT = texture2D(map, vMapUv); diffuseColor.a *= rkT.a; diffuseColor.rgb = rkLook(rkT.rgb, texture2D(uMask, vMapUv).rgb); }')
+      .replace('#include <map_fragment>', 'if (vPiece.a > 0.12) { diffuseColor.rgb = rkPiece(vPiece, vRest); } else { vec4 rkT = texture2D(map, vMapUv); diffuseColor.a *= rkT.a; diffuseColor.rgb = rkLook(rkT.rgb, texture2D(uMask, vMapUv).rgb, vMapUv); }')
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * (0.07 * rkSkin * uFace.x);')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rkRough;');
   };
-  m.customProgramCacheKey = () => 'rocket-look-1';
+  m.customProgramCacheKey = () => 'rocket-look-3';
   return m;
 }
 export const lookMaterialsMade = (): number => program;
 
-/** Writes one person's colours into a look material. `part` says which picture it holds: the head's skin has its own mean colour. */
-export function setLook(m: THREE.MeshStandardMaterial, meta: BodyMeta, look: RocketLook, part: 'head' | 'body' | 'all' = 'all'): void {
+/** Writes one person's colours into a look material. */
+export function setLook(m: THREE.MeshStandardMaterial, meta: BodyMeta, look: RocketLook): void {
   const u = m.userData.look as LookUniforms;
+  u.uAge.value = look.age === 'old' && !meta.elder ? 1 : 0;
+  u.uEye.value.set(...(meta.eye ?? [203, 1739]));
   CLASSES.forEach((c, i) => {
-    const ref = (c === 'skin' && part === 'head' ? meta.ref.headSkin : undefined) ?? meta.ref[c] ?? [0.2, 0.2, 0.2];
+    const ref = meta.ref[c] ?? [0.2, 0.2, 0.2];
     const want = meta.ref[c] || c === 'skin' ? look.colour[c] : undefined;      // a garment without a mean colour keeps its picture
     let tgt = want ? lin(want) : ref;
+    if (c === 'skin') {
+      if (want) tgt = skinTarget(ref, tgt, meta.tone);
+      u.uFace.value.set(Math.min(1, Math.max(0, (0.22 - lum(tgt)) / 0.15)), Math.min(1, Math.max(0, -Math.log2(lum(tgt) / Math.max(1e-3, lum(ref))))));
+    }
     if (want && c !== 'skin' && c !== 'hair' && c !== 'shoes') { const l = lum(tgt), w = look.wear; tgt = mix3(tgt, [l + 0.02, l + 0.02, l + 0.018], 0.25 * w); }      // washed many times
     // hair reads darker than a flat swatch of the same colour because the strands shade each other: the swatch is the light on the strands
     if (c === 'hair') tgt = mix3(tgt, [0, 0, 0], 0.12);
-    const k = want ? response(c, ref, tgt, meta.cloth[c]) : [1, 1, 0.9] as V3;
+    // lightening a black head a little only greys the loose edges of its cards: below a clear dye the photograph stays
+    const own = c === 'hair' && look.age !== 'old' && lum(tgt) < 0.2 && lum(ref) < 0.07;
+    if (own) tgt = ref;
+    const k = own ? [1, 1, 0.7] as V3 : want ? response(c, ref, tgt, meta.cloth[c]) : [1, 1, 0.9] as V3;
     u.uRef.value[i].set(Math.max(0.003, ref[0]), Math.max(0.003, ref[1]), Math.max(0.003, ref[2])); u.uTgt.value[i].set(...tgt); u.uLk.value[i].set(...k);
   });
   u.uHatC.value.set(...lin(look.hatColour)); u.uGearC.value.set(...lin(look.gearColour)); u.uTrimC.value.set(...lin(look.trimColour));
@@ -209,56 +255,63 @@ export function setLook(m: THREE.MeshStandardMaterial, meta: BodyMeta, look: Roc
 
 // ---------------------------------------------------------------- loading
 const metas = new Map<string, BodyMeta>(), masks = new Map<string, THREE.Texture>();
-/** Loads means and masks for the named bodies. A body without either still works: it keeps its own colours (`metaOf` returns null). */
-export async function loadLooks(names: readonly string[], files: readonly string[], base = `${import.meta.env.BASE_URL ?? '/'}rocketlooks/`): Promise<number> {
-  const res = await fetch(`${base}looks.json`); if (!res.ok) return 0;
-  const refs = (await res.json()) as Record<string, BodyMeta['ref']>, tl = new THREE.TextureLoader();
-  await Promise.all(names.map(async (n, i) => {
-    if (!refs[n]) return;
-    registerLook(n, refs[n], META[n]);
-    for (const part of ['body', 'head'] as const) {
-      const t = await tl.loadAsync(`${base}${files[i].replace(/\.glb$/, '')}-${part}.png`);
-      t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; masks.set(`${n}:${part}`, t);
-    }
-  }));
-  return metas.size;
-}
-/** for bodies whose data comes from somewhere else (RP-CAST's own files) */
+/** grey region pixels waiting to become a texture: made when the first person of that body appears, not all at once */
+const greys = new Map<string, { grey: Uint8Array; w: number; h: number }>();
 /** one entry of RP-CAST's index, version 2 (docs/swarm/tasks/RP-CAST.md): the masks and mean colours come with the person */
-export interface CastEntry { name: string; v?: number; mask?: string; tone?: string; tags?: string[]; skin?: number[]; mean?: Record<string, number[]> }
-const TONE: Record<string, [number, number]> = { deep: [26, 50], brown: [30, 60], tan: [38, 72], light: [50, 78] };
-export async function loadCastLooks(entries: readonly CastEntry[], base = `${import.meta.env.BASE_URL ?? '/'}rocket/`, material = 'person'): Promise<number> {
+export interface CastEntry { name: string; v?: number; mask?: string; tone?: string; age?: string; tags?: string[]; skin?: number[]; mean?: Record<string, number[]> }
+/** RP-CAST's masks are one grey number a region, value = region x 36 */
+export const REGIONS: ReadonlyArray<LookClass | 'keep'> = ['keep', 'skin', 'hair', 'top', 'layer', 'bottom', 'shoes', 'accent'];
+/** Reads every body's mean colours and mask from `base` (the site's rocket/, or rocket/low/ for the half-size set). */
+export async function loadCastLooks(entries: readonly CastEntry[], base = `${import.meta.env.BASE_URL ?? '/'}rocket/`): Promise<number> {
   let n = 0;
   for (const e of entries) {
     if (e.v !== 2 || !e.mask || !e.mean) continue;
     const img = await new THREE.ImageLoader().loadAsync(base + e.mask), c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
-    const x = c.getContext('2d', { willReadFrequently: true })!; x.drawImage(img, 0, 0); registerCast(e, x.getImageData(0, 0, c.width, c.height).data, c.width, c.height, 4, material); c.width = c.height = 0; n++;
+    const x = c.getContext('2d', { willReadFrequently: true })!; x.drawImage(img, 0, 0); registerCast(e, x.getImageData(0, 0, c.width, c.height).data, c.width, c.height, 4); c.width = c.height = 0; n++;
   }
   return n;
 }
+/** clothes that are a job: a cook, a medic or a builder keeps them; only skin and hair change */
+const UNIFORM_TAGS = ['cook', 'medic', 'police', 'fire', 'uniform', 'builder', 'hardhat'];
 /** the same from pixels already read */
-export function registerCast(e: CastEntry, grey: ArrayLike<number>, w: number, h: number, stride = 1, material = 'person'): void {
-  const ref: BodyMeta['ref'] = {}, m = e.mean ?? {}; for (const [i, r] of ['skin', 'hair', 'top', 'layer', 'bottom', 'shoes', 'hat'].entries()) { const v = r === 'skin' ? e.skin ?? m.skin : m[r]; if (v) ref[REGIONS[i + 1] as LookClass] = [v[0], v[1], v[2]]; }
-  // uniforms keep the clothes they came in: only skin and hair change on a cook, a medic or an officer
-  if (e.tags?.some((t) => ['cook', 'medic', 'police', 'fire', 'uniform'].includes(t))) for (const k of ['top', 'layer', 'bottom'] as const) delete ref[k];
-  registerLook(e.name, ref); const meta = metas.get(e.name)!; meta.ownHat = !!m.hat; meta.skinL = TONE[e.tone ?? 'tan'] ?? TONE.tan; registerMask(e.name, material, cubeMask(grey, w, h, stride));
+export function registerCast(e: CastEntry, grey: ArrayLike<number>, w: number, h: number, stride = 1): void {
+  const ref: BodyMeta['ref'] = {}, m = e.mean ?? {}, tags = e.tags ?? [];
+  for (const [i, r] of ['skin', 'hair', 'top', 'layer', 'bottom', 'shoes', 'hat'].entries()) { const v = r === 'skin' ? e.skin ?? m.skin : m[r]; if (v) ref[REGIONS[i + 1] as LookClass] = [v[0], v[1], v[2]]; }
+  if (tags.some((t) => UNIFORM_TAGS.includes(t))) for (const k of ['top', 'layer', 'bottom'] as const) delete ref[k];
+  if (tags.includes('hood') && ref.accent) delete ref.top;      // the hood is part of the top and cannot be told its colour
+  if (tags.includes('suit')) for (const k of ['layer', 'bottom', 'shoes'] as const) delete ref[k];      // a suit stays the suit it is
+  const cloth: BodyMeta['cloth'] = {};
+  for (const c of CLASSES) {
+    const v = ref[c]; if (!v || c === 'skin' || c === 'hair') continue;
+    cloth[c] = c === 'shoes' ? (lum(v) > 0.18 ? 'sneaker' : 'leather') : v[2] > v[0] * 1.25 && (c === 'bottom' || (c === 'layer' && tags.includes('denim'))) ? 'denim' : 'twill';
+  }
+  metas.set(e.name, { ref, cloth, skinL: [28, 74], tone: e.tone ?? 'tan', elder: e.age === 'elder', eye: eyeAt(e.name), ownHat: !!m.hat, hairL: e.tone === 'deep' || e.tone === 'brown' ? 46 : undefined, darkHair: e.tone === 'deep' });
+  const g = new Uint8Array(w * h); for (let i = 0; i < w * h; i++) g[i] = grey[i * stride];
+  greys.set(e.name, { grey: g, w, h }); masks.delete(e.name);
 }
-export function registerLook(name: string, ref: BodyMeta['ref'], about?: Omit<BodyMeta, 'ref'>): void {
-  const cloth: BodyMeta['cloth'] = {}; for (const c of CLASSES) if (ref[c] && c !== 'skin' && c !== 'hair') cloth[c] = c === 'shoes' ? 'leather' : 'twill';
-  metas.set(name, { ref, cloth, skinL: [28, 74], ...about });
-}
-/** RP-CAST's masks are one grey number a region (value = region x 36: keep skin hair top layer bottom shoes hat); this turns them into the cube form, which can be filtered smoothly */
-export const REGIONS: ReadonlyArray<LookClass | 'keep'> = ['keep', 'skin', 'hair', 'top', 'layer', 'bottom', 'shoes', 'accent'];
-export function cubeMask(grey: ArrayLike<number>, w: number, h: number, stride = 1): THREE.DataTexture {
-  const d = new Uint8Array(w * h * 4);
-  for (let i = 0; i < w * h; i++) { const c = MASK_RGB[REGIONS[Math.min(7, Math.round(grey[i * stride] / 36))]]; d[i * 4] = c[0] * 255; d[i * 4 + 1] = c[1] * 255; d[i * 4 + 2] = c[2] * 255; d[i * 4 + 3] = 255; }
+export function cubeMask(grey: ArrayLike<number>, w: number, h: number): THREE.DataTexture {
+  const d = new Uint8Array(w * h * 4), lut = new Uint32Array(8), d32 = new Uint32Array(d.buffer);
+  REGIONS.forEach((r, k) => { const c = MASK_RGB[r]; lut[k] = (c[0] * 255) | ((c[1] * 255) << 8) | ((c[2] * 255) << 16) | (255 << 24); });      // little endian, as every target is
+  for (let i = 0; i < w * h; i++) d32[i] = lut[Math.min(7, ((grey[i] + 18) / 36) | 0)];
   const t = new THREE.DataTexture(d, w, h, THREE.RGBAFormat); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.flipY = false; t.needsUpdate = true; return t;
 }
-export const registerMask = (name: string, part: string, t: THREE.Texture): void => { masks.set(`${name}:${part}`, t); };
-/** RP-LITE: the body is being let go: its mask leaves the card (it is read again if the body comes back) */
-export function forgetLook(name: string): void { for (const [k, t] of masks) if (k.startsWith(`${name}:`)) { t.dispose(); masks.delete(k); } metas.delete(name); }
+/** RP-LITE: the body is being let go: its mask leaves the card and memory (all of it is read again if the body comes back) */
+export function forgetLook(name: string): void { masks.get(name)?.dispose(); masks.delete(name); greys.delete(name); metas.delete(name); }
+/** RP-LITE: what the masks hold now: the textures (mipmaps counted) and the arrays in memory */
+export function maskBytes(): { picture: number; arrays: number } {
+  let picture = 0, arrays = 0;
+  for (const t of masks.values()) { const n = (t.image as { data?: Uint8Array }).data?.byteLength ?? 0; picture += n * (4 / 3); arrays += n; }
+  for (const g of greys.values()) arrays += g.grey.byteLength;
+  return { picture, arrays };
+}
 export const metaOf = (name: string): BodyMeta | null => metas.get(name) ?? null;
-export const maskOf = (name: string, part: string): THREE.Texture | null => masks.get(`${name}:${part}`) ?? null;
+/** is the mask already a texture? (making one takes a few ms: a caller can give it a step of its own) */
+export const hasMask = (name: string): boolean => masks.has(name);
+export function maskOf(name: string): THREE.Texture | null {
+  let t = masks.get(name);
+  if (!t) { const g = greys.get(name); if (!g) return null; t = cubeMask(g.grey, g.w, g.h); masks.set(name, t); }
+  return t;
+}
 
 // ---------------------------------------------------------------- no two alike in view
 export interface Seen { body: string; over: V3; legs: V3; hat: string | null; x: number; z: number; key: object }

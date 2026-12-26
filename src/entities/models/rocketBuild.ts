@@ -11,7 +11,7 @@ import { accessoryPiece, makeCtx } from './pedPieces';
 import { rocketHat, type RocketHat } from './rocketHats';
 import { NEUTRAL, SWATCH, uvIn, type Piece } from './pedPiecesKit';
 import type { MhLod, MhShape } from './pedMesh';
-import { lookMaterial, maskOf, metaOf, setLook, type RocketLook, type V3 } from './rocketLooks';
+import { eyeAt, lookMaterial, maskOf, metaOf, setLook, type RocketLook, type V3 } from './rocketLooks';
 
 /** joint names in the rig's order and their parents (the same as rocketPeople.ts) */
 export const RK_BONES = ['rig', 'hips', 'torso', 'head', 'armL', 'elbowL', 'armR', 'elbowR', 'legL', 'kneeL', 'legR', 'kneeR', 'ankleL', 'ankleR'];
@@ -21,35 +21,41 @@ export type LevelName = typeof LEVELS[number];
 interface Part { part: string; geo: THREE.BufferGeometry; mat: THREE.MeshStandardMaterial }
 export interface BodySource {
   name: string; female: boolean; height: number; levels: Record<LevelName, Part[]>;
+  /** how the avatar was built, from the cast index */ build?: string;
   /** joints in body space (rest rotations are identity) */ joints: V3[];
   eyeY: number; eyeX: number; eyeZ: number; chinY: number; skullC: V3; skullR: V3;
   /** centre depth of the trunk by height */ cz: (y: number) => number;
 }
 /** the figure the sources were modelled on, in our survey's terms: an ordinary slim adult. A judgement from the silhouettes, not a measurement. */
 export const SOURCE_BMI = { m: 23.5, f: 21.5 } as const;
+/** the same for bodies the cast index calls something else than average */
+export const BUILD_BMI: Record<string, { m: number; f: number }> = { slim: { m: 21.5, f: 20 }, average: SOURCE_BMI, athletic: { m: 24.5, f: 22 }, stocky: { m: 27.5, f: 26 }, heavy: { m: 31, f: 30 } };
+/** what one body was modelled as; children are all `SOURCE_BMI`, so a child asked for at that is left as it is */
+export const sourceBmi = (src: Pick<BodySource, 'female' | 'height' | 'build'>): number => ((src.height >= 1.5 && BUILD_BMI[src.build ?? '']) || SOURCE_BMI)[src.female ? 'f' : 'm'];
 const clamp = (x: number, a = 0, b = 1): number => Math.min(b, Math.max(a, x));
 const ss = (a: number, b: number, x: number): number => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const bell = (x: number, c: number, w: number): number => Math.exp(-((x - c) / w) * ((x - c) / w));
 const curve = (k: Array<[number, number]>, x: number): number => { if (x <= k[0][0]) return k[0][1]; for (let i = 1; i < k.length; i++) if (x <= k[i][0]) return k[i - 1][1] + (k[i][1] - k[i - 1][1]) * ss(k[i - 1][0], k[i][0], x); return k[k.length - 1][1]; };
 
 /** Reads one baked person: joints, where the eyes, chin and skull are, and the line of the trunk. */
-export function bodySource(name: string, scene: THREE.Object3D, height: number): BodySource {
+export function bodySource(name: string, scene: THREE.Object3D, height: number, build?: string): BodySource {
   const pos: V3[] = [], levels = {} as BodySource['levels'];
   RK_BONES.forEach((n, i) => { const b = scene.getObjectByName(n); const p: V3 = b ? [b.position.x, b.position.y, b.position.z] : [0, 0, 0], q = PARENT[i] >= 0 ? pos[PARENT[i]] : [0, 0, 0]; pos.push([p[0] + q[0], p[1] + q[1], p[2] + q[2]]); });
   for (const l of LEVELS) {
     levels[l] = [];
     scene.getObjectByName(l)?.traverse((o) => { const s = o as THREE.SkinnedMesh; if (s.isSkinnedMesh) { const mat = s.material as THREE.MeshStandardMaterial; levels[l].push({ part: mat.name || 'all', geo: s.geometry, mat }); } });
   }
-  return bodyFrom(name, height, pos, levels);
+  return bodyFrom(name, height, pos, levels, build);
 }
 /** the same from joints (body space, `RK_BONES` order) and geometry already in hand */
-export function bodyFrom(name: string, height: number, pos: V3[], levels: BodySource['levels']): BodySource {
+export function bodyFrom(name: string, height: number, pos: V3[], levels: BodySource['levels'], build?: string): BodySource {
   // the eyeballs have their own corner of the head picture (bottom left, right of the mouth): their vertices say exactly where the eyes are
   let ex = 0, ey = 0, ez = 0, n = 0, top = 0;
   const one = levels.close.length === 1;      // version 2: body, head and opacity share one picture, the head in x 0..768 of 1024, y 1024..1792 of 1792
   for (const p of levels.close) {
-    const P = p.geo.getAttribute('position'), U = p.geo.getAttribute('uv'), hu = (i: number): number => (one ? U.getX(i) / 0.75 : U.getX(i)), hv = (i: number): number => (one ? (U.getY(i) * 1792 - 1024) / 768 : U.getY(i));
-    for (let i = 0; i < P.count; i++) { top = Math.max(top, P.getY(i)); if (p.part !== 'body' && hv(i) > 0.86 && hv(i) < 1 && hu(i) > 0.19 && hu(i) < 0.36 && P.getY(i) > height * 0.85) { ex += Math.abs(P.getX(i)); ey += P.getY(i); ez = Math.min(ez || 9, P.getZ(i)); n++; } }
+    const P = p.geo.getAttribute('position'), U = p.geo.getAttribute('uv'), at = eyeAt(name);
+    const eye = (i: number): boolean => (one ? Math.hypot(U.getX(i) * 1024 - at[0], U.getY(i) * 1792 - at[1]) < 62 : p.part !== 'body' && U.getY(i) > 0.86 && U.getY(i) < 1 && U.getX(i) > 0.19 && U.getX(i) < 0.36);
+    for (let i = 0; i < P.count; i++) { top = Math.max(top, P.getY(i)); if (eye(i) && P.getY(i) > height * 0.85 && Math.abs(P.getX(i)) < 0.05) { ex += Math.abs(P.getX(i)); ey += P.getY(i); ez = Math.min(ez || 9, P.getZ(i)); n++; } }
   }
   const S = height / 1.75;
   if (!n) { ex = 0.032; ey = top - 0.125 * S; ez = pos[3][2] - 0.09; n = 1; }
@@ -59,7 +65,7 @@ export function bodyFrom(name: string, height: number, pos: V3[], levels: BodySo
   for (const p of levels.close) { const P = p.geo.getAttribute('position'); for (let i = 0; i < P.count; i++) { const y = P.getY(i), k = Math.floor(((y - y0) / (y1 - y0)) * slabs); if (k < 0 || k >= slabs || Math.abs(P.getX(i)) > 0.13) continue; lo[k] = Math.min(lo[k], P.getZ(i)); hi[k] = Math.max(hi[k], P.getZ(i)); } }
   const c = lo.map((v, i) => (v < 9 ? (v + hi[i]) / 2 : 0)), sm = c.map((_v, i) => (c[Math.max(0, i - 1)] + c[i] * 2 + c[Math.min(slabs - 1, i + 1)]) / 4);
   const cz = (y: number): number => { const x = clamp(((y - y0) / (y1 - y0)) * slabs - 0.5, 0, slabs - 1), i = Math.min(slabs - 2, Math.floor(x)); return sm[i] + (sm[i + 1] - sm[i]) * (x - i); };
-  return { name, female: /^female/i.test(name), height, levels, joints: pos, eyeX, eyeY, eyeZ, chinY, skullC, skullR, cz };
+  return { name, female: /female/i.test(name), build, height, levels, joints: pos, eyeX, eyeY, eyeZ, chinY, skullC, skullR, cz };
 }
 
 // ---------------------------------------------------------------- the build
@@ -76,7 +82,8 @@ type Field = (p: V3, w: Float64Array) => V3;
 export interface Shaped { field: Field; joints: V3[]; splay: number; fat: number; /** nothing is moved enough to turn a normal */ plain: boolean }
 /** The offset field of one build on one body, and where its joints go. */
 export function shapeField(src: BodySource, b: BuildShape): Shaped {
-  const J = src.joints, ref = src.female ? SOURCE_BMI.f : SOURCE_BMI.m, f = Math.sqrt(b.bmi / ref) - 1;      // girth goes with the square root of mass at one height
+  const J = src.joints, ref = sourceBmi(src), f = Math.sqrt(Math.max(b.bmi, ref - 3.5) / ref) - 1;      // a stocky or heavy avatar is not starved thin
+  // girth goes with the square root of mass at one height
   const up = Math.max(0, f), hipY = J[8][1], shY = J[4][1], fem = src.female ? 1 : 0, pear = b.pear ? 1 : 0, mus = b.muscle;
   const T = (y: number): number => (y - hipY) / (shY - hipY);
   // gains per unit of f, by height: hip joint 0, navel about 0.3, chest 0.7, shoulder joint 1
@@ -94,6 +101,8 @@ export function shapeField(src: BodySource, b: BuildShape): Shaped {
       const c = src.cz(y), rz = p[2] - c, fr = ss(0.03, -0.03, rz), g = front, dF = curve(g, t), dB = curve(back, t);
       dx += tr * (p[0] * (f * curve(wide, t) + mus * 0.05 * bell(t, 0.85, 0.25)));
       dz += tr * rz * (f * (dB + (dF - dB) * fr) * (f < 0 ? 0.75 : 1) + mus * 0.05 * bell(t, 0.75, 0.2));
+      // the source women are pinched at the waist: weight fills it, or a heavy woman stays an hourglass
+      const fill = fem * up * bell(t, 0.36, 0.22); dx += tr * p[0] * fill * 1.1; dz += tr * rz * fill * 0.6;
       dy -= tr * up * 0.05 * fr * bell(t, 0.3, 0.16) * ss(0.02, 0.09, -rz);      // a heavy belly hangs a little
     }
     // neck and face: fuller under the jaw, never at the eyes, nose or mouth
@@ -123,7 +132,7 @@ export function shapeField(src: BodySource, b: BuildShape): Shaped {
   const joints = J.map((j): V3 => [...j]);
   for (const i of [4, 5]) joints[i][0] -= armShift; for (const i of [6, 7]) joints[i][0] += armShift;
   if (bow) { for (const i of [4, 5, 6, 7]) { joints[i][2] -= bowAt(shY); joints[i][1] -= bow * 0.28 * ss(0.6, 1.2, 1); } joints[3][2] -= bowAt(J[3][1]); joints[3][1] -= bow * 0.28 * ss(0.6, 1.2, T(J[3][1])); }
-  return { field, joints, splay: 0.04 + up * 0.62, fat: f, plain: Math.abs(f) < 0.012 && !mus && !bow };
+  return { field, joints, splay: 0.04 + up * (0.62 + 0.2 * fem), fat: f, plain: Math.abs(f) < 0.012 && !mus && !bow };
 }
 
 /** hair pressed in under a hat: nothing of the head stands outside the skull above the rim (`all`: nor behind the face down to the neck, for a scarf that covers the hair) */
@@ -152,7 +161,7 @@ function* bend(src: BodySource, geo: THREE.BufferGeometry, S: Shaped, hat: 'none
   const F = (p: V3): V3 => { const a = S.field(hat === 'none' ? p : press(src, p, w[3], hat === 'all'), w); return a; };
   const plain = S.plain && hat === 'none';
   for (let i = 0; i < n; i++) {
-    if (i && i % 600 === 0) yield;
+    if (i && i % 300 === 0) yield;
     w.fill(0); for (let k = 0; k < 4; k++) w[I.getComponent(i, k)] += W.getComponent(i, k);
     const p: V3 = [P.getX(i), P.getY(i), P.getZ(i)], q = F(p), nx = N.getX(i), ny = N.getY(i), nz = N.getZ(i);
     pos[i * 3] = q[0]; pos[i * 3 + 1] = q[1]; pos[i * 3 + 2] = q[2];
@@ -205,6 +214,7 @@ function join(base: THREE.BufferGeometry, pieces: Piece[], hideY = Infinity, beh
   let v = V0;
   for (const p of pieces) {
     const q = p.geo, n = q.getAttribute('position').count, pu = q.getAttribute('uv'), pc = q.getAttribute('color'), pj = q.getAttribute('skinIndex'), pw = q.getAttribute('skinWeight');
+    for (let i = 0; i < n; i++) { uv[(v + i) * 2] = 0.25; uv[(v + i) * 2 + 1] = 0.25; }      // an opaque place: the shadow pass cuts by the picture's alpha
     pos.set(q.getAttribute('position').array as Float32Array, v * 3); nor.set(q.getAttribute('normal').array as Float32Array, v * 3);
     for (let i = 0; i < n; i++) {
       const u = pu.getX(i), t = pu.getY(i), cls = inBox(NEU_BOX, u, t) ? 3 : inBox(HAT_BOX, u, t) ? 1 : 2;
@@ -220,19 +230,25 @@ function join(base: THREE.BufferGeometry, pieces: Piece[], hideY = Infinity, beh
   return g;
 }
 
-function piecesFor(src: BodySource, S: Shaped, parts: THREE.BufferGeometry[], look: RocketLook, spec: PedSpec, detail: 'hi' | 'mid'): Piece[] {
+/** yields between its ray searches: together they were the longest step of a person's first dressing */
+function* piecesFor(src: BodySource, S: Shaped, parts: THREE.BufferGeometry[], look: RocketLook, spec: PedSpec, detail: 'hi' | 'mid'): Generator<void, Piece[], void> {
   const J = S.joints, L = toLod(parts), dz = S.joints[3][2] - src.joints[3][2], dy = S.joints[3][1] - src.joints[3][1];
   const rig: Record<string, number[]> = { shoulderL: J[4], shoulderR: J[6], elbowL: J[5], elbowR: J[7], wristL: [J[5][0] - 0.01, J[5][1] - 0.25, J[5][2] - 0.02], wristR: [J[7][0] + 0.01, J[7][1] - 0.25, J[7][2] - 0.02], ankleL: J[12], ankleR: J[13], hipL: J[8], hipR: J[10] };
   let crown = 0; for (let i = 0; i < L.position.length; i += 3) crown = Math.max(crown, L.position[i + 1]);
   const lm = { chinY: src.chinY + dy, crownY: crown, eyeY: src.eyeY + dy, eyeX: src.eyeX, hemY: J[8][1] - 0.02, ankleY: J[12][1], wristY: rig.wristL[1] };
   const rings = [[src.chinY - 0.1, 0.06, src.skullC[2] + dz, 0.06], [crown, 0.07, src.skullC[2] + dz, 0.09]] as unknown as MhShape['headRings'];
-  const ctx = makeCtx({ landmarks: lm, headRings: rings }, spec, bodyTypeOf(spec), L, rig, detail), low = detail === 'mid' ? ctx : makeCtx({ landmarks: lm, headRings: rings }, spec, bodyTypeOf(spec), L, rig, 'mid'), out: Piece[] = [];
+  yield;
+  const ctx = makeCtx({ landmarks: lm, headRings: rings }, spec, bodyTypeOf(spec), L, rig, detail);
+  yield;
+  const low = detail === 'mid' ? ctx : makeCtx({ landmarks: lm, headRings: rings }, spec, bodyTypeOf(spec), L, rig, 'mid'), out: Piece[] = [];
+  yield;
   if (look.hat) {
     const pts: number[] = [];      // the head as worn: hair already pressed in
     for (const g of parts) { const P = g.getAttribute('position'), I = g.getAttribute('skinIndex'), W = g.getAttribute('skinWeight'); for (let i = 0; i < P.count; i++) { let h = 0; for (let k = 0; k < 4; k++) if (I.getComponent(i, k) === 3) h += W.getComponent(i, k); if (h > 0.35) pts.push(P.getX(i), P.getY(i), P.getZ(i)); } }
     out.push(rocketHat(look.hat as RocketHat, { c: [src.skullC[0], src.skullC[1] + dy, src.skullC[2] + dz], R: src.skullR, eyeY: src.eyeY + dy, chinY: src.chinY + dy, points: pts }, detail));
+    yield;
   }
-  for (const a of look.accessories) { if (a === 'headphones' && look.hat) continue; out.push(accessoryPiece(a, a === 'glasses' || a === 'sunglasses' ? ctx : low)); }
+  for (const a of look.accessories) { if (a === 'headphones' && look.hat) continue; out.push(accessoryPiece(a, a === 'glasses' || a === 'sunglasses' ? ctx : low)); yield; }
   return out.filter((p) => { const a = p.geo.getAttribute('position'); if (!a?.count) return false; for (let i = 0; i < a.array.length; i++) if (!Number.isFinite(a.array[i])) return false; return true; });
 }
 
@@ -251,7 +267,7 @@ export function* bakeRocketSteps(src: BodySource, look: RocketLook, spec: PedSpe
     if (look.hat || look.accessories.length) {
       const home = Math.max(0, parts.findIndex((p) => p.part !== 'body'));
       // far away the middle set stands in: the far body is too coarse to fit rays to
-      const pieces: Piece[] = l === 'far' ? midPieces ?? [] : piecesFor(src, S, parts.map((p) => p.geo), look, spec, l === 'close' ? 'hi' : 'mid');
+      const pieces: Piece[] = l === 'far' ? midPieces ?? [] : yield* piecesFor(src, S, parts.map((p) => p.geo), look, spec, l === 'close' ? 'hi' : 'mid');
       if (l === 'mid') midPieces = pieces.map((p) => ({ ...p, geo: p.geo.clone() }));
       if (pieces.length) { const old = parts[home].geo; parts[home].geo = join(old, pieces, look.hat && look.hat !== 'kippah' ? src.eyeY + 0.078 + S.joints[3][1] - src.joints[3][1] : Infinity, look.hat === 'hijab' ? [src.chinY + S.joints[3][1] - src.joints[3][1], src.skullC[2] + S.joints[3][2] - src.joints[3][2]] : null); old.dispose(); }
       yield;
@@ -288,7 +304,7 @@ export function dressBaked(src: BodySource, look: RocketLook, key: string): Rock
   cache.delete(key); cache.set(key, b);      // newest last
   const matOf = (part: string, base: THREE.MeshStandardMaterial): THREE.MeshStandardMaterial => {
     let m = mats.get(part);
-    if (!m) { m = lookMaterial(base, maskOf(src.name, part)); if (meta) setLook(m, meta, look, part === 'head' ? 'head' : 'body'); mats.set(part, m); }
+    if (!m) { m = lookMaterial(base, maskOf(src.name)); if (meta) setLook(m, meta, look); mats.set(part, m); }
     return m;
   };
   const levels = LEVELS.map((name) => ({ name, meshes: b.geos[name].map((g) => ({ geometry: g.geo, material: matOf(g.part, g.mat) })) }));

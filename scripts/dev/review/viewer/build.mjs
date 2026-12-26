@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 const root = resolve(import.meta.dirname, '../../../..'), out = resolve(process.argv[2]);
 const sharp = (await import('sharp').catch(() => null))?.default;
 
-/** textures: re-encoded smaller (same pixel size); the people shapes travel in their own file, so their urls are left empty */
+/** textures: re-encoded smaller, 512 pixels at most: the page is opened on a phone; the people shapes travel in their own file, so their urls are left empty */
 const assets = {
   name: 'viewer-assets', enforce: 'pre',
   async load(id) {
@@ -14,7 +14,7 @@ const assets = {
     if (/assets[\\/]models[\\/].+\.glb$/.test(file)) return 'export default "";';
     if (/src[\\/]assets[\\/].+\.jpe?g$/.test(file)) {
       let buf = await readFile(file);
-      if (sharp) { const small = await sharp(buf).jpeg({ quality: 68, mozjpeg: true }).toBuffer(); if (small.length < buf.length) buf = small; }
+      if (sharp) { const small = await sharp(buf).resize(512, 512, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 60, mozjpeg: true }).toBuffer(); if (small.length < buf.length) buf = small; }
       return `export default "data:image/jpeg;base64,${buf.toString('base64')}";`;
     }
     return null;
