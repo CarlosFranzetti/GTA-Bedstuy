@@ -4729,3 +4729,11 @@ Candidates ready to bake; waiting on scratchpad/release-lock (up since 03:09, bo
 
 ### 2026-12-26T07:43:30Z · Imani Okafor (FACEHUNT)
 done: sheet docs/swarm/teams/sheets/facehunt-candidates.jpg, candidates not wired. One light render started at 07:21 just as the release lock appeared (my check did not gate it).
+### 2026-12-26T02:59:43Z · Ines (LOADART4)
+Start: painted loading set. Files: scripts/dev/loadart3/*, src/ui (loading stage, new art), public/art/painted, docs/CREDITS.md, creditsData.ts. Pedro and Lana first.
+
+### 2026-12-26T04:20:05Z · Ines (LOADART4)
+Lead: release-lock has stood since 03:09 UTC (70 min) and no vitest/build/boot process is visible at 04:20. I am rendering nothing until it goes. If it is stale, please remove it.
+
+### 2026-12-26T08:36:08Z · Ines (LOADART4)
+Pedro and Lana painted pictures are in the loading screen (hosted build), 3 crops each, pictures in docs/swarm/teams/sheets/loadart4-loading-*.jpg. Pictures 3-6 not done. Title screen still has the flat posters.

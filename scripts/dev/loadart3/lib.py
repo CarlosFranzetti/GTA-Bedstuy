@@ -171,6 +171,7 @@ def world(hdr=None, strength=1.0, rot=0, sat=1, tint=(1, 1, 1), cam=None):
 
 # ---- people
 class Person:
+    card_tint = (.22, .2, .2)   # the hair cards' picture is multiplied by this
     bald_cards = False       # True: the maker's hair cards vanish (lashes stay) and `curls` alone make the hair
     def __init__(s, path, bald_cards=False, skin_bones=('Hand', 'Finger'), body_fix=None, head_fix=None, sss=.16, subdiv=2, wear=None):
         s.bald_cards = bald_cards; before = set(D.objects)
@@ -221,7 +222,7 @@ class Person:
         return m
     def _cards(s):
         m, nt = material('cards'); c = s._t(nt, 'opacity_color')
-        nt.l.new(nt.mix(1, c.outputs[0], (.22, .2, .2), 'MULTIPLY'), nt.p.inputs['Base Color']); la = nt.add('ShaderNodeAttribute', attribute_name='lash').outputs['Fac']; nt.l.new(nt.math('MULTIPLY', c.outputs[1], la if s.bald_cards else 1.0), nt.p.inputs['Alpha'])
+        nt.l.new(nt.mix(1, c.outputs[0], s.card_tint, 'MULTIPLY'), nt.p.inputs['Base Color']); la = nt.add('ShaderNodeAttribute', attribute_name='lash').outputs['Fac']; nt.l.new(nt.math('MULTIPLY', c.outputs[1], la if s.bald_cards else 1.0), nt.p.inputs['Alpha'])
         nt.p.inputs['Roughness'].default_value = .8; nt.p.inputs['Specular IOR Level'].default_value = .15
         return m
     def _skin(s, part, sss, fix):

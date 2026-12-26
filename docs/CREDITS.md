@@ -585,3 +585,15 @@ painted over by our own script. Poses, lights, street, room, turntables and pain
 | Surfaces: old_sandstone_02, red_sandstone_wall, red_brick, brick_wall_006, white_sandstone_blocks_02, concrete_pavement_02, asphalt_04 | https://polyhaven.com/a/<name> | Poly Haven authors, see each page | CC0 |
 | Surface: WoodSiding009 | https://ambientcg.com/a/WoodSiding009 | ambientCG | CC0 |
 | Sky light: venice_sunset | https://polyhaven.com/a/venice_sunset | Poly Haven, see the page | CC0 |
+
+## Painted loading pictures (LOADART4, 26 Dec 2026; hosted and native builds)
+
+`public/art/painted/*.webp`: rendered with Blender's Python wheel (`bpy` 5.3.1; the tool only, nothing of it is shipped) by the scripts in
+`scripts/dev/loadart3/`, then painted over by our own script. Poses, lights, stoop, street, club door, neon, record bag and paint are ours.
+The people are our own invented cast and stand for nobody real. No lettering anywhere.
+
+| What | Source | Author | Licence |
+|---|---|---|---|
+| People `Male_Adult_04` (Pedro) and `Female_Adult_01` (Lana), clothes re-coloured, maker's print painted out | https://github.com/microsoft/Microsoft-Rocketbox | Microsoft, "Copyright (c) 2020 Microsoft" | MIT (notice carried in the in-game credits) |
+| Cars (the DanielZhabotinsky models listed in the LOADART3 table above), badges and plates removed, repainted | as above | DanielZhabotinsky | CC BY 4.0 (attribution in the in-game credits) |
+| Surfaces: old_sandstone_02, red_sandstone_wall, red_brick, brick_wall_006, white_sandstone_blocks_02, concrete_pavement_02, asphalt_04; sky light venice_sunset | https://polyhaven.com/a/<name> | Poly Haven authors, see each page | CC0 |
