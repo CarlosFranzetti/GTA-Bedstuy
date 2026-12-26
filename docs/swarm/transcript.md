@@ -4592,3 +4592,6 @@ start: new files src/world/landmarks/facadeKit/koscEast*.ts, one or two lines in
 
 ### 2026-12-26T01:00:30Z · Ines Carvalho (KOSCEAST)
 code written for all five rows; waiting on the release lock before compiling and testing.
+
+### 2026-12-26T02:47:10Z · Ines Carvalho (KOSCEAST)
+Five rows built, switch off; seen on low in the built game, world tests green. Sheet docs/swarm/teams/sheets/kosceast-1.jpg.
