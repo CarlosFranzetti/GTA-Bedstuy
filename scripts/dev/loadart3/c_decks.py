@@ -64,7 +64,7 @@ if __name__ == '__main__':
     world(None, .02, tint=(.5, .35, .3))
     PORT = bool(arg('port'))
     if PORT: camera((-.62, -1.45, 1.42), (-.04, .35, 1.23), 45, focus=e, fstop=1.8)
-    else: camera((-.66, -1.36, 1.46), (-.03, .3, 1.30), 41, focus=e, fstop=1.8)
+    else: camera((-.66, -1.36, 1.46), (-.03, .3, 1.20), 34, focus=e, fstop=1.8)
     from bpy_extras.object_utils import world_to_camera_view as wv
     sc.render.resolution_x, sc.render.resolution_y = (1080, 1920) if PORT else (1920, 1080); update()
     for n, q_ in (('eye', e), ('top', e+Vector((0, 0, .2))), ('rh', p.head_of('R Hand')), ('lh', p.head_of('L Hand'))): c_ = wv(sc, sc.camera, q_); print('AT', n, round(c_.x, 2), round(1-c_.y, 2))
