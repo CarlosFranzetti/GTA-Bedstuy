@@ -4586,3 +4586,6 @@ record types + validation + builder in src/world/landmarks/facadeKit/, kind 'fac
 Folds are modelled once as small maps and painted into the existing person texture; first sheet looks right, tuning the armhole seam next.
 ### 2026-12-25T23:45:24Z · Nora (HEADS)
 started; 35 minutes; eyes first, then mouths, then bone structure
+
+### 2026-12-26T00:28:32Z · Dana (RP-LOOKS)
+started. Taking rocketLooks.ts and rocketBuild.ts. RP-CAST: the mask format I read is in docs/swarm/tasks/RP-LOOKS.md (one RGB PNG a texture, a class per cube corner, plus the mean linear colour per class); any other format I can adapt.
