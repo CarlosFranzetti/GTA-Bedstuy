@@ -214,6 +214,7 @@ scene.add(dayNight.sun.target);
 const blobs = new BlobShadows(); // phone tier: instanced soft decals under cars and pedestrians instead of a shadow map
 scene.add(blobs.group);
 blobs.setEnabled(tierConfig(quality).blobShadows);
+blobs.pedContact = true; // STREETREAL: a soft contact shadow under people's feet on tiers with a sun shadow too (one instanced draw)
 blobs.buildSunCasters(world.lots); // phone sun shadow: boxes under cars / peds + building-lot prisms (3 shadow draws), see BlobShadows.ts
 scene.add(blobs.casterGroup);
 blobs.wrapShadowRender(renderer);
@@ -320,6 +321,12 @@ const bootPose = saved ? poseOnMap(saved.pose, mapName, HOME, BOUNDS) : null;
 { const l = saved?.playerLook as unknown as Partial<RosterLook> | null | undefined; if (l && typeof l.group === 'string' && typeof l.variant === 'number') setPlayerLook(l as RosterLook); }
 const bootLook = getPlayerLook();
 const spawn = bootPose ? { x: bootPose.x, z: bootPose.z } : { x: HOME.x, z: HOME.z };
+// The realistic people (RP seats): only with ?rocket=1 so far. Before the first person is built, the player included.
+let rocketStep: ((ms: number) => void) | null = null;
+if (import.meta.env?.VITE_HOSTED === '1') {
+  const r = await import('@/entities/rocketSwitch');
+  if ((await r.maybeEnableRocket(quality, scene)) > 0) { TrafficSystem.spreadOpening = true; rocketStep = r.stepRocketPeople; await (await import('@/entities/models/rocketNamed')).enableRocketNamed(); }
+}
 const player = new Player('player', spawn, materials, events);
 if (realWorld) player.body.heading = HOME.heading;
 player.blockedAt = (p, r, ignoreId) => physics.overlapsSolid(p, r, ignoreId);
@@ -355,8 +362,8 @@ const rt = realWorld?.traffic ?? null; // real map: lanes, sidewalks, crossings 
 // real map: makePed and world.lots belong to the GRID map (its sidewalk graph, its stoops and doors). People built on them never took a step there, so
 // TrafficSystem builds them on the real sidewalks itself, as the real-map sims do (tests/unit/sim/realtraffic-run.ts)
 // Realistic people (docs/swarm/teams/REALPEOPLE.md): off unless the page says ?rocket=1; before the first pedestrian is made.
-if (import.meta.env?.VITE_HOSTED === '1') await (await import('@/entities/rocketSwitch')).maybeEnableRocket(quality);
 const traffic = new TrafficSystem(rt ? rt.grid : grid, physics, events, rng.fork('traffic'), scene, materials, rt ? rt.fitVehicles(makeVehicle) : makeVehicle, rt ? undefined : makePed, rt ? rt.lights : lights, rt ? undefined : world.lots, rt ? rt.density(tier0.traffic) : tier0.traffic, rt ? { x: HOME.x, z: HOME.z } : undefined);
+void traffic.startNpc(world.lots).then((n) => n?.connect(missions)); // NPCMIND
 const cops = new CopSystem(rt ? rt.grid : grid, physics, events, rng.fork('cops'), scene, makeVehicle, wanted, { lights: rt ? rt.lights : lights, patrolCount: tier0.traffic.cops });
 const audio = new AudioSystem(events);
 audio.setStoryProgress({ isDone: (id) => missions.isCompleted(id), has: (f) => missions.story.has(f) });
@@ -840,6 +847,7 @@ const game = new Game(
       const idle = splashUp || game.paused;
       if (carWarmOn && idle) carWarm.step(); // one type a frame while nobody plays; in play a type would be a hitch of its own (measured), so the rest is made at first sight as before
       if (forgeOn) { peopleForge.enable(!idle); if (!idle) peopleForge.step(cutscene.active ? FORGE_BUDGET_SCENE_MS : FORGE_BUDGET_MS); }
+      rocketStep?.(1.5);
     }
     frames++; fpsClock += frameDt;
     if (fpsClock >= 0.5) { fps = Math.round(frames / fpsClock); frames = 0; fpsClock = 0; }
@@ -1018,7 +1026,7 @@ game.add({
         else if (missions.interact(fpos)) { /* mission talk / knock / crank handled */ }
         else if (player.inVehicle) { player.exit(); poses.capture(player.body); }
         else if (!away && world.transit.tryBoard(fpos.x, fpos.z)) { const m = world.transit.takeMessage(); if (m) hud.showToast(m); }
-        else if (!away) { player.tryEnter(allVehicles()); poses.capture(player.body); }
+        else if (!away && (player.tryEnter(allVehicles()) || player.isEntering || !traffic.npc?.talk(fpos, player.body.heading))) poses.capture(player.body); // NPCMIND
       }
     }
 
@@ -1032,6 +1040,7 @@ game.add({
     {
       const pv = player.vehicle; const mb = (pv ?? player).body;
       if (!cutscene.active) missions.update(uiOpen() ? 0 : dt, mb.pos, player.inVehicle, wanted.stars, pv ? Math.abs(pv.speed) : Math.hypot(mb.vel.x, mb.vel.z), dayNight.timeOfDay, pv?.spec.type ?? '');
+      if (!cutscene.active) traffic.npc?.host(uiOpen() ? 0 : dt, { pos: mb.pos, inVehicle: player.inVehicle, hour: dayNight.timeOfDay, stars: wanted.stars, raining: weather.rain > 0.2, blocked: away }); // NPCMIND
       storyNotices.sync(missions.story);
       if (input.consume('KeyR')) missions.retry(dayNight.timeOfDay);
       if (input.consume('KeyX')) missions.abandon();
