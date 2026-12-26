@@ -96,8 +96,8 @@ export interface RocketLook {
 const HAIR_YOUNG = ['#120e0c', '#1a1310', '#241812', '#33221a', '#171212'], HAIR_LIGHT = ['#4a3322', '#5e4430', '#7a5c3c', '#96774e', '#3a271c', '#6a3a22'], HAIR_GREY = ['#6e6a66', '#8c8884', '#aaa6a0', '#4c4844', '#c4c0ba'];
 
 /** the pieces this seat can fit to a photographic head today. Left out: anything that has to blend into skin (painted beards), helmets and caps of office, the cane (held things are RP-MOVE's) */
-const HATS_OK: ReadonlySet<string> = new Set(['fitted', 'snapback', 'beanie', 'bucket', 'flatCap', 'kufi', 'kippah', 'fedora', 'headscarf', 'hijab', 'durag', 'churchHat']);
-const ACC_OK: ReadonlySet<string> = new Set(['glasses', 'sunglasses', 'headphones', 'backpack', 'tote', 'messenger']);
+const HATS_OK: ReadonlySet<string> = new Set(['fitted', 'snapback', 'beanie', 'bucket', 'flatCap', 'kufi', 'kippah', 'fedora', 'headscarf', 'hijab', 'durag']);
+const ACC_OK: ReadonlySet<string> = new Set(['glasses', 'sunglasses', 'headphones', 'backpack']);
 
 /** One person's look on one body: the wardrobe's colours for this spec, laid on the garments the body actually has. Deterministic. */
 export function lookFor(meta: Pick<BodyMeta, 'cloth' | 'skinL' | 'hairL'>, spec: PedSpec, seed = spec.seed ?? spec.id): RocketLook {

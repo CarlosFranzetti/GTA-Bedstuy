@@ -7,7 +7,8 @@
 import * as THREE from 'three';
 import type { PedSpec } from '@/textures/painters/ped';
 import { bodyTypeOf } from './pedBodyTypes';
-import { accessoryPiece, hatPiece, makeCtx } from './pedPieces';
+import { accessoryPiece, makeCtx } from './pedPieces';
+import { rocketHat, type RocketHat } from './rocketHats';
 import { NEUTRAL, SWATCH, uvIn, type Piece } from './pedPiecesKit';
 import type { MhLod, MhShape } from './pedMesh';
 import { lookMaterial, maskOf, metaOf, setLook, type RocketLook, type V3 } from './rocketLooks';
@@ -33,13 +34,16 @@ const curve = (k: Array<[number, number]>, x: number): number => { if (x <= k[0]
 
 /** Reads one baked person: joints, where the eyes, chin and skull are, and the line of the trunk. */
 export function bodySource(name: string, scene: THREE.Object3D, height: number): BodySource {
-  const pos: V3[] = [];
+  const pos: V3[] = [], levels = {} as BodySource['levels'];
   RK_BONES.forEach((n, i) => { const b = scene.getObjectByName(n); const p: V3 = b ? [b.position.x, b.position.y, b.position.z] : [0, 0, 0], q = PARENT[i] >= 0 ? pos[PARENT[i]] : [0, 0, 0]; pos.push([p[0] + q[0], p[1] + q[1], p[2] + q[2]]); });
-  const levels = {} as BodySource['levels'];
   for (const l of LEVELS) {
     levels[l] = [];
     scene.getObjectByName(l)?.traverse((o) => { const s = o as THREE.SkinnedMesh; if (s.isSkinnedMesh) { const mat = s.material as THREE.MeshStandardMaterial; levels[l].push({ part: mat.name || 'all', geo: s.geometry, mat }); } });
   }
+  return bodyFrom(name, height, pos, levels);
+}
+/** the same from joints (body space, `RK_BONES` order) and geometry already in hand */
+export function bodyFrom(name: string, height: number, pos: V3[], levels: BodySource['levels']): BodySource {
   // the eyeballs have their own corner of the head picture (bottom left, right of the mouth): their vertices say exactly where the eyes are
   let ex = 0, ey = 0, ez = 0, n = 0, top = 0;
   const one = levels.close.length === 1;      // version 2: body, head and opacity share one picture, the head in x 0..768 of 1024, y 1024..1792 of 1792
@@ -126,7 +130,7 @@ export function shapeField(src: BodySource, b: BuildShape): Shaped {
 function press(src: BodySource, p: V3, hd: number, all: boolean): V3 {
   if (hd < 0.05) return p;
   const c = src.skullC, R = src.skullR, y = p[1], q = Math.hypot((p[0] - c[0]) / R[0], (p[1] - c[1]) / R[1], (p[2] - c[2]) / R[2]);
-  const above = ss(src.eyeY - 0.005, src.eyeY + 0.035, y), behind = all ? ss(c[2] - 0.045, c[2] + 0.005, p[2]) : 0;
+  const above = ss(src.eyeY - 0.022, src.eyeY + 0.014, y), behind = all ? ss(c[2] - 0.045, c[2] + 0.005, p[2]) : 0;
   let k = Math.max(above, behind * ss(src.chinY - 0.02, src.chinY + 0.05, y)), out = p;
   if (q > 1 && k > 0) { const t = 1 + (1 / q - 1) * k; out = [c[0] + (p[0] - c[0]) * t, c[1] + (p[1] - c[1]) * t, c[2] + (p[2] - c[2]) * t]; }
   if (all && y < src.eyeY) {      // long hair below: drawn in to the neck
@@ -141,12 +145,14 @@ interface Baked { geos: Record<LevelName, Array<{ part: string; geo: THREE.Buffe
 const cache = new Map<string, Baked>();
 export const rocketBuildStats = (): { kept: number; bytes: number } => { let bytes = 0; for (const b of cache.values()) for (const l of LEVELS) for (const g of b.geos[l]) for (const a of Object.values(g.geo.attributes)) bytes += (a as THREE.BufferAttribute).array.byteLength; return { kept: cache.size, bytes }; };
 
-function bend(src: BodySource, geo: THREE.BufferGeometry, S: Shaped, hat: 'none' | 'hat' | 'all'): THREE.BufferGeometry {
+/** stops every 600 points, so no single step is long */
+function* bend(src: BodySource, geo: THREE.BufferGeometry, S: Shaped, hat: 'none' | 'hat' | 'all'): Generator<void, THREE.BufferGeometry, void> {
   const g = new THREE.BufferGeometry(), P = geo.getAttribute('position'), N = geo.getAttribute('normal'), I = geo.getAttribute('skinIndex'), W = geo.getAttribute('skinWeight');
   const n = P.count, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), w = new Float64Array(14), e = 0.002;
   const F = (p: V3): V3 => { const a = S.field(hat === 'none' ? p : press(src, p, w[3], hat === 'all'), w); return a; };
   const plain = S.plain && hat === 'none';
   for (let i = 0; i < n; i++) {
+    if (i && i % 600 === 0) yield;
     w.fill(0); for (let k = 0; k < 4; k++) w[I.getComponent(i, k)] += W.getComponent(i, k);
     const p: V3 = [P.getX(i), P.getY(i), P.getZ(i)], q = F(p), nx = N.getX(i), ny = N.getY(i), nz = N.getZ(i);
     pos[i * 3] = q[0]; pos[i * 3 + 1] = q[1]; pos[i * 3 + 2] = q[2];
@@ -185,12 +191,17 @@ const box = (r: Parameters<typeof uvIn>[0]): [number, number, number, number] =>
 const HAT_BOX = box(SWATCH.hat), NEU_BOX = box(NEUTRAL), inBox = (b: number[], u: number, v: number): boolean => u >= b[0] && u <= b[2] && v >= b[1] && v <= b[3];
 
 /** joins the worn pieces to a body part: colour class 1 hat, 2 bag, 3 plain (frames, straps' metal) in the fourth number of `aPiece` */
-function join(base: THREE.BufferGeometry, pieces: Piece[]): THREE.BufferGeometry {
+function join(base: THREE.BufferGeometry, pieces: Piece[], hideY = Infinity): THREE.BufferGeometry {
   const V0 = base.getAttribute('position').count, add = pieces.reduce((s, p) => s + p.geo.getAttribute('position').count, 0), V = V0 + add, g = new THREE.BufferGeometry();
   const pos = new Float32Array(V * 3), nor = new Float32Array(V * 3), uv = new Float32Array(V * 2), si = new Uint8Array(V * 4), sw = new Float32Array(V * 4), ap = new Uint8Array(V * 4), bi = base.getIndex()!, idx: number[] = Array.from(bi.array as ArrayLike<number>);
   pos.set(base.getAttribute('position').array as Float32Array); nor.set(base.getAttribute('normal').array as Float32Array);
   const U = base.getAttribute('uv'), I = base.getAttribute('skinIndex'), W = base.getAttribute('skinWeight');
   for (let i = 0; i < V0; i++) { uv[i * 2] = U.getX(i); uv[i * 2 + 1] = U.getY(i); for (let k = 0; k < 4; k++) { si[i * 4 + k] = I.getComponent(i, k); sw[i * 4 + k] = W.getComponent(i, k); } }
+  if (hideY < Infinity) {      // the scalp under a hat is never seen: its triangles pay for the hat's
+    let n = 0; const hid = (i: number): boolean => pos[i * 3 + 1] > hideY && si[i * 4] === 3 && sw[i * 4] > 0.9;
+    for (let i = 0; i < idx.length; i += 3) if (!(hid(idx[i]) && hid(idx[i + 1]) && hid(idx[i + 2]))) { idx[n] = idx[i]; idx[n + 1] = idx[i + 1]; idx[n + 2] = idx[i + 2]; n += 3; }
+    idx.length = n;
+  }
   let v = V0;
   for (const p of pieces) {
     const q = p.geo, n = q.getAttribute('position').count, pu = q.getAttribute('uv'), pc = q.getAttribute('color'), pj = q.getAttribute('skinIndex'), pw = q.getAttribute('skinWeight');
@@ -215,9 +226,13 @@ function piecesFor(src: BodySource, S: Shaped, parts: THREE.BufferGeometry[], lo
   let crown = 0; for (let i = 0; i < L.position.length; i += 3) crown = Math.max(crown, L.position[i + 1]);
   const lm = { chinY: src.chinY + dy, crownY: crown, eyeY: src.eyeY + dy, eyeX: src.eyeX, hemY: J[8][1] - 0.02, ankleY: J[12][1], wristY: rig.wristL[1] };
   const rings = [[src.chinY - 0.1, 0.06, src.skullC[2] + dz, 0.06], [crown, 0.07, src.skullC[2] + dz, 0.09]] as unknown as MhShape['headRings'];
-  const ctx = makeCtx({ landmarks: lm, headRings: rings }, spec, bodyTypeOf(spec), L, rig, detail), out: Piece[] = [];
-  if (look.hat) out.push(hatPiece(look.hat, ctx));
-  for (const a of look.accessories) { if (a === 'headphones' && look.hat) continue; out.push(accessoryPiece(a, ctx)); }
+  const ctx = makeCtx({ landmarks: lm, headRings: rings }, spec, bodyTypeOf(spec), L, rig, detail), low = detail === 'mid' ? ctx : makeCtx({ landmarks: lm, headRings: rings }, spec, bodyTypeOf(spec), L, rig, 'mid'), out: Piece[] = [];
+  if (look.hat) {
+    const pts: number[] = [];      // the head as worn: hair already pressed in
+    for (const g of parts) { const P = g.getAttribute('position'), I = g.getAttribute('skinIndex'), W = g.getAttribute('skinWeight'); for (let i = 0; i < P.count; i++) { let h = 0; for (let k = 0; k < 4; k++) if (I.getComponent(i, k) === 3) h += W.getComponent(i, k); if (h > 0.35) pts.push(P.getX(i), P.getY(i), P.getZ(i)); } }
+    out.push(rocketHat(look.hat as RocketHat, { c: [src.skullC[0], src.skullC[1] + dy, src.skullC[2] + dz], R: src.skullR, eyeY: src.eyeY + dy, chinY: src.chinY + dy, points: pts }, detail));
+  }
+  for (const a of look.accessories) { if (a === 'headphones' && look.hat) continue; out.push(accessoryPiece(a, a === 'glasses' || a === 'sunglasses' ? ctx : low)); }
   return out.filter((p) => { const a = p.geo.getAttribute('position'); if (!a?.count) return false; for (let i = 0; i < a.array.length; i++) if (!Number.isFinite(a.array[i])) return false; return true; });
 }
 
@@ -227,17 +242,18 @@ const kitKey = (l: RocketLook, spec: PedSpec): string => (l.hat || l.accessories
 export function* bakeRocketSteps(src: BodySource, look: RocketLook, spec: PedSpec): Generator<void, string, void> {
   const b = buildShapeOf(look), key = `${src.name}|${buildKey(b)}|${kitKey(look, spec)}`;
   if (cache.has(key)) return key;
-  const S = shapeField(src, b), hat = !look.hat ? 'none' : HIDES_HAIR.has(look.hat) ? 'all' : 'hat', geos = {} as Baked['geos'];
+  const S = shapeField(src, b), hat = !look.hat || look.hat === 'kippah' ? 'none' : HIDES_HAIR.has(look.hat) ? 'all' : 'hat', geos = {} as Baked['geos'];
   let tris = 0, midPieces: Piece[] | null = null;
   for (const l of LEVELS) {
-    const parts = src.levels[l].map((p) => ({ part: p.part, mat: p.mat, geo: bend(src, p.geo, S, hat) }));
+    const parts: Baked['geos'][LevelName] = [];
+    for (const p of src.levels[l]) parts.push({ part: p.part, mat: p.mat, geo: yield* bend(src, p.geo, S, hat) });
     yield;
     if (look.hat || look.accessories.length) {
       const home = Math.max(0, parts.findIndex((p) => p.part !== 'body'));
       // far away the middle set stands in: the far body is too coarse to fit rays to
       const pieces: Piece[] = l === 'far' ? midPieces ?? [] : piecesFor(src, S, parts.map((p) => p.geo), look, spec, l === 'close' ? 'hi' : 'mid');
       if (l === 'mid') midPieces = pieces.map((p) => ({ ...p, geo: p.geo.clone() }));
-      if (pieces.length) { const old = parts[home].geo; parts[home].geo = join(old, pieces); old.dispose(); }
+      if (pieces.length) { const old = parts[home].geo; parts[home].geo = join(old, pieces, look.hat && look.hat !== 'kippah' ? src.eyeY + 0.078 + S.joints[3][1] - src.joints[3][1] : Infinity); old.dispose(); }
       yield;
     }
     if (l === 'close') tris = parts.reduce((s, p) => s + p.geo.getIndex()!.count / 3, 0);
@@ -261,6 +277,8 @@ export function dressRocket(src: BodySource, look: RocketLook, spec: PedSpec): R
   const it = bakeRocketSteps(src, look, spec); let r = it.next(); while (!r.done) r = it.next();
   return dressBaked(src, look, r.value);
 }
+export const isBaked = (key: string): boolean => cache.has(key);
+export const bakeKey = (src: BodySource, look: RocketLook, spec: PedSpec): string => `${src.name}|${buildKey(buildShapeOf(look))}|${kitKey(look, spec)}`;
 /** as `dressRocket`, for a key `bakeRocketSteps` already finished */
 export function dressBaked(src: BodySource, look: RocketLook, key: string): RocketDress {
   const b = cache.get(key)!, meta = metaOf(src.name), mats = new Map<string, THREE.MeshStandardMaterial>(); b.users++;

@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { PED_SPECS } from '@/textures/painters/ped';
 import { lookFor, LookPicker, metaOf, registerLook, response, signature, SKIN_TONES, skinTone, type RocketLook } from '@/entities/models/rocketLooks';
 import { BMI_STEPS, bodySource, bakeRocketSteps, buildKey, buildShapeOf, dressRocket, RK_BONES, rocketBuildStats, shapeField, type BodySource } from '@/entities/models/rocketBuild';
+import { joinRocketLooks, releaseRocketLook, stepRocketLooks } from '@/entities/models/rocketDress';
+import { ROCKET_HATS } from '@/entities/models/rocketHats';
 import { hsv, lstar } from '@/textures/painters/pedMix';
 
 const index = JSON.parse(readFileSync('public/rocket/index.json', 'utf8')) as Array<{ name: string; file: string; height: number }>;
@@ -19,6 +21,7 @@ function scene(file: string): THREE.Group {
   for (const m of j.meshes) { const l = new THREE.Group(); l.name = m.name; g.add(l); for (const p of m.primitives) { const geo = new THREE.BufferGeometry(); for (const [k, v] of Object.entries({ POSITION: 'position', NORMAL: 'normal', TEXCOORD_0: 'uv', JOINTS_0: 'skinIndex', WEIGHTS_0: 'skinWeight' })) geo.setAttribute(v, acc(p.attributes[k])); geo.setIndex(acc(p.indices)); const mat = new THREE.MeshStandardMaterial({ name: j.materials[p.material].name }); l.add(new THREE.SkinnedMesh(geo, mat)); } }
   return g;
 }
+const PAR = [-1, 0, 1, 2, 2, 4, 2, 6, 1, 8, 1, 10, 9, 11];
 const bodies = index.map((e): BodySource => bodySource(e.name, scene(e.file), e.height));
 const civ = PED_SPECS.filter((s) => s.role === 'civilian' && ['adult', 'old'].includes(s.age ?? 'adult'));
 const withBuild = (l: RocketLook, bmi: number, old = false): RocketLook => ({ ...l, age: old ? 'old' : 'adult', hat: null, accessories: [], build: { ...l.build, bmi, muscle: 0, type: 'avg' } });
@@ -54,7 +57,7 @@ describe('builds', () => {
         for (let i = 0; i < P.length; i++) if (!Number.isFinite(P[i]) || !Number.isFinite(N[i])) bad++;
         expect(bad, `${b.name} ${lv.name}`).toBe(0); expect(m.geometry.getAttribute('aPiece').count).toBe(n); const ix = m.geometry.getIndex()!; let mx = 0; for (let i = 0; i < ix.count; i++) mx = Math.max(mx, ix.getX(i)); expect(mx).toBeLessThan(n);
       }
-      expect(d.triangles).toBeLessThan(10500); expect(d.joints.flat().every(Number.isFinite)).toBe(true); d.release();
+      expect(d.triangles).toBeLessThan(9000); expect(d.joints.flat().every(Number.isFinite)).toBe(true); d.release();
     }
   });
   it('shares one geometry between people of one build and lets unused ones go', () => {
@@ -70,5 +73,39 @@ describe('the picker', () => {
     const p = new LookPicker(), m = metaOf(index[0].name)!, A = { body: 'a', look: lookFor(m, civ[0]) }; p.add(A, 'a', A.look, 0, 0);
     const B = { body: 'b', look: lookFor(m, civ.find((s) => signature(lookFor(m, s)).split('/')[0] !== signature(A.look).split('/')[0])!) };
     expect(p.choose([A, B], 5, 0)).toBe(B); expect(p.choose([A, B], 500, 0)).toBe(A); p.remove(A); expect(p.size).toBe(0);
+  });
+});
+describe('joined to the people the game builds', () => {
+  it('colours at once, bends later in steps, moves the joints with the skin and lets go', () => {
+    const hooks: any = {}, ts = index.map((e, k) => { const b = bodies[k], bones = RK_BONES.map((n, i) => ({ name: /^(elbow|knee)/.test(n) ? n.slice(0, -1) : n, parent: PAR[i], position: new THREE.Vector3(...b.joints[i]).sub(PAR[i] < 0 ? new THREE.Vector3() : new THREE.Vector3(...b.joints[PAR[i]])) })); return { entry: e, bones, levels: (['close', 'mid', 'far'] as const).map((l) => b.levels[l].map((p) => ({ geometry: p.geo, material: Object.assign(p.mat, { name: p.part }) }))), halfWidth: () => 0.2 }; });
+    joinRocketLooks(hooks, ts);
+    const people = civ.slice(0, 12).map((spec, i) => {
+      const pool = ts.map((_t, k) => k).filter((k) => bodies[k].female === (spec.sex === 'f')), t = ts[hooks.choose(spec, pool, `p${i}`)];
+      const bones = t.bones.map((b) => { const o = new THREE.Bone(); o.name = b.name; o.position.copy(b.position); return o; }), group = new THREE.Group(), lod = new THREE.LOD(); lod.name = 'pedLod';
+      bones.forEach((b, k) => (PAR[k] < 0 ? group : bones[PAR[k]]).add(b)); group.updateMatrixWorld(true); const sk = new THREE.Skeleton(bones);
+      for (const l of t.levels) { const g = new THREE.Group(); for (const p of l) { const m = new THREE.SkinnedMesh(p.geometry, p.material); m.bind(sk, new THREE.Matrix4()); g.add(m); } lod.addLevel(g, 1); } group.add(lod);
+      hooks.dress({ group }, spec, t, `p${i}`); return { group, sk, bones };
+    });
+    let steps = 0; while (stepRocketLooks(0.5) && steps++ < 1e5); expect(steps).toBeGreaterThan(5);
+    for (const p of people) { p.group.scale.setScalar(1); p.group.updateMatrixWorld(true); p.sk.update(); const id = new THREE.Matrix4(); p.bones.forEach((_b, i) => { const m = new THREE.Matrix4().fromArray(p.sk.boneMatrices as Float32Array, i * 16); m.elements.forEach((v, k) => expect(Math.abs(v - id.elements[k])).toBeLessThan(1e-4)); }); releaseRocketLook(p.group); }
+  });
+});
+describe('hats laid round the measured head', () => {
+  it('cover the head above the rim, face outward and stay cheap', () => {
+    const report: string[] = [];
+    for (const b of bodies) for (const hat of [...ROCKET_HATS].filter((h) => h !== 'kippah')) {
+      const look: RocketLook = { ...lookFor(metaOf(b.name)!, civ[0]), hat: hat as RocketLook['hat'], accessories: [] }, d = dressRocket(b, look, civ[0]), bare = dressRocket(b, { ...look, hat: null }, civ[0]);
+      const g = d.levels[0].meshes.map((m) => m.geometry).find((x) => { const a = x.getAttribute('aPiece'); for (let i = 0; i < a.count; i++) if (a.getW(i) > 0.1) return true; return false; })!;
+      const a = g.getAttribute('aPiece'), P = g.getAttribute('position'), N = g.getAttribute('normal'), y0 = d.joints[3][1], c = [0, b.skullC[1], b.skullC[2] + d.joints[3][2] - b.joints[3][2]]; void y0;
+      let out = 0, n = 0; for (let i = 0; i < a.count; i++) if (a.getW(i) > 0.1 && P.getY(i) > c[1] + 0.03) { n++; if ((P.getX(i) - c[0]) * N.getX(i) + (P.getY(i) - c[1]) * N.getY(i) + (P.getZ(i) - c[2]) * N.getZ(i) > 0) out++; }
+      const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), ray = new THREE.Raycaster(), idx = g.getIndex()!; let bad = 0, all = 0;
+      const piece = new THREE.BufferGeometry(); piece.setAttribute('position', P); const keep: number[] = []; for (let i = 0; i < idx.count; i += 3) if (a.getW(idx.getX(i)) > 0.1) keep.push(idx.getX(i), idx.getX(i + 1), idx.getX(i + 2)); piece.setIndex(keep); m.geometry = piece;
+      const used = new Set<number>(idx.array as ArrayLike<number> as number[]), W = g.getAttribute('skinWeight'), I = g.getAttribute('skinIndex');
+      for (let i = 0; i < a.count; i++) { if (!used.has(i) || a.getW(i) > 0.1 || I.getX(i) !== 3 || W.getX(i) < 0.9 || P.getY(i) < b.eyeY + d.joints[3][1] - b.joints[3][1] + 0.066) continue; all++; const o = new THREE.Vector3().fromBufferAttribute(P, i), dir = o.clone().sub(new THREE.Vector3(c[0], c[1], c[2])).normalize(); ray.set(o, dir); if (!ray.intersectObject(m).length) bad++; }
+      report.push(`${b.name} ${hat} +${d.triangles - bare.triangles} tris ${d.triangles} outward ${out}/${n} uncovered ${bad}/${all}`);
+      expect(out / n, `${b.name} ${hat} outward`).toBeGreaterThan(0.85); expect(bad / Math.max(1, all), `${b.name} ${hat} uncovered`).toBeLessThan(0.02); expect(d.triangles).toBeLessThan(9000);
+      d.release(); bare.release();
+    }
+    if (process.env.RK_REPORT) console.log(report.join('\n'));
   });
 });
