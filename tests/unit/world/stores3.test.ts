@@ -13,6 +13,7 @@ import { PED_SPECS } from '@/textures/painters/ped';
 import { RETAIL, buildRetail, type RetailId } from '@/world/interiors/shops/retail';
 import type { RoomDeps, SpotApi } from '@/world/interiors/rooms';
 import type { IMaterialLibrary } from '@/world/types';
+import { shopDoor } from '@/world/interiors/shops/install';
 
 const inv = (): Inventory => new Inventory(PROCEDURAL_RECORDS, null);
 const mk = (n: string): THREE.Material => { const m = new THREE.MeshBasicMaterial(); m.name = n; return m; };
@@ -99,4 +100,14 @@ describe('the six rooms', () => {
       d.dropTrial();
     });
   }
+});
+
+describe('the six doors', () => {
+  it('each is on the avenue, by its own front', () => {
+    const doors = ([['hype', 'dough-row', 'hype'], ['cardigan', 'rocko-corner', 'cardigan'], ['crease', 'hollar-row', 'crease'], ['screws', 'dough-row', 'screws'], ['fade', 'blaze-row', 'chopper'], ['battery', 'hollar-row', 'diaz']] as const)
+      .map(([id, site, shop]) => ({ id, ...shopDoor(site, shop) }));
+    console.log('STORES3 doors', JSON.stringify(doors));
+    for (const d of doors) expect([-93.1, -71.8].some((z) => Math.abs(z - d.z) < 0.01), d.id).toBe(true);
+    for (const a of doors) for (const b of doors) if (a !== b) expect(Math.hypot(a.x - b.x, a.z - b.z), `${a.id} ${b.id}`).toBeGreaterThan(3);
+  });
 });
