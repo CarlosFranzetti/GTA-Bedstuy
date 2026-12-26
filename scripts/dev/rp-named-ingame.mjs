@@ -11,7 +11,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const a = process.argv.slice(2), arg = (k, d) => { const i = a.indexOf('--' + k); return i >= 0 ? a[i + 1] : d; };
 const out = resolve(a[0]); mkdirSync(out, { recursive: true });
 const port = Number(arg('port', 4542)), q = arg('q', 'low'), map = arg('map', 'real');
-const srv = spawn('node', ['node_modules/vite/bin/vite.js', '--port', String(port), '--strictPort'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, VITE_HOSTED: '1' } });
+const srv = spawn('node', ['node_modules/vite/bin/vite.js', '--port', String(port), '--strictPort', '--bypass-lock'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, VITE_HOSTED: '1' } });
 for (let i = 0; i < 120; i++) { try { if ((await fetch(`http://localhost:${port}/`)).ok) break; } catch { /* wait */ } await new Promise((r) => setTimeout(r, 250)); }
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const errors = []; let code = 0;
@@ -40,7 +40,7 @@ try {
     return { player: who, peds: d.traffic.peds.length, rocket: d.traffic.peds.filter((p) => p.object3D.userData.rocket).length }; });
   console.log('people', JSON.stringify(info));
   let c = await cap(); c = await cap(); save('start', c.url); console.log('start draws', c.total, 'tris', c.tris);
-  for (const [name, back] of [['player-behind', 2.9], ['player-front', -2.9]]) {
+  for (const [name, back] of [['player-front', 2.9], ['player-behind', -2.9]]) {
     await page.evaluate((b) => { const d = window.__gtaDebug, o = d.player.object3D, y = o.rotation.y, P = o.position; d.setFreeCam(P.x - Math.sin(y) * b + Math.cos(y) * 0.5, P.y + 1.55, P.z - Math.cos(y) * b - Math.sin(y) * 0.5, P.x, P.y + 1.0, P.z); }, back);
     c = await cap(); c = await cap(); save(name, c.url); console.log(name, 'draws', c.total, 'tris', c.tris);
   }

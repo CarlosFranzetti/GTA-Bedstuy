@@ -61,6 +61,12 @@ const TONE_L: Record<string, number> = { deep: 32, brown: 45, tan: 58, light: 68
 const h32 = (s: string): number => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13; return h >>> 0; };
 const roll = (s: string): number => h32(s) / 4294967296;
 
+/** a named person's own clothes colour: a flat swatch comes out loud on a photographed fold, so a little grey and a little darker */
+function calm(hex: string): string {
+  const n = parseInt(hex.slice(1), 16) || 0, r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255, y = 0.3 * r + 0.59 * g + 0.11 * b;
+  return `#${[r, g, b].map((v) => Math.round((y + (v - y) * 0.82) * 0.92).toString(16).padStart(2, '0')).join('')}`;
+}
+
 /** bodies kept for named people and never dealt to strangers, so nobody on the street is Pedro's double */
 const RESERVED = new Set(['Male_Adult_12', 'Female_Adult_01']);
 /** clothes that say a job or a faith: only for someone whose spec says the same */
@@ -130,6 +136,10 @@ export function personFor(spec: PedSpec, seed: string, bodies: readonly Body[]):
     hair: fixed ? fixed.hair : kid || old ? undefined : spec.hairColor,      // tinting hair bleeds onto chins and foreheads: only where asked
   };
   const layered = !!meta.cloth.layer;
+  if (fixed) {   // the named are known by their colours: the spec's own, where strangers take RP-JOIN's quieter ones
+    const under = spec.top.under;
+    Object.assign(colour, { top: calm(layered && under ? under : spec.top.color), layer: layered ? calm(spec.top.color) : undefined, bottom: calm(spec.bottom.color), shoes: calm(spec.shoes.color) });
+  }
   if (old && body.age !== 'elder' && !fixed) colour.hair = '#8a8a8e';
   let hat = hatIdFor(spec) as HatId | null, acc = look.accessories;
   if (fixed) { if (fixed.hat !== undefined) hat = fixed.hat; if (fixed.acc) acc = [...new Set([...fixed.acc, ...look.accessories])]; }
