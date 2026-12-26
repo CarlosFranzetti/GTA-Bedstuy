@@ -4823,3 +4823,9 @@ Start: merged the photo-tile branch. Building the DeKalb/Throop corner block and
 
 ### 2026-12-26T21:17:53Z · Nadia Ferreira (DEKALB2)
 Items 1 and 2 built behind VITE_DEKALB2=1 (off): corner block with market and gate, long brick building, pink house. Sheet docs/swarm/teams/sheets/dekalb2-1.jpg. No doors moved. Items 3 to 5 not started.
+
+### 2026-12-26T21:20:35Z · Hollis Marten (DEKALB3)
+started: DEKALB2 merged, repairing pink house, long building, corner block first
+
+### 2026-12-26T22:32:50Z · Hollis Marten (DEKALB3)
+A and B stand behind VITE_DEKALB2=1; the draw saving is not done; committing and handing back

@@ -8,7 +8,7 @@ import type { IMaterialLibrary } from '@/world/types';
 import type { Ctx, FitKind, Fitting } from './front';
 import { DEKALB2_SIGNS } from './dekalbSigns';
 
-export const dekalbKinds: ReadonlySet<FitKind> = new Set<FitKind>(['boxBalcony', 'paneBand', 'irongate', 'roundpost', 'potTree', 'art', 'bamboo', 'blade', 'shelf', 'penthouse', 'deck', 'wedge', 'drape', 'plants', 'fringe', 'bottles', 'throwup', 'glazed', 'flowers', 'bench']);
+export const dekalbKinds: ReadonlySet<FitKind> = new Set<FitKind>(['boxBalcony', 'paneBand', 'irongate', 'roundpost', 'potTree', 'art', 'bamboo', 'blade', 'shelf', 'penthouse', 'deck', 'wedge', 'drape', 'plants', 'fringe', 'bottles', 'throwup', 'glazed', 'flowers', 'bench', 'loggia', 'baystack']);
 
 // ------------------------------------------------------------------------------------------------ the canvas
 const AW = 1024, AH = 1024;
@@ -21,8 +21,8 @@ const rects = new Map<string, Rect>();
   for (const s of DEKALB2_SIGNS) if (!rects.has(signKey(s.id))) { rects.set(signKey(s.id), [(i % 2) * 512, Math.floor(i / 2) * 80, 512, 80]); i++; }
   PANELS.forEach((_, p) => rects.set(`panel${p}`, [p * 256, 560, 256, 456]));
   rects.set('mono', [768, 560, 256, 456]);
-  rects.set('wash', [0, 320, 180, 236]);
-  rects.set('services', [192, 320, 360, 200]);
+  rects.set('wash', [520, 320, 180, 236]);
+  rects.set('services', [712, 320, 300, 200]);
 }
 export const dekalb2Cells = (): ReadonlyMap<string, Rect> => rects;
 const uvOf = (key: string): [number, number, number, number] => {
@@ -137,7 +137,7 @@ const IRON = 0x141517;
 export function dekalbFitting(c: Ctx, t: Fitting, i: number): void {
   const { f, detail } = c, k = f.k, a = t.a, y = t.y ?? 0, w = t.w ?? 1, h = t.h ?? 1, a0 = a - w / 2, a1 = a + w / 2, fine = detail > 1;
   const col = t.colour?.startsWith('#') ? Number.parseInt(t.colour.slice(1), 16) : undefined;
-  if (k.far && t.kind !== 'boxBalcony') return;
+  if (k.far && t.kind !== 'boxBalcony' && t.kind !== 'baystack') return;
   /** behind the glass where the openings are cut (medium); on low the pane lies on the wall, so just in front of it */
   const z = (o: number, lift = 0.048): number => (fine || o > 0 ? o : lift);
   switch (t.kind) {
@@ -213,6 +213,35 @@ export function dekalbFitting(c: Ctx, t: Fitting, i: number): void {
       k.solidRect(Math.min(p[0], q[0]), Math.min(p[2], q[2]), Math.max(p[0], q[0]), Math.max(p[2], q[2]));
       return;
     }
+    case 'loggia': { // a deep balcony: its door and window at the back, a black slab edge, a glass rail, a frosted screen (`h` = which side)
+      if (detail === 0) { f.sbox(a0, a1, y - 0.22, y, 0, 0.4, 0x17181b, 'ftb'); return; }
+      const o = fine ? -0.162 : 0.046, mid = a0 + w * (t.h ? 0.62 : 0.38);
+      f.st(a0 + 0.2, mid - 0.1, y + 0.05, y + 2.35, o, 0x4d606d); f.st(mid + 0.1, a1 - 0.2, y + 0.75, y + 2.35, o, 0x6d8290);
+      if (fine) for (const p of [a0 + 0.2, (a0 + 0.2 + mid - 0.1) / 2, mid - 0.1, mid + 0.1, a1 - 0.2]) f.st(p - 0.035, p + 0.035, y + 0.05, y + 2.35, o + 0.004, 0x3a3029);
+      f.sbox(a0 - 0.08, a1 + 0.08, y - 0.24, y + 0.02, 0, 0.42, 0x17181b, 'ltrbf');
+      // the rail: clear glass, so only its top, its posts and a few glints
+      f.bar(a0, y + 1.07, 0.38, a1, y + 1.07, 0.38, 0.06, 0xd5dcde);
+      for (let p = a0 + 0.05; p <= a1; p += (w - 0.1) / (fine ? 4 : 2)) f.bar(p, y, 0.38, p, y + 1.07, 0.38, 0.035, 0x8f999e);
+      if (fine) for (let p = a0 + 0.25; p < a1 - 0.5; p += 0.95) f.bar(p, y + 0.15, 0.385, p + 0.35, y + 0.92, 0.385, 0.025, 0xaebfc7);
+      const s = t.h ? a0 + 0.06 : a1 - 0.12;
+      f.sbox(s, s + 0.06, y, y + 2.0, 0, 0.4, 0xc7d0d2, 'lrtf');
+      return;
+    }
+    case 'baystack': { // a bay of light grey panels hung over the walk, three floors: two wide windows and a narrow one a floor
+      const d = 0.6;
+      f.sbox(a0, a1, y, y + h, 0, d, col ?? 0xc9cbc8, 'ltrbf');
+      if (detail === 0) return;
+      f.sbox(a0 - 0.06, a1 + 0.06, y - 0.12, y, 0, d + 0.06, 0x8d8f8c, 'ltrbf');
+      for (let fl = 0; fl < 3; fl++) {
+        const base = y + 0.1 + (h / 3) * fl;
+        for (const [p, q] of [[a0 + 0.28, a0 + 1.78], [a0 + 2.14, a0 + 3.64], [a0 + 3.98, a0 + w - 0.22]]) {
+          k.quad(k.m('window', (fl + Math.round(p)) % 2), f.p(p, base + 0.72, d + 0.012), f.p(q, base + 0.72, d + 0.012), f.p(q, base + 2.6, d + 0.012), f.p(p, base + 2.6, d + 0.012), { hint: f.out, uv: [0.1, 0.13, 0.9, 0.93] });
+          if (fine) { for (const x of [p, q]) f.st(x - 0.04, x + 0.04, base + 0.68, base + 2.64, d + 0.018, 0x202124); for (const yy of [0.68, 1.62, 2.6]) f.st(p, q, base + yy, base + yy + 0.06, d + 0.018, 0x202124); }
+        }
+        if (fine) f.sbox(a0, a1, base + 2.95, base + 3.0, d, d + 0.03, 0x9fa29f, 'tbf');
+      }
+      return;
+    }
     case 'drape': { // a curtain behind a pane (just in front of the recessed glass; on the flat glass on low)
       const o = fine ? -0.163 : 0.045;
       if (detail === 0) return;
@@ -259,8 +288,8 @@ export function dekalbFitting(c: Ctx, t: Fitting, i: number): void {
         for (let j = 0; j < 9; j++) { const th = (j / 9) * 6.2832, r = 1 + 0.18 * Math.sin(th * 3 + cx * 7); pts.push([cx + Math.cos(th) * rx * r, cy + Math.sin(th) * ry * r]); }
         f.poly(f.M.stucco, pts, z, cc);
       };
-      for (let j = 0; j < 4; j++) { const cx = a0 + w * (0.17 + j * 0.22), cy = y + h * (j % 2 ? 0.55 : 0.45); blob(cx, cy, w * 0.17, h * 0.42, o + j * 0.002, col ?? 0x46a79b); }
-      for (let j = 0; j < 4; j++) { const cx = a0 + w * (0.17 + j * 0.22), cy = y + h * (j % 2 ? 0.55 : 0.45); blob(cx, cy, w * 0.115, h * 0.3, o + 0.012 + j * 0.002, 0x17191c); f.bar(cx - w * 0.07, cy - h * 0.12, o + 0.022, cx + w * 0.05, cy + h * 0.16, o + 0.022, 0.045, col ?? 0x46a79b); f.bar(cx + w * 0.05, cy + h * 0.16, o + 0.022, cx + w * 0.08, cy - h * 0.05, o + 0.022, 0.04, 0xd9ddd8); }
+      for (let j = 0; j < 4; j++) { const cx = a0 + w * (0.17 + j * 0.22), cy = y + h * (j % 2 ? 0.55 : 0.45); blob(cx, cy, w * 0.17, h * 0.42, o + j * 0.002, col ?? 0xd08a3c); }
+      for (let j = 0; j < 4; j++) { const cx = a0 + w * (0.17 + j * 0.22), cy = y + h * (j % 2 ? 0.55 : 0.45); blob(cx, cy, w * 0.115, h * 0.3, o + 0.012 + j * 0.002, 0x221d38); f.bar(cx - w * 0.07, cy - h * 0.12, o + 0.022, cx + w * 0.05, cy + h * 0.16, o + 0.022, 0.045, col ?? 0xd08a3c); f.bar(cx + w * 0.05, cy + h * 0.16, o + 0.022, cx + w * 0.08, cy - h * 0.05, o + 0.022, 0.04, 0xd9ddd8); }
       return;
     }
     case 'irongate': { // two leaves of black wrought iron with lattice, ball finials and big scrolls over them; a brick pier

@@ -211,13 +211,13 @@ function buildFrontLot(k: Kit, r: ResolvedFacade, x0: number, detail: number): v
   const x1 = x0 + r.width, H = r.height + r.parapet, s = r.front!, [key, v] = WALL_KEY[r.levels[0].mat], wall = s.photo ? photoMat(k, s.photo) : r.levels[0].mat === 'stucco' ? koscMats(k.lib).stucco : k.m(key, v), // smooth render for 'stucco' fronts
      tint = s.photo ? undefined : shade(r.levels[0].colour, r.wear.soot);
   // the viewer's right is x0: a flank with a full front (`flank.right.front`) replaces the plain wall there, `cut` takes the corner off
-  const cut = s.cut?.size ?? 0, fr = s.flank?.right?.front, fl = s.flank?.left?.front;
-  if (!fr) k.wall(wall, x0, cut, x0, r.depth, 0, H, [-1, 0], { color: tint });
-  if (!fl) k.wall(wall, x1, 0, x1, r.depth, 0, H, [1, 0], { color: tint });
-  k.wall(wall, x0, r.depth, x1, r.depth, 0, H, [0, 1], { color: tint });
-  if (k.far || detail < 2) k.wall(wall, x0 + cut, 0, x1, 0, 0, H, [0, -1], { color: tint });
+  const y0 = s.from ?? 0, cut = s.cut?.size ?? 0, fr = s.flank?.right?.front, fl = s.flank?.left?.front;
+  if (!fr) k.wall(wall, x0, cut, x0, r.depth, y0, H, [-1, 0], { color: tint });
+  if (!fl) k.wall(wall, x1, 0, x1, r.depth, y0, H, [1, 0], { color: tint });
+  k.wall(wall, x0, r.depth, x1, r.depth, y0, H, [0, 1], { color: tint });
+  if (k.far || detail < 2) k.wall(wall, x0 + cut, 0, x1, 0, y0, H, [0, -1], { color: tint });
   else k.wall(wall, x0 + cut, 0.22, x1, 0.22, r.height, H, [0, 1], { color: tint }); // the back of the parapet
-  if (k.far) { if (fr) k.wall(wall, x0, cut, x0, r.depth, 0, H, [-1, 0], { color: tint }); if (fl) k.wall(wall, x1, 0, x1, r.depth, 0, H, [1, 0], { color: tint }); }
+  if (k.far) { if (fr) k.wall(wall, x0, cut, x0, r.depth, y0, H, [-1, 0], { color: tint }); if (fl) k.wall(wall, x1, 0, x1, r.depth, y0, H, [1, 0], { color: tint }); }
   const plan: [number, number][] = cut ? [[x0 + cut, 0], [x1, 0], [x1, r.depth], [x0, r.depth], [x0, cut]] : [[x0, 0], [x1, 0], [x1, r.depth], [x0, r.depth]];
   const paint = s.plain && !k.far ? koscMats(k.lib).stucco : null;
   k.floor(paint ?? m2(k), plan, r.height, paint ? { color: 0x2c2b29 } : undefined);
@@ -226,7 +226,7 @@ function buildFrontLot(k: Kit, r: ResolvedFacade, x0: number, detail: number): v
   const stone = s.stone ?? '#cdc4b0';
   const side = (spec: NonNullable<NonNullable<FrontSpec['flank']>['left']>, f: Fac, w: number): void => {
     if (spec.front) { if (!k.far) { if (detail < 2) f.wall(wall, 0, w, 0, H, [], tint); buildFront(f, { ...spec.front, plain: s.plain }, { width: w, height: H, detail, wall, wallColour: tint }); } return; }
-    buildFlank(f, spec, { width: w, height: H, detail, stone, wall, wallColour: tint });
+    buildFlank(f, spec, { from: s.from, width: w, height: H, detail, stone, wall, wallColour: tint });
   };
   if (s.flank?.left) side(s.flank.left, new Fac(k, x1, r.depth, 0, -1, 1, 0), r.depth);
   if (s.flank?.right) side(s.flank.right, new Fac(k, x0, cut, 0, 1, -1, 0), r.depth - cut);
@@ -309,11 +309,8 @@ function frontYard(k: Kit, y: Yard, x0: number, w: number, depth: number, detail
     }
     if (y.tag !== undefined && detail > 1) {
       const red = { color: 0x9c2a2a }, cx = x1 - y.tag;
-      for (const [dx, r] of [[0, 0.36], [-0.5, 0.42]]) for (let j = 0, px = 0, py = 0; j <= 12; j++) {
-        const a = (j / 12) * 5.6 + 0.4, qx = cx + dx + Math.cos(a) * r * 0.8, qy = 1.05 + Math.sin(a) * r * (j > 6 ? 1.3 : 1);
-        if (j) k.bar(mat, [px, py, z - 0.085], [qx, qy, z - 0.085], 0.045, red);
-        px = qx; py = qy;
-      }
+      const pts: Array<[number, number]> = [[-0.75, 0.7], [-0.45, 1.45], [-0.2, 0.8], [0.1, 1.3], [0.3, 0.65], [0.65, 1.2], [0.8, 0.9], [0.2, 0.55], [-0.6, 0.5]];
+      for (let j = 1; j < pts.length; j++) k.bar(mat, [cx + pts[j - 1][0], pts[j - 1][1], z - 0.085], [cx + pts[j][0], pts[j][1], z - 0.085], 0.045, red);
     }
     return;
   }

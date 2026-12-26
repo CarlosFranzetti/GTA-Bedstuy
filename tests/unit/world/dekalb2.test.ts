@@ -36,7 +36,7 @@ describe('DEKALB2', () => {
     expect(c[0]).toBeGreaterThan(l[1]);
   });
   it('every sign band lies on the building and has a place on the canvas', () => {
-    const W: Record<string, number> = { 'dekalb2-corner/front': 22.3, 'dekalb2-corner/right': 30, 'dekalb2-long/front': 54.8 };
+    const W: Record<string, number> = { 'dekalb2-corner/front': 22.3, 'dekalb2-corner/right': 30, 'dekalb2-long/front': 54.8, 'dekalb3-grocery/front': 9.4, 'dekalb3-grocery/right': 17.4 };
     for (const s of DEKALB2_SIGNS) {
       const w = W[`${s.run}/${s.face}`];
       expect(w, s.id).toBeTruthy();

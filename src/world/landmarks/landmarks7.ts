@@ -105,7 +105,8 @@ const DRESS: Record<string, Partial<Pick<Building, 'style' | 'tint' | 'roof' | '
 /** DEKALB2 (behind its switch): the corner market lot is drawn whole by a facade run (facadeKit/dekalb.ts); the long brick
  *  building on the west corner keeps only its shops here, one floor of them, under the run's upper floors. */
 function dekalb2(defs: Def[]): Def[] {
-  return defs.map((d) => d.id === 'bravado-market' ? { ...d, west: 33.0, b: d.b.filter((b) => b.bbl !== '3017820007') }
+  return defs.map((d) => d.id === 'dekale-market' ? { ...d, b: d.b.map((b) => ({ ...b, floors: 1, style: 'painted' as const, tint: '#232427' })) } // DEKALB3: the floors over the shop are the facade run's
+    : d.id === 'bravado-market' ? { ...d, west: 33.0, b: d.b.filter((b) => b.bbl !== '3017820007') }
     : d.id === 'brake-down-kush' ? { ...d, b: d.b.map((b) => (b.bbl === '3017810040' ? { ...b, floors: 1, style: 'painted' as const, tint: '#5a302b' } : b)) } : d);
 }
 
@@ -206,7 +207,7 @@ const LAID = DEKALB2_ON ? dekalb2(DEFS) : DEFS;
 
 export const DEKALB_BUILDINGS: ReadonlyMap<string, readonly Building[]> = new Map(LAID.map((def) => {
   const ax = def.side === 'n' ? def.east : def.west;
-  const list: Building[] = def.b.map(({ w, e, ...b }) => ({ ...b, ...DRESS[b.bbl], x0: def.side === 'n' ? ax - e : w - ax, x1: def.side === 'n' ? ax - w : e - ax }));
+  const list: Building[] = def.b.map(({ w, e, ...b }) => ({ ...b, ...(DEKALB2_ON && b.bbl === '3017767504' ? {} : DRESS[b.bbl]), x0: def.side === 'n' ? ax - e : w - ax, x1: def.side === 'n' ? ax - w : e - ax }));
   return [def.id, list.sort((a, b) => a.x0 - b.x0)];
 }));
 

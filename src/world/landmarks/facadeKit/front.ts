@@ -40,7 +40,7 @@ export interface RichCornice { y: number; h: number; out: number; colour: string
 export interface RoofRail { h: number; style: 'deck' | 'circles' | 'bars'; colour: string; /** brick piers between the rails */ piers?: number[]; a0?: number; a1?: number }
 export interface Escape { a0: number; a1: number; /** balcony floors, bottom up */ ys: number[]; colour: string; /** bellied basket rails */ basket?: boolean; wreath?: boolean }
 export type FitKind = 'meters' | 'pipe' | 'box' | 'vent' | 'gate' | 'scrollgate' | 'grille' | 'curvedAwning' | 'slopeAwning' | 'globe' | 'bell' | 'panel' | 'goose' | 'duct' | 'tag' | 'bin' | 'skip' | 'cellar' | 'grate' | 'basket' | 'fence' | 'dirt' | 'balcony' | 'planter'
-  /* DEKALB2 */ | 'boxBalcony' | 'paneBand' | 'irongate' | 'roundpost' | 'potTree' | 'art' | 'bamboo' | 'blade' | 'shelf' | 'penthouse' | 'deck' | 'wedge' | 'drape' | 'plants' | 'fringe' | 'bottles' | 'throwup' | 'glazed' | 'flowers' | 'bench'
+  /* DEKALB2 */ | 'boxBalcony' | 'paneBand' | 'irongate' | 'roundpost' | 'potTree' | 'art' | 'bamboo' | 'blade' | 'shelf' | 'penthouse' | 'deck' | 'wedge' | 'drape' | 'plants' | 'fringe' | 'bottles' | 'throwup' | 'glazed' | 'flowers' | 'bench' | 'loggia' | 'baystack'
   | 'stair' | 'gable' | 'shrub' | 'car' | 'tarp' | 'column' | 'lancets' | 'crest' | 'gem' | 'shell' | 'stripes' | 'post' | 'hydrant' | 'dish' | 'paint' | 'tube' | 'key';
 export interface Fitting { kind: FitKind; a: number; y?: number; w?: number; h?: number; colour?: string; colour2?: string; /** metres in front of the wall (things on the pavement) */ off?: number }
 export interface Board { text: string; a: number; y: number; w: number; bg: string; fg: string; /** projecting board that hangs over the walk */ blade?: boolean }
@@ -51,6 +51,7 @@ export interface Flank { openings?: Opening[]; colour?: string; fittings?: Fitti
   /** KOSC2: a second street face with real relief: openings cut in the wall like the front's; `a` from the viewer's left */ front?: FrontSpec }
 export interface FrontSpec {
   openings: Opening[];
+  /** DEKALB3: the walls start this high; what is under them (a shop) is drawn by others */ from?: number;
   /** DEKALB2: the wall in a photo tile (photoTiles.ts; a single file gets red brick), a second tile up to `base.h`, patches of others */
   photo?: PhotoKey; photoBase?: PhotoKey; patches?: Patch[];
   strips?: Strip[]; piers?: Pier[]; diamonds?: Diamond[]; quoins?: Quoins[]; blotches?: Blotch[];
@@ -349,7 +350,7 @@ export function gapGate(f: Fac, a0: number, a1: number, kind: 'boards' | 'sheet'
   for (const a of [a0 + 0.06, (a0 + a1) / 2, a1 - 0.06]) f.sbox(a - 0.05, a + 0.05, 0, h + 0.12, -0.14, -0.02, 0x5c5f60);
 }
 
-export interface FrontCtx { width: number; height: number; detail: number; wall: THREE.Material; wallColour: number | undefined }
+export interface FrontCtx { from?: number; width: number; height: number; detail: number; wall: THREE.Material; wallColour: number | undefined }
 
 /** the whole front of one building; the wall box behind it is the caller's (without its street face on medium and high) */
 export function buildFront(f: Fac, s: FrontSpec, o: FrontCtx): void {
@@ -361,7 +362,7 @@ export function buildFront(f: Fac, s: FrontSpec, o: FrontCtx): void {
   if (cut) {
     const clip = (lo: number, hi: number): Hole[] => holes.filter((h) => h.y1 > lo && h.y0 < hi).map((h) => (h.y1 <= hi ? h : { ...h, arch: undefined }));
     if (bh > 0) f.wall(s.photoBase ? photoMat(k, s.photoBase) : o.wall === f.M.stucco ? k.m('brickPainted') : o.wall, 0, W, 0, bh, clip(0, bh), s.photoBase ? undefined : colorOf(s.base!.colour)); // a brick foot under smooth render
-    f.wall(o.wall, 0, W, bh, o.height, clip(bh, o.height), o.wallColour);
+    f.wall(o.wall, 0, W, s.from ?? bh, o.height, clip(s.from ?? bh, o.height), o.wallColour);
   } else if (bh > 0) f.rect(s.photoBase ? photoMat(k, s.photoBase) : o.wall, 0, W, 0, bh, 0.015, s.photoBase ? undefined : colorOf(s.base!.colour));
   if (!k.far) for (const p of s.patches ?? []) f.wall(photoMat(k, p.photo), p.a0, p.a1, p.y0, p.y1, cut ? holes.filter((h) => h.a1 > p.a0 && h.a0 < p.a1 && h.y1 > p.y0 && h.y0 < p.y1) : [], undefined, 0.006);
   if (detail > 0) {
@@ -445,7 +446,7 @@ export function wallStreaks(f: Fac, w: number, h: number, colour: number, n: num
 
 /** an exposed flank: a plain wall colour over the box, and its own openings (flat on every tier) */
 export function buildFlank(f: Fac, s: Flank, o: FrontCtx & { stone: string }): void {
-  if (s.colour) f.st(0, o.width, 0, o.height, 0.012, colorOf(s.colour)); // smooth render
+  if (s.colour) f.st(0, o.width, o.from ?? 0, o.height, 0.012, colorOf(s.colour)); // smooth render
   const detail = f.k.far ? 0 : o.detail, st = colorOf(o.stone), c: Ctx = { f, detail };
   if (!f.k.far) for (const b of s.strips ?? []) strip(c, b, o.width);
   if (detail > 1) for (const q of s.quoins ?? []) quoinRun(f, q, o.width);
