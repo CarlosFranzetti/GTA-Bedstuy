@@ -83,7 +83,7 @@ export interface Shaped { field: Field; joints: V3[]; splay: number; fat: number
 /** The offset field of one build on one body, and where its joints go. */
 export function shapeField(src: BodySource, b: BuildShape): Shaped {
   const J = src.joints, ref = sourceBmi(src), f = Math.sqrt(Math.max(b.bmi, ref - 3.5) / ref) - 1;      // a stocky or heavy avatar is not starved thin
-  // (girth)      // girth goes with the square root of mass at one height
+  // girth goes with the square root of mass at one height
   const up = Math.max(0, f), hipY = J[8][1], shY = J[4][1], fem = src.female ? 1 : 0, pear = b.pear ? 1 : 0, mus = b.muscle;
   const T = (y: number): number => (y - hipY) / (shY - hipY);
   // gains per unit of f, by height: hip joint 0, navel about 0.3, chest 0.7, shoulder joint 1
@@ -161,7 +161,7 @@ function* bend(src: BodySource, geo: THREE.BufferGeometry, S: Shaped, hat: 'none
   const F = (p: V3): V3 => { const a = S.field(hat === 'none' ? p : press(src, p, w[3], hat === 'all'), w); return a; };
   const plain = S.plain && hat === 'none';
   for (let i = 0; i < n; i++) {
-    if (i && i % 600 === 0) yield;
+    if (i && i % 300 === 0) yield;
     w.fill(0); for (let k = 0; k < 4; k++) w[I.getComponent(i, k)] += W.getComponent(i, k);
     const p: V3 = [P.getX(i), P.getY(i), P.getZ(i)], q = F(p), nx = N.getX(i), ny = N.getY(i), nz = N.getZ(i);
     pos[i * 3] = q[0]; pos[i * 3 + 1] = q[1]; pos[i * 3 + 2] = q[2];
@@ -230,19 +230,25 @@ function join(base: THREE.BufferGeometry, pieces: Piece[], hideY = Infinity, beh
   return g;
 }
 
-function piecesFor(src: BodySource, S: Shaped, parts: THREE.BufferGeometry[], look: RocketLook, spec: PedSpec, detail: 'hi' | 'mid'): Piece[] {
+/** yields between its ray searches: together they were the longest step of a person's first dressing */
+function* piecesFor(src: BodySource, S: Shaped, parts: THREE.BufferGeometry[], look: RocketLook, spec: PedSpec, detail: 'hi' | 'mid'): Generator<void, Piece[], void> {
   const J = S.joints, L = toLod(parts), dz = S.joints[3][2] - src.joints[3][2], dy = S.joints[3][1] - src.joints[3][1];
   const rig: Record<string, number[]> = { shoulderL: J[4], shoulderR: J[6], elbowL: J[5], elbowR: J[7], wristL: [J[5][0] - 0.01, J[5][1] - 0.25, J[5][2] - 0.02], wristR: [J[7][0] + 0.01, J[7][1] - 0.25, J[7][2] - 0.02], ankleL: J[12], ankleR: J[13], hipL: J[8], hipR: J[10] };
   let crown = 0; for (let i = 0; i < L.position.length; i += 3) crown = Math.max(crown, L.position[i + 1]);
   const lm = { chinY: src.chinY + dy, crownY: crown, eyeY: src.eyeY + dy, eyeX: src.eyeX, hemY: J[8][1] - 0.02, ankleY: J[12][1], wristY: rig.wristL[1] };
   const rings = [[src.chinY - 0.1, 0.06, src.skullC[2] + dz, 0.06], [crown, 0.07, src.skullC[2] + dz, 0.09]] as unknown as MhShape['headRings'];
-  const ctx = makeCtx({ landmarks: lm, headRings: rings }, spec, bodyTypeOf(spec), L, rig, detail), low = detail === 'mid' ? ctx : makeCtx({ landmarks: lm, headRings: rings }, spec, bodyTypeOf(spec), L, rig, 'mid'), out: Piece[] = [];
+  yield;
+  const ctx = makeCtx({ landmarks: lm, headRings: rings }, spec, bodyTypeOf(spec), L, rig, detail);
+  yield;
+  const low = detail === 'mid' ? ctx : makeCtx({ landmarks: lm, headRings: rings }, spec, bodyTypeOf(spec), L, rig, 'mid'), out: Piece[] = [];
+  yield;
   if (look.hat) {
     const pts: number[] = [];      // the head as worn: hair already pressed in
     for (const g of parts) { const P = g.getAttribute('position'), I = g.getAttribute('skinIndex'), W = g.getAttribute('skinWeight'); for (let i = 0; i < P.count; i++) { let h = 0; for (let k = 0; k < 4; k++) if (I.getComponent(i, k) === 3) h += W.getComponent(i, k); if (h > 0.35) pts.push(P.getX(i), P.getY(i), P.getZ(i)); } }
     out.push(rocketHat(look.hat as RocketHat, { c: [src.skullC[0], src.skullC[1] + dy, src.skullC[2] + dz], R: src.skullR, eyeY: src.eyeY + dy, chinY: src.chinY + dy, points: pts }, detail));
+    yield;
   }
-  for (const a of look.accessories) { if (a === 'headphones' && look.hat) continue; out.push(accessoryPiece(a, a === 'glasses' || a === 'sunglasses' ? ctx : low)); }
+  for (const a of look.accessories) { if (a === 'headphones' && look.hat) continue; out.push(accessoryPiece(a, a === 'glasses' || a === 'sunglasses' ? ctx : low)); yield; }
   return out.filter((p) => { const a = p.geo.getAttribute('position'); if (!a?.count) return false; for (let i = 0; i < a.array.length; i++) if (!Number.isFinite(a.array[i])) return false; return true; });
 }
 
@@ -261,7 +267,7 @@ export function* bakeRocketSteps(src: BodySource, look: RocketLook, spec: PedSpe
     if (look.hat || look.accessories.length) {
       const home = Math.max(0, parts.findIndex((p) => p.part !== 'body'));
       // far away the middle set stands in: the far body is too coarse to fit rays to
-      const pieces: Piece[] = l === 'far' ? midPieces ?? [] : piecesFor(src, S, parts.map((p) => p.geo), look, spec, l === 'close' ? 'hi' : 'mid');
+      const pieces: Piece[] = l === 'far' ? midPieces ?? [] : yield* piecesFor(src, S, parts.map((p) => p.geo), look, spec, l === 'close' ? 'hi' : 'mid');
       if (l === 'mid') midPieces = pieces.map((p) => ({ ...p, geo: p.geo.clone() }));
       if (pieces.length) { const old = parts[home].geo; parts[home].geo = join(old, pieces, look.hat && look.hat !== 'kippah' ? src.eyeY + 0.078 + S.joints[3][1] - src.joints[3][1] : Infinity, look.hat === 'hijab' ? [src.chinY + S.joints[3][1] - src.joints[3][1], src.skullC[2] + S.joints[3][2] - src.joints[3][2]] : null); old.dispose(); }
       yield;

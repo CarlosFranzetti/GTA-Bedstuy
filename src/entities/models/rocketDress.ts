@@ -88,8 +88,10 @@ export function byAge(age: string | undefined, pool: readonly number[], template
 }
 /** the pool in this person's own order: a weighted draw without replacement */
 export function drawOrder(spec: PedSpec, pool: readonly number[], templates: readonly Template[], id: string): number[] {
-  const key = new Map<number, number>();
-  for (const i of byAge(spec.age, pool, templates)) { const e = templates[i].entry, w = (TONE_WEIGHT[e.tone ?? 'tan'] ?? TONE_WEIGHT.tan)[spec.sex === 'f' ? 'f' : 'm']; key.set(i, -Math.log(1 - hash(`${id}|${e.name}`)) / w); }
+  const key = new Map<number, number>(), old = spec.age === 'old';
+  // no old Black face is in the set: an elder is also offered the deep and brown grown bodies, which grey, line and stoop
+  const fit = byAge(spec.age, pool, templates), aged = old ? byAge('adult', pool, templates).filter((i) => ['deep', 'brown'].includes(templates[i].entry.tone ?? '')) : [];
+  for (const i of new Set([...fit, ...aged])) { const e = templates[i].entry, w = (TONE_WEIGHT[e.tone ?? 'tan'] ?? TONE_WEIGHT.tan)[spec.sex === 'f' ? 'f' : 'm'] * (old && e.age !== 'elder' ? 0.5 : 1); key.set(i, -Math.log(1 - hash(`${id}|${e.name}`)) / w); }
   return [...key.keys()].sort((a, b) => key.get(a)! - key.get(b)!);
 }
 

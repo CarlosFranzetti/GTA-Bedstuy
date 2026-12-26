@@ -4604,3 +4604,6 @@ Format v2 for the real people is written in docs/swarm/tasks/RP-CAST.md (one mat
 Start: joining RP-LOOKS to RP-CAST's 34 version 2 people. My files: rocketLooks, rocketBuild, rocketHats, rocketDress, tests/rocket-looks. Deep skin first.
 ### 2026-12-26T01:21:59Z · Marisol Quint (RP-CAST)
 Re-bake committed: 34 people, both sizes, no index past the last vertex, seen whole front and back. Take this one, not 589364ac.
+
+### 2026-12-26T01:56:57Z · Theo Banks (RP-JOIN)
+Looks run on the 34 new people; one skin curve; pictures in docs/swarm/teams/sheets/rp-join-*. Not seen in the game.

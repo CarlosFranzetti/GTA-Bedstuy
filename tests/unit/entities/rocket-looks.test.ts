@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { PED_SPECS } from '@/textures/painters/ped';
-import { hasMask, lookFor, LookPicker, maskOf, metaOf, registerCast, response, signature, SKIN_RANGE, SKIN_TONES, skinTarget, skinTone, lin, type CastEntry, type RocketLook, type V3 } from '@/entities/models/rocketLooks';
+import { hasMask, lookMaterial, setLook, lookFor, LookPicker, maskOf, metaOf, registerCast, response, signature, SKIN_RANGE, SKIN_TONES, skinTarget, skinTone, lin, type CastEntry, type RocketLook, type V3 } from '@/entities/models/rocketLooks';
 import { BMI_STEPS, bodySource, bakeRocketSteps, buildKey, buildShapeOf, dressRocket, RK_BONES, rocketBuildStats, shapeField, sourceBmi, type BodySource } from '@/entities/models/rocketBuild';
 import { byAge, drawOrder, joinRocketLooks, releaseRocketLook, stepRocketLooks, TONE_WEIGHT } from '@/entities/models/rocketDress';
 import { ROCKET_HATS } from '@/entities/models/rocketHats';
@@ -65,7 +65,7 @@ describe('builds', () => {
         expect(bad, `${b.name} ${lv.name}`).toBe(0); expect(m.geometry.getAttribute('aPiece').count).toBe(n); const ix = m.geometry.getIndex()!; let mx = 0; for (let i = 0; i < ix.count; i++) mx = Math.max(mx, ix.getX(i)); expect(mx).toBeLessThan(n);
       }
       if (process.env.RK_REPORT) console.log(b.name, bmi, hat, d.triangles);
-      expect(d.triangles).toBeLessThan(10000); expect(d.joints.flat().every(Number.isFinite)).toBe(true); d.release();
+      expect(d.triangles, b.name).toBeLessThan(8500 + 1000); expect(d.joints.flat().every(Number.isFinite)).toBe(true); d.release();      // the final bake allows 8,500 bare (it was about 7,900); a hat, a bag and glasses go on top
     }
   });
   it('shares one geometry between people of one build and lets unused ones go', () => {
@@ -159,6 +159,14 @@ describe('who appears', () => {
     const dark = ((count.deep ?? 0) + (count.brown ?? 0)) / 3000;
     if (process.env.RK_REPORT) console.log(count);
     expect(dark).toBeGreaterThan(0.55); expect((count.light ?? 0) / 3000).toBeLessThan(0.22); expect(Object.keys(TONE_WEIGHT)).toContain('tan');
+  });
+});
+describe('an elder', () => {
+  it('is offered elder faces and aged deep and brown bodies, and only the young faces get lines', () => {
+    const ts = index.map((e) => ({ entry: e })) as never, old = civ.filter((s) => s.age === 'old'), seen = new Set<string>();
+    for (let i = 0; i < 400; i++) { const s = old[i % old.length], sex = s.sex === 'f' ? 'f' : 'm'; const e = index[drawOrder(s, index.map((_e, k) => k).filter((k) => index[k].sex === sex), ts, `o${i}`)[0]]; expect(e.age === 'elder' || e.tone === 'deep' || e.tone === 'brown', e.name).toBe(true); expect(e.age).not.toBe('child'); seen.add(e.age + e.tone); }
+    expect([...seen].some((k) => k.startsWith('elder'))).toBe(true); expect([...seen].some((k) => /deep|brown/.test(k))).toBe(true);
+    for (const name of ['Male_Adult_12', 'Male_Adult_03']) { const m = metaOf(name)!, look = lookFor(m, old[0]), mat = lookMaterial(new THREE.MeshStandardMaterial(), null); setLook(mat, m, look); expect((mat.userData.look as { uAge: { value: number } }).uAge.value).toBe(name === 'Male_Adult_12' ? 1 : 0); expect(hsv(look.colour.hair!)[1]).toBeLessThan(0.2); }
   });
 });
 describe('a heavy woman', () => {

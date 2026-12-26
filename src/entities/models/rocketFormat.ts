@@ -1,6 +1,6 @@
 /**
  * RP-CAST: reading version 2 of the baked real people (scripts/rocketbox-bake.mjs; the format is in docs/swarm/tasks/RP-CAST.md):
- * the index row, the garment mask's regions, the closed hands kept beside the close level, and the skin tone curve.
+ * the index row, the garment mask's regions and the closed hands kept beside the close level. (The skin tone curve is in rocketLooks.ts.)
  * Every reader copes with an old file: missing parts come back as null.
  */
 import * as THREE from 'three';
@@ -49,23 +49,3 @@ export function posedGeometry(geometry: THREE.BufferGeometry, hands: RocketHands
   out.boundingBox = geometry.boundingBox; out.boundingSphere = geometry.boundingSphere;
   return out;
 }
-
-/** Skin tones to aim for, linear, dark to light. Measured on this set's own faces (deep, brown, tan, light) with steps between. */
-export const SKIN_TONES: Record<string, [number, number, number]> = {
-  ebony: [0.075, 0.03, 0.018], deep: [0.13, 0.053, 0.029], umber: [0.19, 0.082, 0.043], brown: [0.27, 0.122, 0.062],
-  bronze: [0.36, 0.165, 0.082], tan: [0.45, 0.21, 0.107], olive: [0.51, 0.245, 0.13], light: [0.57, 0.265, 0.155],
-};
-/**
- * One skin texel moved to another tone, linear in and out. The photograph over its own mean gives shade and colour apart: shade is softened a
- * little when going darker (pores and folds stay readable, nostrils do not go black) and redness is damped, so lips and ears do not glow.
- */
-export function skinTone(c: readonly number[], mean: readonly number[], to: readonly number[]): [number, number, number] {
-  const r = [c[0] / mean[0], c[1] / mean[1], c[2] / mean[2]], l = Math.max(1e-3, 0.2126 * r[0] + 0.7152 * r[1] + 0.0722 * r[2]);
-  const darker = to[1] < mean[1], s = l ** (darker ? 0.85 : 1.08), k = darker ? 0.6 : 0.85;
-  return [to[0] * s * Math.max(1e-3, r[0] / l) ** k, to[1] * s * Math.max(1e-3, r[1] / l) ** k, to[2] * s * Math.max(1e-3, r[2] / l) ** k];
-}
-/** The same curve for a shader: `vec3 rpSkin(vec3 c, vec3 mean, vec3 to)`. */
-export const SKIN_GLSL = /* glsl */ `vec3 rpSkin(vec3 c, vec3 mean, vec3 to) {
-  vec3 r = c / mean; float l = max(1e-3, dot(r, vec3(0.2126, 0.7152, 0.0722))); bool d = to.g < mean.g;
-  return to * pow(l, d ? 0.85 : 1.08) * pow(max(r / l, vec3(1e-3)), vec3(d ? 0.6 : 0.85));
-}`;
