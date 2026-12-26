@@ -26,10 +26,6 @@
 .po-bleed { --fl: 0px; --fr: 0px; --ft: 0px; --fb: 0px; }
 .po-bleed .po { --cx: 70; --ch: min(var(--h) * 0.84, 100); }
 
-/* the hosted page's own copy of the first poster (vite.config.ts): up before the script has loaded, still until the loading screen takes over */
-#ld-boot { position: fixed; inset: 0; z-index: 999; background: var(--c-black); }
-#ld-boot * { animation-play-state: paused !important; }
-
 @media (max-aspect-ratio: 1/1) {
   .po-stage { --fl: 18px; --fr: 18px; --ft: 21vh; --fb: 37vh; }
   .po { --cx: var(--xp); --ch: calc(var(--hp) * 1.12); }

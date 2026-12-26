@@ -12,6 +12,3 @@ Owner: "Yes, this style" (realistic renders, light paint). Brief: six pictures, 
 - 08:36 UTC: pictures 1 (Pedro) and 2 (Lana) shipped in three crops and seen in the real loading screen (`sheets/loadart4-loading-*.jpg`, `shot-loading.mjs`). UI tests 42 passed; single file +3,941 bytes (11,329,939).
 - Next: 3 man on the red car (keep picture b, or Pedro), 4 DJ (unnamed woman or Margo, `Female_Party_02`), 5 el corner, 6 Stavros. A render takes 6 to 16 min on the loaded box.
 
-## Waiting for the owner (lead, 26 Dec 09:45 UTC)
-
-The pictures are in the tree; the code that shows them is NOT: it waits for his yes as `docs/swarm/tasks/LOADART4-wiring.patch`. To switch on: `git apply docs/swarm/tasks/LOADART4-wiring.patch`, then ui and render tests.

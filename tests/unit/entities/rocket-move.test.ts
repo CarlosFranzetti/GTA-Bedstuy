@@ -237,9 +237,11 @@ describe('rocket people move like ours', () => {
     expect(rocketWanted('medium', '?rocket=1', true)).toBe(true);
     expect(rocketWanted('low', '?rocket=1', true)).toBe(true);
     expect(rocketWanted('phone', '?rocket=1', true)).toBe(true);
-    expect(rocketWanted('medium', '', true)).toBe(false);
-    // RP-FINAL: the default is off on every tier; a player's choice or a tier's default turns it on; ?rocket=0 beats both
-    expect(Object.values(ROCKET_DEFAULT).every((v) => v === false)).toBe(true);
+    // on by default on computers since 26 Dec 2026, phones wait for the owner's test; a player's choice beats the default, ?rocket=0 beats both
+    expect(ROCKET_DEFAULT).toEqual({ phone: false, low: true, medium: true, high: true });
+    expect(rocketWanted('medium', '', true)).toBe(true);
+    expect(rocketWanted('phone', '', true)).toBe(false);
+    expect(rocketWanted('medium', '', true, null, { medium: false })).toBe(false);
     expect(rocketWanted('medium', '', true, 'new')).toBe(true);
     expect(rocketWanted('medium', '', true, null, { medium: true })).toBe(true);
     expect(rocketWanted('medium', '', true, 'classic', { medium: true })).toBe(false);

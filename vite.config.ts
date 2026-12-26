@@ -2,7 +2,7 @@ import { defineConfig } from 'vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 import path from 'node:path';
 import { readFile } from 'node:fs/promises';
-import { STORY_POSTERS } from './src/ui/posterList.ts';
+import { PAINTED } from './src/ui/paintedList.ts';
 
 /**
  * Two builds from one codebase (docs/swarm/PRD.md section 2.3):
@@ -30,20 +30,23 @@ const webAppTags = {
 };
 
 /**
- * The first story poster, in the page itself (SCREENS, 24 Dec): it is on screen while the script is still loading, and the loading
- * screen (src/render/Loading.ts) takes it over without a jump. Same markup and classes as src/ui/posters.ts. Hosted build only.
+ * The first painted loading picture, in the page itself (SCREENS 24 Dec, LOADART4 26 Dec): it is on screen while the script is still
+ * loading, and the loading screen (src/render/Loading.ts) takes it over without a jump. Same markup and classes as src/ui/painted.ts.
+ * Hosted build only.
  */
 function bootPosterTags() {
-    const p = STORY_POSTERS[0];
+    const p = PAINTED[0];
     if (!p) return [];
-    const u = (layer: string): string => `./art/posters/${p.id}-${layer}.webp`;
+    const u = (shape: string): string => `./art/painted/${p.id}${shape}.webp`;
+    const up = '(max-aspect-ratio: 1/1)', wide = '(min-aspect-ratio: 19/10)';
+    const preload = (shape: string, media: string) => ({ tag: 'link', attrs: { rel: 'preload', as: 'image', href: u(shape), media, fetchpriority: 'high' }, injectTo: 'head-prepend' as const });
     return [
-      { tag: 'link', attrs: { rel: 'preload', as: 'image', href: u('bg'), media: '(min-aspect-ratio: 1/1)', fetchpriority: 'high' }, injectTo: 'head-prepend' as const },
-      { tag: 'link', attrs: { rel: 'preload', as: 'image', href: u('bg-p'), media: '(max-aspect-ratio: 1/1)', fetchpriority: 'high' }, injectTo: 'head-prepend' as const },
-      { tag: 'link', attrs: { rel: 'preload', as: 'image', href: u('fig'), fetchpriority: 'high' }, injectTo: 'head-prepend' as const },
+      preload('', '(min-aspect-ratio: 1001/1000) and (max-aspect-ratio: 1899/1000)'),
+      preload('-p', up),
+      preload('-w', wide),
       {
         tag: 'div', attrs: { id: 'ld-boot', 'aria-hidden': 'true' }, injectTo: 'body-prepend' as const,
-        children: `<div class="po-stage"><div class="po on first" style="--x:${p.x};--h:${p.h};--xp:${p.xp};--hp:${p.hp}"><div class="po-frame"><picture><source media="(max-aspect-ratio: 1/1)" srcset="${u('bg-p')}"><img class="po-bg" alt="" src="${u('bg')}"></picture></div><div class="po-clip"><img class="po-fig" alt="" src="${u('fig')}"></div></div></div>`,
+        children: `<div class="pa-stage"><picture class="pa on first" style="--pos:${p.pos};--pos-up:${p.posUp}"><source media="${up}" srcset="${u('-p')}"><source media="${wide}" srcset="${u('-w')}"><img alt="" src="${u('')}"></picture></div>`,
       },
     ];
 }

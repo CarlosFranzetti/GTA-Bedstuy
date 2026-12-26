@@ -1,6 +1,5 @@
 /**
- * Boot loading screen. Hosted and native builds: story posters (src/ui/posters.ts), a framed picture on black with a figure that breaks
- * the frame, one story line or tip, a thin progress line. Otherwise, as before: full-bleed in-engine shots of our own world (src/ui/backdrops.ts) cycling slowly with a crossfade and a
+ * Boot loading screen. Hosted and native builds: painted story pictures (src/ui/painted.ts), full bleed, one story line or tip, a thin progress line. Otherwise, as before: full-bleed in-engine shots of our own world (src/ui/backdrops.ts) cycling slowly with a crossfade and a
  * gentle drift; the logo lockup; one tip; a load bar with a human stage label and a percentage that never moves back and never
  * reads 100 % until loading is done; the fan-tribute disclaimer. With no art files (the single-file build) it shows the graded
  * dark backdrop and looks the same otherwise. Safe to use before the game exists.
@@ -10,7 +9,8 @@
 import './loading.css';
 import { LOADING_ART, artPool, backdropUrl, isPoster, type Backdrop } from '@/ui/backdrops';
 import { LoadArt, sprayBarImage } from '@/ui/loadart';
-import { POSTERS_ON, PosterStage, type StoryPoster } from '@/ui/posters';
+import { POSTERS_ON } from '@/ui/posters';
+import { PaintedStage, type PaintedPicture } from '@/ui/painted';
 
 export type StepState = 'pending' | 'active' | 'done' | 'skipped';
 
@@ -73,7 +73,7 @@ export interface LoadingHooks {
   onFirstGesture?: () => void;
   /** Fires once, when the screen starts to fade out. */
   onHide?: () => void;
-  /** Story posters instead of the panels and shots. Default: on in the hosted and native builds, which ship the files. */
+  /** Painted story pictures instead of the panels and shots. Default: on in the hosted and native builds, which ship the files. */
   posters?: boolean;
 }
 
@@ -99,8 +99,8 @@ export class LoadingScreen {
   /** Graffiti panels drawn in code (src/ui/loadart); null when there is no 2D canvas, then the shots above are used. */
   private art: LoadArt | null = null;
   private artAt = 0;
-  /** Story posters (hosted and native builds); null where their files do not ship. */
-  private posters: PosterStage | null = null;
+  /** Painted pictures (hosted and native builds); null where their files do not ship. */
+  private posters: PaintedStage | null = null;
   private readonly marks: HTMLElement[] = [];
   private swaps = 0;
   private tip = 0;
@@ -209,16 +209,16 @@ export class LoadingScreen {
     this.stageEl.textContent = all.length === 0 ? '' : active ? this.labels.get(active[0]) ?? '' : 'Ready';
   }
 
-  /** Story posters: the first one is preloaded by the page itself (vite.config.ts), so it is up as soon as the script runs. */
+  /** Painted pictures: the first one is preloaded by the page itself (vite.config.ts), so it is up as soon as the script runs. */
   private startPosters(): void {
-    this.root.classList.add('ld-posters');
+    this.root.classList.add('ld-posters', 'ld-painted');
     const stage = this.layers[0].parentElement ?? this.root;
-    this.posters = new PosterStage(this.doc, stage, { onShow: (p) => this.onPoster(p) });
+    this.posters = new PaintedStage(this.doc, stage, { onShow: (p) => this.onPoster(p) });
   }
 
-  /** Each poster brings its own lead (small, above) and line (large): in order they tell the opening of the story. */
-  private onPoster(p: StoryPoster): void {
-    this.doc.getElementById('ld-boot')?.remove(); // the page's own copy of the first poster, shown while the script loaded
+  /** Each picture brings its own lead (small, above) and line (large). */
+  private onPoster(p: PaintedPicture): void {
+    this.doc.getElementById('ld-boot')?.remove(); // the page's own copy of the first picture, shown while the script loaded
     this.tipEl.textContent = p.line;
     this.tipEl.dataset.lead = p.lead;
     this.tipEl.classList.add('ld-story');
@@ -308,7 +308,7 @@ export class LoadingScreen {
   }
 
   private nextTip(): void {
-    if (this.posters?.poster) return; // the pictures tell the opening of the story: no tips in between
+    if (this.posters?.picture) return; // the pictures tell the opening of the story: no tips in between
     this.tip = (this.tip + 1) % LOADING_TIPS.length;
     this.tipEl.textContent = LOADING_TIPS[this.tip] ?? '';
   }

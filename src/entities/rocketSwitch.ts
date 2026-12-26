@@ -9,8 +9,9 @@ import type { Quality } from '@/render/Shadows';
 import { Pedestrian } from './Pedestrian';
 import { loadPeopleChoice, people, type People } from './peopleChoice';
 
-/** THE SWITCH (the lead's to flip): the tiers that get the realistic people without asking for them */
-export const ROCKET_DEFAULT: Record<Quality, boolean> = { phone: false, low: false, medium: false, high: false };
+/** THE SWITCH (the lead's to flip): the tiers that get the realistic people without asking for them. On for computers since the owner's
+ * "merge everything go live" (26 Dec 2026); phones wait for his own test with `?rocket=1&debug=mem`. */
+export const ROCKET_DEFAULT: Record<Quality, boolean> = { phone: false, low: true, medium: true, high: true };
 
 export function rocketWanted(quality: string, search: string, hosted: boolean, choice: People | null = null, defaults: Readonly<Record<string, boolean>> = ROCKET_DEFAULT): boolean {
   if (!hosted || !(quality in ROCKET_DEFAULT) || /[?&]rocket=0(&|$)/.test(search)) return false;
