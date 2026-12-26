@@ -8,6 +8,7 @@
  * when the time is up. Groups (a stoop, a corner, a queue) recruit friendly neighbours so they really form; everything ends by a
  * clock, and a person who is hit, frightened, grabbed by a fight or knocked down is dropped from their objective at once.
  */
+import type * as THREE from 'three';
 import type { Vec2 } from '@/core/Math2';
 import { hyp } from '@/core/Math2';
 import type { EventBus } from '@/core/Events';
@@ -17,9 +18,11 @@ import type { Graph, Lot } from '@/world/types';
 import { voiceFor } from '@/game/pedBarks';
 import { setAllyProvider } from '@/game/combat/brawl';
 import { ADULT_ONLY_OBJECTIVES, AFFILIATIONS, friendly, objectivesFor, pickAffiliation } from './affiliations';
-import { Dog } from './dog';
+import { StreetJobs, type JobHost } from './jobs';
 import { BAKED_FALLBACK, LINES, THANKS } from './lines';
+import { MIND_CAPS, mindWeights, paceOf, temperOf, type Temper } from './minds';
 import { headingTo, NpcPlaces, type Anchor, type Place, type PlaceKind } from './places';
+import { NpcProps, type Prop } from './props';
 import type { AffId, Memory, Mood, NpcMemory, ObjId, Slot } from './types';
 
 export const TICK = 0.25;
@@ -41,19 +44,29 @@ export interface NpcOptions {
   sidewalks: Graph;
   lots: readonly Lot[];
   knowledge?: NpcKnowledge;
+  /** NPCMIND. Where the carried things are drawn (none without it) */
+  scene?: THREE.Object3D;
+  /** take a person's body off the street and put it back (they went into a shop) */
+  solid?: (p: Pedestrian, on: boolean) => void;
+  /** ids of the sidewalk nodes at the ends of crosswalks */
+  crosswalkIds?: ReadonlySet<string>;
+  /** phones: a short range, few props, a handful of people with something to do */
+  lite?: boolean;
+  /** bus stops (kerb points) */
+  stops?: readonly Vec2[];
 }
 
-type Phase = 'idle' | 'going' | 'standing';
+type Phase = 'idle' | 'going' | 'standing' | 'inside';
 interface Gathering {
-  id: number; kind: 'stoopGroup' | 'cornerGroup' | 'queue'; place: Place; members: Npc[]; cap: number; endAt: number; nextTalk: number; nextAdvance: number;
+  id: number; kind: 'stoopGroup' | 'cornerGroup' | 'queue' | 'argue'; place: Place; members: Npc[]; cap: number; endAt: number; nextTalk: number; nextAdvance: number; turn?: number; topic?: number;
   /** the clock of the first arrival: the group's time on the pavement counts from there, not from the plan */
   started: boolean;
 }
-interface Npc {
+export interface Npc {
   ped: Pedestrian; aff: AffId; rng: Rng; block: string; mood: Mood;
   phase: Phase; obj: ObjId | null; until: number;
   place: Place | null; anchor: Anchor | null; next: Map<string, string>; deadline: number; hold: number; phone: boolean; slotK: number;
-  gather: Gathering | null; mem: NpcMemory[]; talks: number; lastTalk: number; lastSay: number; dog: Dog | null; standAt: number; grudge: number;
+  gather: Gathering | null; mem: NpcMemory[]; talks: number; lastTalk: number; lastSay: number; dog: Prop | null; prop: Prop | null; temper: Temper; old: boolean; hurryTill: number; bagTill: number; metAt: number; copsAt: number; job: boolean; standAt: number; grudge: number;
 }
 
 export type Attitude = 'warm' | 'neutral' | 'wary' | 'hostile';
@@ -74,7 +87,15 @@ const MINOR_RUMOUR_KINDS = new Set(['park', 'playground', 'school', 'library', '
 export class NpcLife {
   readonly places: NpcPlaces;
   /** counters for the sim and the debug overlay */
-  readonly stats = { ticks: 0, updated: 0, lastMs: 0, totalMs: 0, groups: 0, queues: 0, standing: 0, going: 0, dogs: 0, said: 0, greeted: 0 };
+  readonly stats = { ticks: 0, updated: 0, lastMs: 0, totalMs: 0, groups: 0, queues: 0, standing: 0, going: 0, dogs: 0, said: 0, greeted: 0, inside: 0 };
+  /** NPCMIND: how often each thing was really done (counted when it is seen to happen, not when planned) */
+  readonly did: Record<string, number> = {};
+  /** where a line goes when the host shows captions (main.ts); without it lines go out as barks, which the browser's own voice may read */
+  onLine: ((who: string, text: string, p: Pedestrian) => void) | null = null;
+  readonly props: NpcProps | null;
+  private readonly radius: number;
+  private stars = 0;
+  private readonly peopleCap: number;
   private readonly npcs = new Map<string, Npc>();
   private readonly rng = new Rng(Rng.hash('npclife'));
   private readonly rep = new Map<AffId, number>();
@@ -95,6 +116,8 @@ export class NpcLife {
 
   constructor(private readonly o: NpcOptions) {
     this.places = new NpcPlaces(o.lots, o.sidewalks);
+    this.props = o.scene ? new NpcProps(o.scene, o.lite ? 4 : 14) : null;
+    this.radius = o.lite ? 40 : RADIUS; this.peopleCap = o.lite ? 6 : 60;
     this.knowledge = o.knowledge ?? { landmarks: [], givers: [] };
     Pedestrian.npcEvent = (p, kind) => this.note(p.id, kind);
     setAllyProvider((v) => (v instanceof Pedestrian ? this.alliesOf(v) : []));
@@ -103,18 +126,36 @@ export class NpcLife {
     );
   }
 
+  // ------------------------------------------------------------------ the host's side (main.ts)
+
+  /** NPCMIND: street jobs, once the host hands over the missions. */
+  jobs: StreetJobs | null = null;
+  /** Lines become captions in the mission subtitle bar, and people start asking for favours. */
+  connect(missions: JobHost): void { this.onLine = (who, text) => { if (!missions.isActive) missions.say(who, text); }; this.jobs = new StreetJobs(this, missions); }
+  /** Once a frame after the missions: what the street has to know about the player and the weather. */
+  host(dt: number, s: { pos: Vec2; inVehicle: boolean; hour: number; stars: number; raining: boolean; blocked: boolean }): void {
+    this.setStars(s.stars); if (s.raining !== this.raining) this.setRain(s.raining);
+    this.jobs?.update(dt, s.pos, s.inVehicle, s.hour, s.blocked);
+  }
+  /** The action key on foot with nothing else to do: talk to whoever stands in front. True when somebody answered (their lines go to the captions). */
+  talk(pos: Vec2, heading: number): boolean { const t = this.talkTo(pos, heading); if (t && this.onLine && t.lines[1]) { const p = this.npcs.get(t.pedId)?.ped; if (p) this.onLine(t.label, t.lines.slice(1).join(' '), p); } return !!t; }
+
   setHour(h: number): void { this.hour = ((h % 24) + 24) % 24; }
-  setRain(on: boolean): void { this.raining = on; }
+  setRain(on: boolean): void { if (on && !this.raining) for (const n of this.npcs.values()) if (n.phase === 'idle') n.until = Math.min(n.until, this.clock + n.rng.range(0.5, 5)); this.raining = on; }
+  /** the player's wanted stars: people round him act on it */
+  setStars(n: number): void { this.stars = n; }
   setKnowledge(k: NpcKnowledge): void { this.knowledge = k; }
   get count(): number { return this.npcs.size; }
   affiliationOf(p: Pedestrian): AffId | null { return this.npcs.get(p.id)?.aff ?? null; }
   objectiveOf(p: Pedestrian): ObjId | null { return this.npcs.get(p.id)?.obj ?? null; }
 
   dispose(): void {
+    this.jobs?.dispose(); this.jobs = null;
     for (const o of this.offs) o();
     this.offs.length = 0;
     for (const n of this.npcs.values()) this.release(n, false);
     this.npcs.clear();
+    this.props?.dispose();
     if (Pedestrian.npcEvent) Pedestrian.npcEvent = null;
     setAllyProvider(null);
   }
@@ -125,13 +166,15 @@ export class NpcLife {
   update(dt: number, peds: readonly Pedestrian[], player: Vec2): void {
     this.clock += dt;
     this.player = player;
-    for (const n of this.npcs.values()) if (n.dog) n.dog.update(dt, n.ped.pose === 'walk');
+    this.props?.update(dt, player);
     this.acc += dt;
     if (this.acc < TICK) return;
     this.acc = 0;
     const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
+    this.places.sync();
     const near = this.near; near.length = 0;
-    for (let i = 0; i < peds.length; i++) { const p = peds[i]; if (hyp(p.body.pos.x - player.x, p.body.pos.z - player.z) <= RADIUS) near.push(p); }
+    for (let i = 0; i < peds.length; i++) { const p = peds[i]; if (hyp(p.body.pos.x - player.x, p.body.pos.z - player.z) <= this.radius) near.push(p); }
+    if (near.length > this.peopleCap) { const d = (p: Pedestrian): number => hyp(p.body.pos.x - player.x, p.body.pos.z - player.z); near.sort((a, b) => d(a) - d(b)); near.length = this.peopleCap; }
     // forget people who left the list (removed or recycled)
     if (this.stats.ticks % 20 === 0) {
       const live = new Set<string>(); for (const p of peds) live.add(p.id);
@@ -150,7 +193,7 @@ export class NpcLife {
       const inNear = new Set<string>(); for (const p of near) inNear.add(p.id);
       for (const [id, n] of this.npcs) {
         if (inNear.has(id) || n.phase === 'idle') continue;
-        if (hyp(n.ped.body.pos.x - player.x, n.ped.body.pos.z - player.z) > RADIUS * 2.5) { this.drop(n, 20); continue; }
+        if (hyp(n.ped.body.pos.x - player.x, n.ped.body.pos.z - player.z) > RADIUS * 2.5 && !n.job) { this.drop(n, 20); continue; }
         this.step(n);
         if (n.phase === 'standing') standing++; else if (n.phase === 'going') going++;
       }
@@ -174,14 +217,27 @@ export class NpcLife {
       ped: p, aff, rng, block: `${bx},${bz}`, mood: (['easy', 'busy', 'sour', 'wary'] as const)[Math.min(3, Math.floor(rng.next() * rng.next() * 4))],
       phase: 'idle', obj: null, until: this.clock + rng.range(1, 12), place: null, anchor: null, next: new Map(), deadline: 0, hold: 0, phone: false, slotK: 0,
       gather: null, mem: [], talks: 0, lastTalk: -99, lastSay: -99, dog: null, standAt: 0, grudge: -99,
+      prop: null, temper: temperOf(p.id), old: age === 'old', hurryTill: 0, bagTill: 0, metAt: -99, copsAt: -99, job: false,
     };
     if (aff === 'dogwalker') n.dog = this.giveDog(n);
     return n;
   }
 
-  private giveDog(n: Npc): Dog | null {
-    try { const d = new Dog(Math.floor(n.rng.next() * 1000)); n.ped.object3D.add(d.object3D); return d; } catch { return null; }
+  private giveDog(n: Npc): Prop | null { return this.props && this.props.countOf('dog') < 4 ? this.props.add('dog', n.ped, Math.floor(n.rng.next() * 1000)) : null; }
+  private saw(what: string): void { this.did[what] = (this.did[what] ?? 0) + 1; }
+  /** The table stands still beside its vendor, long side along the shop front, between them and the door, pulled back towards the wall. */
+  private tableSpot(n: Npc): { x: number; y: number; z: number; spin: number } | null {
+    const pl = n.place, b = n.ped.body.pos;
+    if (!pl) return null;
+    const o = pl.outward, a = pl.along;
+    return { x: b.x - a.x * 1.2 - o.x * 0.3, y: n.ped.object3D.position.y, z: b.z - a.z * 1.2 - o.z * 0.3, spin: headingTo(o.x, o.z) };
   }
+  private hold(n: Npc, kind: 'bag' | 'phone' | 'table'): boolean { this.letGo(n); n.prop = this.props?.add(kind, n.ped, Math.floor(n.rng.next() * 1000), kind === 'table' ? this.tableSpot(n) : null) ?? null; if (kind === 'bag') n.ped.npcCarry(true); return !!n.prop; }
+  private letGo(n: Npc): void { if (n.prop) { if (n.prop.kind === 'bag') n.ped.npcCarry(false); this.props?.remove(n.prop); n.prop = null; } n.bagTill = 0; }
+  /** Into a shop (or the player's car) and out of it again. */
+  private inside(n: Npc, on: boolean): void { if (n.ped.npcInside === on) return; n.ped.setNpcInside(on); this.o.solid?.(n.ped, !on); }
+  /** TrafficSystem takes this person off the street for good. */
+  forget(p: Pedestrian): void { const n = this.npcs.get(p.id); if (!n) return; if (n.gather) this.leave(n); this.release(n, false); this.npcs.delete(p.id); }
 
   // ------------------------------------------------------------------ the objective machine
 
@@ -189,9 +245,15 @@ export class NpcLife {
 
   private step(n: Npc): void {
     const p = n.ped;
-    if (p.state === 'down' || p.state === 'fleeing' || p.special) { if (n.phase !== 'idle') this.drop(n, 8); return; }
+    if (p.state === 'down' || p.state === 'fleeing' || p.special) { if (n.phase !== 'idle') this.drop(n, 8); if (p.state === 'down' && n.prop) this.letGo(n); return; }
+    this.mind(n);
+    if (n.phase === 'inside') { if (!n.job && this.clock >= n.until) this.comeOut(n); return; }
+    // somebody walking in a pair or a threesome has a life of their own too: now and then one says goodbye and goes about it
+    if (n.phase === 'idle' && this.clock >= n.until && p.groupLeader && !p.isMinor) { if (n.rng.chance(0.35) && p.npcLeaveGroup()) { p.react('wave', p.body.pos); this.saw('said goodbye'); n.until = this.clock + 1.5; } else n.until = this.clock + n.rng.range(20, 45); return; }
     if (n.phase === 'idle') { if (this.clock >= n.until && this.free(p)) this.choose(n); return; }
     if (n.phase === 'going') { this.stepGoing(n); return; }
+    if (n.obj === 'errand' && p.npcHolding && !n.job) { this.inside(n, true); n.phase = 'inside'; n.until = this.clock + n.rng.range(7, 18); return; }
+    if (n.phase === 'standing' && p.npcHolding && n.prop === null && n.obj === 'vend') { if (this.hold(n, 'table')) this.saw('vend'); }
     // standing: done when the person is back on the line (the stand ends by its own hold time)
     if (!p.npcStanding) { this.drop(n, n.rng.range(8, 30)); return; }
     if (this.clock > n.standAt + n.hold + 25) { p.npcRelease(); this.drop(n, 10); }
@@ -200,18 +262,28 @@ export class NpcLife {
   private choose(n: Npc): void {
     const age = n.ped.person?.age ?? 'adult';
     const minor = age === 'kid' || age === 'teen';
+    // rain first: most people look for a doorway, some just walk faster, a few refuse to notice
+    if (this.raining && n.temper !== 'proud' && n.rng.next() < 0.65) {
+      n.obj = 'shelter'; n.hurryTill = this.clock + 25;
+      const f = this.findPlace(n, ['shop', 'stoop', 'church'], 4, 45, true);
+      if (f) { this.start(n, f, n.rng.range(25, 50), n.rng.chance(0.3), Math.floor(n.rng.next() * 3), 45); return; }
+    }
     const opts = objectivesFor(n.aff, this.hour).filter((o) => !(minor && ADULT_ONLY_OBJECTIVES.has(o.obj)));
+    if (!minor) for (const w of mindWeights(n.aff, n.temper, n.old, this.hour, !!this.o.stops?.length)) if (this.running(w.obj) < (MIND_CAPS[w.obj] ?? 9)) opts.push(w);
     let total = 0; for (const o of opts) total += o.weight;
     let x = n.rng.next() * total, obj: ObjId = 'wander';
     for (const o of opts) { if ((x -= o.weight) < 0) { obj = o.obj; break; } }
     n.obj = obj;
-    if (obj === 'wander' || obj === 'dogWalk') { n.until = this.clock + n.rng.range(15, 40); return; }
-    const ok = obj === 'queue' || obj === 'stoopGroup' || obj === 'cornerGroup' ? this.planGroup(n, obj) : this.planSolo(n, obj);
+    if (obj === 'late') { n.hurryTill = this.clock + n.rng.range(25, 45); n.until = n.hurryTill; this.saw('late'); this.say(n, 'lateLine'); return; }
+    if (obj === 'wander' || obj === 'dogWalk') { if (obj === 'dogWalk') { n.dog ??= this.giveDog(n); if (n.dog) this.saw('dogWalk'); } n.until = this.clock + n.rng.range(15, 40); return; }
+    const ok = obj === 'queue' || obj === 'stoopGroup' || obj === 'cornerGroup' || obj === 'argue' ? this.planGroup(n, obj) : obj === 'busStop' ? this.planBus(n) : this.planSolo(n, obj);
     if (!ok) { n.obj = null; n.until = this.clock + n.rng.range(8, 20); }
   }
 
   private kindsFor(n: Npc, obj: ObjId): PlaceKind[] {
-    if (obj === 'deliver') return ['stoop'];
+    if (obj === 'deliver' || obj === 'greet') return ['stoop'];
+    if (obj === 'errand' || obj === 'vend') return ['shop'];
+    if (obj === 'argue' || obj === 'filmSelf') return ['stoop', 'shop'];
     if (obj === 'queue') return n.aff === 'church' ? ['church', 'shop'] : ['shop'];
     if (obj === 'stoopGroup') return ['stoop'];
     if (obj === 'cornerGroup') return n.aff === 'church' ? ['church', 'shop'] : ['shop', 'stoop'];
@@ -222,18 +294,34 @@ export class NpcLife {
   }
 
   /** A reachable place for this person: within 20..100 m, an edge passes it, and a graph path to that edge exists. */
-  private findPlace(n: Npc, kinds: PlaceKind[], minD = 20, maxD = 100): { place: Place; anchor: Anchor; next: Map<string, string> } | null {
+  private findPlace(n: Npc, kinds: PlaceKind[], minD = 20, maxD = 100, nearest = false, maxLen = Infinity): { place: Place; anchor: Anchor; next: Map<string, string>; len: number } | null {
     const p = n.ped, from = p.targetNodeId;
     if (!from) return null;
     const c = this.places.near(p.body.pos, minD, maxD, kinds);
+    if (nearest) c.sort((a, b) => hyp(b.centre.x - p.body.pos.x, b.centre.z - p.body.pos.z) - hyp(a.centre.x - p.body.pos.x, a.centre.z - p.body.pos.z));
     for (let tries = 0; tries < 8 && c.length; tries++) {
-      const i = Math.floor(n.rng.next() * c.length), place = c.splice(i, 1)[0];
+      const i = nearest ? c.length - 1 : Math.floor(n.rng.next() * c.length), place = c.splice(i, 1)[0];
       const anchor = this.places.anchorOf(place);
-      if (!anchor) continue;
-      const next = this.pathTo(from, anchor.a, anchor.b);
-      if (next) return { place, anchor, next };
+      if (!anchor || (n.obj === 'vend' && anchor.lateral < 1)) continue; // a table needs its depth clear of the walking line
+      const r = this.reach(from, anchor);
+      if (r && r.len <= maxLen) return { place, ...r };
     }
     return null;
+  }
+
+  /** The way onto a place's stretch of pavement from whichever end is nearer (coming at it from the far end meant walking past it and back). */
+  private reach(from: string, an: Anchor): { anchor: Anchor; next: Map<string, string>; len: number } | null {
+    let best: { anchor: Anchor; next: Map<string, string>; len: number } | null = null;
+    for (const anchor of [an, { a: an.b, b: an.a, p0: an.p0, lateral: an.lateral }]) {
+      const next = this.pathTo(from, anchor.a, anchor.b);
+      if (!next) continue;
+      let len = 0, at = from;
+      const N = this.o.sidewalks.nodes;
+      for (let i = 0; i < 700 && at !== anchor.a; i++) { const to = next.get(at)!; len += hyp(N[to].pos.x - N[at].pos.x, N[to].pos.z - N[at].pos.z); at = to; }
+      len += hyp(an.p0.x - N[anchor.a].pos.x, an.p0.z - N[anchor.a].pos.z);
+      if (!best || len < best.len) best = { anchor, next, len };
+    }
+    return best;
   }
 
   /** Breadth-first path along outgoing sidewalk edges; returns next-hop by node (and the last hop a -> b); null if none within the cap. */
@@ -273,12 +361,30 @@ export class NpcLife {
     const f = this.findPlace(n, this.kindsFor(n, obj));
     if (!f) return false;
     const phone = obj === 'phoneLook' || (obj === 'waitAt' && n.rng.chance(0.4));
-    const hold = obj === 'deliver' ? n.rng.range(5, 9) : obj === 'phoneLook' ? n.rng.range(8, 20) : n.rng.range(12, 35);
-    this.start(n, f, hold, phone, 0);
+    const hold = obj === 'deliver' ? n.rng.range(5, 9) : obj === 'phoneLook' ? n.rng.range(8, 20) : obj === 'vend' ? n.rng.range(90, 170) : obj === 'greet' ? n.rng.range(40, 80) : n.rng.range(12, 35);
+    this.start(n, f, hold, phone, obj === 'errand' ? -1 : obj === 'vend' ? 2 : 0);
+    if (obj === 'errand') this.say(n, 'errandIn');
     return true;
   }
 
-  private planGroup(n: Npc, obj: 'queue' | 'stoopGroup' | 'cornerGroup'): boolean {
+  private planBus(n: Npc): boolean {
+    const from = n.ped.targetNodeId, at = n.ped.body.pos;
+    if (!from || !this.o.stops) return false;
+    let best: Vec2 | null = null, bd = 95;
+    for (const s of this.o.stops) { const d = hyp(s.x - at.x, s.z - at.z); if (d > 8 && d < bd) { bd = d; best = s; } }
+    if (!best) return false;
+    const place = this.places.kerbPlace(best), anchor = place && this.places.anchorOf(place);
+    if (!place || !anchor) return false;
+    const r = this.reach(from, anchor);
+    if (!r) return false;
+    let k = 0; for (const m of this.npcs.values()) if (m !== n && m.place === place) k++;
+    this.start(n, { place, ...r }, n.rng.range(30, 75), n.rng.chance(0.35), k);
+    return true;
+  }
+  /** how many round the player are busy with this now */
+  private running(obj: ObjId): number { let k = 0; for (const n of this.npcs.values()) if (n.obj === obj) k++; return obj === 'argue' ? Math.ceil(k / 2) : k; }
+
+  private planGroup(n: Npc, obj: 'queue' | 'stoopGroup' | 'cornerGroup' | 'argue'): boolean {
     // join an open one near here that this person fits with
     for (const g of this.gatherings) {
       if (g.kind !== obj || g.members.length >= g.cap || g.endAt < this.clock + 20) continue;
@@ -291,7 +397,7 @@ export class NpcLife {
     }
     const f = this.findPlace(n, this.kindsFor(n, obj), 20, 70);
     if (!f) return false;
-    const cap = obj === 'queue' ? 4 : 3;
+    const cap = obj === 'queue' ? 4 : obj === 'argue' ? 2 : 3;
     const g: Gathering = { id: this.gSeq++, kind: obj, place: f.place, members: [], cap, endAt: this.clock + 190, started: false, nextTalk: this.clock + n.rng.range(5, 10), nextAdvance: this.clock + n.rng.range(14, 22) };
     this.gatherings.push(g);
     this.join(g, n, f);
@@ -303,19 +409,21 @@ export class NpcLife {
       if (m === n || m.phase !== 'idle' || m.gather || !this.free(m.ped) || !friendly(m.aff, n.aff)) continue;
       const minor = (m.ped.person?.age === 'kid' || m.ped.person?.age === 'teen');
       if (minor !== (n.ped.person?.age === 'kid' || n.ped.person?.age === 'teen')) continue;
+      if (m.job || (obj === 'argue' && minor)) continue;
       if (hyp(m.ped.body.pos.x - n.ped.body.pos.x, m.ped.body.pos.z - n.ped.body.pos.z) > 45) continue;
       const mf = this.pathFor(m, f.place);
       if (!mf) continue;
       m.obj = obj; this.join(g, m, mf); got++;
     }
+    if (obj === 'argue' && !got) { this.drop(n, 10); return false; } // it takes two
     return true;
   }
 
-  private pathFor(n: Npc, place: Place): { place: Place; anchor: Anchor; next: Map<string, string> } | null {
+  private pathFor(n: Npc, place: Place): { place: Place; anchor: Anchor; next: Map<string, string>; len: number } | null {
     const anchor = this.places.anchorOf(place), from = n.ped.targetNodeId;
     if (!anchor || !from) return null;
-    const next = this.pathTo(from, anchor.a, anchor.b);
-    return next ? { place, anchor, next } : null;
+    const r = this.reach(from, anchor);
+    return r ? { place, ...r } : null;
   }
 
   private join(g: Gathering, n: Npc, f: { place: Place; anchor: Anchor; next: Map<string, string> }): void {
@@ -332,6 +440,8 @@ export class NpcLife {
   /** Where slot `k` of a gathering faces: a queue looks at the door, a group looks at its own middle. */
   private facing(n: Npc, spot: Vec2): number {
     const g = n.gather, pl = n.place!;
+    if (n.obj === 'vend' || n.obj === 'greet' || n.obj === 'job' || n.obj === 'shelter' || n.obj === 'filmSelf' || n.obj === 'busStop') return headingTo(pl.outward.x, pl.outward.z);
+    if (g?.kind === 'argue') { const o = g.members.find((m) => m !== n); if (o) { const s = this.places.spotOf(pl, o.slotK); return headingTo(s.x - spot.x, s.z - spot.z); } }
     if (!g || g.kind === 'queue' || g.members.length < 2) return headingTo(-pl.outward.x, -pl.outward.z);
     const first = this.places.spotOf(pl, 0), last = this.places.spotOf(pl, g.cap - 1);
     const mid = { x: (first.x + last.x) / 2 + pl.outward.x * 0.4, z: (first.z + last.z) / 2 + pl.outward.z * 0.4 };
@@ -340,10 +450,10 @@ export class NpcLife {
 
   private issueStand(n: Npc): boolean {
     const pl = n.place!, spot = this.places.spotOf(pl, n.slotK);
-    if (n.gather && !n.gather.started) { n.gather.started = true; n.gather.endAt = this.clock + n.rng.range(55, 110); n.gather.nextAdvance = this.clock + n.rng.range(14, 22); }
+    if (n.gather && !n.gather.started) { n.gather.started = true; n.gather.endAt = this.clock + (n.gather.kind === 'argue' ? 200 : n.rng.range(55, 110)); n.gather.nextAdvance = this.clock + n.rng.range(14, 22); }
     const hold = n.gather ? Math.max(6, n.gather.endAt - this.clock) : n.hold;
     const ok = n.ped.npcStand({ pos: spot, outward: pl.outward, kind: pl.kind === 'stoop' ? 'stoop' : 'door', hold, heading: this.facing(n, spot), phone: n.phone, sit: false });
-    if (ok) { n.phase = 'standing'; n.standAt = this.clock; n.hold = hold; }
+    if (ok) { n.phase = 'standing'; n.standAt = this.clock; n.hold = hold; if (n.obj && n.obj !== 'errand' && n.obj !== 'vend' && n.obj !== 'argue' && n.obj !== 'filmSelf') this.saw(n.obj); if (n.obj === 'busStop') this.say(n, 'busWait'); if (n.obj === 'shelter') this.say(n, 'shelter'); }
     return ok;
   }
 
@@ -360,7 +470,9 @@ export class NpcLife {
   /** End an objective: free the person, leave the gathering, set the next wait. */
   private drop(n: Npc, wait: number): void {
     const p = n.ped;
-    p.npcRoute = null; p.npcBusy = false;
+    p.npcRoute = null; p.npcBusy = false; n.job = false;
+    if (p.npcInside) this.inside(n, false);
+    if (n.prop && n.prop.kind !== 'bag') this.letGo(n);
     if (p.npcStanding && p.state === 'sitting') p.npcRelease();
     if (n.gather) this.leave(n);
     n.phase = 'idle'; n.obj = null; n.place = null; n.anchor = null; n.until = this.clock + wait;
@@ -373,7 +485,9 @@ export class NpcLife {
   }
   private release(n: Npc, drop = true): void {
     if (drop) this.drop(n, 5); else { n.ped.npcRoute = null; n.ped.npcBusy = false; }
-    if (n.dog) { n.dog.dispose(); n.dog = null; }
+    if (n.ped.npcInside) this.inside(n, false);
+    n.ped.npcPace = 1; this.letGo(n);
+    if (n.dog) { this.props?.remove(n.dog); n.dog = null; }
   }
 
   // ------------------------------------------------------------------ gatherings: talk, queue shuffle, end
@@ -393,6 +507,7 @@ export class NpcLife {
         g.members.forEach((m, k) => { m.slotK = k; if (m.phase === 'standing') this.issueStand(m); });
         g.nextAdvance = this.clock + g.members[0]?.rng.range(10, 18) ;
       }
+      if (g.kind === 'argue') { this.stepArgument(g, standing, near); continue; }
       if (this.clock >= g.nextTalk) {
         g.nextTalk = this.clock + 4 + this.rng.next() * 5;
         const who = standing[Math.floor(this.rng.next() * standing.length)];
@@ -404,13 +519,130 @@ export class NpcLife {
     }
   }
 
+  /** Two people having it out: turns of shouting and pointing, faster and faster, then a laugh and a make-up, or both walk off hot in their own direction. */
+  private stepArgument(g: Gathering, standing: Npc[], near: boolean): void {
+    if (standing.length < 2) { if (g.members.length < 2) for (const m of [...g.members]) this.drop(m, 10); return; }
+    if (g.endAt > this.clock + 60) { g.endAt = this.clock + 40; g.nextAdvance = this.clock + 20 + this.rng.next() * 12; g.nextTalk = this.clock; g.turn = 0; g.topic = Math.floor(this.rng.next() * 4); this.saw('argue'); }
+    const [a, b] = g.members;
+    if (this.clock >= g.nextAdvance) {
+      const peace = this.rng.next() < 0.55;
+      if (near) this.say(a, peace ? 'makeUp' : 'stormOff', undefined, true);
+      for (const m of [a, b]) { m.ped.react(peace ? 'laugh' : 'shout', (m === a ? b : a).ped.body.pos); this.drop(m, m.rng.range(15, 30)); if (!peace) m.hurryTill = this.clock + 14; }
+      this.saw(peace ? 'argue: made up' : 'argue: stormed off');
+      return;
+    }
+    if (this.clock < g.nextTalk) return;
+    const turn = g.turn ?? 0, who = turn % 2 ? b : a, other = turn % 2 ? a : b;
+    g.turn = turn + 1; g.nextTalk = this.clock + 1.6 + this.rng.next() * 1.2;
+    who.ped.react(this.rng.next() < 0.5 ? 'shout' : 'point', other.ped.body.pos);
+    if (this.rng.next() < 0.3) other.ped.react('nod', null, 0.8);
+    if (near && turn < 2) this.say(who, turn ? 'argueB' : 'argueA', LINES[turn ? 'argueB' : 'argueA'].any![g.topic ?? 0], true);
+    for (const p of this.near) if (p !== a.ped && p !== b.ped && p.state === 'walking' && !p.currentReaction && hyp(p.body.pos.x - a.ped.body.pos.x, p.body.pos.z - a.ped.body.pos.z) < 7 && this.rng.next() < 0.5) p.react('glance', a.ped.body.pos);
+  }
+
+  /** Back on the pavement with the bag. */
+  private comeOut(n: Npc): void {
+    this.inside(n, false); this.drop(n, n.rng.range(15, 35));
+    if (this.hold(n, 'bag')) n.bagTill = this.clock + n.rng.range(120, 200);
+    this.saw('errand'); this.say(n, 'errandOut');
+  }
+
+  /** The part of a person that is always on: pace, the bag, the phone held up, who is passing, what the player is to them. */
+  private mind(n: Npc): void {
+    const p = n.ped, c = this.clock, night = this.hour >= 22 || this.hour < 5;
+    p.npcPace = p.isMinor ? 1 : paceOf({ temper: n.temper, old: n.old, late: n.obj === 'late', wet: this.raining, night, nightcrew: n.aff === 'nightcrew', bag: n.prop?.kind === 'bag', hurry: c < n.hurryTill });
+    if (n.bagTill && c > n.bagTill) this.letGo(n);
+    if (n.phase === 'inside') return;
+    const dx = p.body.pos.x - this.player.x, dz = p.body.pos.z - this.player.z, d = hyp(dx, dz);
+    if (n.phase === 'standing' && p.npcHolding && !n.job) {
+      if (n.obj === 'filmSelf') { this.drop(n, 20); p.film({ x: p.body.pos.x + Math.sin(p.body.heading) * 12, z: p.body.pos.z - Math.cos(p.body.heading) * 12 }, 11); this.hold(n, 'phone'); n.bagTill = c + 11; this.saw('filmSelf'); return; }
+      if ((n.obj === 'greet' || n.obj === 'vend') && !p.currentReaction) this.greetPassers(n, d);
+      else if ((n.obj === 'busStop' || n.obj === 'waitAt') && !p.currentReaction && n.rng.chance(0.04)) p.react('glance', { x: p.body.pos.x + Math.cos(p.body.heading) * 20, z: p.body.pos.z + Math.sin(p.body.heading) * 20 });
+    }
+    if (n.obj === 'late' && !p.currentReaction && n.rng.chance(0.03)) { p.react('glance', { x: p.body.pos.x + Math.sin(p.body.heading) * 2, z: p.body.pos.z - Math.cos(p.body.heading) * 2 }); this.say(n, 'lateLine'); }
+    if (p.isMinor || n.job || d > 16) return;
+    // stars: everybody has a view on standing next to a wanted person
+    if (this.stars > 0 && c - n.copsAt > 25 && d < 14) {
+      n.copsAt = c;
+      if (n.temper === 'nosy' && this.free(p)) { p.film(this.player, 9); this.hold(n, 'phone'); n.bagTill = c + 9; this.say(n, 'filmYou', undefined, true); this.saw('stars: filmed you'); return; }
+      if (n.temper === 'nervous' || n.temper === 'rushed' || n.old) { p.react('startle', this.player); p.npcTurnBack(); n.hurryTill = c + 12; this.saw('stars: turned back'); }
+      else if (n.temper === 'hothead' || n.temper === 'warm') { p.react('shout', this.player); this.saw('stars: told you off'); }
+      else p.react('glance', this.player);
+      this.say(n, 'copsHere');
+      return;
+    }
+    // the player's own record with this person
+    if (d < 9 && c - n.metAt > 45 && n.mem.length + Math.abs(this.rep.get(n.aff) ?? 0) > 0) {
+      const last = n.mem.length ? n.mem[n.mem.length - 1] : null, att = this.attitudeOf(p);
+      const own = (k: Memory): boolean => n.mem.some((m) => m.kind === k && c - m.at > 6 && c - m.at < 300);
+      if (own('hit') && att !== 'warm') {
+        n.metAt = c;
+        if (n.temper === 'hothead' || n.temper === 'proud') p.react('point', this.player); else { p.react('startle', this.player); p.flee(this.player, 4, 0.5); }
+        this.say(n, 'rememberHit', undefined, true); this.saw('remembered a blow');
+      } else if (own('helped')) { n.metAt = c; p.react('wave', this.player); this.say(n, 'rememberHelp', undefined, true); this.saw('remembered help'); }
+      else if (!last && (this.rep.get(n.aff) ?? 0) > 0.6 && n.temper !== 'nervous') { n.metAt = c; p.react('nod', this.player); this.say(n, 'known'); this.saw('knows your name'); }
+    }
+  }
+
+  /** Someone who greets the whole block: a wave for everybody who passes, the player too; a vendor calls instead. */
+  private greetPassers(n: Npc, dPlayer: number): void {
+    const p = n.ped;
+    if (n.obj === 'vend') { if (dPlayer < 9 && n.rng.chance(0.05)) this.say(n, 'vendCall'); }
+    if (dPlayer < 6 && this.clock - n.metAt > 40) { n.metAt = this.clock; p.react('wave', this.player); if (n.obj === 'greet') this.say(n, 'passPlayer'); this.saw('greeted you'); return; }
+    for (const q of this.near) {
+      if (q === p || q.state !== 'walking' || q.npcInside) continue;
+      if (hyp(q.body.pos.x - p.body.pos.x, q.body.pos.z - p.body.pos.z) > 4.5) continue;
+      const key = `${p.id}>${q.id}`;
+      if ((this.seen.get(key) ?? -999) > this.clock - 60) continue;
+      this.seen.set(key, this.clock);
+      p.react(n.obj === 'vend' ? 'point' : 'wave', q.body.pos);
+      if (!q.currentReaction) q.react(n.rng.chance(0.5) ? 'nod' : 'glance', p.body.pos, 0.5);
+      this.saw(n.obj === 'vend' ? 'vend: called to a passer-by' : 'greet: waved to a neighbour');
+      return;
+    }
+  }
+
+  // ------------------------------------------------------------------ street jobs: casting (jobs.ts)
+
+  /** Send a free person near the player to a place for a street job; they stand there until released. Null when nobody or nowhere fits. */
+  cast(o: { old?: boolean; not?: ReadonlySet<Npc>; kinds: PlaceKind[]; minD: number; maxD: number; place?: Place; slotK?: number; table?: boolean; rng: Rng }): Npc | null {
+    const c = [...this.npcs.values()].filter((n) => n.phase === 'idle' && !n.job && !n.dog && !n.prop && !n.ped.isMinor && !o.not?.has(n) && (this.free(n.ped) || (n.ped.groupLeader !== null && n.ped.state === 'walking' && !n.ped.isTalking)) && this.attitudeOf(n.ped) !== 'hostile' && (o.old === undefined || n.old === o.old)
+      && hyp(n.ped.body.pos.x - this.player.x, n.ped.body.pos.z - this.player.z) < 60);
+    // whoever can be there soonest, more or less: nobody waits two minutes for a job to begin
+    for (let t = 0; t < 8 && c.length; t++) {
+      const n = c.splice(Math.floor(o.rng.next() * c.length), 1)[0];
+      n.ped.npcLeaveGroup();
+      const was = n.obj; n.obj = o.table ? 'vend' : 'job';
+      const f = o.place ? this.pathFor(n, o.place) : this.findPlace(n, o.kinds, o.minD, o.maxD, false, 60);
+      if (!f || f.len > 75) { n.obj = was; continue; }
+      this.start(n, f, 420, false, o.slotK ?? 0, 75);
+      n.job = true; n.hurryTill = this.clock + 30;
+      return n;
+    }
+    return null;
+  }
+  /** Stage business: something in a cast person's hand, or out of it. */
+  give(n: Npc, kind: 'bag' | null): void { if (kind) this.hold(n, kind); else this.letGo(n); }
+  isReady(n: Npc): boolean { return n.job && n.phase === 'standing' && n.ped.npcHolding; }
+  isLost(n: Npc): boolean { return !n.job || !this.npcs.has(n.ped.id); }
+  /** The job is over for this person: they walk on, and they will not forget. */
+  uncast(n: Npc, how: 'helped' | 'bumped' | null): void { if (!this.npcs.has(n.ped.id)) return; this.letGo(n); this.drop(n, 25); if (how) { this.note(n.ped.id, how === 'helped' ? 'helped' : 'bumped', true); n.metAt = this.clock; } }
+  /** Into the player's car, and out of it at (x, z). */
+  ride(n: Npc, on: boolean): void { if (on) { n.phase = 'inside'; this.inside(n, true); } else { n.ped.npcPlace(this.player.x, this.player.z); this.inside(n, false); } }
+  carryAlong(n: Npc, x: number, z: number): void { n.ped.body.pos.x = x; n.ped.body.pos.z = z; }
+  /** What a person is called on screen. Never a name: they are strangers. */
+  labelOf(n: Npc): string { const l = n.old ? 'elder' : AFFILIATIONS[n.aff].label.split(' ').slice(-2).join(' '); return l.charAt(0).toUpperCase() + l.slice(1); }
+  get time(): number { return this.clock; }
+  get graph(): Graph { return this.o.sidewalks; }
+  get crosswalks(): ReadonlySet<string> { return this.o.crosswalkIds ?? new Set(); }
+
   // ------------------------------------------------------------------ greetings between friends, small ambient lines
 
   private greetings(): void {
     const peds = this.near;
     for (let i = 0; i < peds.length; i++) {
       const a = this.npcs.get(peds[i].id);
-      if (!a || a.phase === 'standing' || a.ped.state !== 'walking' || a.ped.currentReaction) continue;
+      if (!a || a.phase === 'standing' || a.ped.state !== 'walking' || a.ped.currentReaction || a.obj === 'late' || a.ped.npcInside) continue;
       for (let j = i + 1; j < peds.length; j++) {
         const b = this.npcs.get(peds[j].id);
         if (!b || b.ped.state !== 'walking' || b.ped.currentReaction || !friendly(a.aff, b.aff)) continue;
@@ -471,12 +703,14 @@ export class NpcLife {
     if (!who) return null;
     const v = voiceFor(who.id + ':' + p.id, who.sex, who.age);
     this.lastSay = this.clock; n.lastSay = this.clock; this.stats.said++;
+    if (n.ped.npcInside) return null;
     if (!text && baked && this.rng.next() < 0.3) {
       this.o.events.emit('pedBark', { id: p.id, text: '', kind: baked, pos: { x: pos.x, z: pos.z }, pitch: v.pitch, rate: v.rate, sex: who.sex, age: who.age, loud: 0.7 });
       return null;
     }
     const line = text ?? this.pick(n, slot);
     if (!line) return null;
+    if (this.onLine) { if (force || d < 11) this.onLine(this.labelOf(n), line, p); return line; }
     this.o.events.emit('pedBark', { id: p.id, text: line, kind: 'npc', pos: { x: pos.x, z: pos.z }, pitch: v.pitch, rate: v.rate, sex: who.sex, age: who.age, loud: 0.75 });
     return line;
   }
@@ -484,14 +718,14 @@ export class NpcLife {
   // ------------------------------------------------------------------ memory, allies
 
   /** The player did something to this person (`bumped`, `hit`, `helped`, `chatted`): they remember, and so do their friends. */
-  note(pedId: string, kind: Memory): void {
+  note(pedId: string, kind: Memory, quiet = false): void {
     const n = this.npcs.get(pedId);
     if (!n) return;
     n.mem.push({ kind, at: this.clock }); if (n.mem.length > 6) n.mem.shift();
     const dRep = kind === 'hit' ? -0.8 : kind === 'bumped' ? -0.12 : kind === 'helped' ? 0.8 : 0.08;
     this.rep.set(n.aff, Math.max(-3, Math.min(3, (this.rep.get(n.aff) ?? 0) + dRep)));
     if (kind === 'hit') n.mood = 'wary';
-    if (kind === 'bumped' && !n.ped.isMinor) this.say(n, 'bumped');
+    if (kind === 'bumped' && !quiet && !n.ped.isMinor) this.say(n, 'bumped');
     if (kind === 'hit' || kind === 'helped') for (const ally of this.alliesOf(n.ped, 35)) {
       const m = this.npcs.get(ally.id);
       if (m) { m.mem.push({ kind: kind === 'hit' ? 'hit' : 'helped', at: this.clock - MEM_HALF * 0.5 }); if (m.mem.length > 6) m.mem.shift(); m.grudge = this.clock; if (kind === 'hit') this.say(m, 'seeFight'); }
@@ -553,7 +787,7 @@ export class NpcLife {
     let best: Pedestrian | null = null, bd = TALK_REACH;
     for (const n of this.npcs.values()) {
       const p = n.ped;
-      if (p.state === 'down' || p.state === 'fleeing' || p.special) continue;
+      if (p.state === 'down' || p.state === 'fleeing' || p.special || p.npcInside || n.job) continue;
       const dx = p.body.pos.x - player.x, dz = p.body.pos.z - player.z, d = hyp(dx, dz);
       if (d > bd) continue;
       const ang = Math.abs(((headingTo(dx, dz) - heading + Math.PI * 3) % (Math.PI * 2)) - Math.PI);

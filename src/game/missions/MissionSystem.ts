@@ -94,7 +94,9 @@ export class MissionSystem {
 
   /** Branch flags, fork choices and heard news. Embedded in `serialize()`; GameSave also carries it as `story`. */
   readonly story: StoryState;
-  private readonly defs: readonly MissionDef[];
+  /** the campaign's list as given, plus any street job on offer (NPCMIND) at the end */
+  private readonly defs: MissionDef[];
+  private readonly base: readonly MissionDef[];
   private readonly status: Statuses[];
   private readonly armed: boolean[];
   private readonly listeners = new Map<MissionEventName, Set<(p: never) => void>>();
@@ -157,7 +159,8 @@ export class MissionSystem {
   private rival = { x: 0, z: 0, leg: 0, moved: 0, total: 1, pause: 0, stumble: 0, done: false, cp: 0 };
 
   constructor(defs: readonly MissionDef[], opts: MissionSystemOptions = {}) {
-    this.defs = defs;
+    this.defs = [...defs];
+    this.base = defs;
     this.opts = opts;
     this.story = opts.story ?? new StoryState();
     this.hoursPerSec = opts.gameHoursPerSecond ?? DEFAULT_GAME_HOURS_PER_SECOND;
@@ -169,7 +172,7 @@ export class MissionSystem {
 
   // ------------------------------------------------------------------ queries
 
-  get missions(): readonly MissionDef[] { return this.defs; }
+  get missions(): readonly MissionDef[] { return this.base; }
   get activeId(): string | null { return this.cur >= 0 ? this.defs[this.cur].id : null; }
   get isActive(): boolean { return this.cur >= 0 && this.status[this.cur] === 'active'; }
   get isFailed(): boolean { return this.cur >= 0 && this.status[this.cur] === 'failed'; }
@@ -205,7 +208,7 @@ export class MissionSystem {
   nextOffer(hour = this.lastHour): MissionDef | null {
     let side: MissionDef | null = null;
     for (let i = 0; i < this.defs.length; i++) {
-      if (this.status[i] === 'complete' || !this.requiresMet(i)) continue;
+      if (this.status[i] === 'complete' || this.defs[i].street || !this.requiresMet(i)) continue;
       const d = this.defs[i];
       if (d.availableHours && hour >= 0 && !inHourWindow(hour, d.availableHours[0], d.availableHours[1])) continue;
       if ((d.tag ?? 'story') === 'story') return d;
@@ -284,7 +287,7 @@ export class MissionSystem {
       const o = this.forkOpts.find((f) => this.reach(pos, f.at, f.radius, ob.presence ?? 'onFoot'));
       if (!o) return false;
       this.story.choose(ob.id, o.flag);
-      this.opts.setFlag?.(o.flag);
+      if (!this.defs[this.cur].street) this.opts.setFlag?.(o.flag);
       if (o.cash) { if (o.cash > 0) this.opts.pay?.(o.cash); else if (!this.opts.spend?.(-o.cash)) this.opts.pay?.(o.cash); }
       if (o.doneMessage) this.toast(o.doneMessage, 'info');
       this.emit('mission:choice', { id: this.defs[this.cur].id, fork: ob.id, flag: o.flag, label: o.label });
@@ -307,6 +310,26 @@ export class MissionSystem {
   }
 
   // ------------------------------------------------------------------ control
+
+  /** NPCMIND: put a small job from a person on the street on offer. False when one with that id is already there. */
+  addStreetJob(def: MissionDef): boolean {
+    if (!def.street || this.indexOf(def.id) >= 0) return false;
+    this.defs.push(def); this.status.push('available'); this.armed.push(!inCircle(this.lastPos, def.giver, def.triggerRadius) || !this.hasPos);
+    this.giverKey = '';
+    if (this.cur < 0) this.rebuildMarkers();
+    return true;
+  }
+  /** NPCMIND: take it away again (done, failed or nobody came). A running one is given up first. */
+  removeStreetJob(id: string): void {
+    const i = this.indexOf(id);
+    if (i < 0 || !this.defs[i].street) return;
+    if (this.cur === i) this.abandon();
+    for (const o of this.defs[i].objectives) if (o.kind === 'fork') for (const f of o.options) this.story.clear(f.flag);
+    this.defs.splice(i, 1); this.status.splice(i, 1); this.armed.splice(i, 1);
+    if (this.cur > i) this.cur--;
+    this.pendingStart = -1; this.giverKey = '';
+    if (this.cur < 0) this.rebuildMarkers();
+  }
 
   /** Start a mission directly (debug, or a host-side trigger). Ignores the trigger zone and the hour window. */
   start(id: string): boolean {
@@ -349,7 +372,7 @@ export class MissionSystem {
 
   serialize(): MissionSave {
     const completed: string[] = [];
-    for (let i = 0; i < this.defs.length; i++) if (this.status[i] === 'complete') completed.push(this.defs[i].id);
+    for (let i = 0; i < this.defs.length; i++) if (this.status[i] === 'complete' && !this.defs[i].street) completed.push(this.defs[i].id);
     const save: MissionSave = { v: 1, completed, cash: this.cash };
     if (this.staked.size > 0) save.staked = [...this.staked];
     if (!this.story.isEmpty) save.story = this.story.serialize();
@@ -510,7 +533,7 @@ export class MissionSystem {
       }
       // Standing in the ring (or stopped in it) offers the start; F takes it. Walking or driving through does nothing.
       this.pendingStart = i;
-      this.hud.prompt = `F  Start ${d.title}`;
+      this.hud.prompt = d.street ? `F  ${d.street.prompt}` : `F  Start ${d.title}`;
       if (MissionSystem.autoPressF) { this.pendingStart = -1; this.begin(i, hour); }
       return;
     }

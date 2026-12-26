@@ -187,6 +187,22 @@ export class Pedestrian implements Entity {
   npcBusy = false;
   /** Told when the player bumps this person (NpcLife wires it; null otherwise). */
   static npcEvent: ((p: Pedestrian, kind: 'bumped') => void) | null = null;
+  /** Walking pace against this person's own (1 = as always): late, sheltering, slow with age. */
+  npcPace = 1;
+  /** NPCMIND: gone from the street for now (in a shop, in the player's car): not drawn, not moved, cannot be hit. The host takes the body out. */
+  private npcAway = false;
+  get npcInside(): boolean { return this.npcAway; }
+  setNpcInside(on: boolean): void { this.npcAway = on; this.object3D.visible = !on; this.body.vel.x = 0; this.body.vel.z = 0; }
+  /** NPCMIND: put this person down at a spot (out of the player's car) and let them walk on from the nearest line. */
+  npcPlace(x: number, z: number): void { this.detour = null; this.body.pos.x = x; this.body.pos.z = z; this.state = 'walking'; this.snapToGraph(); }
+  /** NPCMIND: walk back the way they came (they have seen something ahead they want no part of). */
+  npcTurnBack(): void { if (this.state !== 'walking' || this.detour || !this.prevId || !this.targetId || this.leader) return; const t = this.targetId; if ((this.sidewalks.adjacency[t] ?? []).some((e) => this.sidewalks.edges[e].to === this.prevId)) { this.targetId = this.prevId; this.prevId = t; } }
+  /** NPCMIND: this person has their own thing to do: out of the group they walk in, onto the nearest line. */
+  npcLeaveGroup(): boolean { if (!this.leader || this.state !== 'walking') return false; this.detach(); return true; }
+  /** NPCMIND: something heavy in the right hand takes the swing out of that arm (a shopping bag). */
+  npcCarry(on: boolean): void { this.anim?.setCarry(1, on ? 0.3 : 1); }
+  /** NPCMIND: the elbow pivot the forearm hangs from [left, right], for things held in the hand (null for a rigged character source). */
+  npcElbow(side: 0 | 1): THREE.Object3D | null { return this.model?.elbows[side] ?? null; }
   private chatTimer = 0;
   private chatSpeakIn = 0;
   private chatLead = false;
@@ -344,6 +360,7 @@ export class Pedestrian implements Entity {
    * Who runs, cowers or fights back after it is decided from the temperament (cower here; fighting back is started by Combat).
    */
   hitBy(from: Vec2, force: Force = 'light', damage?: number): HitResult {
+    if (this.npcAway) return 'ignored';
     // Lead's line (22 Nov): children and teenagers are never hurt. A blow aimed at one does not land: they duck away and run.
     // No damage, no blood, no knock-down. Cars and everything else treat them as before.
     if (this.isMinor) { this.dropChat(false); if (this.special) this.endSpecial(false); if (this.state !== 'down') this.flee(from, 6); return 'ignored'; }
@@ -512,6 +529,7 @@ export class Pedestrian implements Entity {
   update(dt: number): void {
     const b = this.body;
     let moving = false;
+    if (this.npcAway) return;
     this.vitals.tick(dt);
     if (this.state !== 'down' && this.vitals.health < this.vitals.max) this.vitals.health = Math.min(this.vitals.max, this.vitals.health + 0.35 * dt);
     if (this.script && this.isHeld) moving = this.scriptStep(dt, this.script);
@@ -757,7 +775,7 @@ export class Pedestrian implements Entity {
     const dx = goal.x - b.pos.x;
     const dz = goal.z - b.pos.z;
     const d = hyp(dx, dz);
-    const speed = this.state === 'fleeing' ? FLEE_SPEED : WALK_SPEED * this.walkGait().speedScale;
+    const speed = this.state === 'fleeing' ? FLEE_SPEED : WALK_SPEED * this.walkGait().speedScale * this.npcPace;
     if (d <= Math.max(det ? 0.15 : ARRIVE, speed * dt)) {
       if (det) this.advanceDetour(det);
       else this.arrive(this.sidewalks.nodes[this.targetId!]);

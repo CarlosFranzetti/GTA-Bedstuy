@@ -6,7 +6,9 @@ export type AffId =
   | 'driver' | 'vendor' | 'nightcrew' | 'citywork' | 'visitor' | 'commuter';
 
 /** What a person is doing right now. The first six are built; the rest are listed in the notes as next. */
-export type ObjId = 'waitAt' | 'queue' | 'stoopGroup' | 'cornerGroup' | 'deliver' | 'dogWalk' | 'phoneLook' | 'wander';
+export type ObjId = 'waitAt' | 'queue' | 'stoopGroup' | 'cornerGroup' | 'deliver' | 'dogWalk' | 'phoneLook' | 'wander'
+  /** NPCMIND (minds.ts): a shop run and out with a bag, the bus, an argument, filming, a table of goods, being late, greeting the whole block, out of the rain, a street job's cast */
+  | 'errand' | 'busStop' | 'argue' | 'filmSelf' | 'vend' | 'late' | 'greet' | 'shelter' | 'job';
 
 export type Mood = 'easy' | 'busy' | 'sour' | 'wary';
 
@@ -17,7 +19,9 @@ export type Memory = 'bumped' | 'hit' | 'helped' | 'chatted';
 export type Slot =
   | 'greetFriend' | 'passPlayer' | 'bumped' | 'seeFight' | 'carOnSidewalk' | 'rain' | 'lateNight' | 'loudRadio'
   | 'groupTalk' | 'queueTalk' | 'queueFront' | 'delivering' | 'dogTalk' | 'waiting'
-  | 'askHello' | 'askDirections' | 'askRumour' | 'askComplaint' | 'askRemember' | 'askWary';
+  | 'askHello' | 'askDirections' | 'askRumour' | 'askComplaint' | 'askRemember' | 'askWary'
+  | 'errandIn' | 'errandOut' | 'busWait' | 'argueA' | 'argueB' | 'makeUp' | 'stormOff' | 'vendCall' | 'lateLine' | 'copsHere' | 'filmYou'
+  | 'rememberHit' | 'rememberHelp' | 'shelter' | 'known';
 
 export type Hour = number;
 

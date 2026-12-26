@@ -39,35 +39,48 @@ const key = (cx: number, cz: number): number => (cx + 4096) * 8192 + (cz + 4096)
 export class NpcPlaces {
   private readonly cells = new Map<number, Place[]>();
   private readonly edgeCells = new Map<number, number[]>();
-  readonly count: number;
+  private lotAt = 0;
+  private edgeAt = 0;
 
-  constructor(lots: readonly Lot[], private readonly sidewalks: Graph) {
-    let n = 0;
-    for (const l of lots) {
-      const kind: PlaceKind | null = l.type === 'mixeduse' ? 'shop' : l.type === 'brownstone' || l.type === 'rowhouse' || l.type === 'apartment' ? 'stoop' : l.type === 'church' ? 'church' : null;
-      if (!kind) continue;
-      const ax = l.frontB.x - l.frontA.x, az = l.frontB.z - l.frontA.z, al = hyp(ax, az) || 1;
-      const centre = { x: (l.frontA.x + l.frontB.x) / 2, z: (l.frontA.z + l.frontB.z) / 2 };
-      const p: Place = { id: l.id, kind, lotType: l.type, centre, outward: { x: l.outward.x, z: l.outward.z }, along: { x: ax / al, z: az / al }, width: l.width, anchor: undefined };
-      const k = key(Math.floor(centre.x / CELL), Math.floor(centre.z / CELL));
-      const c = this.cells.get(k);
-      if (c) c.push(p); else this.cells.set(k, [p]);
-      n++;
-    }
-    this.count = n;
-    const E = sidewalks.edges;
-    for (let i = 0; i < E.length; i++) {
-      const a = sidewalks.nodes[E[i].from], b = sidewalks.nodes[E[i].to];
-      if (!a || !b) continue;
-      const len = hyp(b.pos.x - a.pos.x, b.pos.z - a.pos.z), steps = Math.max(1, Math.ceil(len / (ECELL * 0.5)));
-      let last = -1;
-      for (let s = 0; s <= steps; s++) {
-        const t = s / steps, k = key(Math.floor((a.pos.x + (b.pos.x - a.pos.x) * t) / ECELL), Math.floor((a.pos.z + (b.pos.z - a.pos.z) * t) / ECELL));
-        if (k === last) continue;
-        last = k;
-        const c = this.edgeCells.get(k);
-        if (c) { if (c[c.length - 1] !== i) c.push(i); } else this.edgeCells.set(k, [i]);
-      }
+  /** Small maps are indexed at once; the real one (36,000 pavement nodes, lots that stream in) a slice at a time by `sync`. */
+  constructor(private readonly lots: readonly Lot[], private readonly sidewalks: Graph) {
+    if (sidewalks.edges.length < 12000) this.sync(Infinity);
+  }
+
+  get count(): number { return this.lotAt; }
+  /** every lot and edge known so far is indexed */
+  get ready(): boolean { return this.lotAt >= this.lots.length && this.edgeAt >= this.sidewalks.edges.length; }
+
+  /** Index up to `max` more edges, then up to `max` more lots (the lot list of the real map grows as its tiles arrive). Cheap when there is nothing new. */
+  sync(max = 1500): void {
+    const E = this.sidewalks.edges;
+    for (const end = Math.min(E.length, this.edgeAt + max); this.edgeAt < end; this.edgeAt++) this.addEdge(this.edgeAt);
+    if (this.edgeAt < E.length) return;
+    for (const end = Math.min(this.lots.length, this.lotAt + max); this.lotAt < end; this.lotAt++) this.addLot(this.lots[this.lotAt]);
+  }
+
+  private addLot(l: Lot): void {
+    const kind: PlaceKind | null = l.type === 'mixeduse' ? 'shop' : l.type === 'brownstone' || l.type === 'rowhouse' || l.type === 'apartment' ? 'stoop' : l.type === 'church' ? 'church' : null;
+    if (!kind) return;
+    const ax = l.frontB.x - l.frontA.x, az = l.frontB.z - l.frontA.z, al = hyp(ax, az) || 1;
+    const centre = { x: (l.frontA.x + l.frontB.x) / 2, z: (l.frontA.z + l.frontB.z) / 2 };
+    const p: Place = { id: l.id, kind, lotType: l.type, centre, outward: { x: l.outward.x, z: l.outward.z }, along: { x: ax / al, z: az / al }, width: l.width, anchor: undefined };
+    const k = key(Math.floor(centre.x / CELL), Math.floor(centre.z / CELL));
+    const c = this.cells.get(k);
+    if (c) c.push(p); else this.cells.set(k, [p]);
+  }
+
+  private addEdge(i: number): void {
+    const e = this.sidewalks.edges[i], a = this.sidewalks.nodes[e.from], b = this.sidewalks.nodes[e.to];
+    if (!a || !b) return;
+    const len = hyp(b.pos.x - a.pos.x, b.pos.z - a.pos.z), steps = Math.max(1, Math.ceil(len / (ECELL * 0.5)));
+    let last = -1;
+    for (let s = 0; s <= steps; s++) {
+      const t = s / steps, k = key(Math.floor((a.pos.x + (b.pos.x - a.pos.x) * t) / ECELL), Math.floor((a.pos.z + (b.pos.z - a.pos.z) * t) / ECELL));
+      if (k === last) continue;
+      last = k;
+      const c = this.edgeCells.get(k);
+      if (c) { if (c[c.length - 1] !== i) c.push(i); } else this.edgeCells.set(k, [i]);
     }
   }
 
@@ -85,6 +98,27 @@ export class NpcPlaces {
       }
     }
     return out;
+  }
+
+  private readonly kerbs = new Map<string, Place>();
+  /** A place at a kerb point (a bus stop): people stand beside it on the pavement side, looking at the road. */
+  kerbPlace(at: Vec2): Place | null {
+    const id = `kerb:${Math.round(at.x)},${Math.round(at.z)}`, had = this.kerbs.get(id);
+    if (had) return had;
+    let best: Vec2 | null = null, bd = 6;
+    for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) for (const ei of this.edgeCells.get(key(Math.floor(at.x / ECELL) + dx, Math.floor(at.z / ECELL) + dz)) ?? []) {
+      const e = this.sidewalks.edges[ei], a = this.sidewalks.nodes[e.from], b = this.sidewalks.nodes[e.to];
+      if (!a || !b) continue;
+      const ex = b.pos.x - a.pos.x, ez = b.pos.z - a.pos.z, l2 = ex * ex + ez * ez || 1, t = Math.max(0, Math.min(1, ((at.x - a.pos.x) * ex + (at.z - a.pos.z) * ez) / l2));
+      const q = { x: a.pos.x + ex * t, z: a.pos.z + ez * t }, d = hyp(q.x - at.x, q.z - at.z);
+      if (d < bd) { bd = d; best = q; }
+    }
+    if (!best || bd < 0.3) return null;
+    // `outward` points at the road here; the row of waiting people starts beside the pole, between the line and the kerb
+    const ox = (at.x - best.x) / bd, oz = (at.z - best.z) / bd, off = Math.max(0.35, Math.min(bd - 0.55, 1.3));
+    const p: Place = { id, kind: 'shop', lotType: 'mixeduse', centre: { x: best.x + ox * (off - DOOR_OUT), z: best.z + oz * (off - DOOR_OUT) }, outward: { x: ox, z: oz }, along: { x: -oz, z: ox }, width: 4, anchor: undefined };
+    this.kerbs.set(id, p);
+    return p;
   }
 
   /** The sidewalk edge (and the stopping point on it) for a spot; null when no edge passes within reach. Cached on the place. */
@@ -120,6 +154,8 @@ export class NpcPlaces {
    * doorway), each 0.85 m on, the side that has room being the side the lot's own door spot uses. Stoops: along the front.
    */
   spotOf(p: Place, k: number): Vec2 {
+    // -1: up to the door itself (somebody going in)
+    if (k < 0) return { x: p.centre.x + p.outward.x * 0.5, z: p.centre.z + p.outward.z * 0.5 };
     const out = p.kind === 'stoop' ? STOOP_OUT : DOOR_OUT;
     const side = p.kind === 'stoop' ? (k % 2 === 0 ? 1 : -1) : 1;
     const off = p.kind === 'stoop' ? Math.ceil(k / 2) * 0.85 * side : 1.05 + k * 0.85;
