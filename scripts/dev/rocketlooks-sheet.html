@@ -44,6 +44,10 @@ if (view === 'looks') {
     const pool = civ.filter((s) => (s.sex === 'f') === b.female), cand = [0, 1, 2, 3].map((k) => { const sp = pool[(c + k * 37 + i * 17 + r * 53) % pool.length]; return { body: b.name, look: lookFor(metaOf(b.name), sp, `${sp.id}#${r}${i}`), sp }; });
     c += 7; const w = pick.choose(cand, i * 2, r * 2); pick.add({}, b.name, w.look, i * 2, r * 2); cells.push({ ...person(b, w.look, w.sp, ms), id: `${w.sp.id} ${JSON.stringify(w.look.colour)} ${w.look.hat ?? ''} ${w.look.accessories}` });
   });
+} else if (view === 'crowd') {
+  // seventeen people as the game picks them: seven bodies, the picker, three days of clothes to choose from
+  cols = 9; cw = 170; ch = 400; const pick = new LookPicker();
+  for (let i = 0; i < 18; i++) { const sp = civ[(seed * 53 + i * 29) % civ.length], cand = bodies.filter((b) => b.female === (sp.sex === 'f')).flatMap((b) => [0, 1, 2].map((t) => ({ t, b, body: b.name, look: lookFor(metaOf(b.name), sp, `${seed}:${i}`, t) }))).sort((a, b) => a.t - b.t), w = pick.choose(cand, 0, 0); pick.add({}, w.body, w.look, 0, 0); cells.push({ ...person(w.b, w.look, sp, ms), id: w.body + ' ' + sp.id }); }
 } else if (view === 'builds') {
   const list = [['ba', 18], ['ba', 23], ['ba', 29.5], ['ba', 33.5], ['ba', 38.5], ['old', 26], ['pear', 33.5]]; const bi = (q.get('b') ?? '2,1').split(',').map(Number); ch = 420;
   for (const n of bi) for (const side of [0, 1]) for (const [k, bmi] of list) { const b = bodies[n], sp = civ.filter((s) => (s.sex === 'f') === b.female)[5]; const l = { ...lookFor(metaOf(b.name), sp, 'b' + n), hat: null, accessories: [], age: k === 'old' ? 'old' : 'adult' }; l.build = { ...l.build, bmi, muscle: 0, type: k === 'pear' ? 'pear' : 'avg', statureM: b.height }; cells.push({ ...person(b, l, sp, ms), dir: side ? [-1, 0.08, 0] : null, id: k + bmi }); }
@@ -51,7 +55,7 @@ if (view === 'looks') {
   cam = [-0.35, 0.05, -1, 1.35, 0]; ch = 240; const sk = ['#362018', '#6b432d', '#966544', '#cd9b7a', '#e3b9a0'];
   for (const s of sk) bodies.forEach((b) => { const sp = { ...civ.filter((x) => (x.sex === 'f') === b.female)[9], skin: s, hat: 'none', age: s === '#966544' ? 'old' : 'adult' }; const l = lookFor({ ...metaOf(b.name), skinL: [0, 100] }, sp, 's' + s); l.build = avg(sp); l.hat = null; l.accessories = []; cells.push({ ...person(b, l, sp, ms), face: b.eyeY, id: s }); });
 } else {
-  cam = [-0.6, 0.12, -1, 2.1, 0]; ch = 260; const kits = (q.get('kits') ?? 'fitted,beanie,bucket,headscarf,hijab,durag,kufi,fedora+glasses,none+headphones+backpack,flatCap+sunglasses+tote').split(',');
+  cam = [-0.6, 0.12, -1, 2.1, 0]; ch = 260; const kits = (q.get('kits') ?? 'fitted,beanie,bucket,headscarf,hijab,durag,kufi,fedora+glasses,none+headphones+backpack,flatCap+sunglasses').split(',');
   for (const k of kits) bodies.forEach((b) => { const sp = civ.filter((x) => (x.sex === 'f') === b.female)[12], [h, ...a] = k.split(/[ +]/); const l = lookFor(metaOf(b.name), sp, 'h' + k); l.build = avg(sp); l.hat = h === 'none' ? null : h; l.accessories = a; l.hatColour = { hijab: '#2f3a58', beanie: '#4a5a48', headscarf: '#8a4a32' }[h] ?? '#34363e'; l.gearColour = '#4a5a48'; cells.push({ ...person(b, l, sp, ms), face: b.eyeY - 0.12, dir: a.includes('backpack') ? [0.7, 0.2, 0.8] : null, id: k }); });
 }
 const rows = Math.ceil(cells.length / cols), W = cw * cols, H = ch * rows;

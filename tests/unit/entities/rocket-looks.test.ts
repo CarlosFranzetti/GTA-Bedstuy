@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { PED_SPECS } from '@/textures/painters/ped';
-import { lookFor, LookPicker, metaOf, registerLook, response, signature, SKIN_TONES, skinTone, type RocketLook } from '@/entities/models/rocketLooks';
+import { lookFor, LookPicker, maskOf, metaOf, registerCast, registerLook, response, signature, SKIN_TONES, skinTone, type RocketLook } from '@/entities/models/rocketLooks';
 import { BMI_STEPS, bodySource, bakeRocketSteps, buildKey, buildShapeOf, dressRocket, RK_BONES, rocketBuildStats, shapeField, type BodySource } from '@/entities/models/rocketBuild';
 import { joinRocketLooks, releaseRocketLook, stepRocketLooks } from '@/entities/models/rocketDress';
 import { ROCKET_HATS } from '@/entities/models/rocketHats';
@@ -122,5 +122,12 @@ describe('a street of seventeen people on seven bodies', () => {
     }
     rows.push(`same-body pairs ${pairs}, same outfit ${twins}, same top or jacket only ${near}`); if (process.env.RK_REPORT) console.log(rows.join('\n'));
     expect(twins / pairs).toBeLessThan(0.02);
+  });
+});
+describe('the cast format, version 2', () => {
+  it('reads the regions, keeps a uniform and never puts a hat on a hat', () => {
+    registerCast({ name: 'T_cook', v: 2, tone: 'deep', tags: ['cook'], skin: [0.1, 0.06, 0.04], mean: { hair: [0.01, 0.01, 0.01], top: [0.6, 0.6, 0.6], hat: [0.7, 0.7, 0.7] } }, [0, 36, 72, 108, 144, 180, 216, 252], 4, 2);
+    const m = metaOf('T_cook')!, d = maskOf('T_cook', 'person') as THREE.DataTexture; expect(Array.from((d.image.data as Uint8Array).slice(0, 12))).toEqual([0, 0, 0, 255, 255, 0, 0, 255, 255, 255, 0, 255]);
+    expect(m.ref.top).toBeUndefined(); expect(civ.every((s) => lookFor(m, s).hat === null)).toBe(true); expect(m.skinL).toEqual([26, 50]);
   });
 });

@@ -20,7 +20,7 @@ export const MASK_RGB: Record<LookClass | 'keep', V3> = { keep: [0, 0, 0], skin:
 
 /** what each body's garments are made of: denim keeps to washes a denim picture can carry, leather and canvas shoes to theirs */
 export type Cloth = 'denim' | 'twill' | 'shirt' | 'knit' | 'wool' | 'leather' | 'sneaker' | 'stripe';
-export interface BodyMeta {
+export interface BodyMeta { /** came with something on the head */ ownHat?: boolean;
   ref: Partial<Record<LookClass | 'headSkin', V3>>;
   cloth: Partial<Record<LookClass, Cloth>>;
   /** lightest and darkest skin (L*) this face carries without looking wrong */ skinL: [number, number];
@@ -102,8 +102,8 @@ const HATS_OK: ReadonlySet<string> = new Set(['fitted', 'snapback', 'beanie', 'b
 const ACC_OK: ReadonlySet<string> = new Set(['glasses', 'sunglasses', 'headphones', 'backpack']);
 
 /** One person's look on one body: the wardrobe's colours for this spec, laid on the garments the body actually has. Deterministic. */
-export function lookFor(meta: Pick<BodyMeta, 'cloth' | 'skinL' | 'hairL'>, spec: PedSpec, seed = spec.seed ?? spec.id, turn = 0): RocketLook {
-  const age = spec.age ?? 'adult', has = (c: LookClass): boolean => !!meta.cloth[c], hatId = hatIdFor(spec), hat = hatId && HATS_OK.has(hatId) ? hatId : null;
+export function lookFor(meta: Pick<BodyMeta, 'cloth' | 'skinL' | 'hairL' | 'ownHat'>, spec: PedSpec, seed = spec.seed ?? spec.id, turn = 0): RocketLook {
+  const age = spec.age ?? 'adult', has = (c: LookClass): boolean => !!meta.cloth[c], hatId = hatIdFor(spec), hat = !meta.ownHat && hatId && HATS_OK.has(hatId) ? hatId : null;
   const colour: Partial<Record<LookClass, string>> = {};
   colour.skin = skinTone(spec.skin, meta.skinL, seed);
   // hair: the spec's own if it has one, greyed with age; fair hair only on fair skin
@@ -196,7 +196,7 @@ export function setLook(m: THREE.MeshStandardMaterial, meta: BodyMeta, look: Roc
   const u = m.userData.look as LookUniforms;
   CLASSES.forEach((c, i) => {
     const ref = (c === 'skin' && part === 'head' ? meta.ref.headSkin : undefined) ?? meta.ref[c] ?? [0.2, 0.2, 0.2];
-    const want = look.colour[c];
+    const want = meta.ref[c] || c === 'skin' ? look.colour[c] : undefined;      // a garment without a mean colour keeps its picture
     let tgt = want ? lin(want) : ref;
     if (want && c !== 'skin' && c !== 'hair' && c !== 'shoes') { const l = lum(tgt), w = look.wear; tgt = mix3(tgt, [l + 0.02, l + 0.02, l + 0.018], 0.25 * w); }      // washed many times
     // hair reads darker than a flat swatch of the same colour because the strands shade each other: the swatch is the light on the strands
@@ -224,6 +224,25 @@ export async function loadLooks(names: readonly string[], files: readonly string
   return metas.size;
 }
 /** for bodies whose data comes from somewhere else (RP-CAST's own files) */
+/** one entry of RP-CAST's index, version 2 (docs/swarm/tasks/RP-CAST.md): the masks and mean colours come with the person */
+export interface CastEntry { name: string; v?: number; mask?: string; tone?: string; tags?: string[]; skin?: number[]; mean?: Record<string, number[]> }
+const TONE: Record<string, [number, number]> = { deep: [26, 50], brown: [30, 60], tan: [38, 72], light: [50, 78] };
+export async function loadCastLooks(entries: readonly CastEntry[], base = `${import.meta.env.BASE_URL ?? '/'}rocket/`, material = 'person'): Promise<number> {
+  let n = 0;
+  for (const e of entries) {
+    if (e.v !== 2 || !e.mask || !e.mean) continue;
+    const img = await new THREE.ImageLoader().loadAsync(base + e.mask), c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+    const x = c.getContext('2d', { willReadFrequently: true })!; x.drawImage(img, 0, 0); registerCast(e, x.getImageData(0, 0, c.width, c.height).data, c.width, c.height, 4, material); c.width = c.height = 0; n++;
+  }
+  return n;
+}
+/** the same from pixels already read */
+export function registerCast(e: CastEntry, grey: ArrayLike<number>, w: number, h: number, stride = 1, material = 'person'): void {
+  const ref: BodyMeta['ref'] = {}, m = e.mean ?? {}; for (const [i, r] of ['skin', 'hair', 'top', 'layer', 'bottom', 'shoes', 'hat'].entries()) { const v = r === 'skin' ? e.skin ?? m.skin : m[r]; if (v) ref[REGIONS[i + 1] as LookClass] = [v[0], v[1], v[2]]; }
+  // uniforms keep the clothes they came in: only skin and hair change on a cook, a medic or an officer
+  if (e.tags?.some((t) => ['cook', 'medic', 'police', 'fire', 'uniform'].includes(t))) for (const k of ['top', 'layer', 'bottom'] as const) delete ref[k];
+  registerLook(e.name, ref); const meta = metas.get(e.name)!; meta.ownHat = !!m.hat; meta.skinL = TONE[e.tone ?? 'tan'] ?? TONE.tan; registerMask(e.name, material, cubeMask(grey, w, h, stride));
+}
 export function registerLook(name: string, ref: BodyMeta['ref'], about?: Omit<BodyMeta, 'ref'>): void {
   const cloth: BodyMeta['cloth'] = {}; for (const c of CLASSES) if (ref[c] && c !== 'skin' && c !== 'hair') cloth[c] = c === 'shoes' ? 'leather' : 'twill';
   metas.set(name, { ref, cloth, skinL: [28, 74], ...about });
