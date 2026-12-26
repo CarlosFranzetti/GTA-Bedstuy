@@ -13,6 +13,11 @@ import { sitPose } from '@/entities/models/sitPose';
 import { handsOf } from '@/entities/models/pedHands';
 import { adoptRocket, readBakedHands, resetRocket, rocketTemplate, rocketCount, type RocketEntry } from '@/entities/models/rocketPeople';
 import { registerCast, type CastEntry } from '@/entities/models/rocketLooks';
+import { rocketOptions } from '@/entities/models/rocketPeople';
+import { RocketStock, STOCK, stockOrder } from '@/entities/models/rocketStock';
+import { sourceOf } from '@/entities/models/rocketDress';
+import { dressRocket } from '@/entities/models/rocketBuild';
+import type { RocketTemplate } from '@/entities/models/rocketPeople';
 import { buildNamed, DARK_SPEC, NAMED, OFFICER_BODIES, PLAYER_BODY, personFor, resetRocketNamed, type Body } from '@/entities/models/rocketNamed';
 import { buildPerson, personSwap } from '@/entities/models/pedMesh';
 import { CAST_MEMBERS } from '@/game/story/cast/cast';
@@ -167,5 +172,46 @@ describe('nobody in the wrong body', () => {
         if (who) expect(of(who.body).age === 'child', `${spec.id} on ${who.body}`).toBe(spec.age === 'kid');
       }
     }
+  });
+});
+
+describe('the stock knows who is wearing what', () => {
+  it('never frees the body of the player, an officer or a shopkeeper, however long it rotates', async () => {
+    const freed: string[] = [], scene = new THREE.Group();
+    const s = new RocketStock(STOCK.phone, stockOrder(index), async () => true, (name) => ({ entry: { name } }) as unknown as RocketTemplate, (t) => { freed.push(t.entry.name); });
+    await s.fill();
+    rocketOptions.worn = (g) => s.wore(g);
+    const worn = ['player', 'cop', 'odette'].map((id) => {
+      const variant = pedVariantIndex(id), spec = PED_SPECS[variant], m = buildNamed(spec, spec.seed ?? spec.id, variant)!;
+      expect(m, id).not.toBeNull();
+      scene.add(m.group);
+      return String(m.group.userData.rocket);
+    });
+    delete rocketOptions.worn;
+    for (let t = 100; t < 6000; t += 2) { s.step(t); await new Promise((r) => setTimeout(r, 0)); }
+    expect(freed.length).toBeGreaterThan(20);
+    for (const name of worn) expect(freed, name).not.toContain(name);
+  });
+});
+
+describe('a named person on a body that is already heavy or thin', () => {
+  it('is bent from the build that body has, not from an average one', () => {
+    let found = 0;
+    for (let variant = 0; variant < PED_SPECS.length && found < 4; variant++) {
+      const spec = PED_SPECS[variant], seed = `build-${variant}`, who = personFor(spec, spec.seed ?? seed, bodies);
+      if (!who || spec.role === 'cop' || !['heavy', 'stocky', 'slim'].includes(of(who.body).build ?? '')) continue;
+      const m = buildNamed(spec, spec.seed ?? seed, variant)!;
+      const t = [...Array(rocketCount()).keys()].map((i) => rocketTemplate(i)!).find((x) => x.entry.name === who.body)!;
+      // the same bake under another name, so that nothing kept from the line above is handed back
+      const want = dressRocket({ ...sourceOf(t as never), name: `again-${variant}` }, who.look, spec).levels[0].meshes[0].geometry.getAttribute('position');
+      let got: THREE.BufferAttribute | null = null;
+      m.group.getObjectByName('body')!.traverse((o) => { const x = o as THREE.SkinnedMesh; if (x.isSkinnedMesh && !got) got = x.geometry.getAttribute('position') as THREE.BufferAttribute; });
+      let worst = 0;
+      for (let i = 0; i < want.count * 3; i++) worst = Math.max(worst, Math.abs((got as unknown as THREE.BufferAttribute).array[i] - (want as THREE.BufferAttribute).array[i]));
+      expect((got as unknown as THREE.BufferAttribute).count, spec.id).toBe(want.count);
+      expect(worst, `${spec.id} on ${who.body}`).toBeLessThan(1e-4);
+      found++;
+    }
+    expect(found).toBeGreaterThan(0);
   });
 });

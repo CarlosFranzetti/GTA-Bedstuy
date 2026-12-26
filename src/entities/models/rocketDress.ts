@@ -6,11 +6,11 @@
  */
 import * as THREE from 'three';
 import type { PedSpec } from '@/textures/painters/ped';
-import { hasMask, loadCastLooks, lookFor, LookPicker, lookMaterial, maskOf, metaOf, setLook, type CastEntry, type RocketLook } from './rocketLooks';
+import { hasMask, lookFor, LookPicker, lookMaterial, maskOf, metaOf, setLook, type RocketLook } from './rocketLooks';
 import { forgetBakes, bakeKey, bakeRocketSteps, bodyFrom, buildShapeOf, dressBaked, isBaked, RK_BONES, shapeField, type BodySource, type LevelName, type RocketDress } from './rocketBuild';
 import type { V3 } from './pedPiecesKit';
+import type { HandShapes } from './rocketHands';
 
-interface Shapes { open: THREE.BufferGeometry; get(l: never, r: never): THREE.BufferGeometry }
 interface Template {
   entry: { name: string; file: string; height: number; age?: string; tone?: string; build?: string };
   female?: boolean;
@@ -31,7 +31,7 @@ const queue: Job[] = [];
 let run: { job: Job; it: Generator<void, void, void> } | null = null;
 
 /** joints of a template in body space, by our bone order; elbows and knees go by their parent's side */
-function sourceOf(t: Template): BodySource {
+export function sourceOf(t: Template): BodySource {
   const have = sources.get(t.entry.name); if (have) return have;
   const at = t.bones.map((b): V3 => [b.position.x, b.position.y, b.position.z]);
   t.bones.forEach((b, i) => { if (b.parent >= 0) { const p = at[b.parent]; at[i] = [at[i][0] + p[0], at[i][1] + p[1], at[i][2] + p[2]]; } });      // parents come first in the file
@@ -45,24 +45,35 @@ function sourceOf(t: Template): BodySource {
 export function forgetBody(name: string): void { sources.delete(name); forgetBakes(name); }
 
 /** closed hands on a bent body: the open and closed hands of the plain body differ by a move that is added to the bent one */
-class BentHands {
+export class BentHands implements HandShapes {
   private readonly made = new Map<string, THREE.BufferGeometry>();
-  constructor(readonly open: THREE.BufferGeometry, private readonly plain: Shapes) {}
+  constructor(readonly open: THREE.BufferGeometry, private readonly plain: HandShapes) {}
   get size(): number { return this.made.size; }
-  get(l: never, r: never): THREE.BufferGeometry {
-    const k = `${l as string}:${r as string}`; if (k === 'open:open') return this.open;
+  get(l: Parameters<HandShapes['get']>[0], r: Parameters<HandShapes['get']>[1]): THREE.BufferGeometry {
+    const k = `${l}:${r}`; if (k === 'open:open') return this.open;
     const have = this.made.get(k); if (have) return have;
-    const a = this.plain.open, b = this.plain.get(l, r), g = new THREE.BufferGeometry();
+    const a = (this.plain as unknown as { open: THREE.BufferGeometry }).open, b = this.plain.get(l, r), g = new THREE.BufferGeometry();
     for (const [name, at] of Object.entries(this.open.attributes)) g.setAttribute(name, name === 'position' || name === 'normal' ? at.clone() : at);
     g.setIndex(this.open.getIndex());
     for (const name of ['position', 'normal']) { const o = g.getAttribute(name), p = a.getAttribute(name), q = b.getAttribute(name); for (let i = 0; i < p.count; i++) o.setXYZ(i, o.getX(i) + q.getX(i) - p.getX(i), o.getY(i) + q.getY(i) - p.getY(i), o.getZ(i) + q.getZ(i) - p.getZ(i)); }
+    g.boundingSphere = this.open.boundingSphere;
     this.made.set(k, g); return g;
   }
   dispose(): void { for (const g of this.made.values()) g.dispose(); this.made.clear(); }
 }
 
+/**
+ * Puts the joints where the build put them (each bone moves by how far its joint moved more than its parent's) and binds the skin at that
+ * rest. `bones` are in RK_BONES order.
+ */
+export function bindJoints(bones: readonly THREE.Object3D[], joints: readonly V3[], was: readonly V3[], skeleton: THREE.Skeleton): void {
+  const par = [-1, 0, 1, 2, 2, 4, 2, 6, 1, 8, 1, 10, 9, 11];
+  bones.forEach((b, i) => { const p = par[i]; for (const [a, k] of [['x', 0], ['y', 1], ['z', 2]] as const) b.position[a] += (joints[i][k] - was[i][k]) - (p >= 0 ? joints[p][k] - was[p][k] : 0); });
+  RK_BONES.forEach((_n, i) => { const at = skeleton.bones.indexOf(bones[i] as THREE.Bone); if (at >= 0) skeleton.boneInverses[at].makeTranslation(-joints[i][0], -joints[i][1], -joints[i][2]); });
+}
+
 function wear(j: Job): void {
-  const d: RocketDress = dressBaked(j.src, j.look, j.key), was: V3[] = j.src.joints, u = j.model.group.userData, hands = u.hands as { meshes?: Array<{ mesh: THREE.Mesh; shapes: Shapes }>; pose?: string; set?: (l: string, r: string) => void } | undefined, bent: BentHands[] = [];
+  const d: RocketDress = dressBaked(j.src, j.look, j.key), was: V3[] = j.src.joints, u = j.model.group.userData, hands = u.hands as { meshes?: Array<{ mesh: THREE.Mesh; shapes: HandShapes }>; pose?: string; set?: (l: string, r: string) => void } | undefined, bent: BentHands[] = [];
   j.meshes.forEach((level, i) => level.forEach((m, k) => {
     const g = d.levels[i].meshes[k].geometry, h = hands?.meshes?.find((x) => x.mesh === m);
     // the colours are already on: the baked set brings its own copies of the same look, which take over
@@ -72,11 +83,7 @@ function wear(j: Job): void {
   // a hand that closed while the build was waiting closes again on the new skin
   if (hands?.set && hands.pose && hands.pose !== 'open:open') { const [l, r] = hands.pose.split(':'); hands.set('open', 'open'); hands.set(l, r); }
   for (const m of j.mats) m.dispose(); j.mats = [];
-  // bones move by how far each joint moved more than its parent; skins are bound at the new rest
-  const par = [-1, 0, 1, 2, 2, 4, 2, 6, 1, 8, 1, 10, 9, 11];
-  j.bones.forEach((b, i) => { const p = par[i]; for (const [a, k] of [['x', 0], ['y', 1], ['z', 2]] as const) b.position[a] += (d.joints[i][k] - was[i][k]) - (p >= 0 ? d.joints[p][k] - was[p][k] : 0); });
-  const sk = j.meshes[0][0].skeleton;
-  RK_BONES.forEach((_n, i) => { const at = sk.bones.indexOf(j.bones[i] as THREE.Bone); if (at >= 0) sk.boneInverses[at].makeTranslation(-d.joints[i][0], -d.joints[i][1], -d.joints[i][2]); });
+  bindJoints(j.bones, d.joints, was, j.meshes[0][0].skeleton);
   j.model.triangles = d.triangles;
   u.lookRelease = () => { for (const b of bent) b.dispose(); d.release(); picker.remove(j.model); };
 }
@@ -98,13 +105,7 @@ export function drawOrder(spec: PedSpec, pool: readonly number[], templates: rea
   return [...key.keys()].sort((a, b) => key.get(a)! - key.get(b)!);
 }
 
-/** Puts the looks on RP-MOVE's hooks. Call once, after the people are loaded: `await installRocketLooks(rocketHooks, templates)`; `base` as given to `loadRocket`. */
-export async function installRocketLooks(hooks: Hooks, templates: readonly Template[], base = `${import.meta.env.BASE_URL ?? '/'}rocket/`): Promise<boolean> {
-  const index = (await (await fetch(`${base}index.json`)).json()) as CastEntry[];
-  if (!(await loadCastLooks(index, base))) return false;
-  joinRocketLooks(hooks, templates); return true;
-}
-/** the same without fetching (tests; masks registered by hand) */
+/** Puts the looks on RP-MOVE's hooks, once a body's mask and colours have been read (rocketStock). */
 export function joinRocketLooks(hooks: Hooks, templates: readonly Template[]): void {
   hooks.choose = (spec, pool, id) => {
     const order = drawOrder(spec, pool, templates, id).filter((i) => metaOf(templates[i].entry.name)).slice(0, 4);

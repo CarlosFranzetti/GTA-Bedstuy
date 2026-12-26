@@ -63,7 +63,8 @@ export class RocketStock {
   private readonly held: RocketEntry[] = [];
   /** off the list, still worn */
   private leaving: { entry: RocketEntry; template: RocketTemplate | null } | null = null;
-  private readonly worn: Array<{ group: THREE.Object3D; name: string; seen: boolean }> = [];
+  private readonly worn: Array<{ group: THREE.Object3D; name: string; seen: boolean; /** looks it has had since it was built */ looks: number; since: number }> = [];
+  private now = 0;
   private readonly fails = new Map<string, number>();
   private busy = 0;
   private lastSwap = 0;
@@ -103,7 +104,7 @@ export class RocketStock {
   get target(): number { return Math.min(this.tier.bodies + this.pinnedHeld, this.held.length + this.waiting.length + (this.leaving ? 1 : 0)); }
 
   /** A person built from a held body; `group` leaves the scene when the pedestrian is disposed. */
-  wore(group: THREE.Object3D): void { this.worn.push({ group, name: String(group.userData.rocket), seen: !!group.parent }); }
+  wore(group: THREE.Object3D): void { this.worn.push({ group, name: String(group.userData.rocket), seen: !!group.parent, looks: 0, since: this.now }); }
 
   /** Fetches the next waiting body; a failure puts it at the back, three failures drop it. */
   private async next(sexLike?: RocketEntry, name?: string): Promise<void> {
@@ -131,10 +132,13 @@ export class RocketStock {
 
   /** Every couple of seconds: forget the people who are gone, free a body nobody wears, and change one body now and then. */
   step(now: number): void {
+    this.now = now;
     for (let i = this.worn.length - 1; i >= 0; i--) {
       const w = this.worn[i];
+      w.looks++;
+      // gone when it has left the scene; also when it was never found in it at two looks running (built and dropped between two looks)
       if (w.group.parent) w.seen = true;
-      else if (w.seen) this.worn.splice(i, 1);
+      else if (w.seen || w.looks >= 2) this.worn.splice(i, 1);
     }
     const L = this.leaving;
     if (L && !this.worn.some((w) => w.name === L.entry.name)) {
@@ -148,10 +152,13 @@ export class RocketStock {
     if (this.loose < this.tier.bodies && this.waiting.length) {
       // a gap: the freed body went to the back, so the front is one that has not been about for a while
       void this.next(L?.entry);
-    } else if (!this.leaving && this.waiting.length && this.held.some((e) => !this.pinned.has(e.name)) && now - this.lastSwap >= this.tier.rotate) {
+    } else if (!this.leaving && this.waiting.length && now - this.lastSwap >= this.tier.rotate) {
+      // the oldest one held that is not pinned and that nobody has had on for long (a shopkeeper would hold the change up for as long
+      // as the shop stands); its place goes to another of the same kind where there is one
+      const at = this.held.findIndex((x) => !this.pinned.has(x.name) && !this.worn.some((w) => w.name === x.name && now - w.since > this.tier.rotate * 3));
+      if (at < 0) return;
       this.lastSwap = now;
-      // the oldest one held that is not pinned; its place goes to another of the same kind where there is one
-      const [e] = this.held.splice(this.held.findIndex((x) => !this.pinned.has(x.name)), 1);
+      const [e] = this.held.splice(at, 1);
       this.leaving = { entry: e, template: this.unlist(e.name) };
     }
   }
@@ -242,6 +249,9 @@ const BOOT_WAIT_MS = 10_000;
 const PIN_WAIT_MS = 30_000;
 
 let running: RocketStock | null = null;
+let dressStep: ((ms: number) => number) | null = null;
+/** the next slice of a waiting person's build and hat: rocketSwitch hands this to the game loop. Returns how many still wait. */
+export const stepStock = (ms: number): number => dressStep?.(ms) ?? 0;
 export const rocketStock = (): RocketStock | null => running;
 
 /** The line `?debug=mem` shows. */
@@ -287,8 +297,7 @@ export async function startRocketStock(quality: Quality, ped: { rocket: ((rng: R
     if (dress && !joined && looks?.metaOf(e.name)) { dress.joinRocketLooks(rocketHooks, rocketTemplates()); joined = true; }
     return true;
   }, unlistRocket, release);
-  // the waiting builds, a slice a frame (this path's own loop: no line for main.ts)
-  if (dress && typeof requestAnimationFrame === 'function') { const frame = (): void => { dress.stepRocketLooks(1.5); requestAnimationFrame(frame); }; requestAnimationFrame(frame); }
+  dressStep = dress?.stepRocketLooks ?? null;
   running = stock;
   const builds = dress ? await import('./rocketBuild') : null;
   (window as unknown as { __gtaRocket?: () => string }).__gtaRocket = () => stockLine(stock, builds?.rocketBuildStats(), looks?.maskBytes());

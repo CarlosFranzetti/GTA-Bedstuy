@@ -18,7 +18,7 @@ export function rocketShare(search: string): number {
 }
 
 let step: ((ms: number) => number) | undefined;
-/** once a frame, after `maybeEnableRocket`: the next slice of a waiting person's build and hat. The stock drives its own, so this does nothing there. */
+/** once a frame, after `maybeEnableRocket`: the next slice of a waiting person's build and hat */
 export function stepRocketPeople(ms = 1.5): void { step?.(ms); }
 
 export async function maybeEnableRocket(quality: string, scene?: import('three').Object3D): Promise<number> {
@@ -29,7 +29,12 @@ export async function maybeEnableRocket(quality: string, scene?: import('three')
       const m = await import('./models/rocketPeople');
       m.rocketOptions.share = rocketShare(location.search);
       // RP-LITE: a few bodies at a time by tier, the low set on low and phone (models/rocketStock.ts)
-      return await (await import('./models/rocketStock')).startRocketStock(quality as Quality, Pedestrian, undefined, scene);
+      const stock = await import('./models/rocketStock');
+      const bodies = await stock.startRocketStock(quality as Quality, Pedestrian, undefined, scene);
+      step = stock.stepStock;
+      // for scripts that stop the game's loop and step it by hand
+      (window as unknown as { __gtaRocketDress?: (ms: number) => void }).__gtaRocketDress = stock.stepStock;
+      return bodies;
     } catch (e) { console.warn('rocket people failed', e); return 0; }
   }
   return 0;

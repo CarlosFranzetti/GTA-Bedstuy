@@ -73,8 +73,6 @@ export const rocketHooks: {
 /** The share of coverable adult pedestrians that get a Rocketbox body when the path is on (children, teens and elders keep ours). */
 export const rocketOptions: {
   share: number;
-  /** once a frame: the builds and hats still waiting to be put on (set when the looks have loaded) */
-  step?: (ms: number) => number;
   /** the look material of a plain one, so its shader is compiled behind the loading card */
   warmLook?: (m: THREE.Material) => THREE.Material;
   /** RP-FINAL (rocketStock.ts): told of every realistic person built by name, so their body is not freed while they stand */
@@ -262,7 +260,7 @@ export function adoptRocket(entry: RocketEntry, scene: THREE.Object3D, baked: Ba
   return true;
 }
 
-/** Fetches the baked people under `base` (default: the site's /rocket/). Safe to call twice; a file that fails is left out. */
+/** Fetches all the baked people under `base` at once, for the sheet pages in scripts/dev (the game holds a few at a time: rocketStock.ts). */
 export async function loadRocket(base = `${import.meta.env.BASE_URL ?? '/'}rocket/`): Promise<number> {
   if (LOADED.length) return LOADED.length;
   const index = (await (await fetch(`${base}index.json`)).json()) as RocketEntry[];
@@ -396,21 +394,4 @@ export function rocketWarmGroup(most = LOADED.length): THREE.Group {
     warm.add(m.group);
   }
   return warm;
-}
-
-/** Colours, builds and hats (rocketDress), from the masks and mean colours that come with each person. Without them people keep their own picture. */
-async function installLooks(base?: string): Promise<void> {
-  try {
-    const looks = await import('./rocketLooks'), dress = await import('./rocketDress');
-    if (!(await dress.installRocketLooks(rocketHooks, LOADED, base))) return;
-    rocketOptions.step = dress.stepRocketLooks; rocketOptions.warmLook = (m) => looks.lookMaterial(m as THREE.MeshStandardMaterial, null);
-  } catch (e) { console.warn('rocket looks failed', e); }
-}
-
-/** Loads the people and switches the path on for pedestrians made from now on. The host calls this behind `?rocket=1`. */
-export async function enableRocket(ped: { rocket: ((rng: Rng, id: string) => HumanModel | null) | null }, base?: string): Promise<number> {
-  const n = await loadRocket(base);
-  if (n) await installLooks(base);
-  ped.rocket = n ? rocketPick : null;
-  return n;
 }

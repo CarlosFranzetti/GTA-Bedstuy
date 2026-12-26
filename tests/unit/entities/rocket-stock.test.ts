@@ -80,6 +80,21 @@ describe('bodies that must never be missing', () => {
   });
 });
 
+describe('a person who came and went between two looks', () => {
+  it('does not hold the rotation up for good', async () => {
+    const freed: string[] = [], scene = new THREE.Group();
+    const s = new RocketStock(STOCK.phone, stockOrder(index), async () => true, (name) => ({ entry: { name } }) as unknown as RocketTemplate, (t) => { freed.push(t.entry.name); });
+    await s.fill();
+    const first = s.names[0], g = person(first, scene);
+    s.wore(g);
+    scene.remove(g);      // gone before the stock ever saw them
+    for (let t = 100; t < 600; t += 2) { s.step(t); await new Promise((r) => setTimeout(r, 0)); }
+    expect(freed).toContain(first);
+    expect(freed.length).toBeGreaterThan(3);
+    expect(s.people).toBe(0);
+  });
+});
+
 describe('the guard against a page that dies', () => {
   const store = (): { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void } => {
     const m = new Map<string, string>();

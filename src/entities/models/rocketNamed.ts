@@ -17,8 +17,9 @@ import { pedVariantIndex } from '@/textures/painters/ped';
 import { getPlayerLook } from '@/textures/painters/pedRoster';
 import type { PedModel } from './pedBody';
 import { buildRocketPerson, rocketCount, rocketOptions, rocketTemplate, type RocketTemplate } from './rocketPeople';
-import { lookFor, loadCastLooks, metaOf, type CastEntry, type RocketLook, type V3 } from './rocketLooks';
-import { bodyFrom, buildKey, buildShapeOf, dressRocket, RK_BONES, SOURCE_BMI, type BodySource, type LevelName, type RocketDress } from './rocketBuild';
+import { lookFor, loadCastLooks, metaOf, type CastEntry, type RocketLook } from './rocketLooks';
+import { buildKey, buildShapeOf, dressRocket, SOURCE_BMI, type RocketDress } from './rocketBuild';
+import { BentHands, bindJoints, sourceOf } from './rocketDress';
 import { ROCKET_HATS } from './rocketHats';
 import { wearUniform } from './rocketUniform';
 import { RocketHands, type HandShapes } from './rocketHands';
@@ -162,41 +163,9 @@ export function personFor(spec: PedSpec, seed: string, bodies: readonly Body[]):
 
 // ---------------------------------------------------------------- the model
 
-const NAMES: readonly LevelName[] = ['close', 'mid', 'far'];
-const sources = new Map<string, BodySource>();
-/** joints of a template in body space, by our bone order (as rocketDress.sourceOf, which is not exported) */
-function sourceOf(t: RocketTemplate): BodySource {
-  const have = sources.get(t.entry.name); if (have) return have;
-  const at = t.bones.map((b): V3 => [b.position.x, b.position.y, b.position.z]);
-  t.bones.forEach((b, i) => { if (b.parent >= 0) { const p = at[b.parent]; at[i] = [at[i][0] + p[0], at[i][1] + p[1], at[i][2] + p[2]]; } });
-  const find = (n: string): number => t.bones.findIndex((b) => b.name === n || (/^(elbow|knee)[LR]$/.test(n) && b.name === n.slice(0, -1) && t.bones[b.parent]?.name.endsWith(n.slice(-1))));
-  const joints = RK_BONES.map((n): V3 => at[find(n)] ?? [0, 0, 0]), levels = {} as BodySource['levels'];
-  NAMES.forEach((l, i) => { levels[l] = t.levels[i].map((p) => ({ part: p.material.name || 'all', geo: p.geometry, mat: p.material as THREE.MeshStandardMaterial })); });
-  const s = bodyFrom(t.entry.name, t.entry.height, joints, levels); sources.set(t.entry.name, s); return s;
-}
-
-/** closed hands on a bent body: what closing did to the plain mesh is added to the bent one */
-class BentShapes implements HandShapes {
-  private readonly made = new Map<string, THREE.BufferGeometry>();
-  constructor(readonly open: THREE.BufferGeometry, private readonly plain: HandShapes) {}
-  get size(): number { return this.made.size; }
-  get(l: Parameters<HandShapes['get']>[0], r: Parameters<HandShapes['get']>[1]): THREE.BufferGeometry {
-    if (l === 'open' && r === 'open') return this.open;
-    const key = `${l}:${r}`; let g = this.made.get(key); if (g) return g;
-    const a = (this.plain as unknown as { open: THREE.BufferGeometry }).open, b = this.plain.get(l, r); g = new THREE.BufferGeometry();
-    for (const [name, at] of Object.entries(this.open.attributes)) g.setAttribute(name, name === 'position' || name === 'normal' ? at.clone() : at);
-    g.setIndex(this.open.getIndex());
-    for (const name of ['position', 'normal']) { const o = g.getAttribute(name), p = a.getAttribute(name), q = b.getAttribute(name); for (let i = 0; i < p.count; i++) o.setXYZ(i, o.getX(i) + q.getX(i) - p.getX(i), o.getY(i) + q.getY(i) - p.getY(i), o.getZ(i) + q.getZ(i) - p.getZ(i)); }
-    g.boundingSphere = this.open.boundingSphere; this.made.set(key, g); return g;
-  }
-  dispose(): void { for (const g of this.made.values()) g.dispose(); this.made.clear(); }
-}
-
 /** dressed once per body, colours, build and kit, and kept: there are only so many named people, officers and room people */
-const dressed = new Map<string, { d: RocketDress; hands: Array<Array<HandShapes | null>>; /** the geometry is this entry's alone */ own?: boolean }>();
+const dressed = new Map<string, { d: RocketDress; hands: Array<Array<BentHands | null>>; /** the geometry is this entry's alone */ own?: boolean }>();
 export const namedStats = (): { dressed: number } => ({ dressed: dressed.size });
-
-const PARENT = [-1, 0, 1, 2, 2, 4, 2, 6, 1, 8, 1, 10, 9, 11];
 
 /** The realistic person for `spec`, ready and dressed, or null to keep our own. */
 export function buildNamed(spec: PedSpec, seed: string, variant: number): PedModel | null {
@@ -208,13 +177,13 @@ export function buildNamed(spec: PedSpec, seed: string, variant: number): PedMod
   if (!who) return null;
   const which = templates.findIndex((t) => t.entry.name === who.body), t = templates[which];
   const m = buildRocketPerson(which); if (!m) return null;
-  const src = sourceOf(t), L = who.look;
+  const src = sourceOf(t as never), L = who.look;
   const key = `${who.officer ? 'officer|' : ''}${who.body}|${Object.values(L.colour).join(',')}|${buildKey(buildShapeOf(L))}|${L.hat}|${L.accessories.join('+')}|${L.wear.toFixed(2)}`;
   let made = dressed.get(key);
   if (!made) {
     let d = dressRocket(src, L, spec);
     if (who.officer) d = { ...d, ...wearUniform(src, d, (t.entry as unknown as CastEntry).mean, Math.max(0, Math.sqrt(L.build.bmi / (t.female ? SOURCE_BMI.f : SOURCE_BMI.m)) - 1)) };
-    made = { d, own: who.officer, hands: d.levels.map((level, i) => level.meshes.map((x, k) => { const h = t.levels[i][k].hands; return h ? new BentShapes(x.geometry, h) : null; })) };
+    made = { d, own: who.officer, hands: d.levels.map((level, i) => level.meshes.map((x, k) => { const h = t.levels[i][k].hands; return h ? new BentHands(x.geometry, h) : null; })) };
     dressed.set(key, made);
   }
   const { d } = made, lod = m.group.getObjectByName('pedLod') as PedLod, handy: Array<{ mesh: THREE.Mesh; shapes: HandShapes }> = [];
@@ -229,11 +198,7 @@ export function buildNamed(spec: PedSpec, seed: string, variant: number): PedMod
     });
   });
   // joints go where the build put them, and the skin is bound at that rest
-  const bones = [m.rig, m.hips, m.torso, m.head, m.arms[0], m.elbows[0], m.arms[1], m.elbows[1], m.legs[0], m.knees[0], m.legs[1], m.knees[1], m.ankles![0], m.ankles![1]] as THREE.Object3D[];
-  const was = src.joints;
-  bones.forEach((b, i) => { const p = PARENT[i]; for (const [a, k] of [['x', 0], ['y', 1], ['z', 2]] as const) b.position[a] += (d.joints[i][k] - was[i][k]) - (p >= 0 ? d.joints[p][k] - was[p][k] : 0); });
-  const sk = skinned[0].skeleton;
-  RK_BONES.forEach((_n, i) => { const at = sk.bones.indexOf(bones[i] as THREE.Bone); if (at >= 0) sk.boneInverses[at].makeTranslation(-d.joints[i][0], -d.joints[i][1], -d.joints[i][2]); });
+  bindJoints([m.rig, m.hips, m.torso, m.head, m.arms[0], m.elbows[0], m.arms[1], m.elbows[1], m.legs[0], m.knees[0], m.legs[1], m.knees[1], m.ankles![0], m.ankles![1]], d.joints, src.joints, skinned[0].skeleton);
   const g = m.group, stature = (L.build.statureM * 1.015) / t.entry.height;
   g.scale.setScalar(Math.min(1.1, Math.max(0.9, stature)));
   const half = t.halfWidth, fat = Math.max(0, Math.sqrt(L.build.bmi / (t.female ? SOURCE_BMI.f : SOURCE_BMI.m)) - 1);
@@ -282,10 +247,9 @@ export function forgetNamed(name: string): void {
     if (!k.startsWith(`${name}|`)) continue;
     v.d.release();
     if (v.own) for (const l of v.d.levels) l.meshes[0].geometry.dispose();      // an officer's kit is joined into a copy of their own
-    for (const level of v.hands) for (const h of level) (h as BentShapes | null)?.dispose();
+    for (const level of v.hands) for (const h of level) h?.dispose();
     dressed.delete(k);
   }
-  sources.delete(name);
 }
 
 /** Call once after `maybeEnableRocket` has loaded the people, and before the player is made. */
@@ -299,4 +263,4 @@ export async function enableRocketNamed(base?: string): Promise<number> {
   return n;
 }
 /** tests */
-export function resetRocketNamed(): void { dressed.clear(); sources.clear(); personSwap.fn = null; personSwap.early = null; }
+export function resetRocketNamed(): void { dressed.clear(); personSwap.fn = null; personSwap.early = null; }
