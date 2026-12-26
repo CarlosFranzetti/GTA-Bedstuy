@@ -1,6 +1,6 @@
 # STORES3: six more shops, clothes to buy (seat STORES3, Rosa Ndlovu, 26 Dec)
 
-Status: IN PROGRESS. Code being written; nothing run yet (release lock).
+Status: DONE on the seat's branch, 26 Dec. Not merged, not deployed.
 
 ## Plan
 - Six shops on fronts the city data lists as retail on DeKalb, none on THROOP1 or KOSCEAST lots.
@@ -26,5 +26,22 @@ Status: IN PROGRESS. Code being written; nothing run yet (release lock).
 - Fronts renamed in `landmarks7.ts`; new window displays in `buildDekalb.ts`; doors in `install.ts`.
 - Not wired to anything: the flashlight, charger, case and earbuds are only counted in the inventory.
 
-## Checked
-- Nothing yet: waiting for the release lock. Tests written: `tests/unit/world/stores3.test.ts`.
+## Checked (26 Dec)
+- `tsc --noEmit` clean. Folders green: core 280, game 688 (7 skipped), ui 521, world 1229 (6 skipped), entities 1354 (4 skipped).
+  Not run: audio, render, textures, sim, physics, radio, transit, mods, assets. Last small edits re-ran stores3 + dekalb (18).
+- In the hosted build, real map, stepped by hand, canvas hidden (`scripts/dev/stores3-shoot.mjs`): all six entered by F at the
+  door; try on, mirror, pay and leave worked; clothes stay on in the street. Pictures `docs/swarm/teams/sheets/stores3-*.jpg`
+  (clothes shops and sneaker at medium, hardware, barber and phone at low). Two shoot runs at medium died with the page
+  ("Target crashed") on a loaded box; they finished at low.
+- Rooms: medium 22k to 74k triangles, 32 to 36 draws; low 23k to 66k, 25 to 28; phone (Hype Tax only) 11k to 54k, 14 to 18.
+- A try-on stops the game 316 to 391 ms (three presses, phone tier, software rendering): the look is baked in one go.
+- Single file: 11,331,803 bytes against 11,323,753 for the branch without this work at the time (+8,050), before the last two
+  small edits.
+- Not verified: a real phone or graphics card, hands on keys, save and reload in the running game (unit test only), anything
+  by ear. The people models: the player is still the generated one (`?rocket=1` touches pedestrians only).
+- The uprights on the middle stands were added after the pictures were taken: not seen.
+
+## Open
+- Spread the try-on bake over frames (`pedMesh.lookSteps` already pauses).
+- The flashlight, charger, case and earbuds do nothing yet.
+- Hype Tax and Crease Anxiety have no blade sign (the DeKalb sign atlas has no room).
