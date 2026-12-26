@@ -84,7 +84,8 @@ import { startAnalytics } from '@/core/Analytics';
 import { chooseMap } from '@/world/mapChoice';
 import { SaveManager, SaveStore, poseOnMap, formatClock } from '@/ui/GameSave';
 import { MapScreen, navPlaces, placesFromLots } from '@/ui/MapScreen';
-import { getPlayerLook, setPlayerLook, randomPlayerLook, type PlayerLook as RosterLook } from '@/textures/painters/pedRoster';
+import { getPlayerLook, setPlayerLook, type PlayerLook as RosterLook } from '@/textures/painters/pedRoster';
+import { PEDRO_LOOK, castBootLook, installCastLook, sameLook } from '@/game/story/cast/player';
 import { LoadingScreen, nextPaint, withTimeout } from '@/render/Loading';
 import { PerfMonitor, PassCounter } from '@/render/Perf';
 import { MissionSystem } from '@/game/missions/MissionSystem';
@@ -317,9 +318,11 @@ const BOUNDS = realGame ? realGame.bounds : realWorld ? realWorld.net.bounds : g
 const canSaveHere = !realWorld || !!realGame; // real map without its places table: walk-only, no saving
 const saved = canSaveHere ? saves.bootSave() : null;
 const bootPose = saved ? poseOnMap(saved.pose, mapName, HOME, BOUNDS) : null;
-// player look: restored from the save, else a fresh random one (new game)
+// player look: restored from the save (an old save keeps the stranger it had), else Pedro (owner, 26 Dec: every new game starts as Pedro)
 { const l = saved?.playerLook as unknown as Partial<RosterLook> | null | undefined; if (l && typeof l.group === 'string' && typeof l.variant === 'number') setPlayerLook(l as RosterLook); }
+{ const cast = castBootLook(saved?.playerLook, !!saved); if (cast) setPlayerLook(cast); }
 const bootLook = getPlayerLook();
+installCastLook(bootLook); // before the first person is built: his registered spec becomes the player's
 const spawn = bootPose ? { x: bootPose.x, z: bootPose.z } : { x: HOME.x, z: HOME.z };
 // The realistic people (RP seats): only with ?rocket=1 so far. Before the first person is built, the player included.
 let rocketStep: ((ms: number) => void) | null = null;
@@ -969,7 +972,7 @@ saves.bind({
   getWeather: () => weather.state, setWeather: (w) => weather.setState(w as 'dry' | 'rain' | 'wet' | 'drying', true),
   getStation: () => audio.stationName, setStation: (st) => { audio.setStation(st); },
   getLook: () => ({ seed: 0, ...(pendingLook ?? bootLook) }),
-  setLook: (l) => { const r = l as unknown as Partial<RosterLook> | null; if (r && typeof r.group === 'string' && typeof r.variant === 'number' && (r.group !== bootLook.group || r.variant !== bootLook.variant)) pendingLook = r as RosterLook; },
+  setLook: (l) => { const r = l as unknown as Partial<RosterLook> | null; if (r && typeof r.group === 'string' && typeof r.variant === 'number' && !sameLook(r as RosterLook, bootLook)) pendingLook = r as RosterLook; },
   getStreet: () => streetName,
   hands: combat,
 }, {
@@ -979,7 +982,7 @@ saves.bind({
     interiors.abandon(); if (player.inVehicle) player.exit();
     const b = player.body; b.pos.x = HOME.x; b.pos.z = HOME.z; b.vel.x = 0; b.vel.z = 0;
     dayNight.timeOfDay = 8; prevHour = 8; gameDay = 0; weather.setState('dry', true); wanted.stars = 0; police.setBusts(0); police.heat.reset(); tutorial.newGame(); vitals.reset(); blood.clear();
-    pendingLook = randomPlayerLook(`${Math.random()}:${Date.now()}`);
+    pendingLook = sameLook(PEDRO_LOOK, bootLook) ? null : { ...PEDRO_LOOK };
   },
   // the player model is built once at boot, so a different look (new game, or a save with another look) is applied by autosaving and reloading
   afterApply: (kind) => { if (kind === 'load') tutorial.cancel(); input.endFrame(); story.resync(); if (pendingLook) { saves.autosave(Date.now(), true, true); location.reload(); } },

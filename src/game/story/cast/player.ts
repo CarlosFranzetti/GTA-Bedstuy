@@ -29,6 +29,11 @@ export function castBootLook(saved: unknown, hasSave: boolean): PlayerLook | nul
   return { ...PEDRO_LOOK };
 }
 
+/** Whether two looks build the same player: an old stranger and Pedro may share a group and a variant. */
+export function sameLook(a: PlayerLook, b: PlayerLook): boolean {
+  return a.group === b.group && a.variant === b.variant && (a.cast ?? '') === (b.cast ?? '') && (a.outfit ?? '') === (b.outfit ?? '');
+}
+
 /** Register the look's named spec and make it the player's. A look without a valid cast id clears the override. Returns the spec id or null. */
 export function installCastLook(look: { cast?: string; outfit?: string } | null | undefined): string | null {
   if (!look || !look.cast || !isCastId(look.cast)) { setPlayerCastSpec(null); return null; }

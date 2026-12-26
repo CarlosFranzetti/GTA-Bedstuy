@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { PED_SPECS, pedVariantIndex } from '@/textures/painters/ped';
 import { getPlayerLook, playerSpecId, randomPlayerLook, setPlayerCastSpec, setPlayerLook } from '@/textures/painters/pedRoster';
-import { PEDRO_LOOK, castBootLook, installCastLook, lookOf, playerName } from '@/game/story/cast/player';
+import { PEDRO_LOOK, castBootLook, installCastLook, lookOf, playerName, sameLook } from '@/game/story/cast/player';
 
 afterEach(() => { setPlayerCastSpec(null); setPlayerLook({ group: 'ba', variant: 0 }); });
 
@@ -34,6 +34,11 @@ describe('CAST: Pedro as the player', () => {
       expect(PED_SPECS[i].role).toBe('player');
       expect(PED_SPECS[i].skin).toBeTruthy();
     }
+  });
+  it('an old stranger with the same group and variant is not Pedro, so loading that save changes the player', () => {
+    expect(sameLook({ group: 'la', variant: 0 }, PEDRO_LOOK)).toBe(false);
+    expect(sameLook(lookOf('pedro', 'night'), PEDRO_LOOK)).toBe(false);
+    expect(sameLook(JSON.parse(JSON.stringify({ seed: 0, ...PEDRO_LOOK })), PEDRO_LOOK)).toBe(true);
   });
   it('the player name is Pedro unless another character is active', () => {
     expect(playerName(undefined)).toBe('Pedro');
