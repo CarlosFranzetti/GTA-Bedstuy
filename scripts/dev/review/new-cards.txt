@@ -5,11 +5,13 @@
 # crop: empty is the whole picture; x,y,w,h in the sheet's own pixels; several joined with + are stacked, each may start with a label: Before:0,0,10,10 + After:20,0,10,10
 # To make it turn in 3D add a seventh field: file:<name> (a model in open-models.txt), car:<type>, cast:<id>, place:<id>.
 # "= name" starts a batch; the first batch is what the front page calls new.
-= Night of 25 December
-load2:a | Loading screens | A. Close-up | loadart2-a.jpg | | One face, hard shadow, ink line. Is this the direction for the loading pictures?
-load2:b | Loading screens | B. Street at dusk | loadart2-b.jpg | | A person, a car, a wet road. Is this the direction for the loading pictures?
-load2:c | Loading screens | C. Night and neon | loadart2-c.jpg | | A club, two lamps, headphones. Is this the direction for the loading pictures?
-load2:d | Loading screens | D. Screen print | loadart2-d.jpg | | Three inks on paper, big lettering. Is this the direction for the loading pictures?
+= Night of 25 to 26 December
+rocket:seven | People | Real people: the new standard | rocket-1.jpg | 0,0,1840,440 + 0,440,1840,440 | You chose these for everyone (Microsoft Rocketbox, MIT). Our cast moves onto them next. Anything you would change?
+opencar:street1 | Vehicles | A found car on our street | opencar-street-1.jpg | | The eighties sedan in the running game, switched off for players. Right size, right look?
+opencar:street2 | Vehicles | The same car from behind | opencar-street-2.jpg | | The running game, switched off for players. The black glass is still to be fixed. Right look?
+opencar:dents | Vehicles | The same crash, twice | opencar-2-dents.jpg | Ours:0,0,480,270 + Found car:0,270,480,270 | Both after the same two hits. Is that enough damage?
+clothes:1 | Clothes | Folds and wear, first four | clothes-1.jpg | Before:60,40,900,640 + Now:60,722,900,640 | Creases, pockets and faded knees. Better, or still not it?
+clothes:2 | Clothes | Folds and wear, next four | clothes-1.jpg | Before:940,40,1000,640 + Now:940,722,1000,640 | Creases, pockets and faded knees. Better, or still not it?
 eleven:candace | Radio voices | Candace, new voice | candace.mp3 | | ElevenLabs demo, not in the game. Is this closer to the personality you want?
 eleven:buck | Radio voices | Buck, new voice | buck.mp3 | | ElevenLabs demo, not in the game. Is this closer to the personality you want?
 eleven:abernathy | Radio voices | Mr. Abernathy, new voice | abernathy.mp3 | | ElevenLabs demo, not in the game. Is this closer to the personality you want?
@@ -29,14 +31,6 @@ hair:1 | People | New hair and beards | hair-1.jpg | Before:0,564,600,188 + Now:
 hair:2 | People | New hair, women and men | hair-1.jpg | Before:600,752,600,188 + Now:1800,752,600,188 | Softer edges, hats off the brows. Better, or still not it?
 hair:game1 | People | On the street now, one | hair-2.jpg | 0,890,880,880 | Photographed in the running game, low quality setting. What bothers you most?
 hair:game2 | People | On the street now, two | hair-2.jpg | 880,890,880,880 | Photographed in the running game, low quality setting. What bothers you most?
-openpeople:m01 | People | Realistic man, casual | hunt-people.jpg | 50,48,300,215 | Microsoft Rocketbox, free to use (MIT). Not in the game. Is this the level of people you want?
-openpeople:m05 | People | Realistic man, work vest | hunt-people.jpg | 450,48,300,215 | Microsoft Rocketbox, free to use (MIT). Not in the game. Is this the level of people you want?
-openpeople:m08 | People | Realistic man, blue shirt | hunt-people.jpg | 850,48,300,215 | Microsoft Rocketbox, free to use (MIT). Not in the game. Is this the level of people you want?
-openpeople:m12 | People | Realistic man, denim | hunt-people.jpg | 1250,48,300,215 | Microsoft Rocketbox, free to use (MIT). Not in the game. Is this the level of people you want?
-openpeople:f01 | People | Realistic woman, pink top | hunt-people.jpg | 50,290,300,215 | Microsoft Rocketbox, free to use (MIT). Not in the game. Is this the level of people you want?
-openpeople:f04 | People | Realistic woman, brown jacket | hunt-people.jpg | 450,290,300,215 | Microsoft Rocketbox, free to use (MIT). Not in the game. Is this the level of people you want?
-openpeople:f10 | People | Realistic woman, abaya | hunt-people.jpg | 850,290,300,215 | Microsoft Rocketbox, free to use (MIT). Not in the game. Is this the level of people you want?
-openpeople:f14 | People | Realistic woman, grey jacket | hunt-people.jpg | 1250,290,300,215 | Microsoft Rocketbox, free to use (MIT). Not in the game. Is this the level of people you want?
 openwear:hair | Clothes | Open hair | hunt-people.jpg | 0,567,800,197 + 800,567,800,197 + 0,846,800,197 + 800,846,800,197 | Made for the same body our people use. CC0 and CC BY. Want these in the game?
 openwear:shirts | Clothes | Open shirts and tops | hunt-people.jpg | 0,1125,800,197 + 800,1125,800,197 | Made for the same body our people use. CC0. Want these in the game?
 openwear:suits | Clothes | Open suits | hunt-people.jpg | 0,1403,800,197 + 800,1403,800,197 | Made for the same body our people use. CC0. Want these in the game?

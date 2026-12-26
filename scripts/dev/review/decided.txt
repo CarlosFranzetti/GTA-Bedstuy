@@ -1,4 +1,6 @@
 # Closed questions: one line each. id (of a card, or a new word) | what it was | what he decided | date
+- | Loading pictures, styles A to D | Out. More like GTA 4, more realism, no flat drawings. New ones are being made. | 26 December
+- | People | Realistic people like the seven found ones, for everyone. Our cast and clothes move onto them. | 26 December
 theme:title-a | Title music, track A | Keep it. It is the one in the game. | 24 December
 theme:title-b | Title music, track B | Not used. | 24 December
 theme:title-c | Title music, track C | Not used. No vocals on any of them. | 24 December
