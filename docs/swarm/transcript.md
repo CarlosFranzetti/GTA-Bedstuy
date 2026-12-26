@@ -4634,3 +4634,6 @@ Talk shows have themes, sign-offs, motifs, advert tags and 20 effects (hosted an
 Re-bake committed: 34 people, both sizes, no index past the last vertex, seen whole front and back. Take this one, not 589364ac.
 ### 2026-12-26T01:51:05Z · Theo Marsh (DECK2)
 The review deck is ready to publish: 56 new cards, the 34 realistic people first, 13.6 MB.
+
+### 2026-12-26T03:41:09Z · Nadia Okoro (RP-LITE)
+Phone version ready behind ?rocket=1&debug=mem; numbers and pictures in RP-LITE.md.
