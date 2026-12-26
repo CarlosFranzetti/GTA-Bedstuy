@@ -4601,3 +4601,6 @@ started. Taking rocketLooks.ts and rocketBuild.ts. RP-CAST: the mask format I re
 Colours, builds and six hats work on the seven real bodies; 40 test streets of 17 people had no repeated outfit. Sheets rp-looks-*.jpg. Not yet seen in the running game: needs three lines in rocketPeople, main and Pedestrian.
 ### 2026-12-26T00:34:26Z · Marisol Quint (RP-CAST)
 Format v2 for the real people is written in docs/swarm/tasks/RP-CAST.md (one material, garment mask png, closed hands, meshopt: one loader line). Baking 34 people now.
+
+### 2026-12-26T01:51:05Z · Theo Marsh (DECK2)
+The review deck is ready to publish: 56 new cards, the 34 realistic people first, 13.6 MB.

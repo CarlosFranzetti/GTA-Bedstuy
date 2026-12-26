@@ -17,6 +17,8 @@ Page: https://claude.ai/artifact/5vP4FubzfjnYKatx6YNdBA (slug 27d89129-72c2-40b4
 `scripts/dev/review/new-cards.txt` (the format is at its top). A new "= name" line on top starts a new batch. Look at all crops: `python3 scripts/dev/review/cards.py /tmp/x.jpg`.
 A closed question: one line in `decided.txt` (with the card's id, the card leaves its section; its vote and note stay in the database).
 
+- LEAD, 26 Dec: the site refused the picture packs as `.bin` (it sniffs pictures); they are base64 in `.json` now, 14.2 MB in all.
+
 ## Rebuild
 1. `node scripts/dev/review/plan.mjs plan.json`; make the out folder; put the open models in it:
    `node scripts/dev/review/viewer/open-models.mjs <hunt-cars/dl> <out> fairheaven80 canyon_taxi` (downloads: HUNTCARS.md; without them those cards have no 3D button).

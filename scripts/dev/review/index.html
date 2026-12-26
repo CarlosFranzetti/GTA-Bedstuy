@@ -128,7 +128,7 @@ async function flush(){
 function change(id,part){marks[id]={...marks[id],...part,at:new Date().toISOString()};dirty.add(id);backup();if(!db)status('Kept on this device only. Use Copy as text to send your votes.',true);clearTimeout(timer);timer=setTimeout(flush,part.note===undefined?50:700);tally()}
 // ---- pictures and sound: a new card has its own file, an older one a slice of a pack
 const packs={},urls={};
-function pack(f){return packs[f]??=fetch(f).then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).catch(e=>{delete packs[f];throw e})}
+function pack(f){return packs[f]??=fetch(f).then(r=>{if(!r.ok)throw Error(r.status);return f.endsWith('.json')?r.json().then(j=>Uint8Array.from(atob(j.b64),c=>c.charCodeAt(0)).buffer):r.arrayBuffer()}).catch(e=>{delete packs[f];throw e})}
 async function url(it){const [f,o,n]=it.img||it.audio;if(n===undefined)return f;
   if(!urls[it.id]){const b=await pack(f);urls[it.id]??=URL.createObjectURL(new Blob([b.slice(o,o+n)],{type:it.img?'image/webp':'audio/mpeg'}))}return urls[it.id]}
 function words(it){return (it.lines||[]).map(l=>{const p=el('p');if(l.w)p.append(el('b',{textContent:l.w+': '}));p.append(l.t);return p})}
