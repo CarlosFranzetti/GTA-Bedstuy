@@ -35,6 +35,14 @@ Single-file build with this work: see the report (no builder code in it; the gat
 - `docs/swarm/teams/sheets/opencar-2-dents.jpg`: both after the same two hits.
 - Tools: `scripts/dev/opencar-sheet.mjs` (`--color`, `--level mid`, `--dent 0.7`), `scripts/dev/opencar-shoot.mjs` (street pictures from a hosted build).
 
+## In the running game (hosted build, `?opencars=1&q=medium&map=real`, canvas hidden, 26 Dec 00:16 UTC)
+- `docs/swarm/teams/sheets/opencar-street-1.jpg`, `opencar-street-2.jpg`: 2 of the 5 sedans in the scene were the open mesh (the other
+  three were built before the file arrived). No page errors. Frames 400,010 triangles / 264 draws and 387,662 / 241.
+- Seen: the car stands on its wheels on the road at the right size, takes two different paint colours, has a shadow in the first picture.
+  Its glass is near-opaque black (our glass material on a mesh with no texture coordinates: the cabin does not show through), the chrome
+  bumpers read as flat pale grey, the wheels as plain discs. Not seen: it moving, its lamps at night in the game, a crash in the game.
+- Single-file build with this work in the tree: 11,315,275 bytes, no builder code in it.
+
 ## Seen in the pictures
 - The open car reads as a real late-70s three-box sedan: formal roof, separate chrome bumpers, quad lamps, proper wheel arches, a cabin with
   seats behind real window openings. Ours beside it is a wedge with painted-on detail. Shape: clearly better.
@@ -43,7 +51,6 @@ Single-file build with this work: see the report (no builder code in it; the gat
 - The mid level is rough: the grille and bumper collapse and the wheels go jagged. Hidden by distance only; needs a hand-tuned reduction.
 
 ## Not done, not verified
-- NOT SEEN IN THE RUNNING GAME unless the report says the street pictures arrived (the render queue was full of other seats' jobs).
 - Doors do not open on this car (`doors` is undefined): the door meshes are in the source, separate, and could be hinged.
 - No hood pivot, no light bar, no hubcap loss, no lowered stance, no "worn car" looks (WEAR2) on it.
 - Drivers: nothing done; `group.userData.cabin` still carries our sedan's seat places, which may not match this cabin.
