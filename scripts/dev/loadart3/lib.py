@@ -406,11 +406,11 @@ def curls(p, n=9000, seed=3, length=(.05, .10), r=(.003, .008), keepout=.085):
         S.append(x-d*.012+np.outer(s*L*.62, t)+np.outer(R*e*np.cos(ph), u)+np.outer(R*e*np.sin(ph), w)-np.outer(s*s*L*.15, [0, 0, 1]))
     return strands(S, hair_mat('curl', .93, .4), .00016, .00005, 'curls')
 
-def beard(p, n=60000, seed=5, thr=.16, length=(.003, .007), region=None, melanin=.95, down=.8):
+def beard(p, n=60000, seed=5, thr=.16, length=(.003, .007), region=None, melanin=.95, down=.8, black=False):
     """short hairs wherever the maker's skin picture is dark inside `region(position relative to the mouth)`"""
     P, N, U, g = _sample(p, 'head', n, seed); c = _tex(f'{p.tex}_head_color.tga', U)[:, :3].mean(1); mo = np.array(p.head_of('MUpperLip')); q = P-mo
     ok = (c < thr) & region(q); P, N = P[ok], N[ok]; S = []; print('DBG beard hairs', len(P))
     for x, m in zip(P, N):
         d = m*.55+np.array([0, 0, -down])+g.normal(0, .28, 3); d /= np.linalg.norm(d); L = g.uniform(*length); s = np.linspace(0, 1, 5); b = g.normal(0, .25, 3)
         S.append(x+np.outer(s*L, d)+np.outer(s*s*L, b))
-    return strands(S, hair_mat('beard', melanin, .3, .55), .00006, .000015, 'beard')
+    return strands(S, flat('stub', (.006, .005, .005), .9) if black else hair_mat('beard', melanin, .3, .55), .00006, .000015, 'beard')

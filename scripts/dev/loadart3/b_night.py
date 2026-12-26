@@ -12,13 +12,13 @@ if __name__ == '__main__':
     for sd, dx, dy in (('L', -.42, -.10), ('R', -.30, .16)):
         f = p.head_of(sd+' Foot'); p.leg_to(sd, (f.x+dx, f.y+dy*.6, .10), (-1, 0, .1))
     p.turn('Spine', (0, 1, 0), lean); p.turn('Spine2', (0, 1, 0), -7)
-    p.turn('Neck', 'z', 10); p.turn('Head', 'z', 24); p.turn('Head', (0, 1, 0), -6)
+    p.turn('Neck', 'z', 14); p.turn('Head', 'z', 28); p.turn('Head', (0, 1, 0), -6)
     c = (p.head_of('L Thigh')+p.head_of('R Thigh'))/2; f = Vector((-math.cos(rad(18)), -math.sin(rad(18)), 0)); r = f.cross(Vector((0, 0, 1)))
     for sd, k in (('L', -1), ('R', 1)):
         g = c + r*k*.185 + f*.085 + Vector((0, 0, .085)); p.arm_to(sd, g, r*k*1.0-f*.7); p.hand(sd, Vector((0, 0, -1))-f*.12-r*k*.42, -r*k*.6-f); p.curl(sd, 12)
-    p.face(BrowDownLeft=.55, BrowDownRight=.65, EyeSquintLeft=.8, EyeSquintRight=.8, MouthFrownLeft=.12, MouthFrownRight=.12, EyeBlinkLeft=.24, EyeBlinkRight=.24)
+    p.face(BrowDownLeft=.22, BrowDownRight=.30, EyeSquintLeft=.55, EyeSquintRight=.55, MouthClose=.12, EyeBlinkLeft=.36, EyeBlinkRight=.36)
     e = (p.head_of('LEye')+p.head_of('REye'))/2
-    beard(p, n=170000, thr=.20, length=(.003, .006), region=lambda q: (q[:, 2] > .132-.35*np.clip(q[:, 1]-.05, 0, .3)) & (q[:, 2] > .0) | (q[:, 1] > .10) & (q[:, 2] > .02), down=.25, melanin=.97)
+    beard(p, n=170000, thr=.20, length=(.003, .006), black=True, region=lambda q: (q[:, 2] > .132-.35*np.clip(q[:, 1]-.05, 0, .3)) & (q[:, 2] > .0) | (q[:, 1] > .10) & (q[:, 2] > .02), down=.25, melanin=.97)
     M = mats(True); M['road'] = textured('wetroad', f'{W}/ph/asphalt_04/asphalt_04', scale=3.0, val=.4, sat=.5, wet=1.0)
     for s in (-1, 1):
         y = -8.0
@@ -32,13 +32,14 @@ if __name__ == '__main__':
     for n, x, y, r, q in (('conquer89_pickup', 3.9, 7.6, 0, (.02, .03, .035)), ('sigil07', -3.9, 8, 180, (.03, .03, .03)), ('exterminator00', -3.9, 14, 180, (.02, .04, .06)), ('ace11', 3.9, 13.5, 0, (.08, .08, .08))): car(n, (x, y, 0), r, paint=q)
     # a car coming up the street far off: two lamps and their light on the wet road
     for dx in (-.65, .65):
-        o = lathe([(.001, 0), (.1, 0)], flat('hl', (1, 1, 1), emit=260, ecol=(1, .93, .8)), 24, at=(0, 0, 0)); o.rotation_euler = (rad(90), 0, 0); o.location = (-1.4+dx, 36, .72)
-        light('SPOT', (-1.4+dx, 35.9, .72), 900, (1, .93, .8), .08, target=(-1.2, 0, .5), spot_size=rad(50), spot_blend=.7)
+        o = lathe([(.001, 0), (.1, 0)], flat('hl', (1, 1, 1), emit=140, ecol=(1, .93, .8)), 24, at=(0, 0, 0)); o.rotation_euler = (rad(90), 0, 0); o.location = (1.05+dx, 27, .72)
+        light('SPOT', (1.05+dx, 26.9, .72), 300, (1, .88, .68), .08, target=(1.0, 0, .2), spot_size=rad(50), spot_blend=.7)
     # one shop window glow far left, the accent
     light('AREA', (-6.5, 3.0, 2.2), 60, (.35, .55, 1.0), 2.4, target=e)       # cool side of the night
-    light('AREA', e+Vector((-1.5, -1.0, .55)), 20, (1, .66, .40), .7, target=e)  # weak warm bounce so the face reads
+    light('AREA', e+Vector((-1.5, -.9, .75)), 26, (1, .62, .34), .5, target=e)  # the lamp across the road, on his face
+    light('AREA', (4.6, 1.9, 3.4), 90, SO, .5, target=e)                       # the lamp over the car: rim on head and shoulder
     world(None, .012, tint=(.18, .28, .6))
-    cam = Vector((1.15, -2.45, 1.36)); camera(cam, (2.60, .45, 1.27), 50, focus=e, fstop=2.2)
+    cam = Vector((1.75, -2.75, 1.30)); camera(cam, (2.60, .0, 1.285), 54, focus=e, fstop=1.8)
     sc.view_settings.exposure = float(arg('ev', 1.0))
     out = arg('out', ROOT+'/b.png'); render(out, 1920, 1080, int(arg('s', 32)), int(arg('pct', 40)))
     if arg('mask'): masks(out[:-4], p)

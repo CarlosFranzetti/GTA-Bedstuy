@@ -42,7 +42,7 @@ if __name__ == '__main__':
     q = T+.13
     p.arm_to('R', (-.50, .165, q+.075), (-.7, .5, -.4)); p.hand('R', (-.05, -1, -.28), (0, 0, -1)); p.curl('R', (4, 6, 9, 13), 8)
     p.arm_to('L', (.13, .17, z+.105), (.8, .4, -.3)); p.hand('L', (-.42, -.8, -.45), (0, 0, -1)); p.curl('L', (14, 26, 34, 40), 14)
-    p.face(EyeBlinkLeft=.42, EyeBlinkRight=.42, MouthSmileLeft=.22, MouthSmileRight=.32, BrowInnerUp=.12, EyeLookDownLeft=.7, EyeLookDownRight=.7)
+    p.face(EyeBlinkLeft=.42, EyeBlinkRight=.42, MouthSmileLeft=.22, MouthSmileRight=.32, BrowInnerUp=.40, BrowOuterUpLeft=.18, BrowOuterUpRight=.18, EyeLookDownLeft=.7, EyeLookDownRight=.7)
     curls(p, n=62000)
     # room: brick wall, shelves of records, bulbs
     br = textured('brickin', f'{W}/ph/brick_wall_006/brick_wall_006', scale=2.0, sat=.8, val=.6); box(-5, 3.4, 0, 5, 3.6, 4, br); box(-5, -4, -.1, 5, 4, 0, wood)
@@ -61,7 +61,7 @@ if __name__ == '__main__':
     light('AREA', (-1.5, 1.5, 2.0), 60, (1, .16, .08), .5, target=e+Vector((0, 0, -.1)))   # red edge from the room
     light('AREA', (-1.3, -1.2, 1.3), 5, (.4, .55, 1), 1.4, target=e)                         # faint cool fill
     world(None, .02, tint=(.5, .35, .3))
-    camera((-.92, -1.40, 1.46), (-.10, .20, 1.30), 50, focus=e, fstop=1.6)
+    camera((-.92, -1.40, 1.46), (-.09, .20, 1.325), 49, focus=e, fstop=1.6)
     sc.view_settings.exposure = float(arg('ev', .4))
     out = arg('out', ROOT+'/c.png'); render(out, 1920, 1080, int(arg('s', 32)), int(arg('pct', 40)))
     if arg('mask'): masks(out[:-4], p)
