@@ -31,6 +31,8 @@ try {
   await page.evaluate(() => { window.__gtaDebug.renderer.domElement.style.visibility = 'hidden'; });
   await page.waitForTimeout(2000); await page.keyboard.press('Space'); await page.waitForTimeout(1500);
   await page.evaluate(() => { const d = window.__gtaDebug; d.stopLoop(); d.setHour(15); try { d.peopleForge?.enable?.(true); } catch { /* none */ } d.step(300); try { d.tutorial?.skip?.(); } catch { /* none */ } });
+  // colours, builds and hats go on a few per frame; src/main.ts does not call that yet, so it is called here until nobody waits
+  console.log('dressed', await page.evaluate(async () => { try { const m = await import('/src/entities/rocketSwitch.ts'), r = await import('/src/entities/models/rocketDress.ts'); let n = 0; while (r.stepRocketLooks(50) && n++ < 2000); return 'ok'; } catch (e) { return String(e); } }));
   const cap = () => page.evaluate(() => { const d = window.__gtaDebug; const r = d.renderOnce(); return { url: d.renderer.domElement.toDataURL('image/jpeg', 0.9), total: r.total, tris: r.triangles }; });
   const people = await page.evaluate(() => { const d = window.__gtaDebug, P = d.player.object3D.position; return d.traffic.peds.map((p, i) => ({ i, rocket: p.object3D.userData.rocket ?? null, state: p.state, dist: Math.hypot(p.object3D.position.x - P.x, p.object3D.position.z - P.z), y: p.object3D.position.y })); });
   // RP-MOVE: where the opening crowd stands, seen from the player: how many within 10, 25, 60 and 240 m, and the tightest cluster (3 m)

@@ -247,6 +247,9 @@ export function buildRocketPerson(which: number, rng?: Rng): PedModel | null {
   if (rng) group.scale.setScalar(rng.range(0.97, 1.03));
   group.userData.rocket = L.entry.name;
   group.userData.splay = 0.02;
+  // the bake leaves the arms a little out from straight down (the elbow joint says how far): the pose layers take it back
+  const elbow = group.getObjectByName('armL')?.children.find((c) => c.name === 'elbow');
+  if (elbow) group.userData.armRest = Math.atan2(Math.abs(elbow.position.x), Math.abs(elbow.position.y));
   group.userData.hands = new RocketHands(handy, L.holdL, L.holdR, L.handScale);
   group.userData.halfWidth = (y: number): number => L.halfWidth(y / group.scale.y) * group.scale.x;
   if (L.feet) group.userData.feet = L.feet;

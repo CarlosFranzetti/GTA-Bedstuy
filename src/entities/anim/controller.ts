@@ -351,6 +351,7 @@ export class AnimController {
     this.aliveT = gait.phase * 40;
     // (BodyLayerIn.stoop = this.stoopBaked is NOT passed: with it POSE's elder arm test reads -14.0 deg behind the body against a limit of -12, see BODY-GAIT.md)
     this.bls.rng = (gait.seed | 0) || 1;
+    this.armRest = (t.group?.userData.armRest as number | undefined) ?? 0;
     this.bli = { dt: 0, speed: 0, idleW: 1, yawRate: 0, age: gait.age, armSwing: gait.armSwing, sway: gait.sway, phase0: gait.phase, seed: gait.seed, splay: Math.max((t.group?.userData.splay as number | undefined) ?? 0, gait.age === 'kid' || gait.age === 'teen' ? 0 : this.clearRad(t)), pockets: (t.group?.userData.pockets as number | undefined) ?? 1, startT: -1, stopT: -1 };
   }
 
@@ -616,6 +617,9 @@ export class AnimController {
       const o = this.bones[b];
       if (o) o.rotation.set(p[b * 3], p[b * 3 + 1], p[b * 3 + 2]);
     }
+    // a figure whose rest arm already hangs out from the body (`userData.armRest`, rad) is not lifted that much again
+    const rest = this.armRest;
+    if (rest) { const l = this.bones[3], r = this.bones[5]; if (l && r) { l.rotation.z += rest; r.rotation.z -= rest; } }
     // knees and feet first, so the foot lock below plants the foot as it will be drawn
     this.tidy(true, undefined, rawSpeed > 0.3 && Math.abs(yawRate) < 0.3);
     for (let b = 7; b < BONES.length; b++) { const o = this.bones[b]; if (o) { p[b * 3] = o.rotation.x; p[b * 3 + 1] = o.rotation.y; p[b * 3 + 2] = o.rotation.z; } }
@@ -652,6 +656,7 @@ export class AnimController {
       tidyLeg(t.legs[i], t.knees[i], t.ankles[i], feet ? turn : undefined, locked?.[i] ? LOCKED_SWING : undefined);
     }
   }
+  private armRest = 0;
   private readonly footTurn: [FootTurn, FootTurn] = [{ by: 0, planted: false }, { by: 0, planted: false }];
 
   /** GAIT's run style (runStyle.ts): arms driving opposite to the legs, a forward lean and a lifting knee, faded out while an action, a vault, a jump or a carried load poses the body. */
