@@ -115,6 +115,7 @@ try {
   const got = new Set((arg('only') ? ['bag', 'bus', 'argue', 'vendor', 'group', 'job', 'dog', 'filming', 'shelter'].filter((x) => !arg('only').split(',').includes(x)) : [])), hunt = async (names, send, rounds) => {
     for (let i = 0; i < rounds && names.some((x) => !got.has(x)); i++) {
       if (i % 24 === 0 && send.length) await page.evaluate((w) => window.__send(w), send.filter(([k]) => !got.has(k)).map(([, o]) => o));
+      if (i % 12 === 0 && names.includes('job') && !got.has('job')) await page.evaluate((k) => { const j = window.__gtaDebug.traffic.npc.jobs; if (!j.current) j.force(k); }, arg('job', 'eggs')); // no waiting for the seventy seconds between offers
       await page.evaluate(() => window.__step(15));
       for (const x of names) if (!got.has(x) && i >= (wait[x] ?? 0) && await shoot(x)) { wait[x] = i + 14; if (x === 'job') await caption(); if (count[x] >= 2) got.add(x); }
     }
