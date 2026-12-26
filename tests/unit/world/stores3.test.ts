@@ -15,6 +15,8 @@ import { RETAIL, buildRetail, type RetailId } from '@/world/interiors/shops/reta
 import type { RoomDeps, SpotApi } from '@/world/interiors/rooms';
 import type { IMaterialLibrary } from '@/world/types';
 import { shopDoor } from '@/world/interiors/shops/install';
+import { ROOMS } from '@/world/interiors/shops/retailRooms';
+import { layoutOf } from '@/world/interiors/shops/atlas';
 
 const inv = (): Inventory => new Inventory(PROCEDURAL_RECORDS, null);
 const mk = (n: string): THREE.Material => { const m = new THREE.MeshBasicMaterial(); m.name = n; return m; };
@@ -93,6 +95,27 @@ describe('the six rooms', () => {
         expect(Math.abs(s.x), s.id).toBeLessThan(r.w / 2);
         expect(Math.abs(s.z), s.id).toBeLessThan(r.d / 2);
       }
+      // SHOPLOOK: every spot can be walked to from the door past the rails and furniture (the player is 0.4 round)
+      const world = new World2D(), walk = buildRetail({ materials, quality: 'medium', world } as unknown as RoomDeps, id);
+      const step = 0.1, key = (x: number, z: number): string => `${Math.round(x / step)},${Math.round(z / step)}`;
+      const free = (x: number, z: number): boolean => Math.abs(x) < r.w / 2 - 0.4 && Math.abs(z) < r.d / 2 - 0.4 && !world.overlapsStatic({ x: r.origin.x + x, z: r.origin.z + z }, 0.4);
+      const seen = new Map<string, [number, number]>([[key(walk.spawn.x, walk.spawn.z), [walk.spawn.x, walk.spawn.z]]]), todo = [...seen.values()];
+      expect(free(walk.spawn.x, walk.spawn.z), 'spawn').toBe(true);
+      while (todo.length) {
+        const [x, z] = todo.pop()!;
+        for (const [nx, nz] of [[x + step, z], [x - step, z], [x, z + step], [x, z - step]]) if (!seen.has(key(nx, nz)) && free(nx, nz)) { seen.set(key(nx, nz), [nx, nz]); todo.push([nx, nz]); }
+      }
+      for (const s of walk.spots) expect([...seen.values()].some(([x, z]) => Math.hypot(x - s.x, z - s.z) < s.r * 0.8), `${id} ${s.id}`).toBe(true);
+      // and no spot is swallowed by its neighbour
+      for (const a of walk.spots) for (const b of walk.spots) if (a !== b) expect(Math.hypot(a.x - b.x, a.z - b.z), `${a.id} ${b.id}`).toBeGreaterThan(0.45);
+      // budgets: the room's own meshes, people aside
+      let tris = 0, meshes = 0;
+      walk.group.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) { meshes++; tris += m.geometry.getAttribute('position').count / 3; } });
+      console.log('SHOPLOOK room', id, meshes, 'meshes', tris, 'triangles');
+      expect(meshes).toBeLessThanOrEqual(3);
+      expect(tris).toBeLessThan(60_000);
+      const layout = ROOMS[id];
+      if (layout) for (const [x, y, w, h] of layoutOf({ name: `test-${id}`, panels: layout.panels }).values()) expect(x + w <= 1024 && y + h <= 1024).toBe(true);
       const i = inv(), d = new StyleDesk(i), said: string[] = [];
       const api = { style: d, say: (t: string) => said.push(t), spend: (n: number) => i.spend(n), give: (x: string) => i.giveItem(x), mirror: () => undefined } as unknown as SpotApi;
       for (const s of room.spots) if (s.kind === 'use') s.use!(api);

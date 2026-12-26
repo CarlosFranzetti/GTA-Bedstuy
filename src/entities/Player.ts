@@ -15,7 +15,8 @@ import { sitPose } from '@/entities/models/sitPose';
 import {
   AUTO_VAULT_SPEED, VAULT_REACH, outlineDistance, planVault, topProfile, vaultHeight, vaultProgress, vaultSettings, type VaultCar, type VaultPlan,
 } from '@/entities/vault';
-import { buildPerson as buildPedModel, forgetLook } from '@/entities/models/pedMesh';
+import { buildPerson as buildPedModel, forgetLook, lookReady, lookSteps, peopleReady } from '@/entities/models/pedMesh';
+import { torsoBandsSteps } from '@/entities/models/pedProportions';
 import { styleVariant } from '@/entities/models/styleSpec';
 import { playerStyle } from '@/core/PlayerStyle';
 import { roomCam } from '@/core/RoomCamera';
@@ -50,6 +51,8 @@ export function doorDistance(v: IVehicle, p: Vec2): number {
   return Math.min(door, body);
 }
 const FOOT_RADIUS = 0.4;
+/** SHOPLOOK: ms a frame spent making a tried-on look (one slice more may run over it) */
+const DRESS_BUDGET_MS = 3;
 /**
  * m/s^2 while speeding up and while stopping. Both depend on how fast the body is already going: light on its feet from a standstill
  * (a jog is reached in ~0.4 s), heavier the faster it goes (sprint builds over ~1 s and stops in ~0.4 s over a metre or so).
@@ -314,6 +317,10 @@ export class Player implements Entity {
   private model: (HumanModel & { variant?: number }) | null = null;
   /** STORES3: the `playerStyle.version` the figure was built in. */
   private styled = 0;
+  /** SHOPLOOK: the new look being made, a slice a frame; the old figure stands until it is ready. */
+  private dressing: { variant: number; job: Generator<void, void, void> } | null = null;
+  /** SHOPLOOK: the longest one of those slices took (ms), for measuring. */
+  dressWorstMs = 0;
   private rig: CharacterRig | null = null;
   /** Optional rigged character source (GLB) for the player; set once at boot before constructing the Player. */
   static characterSource: CharacterSource | null = null;
@@ -935,6 +942,7 @@ export class Player implements Entity {
     const b = this.body;
     this.prevPos.x = b.pos.x; this.prevPos.z = b.pos.z; this.prevHeading = b.heading;
     if (this.styled !== playerStyle.version) this.restyle();
+    if (this.dressing) this.stepDressing();
     const mirror = playerStyle.mirror; // STORES3: a step away from the shop mirror and the lens comes back
     if (mirror && (this.moveDir || this.vehicle || Math.hypot(mirror.x - b.pos.x, mirror.z - b.pos.z) > 0.5)) { playerStyle.mirror = null; roomCam.mirror = null; }
     if (this.doorAnim) this.stepDoor(dt);
@@ -1286,19 +1294,47 @@ export class Player implements Entity {
     applyPose(this.object3D, this.body.pos, this.body.heading, 0);
   }
 
-  /** STORES3: `playerStyle.worn` changed (a shop, or a loaded save): the figure is built again in it. */
+  /**
+   * STORES3: `playerStyle.worn` changed (a shop, or a loaded save): the figure is built again in it. SHOPLOOK: a look nobody has
+   * made yet is made over several frames first (`lookSteps`), so trying something on does not stop the game.
+   */
   private restyle(): void {
     this.styled = playerStyle.version;
     const old = this.model;
     if (!old) return; // a rigged character source is not dressed by the shops
-    const variant = styleVariant(playerStyle.worn), was = old.variant;
+    const variant = styleVariant(playerStyle.worn), stale = this.dressing?.variant;
+    this.dressing = null;
+    if (stale !== undefined && stale !== variant && stale !== old.variant) this.forgetTried(stale);
+    if (typeof variant !== 'number' || !peopleReady() || lookReady(this.materials, variant)) { this.wear(variant); return; }
+    const m = this.materials;
+    this.dressing = { variant, job: (function* (): Generator<void, void, void> { yield* lookSteps(m, variant, 1000); yield; yield* torsoBandsSteps(variant); })() };
+  }
+
+  private stepDressing(): void {
+    const d = this.dressing!, t0 = performance.now();
+    let last = t0;
+    for (;;) {
+      const done = d.job.next().done, now = performance.now();
+      this.dressWorstMs = Math.max(this.dressWorstMs, now - last);
+      last = now;
+      if (done) { this.dressing = null; this.wear(d.variant); return; }
+      if (now - t0 >= DRESS_BUDGET_MS) return;
+    }
+  }
+
+  private wear(variant: number | 'player'): void {
+    const old = this.model!, was = old.variant;
     this.object3D.remove(old.group);
     this.model = buildPedModel(this.materials, new Rng('player'), { variant, heightScale: 1 });
     this.object3D.add(this.model.group);
     this.anim = null; this.sat = null;
     if (this.firstPerson) this.model.head.visible = false;
     // a look tried on and left behind is not kept
-    if (was !== undefined && was !== this.model.variant && PED_SPECS[was]?.id.startsWith('worn-')) forgetLook(this.materials, was);
+    if (was !== undefined && was !== this.model.variant) this.forgetTried(was);
+  }
+
+  private forgetTried(variant: number): void {
+    if (PED_SPECS[variant]?.id.startsWith('worn-')) forgetLook(this.materials, variant);
   }
 
   private buildMesh(materials: IMaterialLibrary): void {

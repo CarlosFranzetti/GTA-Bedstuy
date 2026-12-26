@@ -10,6 +10,7 @@ import type { Room, RoomDeps, Spot, SpotApi } from '../rooms';
 import { ShopKit } from './kit';
 import { shopShell, type ShellLook } from './shell';
 import type { AtlasDef, Panel } from './atlas';
+import { ROOMS, type Plan } from './retailRooms';
 
 export type RetailId = 'hype' | 'cardigan' | 'crease' | 'screws' | 'fade' | 'battery';
 
@@ -46,7 +47,7 @@ export const RETAIL: Record<RetailId, RetailDef> = {
     customer: ['"I am not buying. I am seeing who else is."', '"If I wear it once it is an investment. If I wear it twice it is laundry."'],
   },
   cardigan: {
-    id: 'cardigan', prefix: 'th-', w: 8, d: 11, h: 3.1, origin: { x: 3720, z: 3480 }, name: "DEAD MAN'S CARDIGAN", wall: 'PRE-LOVED. SOME STILL GRIEVING.', counter: 'NO HAGGLING. SOME SIGHING.', sub: '#4a3424', accent: '#e8d9a8',
+    id: 'cardigan', prefix: 'th-', w: 4.6, d: 10, h: 2.85, origin: { x: 3720, z: 3480 }, name: "DEAD MAN'S CARDIGAN", wall: 'PRE-LOVED. SOME STILL GRIEVING.', counter: 'NO HAGGLING. SOME SIGHING.', sub: '#4a3424', accent: '#e8d9a8',
     look: look('#c2b497', '#6a5238', '#8a6a48', '#7c5e40', '#c9bfa6'),
     rails: [{ slot: 'outfit', at: 4, label: 'Try on a suit' }, { slot: 'top', at: 0, label: 'Try on a jacket or shirt' }, { slot: 'bottom', at: 1, label: 'Try on trousers' }, { slot: 'shoes', at: 2, label: 'Try on the shoes' }, { slot: 'hat', at: 3, label: 'Try on a hat' }],
     keeper: 'Mrs. Ogundipe', lines: ['Mrs. Ogundipe: "Everything here had one careful owner. Careful is a strong word."', 'Mrs. Ogundipe: "Check the pockets. What you find is yours, unless it is a ferry ticket, I collect those."', 'Mrs. Ogundipe: "That trench has solved nothing. Do not expect it to."'],
@@ -67,7 +68,7 @@ export const RETAIL: Record<RetailId, RetailDef> = {
     keeper: 'Sal', lines: ['Sal: "Bring me the old one. No, the other old one."', 'Sal: "That is not a screw. That is a feeling about a screw."', 'Sal: "Your landlord was in. He bought one washer and left upset."'],
   },
   fade: {
-    id: 'fade', prefix: '', w: 7, d: 8, h: 3.1, origin: { x: 3720, z: 3720 }, name: 'FADE TO BROKE', wall: 'A CUT ABOVE YOUR BUDGET', counter: 'PAY WHEN YOU LOOK', sub: '#1d2a44', accent: '#f2f2f2',
+    id: 'fade', prefix: '', w: 4.6, d: 8, h: 2.9, origin: { x: 3720, z: 3720 }, name: 'FADE TO BROKE', wall: 'A CUT ABOVE YOUR BUDGET', counter: 'PAY WHEN YOU LOOK', sub: '#1d2a44', accent: '#f2f2f2',
     look: look('#b7c3cc', '#1d2a44', '#d6d2c4', '#3a3a3e'),
     rails: [{ slot: 'hair', at: 0, label: 'Sit for a haircut' }, { slot: 'beard', at: 1, label: 'Sit for a shave or beard' }],
     keeper: 'Curtis', lines: ['Curtis: "Hold still. I have opinions and clippers."', 'Curtis: "Who did this to you last time? Do not say. I know. I know."', 'Curtis: "I can fix it. I cannot fix why you did it."'],
@@ -92,8 +93,9 @@ function atlasOf(r: RetailDef): AtlasDef {
     name: `retail-${r.id}`,
     panels: {
       name: sign(768, 112, r.name, r.sub, r.accent), wall: sign(512, 80, r.wall, '#f1ead6', '#23242a'), counter: sign(384, 64, r.counter, r.accent, '#14161a'),
-      mirror: sign(256, 48, 'LOOK. THEN PAY.', r.sub, r.accent), out: sign(128, 64, 'EXIT', '#14703c', '#ffffff'),
-      boxes: { kind: 'goods', w: 512, h: 80, what: 'box', seed: r.id.length * 7 }, packs: { kind: 'goods', w: 512, h: 80, what: r.id === 'screws' ? 'can' : 'pouch', seed: r.id.length * 11 },
+      look: sign(256, 48, 'LOOK. THEN PAY.', r.sub, r.accent), out: sign(128, 64, 'EXIT', '#14703c', '#ffffff'),
+      // a shop with its own layout paints its own pictures; the others have shelves of packets
+      ...(ROOMS[r.id]?.panels ?? { boxes: { kind: 'goods', w: 512, h: 80, what: 'box', seed: r.id.length * 7 }, packs: { kind: 'goods', w: 512, h: 80, what: r.id === 'screws' ? 'can' : 'pouch', seed: r.id.length * 11 } }),
     },
   };
 }
@@ -170,10 +172,9 @@ function till(r: RetailDef, spot: Spot): (a: SpotApi) => void {
   };
 }
 
-export function buildRetail(deps: RoomDeps, id: RetailId): Room {
-  const r = RETAIL[id], { w, d, h } = r;
-  const k = new ShopKit(`retail-${id}`, deps, r.origin, atlasOf(r));
-  const rng = new Rng(`stores3-${id}`);
+/** the first six rooms' plan (STORES3), for a shop that has no layout of its own yet */
+function boxRoom(k: ShopKit, r: RetailDef): Plan {
+  const { w, d, h } = r, rng = new Rng(`stores3-${r.id}`);
   k.solid.dim = 0.86;
   shopShell(k, rng, w, d, h, r.look);
   k.label('name', 0, h - 0.42, -d / 2 + 0.05, 3.6, 0.52, 's');
@@ -192,7 +193,7 @@ export function buildRetail(deps: RoomDeps, id: RetailId): Room {
   // the mirror on the east wall: a tall pale pane in a frame (a lens stands in for the reflection)
   const mz = d / 2 - 2.6, mx = w / 2 - 0.02;
   k.face(mx, 1.2, mz, 1.1, 2.1, 'w', '#5b3a24'); k.face(mx - 0.006, 1.2, mz, 0.96, 1.96, 'w', '#cfe2ea', 1.02); k.face(mx - 0.012, 1.45, mz - 0.22, 0.06, 1.2, 'w', '#f4fbff', 1.02);
-  k.label('mirror', mx - 0.02, 2.42, mz, 0.9, 0.17, 'w');
+  k.label('look', mx - 0.02, 2.42, mz, 0.9, 0.17, 'w');
 
   for (const rail of r.rails) dressBay(k, r, rail.at, rail.slot, stock(r.prefix, rail.slot));
   for (const t of r.things ?? []) dressBay(k, r, t.at, 'thing', []);
@@ -200,22 +201,44 @@ export function buildRetail(deps: RoomDeps, id: RetailId): Room {
   for (const x of [-w / 4, w / 4]) for (let z = -d / 2 + 1.6; z < d / 2 - 0.8; z += 2.6) { k.box(x, h - 0.09, z, 0.3, 0.07, 1.3, '#d9d6cc'); k.box(x, h - 0.11, z, 0.18, 0.03, 1.2, '#f4fbff', true); }
   k.flat(0, 0.012, d / 2 - 0.6, 1.5, 0.7, '#3a332b');
 
-  k.person(new Rng(`${id}-keeper`), 0.6, cz - 0.62, Math.PI, true, 0.6);
-  const hasCustomer = !!r.customer && !k.phone;
-  const cx = w / 2 - 0.9, czz = d / 2 - 1.1;
-  if (hasCustomer) { k.person(new Rng(`${id}-customer`), cx, czz, -Math.PI / 2); k.col.solid(cx, czz, 0.45, 0.45); }
+  const rails: Plan['rails'] = {};
+  for (const rail of r.rails) { const b = bay(r, rail.at); rails[rail.slot] = [b.px, b.pz]; }
+  const sx = w / 2 - 2.3, clothes = r.rails.some((x) => x.slot !== 'hair' && x.slot !== 'beard');
+  if (clothes) { k.box(-w / 2 + 0.3, 0, d / 2 - 0.9, 0.35, 0.45, 0.9, '#6b5238'); k.col.solid(-w / 2 + 0.3, d / 2 - 0.9, 0.4, 0.9); }
+  return {
+    keeper: { x: 0.6, z: cz - 0.62, heading: Math.PI, arms: 0.6 }, till: [0.9, cz + 0.95], talk: [-0.7, cz + 0.95], rails,
+    mirror: r.rails.length ? { x: sx, z: mz, r: 0.8, lens: [w / 2 - 0.25, 1.45, mz] } : undefined,
+    own: clothes ? [-w / 2 + 1.3, d / 2 - 0.9] : undefined,
+    customer: r.customer ? { x: w / 2 - 0.9, z: d / 2 - 1.1, heading: -Math.PI / 2, seated: false, spot: [w / 2 - 1.65, d / 2 - 1.1] } : undefined,
+    light: () => undefined,
+  };
+}
+
+export function buildRetail(deps: RoomDeps, id: RetailId): Room {
+  const r = RETAIL[id], { w, d, h } = r, atlas = atlasOf(r);
+  const k = new ShopKit(`retail-${id}`, deps, r.origin, atlas);
+  const layout = ROOMS[id];
+  if (layout) { k.solid.dim = 1; k.art.dim = 1; }
+  const plan = layout ? layout.build(k, atlas, new Rng(`shoplook-${id}`)) : boxRoom(k, r);
+  if (layout) k.label('out', 0, h - 0.24, d / 2 - 0.05, 0.5, 0.25, 'n');
+
+  const keep = plan.keeper;
+  k.person(new Rng(`${id}-keeper`), keep.x, keep.z, keep.heading, true, keep.arms);
+  const customer = k.phone || !r.customer ? undefined : plan.customer;
+  if (customer?.seated) k.sit(new Rng(`${id}-customer`), customer.x, customer.z, customer.heading);
+  else if (customer) { k.person(new Rng(`${id}-customer`), customer.x, customer.z, customer.heading); k.col.solid(customer.x, customer.z, 0.45, 0.45); }
 
   let line = 0, other = 0;
-  const tillSpot: Spot = { id: 'till', kind: 'use', x: 0.9, z: cz + 0.95, r: 0.85, label: 'Pay at the counter' };
+  const tillSpot: Spot = { id: 'till', kind: 'use', x: plan.till[0], z: plan.till[1], r: 0.85, label: 'Pay at the counter' };
   tillSpot.use = till(r, tillSpot);
   const spots: Spot[] = [
-    { id: 'exit', kind: 'exit', x: 0, z: d / 2 - 0.7, r: 1.2, label: 'Leave' },
+    { id: 'exit', kind: 'exit', x: 0, z: d / 2 - 0.7, r: layout ? 0.9 : 1.2, label: 'Leave' },
     ...(r.rails.length ? [tillSpot] : []), // the phone shop is paid at the shelf
-    { id: 'keeper', kind: 'use', x: -0.7, z: cz + 0.95, r: 0.75, label: `Talk to ${r.keeper}`, use: (a) => a.say(r.lines[line++ % r.lines.length]) },
+    { id: 'keeper', kind: 'use', x: plan.talk[0], z: plan.talk[1], r: 0.75, label: `Talk to ${r.keeper}`, use: (a) => a.say(r.lines[line++ % r.lines.length]) },
   ];
   for (const rail of r.rails) {
-    const b = bay(r, rail.at), list = stock(r.prefix, rail.slot);
-    spots.push({ id: `rail-${rail.slot}`, kind: 'use', x: b.px, z: b.pz, r: 0.85, label: rail.label, use: (a) => {
+    const [x, z] = plan.rails[rail.slot]!, list = stock(r.prefix, rail.slot);
+    spots.push({ id: `rail-${rail.slot}`, kind: 'use', x, z, r: 0.85, label: rail.label, use: (a) => {
       const item = a.style.cycle(list), total = a.style.bill().total;
       tillSpot.label = total ? `Pay at the counter (${money(total)})` : 'Pay at the counter';
       a.say(item ? `On you: ${item.name}, ${a.style.owns(item.id) ? 'already yours' : money(item.price)}. F for the next.` : 'Back on the rail. F to start again.');
@@ -228,23 +251,21 @@ export function buildRetail(deps: RoomDeps, id: RetailId): Room {
       a.give(t.id); a.say(t.say);
     } });
   }
-  if (r.rails.length) {
-    const sz = mz, sx = w / 2 - 2.3;
-    spots.push({ id: 'mirror', kind: 'use', x: sx, z: sz, r: 0.8, label: 'Look in the mirror', use: (a) => {
-      a.mirror({ x: sx, z: sz, heading: Math.PI / 2 }, { x: w / 2 - 0.25, y: 1.45, z: sz, ly: 1.0 });
+  const m = plan.mirror;
+  if (m && r.rails.length) {
+    spots.push({ id: 'mirror', kind: 'use', x: m.x, z: m.z, r: m.r, label: 'Look in the mirror', use: (a) => {
+      a.mirror({ x: m.x, z: m.z, heading: Math.PI / 2 }, { x: m.lens[0], y: m.lens[1], z: m.lens[2], ly: 1.0 });
       if (playerStyle.mirror) a.say(playerStyle.worn.hat === BARE ? 'No hat, no hiding. Walk away when you have seen enough.' : 'You look. You look back. Walk away when you have seen enough.');
     } });
   }
-  if (r.rails.some((x) => x.slot !== 'hair' && x.slot !== 'beard')) {
-    spots.push({ id: 'own', kind: 'use', x: -w / 2 + 1.3, z: d / 2 - 0.9, r: 0.65, label: 'Change back into your own clothes', use: (a) => { a.style.ownClothes(); tillSpot.label = 'Pay at the counter'; a.say('Your own clothes. Nothing you bought is lost.'); } });
-    k.box(-w / 2 + 0.3, 0, d / 2 - 0.9, 0.35, 0.45, 0.9, '#6b5238'); k.col.solid(-w / 2 + 0.3, d / 2 - 0.9, 0.4, 0.9);
-  }
-  if (hasCustomer) spots.push({ id: 'customer', kind: 'use', x: cx - 0.75, z: czz, r: 0.6, label: 'Listen to the other customer', use: (a) => a.say(r.customer![other++ % r.customer!.length]) });
+  if (plan.own) spots.push({ id: 'own', kind: 'use', x: plan.own[0], z: plan.own[1], r: 0.65, label: 'Change back into your own clothes', use: (a) => { a.style.ownClothes(); tillSpot.label = 'Pay at the counter'; a.say('Your own clothes. Nothing you bought is lost.'); } });
+  if (customer) spots.push({ id: 'customer', kind: 'use', x: customer.spot[0], z: customer.spot[1], r: 0.6, label: 'Listen to the other customer', use: (a) => a.say(r.customer![other++ % r.customer!.length]) });
 
+  plan.light();
   const group = k.finish(deps.materials);
   return {
-    id: `shop:${id}`, group, spawn: { x: 0, z: d / 2 - 2.0, heading: 0 }, dancers: 0, spots,
-    camera: { minX: -w / 2, maxX: w / 2, minZ: -d / 2, maxZ: d / 2, ceil: h, dist: 2.8, height: 2.35, look: 1.2, fov: 66, blockers: k.blockers },
+    id: `shop:${id}`, group, spawn: { x: 0, z: d / 2 - (layout ? 1.75 : 2.0), heading: 0 }, dancers: 0, spots,
+    camera: { minX: -w / 2, maxX: w / 2, minZ: -d / 2, maxZ: d / 2, ceil: h, dist: layout ? 2.5 : 2.8, height: layout ? 2.2 : 2.35, look: 1.2, fov: 66, blockers: k.blockers },
     update(t) { k.idle(t); },
   };
 }
