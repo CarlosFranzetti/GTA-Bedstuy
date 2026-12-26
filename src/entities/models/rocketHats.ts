@@ -111,8 +111,8 @@ function peaked(f: HeadFit, hi: boolean): Piece {
   const m = hi ? 15 : 9, half = 1.08, line = (t: number, drop: number): V3[] => { const pts: V3[] = []; for (let i = 0; i < m; i++) {
     const th = -half + (2 * half * i) / (m - 1), e = Math.sqrt(Math.max(0, 1 - Math.pow(th / half, 4))), r = base(th) + 0.001, sx = Math.sin(th), cz = Math.cos(th), L = 0.066 * e * t;
     pts.push([f.c[0] + sx * r + sx * L * 0.3, rim(cz) + 0.006 - 0.03 * t * e - drop, f.c[2] - cz * r - L]); } return pts; };
-  const over = [0, 0.55, 1].map((t) => s.row(line(t, 0), PATENT)), under = [0, 0.55, 1].map((t) => s.row(line(t, 0.006), BAND));
-  s.skin(over, m, false, true); s.skin(under, m, false); s.skin([over[2], under[2]], m, false, true);
+  const over = [0, 0.55, 1].map((t) => s.row(line(t, 0), PATENT)), under = [0, 1].map((t) => s.row(line(t, 0.006), BAND));
+  s.skin(over, m, false, true); s.skin(under, m, false); s.skin([over[2], under[1]], m, false, true);
   // a plain disc on the front of the crown
   const by = bandTop(1) + 0.008, bz = f.c[2] - base(0) - 0.012, disc = (r: number, z: number): number => { const pts: V3[] = []; for (let i = 0; i < 8; i++) { const a = (i / 8) * 2 * Math.PI; pts.push([f.c[0] + Math.sin(a) * r, by + Math.cos(a) * r * 1.15, bz + z]); } return s.row(pts, METAL); };
   s.skin([disc(0.0135, 0.004), disc(0.0115, -0.001), disc(0.0005, -0.004)], 8, true, true);
@@ -211,7 +211,7 @@ export function rocketHat(kind: RocketHat, f: HeadFit, detail: 'hi' | 'mid'): Pi
       // a peak runs forward more than outward
       const dx = all ? sx : sx * 0.35, dz = all ? cz : 0.94; pts.push([b[0] + dx * L, b[1] - drop * t * (all ? 1 : e) - side * Math.pow(Math.abs(Math.sin(th)), 2) * (all ? t : 0.3 + 0.7 * t) - (under ? thick : 0), b[2] - dz * L]); } return pts; };
     const thick = o.thick ?? 0.0028;
-    const steps = hi ? [0, 0.5, 0.9, 1] : [0, 1], a = steps.map((t) => s.row(line(t, false), t === 0.9 ? 0.78 : 1.05)), b = steps.map((t) => s.row(line(t, true), 0.5));      // the darker row is the stitching near the edge
+    const steps = hi ? (all ? [0, 0.5, 1] : [0, 0.5, 0.9, 1]) : [0, 1], a = steps.map((t) => s.row(line(t, false), t === 0.9 ? 0.78 : 1.05)), b = steps.map((t) => s.row(line(t, true), 0.5));      // the darker row is the stitching near the edge
     s.skin(a, m, all, true); s.skin(b, m, all); s.skin([a[a.length - 1], b[b.length - 1]], m, all, true);
   }
   return s.piece();
