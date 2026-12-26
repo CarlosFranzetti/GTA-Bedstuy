@@ -14,6 +14,9 @@ import { colorOf } from '../kit';
 import { band, signBoard, steps } from '../parts';
 import { resolveFacade, type FacadeRecord, type LotFacts, type ResolvedFacade, type WallMat } from './record';
 import { FACADE_RUNS } from './runs';
+import { Fac } from '../koscKit';
+import { koscMats } from '../koscArt';
+import { buildFlank, buildFront, gapGate } from './front';
 
 const OUT: [number, number] = [0, -1];
 const HINT: V3 = [0, 0, -1];
@@ -33,6 +36,7 @@ function shadeNum(c: number, soot: number): number {
 
 /** one lot's building with its front on z = 0 from x0 to x0 + r.width. Returns nothing; colliders go to the kit. */
 export function buildFacadeLot(k: Kit, r: ResolvedFacade, x0: number, detail: number): void {
+  if (r.front) { buildFrontLot(k, r, x0, detail); return; }
   const x1 = x0 + r.width, H = r.height, pitch = r.width / r.bays;
   const m = (key: MaterialKey, v = 0): THREE.Material => k.m(key, v);
   const trim = m('limestone'), dark = m('metalDark'), cornM = m('cornice'), stoopM = m('stoop');
@@ -201,15 +205,34 @@ export function buildFacadeLot(k: Kit, r: ResolvedFacade, x0: number, detail: nu
   }
 }
 
+/** THROOP1: a building whose front is written in metres (front.ts). Viewer coordinates: a = 0 is the viewer's left, i.e. local x1. */
+function buildFrontLot(k: Kit, r: ResolvedFacade, x0: number, detail: number): void {
+  const x1 = x0 + r.width, H = r.height + r.parapet, s = r.front!, [key, v] = WALL_KEY[r.levels[0].mat], wall = r.levels[0].mat === 'stucco' ? koscMats(k.lib).stucco : k.m(key, v), // smooth render for 'stucco' fronts
+     tint = shade(r.levels[0].colour, r.wear.soot);
+  k.wall(wall, x0, 0, x0, r.depth, 0, H, [-1, 0], { color: tint });
+  k.wall(wall, x1, 0, x1, r.depth, 0, H, [1, 0], { color: tint });
+  k.wall(wall, x0, r.depth, x1, r.depth, 0, H, [0, 1], { color: tint });
+  if (k.far || detail < 2) k.wall(wall, x0, 0, x1, 0, 0, H, [0, -1], { color: tint });
+  else k.wall(wall, x0, 0.22, x1, 0.22, r.height, H, [0, 1], { color: tint }); // the back of the parapet
+  k.floor(m2(k), [[x0, 0], [x1, 0], [x1, r.depth], [x0, r.depth]], r.height);
+  k.solidRect(x0, 0, x1, r.depth);
+  buildFront(new Fac(k, x1, 0, -1, 0, 0, -1), s, { width: r.width, height: H, detail, wall, wallColour: tint });
+  const stone = s.stone ?? '#cdc4b0';
+  if (s.flank?.left) buildFlank(new Fac(k, x1, r.depth, 0, -1, 1, 0), s.flank.left, { width: r.depth, height: H, detail, stone, wall, wallColour: tint });
+  if (s.flank?.right) buildFlank(new Fac(k, x0, 0, 0, 1, -1, 0), s.flank.right, { width: r.depth, height: H, detail, stone, wall, wallColour: tint });
+  if (!k.far && detail > 0) for (let i = 0; i < r.roof.length; i++) { const x = x0 + r.width * (0.2 + 0.6 * ((i * 0.618) % 1)), z = r.depth * (0.4 + 0.3 * ((i * 0.382) % 1)); if (r.roof[i] === 'vent') k.cyl(k.m('metalDark'), x, z, 0.2, r.height, H + 0.7, 6); else k.box(r.roof[i] === 'chimney' ? k.m('brickRed') : wall, x - 0.5, r.height, z - 0.5, x + 0.5, H + 1.3, z + 0.5, { color: r.roof[i] === 'chimney' ? undefined : tint }); }
+}
+const m2 = (k: Kit): THREE.Material => k.m('tarRoof', 1);
+
 export interface FacadeRunEntry { rec: FacadeRecord; lot: LotFacts }
 
 /** resolved lots of a run (in the run's order: left to right as seen from the street), scaled so their widths fill `siteW` exactly */
 export function resolveRun(entries: readonly FacadeRunEntry[], siteW: number): ResolvedFacade[] {
   const rs = entries.map((e) => resolveFacade(e.rec, e.lot));
-  const total = rs.reduce((s, r) => s + r.width, 0);
+  const total = rs.reduce((s, r) => s + r.width + (r.gap?.w ?? 0), 0);
   if (Math.abs(total - siteW) > Math.max(1.5, siteW * 0.08)) throw new Error(`facade run: the lots are ${total.toFixed(1)} m wide, the site is ${siteW.toFixed(1)} m`);
   const f = siteW / total;
-  return rs.map((r) => ({ ...r, width: r.width * f }));
+  return Math.abs(f - 1) < 1e-3 ? rs : rs.map((r) => ({ ...r, width: r.width * f, gap: r.gap ? { ...r.gap, w: r.gap.w * f } : null }));
 }
 
 /** the builder of a 'facade' site (layer.ts): `look.run` names the run in runs.ts */
@@ -220,8 +243,10 @@ export function* buildFacadeRun(c: BuildCtx): Generator<void> {
   const rs = resolveRun(entries, row.site.w);
   let x = 0;
   for (const r of rs.slice().reverse()) { // the run lists lots left to right as seen from the street: local x runs right to left
-    buildFacadeLot(k, { ...r, depth: Math.min(r.depth, row.site.d - 0.3) }, x, detail);
-    x += r.width;
+    const g = r.gap, bx = x + (g?.side === 'right' ? g.w : 0); // the viewer's right is the lower local x
+    buildFacadeLot(k, { ...r, depth: Math.min(r.depth, row.site.d - 0.3) }, bx, detail);
+    if (g) { const gx = g.side === 'right' ? x : x + r.width; gapGate(new Fac(k, gx + g.w, 0, -1, 0, 0, -1), 0, g.w, g.gate, detail); }
+    x += r.width + (g?.w ?? 0);
     yield;
   }
 }

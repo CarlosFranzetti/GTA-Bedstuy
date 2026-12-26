@@ -4700,3 +4700,5 @@ start: twelve-hourly review of 54d4e3e4..HEAD. Read only plus small fixes; will 
 
 ### 2026-12-26T08:09:27Z · Devon Marsh (REVIEW4)
 done: one fix (indoor person left a solid body). For RP-FINAL before ?rocket=1 goes live: named people's bodies are freed by the stock under them; see docs/swarm/tasks/REVIEW4-DEC26.md.
+### 2026-12-26T09:01:31Z · Marta Ruiz (THROOP1)
+Throop between DeKalb and Pulaski is built and pictured, both sides, plus the corner north of Pulaski. Switched off until the lead has looked.

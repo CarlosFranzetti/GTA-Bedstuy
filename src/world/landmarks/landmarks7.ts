@@ -12,6 +12,7 @@
  * `ax`; the south side faces north, its local x runs EAST. The building lines are the block rings' (z = -93.1 and -71.8).
  */
 import type { LandmarkRow } from './types';
+import { FACADE_KIT_ON } from './facadeKit/runs';
 
 /** what a shop sells: picks the window display painted in the atlas */
 export type Trade = 'grocery' | 'produce' | 'brazil' | 'dispensary' | 'wine' | 'diner' | 'pizza' | 'deli' | 'salon' | 'barber' | 'electronics' | 'dollar' | 'coffee' | 'catering' | 'garage' | 'smoke' | 'laundry' | 'takeout';
@@ -80,7 +81,7 @@ export function doorSpan(shopId: string, x0: number, x1: number): { dx: number; 
 const DRESS: Record<string, Partial<Pick<Building, 'style' | 'tint' | 'roof' | 'escape' | 'bay' | 'tank' | 'flank'>>> = {
   '3017767504': { tank: true },
   '3017760047': { roof: 'pediment' },
-  '3017760046': { escape: true, flank: 'x0' },
+  '3017760046': FACADE_KIT_ON ? { style: 'painted', tint: '#e3e1db' } : { escape: true, flank: 'x0' }, // THROOP1: slate today; the facade run draws its upper floors and its Throop side, only the shop is left here
   '3017810030': { roof: 'stepped' },
   '3017820007': { style: 'stone', tint: '#b9ad97' },
   '3017820010': { roof: 'stepped' },
@@ -113,7 +114,7 @@ const DEFS: Def[] = [
     blurb: 'A Brazilian lunch counter in green and yellow, with cheese bread, and a tired grill next door.',
     b: [
       { bbl: '3017760047', w: -23.3, e: -17.4, floors: 3, depth: 12, style: 'painted', tint: '#e0b53a', shops: [s('petiski', 'Petiski Brasiski', 'PAO DE QUEIJO, FEIJOADA, NO REGRETS', 'brazil', '#14703c', '#ffdf2e', { blade: true })] },
-      { bbl: '3017760046', w: -17.4, e: -10.7, floors: 3, depth: 14.5, style: 'brick', tint: '#8f4e3c', shops: [s('hearty', 'The Barely Hearty Grill', 'PORTIONS UNDER REVIEW', 'diner', '#7a2a1e', '#f7e6bf', { blade: true })] },
+      { bbl: '3017760046', w: -17.4, e: FACADE_KIT_ON ? -10.95 : -10.7, floors: FACADE_KIT_ON ? 1 : 3, depth: 14.5, style: 'brick', tint: '#8f4e3c', shops: [FACADE_KIT_ON ? s('hearty', 'The Barely Hearty Grill', 'PORTIONS UNDER REVIEW', 'diner', '#17181a', '#e9e0c6') : s('hearty', 'The Barely Hearty Grill', 'PORTIONS UNDER REVIEW', 'diner', '#7a2a1e', '#f7e6bf', { blade: true })] },
     ],
   },
   {
