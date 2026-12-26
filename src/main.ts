@@ -421,6 +421,7 @@ panels.register({ id: 'credits', isOpen: () => credits.isOpen, close: () => cred
 hud.onSplash = (shown) => { splashUp = shown; input.lockBlocked = shown; document.body.classList.toggle('title-up', shown); if (shown) titleMusic.start(); else if (!credits.isOpen && !openingDue) titleMusic.stop(3); }; // title-up: the game's interface is hidden behind the title (hud.css)
 hud.onCredits = () => credits.open();
 const missionHud = new MissionHud(overlay);
+missionHud.connect(events);
 missionHud.setRouter(realGame ? realGame.router : createPointerRouter(grid));
 setTimeout(() => missionHud.showHomeHint(), 2500); // one-time 'your place is the green awning' toast at first spawn
 const minimap = new Minimap(overlay, grid, realGame?.minimapRoads);

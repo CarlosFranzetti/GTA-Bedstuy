@@ -321,6 +321,14 @@ export class MissionHud {
     this.subTimer = setTimeout(() => { this.subEl.hidden = true; this.subTimer = null; }, ms);
   }
 
+  /**
+   * Shows the banner when a job is done. The mission system goes straight from 'active' to 'idle' and never holds 'complete', so waiting for that
+   * status (see `update`) showed no banner for any job; the event is what it does send.
+   */
+  connect(bus: { on(type: 'mission:completed', fn: (e: { title: string }) => void): unknown }): void {
+    bus.on('mission:completed', (e) => this.showPassed(e.title, 0)); // the reward tallies as the cash lands (updateCash adds it)
+  }
+
   /** "MISSION PASSED" banner: the title, then the reward tallies up. Cash that lands while it is up adds to the tally. */
   showPassed(title: string, reward = 0, ms = PASSED_MS): void {
     setText(this.passedTitle, title);

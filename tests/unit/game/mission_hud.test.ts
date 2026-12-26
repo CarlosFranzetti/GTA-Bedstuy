@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { MissionHud, formatClock, formatCash } from '@/ui/MissionHud';
+import { EventBus } from '@/core/Events';
 import type { MissionHudState } from '@/game/missions/types';
 
 const base = (): MissionHudState => ({
@@ -44,6 +45,18 @@ describe('MissionHud', () => {
     expect(q(root, '.msn-timer').hidden).toBe(false);
     expect(q(root, '.msn-timer').classList.contains('low')).toBe(false);
     expect(q(root, '.msn-carry').textContent).toBe('bodega bag, bodega bag');
+  });
+
+  it('a finished job raises the banner and counts the pay, though the status goes from active straight to idle', () => {
+    const bus = new EventBus(), hud = new MissionHud(root);
+    hud.connect(bus);
+    hud.update(base());
+    expect(q(root, '.msn-passed').hidden).toBe(true);
+    bus.emit('mission:completed', { id: 'x', title: 'Bodega Run', cash: 40, message: '', totalCash: 40 });
+    for (let i = 0; i < 300; i++) hud.update({ ...base(), status: 'idle', cash: 40 }, 1 / 60);
+    expect(q(root, '.msn-passed').hidden).toBe(false);
+    expect(q(root, '.msn-passed').textContent).toContain('Bodega Run');
+    expect(q(root, '.msn-passed').textContent).toContain('$40');
   });
 
   it('timer turns urgent in the last 15 seconds and hides when there is no clock', () => {
