@@ -81,7 +81,7 @@ function wearColumn(c: Ctx, x0: number, x1: number, h: number, rng: Rng, chips: 
 
 export function drawStrokes(c: Ctx, word: string, x: number, y: number, lw: number, lh: number, gap: number, width: number): void {
   c.lineWidth = width;
-  c.lineJoin = 'miter';
+  c.lineJoin = 'bevel';
   c.lineCap = 'butt';
   [...word].forEach((ch, i) => {
     const ox = x + i * (lw + gap);
@@ -112,7 +112,7 @@ export const lanePaintPainter: Painter = (ctx, w, h, rng) => {
   speck(LANE_U.white, ['rgb(190,188,182)', 'rgb(236,234,228)'], 160);
   col(LANE_U.yellow, 'rgb(214,166,40)');
   speck(LANE_U.yellow, ['rgb(180,138,44)', 'rgb(232,188,66)'], 160);
-  wearColumn(ctx, X(LANE_U.red[0]) - 4, X(LANE_U.red[1]) + 4, h, rng, 190, [0.24, 0.76]);
+  wearColumn(ctx, X(LANE_U.red[0]) - 4, X(LANE_U.red[1]) + 4, h, rng, 120, [0.24, 0.76]);
   wearColumn(ctx, X(LANE_U.green[0]) - 4, X(LANE_U.green[1]) + 4, h, rng, 90, [0.5]);
   wearColumn(ctx, X(LANE_U.white[0]) - 4, X(LANE_U.white[1]) + 4, h, rng, 45, []);
   wearColumn(ctx, X(LANE_U.yellow[0]) - 4, X(LANE_U.yellow[1]) + 4, h, rng, 40, []);
@@ -126,8 +126,8 @@ export const lanePaintPainter: Painter = (ctx, w, h, rng) => {
     const y = top(range);
     ctx.fillStyle = 'rgba(30,30,33,0.82)';
     ctx.fillRect(x0 + 2, y + 2, cw - 4, ch - 4);
-    const n = word.length, gap = cw * 0.055, lw = (cw * 0.84 - gap * (n - 1)) / n, stroke = Math.min(lw * 0.34, cw * 0.075);
-    drawStrokes(ctx, word, x0 + cw * 0.08, y + ch * 0.09, lw, ch * 0.82, gap, stroke);
+    const n = word.length, gap = cw * 0.1, lw = (cw * 0.86 - gap * (n - 1)) / n, stroke = Math.min(lw * 0.3, cw * 0.06);
+    drawStrokes(ctx, word, x0 + cw * 0.07, y + ch * 0.09, lw, ch * 0.82, gap, stroke);
   }
   // bike mark: two wheels, a frame and a rider's head, seen from the riding direction (top = ahead); no dark patch
   const by = top(LANE_CELL.bike);
@@ -147,5 +147,5 @@ export const lanePaintPainter: Painter = (ctx, w, h, rng) => {
   ctx.moveTo(x0 + cw * 0.43, by + ch * 0.45);
   ctx.lineTo(x0 + cw * 0.39, by + ch * 0.36);
   ctx.stroke();
-  wearColumn(ctx, x0, x0 + cw, h, rng, 130, []);
+  wearColumn(ctx, x0, x0 + cw, h, rng, 36, []); // lighter: the words must stay readable (the street shader chips them too)
 };
