@@ -350,6 +350,12 @@ export async function buildRealWorld(opts: RealWorldOptions): Promise<RealWorld>
   group.add(roads);
   t('roads', t0);
 
+  // LANES: DeKalb's bus and bike lanes and the Throop bus stop, only when built with VITE_LANES=1
+  if (import.meta.env.VITE_LANES === '1' && !opts.forceStandIns) {
+    const lanes = (await import('./lanePaint')).buildLanePaint(net, derived, mats);
+    if (lanes) { group.add(lanes.group); colliders.push(...lanes.colliders); }
+  }
+
   let { spawn, heading } = spawnNear(net, sidewalks, { x: 0, z: 0 });
 
   const bad = badBlocks(net, derived);

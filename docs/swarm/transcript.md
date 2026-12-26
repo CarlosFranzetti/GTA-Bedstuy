@@ -4837,3 +4837,9 @@ started: DEKALB2 merged, repairing pink house, long building, corner block first
 
 ### 2026-12-26T22:32:50Z · Hollis Marten (DEKALB3)
 A and B stand behind VITE_DEKALB2=1; the draw saving is not done; committing and handing back
+
+### 2026-12-26T21:22:00Z · Nadia Brooks (LANES)
+Painting DeKalb Tompkins to Marcus Garvey: new src/world/roadnet/lanePaint.ts, small edits meshRoads/MaterialLibrary/types/Weather. Behind VITE_LANES=1.
+
+### 2026-12-26T22:40:04Z · Nadia Brooks (LANES)
+Done: DeKalb lane paint behind VITE_LANES=1, committed on my branch; no main.ts lines.
