@@ -61,6 +61,7 @@ try {
     return { of: here.length, moved2m: here.filter(([p, x, z]) => Math.hypot(p.body.pos.x - x, p.body.pos.z - z) > 2).length };
   });
   report.splashGone = splashGone;
+  report.rocket = await page.evaluate(() => window.__gtaRocket?.() ?? null);
   const heap = () => page.evaluate(() => Math.round((performance.memory?.usedJSHeapSize ?? 0) / 1048576));
   report.heapMB = { afterStep: await heap() };
   const p1 = await page.evaluate(() => { const b = window.__gtaDebug.player.body.pos; return { x: b.x, z: b.z }; });
