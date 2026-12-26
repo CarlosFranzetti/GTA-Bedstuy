@@ -10,7 +10,7 @@ import type { Fitting, FrontSpec, Opening } from './front';
 const W = (a: number, y: number, w: number, h: number, o: Partial<Opening> = {}): Opening => ({ a, y, w, h, ...o });
 
 // ---------------------------------------------------------------------------------------------- the buff houses (one family)
-const BUFF = '#c9a873', STONE = '#cbbd9f', DARK_BUFF = '#8d6a42', LEAF = '#bfae8b', WATER = '#6e2b25';
+const BUFF = '#cdb287', STONE = '#cbbd9f', DARK_BUFF = '#8d6a42', LEAF = '#bfae8b', WATER = '#6e2b25';
 const PIERS = [0.2, 2.26, 4.35, 6.44, 8.5];
 
 /** upper floors shared by the pair and the corner house: flat heads with big keystones, then round arches under rough stone */
@@ -78,10 +78,10 @@ export function redBlock(w: number, o: { flip?: boolean; meters?: boolean; big: 
 }
 const STUCCO = '#d0c6b0';
 const END = (d: number): Opening[] => [W(d * 0.3, 1.3, 0.8, 1.1), W(d * 0.72, 3.85, 1.2, 1.4), W(d * 0.3, 4.1, 0.7, 1.0), W(d * 0.68, 6.75, 1.2, 1.35), W(d * 0.28, 7, 0.7, 1.0)];
-const RED = { mat: 'brick', colour: '#96452f' } as const, RED_H = { storeyH: [3.0, 2.95, 2.75], parapet: 0.35, depth: 6.1 };
+const RED = { mat: 'brick', colour: '#9a4a35' } as const, RED_H = { storeyH: [3.0, 2.95, 2.75], parapet: 0.35, depth: 6.1 };
 
 // ---------------------------------------------------------------------------------------------- the runs
-const SLATE = '#4d5a66', WHITE = '#e9e8e4', OFF = '#e2dfd6';
+const SLATE = '#5e6d7b', WHITE = '#e9e8e4', OFF = '#e2dfd6';
 
 export const THROOP_RUNS: Record<string, readonly FacadeRunEntry[]> = {
   /** west side, from DeKalb to Pulaski (the viewer faces west: left is DeKalb) */

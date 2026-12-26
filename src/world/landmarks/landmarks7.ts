@@ -81,7 +81,7 @@ export function doorSpan(shopId: string, x0: number, x1: number): { dx: number; 
 const DRESS: Record<string, Partial<Pick<Building, 'style' | 'tint' | 'roof' | 'escape' | 'bay' | 'tank' | 'flank'>>> = {
   '3017767504': { tank: true },
   '3017760047': { roof: 'pediment' },
-  '3017760046': FACADE_KIT_ON ? { style: 'modern', tint: '#4d5a66' } : { escape: true, flank: 'x0' }, // THROOP1: slate today; its Throop side is the facade run
+  '3017760046': FACADE_KIT_ON ? { style: 'modern', tint: '#5e6d7b' } : { escape: true, flank: 'x0' }, // THROOP1: slate today; its Throop side is the facade run
   '3017810030': { roof: 'stepped' },
   '3017820007': { style: 'stone', tint: '#b9ad97' },
   '3017820010': { roof: 'stepped' },
