@@ -1,4 +1,4 @@
-# DEKALB2: DeKalb Avenue round Throop as it looks today (brief, from sixteen pictures the owner sent on 26 Dec 2026)
+# DEKALB2: DeKalb Avenue round Throop as it looks today (brief, from thirty-two pictures the owner sent on 26 Dec 2026)
 
 Words only, from the lead's look. The pictures look like the owner's own phone photos (winter, low sun). They are not in the repository. Until he says they are
 his and may be used, nothing is sampled from them. Real shop names, phone numbers, plates and house numbers are never copied: names come from `DEKALB.md`. No person in them is described or built.
@@ -52,6 +52,30 @@ Status: NOT BUILT. Waits for SIGNS2 (shared files) and for more pictures ("there
 - DeKalb here is one way: from the north kerb a RED BUS LANE, one or two traffic lanes, a painted buffer, a GREEN BIKE LANE along the south kerb with a yellow kerb line; white hatching in the buffers; green breaks into bars at crossings. Bus stop at Throop.
 - Ladder crosswalks, cracked and worn; white short dashes guide through the crossing. Yellow signals on grey poles with a curved mast, thick with stickers. Big round iron covers. Patched asphalt, spray marks in pink.
 - Trees are bare in December, some with a few brown leaves; roots break the walk. Cars: many dark SUVs, few sedans, black vans with invented liveries.
+
+## 7. Second batch (sixteen more): closer, and it wins where it differs from the above
+- SECTION 2 building, THROOP FRONT, whole length (4 storeys, a fifth set back): brick is DEEP RED with scattered CHARCOAL bricks (about one in five) in running bond, thin pale vertical joints every
+  8 to 10 m. Windows black-framed, a big pane beside a narrow one, a black louvre under the big pane; some groups are joined by SALMON-ORANGE panels between narrow panes. Placed irregularly from floor to floor.
+  First floor over the shops: one continuous dark band of small panes, three rows high, broken by plum-brown metal panels. Under it a plain dark bronze fascia about 1.5 m with grilles. Shops set back behind round dark-grey columns.
+  Top: an orange-brown thin cap; in the middle part a projecting frame of grey panels with orange cheeks holds a long balcony, and a second rail on the roof. South end: three small balconies at the corner, salmon panels.
+  Shops from DeKalb southwards: frosted white glass with green plants behind (the dispensary); a wine shop, straw fringe over the window, gold line drawing on the glass, bottles and a small tree; a restaurant with bamboo blinds, round
+  red and black blade sign; a small taqueria, white board with brackets in red; a LAUNDRY: green and white, big window pictures of machines, a green awning with a blue edge, white raised letters with a machine for an O, a green blade sign, a lime green board with a list of services.
+  The laundry's part has banded brick, red and charcoal courses in turn. Roller shutter to a parking entry with small boards. Then a WHITE BOARD FENCE with a red tag and a bare tree behind it up to Kosciuszko.
+- SOUTH-WEST CORNER OF KOSCIUSZKO AND THROOP (this is the corner shop the owner means for the new deli names): 4 storeys, red brick with cream stone bands at every sill and head, toothed cream corner stones, a black bracketed cornice; a white
+  clapboard bay stack in the middle of the Throop side; street floor shop on the corner with a BLACK FASCIA and white raised letters on both streets, a small green neon box, a window full of bright packets. West of it a blue-grey panelled new building, then a taller
+  brick one with fire escapes; a pink-buff blank wall and phone masts behind.
+- SECTION 3 market, close: every pane of the shopfront is a printed sheet framed by a strip of warm white bulbs in pairs. Over each: a strip with a teal to orange sunset, a purple skyline, and one word in fat YELLOW slab letters with a red-brown edge (grocery, snacks, beer, drinks). Under it:
+  slanted bands in PURPLE and ORANGE-YELLOW with black gaps, packed with cans, bottles and packets. Invent every product and leave out nicotine and drug products. Door: black, two leaves, brass pulls, a light box sign with a badge in the same sunset. The corner is cut back under the first floor, held by one white
+  post with a brown foot. A thin white tube lamp under the brown band. Real shelves of crisp packets seen through one window. Blue tag on the wall beside. Off-white stucco is fine-grained, with scuffs.
+  Throop entrance: raised grey metal letters on the wall (our invented name, no number), glass lobby with a cluster of hanging globes, a dome camera on a bent arm, pipes in the brown base, a grey shutter with a large white and black throw-up, a glass office door.
+- The GATE south of it: black wrought iron, two leaves, twisted handles, lattice, ball finials, big scrolls with flowers over it, one red brick pier. Then the OLD WORKS: rough red-brown brick with wide pale mortar and lime bloom, tall sash windows with pale stone sills, a tube lamp, an entry phone.
+- SECTION 4, between the red row and the 2-storey yellow-parapet house, from the west:
+  (a) 5 storeys, 2 windows wide, glazed SLATE-GREY brick that flashes white in low sun; black sliding windows with a grid and a dark shutter box over each; iron rail on the roof; barred window at the street, a frosted glass door under a dark hood, a concrete ramp with a grey
+  steel rail and bicycles tied to it, a red alarm bell. Side wall plain buff render.
+  (b) 6 storeys, 3 windows wide, WARM WHITE render with thin horizontal joints, rust and rain stains under the cornice; top windows taller; a heavy RUSTED STEEL cornice like a row of combs, pigeons on it; a black fire escape in the middle, five balconies, stairs crossing. Street floor clad in RUSTED STEEL
+  sheets, a door with five small square lights, frosted glazing, barn lamps, behind a slatted wood fence on black posts. A cream downpipe at the left edge.
+- NORTH-WEST CORNER (THROOP1's dark slate building) seen again: white window heads and sills, white street floor, black board with white letters, dark red porch; behind it a taller plain dark grey block with a silver flue and a row of condensers on the roof. Its DeKalb side has a grey painted 3-storey neighbour with cream hoods, then the orange-red house.
+- STREET FURNITURE: grey octagonal light poles thick with torn paper bills and stickers; a double-headed lamp arm; yellow signals hung on wires from a long curved mast; bus lane board; a speed camera box.
 
 ## Order of work
 1 the street paint (bus lane, bike lane) from Tompkins to Marcus Garvey; 2 the corner building of section 3; 3 the market building and its neighbour; 4 the north side to the church; 5 the dark brick building; 6 the low buildings and the supermarket; 7 corrections to the red row.
