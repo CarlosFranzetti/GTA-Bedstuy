@@ -4818,3 +4818,8 @@ started: pistol, shotgun, phone, brick and flyer in the realistic hands
 
 ### 2026-12-26T20:15:40Z · Noor (HANDS3)
 pistol grip, stock wrist, phone, brick and the flyer picture done; sheet in teams/sheets/hands3-after.jpg
+### 2026-12-26T20:11:02Z · Nadia Ferreira (DEKALB2)
+Start: merged the photo-tile branch. Building the DeKalb/Throop corner block and the long brick building behind a VITE_DEKALB2 switch: new facadeKit/dekalb.ts, runs.ts, small guarded lines in landmarks7.ts. Not touching shops, signBlades, buildDekalb, placesReal.
+
+### 2026-12-26T21:17:53Z · Nadia Ferreira (DEKALB2)
+Items 1 and 2 built behind VITE_DEKALB2=1 (off): corner block with market and gate, long brick building, pink house. Sheet docs/swarm/teams/sheets/dekalb2-1.jpg. No doors moved. Items 3 to 5 not started.

@@ -39,7 +39,12 @@ try {
   }
   await page.evaluate((HOUR) => { const d = window.__gtaDebug; d.setHour(Number(HOUR)); d.step(5); }, arg('--hour', '17.5'));
   // shots: [name, px, py, pz, lx, ly, lz, hour, fov?]; world metres, y above the pavement
-  for (const [name, px, py, pz, lx, ly, lz, hour, fov] of JSON.parse(readFileSync(arg('--shots'), 'utf8'))) {
+  const list = JSON.parse(readFileSync(arg('--shots'), 'utf8'));
+  if (Number(arg('--wait', 0))) { // DEKALB2: build the first shot's surroundings and give pictures that load late (photo tiles) time to decode
+    await page.evaluate(([px, pz]) => { const d = window.__gtaDebug, rw = window.__gtaRealWorld(); d.teleport(px, pz); d.step(4); rw.streamer.settle(px, pz, 2); rw.landmarks.settle(px, pz, 2); d.settle(30); }, [list[0][1], list[0][3]]);
+    await page.waitForTimeout(Number(arg('--wait', 0)));
+  }
+  for (const [name, px, py, pz, lx, ly, lz, hour, fov] of list) {
     await dismiss();
     const r = await page.evaluate(({ px, py, pz, lx, ly, lz, hour, fov, stat }) => {
       const d = window.__gtaDebug, rw = window.__gtaRealWorld();

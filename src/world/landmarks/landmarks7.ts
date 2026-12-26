@@ -12,7 +12,7 @@
  * `ax`; the south side faces north, its local x runs EAST. The building lines are the block rings' (z = -93.1 and -71.8).
  */
 import type { LandmarkRow } from './types';
-import { FACADE_KIT_ON } from './facadeKit/runs';
+import { DEKALB2_ON, FACADE_KIT_ON } from './facadeKit/runs';
 
 /** what a shop sells: picks the window display painted in the atlas */
 export type Trade = 'grocery' | 'produce' | 'brazil' | 'dispensary' | 'wine' | 'diner' | 'pizza' | 'deli' | 'salon' | 'barber' | 'electronics' | 'dollar' | 'coffee' | 'catering' | 'garage' | 'smoke' | 'laundry' | 'takeout' | 'streetwear' | 'thrift' | 'sneaker' | 'hardware';
@@ -101,6 +101,13 @@ const DRESS: Record<string, Partial<Pick<Building, 'style' | 'tint' | 'roof' | '
   '3017820036': { bay: true },
   '3016010002': { style: 'painted', tint: '#b8a27c', escape: true },
 };
+
+/** DEKALB2 (behind its switch): the corner market lot is drawn whole by a facade run (facadeKit/dekalb.ts); the long brick
+ *  building on the west corner keeps only its shops here, one floor of them, under the run's upper floors. */
+function dekalb2(defs: Def[]): Def[] {
+  return defs.map((d) => d.id === 'bravado-market' ? { ...d, west: 33.0, b: d.b.filter((b) => b.bbl !== '3017820007') }
+    : d.id === 'brake-down-kush' ? { ...d, b: d.b.map((b) => (b.bbl === '3017810040' ? { ...b, floors: 1, style: 'painted' as const, tint: '#5a302b' } : b)) } : d);
+}
 
 /** world x of the west and east ends of each building; converted to site-local below */
 const DEFS: Def[] = [
@@ -195,13 +202,15 @@ const DEFS: Def[] = [
 export const DEKALB_NORTH_Z = -93.1;
 export const DEKALB_SOUTH_Z = -71.8;
 
-export const DEKALB_BUILDINGS: ReadonlyMap<string, readonly Building[]> = new Map(DEFS.map((def) => {
+const LAID = DEKALB2_ON ? dekalb2(DEFS) : DEFS;
+
+export const DEKALB_BUILDINGS: ReadonlyMap<string, readonly Building[]> = new Map(LAID.map((def) => {
   const ax = def.side === 'n' ? def.east : def.west;
   const list: Building[] = def.b.map(({ w, e, ...b }) => ({ ...b, ...DRESS[b.bbl], x0: def.side === 'n' ? ax - e : w - ax, x1: def.side === 'n' ? ax - w : e - ax }));
   return [def.id, list.sort((a, b) => a.x0 - b.x0)];
 }));
 
-export const LANDMARKS7: readonly LandmarkRow[] = DEFS.map((def): LandmarkRow => ({
+export const LANDMARKS7: readonly LandmarkRow[] = LAID.map((def): LandmarkRow => ({
   id: def.id, name: def.name, kind: 'avenue', district: def.name, blurb: def.blurb,
   lots: def.b.flatMap((b) => [b.bbl, ...(b.also ?? [])]),
   site: def.side === 'n'
