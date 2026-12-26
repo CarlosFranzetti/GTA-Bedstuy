@@ -479,7 +479,7 @@ The full list with dates is in `docs/swarm/PRD.md` (Stage 13 onwards).
 - OFF ON PURPOSE: realistic people on phones until his own test (`?rocket=1&debug=mem`); Kosciuszko east (`KOSC_EAST_ON`: redo it with `front.ts` like Throop); venues; Pedro's story.
 - MEASURED on 26 Dec with everything on, real map, software box: low 414k triangles, 201 draws, about 44 MB of people pictures; medium 940k, 351, 131 MB; high 1,131k, 461, 195 MB. No page errors. No real graphics card, no real phone.
 - OPEN:
-  - Street life: the ten-minute play script crashed the page three times, last at its first job, always beside other heavy jobs; cause not known (`docs/swarm/tasks/LIFEFIN.md`, `scripts/dev/npcmind-play.mjs`).
+  - The play script (`npcmind-play.mjs`) runs the page out of memory (5.6 GB with our OLD people too) because it holds the page for a minute at a time and the browser never collects; `scripts/dev/rocket-leak.mjs` lets it breathe: flat at 1.3 GB for 5.5 minutes with new people and street life. Not a leak. 18 game minutes played with the old people: a job done, failed, withdrawn and saved over, doors clear, no errors.
   - Try-on in shops has long steps under the test tool (`SHOPLOOK2.md`). Mirrors read partly as glass doors. The elevated line is drawn through the walls of the older rooms (47k triangles, fixed in six).
   - Clothes on realistic bodies are part of the body: only colours and hats change. Bring him options with pictures. Teenagers and the Hasidic neighbours keep our old bodies. No heavy woman and no older Black face in the source set (two are aged by us).
   - Loading pictures 3 to 6 not made; Lana is weaker than Pedro (offered: redo closer). SCENES2 waits as `docs/swarm/tasks/SCENES2.patch` (staging unseen, mouths only on old bodies).
