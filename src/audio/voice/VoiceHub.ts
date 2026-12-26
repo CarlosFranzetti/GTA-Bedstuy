@@ -12,6 +12,7 @@ import { createPackSource, DEFAULT_PACK_SOURCE, webAudioDecoder, type PackEnv, t
 import { HD_VOICES, type TtsEngine } from './types';
 import type { SpeechLike, UtteranceLike } from '../talk/TalkPlayer';
 import { HOSTED } from './bakedHosts';
+import { SHOW_MUSIC_ON } from './themes/catalogue';
 import { ShowSounds } from './themes/player';
 
 export const HD_STORAGE_KEY = 'wbsy.hdVoices';
@@ -70,7 +71,7 @@ export class VoiceHub {
     this.cache = new ClipCache(opts.persist === undefined ? safeIdb() : opts.persist);
     this.enabled = this.readSetting();
     this.pack = opts.packBase ? createPackSource(DEFAULT_PACK_SOURCE, { base: opts.packBase, fetchImpl: opts.packFetch, decode: webAudioDecoder(opts.ctx), warn: opts.warn ?? ((m) => console.warn(m)) }) : null;
-    this.sounds = HOSTED && opts.packBase ? new ShowSounds(`${opts.packBase}themes/`, opts.packFetch as never) : null;
+    this.sounds = HOSTED && SHOW_MUSIC_ON && opts.packBase ? new ShowSounds(`${opts.packBase}themes/`, opts.packFetch as never) : null;
     this.player = new SpeechPlayer({
       ctx: opts.ctx, dest: opts.dest, speech: opts.speech, makeUtterance: opts.makeUtterance, volume: opts.volume, warn: opts.warn,
       engine: () => (this.enabled ? this._engine : null),

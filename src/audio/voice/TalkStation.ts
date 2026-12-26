@@ -6,7 +6,7 @@
 import { castMember } from './cast';
 import { keepRecorded, TalkSchedule } from './Scheduler';
 import { HOSTED } from './bakedHosts';
-import { decorate } from './themes/catalogue';
+import { decorate, SHOW_MUSIC_ON } from './themes/catalogue';
 import type { PlayHandle } from './SpeechPlayer';
 import type { VoiceHub } from './VoiceHub';
 import type { VoiceContext } from './types';
@@ -117,7 +117,7 @@ export class TalkStation implements TalkLike {
     this.lineCount = 0;
     this.peeked = false;
     // TALKTHEMES: theme or motif, sting, cues and outro ride along with the lines
-    const lines = HOSTED ? decorate(block.show.id, block.ad, block.lines, this.base) : block.lines.slice(this.base);
+    const lines = HOSTED && SHOW_MUSIC_ON ? decorate(block.show.id, block.ad, block.lines, this.base) : block.lines.slice(this.base);
     const music = !!lines[0]?.pre?.length;
     if (music) this.env.setBed(0); // the chord bed is in another key: silent until the host speaks
     if (lines.length === 0) { if (only) this.noRecordings = true; else this.next(my); return; }
@@ -135,7 +135,7 @@ export class TalkStation implements TalkLike {
         if (!this.peeked && this.lineCount >= Math.ceil(lines.length * 0.6)) {
           this.peeked = true;
           const nxt = this.schedule.peekNext(this.env.context());
-          this.env.hub.player.prefetch(HOSTED ? decorate(nxt.show.id, nxt.ad, nxt.lines, 0) : nxt.lines);
+          this.env.hub.player.prefetch(HOSTED && SHOW_MUSIC_ON ? decorate(nxt.show.id, nxt.ad, nxt.lines, 0) : nxt.lines);
         }
       },
       // RADIOLAB: three blocks in a row with no sound means the clips cannot be fetched: stop instead of spinning.
