@@ -32,11 +32,11 @@ export interface Blotch { a: number; y: number; w: number; h: number; colour: st
 export interface RichCornice { y: number; h: number; out: number; colour: string; /** centres of the large scroll brackets */ big?: number[]; /** pitch of the small ones */ small?: number; garland?: boolean }
 export interface RoofRail { h: number; style: 'deck' | 'circles'; colour: string; /** brick piers between the rails */ piers?: number[]; a0?: number; a1?: number }
 export interface Escape { a0: number; a1: number; /** balcony floors, bottom up */ ys: number[]; colour: string; /** bellied basket rails */ basket?: boolean; wreath?: boolean }
-export type FitKind = 'meters' | 'pipe' | 'box' | 'vent' | 'gate' | 'scrollgate' | 'grille' | 'curvedAwning' | 'slopeAwning' | 'globe' | 'bell' | 'panel' | 'goose' | 'duct' | 'tag' | 'bin' | 'skip' | 'cellar' | 'grate' | 'basket' | 'fence' | 'dirt';
+export type FitKind = 'meters' | 'pipe' | 'box' | 'vent' | 'gate' | 'scrollgate' | 'grille' | 'curvedAwning' | 'slopeAwning' | 'globe' | 'bell' | 'panel' | 'goose' | 'duct' | 'tag' | 'bin' | 'skip' | 'cellar' | 'grate' | 'basket' | 'fence' | 'dirt' | 'balcony' | 'planter';
 export interface Fitting { kind: FitKind; a: number; y?: number; w?: number; h?: number; colour?: string; colour2?: string; /** metres in front of the wall (things on the pavement) */ off?: number }
 export interface Board { text: string; a: number; y: number; w: number; bg: string; fg: string; /** projecting board that hangs over the walk */ blade?: boolean }
 export interface FrontStoop { a: number; w: number; steps: number; rise: number; colour: string; rail?: string }
-export interface Flank { openings?: Opening[]; colour?: string }
+export interface Flank { openings?: Opening[]; colour?: string; fittings?: Fitting[]; base?: { h: number; colour: string } }
 export interface FrontSpec {
   openings: Opening[];
   strips?: Strip[]; piers?: Pier[]; diamonds?: Diamond[]; quoins?: Quoins[]; blotches?: Blotch[];
@@ -177,7 +177,13 @@ export function brickDiamond(f: Fac, d: Diamond): void {
   }
 }
 
-export function strip(c: Ctx, s: Strip, width: number): void {
+export function strip(c: Ctx, s: Strip, width: number, holes: readonly Hole[] = []): void {
+  const hit = holes.find((h) => h.y1 > s.y0 + 0.02 && h.y0 < s.y1 - 0.02 && h.a1 > (s.a0 ?? 0) && h.a0 < (s.a1 ?? width));
+  if (hit) { // a band stops at an opening and goes on behind it
+    if (hit.a0 - (s.a0 ?? 0) > 0.05) strip(c, { ...s, a1: hit.a0 }, width, holes);
+    if ((s.a1 ?? width) - hit.a1 > 0.05) strip(c, { ...s, a0: hit.a1 }, width, holes);
+    return;
+  }
   const { f, detail } = c, a0 = s.a0 ?? 0, a1 = s.a1 ?? width, out = s.out ?? 0.03, col = colorOf(s.colour), p = s.pitch ?? 0.24, h = s.y1 - s.y0;
   const kind = detail > 1 ? s.kind ?? 'plain' : 'plain';
   if (kind === 'plain') { if (detail > 1 && out > 0.02) f.sbox(a0, a1, s.y0, s.y1, 0, out, col); else f.st(a0, a1, s.y0, s.y1, Math.max(out, 0.02), col); return; }
@@ -253,6 +259,17 @@ export function fitting(c: Ctx, t: Fitting, i: number): void {
     }
     case 'cellar': { const o = t.off ?? 0.25; f.sbox(a0, a1, 0, 0.05, o, o + 1.5, 0x73777a); if (fine) { f.sbox(a - 0.02, a + 0.02, 0.05, 0.062, o, o + 1.5, 0x2b2d2f); for (const s of [-0.25, 0.25]) f.bar(a + s - 0.08, 0.08, o + 0.8, a + s + 0.08, 0.08, o + 0.8, 0.025, 0x3a3c3e); } return; }
     case 'grate': { const o = t.off ?? 0.2; f.sbox(a0, a1, 0, 0.012, o, o + h, 0x1d1f20, 't'); if (fine) for (let p = a0 + 0.1; p < a1; p += 0.14) f.sbox(p, p + 0.04, 0, 0.022, o, o + h, 0x7a7d7e, 't'); return; }
+    case 'balcony': { // a shallow iron balcony in front of a pair of doors
+      f.sbox(a0, a1, y - 0.1, y, 0, 0.6, 0x1b1c1e); if (!fine) { f.sbox(a0, a1, y + 0.98, y + 1.02, 0.56, 0.6, 0x1b1c1e, 'f'); return; }
+      const n = Math.round(w / 0.14); for (let j = 0; j <= n; j++) f.bar(a0 + (w * j) / n, y, 0.58, a0 + (w * j) / n, y + 1, 0.58, 0.018, 0x1b1c1e);
+      for (const p of [a0, a1]) { f.bar(p, y + 1, 0, p, y + 1, 0.58, 0.035, 0x1b1c1e); for (const o of [0.2, 0.4]) f.bar(p, y, o, p, y + 1, o, 0.018, 0x1b1c1e); }
+      f.bar(a0, y + 1, 0.58, a1, y + 1, 0.58, 0.035, 0x1b1c1e); return;
+    }
+    case 'planter': { // a long box of evergreens
+      f.sbox(a0, a1, 0, 0.55, 0.25, 0.75, col, 'lrf'); f.sbox(a0 + 0.04, a1 - 0.04, 0.5, 0.56, 0.29, 0.71, 0x3a2e22, 't'); solid(f, a0, a1, 0.25, 0.75);
+      if (fine) for (let p = a0 + 0.2, j = 0; p < a1 - 0.1; p += 0.32, j++) { const q = f.p(p, 0, 0.5); k.cone(S, q[0], q[2], 0.24, 0.5, 1.05 + ((j * 0.37) % 0.35), 6, { color: j % 2 ? 0x35502f : 0x46633a }); }
+      return;
+    }
     case 'fence': { // a wire fence round a low roof
       const n = Math.max(2, Math.round(w / 1.8)); for (let j = 0; j <= n; j++) f.bar(a0 + (w * j) / n, y, -0.2, a0 + (w * j) / n, y + h, -0.2, 0.05, col);
       f.bar(a0, y + h, -0.2, a1, y + h, -0.2, 0.04, col);
@@ -303,14 +320,14 @@ export function buildFront(f: Fac, s: FrontSpec, o: FrontCtx): void {
     if (q.head && q.head !== 'none') {
       if (!cut) f.st(x0 - 0.12, x1 + 0.12, h.y1, h.y1 + (q.head === 'arch' ? 0.34 : 0.24), 0.04, stone);
       else if (q.head === 'flat') f.box(rough, x0 - 0.14, x1 + 0.14, h.y1, h.y1 + 0.26, 0, 0.07, stone);
-      else if (h.arch) stoneArch(f, h, q.head === 'arch' ? 0.4 : 0.24, q.head === 'arch' ? 0.09 : 0.15, stone, q.head === 'arch' ? 9 : 7);
+      else if (h.arch) stoneArch(f, h, q.head === 'arch' ? 0.32 : 0.24, q.head === 'arch' ? 0.09 : 0.15, stone, q.head === 'arch' ? 9 : 7);
       else { f.box(rough, x0 - 0.2, x1 + 0.2, h.y1, h.y1 + 0.34, 0, 0.08, stone); f.box(rough, q.a - 0.16, q.a + 0.16, h.y1 - 0.04, h.y1 + 0.5, 0.02, 0.15, mul(stone, 1.05)); }
     }
     if (q.bars && cut) windowBars(f, x0 + 0.03, x1 - 0.03, q.y, h.y1 - (h.arch ?? 0) * 0.35, q.bars);
     if (q.ac && cut) { f.sbox(q.a - 0.31, q.a + 0.31, q.y, q.y + 0.42, -0.1, 0.33, 0xc4c1b7); for (let y = q.y + 0.08; y < q.y + 0.38; y += 0.08) f.st(q.a - 0.26, q.a + 0.26, y, y + 0.035, 0.333, 0x6d6c67); }
   });
   if (cut) for (const p of s.piers ?? []) f.box(o.wall, p.a - p.w / 2, p.a + p.w / 2, p.y0, p.y1, 0, p.out ?? 0.12, p.colour ? colorOf(p.colour) : o.wallColour, 'lrtf');
-  if (!k.far) for (const b of s.strips ?? []) strip(c, b, W);
+  if (!k.far) for (const b of s.strips ?? []) strip(c, b, W, holes);
   if (detail > 0) for (const d of s.diamonds ?? []) if (cut) brickDiamond(f, d); else f.poly(f.M.stucco, [[d.a - d.r, d.y], [d.a, d.y - d.r], [d.a + d.r, d.y], [d.a, d.y + d.r]], 0.02, colorOf(d.colour));
   if (cut) for (const q of s.quoins ?? []) for (let y = q.y0, j = 0; y < q.y1 - 0.1; y += 0.36, j++) { const w = j % 2 ? 0.34 : 0.56, e = q.end === 'left'; f.box(rough, e ? 0 : W - w, e ? w : W, y + 0.012, Math.min(q.y1, y + 0.348), 0, 0.05, colorOf(q.colour)); }
   if (s.cornice) richCornice(c, 0, W, s.cornice);
@@ -359,6 +376,8 @@ function frontStoop(c: Ctx, st: FrontStoop): void {
 export function buildFlank(f: Fac, s: Flank, o: { width: number; height: number; detail: number; stone: string }): void {
   if (s.colour) f.rect(f.k.m('brickPainted'), 0, o.width, 0, o.height, 0.012, colorOf(s.colour));
   const detail = f.k.far ? 0 : o.detail, st = colorOf(o.stone);
+  if (s.base) f.rect(f.k.m('brickPainted'), 0, o.width, 0, s.base.h, 0.014, colorOf(s.base.colour));
+  (s.fittings ?? []).forEach((t, i) => fitting({ f, detail }, t, i));
   (s.openings ?? []).forEach((q, i) => {
     fill({ f, detail: Math.min(detail, 1) }, q, 0.03, i);
     if (detail > 0 && q.fill !== 'door' && q.fill !== 'louvre') { f.st(q.a - q.w / 2 - 0.1, q.a + q.w / 2 + 0.1, q.y - 0.12, q.y, 0.05, st); if (q.head) f.st(q.a - q.w / 2 - 0.1, q.a + q.w / 2 + 0.1, q.y + q.h, q.y + q.h + 0.2, 0.05, st); }

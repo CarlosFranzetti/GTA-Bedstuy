@@ -166,6 +166,7 @@ export class LandmarkLayer {
     const seen = new Set<string>();
     const out: MapPlaceOut[] = [];
     for (const e of this.entries) {
+      if (e.row.kind === 'facade') continue; // ordinary houses: no gold name on the map
       if (e.row.kind === 'subway') { if (seen.has(e.row.name)) continue; seen.add(e.row.name); }
       out.push({ id: `lm:${e.row.id}`, kind: 'venue', label: e.row.name, x: e.cx, z: e.cz, color: e.row.kind === 'subway' ? '#7fb2e8' : '#8fd18a' });
     }
@@ -175,6 +176,7 @@ export class LandmarkLayer {
   /** the invented name of the site that p stands on or just outside of, else null (HUD place label) */
   areaAt(p: Vec2): string | null {
     for (const e of this.entries) {
+      if (e.row.kind === 'facade') continue; // the HUD keeps the street's own name
       const s = e.row.site;
       const X = p.x - s.ax, Z = p.z - s.az;
       const lx = X * s.fx + Z * s.fz, lz = X * s.nx + Z * s.nz;

@@ -167,13 +167,13 @@ describe('landmark builders stay within budget', () => {
   });
   it('areaAt names the site and map places carry the invented names', () => {
     const layer = new LandmarkLayer({ materials: stubLib(), tier: 'low' });
-    for (const l of LANDMARKS) {
+    for (const l of LANDMARKS.filter((x) => x.kind !== 'facade')) { // rows of ordinary houses carry no name on the HUD or the map
       const s = l.site;
       const p = { x: s.ax + s.fx * s.w / 2 + s.nx * s.d / 2, z: s.az + s.fz * s.w / 2 + s.nz * s.d / 2 };
       expect(layer.areaAt(p)).toBeTruthy();
     }
     const labels = layer.mapPlaces.map((m) => m.label);
-    for (const l of LANDMARKS.filter((x) => x.kind !== 'subway')) expect(labels).toContain(l.name);
+    for (const l of LANDMARKS.filter((x) => x.kind !== 'subway' && x.kind !== 'facade')) expect(labels).toContain(l.name);
     expect(new Set(labels).size).toBe(labels.length);
     expect(layer.areaAt({ x: 1e6, z: 1e6 })).toBeNull();
   });
