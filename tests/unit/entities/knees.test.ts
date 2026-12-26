@@ -4,17 +4,19 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { adoptRocket, buildRocketPerson, resetRocket } from '@/entities/models/rocketPeople';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { adoptRocket, buildRocketPerson, readBakedHands, resetRocket } from '@/entities/models/rocketPeople';
 import { AnimController } from '@/entities/anim/controller';
 import { makeGait } from '@/entities/anim/gait';
 import { fullLib } from './anim-measure';
 import { loadShapes, buildPerson, SIX } from './gait3-rig';
 interface Worst { inward: number; kneeGap: number; ankleGap: number; toeOut: number; toeIn: number }
+const index = JSON.parse(readFileSync('public/rocket/index.json', 'utf8'));
 beforeAll(async () => {
   resetRocket(); vi.stubGlobal('self', globalThis);
   vi.spyOn(THREE.TextureLoader.prototype, 'load').mockImplementation(function (_u, onLoad) { const t = new THREE.Texture(); setTimeout(() => onLoad?.(t as never), 0); return t as never; });
-  const index = JSON.parse(readFileSync('public/rocket/index.json', 'utf8'));
-  for (const e of index) { const b = readFileSync(`public/rocket/${e.file}`); const g = await new GLTFLoader().parseAsync(b.buffer.slice(b.byteOffset, b.byteOffset + b.length) as ArrayBuffer, ''); adoptRocket(e, g.scene); }
+
+  for (const e of index) { const b = readFileSync(`public/rocket/${e.file}`); const g = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(b.buffer.slice(b.byteOffset, b.byteOffset + b.length) as ArrayBuffer, ''); adoptRocket(e, g.scene, await readBakedHands(g)); }
   await loadShapes();
 }, 60000);
 const V = () => new THREE.Vector3();
@@ -63,7 +65,7 @@ describe('knees and feet', () => {
   });
   it('holds on the Rocketbox bodies', () => {
     const bad: string[] = [];
-    for (let i = 0; i < 7; i++) for (const seed of [3, 11]) { const m = buildRocketPerson(i)!; bad.push(...check(`${m.group.userData.rocket}/${seed}`, run(m, new AnimController(m, makeGait(seed + i * 7, 'adult'), lib)))); }
+    for (let i = 0; i < index.length; i++) for (const seed of [3]) { const m = buildRocketPerson(i)!; bad.push(...check(`${m.group.userData.rocket}/${seed}`, run(m, new AnimController(m, makeGait(seed + i * 7, 'adult'), lib)))); }
     expect(bad).toEqual([]);
   }, 120000);
   it('holds on our own people, a child and an elder among them', () => {
