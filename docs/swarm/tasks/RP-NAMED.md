@@ -92,3 +92,5 @@ this BEFORE `const player = new Player(`:
 What it says for any old body still shown: hips too wide (men 1.16, women 1.29 of the real), women's neck much too thick (1.45) and feet too long
 (1.18), waists and chests 14 to 38 percent wider clothed, shoulder joints too close together (0.90), men's legs long (1.08). Heads, hands,
 thighs and trouser hems are about right. (Clothing adds 3 to 7 cm at chest and waist on the old body.)
+
+`tests/unit/entities`: 1,446 passed, 14 skipped; one file fails to load (`rocket-move.test.ts`: no meshopt decoder set; RP-MOVE's test).

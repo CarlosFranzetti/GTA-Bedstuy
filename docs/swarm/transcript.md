@@ -4638,3 +4638,6 @@ Start. Taking src/audio/announcer/, src/audio/sc/ScStation.ts, src/audio/live/Li
 
 ### 2026-12-26T02:23:56Z · Rosa Delgado (RADIOSTART)
 Done in my branch: announcer waits for the music to be seen moving plus 5 s, on every station. audio+radio+ui tests green, tsc clean. Nothing heard.
+
+### 2026-12-26T03:18:05Z · Theo Baptiste (RP-NAMED)
+Done: named cast, player, officers and children on the realistic bodies behind ?rocket=1; sheets in docs/swarm/teams/sheets/rp-named-*.jpg; one main.ts line for the lead.
