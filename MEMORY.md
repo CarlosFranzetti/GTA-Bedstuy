@@ -473,7 +473,7 @@ The full list with dates is in `docs/swarm/PRD.md` (Stage 13 onwards).
 
 ## State on 26 Dec 2026 (this section is the truth about now)
 
-- LIVE since 14:28 UTC, 26 Dec: `c8ce5325`, round 30: every new game starts as Pedro. Release check CLEAN, four boots, single file 10,841,664 bytes. Working now: TIKO (cameo, look first).
+- LIVE since 14:28 UTC, 26 Dec: `c8ce5325`, round 30: every new game starts as Pedro. Release check CLEAN, four boots, single file 10,841,664 bytes. Working now: TIKO4 (joins TIKO2's look and TIKO3's Afterloft part, off by `VITE_TIKO`; kept OFF this public branch until he has approved him and his friend agrees), HAZEBAND (a grey band across close walls on medium and high: buildings missing from the depth proxies).
 - WAS LIVE since 13:27 UTC, 26 Dec: `84819934`, round 29: shop mirrors, no elevated line indoors, Kosciuszko dishes and signs (BUGS26). Release check CLEAN, four boots, single file 10,824,686 bytes.
 - WAS LIVE since 12:10 UTC, 26 Dec: `2d5a4961`, round 28: Lana again, the red car and Margo on the loading screen, FOUR pictures in all (the commit message says five: wrong). Release check CLEAN, four boots (desktop real 446k triangles, 227 draws; grid 422k, 215; phone real 271k, 92; phone grid 190k, 93), single file 10,824,305 bytes.
 - WAS LIVE since 11:47 UTC, 26 Dec: `a01681ce`, round 27: Kosciuszko from the residence to Marcus Garvey rebuilt with front.ts (KOSC2, `KOSC_EAST_ON`), night windows that differ there and on Throop. Release check CLEAN: every folder, four boots (desktop real 446k triangles, 227 draws; grid 398k, 215; phone real 271k, 92; phone grid 191k, 93), single file 10,823,848 bytes. Weak: two signs behind trees, dishes like cones, few panes in the Gothic windows.
