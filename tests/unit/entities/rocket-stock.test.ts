@@ -1,0 +1,89 @@
+import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import * as THREE from 'three';
+import { armGuard, fitPerson, GUARD_KEY, RocketStock, STOCK, stockOrder } from '@/entities/models/rocketStock';
+import type { RocketEntry, RocketTemplate } from '@/entities/models/rocketPeople';
+import type { PedModel } from '@/entities/models/pedBody';
+
+const index = JSON.parse(readFileSync('public/rocket/low/index.json', 'utf8')) as RocketEntry[];
+const person = (name: string, scene: THREE.Object3D): THREE.Object3D => { const g = new THREE.Group(); g.userData.rocket = name; scene.add(g); return g; };
+
+describe('the few bodies held at once', () => {
+  it('takes grown bodies only, women and men in turn', () => {
+    const o = stockOrder(index);
+    expect(o.every((e) => e.age !== 'child' && e.age !== 'elder')).toBe(true);
+    expect(o.slice(0, STOCK.phone.bodies).filter((e) => e.sex === 'f')).toHaveLength(STOCK.phone.bodies / 2);
+  });
+
+  it('fills to the tier, leaves a failed download out and tries another', async () => {
+    const bad = stockOrder(index)[0].name;
+    const s = new RocketStock(STOCK.phone, stockOrder(index), async (e) => e.name !== bad, () => null, () => undefined);
+    await s.fill();
+    expect(s.size).toBe(8);
+    expect(s.names).not.toContain(bad);
+    expect(s.failed).toBeGreaterThan(0);
+  });
+
+  it('frees a body only when nobody wears it, and never holds more than the tier allows', async () => {
+    const freed: string[] = [], scene = new THREE.Group();
+    let held = 0, peak = 0;
+    const s = new RocketStock(STOCK.phone, stockOrder(index), async () => { peak = Math.max(peak, ++held); return true; },
+      (name) => ({ entry: { name } }) as unknown as RocketTemplate, (t) => { held--; freed.push(t.entry.name); });
+    await s.fill();
+    const first = s.names[0], g = person(first, scene);
+    s.wore(g);
+    s.step(100);
+    expect(s.names).not.toContain(first);
+    for (let t = 102; t < 200; t += 2) s.step(t);
+    expect(freed).toEqual([]);
+    scene.remove(g);
+    s.step(200);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(freed).toEqual([first]);
+    expect(s.people).toBe(0);
+    for (let t = 202; t < 2000; t += 2) { s.step(t); await new Promise((r) => setTimeout(r, 0)); }
+    expect(freed.length).toBeGreaterThan(5);
+    expect(peak).toBeLessThanOrEqual(8);
+    expect(s.size).toBe(8);
+  });
+});
+
+describe('the guard against a page that dies', () => {
+  const store = (): { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void } => {
+    const m = new Map<string, string>();
+    return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => void m.set(k, v), removeItem: (k) => void m.delete(k) };
+  };
+  it('starts, keeps the next start off when the page never left, then allows it again', () => {
+    const s = store();
+    expect(armGuard(s, null, null)).toBe(true);
+    expect(armGuard(s, null, null)).toBe(false);
+    expect(armGuard(s, null, null)).toBe(true);
+  });
+  it('a page left properly, or put in the background, is not a failure', () => {
+    const s = store(), on: Record<string, () => void> = {};
+    const win = { addEventListener: (k: string, f: () => void) => { on[k] = f; } } as unknown as Window;
+    const doc = { visibilityState: 'visible' as DocumentVisibilityState, addEventListener: (k: string, f: () => void) => { on[k] = f; } };
+    armGuard(s, win, doc as unknown as Document);
+    on.pagehide();
+    expect(s.getItem(GUARD_KEY)).toBeNull();
+    on.pageshow();
+    expect(s.getItem(GUARD_KEY)).toBe('1');
+    doc.visibilityState = 'hidden'; on.visibilitychange();
+    expect(s.getItem(GUARD_KEY)).toBeNull();
+  });
+});
+
+describe('one person on a tier', () => {
+  it('gets the tier distances and is skipped outside the view on a phone', () => {
+    const group = new THREE.Group(), lod = new THREE.LOD();
+    lod.name = 'pedLod';
+    const mesh = new THREE.SkinnedMesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial());
+    mesh.frustumCulled = false;
+    lod.addLevel(mesh, 0); lod.addLevel(new THREE.Group(), 12); lod.addLevel(new THREE.Group(), 40);
+    group.add(lod);
+    fitPerson({ group } as unknown as PedModel, STOCK.phone);
+    expect(lod.levels.map((l) => l.distance)).toEqual([0, 1, 14]);
+    expect(mesh.frustumCulled).toBe(true);
+    expect(mesh.boundingSphere!.radius).toBeGreaterThan(2);
+  });
+});

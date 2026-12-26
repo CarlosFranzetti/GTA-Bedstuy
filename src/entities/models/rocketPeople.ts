@@ -52,6 +52,8 @@ let built = 0;
 /** what exists: bodies loaded, people built from them, closed-hand geometries made so far */
 export const rocketStats = (): { bodies: number; built: number; handGeometries: number } =>
   ({ bodies: LOADED.length, built, handGeometries: LOADED.reduce((s, t) => s + t.levels.reduce((a, l) => a + l.reduce((b, p) => b + (p.hands?.size ?? 0), 0), 0), 0) });
+/** RP-LITE (rocketStock.ts): takes a body off the list, so nobody new wears it; people already wearing it keep it. The caller frees it. */
+export function unlistRocket(name: string): RocketTemplate | null { const i = LOADED.findIndex((t) => t.entry.name === name); return i < 0 ? null : LOADED.splice(i, 1)[0]; }
 /** tests: forget everything loaded */
 export function resetRocket(): void { LOADED.length = 0; built = 0; warm = null; turn.m = 0; turn.f = 0; }
 

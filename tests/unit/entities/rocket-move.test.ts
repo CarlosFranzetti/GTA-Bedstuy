@@ -225,7 +225,8 @@ describe('rocket people move like ours', () => {
     g.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (m) mats.add(m); });
     expect(mats.size).toBe(index.length * 2);
     expect(rocketWanted('medium', '?rocket=1', true)).toBe(true);
-    expect(rocketWanted('low', '?rocket=1', true)).toBe(false);
+    expect(rocketWanted('low', '?rocket=1', true)).toBe(true);
+    expect(rocketWanted('phone', '?rocket=1', true)).toBe(true);
     expect(rocketWanted('medium', '', true)).toBe(false);
     expect(rocketShare('?rocket=1')).toBe(1);
     expect(rocketShare('?rocket=1&rocketshare=0.5')).toBe(0.5);

@@ -35,7 +35,7 @@ try {
   await page.route('**/*', (r) => { const h = new URL(r.request().url()).hostname; return h === 'localhost' || h === '127.0.0.1' ? r.continue() : r.abort(); });
   page.on('console', (m) => { const t = m.text().slice(0, 300); if (m.type() === 'error' && !/net::ERR_FAILED|Failed to load resource/.test(t)) errors.push(t); else if (m.type() === 'warning' && /NaN|non-finite|computed min\/max/i.test(t)) warnings.push(t); });
   page.on('pageerror', (e) => errors.push('pageerror: ' + String(e).slice(0, 300)));
-  const qs = ['perf=0', q ? `q=${q}` : '', map ? `map=${map}` : ''].filter(Boolean).join('&');
+  const qs = ['perf=0', q ? `q=${q}` : '', map ? `map=${map}` : '', arg('query', '')].filter(Boolean).join('&');
   await page.goto(`http://localhost:${port}/?${qs}`, { waitUntil: 'load', timeout: 180_000 });
   await page.waitForFunction(() => window.__gtaReady === true, null, { timeout: 15 * 60_000 });
   await page.evaluate(() => { window.__gtaDebug.renderer.domElement.style.visibility = 'hidden'; });
