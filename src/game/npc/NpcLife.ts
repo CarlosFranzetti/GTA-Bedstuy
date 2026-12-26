@@ -14,6 +14,7 @@ import { hyp } from '@/core/Math2';
 import type { EventBus } from '@/core/Events';
 import { Rng } from '@/core/Rng';
 import { Pedestrian } from '@/entities/Pedestrian';
+import { groundAt } from '@/world/Ground';
 import type { Graph, Lot } from '@/world/types';
 import { voiceFor } from '@/game/pedBarks';
 import { setAllyProvider } from '@/game/combat/brawl';
@@ -21,7 +22,7 @@ import { ADULT_ONLY_OBJECTIVES, AFFILIATIONS, friendly, objectivesFor, pickAffil
 import { StreetJobs, type JobHost } from './jobs';
 import { BAKED_FALLBACK, LINES, THANKS } from './lines';
 import { MIND_CAPS, mindWeights, paceOf, temperOf, type Temper } from './minds';
-import { headingTo, NpcPlaces, type Anchor, type Place, type PlaceKind } from './places';
+import { DOOR_OUT, headingTo, NpcPlaces, type Anchor, type Place, type PlaceKind } from './places';
 import { NpcProps, type Prop } from './props';
 import type { AffId, Memory, Mood, NpcMemory, ObjId, Slot } from './types';
 
@@ -174,6 +175,7 @@ export class NpcLife {
     this.acc = 0;
     const t0 = typeof performance !== 'undefined' ? performance.now() : 0;
     this.places.sync();
+    if (this.props && this.o.stops?.length && this.stats.ticks % 8 === 0) this.standPoles(player);
     const near = this.near; near.length = 0;
     for (let i = 0; i < peds.length; i++) { const p = peds[i]; if (hyp(p.body.pos.x - player.x, p.body.pos.z - player.z) <= this.radius) near.push(p); }
     if (near.length > this.peopleCap) { const d = (p: Pedestrian): number => hyp(p.body.pos.x - player.x, p.body.pos.z - player.z); near.sort((a, b) => d(a) - d(b)); near.length = this.peopleCap; }
@@ -369,18 +371,48 @@ export class NpcLife {
     return true;
   }
 
+  /** A pole and sign at each of the city's bus stops near the player, there whether or not anybody is waiting. */
+  private standPoles(player: Vec2): void {
+    const near: Array<{ s: Vec2; d: number }> = [];
+    for (const s of this.o.stops!) { const d = hyp(s.x - player.x, s.z - player.z); if (d < 70) near.push({ s, d }); }
+    near.sort((a, b) => a.d - b.d);
+    const poles: Array<{ x: number; y: number; z: number; spin: number }> = [];
+    for (const { s } of near.slice(0, 3)) {
+      const pl = this.places.kerbPlace(s);
+      if (!pl) continue;
+      const x = pl.centre.x + pl.outward.x * (DOOR_OUT + 0.15), z = pl.centre.z + pl.outward.z * (DOOR_OUT + 0.15);
+      poles.push({ x, y: groundAt(x, z), z, spin: headingTo(pl.outward.x, pl.outward.z) });
+    }
+    this.props!.setStops(poles);
+  }
+
   private planBus(n: Npc): boolean {
     const from = n.ped.targetNodeId, at = n.ped.body.pos;
     if (!from || !this.o.stops) return false;
     let best: Vec2 | null = null, bd = 95;
     for (const s of this.o.stops) { const d = hyp(s.x - at.x, s.z - at.z); if (d > 8 && d < bd) { bd = d; best = s; } }
     if (!best) return false;
-    const place = this.places.kerbPlace(best), anchor = place && this.places.anchorOf(place);
-    if (!place || !anchor) return false;
-    const r = this.reach(from, anchor);
-    if (!r) return false;
-    let k = 0; for (const m of this.npcs.values()) if (m !== n && m.place === place) k++;
-    this.start(n, { place, ...r }, n.rng.range(30, 75), n.rng.chance(0.35), k);
+    const place = this.places.kerbPlace(best);
+    if (!place) return false;
+    const taken = new Set<number>(); for (const m of this.npcs.values()) if (m !== n && m.place === place) taken.add(m.slotK);
+    const wait = (m: Npc): boolean => {
+      const f = this.pathFor(m, place);
+      if (!f) return false;
+      let k = 0; while (taken.has(k)) k++;
+      if (k > 2) return false;
+      taken.add(k); m.obj = 'busStop';
+      this.start(m, f, m.rng.range(60, 110), m.rng.chance(0.3), k);
+      return true;
+    };
+    if (!wait(n)) return false;
+    // a stop draws a small crowd: one or two more from close by wait for the same bus
+    const want = 2 + (n.rng.next() < 0.5 ? 1 : 0);
+    for (const m of this.npcs.values()) {
+      if (taken.size >= want) break;
+      if (m === n || m.phase !== 'idle' || m.job || m.gather || m.dog || m.prop || m.ped.isMinor || n.ped.isMinor || !this.free(m.ped)) continue;
+      if (hyp(m.ped.body.pos.x - best.x, m.ped.body.pos.z - best.z) > 70) continue;
+      wait(m);
+    }
     return true;
   }
   /** how many round the player are busy with this now */
@@ -442,7 +474,9 @@ export class NpcLife {
   /** Where slot `k` of a gathering faces: a queue looks at the door, a group looks at its own middle. */
   private facing(n: Npc, spot: Vec2): number {
     const g = n.gather, pl = n.place!;
-    if (n.obj === 'vend' || n.obj === 'greet' || n.obj === 'job' || n.obj === 'shelter' || n.obj === 'filmSelf' || n.obj === 'busStop') return headingTo(pl.outward.x, pl.outward.z);
+    // at the stop: up the road, where the bus comes from (traffic keeps right, so against the way `along` points), turned a little to the kerb
+    if (n.obj === 'busStop') return headingTo(pl.outward.x * 0.45 - pl.along.x, pl.outward.z * 0.45 - pl.along.z);
+    if (n.obj === 'vend' || n.obj === 'greet' || n.obj === 'job' || n.obj === 'shelter' || n.obj === 'filmSelf') return headingTo(pl.outward.x, pl.outward.z);
     if (!g || g.kind === 'queue') return headingTo(-pl.outward.x, -pl.outward.z);
     const mid = this.places.chatSpot(pl, -1);
     return headingTo(mid.x - spot.x, mid.z - spot.z);

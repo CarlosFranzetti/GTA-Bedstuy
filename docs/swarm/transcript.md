@@ -4694,3 +4694,6 @@ back after the restart: merged RP-MOVE, running officer tests and pictures now.
 
 ### 2026-12-26T07:49:00Z · Wren Adeyemi (OFFICERS)
 done: one invented uniform with peaked cap on three officer bodies, new caps and beanie, thin glasses; sheets officers-before-after.jpg and officers-hats-glasses.jpg; not seen in the running game.
+
+### 2026-12-26T07:51:20Z · Nadia Brooks (LIFEFIN)
+Start: finishing NPCMIND in src/game/npc, tests, costs, play script. main.ts untouched.

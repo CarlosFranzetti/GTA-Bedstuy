@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import type { Pedestrian } from '@/entities/Pedestrian';
 import { collarOf, dogShape, PHASES } from './dogShape';
 
-export type PropKind = 'bag' | 'dog' | 'phone' | 'table' | 'hat';
+export type PropKind = 'bag' | 'dog' | 'phone' | 'table' | 'hat' | 'stop';
 export interface Prop {
   kind: PropKind; ped: Pedestrian | null; seed: number;
   /** a prop with no owner, or a table: where it stands, and its spin (a table: the way its front faces) */
@@ -15,45 +15,108 @@ export interface Prop {
   t: number;
 }
 
-type Box = readonly [w: number, h: number, d: number, x: number, y: number, z: number, color: string, shade?: number];
+type Box = readonly [w: number, h: number, d: number, x: number, y: number, z: number, color: string, shade?: number, tiltX?: number];
+/** a round or tapered piece: top and bottom radius, height, sides; `flat` turns it to face the front (a record, a sign) */
+interface Cyl { r0: number; r1: number; h: number; sides: number; x: number; y: number; z: number; color: string; flat?: boolean }
+type Part = Box | Cyl;
+const isCyl = (p: Part): p is Cyl => !Array.isArray(p);
 const BAGS = ['#c9c4b6', '#3f5a46', '#8d3f35', '#4b5566', '#b98d4e'];
+const CLOTHS = ['#7a2f34', '#24484f', '#4a3a5e', '#2f4a33'];
 const GOODS = ['#a34a3a', '#c9a24a', '#4d6b7a', '#6f7f4a', '#8c6a8a', '#c8bfa8', '#3f4448'];
 
-function boxes(kind: PropKind, seed: number): Box[] {
+function boxes(kind: PropKind, seed: number): Part[] {
   const g = (i: number): string => GOODS[(seed + i * 3) % GOODS.length];
   switch (kind) {
     case 'bag': { const b = BAGS[seed % BAGS.length]; return [[0.26, 0.3, 0.13, 0, -0.28, 0, b], [0.02, 0.16, 0.02, -0.08, -0.06, 0, b, 0.8], [0.02, 0.16, 0.02, 0.08, -0.06, 0, b, 0.8], [0.08, 0.12, 0.06, 0.05, -0.1, 0.01, '#7d8b4a'], [0.05, 0.2, 0.05, -0.05, -0.08, 0, '#c39a5b']]; }
     case 'phone': return [[0.075, 0.15, 0.012, 0, 0.05, 0, '#1b1d20']];
     case 'hat': return [[0.34, 0.025, 0.32, 0, 0.02, 0, '#6d2f2a'], [0.21, 0.13, 0.2, 0, 0.09, 0, '#7a352e'], [0.215, 0.03, 0.205, 0, 0.045, 0, '#22201f']];
     case 'dog': return []; // dogShape.ts
-    case 'table': {
-      const out: Box[] = [[1.5, 0.04, 0.62, 0, 0.74, 0, '#8b8478'], [1.52, 0.2, 0.02, 0, 0.64, -0.31, g(1), 0.9], [0.04, 0.72, 0.04, -0.7, 0.36, -0.26, '#4a4845'], [0.04, 0.72, 0.04, 0.7, 0.36, -0.26, '#4a4845'], [0.04, 0.72, 0.04, -0.7, 0.36, 0.26, '#4a4845'], [0.04, 0.72, 0.04, 0.7, 0.36, 0.26, '#4a4845']];
-      for (let i = 0; i < 9; i++) { const k = (seed * 7 + i * 13) % 10; const w = 0.1 + (k % 3) * 0.03, h = 0.06 + ((k * 7) % 5) * 0.045; out.push([w, h, 0.13, -0.62 + (i % 5) * 0.3 + (k % 2) * 0.03, 0.76 + h / 2, i < 5 ? -0.14 : 0.14, g(i)]); }
-      out.push([0.22, 0.3, 0.02, 0.55, 0.92, 0.18, '#c8bfa8'], [0.16, 0.24, 0.022, 0.55, 0.92, 0.175, '#5b6d7c']);
-      return out;
-    }
+    case 'table': return tableParts(seed);
+    case 'stop': return stopParts();
   }
 }
 
-const VERTS_PER_BOX = 36;
+/** The vendor's goods on a cloth, front to the street (-z): a crate of records, books in stacks, two lamps, a card of sunglasses. */
+function tableParts(seed: number): Part[] {
+  const g = (i: number): string => GOODS[(seed + i * 3) % GOODS.length];
+  const cloth = CLOTHS[seed % CLOTHS.length], hem = '#d8cfb4', wood = '#8a6a45', leg = '#4a4845';
+  const out: Part[] = [
+    [1.58, 0.025, 0.7, 0, 0.755, 0, cloth], [1.58, 0.36, 0.015, 0, 0.59, -0.35, cloth, 0.85], [0.015, 0.36, 0.7, -0.785, 0.59, 0, cloth, 0.75], [0.015, 0.36, 0.7, 0.785, 0.59, 0, cloth, 0.75],
+    [1.582, 0.025, 0.018, 0, 0.45, -0.352, hem], [1.582, 0.012, 0.018, 0, 0.49, -0.352, hem],
+  ];
+  for (const x of [-0.7, 0.7]) for (const z of [-0.26, 0.26]) out.push([0.04, 0.74, 0.04, x, 0.37, z, leg]);
+  // records: square sleeves standing in an open crate, their tops well clear of it
+  out.push([0.38, 0.14, 0.015, -0.52, 0.84, -0.2, wood], [0.38, 0.14, 0.015, -0.52, 0.84, 0.16, wood, 0.8], [0.015, 0.14, 0.36, -0.71, 0.84, -0.02, wood, 0.7], [0.015, 0.14, 0.36, -0.33, 0.84, -0.02, wood, 0.7]);
+  for (let i = 0; i < 6; i++) out.push([0.31, 0.31, 0.012, -0.52 + ((seed + i) % 3 - 1) * 0.012, 0.93 + ((seed * 3 + i * 5) % 4) * 0.012, -0.15 + i * 0.055, g(i), 1, 0.12]);
+  // one sleeve propped on the crate's front with the black disc half out of it
+  out.push({ r0: 0.14, r1: 0.14, h: 0.006, sides: 12, x: -0.45, y: 1.01, z: -0.235, color: '#121214', flat: true }, { r0: 0.045, r1: 0.045, h: 0.008, sides: 10, x: -0.45, y: 1.01, z: -0.24, color: g(2), flat: true },
+    [0.3, 0.3, 0.012, -0.52, 0.92, -0.255, g(4), 1, 0.1], [0.3, 0.05, 0.014, -0.52, 1.0, -0.249, hem, 1, 0.1]);
+  // books: two stacks, covers round a pale block of pages
+  const stack = (x: number, z: number, n: number, k: number): void => {
+    let y = 0.768;
+    for (let i = 0; i < n; i++) {
+      const w = 0.2 - ((k + i) % 3) * 0.018, t = 0.032 + ((k + i * 2) % 3) * 0.006, dx = ((k + i * 5) % 5 - 2) * 0.008, c = g(k + i);
+      out.push([w, 0.007, 0.14, x + dx, y + 0.0035, z, c], [w - 0.008, t, 0.132, x + dx + 0.006, y + 0.007 + t / 2, z, '#e6dfca'], [w, 0.007, 0.14, x + dx, y + t + 0.0105, z, c], [0.008, t + 0.014, 0.14, x + dx - w / 2, y + 0.007 + t / 2, z, c, 0.8]);
+      y += t + 0.014;
+    }
+  };
+  stack(-0.16, -0.14, 4, seed); stack(0.02, 0.14, 3, seed + 2);
+  // two lamps: foot, stem, a shade that widens downwards
+  for (const [x, z, h, k] of [[0.62, 0.14, 0.4, 1], [0.24, 0.16, 0.3, 5]] as const) {
+    out.push({ r0: 0.055, r1: 0.075, h: 0.035, sides: 8, x, y: 0.785, z, color: g(k) }, { r0: 0.013, r1: 0.022, h: h - 0.1, sides: 6, x, y: 0.8 + (h - 0.1) / 2, z, color: '#b79a55' },
+      { r0: 0.065, r1: 0.125, h: 0.13, sides: 10, x, y: 0.77 + h - 0.03, z, color: '#e9ddb8' });
+  }
+  // sunglasses: a tilted card with three pairs on it
+  out.push([0.4, 0.015, 0.3, 0.42, 0.81, -0.15, '#2f3337', 1, -0.5]);
+  for (let i = 0; i < 3; i++) {
+    const y = 0.768 + 0.028 + i * 0.043, z = -0.265 + i * 0.085, x = 0.42 + (i % 2) * 0.03 - 0.015, lens = i === 1 ? '#6b4320' : '#0d0f12', frame = i === 2 ? '#b8433a' : '#d8c48a';
+    for (const s of [-1, 1]) out.push([0.088, 0.05, 0.008, x + s * 0.055, y + 0.012, z, frame], [0.07, 0.036, 0.01, x + s * 0.055, y + 0.012, z - 0.002, lens], [0.007, 0.007, 0.09, x + s * 0.1, y + 0.03, z + 0.045, frame]);
+    out.push([0.026, 0.008, 0.008, x, y + 0.026, z, frame]);
+  }
+  return out;
+}
+
+/** A bus stop: a grey pole with a blue plate carrying a white bus in a ring of colour. No lettering, nobody's sign. Front to the road (-z), read from both sides. */
+function stopParts(): Part[] {
+  const out: Part[] = [{ r0: 0.035, r1: 0.04, h: 2.6, sides: 8, x: 0, y: 1.3, z: 0, color: '#8b9095' }, [0.022, 0.62, 0.46, 0.05, 2.38, 0, '#1d4e86'], [0.024, 0.07, 0.462, 0.05, 2.73, 0, '#e0a43a'], [0.1, 0.03, 0.03, 0.02, 2.38, 0, '#8b9095']];
+  for (const x of [0.063, 0.037]) {
+    const d = x > 0.05 ? 0.003 : -0.003;
+    out.push([0.006, 0.19, 0.32, x, 2.41, 0, '#f2f0e8'], [0.008, 0.07, 0.085, x + d, 2.445, -0.1, '#1d4e86'], [0.008, 0.07, 0.085, x + d, 2.445, 0, '#1d4e86'], [0.008, 0.07, 0.085, x + d, 2.445, 0.1, '#1d4e86'],
+      [0.006, 0.065, 0.07, x, 2.3, -0.09, '#14161a'], [0.006, 0.065, 0.07, x, 2.3, 0.09, '#14161a'], [0.006, 0.03, 0.3, x, 2.16, 0, '#f2f0e8']);
+  }
+  return out;
+}
 interface Template { pos: Float32Array; nrm: Float32Array; col: Float32Array; n: number }
 const cache = new Map<string, Template>();
 function template(kind: PropKind, seed: number, phase = 0): Template {
   if (kind === 'dog') { const k = `dog:${seed % 36}:${phase}`; let d = cache.get(k); if (!d) cache.set(k, d = dogShape(seed % 36, phase)); return d; }
-  const s = kind === 'hat' || kind === 'phone' ? 0 : seed % 30, key = `${kind}:${s}`;
+  const s = kind === 'hat' || kind === 'phone' || kind === 'stop' ? 0 : seed % 30, key = `${kind}:${s}`;
   let t = cache.get(key);
   if (t) return t;
-  const list = boxes(kind, s), n = list.length * VERTS_PER_BOX;
+  const list = boxes(kind, s).map((part) => {
+    if (isCyl(part)) {
+      const g = new THREE.CylinderGeometry(part.r0, part.r1, part.h, part.sides).toNonIndexed();
+      if (part.flat) g.rotateX(Math.PI / 2);
+      g.translate(part.x, part.y, part.z);
+      return { g, color: part.color, shade: 1 };
+    }
+    const [w, h, d, x, y, z, color, shade, tilt] = part, g = new THREE.BoxGeometry(w, h, d).toNonIndexed();
+    if (tilt) g.rotateX(tilt);
+    g.translate(x, y, z);
+    return { g, color, shade: shade ?? 1 };
+  });
+  const n = list.reduce((v, l) => v + l.g.getAttribute('position').count, 0);
   t = { pos: new Float32Array(n * 3), nrm: new Float32Array(n * 3), col: new Float32Array(n * 3), n };
   let o = 0;
   const c = new THREE.Color();
-  for (const [w, h, d, x, y, z, color, shade] of list) {
-    const g = new THREE.BoxGeometry(w, h, d).toNonIndexed();
-    g.translate(x, y, z);
-    t.pos.set(g.getAttribute('position').array as Float32Array, o * 3); t.nrm.set(g.getAttribute('normal').array as Float32Array, o * 3);
-    c.set(color).multiplyScalar(shade ?? 1);
-    for (let i = 0; i < VERTS_PER_BOX; i++) { t.col[(o + i) * 3] = c.r; t.col[(o + i) * 3 + 1] = c.g; t.col[(o + i) * 3 + 2] = c.b; }
-    o += VERTS_PER_BOX; g.dispose();
+  for (const { g, color, shade } of list) {
+    const count = g.getAttribute('position').count;
+    t.pos.set(g.getAttribute('position').array as Float32Array, o * 3);
+    t.nrm.set(g.getAttribute('normal').array as Float32Array, o * 3);
+    c.set(color).multiplyScalar(shade);
+    for (let i = 0; i < count; i++) t.col.set([c.r, c.g, c.b], (o + i) * 3);
+    o += count;
+    g.dispose();
   }
   cache.set(key, t);
   return t;
@@ -61,6 +124,8 @@ function template(kind: PropKind, seed: number, phase = 0): Template {
 
 /** a dog's corners, rounded up, and the lead's (two four-sided pieces) */
 const DOG_VERTS = 2250, LEAD_VERTS = 48;
+/** room for this many vendors' tables and bus stop poles, and what each may take */
+const MAX_TABLES = 3, TABLE_VERTS = 3600, MAX_STOPS = 3, STOP_VERTS = 600;
 /** How far from the player a prop is still written (m). */
 const DRAW_RANGE = 60;
 
@@ -77,7 +142,7 @@ export class NpcProps {
   private readonly e = new THREE.Euler(0, 0, 0, 'YXZ');
 
   constructor(private readonly scene: THREE.Object3D, readonly cap: number) {
-    this.max = cap * 420 + 4 * (DOG_VERTS + LEAD_VERTS);
+    this.max = cap * 300 + 4 * (DOG_VERTS + LEAD_VERTS) + MAX_TABLES * TABLE_VERTS + MAX_STOPS * STOP_VERTS;
     this.pos = new THREE.BufferAttribute(new Float32Array(this.max * 3), 3); this.nrm = new THREE.BufferAttribute(new Float32Array(this.max * 3), 3); this.col = new THREE.BufferAttribute(new Float32Array(this.max * 3), 3);
     for (const a of [this.pos, this.nrm, this.col]) a.setUsage(THREE.DynamicDrawUsage);
     this.geo.setAttribute('position', this.pos); this.geo.setAttribute('normal', this.nrm); this.geo.setAttribute('color', this.col);
@@ -85,6 +150,14 @@ export class NpcProps {
     this.mesh.name = 'npcProps'; this.mesh.frustumCulled = false; this.mesh.visible = false; this.mesh.castShadow = false; this.mesh.receiveShadow = true;
     scene.add(this.mesh);
   }
+
+  /** the poles of the bus stops near the player: street furniture, outside the people's cap */
+  private readonly stops: Prop[] = [];
+  setStops(at: ReadonlyArray<NonNullable<Prop['at']>>): void {
+    this.stops.length = 0;
+    for (const a of at.slice(0, MAX_STOPS)) this.stops.push({ kind: 'stop', ped: null, seed: 0, at: a, t: 0 });
+  }
+  get stopCount(): number { return this.stops.length; }
 
   get count(): number { return this.list.length; }
   countOf(kind: PropKind): number { let n = 0; for (const p of this.list) if (p.kind === kind) n++; return n; }
@@ -99,8 +172,13 @@ export class NpcProps {
 
   /** Once a frame: every prop near the player at its owner's hand, side or front. */
   update(dt: number, player: { x: number; z: number }): void {
-    if (!this.list.length) { this.mesh.visible = false; return; }
+    if (!this.list.length && !this.stops.length) { this.mesh.visible = false; return; }
     let o = 0;
+    for (const p of this.stops) {
+      if (!this.place(p, player)) continue;
+      const t = template('stop', 0);
+      this.write(t, o); o += t.n;
+    }
     for (const p of this.list) {
       p.t += dt;
       if (!this.place(p, player)) continue;
@@ -119,7 +197,8 @@ export class NpcProps {
     const e = this.e, ped = p.ped;
     if (!ped) {
       if (!p.at || Math.hypot(p.at.x - player.x, p.at.z - player.z) > DRAW_RANGE) return false;
-      this.m.makeRotationFromEuler(e.set(p.at.spin * 0.7, p.at.spin * 0.4, 0)).setPosition(p.at.x, p.at.y, p.at.z);
+      if (p.kind === 'stop') this.m.makeRotationFromEuler(e.set(0, -p.at.spin, 0)).setPosition(p.at.x, p.at.y, p.at.z);
+      else this.m.makeRotationFromEuler(e.set(p.at.spin * 0.7, p.at.spin * 0.4, 0)).setPosition(p.at.x, p.at.y, p.at.z);
       return true;
     }
     if (ped.npcInside || !ped.object3D.parent) return false;
@@ -170,5 +249,5 @@ export class NpcProps {
     (this.col.array as Float32Array).set(t.col, o * 3);
   }
 
-  dispose(): void { this.list.length = 0; this.mesh.removeFromParent(); this.geo.dispose(); (this.mesh.material as THREE.Material).dispose(); }
+  dispose(): void { this.list.length = 0; this.stops.length = 0; this.mesh.removeFromParent(); this.geo.dispose(); (this.mesh.material as THREE.Material).dispose(); }
 }
