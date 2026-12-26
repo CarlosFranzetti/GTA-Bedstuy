@@ -966,6 +966,7 @@ export function windowHasAc(x: number, y: number, z: number, brick: boolean): bo
 }
 
 const CARDBOARD: readonly [number, number, number] = [0.7, 0.5, 0.3];
+const FAN_FACE: readonly [number, number, number] = [0.27, 0.29, 0.31];
 /** WEAR: run `fn` tipped `rad` about the axis through (x, y, z) pointing out of the wall; the same triangles, slightly off level. */
 export function tipped(b: LotBatch, x: number, y: number, z: number, rad: number, fn: () => void): void {
   if (!rad) { fn(); return; }
@@ -1007,7 +1008,10 @@ export function windows(b: LotBatch, m: BuildingMats, o: WindowRow): void {
       } else if (roll < 0.19) { // WEAR2: a box fan standing on the sill: pale case, dark face, a hub
         const fw = Math.min(0.5, o.w - 0.08), fx = x - fw / 2, fy = hole.y0 + 0.02;
         b.rect(m.limestone, [fx, fy, gz + 0.04], [fw, 0, 0], [0, fw, 0], { ru: 0.2, rv: 0.2 });
-        b.rect(m.metal, [fx + 0.05, fy + 0.05, gz + 0.05], [fw - 0.1, 0, 0], [0, fw - 0.1, 0], { ru: 0.2, rv: 0.2 });
+        // the grille: mid grey with two pale bars across it (a black face read as a hole in the window)
+        b.painted(m.limestone, FAN_FACE, () => b.rect(m.limestone, [fx + 0.05, fy + 0.05, gz + 0.05], [fw - 0.1, 0, 0], [0, fw - 0.1, 0], { ru: 0.2, rv: 0.2 }));
+        b.rect(m.limestone, [fx + 0.05, fy + fw / 2 - 0.008, gz + 0.055], [fw - 0.1, 0, 0], [0, 0.016, 0], { ru: 0.2, rv: 0.02 });
+        b.rect(m.limestone, [x - 0.008, fy + 0.05, gz + 0.055], [0.016, 0, 0], [0, fw - 0.1, 0], { ru: 0.02, rv: 0.2 });
         b.rect(m.limestone, [x - 0.04, fy + fw / 2 - 0.04, gz + 0.06], [0.08, 0, 0], [0, 0.08, 0], { ru: 0.1, rv: 0.1 });
       } else if (roll > 0.94) { // a lower sash that sits out of true
         tipped(b, x, hole.y0 + o.h * 0.45, o.z, roll > 0.97 ? 0.055 : -0.045, () => b.rect(m.limestone, [hole.x0 + 0.03, hole.y0 + o.h * 0.45, gz + 0.02], [o.w - 0.06, 0, 0], [0, 0.08, 0], { ru: 0.3, rv: 0.05 }));

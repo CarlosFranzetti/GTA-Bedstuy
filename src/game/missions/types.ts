@@ -150,6 +150,8 @@ export interface MissionDef {
   title: string;
   /** 'story' missions drive the phone's "next mission" pointer; 'side' ones are optional (default 'story'). */
   tag?: 'story' | 'side';
+  /** NPCMIND: a small job from a person on the street: comes and goes at run time (`MissionSystem.addStreetJob`), never saved, never in the mission count. */
+  street?: { prompt: string };
   /** Mission ids that must be complete before this one is offered (the DJ chapters). */
   requires?: string[];
   /** The setup phone call / text delivered to the phone when the mission starts. */

@@ -20,7 +20,7 @@ import { pickPaint } from '@/entities/models/carLook';
 import { skinTextureCount } from '@/entities/models/carSkin';
 import { TrafficLights, type SignalLights } from './TrafficLights';
 import { VehicleHours } from './trafficHours';
-import { NPC_LIFE_LOADABLE } from '@/game/npc';
+import { NPC_LIFE_BUILT, npcLifeWanted } from '@/game/npc';
 import type { NpcLife } from '@/game/npc/NpcLife';
 
 /** `ln:<segment>:<dir>:<i>` -> `ln:<segment>:<dir>` */
@@ -220,6 +220,8 @@ const STOOP_OUT = 1.1;
 const DOOR_OUT = 1.3;
 /** a pedestrian is added / removed no closer to the player than this (m), so the crowd changes out of sight */
 const PED_SWAP_CLEAR = 35;
+/** metres between strangers when the crowd is first placed */
+const STRANGERS_APART = 0.9;
 /** real-street map: the opening crowd stands within this distance (m) of the start point (the grid map spreads it over the whole map) */
 const OPENING_CROWD_RADIUS = 240;
 const PED_TICK = 0.25;
@@ -355,10 +357,7 @@ export class TrafficSystem {
     this.social = new PedSocial(events, { rng: new Rng(Rng.hash('pedsocial')), maxPairs: this.density.peds >= 24 ? 4 : this.density.peds >= 8 ? 2 : 1 });
     this.spawnParked();
     this.spawnPeds();
-    if (NPC_LIFE_LOADABLE && lots) {
-      const real = grid.lanes.signalLookAheadM !== undefined;
-      void import('@/game/npc/loader').then((m) => m.loadNpcLife({ events, sidewalks: grid.sidewalks, lots, real })).then((n) => { if (this.npcOff) n.dispose(); else { n.setHour(this.npcHour); this.npc = n; } });
-    }
+    if (lots) this.startNpc(lots);
     this.offs.push(
       events.on('pedKnockedDown', (e) => this.scare(e.pos, FLEE_RADIUS, e.id)),
       events.on('horn', (e) => this.scare(e.pos, HORN_FLEE_RADIUS, null)),
@@ -499,6 +498,7 @@ export class TrafficSystem {
 
   private removePedAt(i: number): void {
     const [p] = this.peds.splice(i, 1);
+    this.npc?.forget(p); // first: it puts an indoor person's body back, which the next line then takes out (REVIEW4)
     this.world.removeBody(p.body.id);
     p.dispose();
   }
@@ -537,9 +537,7 @@ export class TrafficSystem {
         }
         if (best < 0) best = this.peds.length - 1;
         else if (!all && bd < PED_SWAP_CLEAR) break;
-        const [p] = this.peds.splice(best, 1);
-        this.world.removeBody(p.body.id);
-        p.dispose();
+        this.removePedAt(best);
       } else {
         if (ids.length === 0 || !cross) break;
         this.addPed(this.pickPedNode(ids, all ? 12 : PED_SWAP_CLEAR), cross);
@@ -596,6 +594,27 @@ export class TrafficSystem {
     }
   }
 
+  /**
+   * NPCLIFE / NPCMIND: load the system for these lots (the map's own: on the real map the host calls this, since the constructor gets no lots there).
+   * Nothing happens while the switch is off or in the single file. Resolves when the system runs.
+   */
+  private npcLoad: Promise<NpcLife | null> | null = null;
+  startNpc(lots: readonly Lot[], givers?: Array<{ name: string; x: number; z: number }>): Promise<NpcLife | null> {
+    if (NPC_LIFE_BUILT) {
+      if (this.npcLoad) return this.npcLoad;
+      if (!npcLifeWanted() || this.npc || this.npcOff) return Promise.resolve(this.npc);
+      const real = this.grid.lanes.signalLookAheadM !== undefined;
+      return this.npcLoad = import('@/game/npc/loader').then((m) => m.loadNpcLife({ events: this.events, sidewalks: this.grid.sidewalks, lots, real, givers, ...this.npcHost() })).then((n) => {
+        if (this.npcOff || this.npc) { n.dispose(); return this.npc; }
+        this.attachNpc(n); return n;
+      });
+    }
+    return Promise.resolve(null);
+  }
+  /** What the people system needs from this one: where its props are drawn, how to take a body off the street, the crosswalk ends, and whether to stay small. */
+  npcHost(): { scene: THREE.Scene; solid: (p: Pedestrian, on: boolean) => void; crosswalkIds: ReadonlySet<string>; lite: boolean } {
+    return { scene: this.scene, solid: (p, on) => { if (on) this.world.addBody(p.body); else this.world.removeBody(p.body.id); }, crosswalkIds: this.crosswalkNodeIds(), lite: this.density.peds < 16 };
+  }
   /** NPCLIFE: hand over a ready system (tests, and any host that builds it itself) */
   attachNpc(n: NpcLife): void { n.setHour(this.npcHour); this.npc = n; }
 
@@ -703,8 +722,19 @@ export class TrafficSystem {
       const local = ids.filter((id) => dist(nodes[id].pos, this.playerAt) <= OPENING_CROWD_RADIUS);
       if (local.length >= Math.max(8, this.pedTarget)) openIds = local;
     }
-    for (let i = 0; i < this.pedTarget; i++) this.addPed(this.pickPedNode(openIds, 0, false), cross);
+    for (let i = 0; i < this.pedTarget; i++) { const n = this.pickPedNode(openIds, 0, false); this.addPed(TrafficSystem.spreadOpening ? this.roomy(n, openIds) : n, cross); }
     this.formGroups();
+  }
+
+  /** set by src/main.ts when the realistic people are on, before the system is made: nobody starts inside somebody else */
+  static spreadOpening = false;
+
+  /** `node`, or if somebody already stands there the next one along the list with room: strangers do not start inside each other. Draws no random number. */
+  private roomy(node: GraphNode, ids: string[]): GraphNode {
+    const nodes = this.grid.sidewalks.nodes, taken = (n: GraphNode): boolean => this.peds.some((p) => dist(p.body.pos, n.pos) < STRANGERS_APART);
+    if (!taken(node)) return node;
+    for (let k = 1, at = ids.indexOf(node.id); k <= ids.length; k++) { const n = nodes[ids[(at + k * 7) % ids.length]]; if (!taken(n)) return n; }
+    return node;
   }
 
   private addPed(node: GraphNode, cross: Set<string>, rng: Rng = this.rng): void {

@@ -84,7 +84,7 @@ if ( vLtTone.a > 0.01 ) {
     vec3 ltRel = vec3( 1.0 );
   #endif
   #ifdef LT_STONE
-    ltRel = mix( vec3( 1.0 ), ltRel, ltParty > 0.5 ? 1.0 : 0.28 ); // the rubble photo only whispers: the carving is drawn below
+    ltRel = mix( vec3( 1.0 ), ltRel, ltParty > 0.5 ? 1.0 : 0.45 ); // WALLS2: the stone photo's grain (was 0.28 under the old rubble photo); the carving is drawn below
   #endif
   float ltLr = dot( ltRel, vec3( 0.3333 ) );
   vec3 ltChroma = mix( ltRel, vec3( ltLr ), ltPaint * 0.85 );
@@ -113,7 +113,7 @@ if ( vLtTone.a > 0.01 ) {
     float ltBelowSill = ltSillPhase >= 0.0 ? mod( ltSillPhase - ltY + 2.9 * 8.0, 2.9 ) : 3.0;
     float ltSillRun = ( 1.0 - smoothstep( 0.0, 1.5, ltBelowSill ) ) * smoothstep( 0.46, 0.8, ltRun ) * smoothstep( 1.4, 3.0, ltY );
     float ltStain = clamp( ltSootTop * ( 0.35 + 0.65 * ltRun ) * ( 0.35 + 0.65 * ltWx ) + ltSillRun * ( 0.34 + 0.58 * ltWx ), 0.0, 1.0 ); // WEAR: stronger rain runs under the sills
-    ltCol *= 1.0 - ltStain * 0.34;
+    ltCol *= 1.0 - ltStain * 0.4;
     // runs are cool and grey, not just dark; on about a third of the lots the streaks under the sills (iron anchors, window units) run rust-brown
     float ltRustLot = step( 0.64, fract( ltSeed * 5.3 + 0.2 ) );
     vec3 ltRunTint = mix( vec3( 0.9, 0.94, 1.0 ), vec3( 1.0, 0.74, 0.55 ), ltRustLot * smoothstep( 0.5, 0.78, ltRun ) );
@@ -144,9 +144,24 @@ if ( vLtTone.a > 0.01 ) {
       float ltPick2 = fract( ltSeed * 29.3 + 0.7 );
       vec3 ltCoat = ltPick2 < 0.3 ? vec3( 0.2, 0.19, 0.18 ) : ltPick2 < 0.55 ? vec3( 0.46, 0.43, 0.38 ) : ltPick2 < 0.8 ? vec3( 0.36, 0.16, 0.12 ) : vec3( 0.34, 0.37, 0.31 );
       float ltPeel = smoothstep( 0.78, 0.9, ltNoise( ltP * vec2( 7.0, 6.0 ) + ltSeed * 19.0 ) * 0.8 + ( 1.0 - smoothstep( 0.0, 0.6, ltY ) ) * 0.3 );
-      vec3 ltCoatCol = ltCoat * ( 0.9 + 0.2 * ltNoise( ltP * 14.0 ) );
+      // STREETREAL: paint over brick keeps the courses: the joints stay as grooves and each brick takes the coat a little differently
+      vec3 ltCoatCol = ltCoat * ( 0.9 + 0.2 * ltNoise( ltP * 14.0 ) ) * ( 1.0 + clamp( ltLr - 1.0, -0.4, 0.5 ) * 0.3 ) * ( 1.0 - ltMortar * 0.22 );
+      ltCoatCol *= 1.0 + ( ltNoise( ltP * vec2( 1.1, 0.7 ) + ltSeed * 3.0 ) - 0.5 ) * 0.35; // old patches of a near colour
+      ltCoatCol *= 1.0 - 0.2 * smoothstep( 0.55, 0.85, ltNoise( vec2( ltS * 7.0, ltY * 0.9 ) + ltSeed * 33.0 ) ); // runs off the ledge
       ltCol = mix( ltCol, mix( ltCoatCol, ltCol * 0.85, ltPeel * 0.6 ), ltPm2 * 0.92 );
-      gLtFlat = max( gLtFlat, ltPm2 * 0.45 );
+    }
+    // a projecting stone course where the lower storey's coat stops: lit top, shadow under it
+    if ( ltPaintedLow > 0.5 && ltKind < 0.5 && ltParty < 0.5 ) {
+      float ltLy = ltY - 1.91;
+      float ltAa = fwidth( ltY ) * 0.5 + 0.002;
+      float ltLedge = smoothstep( -0.075 - ltAa, -0.075 + ltAa, ltLy ) * ( 1.0 - smoothstep( 0.06 - ltAa, 0.06 + ltAa, ltLy ) );
+      vec3 ltStoneC = vec3( 0.3, 0.27, 0.23 ) * ( 0.85 + 0.3 * ltNoise( ltP * vec2( 2.0, 12.0 ) ) ) * ( 1.0 - 0.3 * ( 1.0 - smoothstep( 0.0, 0.012, abs( fract( ltS / 1.3 ) - 0.5 ) * 1.3 ) ) );
+      ltStoneC *= 1.0 + 0.35 * smoothstep( 0.02, 0.055, ltLy ) - 0.3 * ( 1.0 - smoothstep( -0.075, -0.04, ltLy ) );
+      ltCol = mix( ltCol, ltStoneC, ltLedge );
+      ltCol *= 1.0 - 0.45 * ( 1.0 - ltLedge ) * smoothstep( -0.19, -0.075, ltLy ) * step( ltLy, -0.05 );
+      gLtH += 0.02 * ltLedge;
+      gLtBump = 1.0;
+      gLtFlat = max( gLtFlat, ltLedge );
     }
     // painted-over graffiti: hand-rolled patches in a near-match paint on the lower wall, wobbly edges (blobs, not boxes)
     vec2 ltGc = vec2( ltS / 2.6 + ltSeed * 3.0, ltY / 1.45 );
@@ -186,6 +201,12 @@ if ( vLtTone.a > 0.01 ) {
       ltCol = mix( ltCol, vec3( 0.05 ) * ( 0.6 + 0.8 * step( 0.5, fract( ltVq.y * 28.0 ) ) ), ltVent );
     }
   }
+  // STREETREAL: brick joints are recessed (8 mm): a bump from the photo's own mortar lines, faded before a course is under two pixels
+  if ( ltKind < 0.5 ) {
+    float ltNearB = 1.0 - smoothstep( 0.012, 0.03, fwidth( ltY ) );
+    gLtH -= 0.006 * ltMortar * ltNearB;
+    if ( ltNearB > 0.0 ) gLtBump = 1.0;
+  }
   #ifdef LT_STONE
   if ( ltParty < 0.5 && ltKind < 0.5 ) {
     // ---- brownstone as carved stone: smooth ashlar courses with hairline joints and fine tooling, a rusticated base, spalling
@@ -224,8 +245,8 @@ if ( vLtTone.a > 0.01 ) {
     ltStone *= 1.0 - ltSpRim * 0.3;
     // the weathering already applied to ltCol (macro tone, soot, runs, damp), relative to the flat target, rides on the carved colour
     vec3 ltWea = clamp( ltCol / max( ltTarget * ltChroma, vec3( 0.02 ) ), vec3( 0.35 ), vec3( 1.7 ) );
-    ltCol = ltStone * ltWea;
-    gLtFlat = max( gLtFlat, 0.9 );
+    ltCol = ltStone * ltWea * ltChroma; // WALLS2: the photo grain used to be divided out here, so no front ever showed it
+    gLtFlat = max( gLtFlat, 0.8 );
     gLtH = -0.012 * ltJ + 0.0007 * ltTool * ltTf * ( 1.0 - ltBaseM ) + 0.004 * ltPit * ltBaseM * ltTf - 0.009 * ltSpM;
     gLtBump = 1.0;
   }
@@ -399,6 +420,13 @@ if ( vLtTone.a > 0.01 ) {
       ltCol = mix( ltCol, ltSc * ( 0.5 + 0.5 * ltLr ) * 0.8 + ltCol * 0.15, ltSg.a * ltFade );
     }
   }
+  // STREETREAL: where a wall meets the pavement: rain-splashed dirt in a ragged band, and the soft shade of the corner itself
+  if ( ltKind < 10.5 ) {
+    float ltG = ltY - 0.15;
+    float ltSplash = 1.0 - smoothstep( 0.08, 0.3 + 0.35 * ltNoise( vec2( ltS * 2.1, 1.0 ) + ltSeed * 4.0 ), ltG );
+    ltCol = mix( ltCol, ltCol * vec3( 0.62, 0.58, 0.52 ), ltSplash * ( 0.55 + 0.45 * ltNoise( ltP * 11.0 ) ) );
+    ltCol *= 1.0 - 0.34 * ( 1.0 - smoothstep( 0.0, 0.5, ltG ) );
+  }
   diffuseColor.rgb = ltCol;
 }`;
 
@@ -433,7 +461,7 @@ if ( gLtBump > 0.5 ) {
 }`);
   };
   const prevKey = m.customProgramCacheKey;
-  m.customProgramCacheKey = () => `${prevKey ? prevKey.call(m) : ''}|lottone3${mode}`;
+  m.customProgramCacheKey = () => `${prevKey ? prevKey.call(m) : ''}|lottone4${mode}`;
   m.needsUpdate = true;
 }
 
@@ -535,6 +563,6 @@ if ( gLtBump > 0.5 ) {
 }`);
   };
   const prevKey = m.customProgramCacheKey;
-  m.customProgramCacheKey = () => `${prevKey ? prevKey.call(m) : ''}|lottone3sheet${o.relief ? 'R' : ''}`;
+  m.customProgramCacheKey = () => `${prevKey ? prevKey.call(m) : ''}|lottone4sheet${o.relief ? 'R' : ''}`;
   m.needsUpdate = true;
 }

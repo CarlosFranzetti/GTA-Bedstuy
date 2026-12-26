@@ -50,7 +50,7 @@ const MAX_ANISOTROPY = 8;
 /** envMapIntensity per key for materials that pick up the scene environment (reflections). */
 const ENV_INTENSITY: Partial<Record<MaterialKey, number>> = {
   asphalt: 0.25, asphaltWorn: 0.25,
-  window: 1.7, storefrontGlass: 1.35, carGlass: 1.5, copLivery: 1.2, taxiLivery: 1.2,
+  window: 1.15, storefrontGlass: 1.35, carGlass: 1.5, copLivery: 1.2, taxiLivery: 1.2,
   metalDark: 0.5, metalGreen: 0.5, rollGate: 0.5, hydrant: 0.4,
 };
 const PAINT_ENV_INTENSITY = 1.2;
@@ -518,7 +518,7 @@ export class MaterialLibrary implements IMaterialLibrary {
     const brickRelief: Relief = { ...masonry, strength: 3.6, normalScale: 0.85, share: 'brick' };
     const stone: Relief = { strength: 2.2, normalScale: 0.6, roughScale: null };
     const asphaltRelief: Relief = { strength: 3, normalScale: 0.35, roughScale: 0.5 };
-    const concreteRelief: Relief = { strength: 3, normalScale: 0.5, roughScale: null };
+    const concreteRelief: Relief = { strength: 3, normalScale: 0.35, roughScale: null };
 
     return {
       asphalt: { variants: 2, build: tex('asphalt', 512, 512, asphaltPainter, {}, asphaltRelief) },

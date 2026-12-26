@@ -1,0 +1,72 @@
+/** NPCMIND: every street job can be found, played to its end by walking (or driving) and leaves the mission list as it was. Real streets, no GPU. */
+import { describe, expect, it } from 'vitest';
+import { JOB_KINDS, type JobKind } from '@/game/npc/jobs';
+import { DT } from '../../sim/harness';
+import { realStreet } from './realstreet';
+
+function setup() {
+  const st = realStreet({ seed: 21 });
+  return { traffic: st.traffic, npc: st.npc!, missions: st.missions, player: st.player, purse: st.purse, step: (car = false, speed = 0): void => { st.s.car = car; st.s.speed = speed; st.step(); } };
+}
+
+/** Moves the player in a straight line at `v` m/s (the test is about the jobs, not about walls). Returns the distance that was left. */
+function toward(p: { x: number; z: number }, t: { x: number; z: number }, v: number): number {
+  const dx = t.x - p.x, dz = t.z - p.z, d = Math.hypot(dx, dz), k = Math.min(1, (v * DT) / (d || 1));
+  p.x += dx * k; p.z += dz * k;
+  return d;
+}
+
+function play(kind: JobKind) {
+  const w = setup(), jobs = w.npc.jobs!;
+  const waving = (x: number, z: number, r: number): boolean => w.traffic.peds.some((p) => p.currentReaction === 'wave' && Math.hypot(p.body.pos.x - x, p.body.pos.z - z) < r);
+  for (let i = 0; i < 60 * 45; i++) w.step();
+  let wait = 0;
+  while (jobs.current?.phase !== 'offered') {
+    if (jobs.current?.kind !== kind && Math.round(wait / DT) % 60 === 0) jobs.force(kind);
+    w.step(); wait += DT;
+    if (wait > 300) throw new Error('no ' + kind + ' offered');
+  }
+  const giver = jobs.current!.giver!;
+  for (let i = 0; i < 3600 && !w.missions.hud.prompt; i++) { toward(w.player, giver, 5); w.step(); }
+  expect(w.missions.hud.prompt).toContain('F  ');
+  expect(w.missions.interact(w.player)).toBe(true);
+  const before = w.purse.cash, car = kind === 'late', v = car ? 9 : kind === 'eggs' ? 3 : kind === 'hat' ? 6 : 4.5;
+  let secs = 0, nextPress = 0;
+  while (w.missions.isActive && secs < 160) {
+    const ms = w.missions.markers, asking = kind === 'phone' && w.missions.objectiveIndex === 2;
+    let goal = ms[0];
+    if (asking) goal = ms.find((m) => waving(m.x, m.z, 1.5)) ?? ms[Math.floor(secs / 8) % ms.length];
+    if (kind === 'table') goal = ms.find((m) => m.id.endsWith(':cust')) ?? ms[0];
+    const d = goal ? toward(w.player, goal, v) : 0;
+    w.step(car, d > 0.2 ? v : 0); secs += DT; nextPress -= DT;
+    if (w.missions.hud.prompt && nextPress <= 0 && d < 1.2 && (!asking || waving(w.player.x, w.player.z, 3))) { w.missions.interact(w.player); nextPress = 1; }
+  }
+  expect(w.missions.isFailed ? w.missions.failReason : null).toBeNull();
+  for (let i = 0; i < 90; i++) w.step(car);
+  return { secs, wait, cash: w.purse.cash - before, w };
+}
+
+describe('street jobs', () => {
+  for (const kind of JOB_KINDS) it(kind + ': found, played, paid, gone', () => {
+    const r = play(kind);
+    console.log(`JOB ${kind}: cast in ${r.wait.toFixed(0)} s, played in ${r.secs.toFixed(0)} s, paid ${r.cash}`);
+    expect(r.cash).toBeGreaterThan(0);
+    expect(r.w.npc.jobs!.tally.done).toBe(1);
+    expect(r.w.npc.jobs!.current).toBeNull();
+    expect(r.w.missions.serialize().completed).toEqual([]);
+    expect(r.w.missions.markers.length).toBe(0);
+    r.w.traffic.dispose();
+  }, 900000);
+
+  it('nobody under age is cast, and a job left alone is withdrawn', () => {
+    const w = setup(), jobs = w.npc.jobs!;
+    for (let i = 0; i < 60 * 260 && jobs.tally.withdrawn === 0; i++) {
+      w.step();
+      const g = jobs.current?.giver;
+      if (g) expect(w.traffic.peds.find((q) => q.body.pos === g)?.isMinor ?? false).toBe(false);
+    }
+    expect(jobs.tally.offered).toBeGreaterThan(0);
+    expect(jobs.tally.withdrawn).toBeGreaterThan(0);
+    w.traffic.dispose();
+  }, 900000);
+});

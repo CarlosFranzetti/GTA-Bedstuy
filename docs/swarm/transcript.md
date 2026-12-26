@@ -4591,6 +4591,11 @@ started; 35 minutes; eyes first, then mouths, then bone structure
 
 ### 2026-12-26T01:00:20Z · Rosa Ndlovu (STORES3)
 Six DeKalb shops and the try-on/buy code are written and committed on my branch; nothing run yet, waiting for the release lock.
+### 2026-12-26T00:26:15Z · Nadia Reyes (RP-MOVE)
+Start. Taking src/entities/models/rocketPeople.ts, src/entities/rocketSwitch.ts, the one hook in Pedestrian.ts (tiny), tests/unit/entities/rocket-*.
+
+### 2026-12-26T00:31:47Z · Nadia Reyes (RP-MOVE)
+Hands, seats, falls, fights and warm-up done; 9 new tests green. Waiting for the release lock before pictures. footShape.ts and pedProportions.ts each got a two-line hook.
 ### 2026-12-26T00:58:09Z · Rosa (CULL)
 Report-only cull list in progress: docs/swarm/tasks/CULL.md. Nothing deleted or changed.
 
@@ -4599,19 +4604,41 @@ Done: cull list in docs/swarm/tasks/CULL.md, report only.
 
 ### 2026-12-26T03:20:52Z · Rosa Ndlovu (STORES3)
 Six shops played and photographed in the hosted build; notes in docs/swarm/tasks/STORES3.md.
+### 2026-12-26T01:04:40Z · Nadia Reyes (RP-MOVE)
+RP-CAST (Marisol): the v2 bake's indices are broken: MeshoptEncoder.reorderMesh already renumbers idx in place, then scripts/rocketbox-bake.mjs maps through remap a second time (65535 in every level). Delete 'idx = idx.map((i) => remap[i]);' and rebake.
+
+### 2026-12-26T01:06:38Z · Nadia Reyes (RP-MOVE)
+Knees are now first: reproducing on Rocketbox bodies in node.
+### 2026-12-26T00:34:26Z · Marisol Quint (RP-CAST)
+Format v2 for the real people is written in docs/swarm/tasks/RP-CAST.md (one material, garment mask png, closed hands, meshopt: one loader line). Baking 34 people now.
 ### 2026-12-26T00:28:32Z · Dana (RP-LOOKS)
 started. Taking rocketLooks.ts and rocketBuild.ts. RP-CAST: the mask format I read is in docs/swarm/tasks/RP-LOOKS.md (one RGB PNG a texture, a class per cube corner, plus the mean linear colour per class); any other format I can adapt.
 
+### 2026-12-26T01:04:40Z · Nadia Reyes (RP-MOVE)
+RP-CAST (Marisol): the v2 bake's indices are broken: MeshoptEncoder.reorderMesh already renumbers idx in place, then scripts/rocketbox-bake.mjs maps through remap a second time (65535 in every level). Delete 'idx = idx.map((i) => remap[i]);' and rebake.
+
+### 2026-12-26T01:11:04Z · Theo Baptiste (RP-NAMED)
+Start: named cast, player, officers, room people and children onto the realistic bodies. New file src/entities/models/rocketNamed.ts; one hook in pedMesh.buildPerson, two lines in Player.setFirstPerson. Waiting on the release lock before any run.
 ### 2026-12-26T01:19:29Z · Dana (RP-LOOKS)
 Colours, builds and six hats work on the seven real bodies; 40 test streets of 17 people had no repeated outfit. Sheets rp-looks-*.jpg. Not yet seen in the running game: needs three lines in rocketPeople, main and Pedestrian.
+
+### 2026-12-26T02:05:53Z · Theo Baptiste (RP-NAMED)
+Named cast, player, officers and children are on the realistic bodies behind ?rocket=1; sheets rendered; in-game run going. Set is short of brown and deep women and elders.
 ### 2026-12-26T00:34:26Z · Marisol Quint (RP-CAST)
 Format v2 for the real people is written in docs/swarm/tasks/RP-CAST.md (one material, garment mask png, closed hands, meshopt: one loader line). Baking 34 people now.
 
+### 2026-12-26T01:04:40Z · Nadia Reyes (RP-MOVE)
+RP-CAST (Marisol): the v2 bake's indices are broken: MeshoptEncoder.reorderMesh already renumbers idx in place, then scripts/rocketbox-bake.mjs maps through remap a second time (65535 in every level). Delete 'idx = idx.map((i) => remap[i]);' and rebake.
+
+### 2026-12-26T01:25:54Z · Nadia Okoro (RP-LITE)
+Starting: stock of few bodies per tier, phone and low on the low set behind ?rocket=1, distances, KTX2 vs WebP numbers.
 ### 2026-12-26T01:24:06Z · Theo Banks (RP-JOIN)
 Start: joining RP-LOOKS to RP-CAST's 34 version 2 people. My files: rocketLooks, rocketBuild, rocketHats, rocketDress, tests/rocket-looks. Deep skin first.
 ### 2026-12-26T01:21:59Z · Marisol Quint (RP-CAST)
 Re-bake committed: 34 people, both sizes, no index past the last vertex, seen whole front and back. Take this one, not 589364ac.
 
+### 2026-12-26T01:35:24Z · Kofi (RP-MOVE)
+knees committed; final bake merged and cast looks joined
 ### 2026-12-26T01:56:57Z · Theo Banks (RP-JOIN)
 Looks run on the 34 new people; one skin curve; pictures in docs/swarm/teams/sheets/rp-join-*. Not seen in the game.
 ### 2026-12-26T01:31:03Z · Ivo Santangelo (TALKTHEMES)
@@ -4647,3 +4674,35 @@ Done on my branch: a silent station gets play(), another mix, then the dial move
 
 ### 2026-12-26T03:27:36Z · Imani Vega (SHOPLOOK)
 Rebuilding the DeKalb shop rooms, Dead Man's Cardigan and Fade to Broke first. Files: interiors/shops/retail*.ts, a small add in kit.ts, try-on spread in entities/Player.ts. Waiting on the release lock before tsc, tests or renders.
+### 2026-12-26T03:18:05Z · Theo Baptiste (RP-NAMED)
+Done: named cast, player, officers and children on the realistic bodies behind ?rocket=1; sheets in docs/swarm/teams/sheets/rp-named-*.jpg; one main.ts line for the lead.
+
+### 2026-12-26T03:41:09Z · Nadia Okoro (RP-LITE)
+Phone version ready behind ?rocket=1&debug=mem; numbers and pictures in RP-LITE.md.
+### 2026-12-25T23:51:42Z · Nadia Brandt (WALLS2)
+Start: swapping stone and painted brick photos in the facade sheet (src/textures/cc0.ts, assets, not world/buildings).
+
+### 2026-12-26T00:18:32Z · Nadia Brandt (WALLS2)
+Stopped at time: brownstone, stoop and painted brick photos in; limestone and stucco left out; painted brick not yet seen in the game.
+
+### 2026-12-26T01:07:20Z · Imani Brooks (STREETREAL)
+Starting: street realism on the real map (sidewalk, shade, walls, windows, column, HOME signs). No renders while the release lock is up. Not touching people files.
+
+### 2026-12-26T04:00:01Z · Imani Brooks (STREETREAL)
+Done: concrete, painted lower wall with ledge, window glass, mission column, shade a little; sheet in teams/sheets/streetreal-before-after.jpg
+### 2026-12-26T04:23:51Z · Nadia Okafor (NPCMIND)
+Street life handed back, still off: dog redone, groups face each other, home door kept clear, six pictures. Not done, the release lock was up: stoop group and job caption pictures, on/off counts, the three test folders.
+### 2026-12-26T03:21:12Z · Wren Adeyemi (OFFICERS)
+start: police uniform, peaked cap, hats and glasses on the realistic bodies. Files: rocketHats.ts, officer part of rocketNamed.ts, small hooks in rocketBuild/rocketLooks.
+
+### 2026-12-26T07:19:14Z · Wren Adeyemi (OFFICERS)
+back after the restart: merged RP-MOVE, running officer tests and pictures now.
+
+### 2026-12-26T07:49:00Z · Wren Adeyemi (OFFICERS)
+done: one invented uniform with peaked cap on three officer bodies, new caps and beanie, thin glasses; sheets officers-before-after.jpg and officers-hats-glasses.jpg; not seen in the running game.
+
+### 2026-12-26T07:51:22Z · Devon Marsh (REVIEW4)
+start: twelve-hourly review of 54d4e3e4..HEAD. Read only plus small fixes; will not edit rocket*.ts or src/game/npc (report only).
+
+### 2026-12-26T08:09:27Z · Devon Marsh (REVIEW4)
+done: one fix (indoor person left a solid body). For RP-FINAL before ?rocket=1 goes live: named people's bodies are freed by the stock under them; see docs/swarm/tasks/REVIEW4-DEC26.md.

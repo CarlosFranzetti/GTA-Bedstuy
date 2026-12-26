@@ -77,9 +77,20 @@ interface DebugHandle { renderer?: THREE.WebGLRenderer; scene?: THREE.Scene }
 export function startMemOverlay(getHandle: () => DebugHandle | undefined = () => (window as unknown as { __gtaDebug?: DebugHandle }).__gtaDebug): () => void {
   const el = document.createElement('pre');
   el.setAttribute('data-mem-overlay', '');
-  el.style.cssText = 'position:fixed;z-index:99999;left:max(4px,env(safe-area-inset-left,0px));top:max(4px,env(safe-area-inset-top,0px));margin:0;padding:3px 5px;background:rgba(0,0,0,.62);color:#9f9;font:10px/1.25 ui-monospace,Menlo,monospace;pointer-events:none;white-space:pre;border-radius:3px';
+  el.style.cssText = 'position:fixed;z-index:99999;left:max(4px,env(safe-area-inset-left,0px));top:max(4px,env(safe-area-inset-top,0px));margin:0;padding:3px 5px;max-width:calc(100vw - 90px);white-space:pre-wrap;background:rgba(0,0,0,.62);color:#9f9;font:10px/1.25 ui-monospace,Menlo,monospace;pointer-events:none;border-radius:3px';
   el.textContent = 'mem: waiting for the game...';
   document.body.appendChild(el);
+  // one tap copies the numbers (the overlay itself lets touches through to the game)
+  const copy = document.createElement('button');
+  copy.setAttribute('data-mem-copy', '');
+  copy.textContent = 'Copy';
+  copy.style.cssText = 'position:fixed;z-index:99999;right:max(4px,env(safe-area-inset-right,0px));top:max(4px,env(safe-area-inset-top,0px));min-width:64px;min-height:44px;background:rgba(0,0,0,.72);color:#9f9;border:1px solid #9f9;border-radius:4px;font:13px system-ui,sans-serif';
+  copy.addEventListener('click', () => {
+    const text = `${el.textContent ?? ''}\n${navigator.userAgent}`;
+    const done = (ok: boolean): void => { copy.textContent = ok ? 'Copied' : 'Failed'; setTimeout(() => { copy.textContent = 'Copy'; }, 1500); };
+    if (navigator.clipboard) void navigator.clipboard.writeText(text).then(() => done(true), () => done(false)); else done(false);
+  });
+  document.body.appendChild(copy);
   const tick = (): void => {
     const h = getHandle();
     if (!h?.renderer || !h.scene) return;
@@ -88,9 +99,9 @@ export function startMemOverlay(getHandle: () => DebugHandle | undefined = () =>
     el.textContent = memLines({
       tier: textureTier(), canvas: `${r.domElement.width}x${r.domElement.height}`, pixelRatio: r.getPixelRatio(),
       scene: sceneMemory(h.scene), rendererTextures: r.info.memory.textures, heapMB: perf.memory ? perf.memory.usedJSHeapSize / MB : null, releasedCanvases: canvasStats.released,
-    }).join('\n');
+    }).concat((window as unknown as { __gtaRocket?: () => string }).__gtaRocket?.() ?? []).join('\n');
   };
   const id = setInterval(tick, 2000);
   tick();
-  return () => { clearInterval(id); el.remove(); };
+  return () => { clearInterval(id); el.remove(); copy.remove(); };
 }

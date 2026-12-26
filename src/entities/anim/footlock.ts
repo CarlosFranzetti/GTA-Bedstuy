@@ -23,6 +23,8 @@ export interface FootDims { ankleH: number; heel: number; ball: number; toe: num
  */
 /** a held foot dragged this far from its ground point starts to lift (from) and is lifted by `SKIM_LIFT` (rig units) at `to` */
 const SKIM_FROM = 0.06, SKIM_TO = 0.14, SKIM_LIFT = 0.05;
+/** rad a standing figure may turn over a planted foot before it steps */
+const TURN_LET_GO = 0.35;
 export const REACH_NEED = 0.9994, REACH_SOLVE = 0.9996;
 
 export interface LegDims {
@@ -90,6 +92,8 @@ export class FootLock {
   private readonly tz = [0, 0];
   /** GAIT3: how far (rig units) a foot the clip drags away from its ground point is lifted, so it steps there instead of skating (see solve) */
   private readonly sk = [0, 0];
+  /** how far the body has turned (rad) since each foot was planted on a standing figure */
+  private readonly turned = [0, 0];
   /** the lift of each foot right now, for tests */
   get skim(): readonly number[] { return this.sk; }
   private readonly cl = [new THREE.Quaternion(), new THREE.Quaternion()];
@@ -142,12 +146,14 @@ export class FootLock {
       const hs = A.y + this.tv.y;
       let low = hs;
       for (const z of [F.heel, F.toe]) { this.tv.set(0, -F.ankleH, z).applyQuaternion(qW); low = Math.min(low, A.y + this.tv.y); }
-      if (!this.held[s]) { if ((hs < 0.027 || (low < 0.012 && hs < 0.045)) && enable > 0.5) { this.held[s] = true; this.ax[s] = bx; this.az[s] = bz; } }
+      if (!this.held[s]) { if ((hs < 0.027 || (low < 0.012 && hs < 0.045)) && enable > 0.5) { this.held[s] = true; this.turned[s] = 0; this.ax[s] = bx; this.az[s] = bz; } }
       else {
         // the ground moves back under the figure; a turn swings it round the figure's origin (a ground point turns the other way from the heading)
         const x = this.ax[s], z = this.az[s] + gs * dt;
         this.ax[s] = x * cy + z * sy; this.az[s] = -x * sy + z * cy;
-        if (hs > 0.045 || enable < 0.2) this.held[s] = false;
+        // a person who turns round on the spot steps: a foot held through more than about 20 degrees of turn is let go (it used to stay, and the legs crossed)
+        this.turned[s] = gs < 0.1 ? this.turned[s] + yaw * dt : 0;
+        if (hs > 0.045 || enable < 0.2 || Math.abs(this.turned[s]) > TURN_LET_GO) this.held[s] = false;
       }
       // the weight fades only as the foot lifts (a foot coming down is taken at once)
       const rising = hs > this.prevHs[s] + 1e-5;
@@ -199,9 +205,10 @@ export class FootLock {
       const kd = kx * Dx + ky * Dy + kz * Dz;
       let Px = kx - Dx * kd, Py = ky - Dy * kd, Pz = kz - Dz * kd;
       const pl = Math.hypot(Px, Py, Pz);
-      // a leg that is nearly straight has no steady side of its own (its old knee sits on the line): the side fades to forward (-z, across the line) as the old bend fades
+      // a leg that is nearly straight has no steady side of its own (its old knee sits on the line, and a few millimetres of noise used to
+      // send it inward, knees together): the side fades to forward (-z, across the line) from a bend of about 12 cm down
       const fz = -1, fd = fz * Dz, Fx = -Dx * fd, Fy = -Dy * fd, Fz = fz - Dz * fd, fl = Math.hypot(Fx, Fy, Fz) || 1;
-      const bent = sstep(0.0005 * a, 0.01 * a, pl);
+      const bent = sstep(0.1 * a, 0.3 * a, pl);
       if (pl < 1e-5) { Px = Fx; Py = Fy; Pz = Fz; } else { Px /= pl; Py /= pl; Pz /= pl; }
       Px = Px * bent + (Fx / fl) * (1 - bent); Py = Py * bent + (Fy / fl) * (1 - bent); Pz = Pz * bent + (Fz / fl) * (1 - bent);
       const pn = Math.hypot(Px, Py, Pz) || 1; Px /= pn; Py /= pn; Pz /= pn;

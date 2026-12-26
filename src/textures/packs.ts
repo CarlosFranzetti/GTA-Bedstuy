@@ -13,14 +13,8 @@ import { patchWallGrime } from '@/textures/groundVariation';
 import { acquireScratch, downscaleCanvas, releaseCanvasAfterUpload, releaseScratch, canvasReleased, texSize, textureTier, wantsReliefMaps } from '@/textures/texTier';
 
 import brickRed from '@/assets/textures/brick_red_color.jpg';
-import brickWhite from '@/assets/textures/brick_white_color.jpg';
-import brickGrey from '@/assets/textures/brick_grey_color.jpg';
 import brickN from '@/assets/textures/brick_normal.jpg';
 import brickR from '@/assets/textures/brick_rough.jpg';
-import brickPaintedR from '@/assets/textures/brick_painted_rough.jpg';
-import brownstone from '@/assets/textures/brownstone_color.jpg';
-import brownstoneN from '@/assets/textures/brownstone_normal.jpg';
-import brownstoneR from '@/assets/textures/brownstone_rough.jpg';
 import limestone from '@/assets/textures/limestone_color.jpg';
 import limestoneN from '@/assets/textures/limestone_normal.jpg';
 import limestoneR from '@/assets/textures/limestone_rough.jpg';
@@ -84,14 +78,10 @@ export interface PackEntry {
   tint?: string;
 }
 
+// WALLS2: brownstone and painted brick have only their cc0 sets (./cc0.ts): the older files were inlined and never drawn.
 const BASE_PACKS: PackEntry[] = [
   { key: 'brickRed', variant: 0, color: brickRed, normal: brickN, rough: brickR, repeat: 2.75, normalScale: 0.9 , roughness: 1, envMapIntensity: 0.1 },
   { key: 'brickRed', variant: 1, color: brickTan, normal: brickTanN, rough: brickTanR, repeat: 2.75, normalScale: 0.9, roughness: 1, envMapIntensity: 0.1 },
-  { key: 'brickRed', variant: 2, color: brickWhite, normal: brickN, rough: brickPaintedR, repeat: 2.75, normalScale: 0.6 , roughness: 1, envMapIntensity: 0.1 },
-  { key: 'brickRed', variant: 3, color: brickGrey, normal: brickN, rough: brickPaintedR, repeat: 2.75, normalScale: 0.6 , roughness: 1, envMapIntensity: 0.1 },
-  { key: 'brickPainted', variant: 0, color: brickWhite, normal: brickN, rough: brickPaintedR, repeat: 2.75, normalScale: 0.6 , roughness: 1, envMapIntensity: 0.1 },
-  { key: 'brickPainted', variant: 1, color: brickGrey, normal: brickN, rough: brickPaintedR, repeat: 2.75, normalScale: 0.6 , roughness: 1, envMapIntensity: 0.1 },
-  { key: 'brownstone', variant: 0, color: brownstone, normal: brownstoneN, rough: brownstoneR, repeat: 1.5, normalScale: 1.0 , roughness: 1, envMapIntensity: 0.1 },
   { key: 'limestone', variant: 0, color: limestone, normal: limestoneN, rough: limestoneR, repeat: 1.5, normalScale: 0.7 , roughness: 1, envMapIntensity: 0.1 },
   { key: 'concrete', variant: 0, color: sidewalk, normal: sidewalkN, rough: sidewalkR, repeat: 1, normalScale: 0.8 , roughness: 1, envMapIntensity: 0.12 },
   { key: 'concrete', variant: 1, color: dirt, normal: dirtN, rough: dirtR, repeat: 1.5, normalScale: 0.8, roughness: 1, envMapIntensity: 0.05 },

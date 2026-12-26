@@ -1,5 +1,7 @@
 # NPCLIFE: street people with groups, tasks, sayings and memory
 
+UPDATED 26 Dec 2026 by NPCMIND (`NPCMIND.md`): the switch, the dog (`dog.ts` is gone, see `props.ts`) and the `src/main.ts` lines below are replaced by the ones there.
+
 STATUS (2 Dec, fresh seat continuing the 1 Dec seat that left code and no notes): the system is built and behind a switch.
 Not wired into `src/main.ts` (lead's lines below). Not heard, not seen by the owner.
 

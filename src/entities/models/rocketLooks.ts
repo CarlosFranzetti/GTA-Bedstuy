@@ -102,7 +102,7 @@ const HAIR_YOUNG = ['#120e0c', '#1a1310', '#241812', '#33221a', '#171212'], HAIR
 const OTHER_TOP = ['#6b2f33', '#2f4a3c', '#394a63', '#8a7a5c', '#4b4f56', '#a59a86', '#5c4634', '#7a868f', '#25272c', '#c9c3b5', '#5a5f45', '#8f5a3c', '#4a5f7e', '#6a5672', '#9a7b35'], OTHER_LEGS = ['#2a3346', '#1f2024', '#6f6350', '#8d8268', '#4a4d52', '#5f7288', '#4b4a38', '#3b2f28'];
 
 /** the pieces this seat can fit to a photographic head today. Left out: anything that has to blend into skin (painted beards), helmets and caps of office, the cane (held things are RP-MOVE's) */
-const HATS_OK: ReadonlySet<string> = new Set(['fitted', 'snapback', 'beanie', 'bucket', 'kufi', 'kippah', 'fedora', 'durag']);      // built but judged not good enough beside photographed cloth: hijab, headscarf, flatCap
+const HATS_OK: ReadonlySet<string> = new Set(['fitted', 'snapback', 'beanie', 'bucket', 'kufi', 'kippah', 'fedora', 'durag', 'flatCap']);      // built but judged not good enough beside photographed cloth: hijab, headscarf
 const ACC_OK: ReadonlySet<string> = new Set(['glasses', 'sunglasses', 'headphones']);      // the backpack is a plain box: off
 
 /** One person's look on one body: the wardrobe's colours for this spec, laid on the garments the body actually has. Deterministic. */
@@ -294,6 +294,15 @@ export function cubeMask(grey: ArrayLike<number>, w: number, h: number): THREE.D
   REGIONS.forEach((r, k) => { const c = MASK_RGB[r]; lut[k] = (c[0] * 255) | ((c[1] * 255) << 8) | ((c[2] * 255) << 16) | (255 << 24); });      // little endian, as every target is
   for (let i = 0; i < w * h; i++) d32[i] = lut[Math.min(7, ((grey[i] + 18) / 36) | 0)];
   const t = new THREE.DataTexture(d, w, h, THREE.RGBAFormat); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.flipY = false; t.needsUpdate = true; return t;
+}
+/** RP-LITE: the body is being let go: its mask leaves the card and memory (all of it is read again if the body comes back) */
+export function forgetLook(name: string): void { masks.get(name)?.dispose(); masks.delete(name); greys.delete(name); metas.delete(name); }
+/** RP-LITE: what the masks hold now: the textures (mipmaps counted) and the arrays in memory */
+export function maskBytes(): { picture: number; arrays: number } {
+  let picture = 0, arrays = 0;
+  for (const t of masks.values()) { const n = (t.image as { data?: Uint8Array }).data?.byteLength ?? 0; picture += n * (4 / 3); arrays += n; }
+  for (const g of greys.values()) arrays += g.grey.byteLength;
+  return { picture, arrays };
 }
 export const metaOf = (name: string): BodyMeta | null => metas.get(name) ?? null;
 /** is the mask already a texture? (making one takes a few ms: a caller can give it a step of its own) */

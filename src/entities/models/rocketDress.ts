@@ -7,7 +7,7 @@
 import * as THREE from 'three';
 import type { PedSpec } from '@/textures/painters/ped';
 import { hasMask, loadCastLooks, lookFor, LookPicker, lookMaterial, maskOf, metaOf, setLook, type CastEntry, type RocketLook } from './rocketLooks';
-import { bakeKey, bakeRocketSteps, bodyFrom, buildShapeOf, dressBaked, isBaked, RK_BONES, shapeField, type BodySource, type LevelName, type RocketDress } from './rocketBuild';
+import { forgetBakes, bakeKey, bakeRocketSteps, bodyFrom, buildShapeOf, dressBaked, isBaked, RK_BONES, shapeField, type BodySource, type LevelName, type RocketDress } from './rocketBuild';
 import type { V3 } from './pedPiecesKit';
 
 interface Shapes { open: THREE.BufferGeometry; get(l: never, r: never): THREE.BufferGeometry }
@@ -40,6 +40,9 @@ function sourceOf(t: Template): BodySource {
   NAMES.forEach((l, i) => { levels[l] = t.levels[i].map((p) => ({ part: p.material.name || 'all', geo: p.geometry, mat: p.material as THREE.MeshStandardMaterial })); });
   const s = bodyFrom(t.entry.name, t.entry.height, joints, levels, t.entry.build); sources.set(t.entry.name, s); return s;
 }
+
+/** RP-LITE: lets go of what is kept by body name */
+export function forgetBody(name: string): void { sources.delete(name); forgetBakes(name); }
 
 /** closed hands on a bent body: the open and closed hands of the plain body differ by a move that is added to the bent one */
 class BentHands {
