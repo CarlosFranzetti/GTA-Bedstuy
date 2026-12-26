@@ -18,10 +18,14 @@ for (let i = 0; i < 80; i++) { try { if ((await fetch(`${base}/`)).ok) break; } 
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const errors = [], report = {};
 // per shop: views [name, x, z, heading] in the room's own frame; `rail` the stand whose F tries something on
+// views as [name, x, z, heading] with x and z as parts of the room's half width and depth, so a resized room keeps them
+const std = (rail) => ({ rail, views: [['b-west', 0.4, 0.4, -0.55], ['c-east', -0.4, 0.45, 0.5], ['d-counter', -0.25, -0.1, 0.3]] });
 const VIEWS = {
-  cardigan: { rail: 'rail-top', views: [['b-west', 0.9, 1.8, -0.55], ['c-east', -0.9, 2.2, 0.5], ['d-counter', -0.6, -0.6, 0.35]] },
-  fade: { rail: 'rail-hair', views: [['b-chairs', 0.7, 1.9, -0.6], ['c-bench', -0.5, 1.9, 0.55], ['d-counter', 0.3, 0.3, -0.1]] },
+  cardigan: std('rail-top'), fade: { rail: 'rail-hair', views: [['b-chairs', 0.3, 0.47, -0.6], ['c-bench', -0.22, 0.47, 0.55], ['d-counter', 0.13, 0.07, -0.1]] },
+  hype: std('rail-top'), crease: std('rail-shoes'), screws: std('rail-hat'), battery: std('phone-case'),
 };
+const ORIGIN = { hype: [3720, 3400], cardigan: [3720, 3480], crease: [3720, 3560], screws: [3720, 3640], fade: [3720, 3720], battery: [3720, 3800] };
+const prof = a.includes('--prof');
 try {
   const phone = q === 'phone';
   const page = await browser.newPage(phone ? { ...devices['iPhone 13 landscape'] } : { viewport: { width: 1024, height: 576 } });
@@ -42,16 +46,39 @@ try {
   };
   const frames = (n) => page.evaluate((n) => { const d = window.__gtaDebug; for (let i = 0; i < n; i++) { d.step(2); d.interiors.update(1 / 30); } d.renderOnce(1, 1 / 30); }, n);
   const tp = (x, z, h) => page.evaluate(([x, z, h]) => { const d = window.__gtaDebug; d.teleport(x, z, h); d.cam.yaw = h; d.step(12); d.cam.yaw = h; d.step(3); }, [x, z, h]);
+  const cdp = prof ? await page.context().newCDPSession(page) : null;
+  if (cdp) { await cdp.send('Profiler.enable'); await cdp.send('Profiler.setSamplingInterval', { interval: 2000 }); }
   const pressF = async (label) => {
+    if (cdp) await cdp.send('Profiler.start');
     await page.keyboard.down('KeyF'); const pressMs = await page.evaluate(() => { const s = performance.now(); window.__gtaDebug.step(2); return Math.round(performance.now() - s); }); await page.keyboard.up('KeyF');
     // 120 steps: enough for a look made 3 ms a frame
-    const r = await page.evaluate(() => { const d = window.__gtaDebug; let worst = 0, over = 0; let framesToDress = 0; for (let i = 0; i < 1500 && (i < 40 || d.player.dressing); i++) { const s = performance.now(); d.interiors.update(1 / 30); d.step(1); const t = performance.now() - s; worst = Math.max(worst, t); if (t > 30) over++; if (d.player.dressing) framesToDress = i + 2; } return { framesToDress, worstStepMs: Math.round(worst), stepsOver30: over, sliceMs: Math.round((d.player.dressWorstMs ?? -1) * 10) / 10, variant: d.player.model?.variant }; });
+    const r = await page.evaluate(() => { const d = window.__gtaDebug; let worst = 0, over = 0, at = null; let framesToDress = 0; for (let i = 0; i < 1500 && (i < 40 || d.player.dressing); i++) { const s = performance.now(); d.interiors.update(1 / 30); const mid = performance.now(); d.step(1); const t = performance.now() - s; if (t > worst) at = { i, update: Math.round(mid - s), step: Math.round(t - (mid - s)), dressing: !!d.player.dressing }; worst = Math.max(worst, t); if (t > 30) over++; if (d.player.dressing) framesToDress = i + 2; } return { at, framesToDress, worstStepMs: Math.round(worst), stepsOver30: over, sliceMs: Math.round((d.player.dressWorstMs ?? -1) * 10) / 10, variant: d.player.model?.variant }; });
+    if (cdp) {
+      const { profile } = await cdp.send('Profiler.stop');
+      const byId = new Map(profile.nodes.map((n) => [n.id, n])), parent = new Map();
+      for (const n of profile.nodes) for (const c of n.children ?? []) parent.set(c, n.id);
+      // the longest unbroken run of busy samples: the long step
+      let best = [0, 0, 0], from = 0, sum = 0;
+      for (let i = 0; i <= profile.samples.length; i++) {
+        const n = byId.get(profile.samples[i]), idle = !n || n.callFrame.functionName === '(idle)' || n.callFrame.functionName === '(program)';
+        if (idle) { if (sum > best[0]) best = [sum, from, i]; sum = 0; from = i + 1; } else sum += profile.timeDeltas[i];
+      }
+      const self = new Map(), total = new Map();
+      for (let i = best[1]; i < best[2]; i++) {
+        let id = profile.samples[i]; const dt = profile.timeDeltas[i] / 1000, seen = new Set();
+        const name = (n) => `${n.callFrame.functionName || '(anon)'}@${n.callFrame.url.split('/').pop()}:${n.callFrame.lineNumber}:${n.callFrame.columnNumber}`;
+        self.set(name(byId.get(id)), (self.get(name(byId.get(id))) ?? 0) + dt);
+        for (; id; id = parent.get(id)) { const k = name(byId.get(id)); if (!seen.has(k)) { seen.add(k); total.set(k, (total.get(k) ?? 0) + dt); } }
+      }
+      const top = (m) => [...m].sort((p, q) => q[1] - p[1]).slice(0, 14).map(([k, v]) => `${Math.round(v)} ${k}`);
+      r.busiest = { ms: Math.round(best[0] / 1000), self: top(self), total: top(total) };
+    }
     await frames(3); r.pressMs = pressMs; console.log('F', label, JSON.stringify(r)); report[`F ${label}`] = r;
   };
   for (const id of only.split(',')) {
     // the door band on the avenue, found by asking the game
     const door = await page.evaluate((id) => { const it = window.__gtaDebug.interiors, at = []; for (let x = -400; x <= 400; x += 0.5) for (let z = -96; z <= -68; z += 0.5) if (it.doorAt({ x, z }) === `shop:${id}`) at.push([x, z]); if (!at.length) return null; const m = (k) => at.reduce((s, p) => s + p[k], 0) / at.length; return { x: m(0), z: m(1) }; }, id);
-    const [ox, oz] = { cardigan: [3720, 3480], fade: [3720, 3720] }[id];
+    const [ox, oz] = ORIGIN[id];
     if (!door) throw new Error(`no door for ${id}`);
     const heading = door.z < -82 ? 0 : Math.PI;
     await tp(door.x, door.z, heading);
@@ -59,10 +86,12 @@ try {
     await tp(door.x, door.z, heading);
     await pressF(`${id} enter`); await frames(12);
     await shot(`${id}-a-enter`);
-    for (const [name, x, z, h] of VIEWS[id].views) { await tp(ox + x, oz + z, h); await frames(3); await shot(`${id}-${name}`); }
+    const cam = await page.evaluate((id) => window.__gtaDebug.interiors.rooms.get(`shop:${id}`).camera, id);
+    for (const [name, x, z, h] of VIEWS[id].views) { await tp(ox + x * cam.maxX, oz + z * cam.maxZ, h); await frames(3); await shot(`${id}-${name}`); }
     const spotOf = (sid) => page.evaluate(([id, sid]) => { const s = window.__gtaDebug.interiors.rooms.get(`shop:${id}`).spots.find((s) => s.id === sid); return s ? [s.x, s.z] : null; }, [id, sid]);
     const spot = await spotOf(VIEWS[id].rail);
     await tp(ox + spot[0], oz + spot[1], -Math.PI / 2);
+    if (a.includes('--nopress')) { const ex2 = await spotOf('exit'); await tp(ox + ex2[0], oz + ex2[1], Math.PI); await pressF(`${id} leave`); await frames(20); continue; }
     await pressF(`${id} try1`); await pressF(`${id} try2`); await shot(`${id}-e-trial`);
     const m = await spotOf('mirror');
     if (m) { await tp(ox + m[0], oz + m[1], Math.PI / 2); await pressF(`${id} mirror`); await frames(6); await shot(`${id}-f-mirror`); }

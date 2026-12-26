@@ -3,13 +3,13 @@ import type { Panel } from './atlas';
 
 type G = CanvasRenderingContext2D;
 /** a panel painted by `paint`; the random numbers are the same every time it is drawn */
-const art = (w: number, h: number, seed: number, paint: (g: G, w: number, h: number, r: () => number) => void): Panel => ({
+export const art = (w: number, h: number, seed: number, paint: (g: G, w: number, h: number, r: () => number) => void): Panel => ({
   kind: 'art', w, h, paint: (g, pw, ph) => { let s = seed * 977 + 13; paint(g, pw, ph, () => { s = (s * 16807) % 2147483647; return s / 2147483647; }); },
 });
-function speckle(g: G, w: number, h: number, r: () => number, n: number, size: number, colors: string[]): void {
+export function speckle(g: G, w: number, h: number, r: () => number, n: number, size: number, colors: string[]): void {
   for (let i = 0; i < n; i++) { g.fillStyle = colors[Math.floor(r() * colors.length)]; g.fillRect(r() * w, r() * h, size * (0.5 + r()), size * (0.5 + r())); }
 }
-function blot(g: G, x: number, y: number, rad: number, color: string): void {
+export function blot(g: G, x: number, y: number, rad: number, color: string): void {
   const grad = g.createRadialGradient(x, y, 0, x, y, rad);
   grad.addColorStop(0, color); grad.addColorStop(1, 'rgba(0,0,0,0)');
   g.fillStyle = grad; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
@@ -60,20 +60,27 @@ export const plaster = art(256, 256, 11, (g, w, h, r) => {
   for (let i = 0; i < 40; i++) blot(g, r() * w, r() * h, 10 + r() * 50, r() < 0.5 ? 'rgba(255,255,255,0.1)' : 'rgba(40,60,55,0.1)');
   speckle(g, w, h, r, 700, 1.6, ['rgba(0,0,0,0.14)', 'rgba(255,255,255,0.14)']);
 });
-/** what a mirror shows of a dim room: its own far wall, things along it, the floor, a lamp, the glass's streak */
-export function reflection(wall: string, low: string, floor: string, things: readonly string[]): Panel {
-  return art(192, 384, 13, (g, w, h, r) => {
-    g.fillStyle = wall; g.fillRect(0, 0, w, h);
-    g.fillStyle = low; g.fillRect(0, h * 0.56, w, h * 0.16);
-    g.fillStyle = floor; g.fillRect(0, h * 0.72, w, h * 0.28);
-    g.fillStyle = 'rgba(0,0,0,0.3)'; for (let i = 1; i < 5; i++) g.fillRect(0, h * (0.72 + 0.28 * (i / 5) ** 1.5), w, 2);
-    g.fillStyle = '#3a2a1e'; g.fillRect(0, h * 0.4, w, 5);
-    for (let x = 4; x < w - 6; x += 9) { g.fillStyle = things[Math.floor(r() * things.length)]; g.fillRect(x, h * 0.4 + 5, 8, h * (0.13 + r() * 0.05)); }
-    for (let x = 8; x < w - 20; x += 24 + r() * 16) { g.fillStyle = things[Math.floor(r() * things.length)]; g.fillRect(x, h * 0.3 - r() * 8, 17, h * 0.3 - (h * 0.3 - 8) * 0.85 + 14); }
-    g.fillStyle = '#3a2a1e'; g.fillRect(0, h * 0.34, w, 4);
-    blot(g, w * 0.3, h * 0.1, 60, 'rgba(255,235,190,0.85)');
-    g.fillStyle = 'rgba(30,40,45,0.18)'; g.fillRect(0, 0, w, h);
-    g.fillStyle = 'rgba(255,255,255,0.13)'; g.beginPath(); g.moveTo(w * 0.62, 0); g.lineTo(w * 0.82, 0); g.lineTo(w * 0.25, h); g.lineTo(w * 0.08, h); g.closePath(); g.fill();
+/**
+ * what a mirror shows: a soft copy of the wall opposite (painted small and drawn large, so nothing in it is sharp), the floor
+ * running up to it, a bevel round the glass and one sheen across it. `things` are [x0, y0, x1, y1, colour] as parts of the pane.
+ */
+export function reflection(wall: string, low: string, floor: string, things: ReadonlyArray<[number, number, number, number, string]>): Panel {
+  return art(192, 384, 13, (g, w, h) => {
+    const soft = document.createElement('canvas'); soft.width = 32; soft.height = 64;
+    const s = soft.getContext('2d') ?? g, sw = s === g ? w : 32, sh = s === g ? h : 64;
+    const put = (x0: number, y0: number, x1: number, y1: number, c: string): void => { s.fillStyle = c; s.fillRect(x0 * sw, y0 * sh, (x1 - x0) * sw, (y1 - y0) * sh); };
+    put(0, 0, 1, 1, wall); put(0, 0.57, 1, 0.73, low); put(0, 0.73, 1, 1, floor);
+    for (const t of things) put(t[0], t[1], t[2], t[3], t[4]);
+    put(0, 0.73, 1, 0.76, 'rgba(0,0,0,0.35)');
+    if (s !== g) { g.imageSmoothingEnabled = true; g.drawImage(soft, 0, 0, w, h); }
+    const dim = g.createLinearGradient(0, 0, 0, h);
+    dim.addColorStop(0, 'rgba(205,230,235,0.22)'); dim.addColorStop(0.55, 'rgba(120,150,160,0.16)'); dim.addColorStop(1, 'rgba(20,30,36,0.34)');
+    g.fillStyle = dim; g.fillRect(0, 0, w, h);
+    for (const [x, wide, a] of [[0.52, 0.2, 0.2], [0.78, 0.05, 0.28]]) { g.fillStyle = `rgba(255,255,255,${a})`; g.beginPath(); g.moveTo(w * x, 0); g.lineTo(w * (x + wide), 0); g.lineTo(w * (x + wide - 0.5), h); g.lineTo(w * (x - 0.5), h); g.closePath(); g.fill(); }
+    const bevel = (pts: Array<[number, number]>, c: string): void => { g.fillStyle = c; g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fill(); };
+    const b = 11;
+    bevel([[0, 0], [w, 0], [w - b, b], [b, b]], 'rgba(245,252,255,0.75)'); bevel([[0, 0], [b, b], [b, h - b], [0, h]], 'rgba(235,246,250,0.55)');
+    bevel([[w, 0], [w, h], [w - b, h - b], [w - b, b]], 'rgba(20,32,38,0.55)'); bevel([[0, h], [b, h - b], [w - b, h - b], [w, h]], 'rgba(20,32,38,0.6)');
   });
 }
 /** a barbershop chart: four heads, four cuts */

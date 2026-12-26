@@ -115,6 +115,7 @@ describe('the six rooms', () => {
       expect(meshes).toBeLessThanOrEqual(3);
       expect(tris).toBeLessThan(60_000);
       const layout = ROOMS[id];
+      expect(layout, id).toBeTruthy();
       if (layout) for (const [x, y, w, h] of layoutOf({ name: `test-${id}`, panels: layout.panels }).values()) expect(x + w <= 1024 && y + h <= 1024).toBe(true);
       const i = inv(), d = new StyleDesk(i), said: string[] = [];
       const api = { style: d, say: (t: string) => said.push(t), spend: (n: number) => i.spend(n), give: (x: string) => i.giveItem(x), mirror: () => undefined } as unknown as SpotApi;

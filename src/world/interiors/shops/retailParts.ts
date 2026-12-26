@@ -84,6 +84,12 @@ export function skin(k: ShopKit, atlas: AtlasDef, key: string, o: P, u: P, v: P,
   }
 }
 
+/** a thing the player walks round, shades the floor under, and (tall) keeps the camera out of */
+export function solid(k: ShopKit, feet: Foot[], x: number, z: number, w: number, d: number, top: number): void {
+  feet.push({ x, z, w, d }); k.col.solid(x, z, w, d);
+  if (top > 1.3) k.blockers.push({ x, z, w, d, top });
+}
+
 export interface Walls { wall: string; dado: string; dadoH: number; rail: string }
 /** ceiling, walls with a dado and skirting (subdivided), colliders, and the glazed front with the street's daylight; no floor */
 export function roomShell(k: ShopKit, w: number, d: number, h: number, c: Walls, ceil: string): void {
@@ -196,7 +202,7 @@ export function hanger(k: ShopKit, x: number, y: number, z: number, yaw: number,
 
 /** a rail full of hangers from (x0, z0) to (x1, z1) at height y; `across` is the yaw of the shoulders */
 export function rail(k: ShopKit, rng: Rng, x0: number, z0: number, x1: number, z1: number, y: number, colors: readonly string[], kinds: readonly GarmentKind[], pitch = 0.085): void {
-  const len = Math.hypot(x1 - x0, z1 - z0), n = Math.floor((len - 0.12) / (k.phone ? pitch * 1.55 : pitch)), across = Math.atan2(z1 - z0, x1 - x0) + Math.PI / 2;
+  const len = Math.hypot(x1 - x0, z1 - z0), n = Math.floor((len - 0.12) / (k.phone ? pitch * 2.2 : pitch)), across = Math.atan2(z1 - z0, x1 - x0) + Math.PI / 2;
   rod(k, [x0, y, z0], [x1, y, z1], 0.028, '#b9bec2');
   for (let i = 0; i <= n; i++) {
     const u = (0.06 + i * ((len - 0.12) / Math.max(1, n))) / len;
@@ -209,8 +215,9 @@ export function rail(k: ShopKit, rng: Rng, x0: number, z0: number, x1: number, z
 /** a pile of folded things, each a little out of line */
 export function stack(k: ShopKit, rng: Rng, x: number, y: number, z: number, w: number, d: number, n: number, colors: readonly string[]): void {
   let at = y;
+  if (k.phone) n = Math.ceil(n / 2);
   for (let i = 0; i < n; i++) {
-    const h = rng.range(0.035, 0.055), c = colors[Math.floor(rng.next() * colors.length)];
+    const h = rng.range(0.035, 0.055) * (k.phone ? 1.8 : 1), c = colors[Math.floor(rng.next() * colors.length)];
     const dx = rng.range(-0.02, 0.02), dz = rng.range(-0.02, 0.02), ww = w * rng.range(0.86, 1), dd = d * rng.range(0.86, 1);
     k.box(x + dx, at, z + dz, ww, h - 0.008, dd, c);
     k.box(x + dx, at + h - 0.008, z + dz, ww - 0.025, 0.008, dd - 0.025, c);
@@ -223,7 +230,7 @@ export function shoe(k: ShopKit, x: number, y: number, z: number, yaw: number, u
   slab(k, [[-0.135, 0], [0.11, 0], [0.145, 0.018], [0.14, 0.036], [-0.14, 0.036]], x, y, z, yaw, 0.105, sole);
   slab(k, [[-0.135, 0.036], [0.135, 0.036], [0.128, 0.064], [0.04, 0.084], [-0.005, 0.128], [-0.05, 0.12], [-0.092, 0.11], [-0.132, 0.14]], x, y, z, yaw, 0.092, upper);
   const c = Math.cos(yaw), s = Math.sin(yaw);
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < (k.phone ? 0 : 3); i++) {
     const a = 0.075 - i * 0.035, b = 0.079 + i * 0.016;
     rod(k, [x + a * c + s * 0.047, y + b, z + a * s - c * 0.047], [x + a * c - s * 0.047, y + b, z + a * s + c * 0.047], 0.012, sole);
   }

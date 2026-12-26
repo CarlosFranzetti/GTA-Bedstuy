@@ -40,7 +40,7 @@ const look = (wall: string, dado: string, floorA: string, floorB: string, ceil =
 
 export const RETAIL: Record<RetailId, RetailDef> = {
   hype: {
-    id: 'hype', prefix: 'st-', w: 8, d: 11, h: 3.3, origin: { x: 3720, z: 3400 }, name: 'HYPE TAX', wall: 'DROPS DAILY. YOU MISSED THEM.', counter: 'PRICES INCLUDE THE WAIT', sub: '#141414', accent: '#ff5a1f',
+    id: 'hype', prefix: 'st-', w: 6, d: 9, h: 3.3, origin: { x: 3720, z: 3400 }, name: 'HYPE TAX', wall: 'DROPS DAILY. YOU MISSED THEM.', counter: 'PRICES INCLUDE THE WAIT', sub: '#141414', accent: '#ff5a1f',
     look: look('#d9d6cf', '#3a3a3e', '#6f6c66', '#64615c', '#d2cfc6'),
     rails: [{ slot: 'outfit', at: 4, label: 'Try on a whole set' }, { slot: 'top', at: 0, label: 'Try on a top' }, { slot: 'bottom', at: 1, label: 'Try on trousers' }, { slot: 'shoes', at: 2, label: 'Try on the high-tops' }, { slot: 'hat', at: 3, label: 'Try on a hat' }],
     keeper: 'Zee', lines: ['Zee: "Limited. There are only as many as we have."', 'Zee: "No returns. Returning is very last season."', 'Zee: "A man queued two days for that hoodie. It was not on sale yet. It still is not."'],
@@ -54,14 +54,14 @@ export const RETAIL: Record<RetailId, RetailDef> = {
     customer: ['"I donated this sweater in spring. Now it is eleven dollars. Good for it."'],
   },
   crease: {
-    id: 'crease', prefix: 'sn-', w: 8, d: 9, h: 3.1, origin: { x: 3720, z: 3560 }, name: 'CREASE ANXIETY', wall: 'DO NOT BEND YOUR FOOT', counter: 'WALK AT YOUR OWN RISK', sub: '#1f2a3a', accent: '#d8f04a',
+    id: 'crease', prefix: 'sn-', w: 5.2, d: 8, h: 3.1, origin: { x: 3720, z: 3560 }, name: 'CREASE ANXIETY', wall: 'DO NOT BEND YOUR FOOT', counter: 'WALK AT YOUR OWN RISK', sub: '#1f2a3a', accent: '#d8f04a',
     look: look('#dfe2e4', '#232b3b', '#b9b4a8', '#aaa59a', '#dcdcd8'),
     rails: [{ slot: 'shoes', at: 0, label: 'Try on sneakers' }],
     keeper: 'Dre', lines: ['Dre: "Those are deadstock. The stock is fine. The feeling is dead."', 'Dre: "You can wear them outside. I have seen it done. I looked away."', 'Dre: "We clean soles for free and judge them for free."'],
     customer: ['"I have nineteen pairs and two feet. I am doing the math."'],
   },
   screws: {
-    id: 'screws', prefix: 'hw-', w: 7, d: 10, h: 3.2, origin: { x: 3720, z: 3640 }, name: 'WRONG SIZE SCREWS', wall: 'BACK AGAIN? SURE.', counter: 'KEYS CUT. SOME FIT.', sub: '#8a2f1d', accent: '#ffe27a',
+    id: 'screws', prefix: 'hw-', w: 5, d: 9, h: 3.2, origin: { x: 3720, z: 3640 }, name: 'WRONG SIZE SCREWS', wall: 'BACK AGAIN? SURE.', counter: 'KEYS CUT. SOME FIT.', sub: '#8a2f1d', accent: '#ffe27a',
     look: look('#c9c4ae', '#4f5a44', '#8f8b80', '#86827a'),
     rails: [{ slot: 'hat', at: 0, label: 'Try on the hard hat' }, { slot: 'top', at: 1, label: 'Try on the hi-vis vest' }, { slot: 'bottom', at: 2, label: 'Try on work trousers' }, { slot: 'shoes', at: 4, label: 'Try on steel-toe boots' }],
     things: [{ id: 'flashlight', name: 'a flashlight', price: 9, say: 'You own a flashlight. Batteries are sold separately, on another day, in another shop.', at: 3 }],
@@ -75,7 +75,7 @@ export const RETAIL: Record<RetailId, RetailDef> = {
     customer: ['"Twenty minutes, he said. That was before the news came on."', '"The Knicks. Do not start me."'],
   },
   battery: {
-    id: 'battery', prefix: 'no-', w: 6.5, d: 8.5, h: 3.0, origin: { x: 3720, z: 3800 }, name: 'TWO PERCENT BATTERY', wall: 'SCREENS. PORTS. PRAYERS.', counter: 'WE FIX IT OR WE KNOW A GUY', sub: '#10141a', accent: '#4ad8ff',
+    id: 'battery', prefix: 'no-', w: 4.8, d: 7.5, h: 3.0, origin: { x: 3720, z: 3800 }, name: 'TWO PERCENT BATTERY', wall: 'SCREENS. PORTS. PRAYERS.', counter: 'WE FIX IT OR WE KNOW A GUY', sub: '#10141a', accent: '#4ad8ff',
     look: look('#cfd6da', '#27323c', '#9aa0a4', '#8c9296'),
     rails: [],
     things: [
@@ -245,8 +245,8 @@ export function buildRetail(deps: RoomDeps, id: RetailId): Room {
     } });
   }
   for (const t of r.things ?? []) {
-    const b = bay(r, t.at);
-    spots.push({ id: t.id, kind: 'use', x: b.px, z: b.pz, r: 0.85, label: `Buy ${t.name} (${money(t.price)})`, use: (a) => {
+    const b = bay(r, t.at), [tx, tz] = plan.things?.[t.id] ?? [b.px, b.pz];
+    spots.push({ id: t.id, kind: 'use', x: tx, z: tz, r: 0.85, label: `Buy ${t.name} (${money(t.price)})`, use: (a) => {
       if (!a.spend(t.price)) { a.say(`${t.name[0].toUpperCase()}${t.name.slice(1)} costs ${money(t.price)}. You are short.`); return; }
       a.give(t.id); a.say(t.say);
     } });

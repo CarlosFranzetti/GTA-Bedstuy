@@ -8,8 +8,9 @@ import type { AtlasDef, Panel } from './atlas';
 import type { ShopKit } from './kit';
 import { disc, ring } from './extra';
 import { boards, carpet, checker, haircuts, paper, picture, plaster, reflection } from './retailPaint';
+import { MORE } from './retailRooms2';
 import {
-  type Foot, bakeLight, carton, cat, cone, fan, hanger, hat, pendant, radio, rail, rod, roomShell, scuffs, shoe, skin, slab, stack, tape, tube,
+  type Foot, bakeLight, carton, cat, cone, fan, hanger, hat, pendant, radio, rail, rod, roomShell, scuffs, shoe, skin, slab, solid, stack, tape, tube,
 } from './retailParts';
 
 export interface Plan {
@@ -19,6 +20,8 @@ export interface Plan {
   /** where the player stands for each rail */
   rails: Partial<Record<StyleSlot, [number, number]>>;
   mirror?: { x: number; z: number; r: number; lens: [number, number, number] };
+  /** where the player stands for each small thing sold off a shelf, by its id */
+  things?: Record<string, [number, number]>;
   /** the change-back box */
   own?: [number, number];
   customer?: { x: number; z: number; heading: number; seated: boolean; spot: [number, number] };
@@ -26,11 +29,6 @@ export interface Plan {
   light(): void;
 }
 export interface Layout { panels: Record<string, Panel>; build(k: ShopKit, atlas: AtlasDef, rng: Rng): Plan; w: number; d: number; h: number }
-
-const solid = (k: ShopKit, feet: Foot[], x: number, z: number, w: number, d: number, top: number): void => {
-  feet.push({ x, z, w, d }); k.col.solid(x, z, w, d);
-  if (top > 1.3) k.blockers.push({ x, z, w, d, top });
-};
 
 // ------------------------------------------------------------------ Dead Man's Cardigan
 
@@ -197,7 +195,7 @@ function clippers(k: ShopKit, x: number, y: number, z: number, yaw: number, colo
   const c = Math.cos(yaw), s = Math.sin(yaw);
   rod(k, [x - c * 0.09, y + 0.015, z - s * 0.09], [x - c * 0.2 + 0.03, y + 0.008, z - s * 0.2 + 0.03], 0.012, '#17120e');
 }
-const bottle = (k: ShopKit, x: number, y: number, z: number, r: number, h: number, color: string, spray = false): void => {
+export const bottle = (k: ShopKit, x: number, y: number, z: number, r: number, h: number, color: string, spray = false): void => {
   cone(k, x, z, y, r, y + h * 0.75, r, color, 8); cone(k, x, z, y + h * 0.75, r, y + h * 0.86, r * 0.4, color, 8); cone(k, x, z, y + h * 0.86, r * 0.4, y + h, r * 0.4, '#e6dfcb', 6);
   if (spray) k.box(x + 0.02, y + h, z, 0.07, 0.03, 0.028, '#17120e');
 };
@@ -218,7 +216,7 @@ function fade(k: ShopKit, atlas: AtlasDef, rng: Rng): Plan {
   solid(k, feet, sh, -0.75, 0.38, 4.4, 0.92);
   const stations = [-1.75, 0.45];
   stations.forEach((sz, i) => {
-    k.face(-x + 0.028, 1.66, sz, 1.14, 1.36, 'e', '#4a3424'); k.label('mirror', -x + 0.034, 1.66, sz, 1.02, 1.24, 'e', 1.12);
+    k.face(-x + 0.028, 1.66, sz, 1.14, 1.36, 'e', '#4a3424'); k.label('glass2', -x + 0.034, 1.66, sz, 1.02, 1.24, 'e', 1.12);
     for (const s of [-0.4, 0, 0.4]) { k.box(-x + 0.06, 2.38, sz + s, 0.07, 0.04, 0.06, '#c9ccd0'); k.ball(-x + 0.12, 2.37, sz + s, 0.045, '#fff2c0'); cone(k, -x + 0.12, sz + s, 2.335, 0.04, 2.336, 0.001, '#fff2c0', 6, 2); }
     barberChair(k, -1.12, sz); solid(k, feet, -1.12, sz, 0.66, 0.66, 1.25);
     clippers(k, -x + 0.2, 0.905, sz - 0.28, 0.4 + i, i ? '#2b6c9e' : '#17120e'); clippers(k, -x + 0.17, 0.905, sz - 0.1, -0.2, '#8a1c1c');
@@ -306,6 +304,7 @@ function fade(k: ShopKit, atlas: AtlasDef, rng: Rng): Plan {
 }
 
 export const ROOMS: Partial<Record<string, Layout>> = {
-  cardigan: { w: 4.6, d: 10, h: 2.85, build: cardigan, panels: { floor: carpet, paper, boards, mirror: reflection('#b9a780', '#5a3f28', '#5e2a24', TOPS), rail: { kind: 'sign', w: 256, h: 64, text: 'SUITS, ONE OWNER', bg: '#e8d9a8', fg: '#4a3424' }, pic1: picture(1), pic2: picture(2), pic3: picture(3) } },
-  fade: { w: 4.6, d: 8, h: 2.9, build: fade, panels: { floor: checker, plaster, mirror: reflection('#9fb0a8', '#1d2a44', '#8d877a', ['#7d1f1f', '#d9d6cc', '#2b6c9e', '#d9a72a']), cut1: haircuts(21, 'THE CLASSICS', '#d9b23a'), cut2: haircuts(34, 'THE FADES', '#8fb0bd'), cut3: haircuts(55, 'NO REFUNDS', '#c96a4a') } },
+  cardigan: { w: 4.6, d: 10, h: 2.85, build: cardigan, panels: { floor: carpet, paper, boards, mirror: reflection('#c7b48f', '#5a3f28', '#5e2a24', [[0.02, 0.2, 0.98, 0.26, '#6b4a30'], [0.05, 0.13, 0.5, 0.2, '#8a3b32'], [0.55, 0.12, 0.92, 0.2, '#41604f'], [0.04, 0.36, 0.3, 0.6, '#5b6b47'], [0.3, 0.37, 0.52, 0.58, '#7a2f28'], [0.52, 0.36, 0.74, 0.61, '#b88a3c'], [0.74, 0.37, 0.97, 0.57, '#3d4f6b']]), rail: { kind: 'sign', w: 256, h: 64, text: 'SUITS, ONE OWNER', bg: '#e8d9a8', fg: '#4a3424' }, pic1: picture(1), pic2: picture(2), pic3: picture(3) } },
+  fade: { w: 4.6, d: 8, h: 2.9, build: fade, panels: { floor: checker, plaster, mirror: reflection('#a9bab2', '#1d2a44', '#8d877a', [[0.05, 0.16, 0.45, 0.45, '#4a3424'], [0.55, 0.16, 0.95, 0.45, '#4a3424'], [0.09, 0.19, 0.41, 0.42, '#c3d2cc'], [0.59, 0.19, 0.91, 0.42, '#c3d2cc'], [0, 0.56, 1, 0.6, '#d9cfb4'], [0.14, 0.52, 0.42, 0.82, '#7d1f1f'], [0.62, 0.52, 0.9, 0.82, '#7d1f1f']]), glass2: reflection('#a9bab2', '#1d2a44', '#8d877a', [[0.08, 0.22, 0.3, 0.4, '#d9b23a'], [0.4, 0.2, 0.62, 0.38, '#8fb0bd'], [0.7, 0.23, 0.92, 0.41, '#c96a4a'], [0.02, 0.55, 0.98, 0.68, '#6a2a26'], [0.05, 0.68, 0.95, 0.72, '#2a1d18']]), cut1: haircuts(21, 'THE CLASSICS', '#d9b23a'), cut2: haircuts(34, 'THE FADES', '#8fb0bd'), cut3: haircuts(55, 'NO REFUNDS', '#c96a4a') } },
+  ...MORE,
 };
