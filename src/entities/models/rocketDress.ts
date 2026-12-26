@@ -6,13 +6,14 @@
  */
 import * as THREE from 'three';
 import type { PedSpec } from '@/textures/painters/ped';
-import { lookFor, LookPicker, loadLooks, lookMaterial, maskOf, metaOf, setLook, type RocketLook } from './rocketLooks';
+import { hasMask, loadCastLooks, lookFor, LookPicker, lookMaterial, maskOf, metaOf, setLook, type CastEntry, type RocketLook } from './rocketLooks';
 import { bakeKey, bakeRocketSteps, bodyFrom, buildShapeOf, dressBaked, isBaked, RK_BONES, shapeField, type BodySource, type LevelName, type RocketDress } from './rocketBuild';
 import type { V3 } from './pedPiecesKit';
 
 interface Shapes { open: THREE.BufferGeometry; get(l: never, r: never): THREE.BufferGeometry }
 interface Template {
-  entry: { name: string; file: string; height: number };
+  entry: { name: string; file: string; height: number; age?: string; tone?: string; build?: string };
+  female?: boolean;
   bones: Array<{ name: string; parent: number; position: THREE.Vector3 }>;
   levels: Array<Array<{ geometry: THREE.BufferGeometry; material: THREE.Material }>>;
   halfWidth: (y: number) => number;
@@ -27,7 +28,7 @@ const picker = new LookPicker();
 const turns = new Map<string, number>();
 interface Job { model: Model; src: BodySource; look: RocketLook; spec: PedSpec; bones: THREE.Object3D[]; mats: THREE.Material[]; meshes: THREE.SkinnedMesh[][]; key: string; dead: boolean }
 const queue: Job[] = [];
-let run: { job: Job; it: Generator<void, string, void> } | null = null;
+let run: { job: Job; it: Generator<void, void, void> } | null = null;
 
 /** joints of a template in body space, by our bone order; elbows and knees go by their parent's side */
 function sourceOf(t: Template): BodySource {
@@ -37,7 +38,7 @@ function sourceOf(t: Template): BodySource {
   const find = (n: string): number => t.bones.findIndex((b) => b.name === n || (/^(elbow|knee)[LR]$/.test(n) && b.name === n.slice(0, -1) && t.bones[b.parent]?.name.endsWith(n.slice(-1))));
   const joints = RK_BONES.map((n): V3 => at[find(n)] ?? [0, 0, 0]), levels = {} as BodySource['levels'];
   NAMES.forEach((l, i) => { levels[l] = t.levels[i].map((p) => ({ part: p.material.name || 'all', geo: p.geometry, mat: p.material as THREE.MeshStandardMaterial })); });
-  const s = bodyFrom(t.entry.name, t.entry.height, joints, levels); sources.set(t.entry.name, s); return s;
+  const s = bodyFrom(t.entry.name, t.entry.height, joints, levels, t.entry.build); sources.set(t.entry.name, s); return s;
 }
 
 /** closed hands on a bent body: the open and closed hands of the plain body differ by a move that is added to the bent one */
@@ -77,43 +78,77 @@ function wear(j: Job): void {
   u.lookRelease = () => { for (const b of bent) b.dispose(); d.release(); picker.remove(j.model); };
 }
 
-/** Puts the looks on RP-MOVE's hooks. Call once, after the people are loaded: `await installRocketLooks(rocketHooks, templates)`. */
-export async function installRocketLooks(hooks: Hooks, templates: readonly Template[], base?: string): Promise<boolean> {
-  const n = await loadLooks(templates.map((t) => t.entry.name), templates.map((t) => t.entry.file), base); if (!n) return false;
+/** How often a body is offered, by how it was photographed: the neighbourhood is mostly Black, and no light face is repainted to make it so. Roughly right is enough. */
+export const TONE_WEIGHT: Record<string, { m: number; f: number }> = { deep: { m: 4, f: 4 }, brown: { m: 3, f: 6 }, tan: { m: 1.2, f: 2 }, light: { m: 0.5, f: 0.6 } };
+const hash = (s: string): number => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13; return (h >>> 0) / 4294967296; };
+/** the bodies of the right age: an elder gets an elder's face and a child a child's; if the pool has none of that age, the pool */
+export function byAge(age: string | undefined, pool: readonly number[], templates: readonly Template[]): number[] {
+  const want = (a: string | undefined): boolean => (age === 'old' ? a === 'elder' : age === 'kid' ? a === 'child' : a !== 'elder' && a !== 'child'), fit = pool.filter((i) => want(templates[i].entry.age));
+  return fit.length ? fit : [...pool];
+}
+/** the pool in this person's own order: a weighted draw without replacement */
+export function drawOrder(spec: PedSpec, pool: readonly number[], templates: readonly Template[], id: string): number[] {
+  const key = new Map<number, number>(), old = spec.age === 'old';
+  // no old Black face is in the set: an elder is also offered the deep and brown grown bodies, which grey, line and stoop
+  const fit = byAge(spec.age, pool, templates), aged = old ? byAge('adult', pool, templates).filter((i) => ['deep', 'brown'].includes(templates[i].entry.tone ?? '')) : [];
+  for (const i of new Set([...fit, ...aged])) { const e = templates[i].entry, w = (TONE_WEIGHT[e.tone ?? 'tan'] ?? TONE_WEIGHT.tan)[spec.sex === 'f' ? 'f' : 'm'] * (old && e.age !== 'elder' ? 0.5 : 1); key.set(i, -Math.log(1 - hash(`${id}|${e.name}`)) / w); }
+  return [...key.keys()].sort((a, b) => key.get(a)! - key.get(b)!);
+}
+
+/** Puts the looks on RP-MOVE's hooks. Call once, after the people are loaded: `await installRocketLooks(rocketHooks, templates)`; `base` as given to `loadRocket`. */
+export async function installRocketLooks(hooks: Hooks, templates: readonly Template[], base = `${import.meta.env.BASE_URL ?? '/'}rocket/`): Promise<boolean> {
+  const index = (await (await fetch(`${base}index.json`)).json()) as CastEntry[];
+  if (!(await loadCastLooks(index, base))) return false;
   joinRocketLooks(hooks, templates); return true;
 }
 /** the same without fetching (tests; masks registered by hand) */
 export function joinRocketLooks(hooks: Hooks, templates: readonly Template[]): void {
   hooks.choose = (spec, pool, id) => {
-    const at = [...id].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7) % pool.length;
-    const c = pool.map((_p, i) => pool[(at + i) % pool.length]).filter((i) => metaOf(templates[i].entry.name)).map((i) => ({ which: i })).flatMap((c) => [0, 1, 2].map((turn) => ({ ...c, turn, body: templates[c.which].entry.name, look: lookFor(metaOf(templates[c.which].entry.name)!, spec, id, turn) }))).sort((a, b) => a.turn - b.turn);
-    if (!c.length) return pool[at];
-    const w = picker.choose(c, 0, 0); turns.set(id, w.turn); return w.which;
+    const order = drawOrder(spec, pool, templates, id).filter((i) => metaOf(templates[i].entry.name)).slice(0, 4);
+    if (!order.length) return pool[0];
+    const c = [0, 1, 2].flatMap((turn) => order.map((which) => ({ which, turn })));
+    // looks are worked out one at a time, and the first that clashes with nobody ends the search
+    let best = c[0], bc = Infinity;
+    for (const x of c) { const name = templates[x.which].entry.name, k = picker.clash(name, lookFor(metaOf(name)!, spec, id, x.turn), 0, 0); if (k < bc) { bc = k; best = x; } if (k < 0.5) break; }
+    turns.set(id, best.turn); return best.which;
   };
   hooks.dress = ((model: Model, spec: PedSpec, t: Template, id: string) => {
     const meta = metaOf(t.entry.name); if (!meta) return;
-    const src = sourceOf(t), look = lookFor(meta, spec, id, turns.get(id) ?? 0), lod = model.group.getObjectByName('pedLod') as THREE.LOD, mats = new Map<string, THREE.MeshStandardMaterial>();
+    const src = sourceOf(t), look = lookFor(meta, spec, id, turns.get(id) ?? 0), lod = model.group.getObjectByName('pedLod') as THREE.LOD;
     const meshes = lod.levels.map((l) => { const a: THREE.SkinnedMesh[] = []; l.object.traverse((o) => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) a.push(o as THREE.SkinnedMesh); }); return a; });
-    for (const l of meshes) for (const m of l) { const b = m.material as THREE.MeshStandardMaterial, part = b.name || 'all'; let x = mats.get(part); if (!x) { x = lookMaterial(b, maskOf(src.name, part)); setLook(x, meta, look, part === 'head' ? 'head' : part === 'body' ? 'body' : 'all'); mats.set(part, x); } m.material = x; }
     // everyone keeps the small height jitter they came with, on top of their own stature
     model.group.scale.multiplyScalar(Math.min(1.08, Math.max(0.92, (look.build.statureM * 1.015) / t.entry.height)));
     const bones = RK_BONES.map((n) => { const side = n.slice(-1), up = n.startsWith('elbow') ? `arm${side}` : n.startsWith('knee') ? `leg${side}` : null; return (up ? model.group.getObjectByName(up)!.children.find((c) => c.name === n.slice(0, -1)) : model.group.getObjectByName(n)) as THREE.Object3D; });
-    const job: Job = { model, src, look, spec, bones, meshes, mats: [...mats.values()], key: bakeKey(src, look, spec), dead: false };
+    const job: Job = { model, src, look, spec, bones, meshes, mats: [], key: bakeKey(src, look, spec), dead: false };
     // what the walk reads when a person is made is told at once, before the skin follows
     const S = shapeField(src, buildShapeOf(look)), u = model.group.userData, half = t.halfWidth, g = model.group;
     u.splay = Math.max((u.splay as number | undefined) ?? 0, S.splay); u.halfWidth = (y: number): number => half(y / g.scale.y) * g.scale.x * (1 + S.fat);
-    turns.delete(id); picker.add(model, src.name, look, 0, 0); model.group.userData.look = look;
-    model.group.userData.lookRelease = () => { job.dead = true; for (const m of job.mats) m.dispose(); picker.remove(model); };
-    if (isBaked(job.key)) wear(job); else queue.push(job);
+    turns.delete(id); picker.add(model, src.name, look, 0, 0); u.look = look;
+    u.lookRelease = () => { job.dead = true; for (const m of job.mats) m.dispose(); picker.remove(model); };
+    // colours go on at once when the body's mask is already a texture; the first of a body waits a frame or two for it
+    if (hasMask(src.name)) colour(job);
+    if (job.mats.length && isBaked(job.key)) wear(job); else queue.push(job);
   }) as unknown as Hooks['dress'];
 }
+/** puts a person's own colours on the plain body */
+function colour(job: Job): void {
+  const meta = metaOf(job.src.name)!, mats = new Map<THREE.Material, THREE.MeshStandardMaterial>();
+  for (const l of job.meshes) for (const m of l) { const b = m.material as THREE.MeshStandardMaterial; let x = mats.get(b); if (!x) { x = lookMaterial(b, maskOf(job.src.name)); setLook(x, meta, job.look); mats.set(b, x); } m.material = x; }
+  job.mats = [...mats.values()];
+}
 
+/** the waiting work of one person, a few ms a step: the mask, the colours, the bent body level by level, then the swap */
+function* steps(job: Job): Generator<void, void, void> {
+  if (!job.mats.length) { if (!hasMask(job.src.name)) { maskOf(job.src.name); yield; } colour(job); yield; }
+  if (!isBaked(job.key)) { yield* bakeRocketSteps(job.src, job.look, job.spec); yield; }
+  if (!job.dead) wear(job);
+}
 /** once a frame: a little of the waiting work. Returns how many people still wait. */
 export function stepRocketLooks(ms = 1.5): number {
   const end = performance.now() + ms;
   while (performance.now() < end) {
-    if (!run) { const job = queue.shift(); if (!job) break; if (job.dead) continue; if (isBaked(job.key)) { wear(job); continue; } run = { job, it: bakeRocketSteps(job.src, job.look, job.spec) }; }
-    const r = run.it.next(); if (r.done) { const job = run.job; run = null; if (!job.dead) wear(job); }
+    if (!run) { const job = queue.shift(); if (!job) break; if (job.dead) continue; run = { job, it: steps(job) }; }
+    if (run.it.next().done) run = null;
   }
   return queue.length + (run ? 1 : 0);
 }

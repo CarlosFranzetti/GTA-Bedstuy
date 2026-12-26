@@ -11,6 +11,8 @@ import { SpeechPlayer } from './SpeechPlayer';
 import { createPackSource, DEFAULT_PACK_SOURCE, webAudioDecoder, type PackEnv, type VoicePackSource } from './pack';
 import { HD_VOICES, type TtsEngine } from './types';
 import type { SpeechLike, UtteranceLike } from '../talk/TalkPlayer';
+import { HOSTED } from './bakedHosts';
+import { ShowSounds } from './themes/player';
 
 export const HD_STORAGE_KEY = 'wbsy.hdVoices';
 /** Set to '1' to try WebGPU (fp32, about 326 MB) instead of WASM q8. Off by default: not yet verified on real GPUs. */
@@ -56,6 +58,8 @@ export class VoiceHub {
   readonly player: SpeechPlayer;
   /** Pre-rendered pack (null when this build does not ship one). */
   readonly pack: VoicePackSource | null;
+  /** TALKTHEMES: the talk shows' music and effects (hosted and native builds only). */
+  readonly sounds: ShowSounds | null;
   private _engine: TtsEngine | null = null;
   private enabled: boolean;
   private gesture = false;
@@ -66,11 +70,13 @@ export class VoiceHub {
     this.cache = new ClipCache(opts.persist === undefined ? safeIdb() : opts.persist);
     this.enabled = this.readSetting();
     this.pack = opts.packBase ? createPackSource(DEFAULT_PACK_SOURCE, { base: opts.packBase, fetchImpl: opts.packFetch, decode: webAudioDecoder(opts.ctx), warn: opts.warn ?? ((m) => console.warn(m)) }) : null;
+    this.sounds = HOSTED && opts.packBase ? new ShowSounds(`${opts.packBase}themes/`, opts.packFetch as never) : null;
     this.player = new SpeechPlayer({
       ctx: opts.ctx, dest: opts.dest, speech: opts.speech, makeUtterance: opts.makeUtterance, volume: opts.volume, warn: opts.warn,
       engine: () => (this.enabled ? this._engine : null),
       cache: this.cache,
       pack: () => this.pack,
+      sounds: () => this.sounds,
       onEngineTrouble: () => { this._engine?.demote?.(); this.refresh(); },
     });
   }

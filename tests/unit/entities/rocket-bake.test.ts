@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { BONES } from '@/entities/anim/clipPack';
-import { posedGeometry, readHands, skinTone, SKIN_TONES, type RocketEntry, type RocketHands } from '@/entities/models/rocketFormat';
+import { posedGeometry, readHands, type RocketEntry, type RocketHands } from '@/entities/models/rocketFormat';
 
 const ROOT = resolve(__dirname, '../../../public/rocket');
 const SETS = [
@@ -55,12 +55,6 @@ describe('rocketbox cast', () => {
     const low = JSON.parse(readFileSync(`${ROOT}/low/index.json`, 'utf8')) as RocketEntry[];
     expect(low.map((e) => e.name)).toEqual(index.map((e) => e.name));
     expect(low.reduce((s, e) => s + e.bytes, 0)).toBeLessThan(index.reduce((s, e) => s + e.bytes, 0) * 0.6);
-  });
-  it('moves skin between tones without losing the shade', () => {
-    const mean = SKIN_TONES.light, to = SKIN_TONES.deep;
-    skinTone(mean, mean, to).forEach((v, i) => expect(v).toBeCloseTo(to[i], 6));
-    const dark = skinTone(mean.map((v) => v * 0.5), mean, to), pale = skinTone(mean.map((v) => v * 1.4), mean, to);
-    expect(dark[1]).toBeLessThan(to[1] * 0.62); expect(dark[1]).toBeGreaterThan(to[1] * 0.45); expect(pale[1]).toBeGreaterThan(to[1] * 1.25);
   });
 });
 

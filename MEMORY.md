@@ -54,6 +54,8 @@ https://github.com/CarlosFranzetti/GTA-Bedstuy.
 
 ## What the owner wants (his words, newest first)
 
+- 26 Dec, about 01:40 UTC, on the knee sheet of the realistic people: "Knees look right". Settled. Still promised: the daylight street picture, sent to him unasked when it exists; the new review deck, sent when checked.
+- 26 Dec, about 01:36 UTC: "make sure the streaming Soundcloud starts [playing] and then the announcer and add some sound effects and motifs and mini theme songs to the talk radio shows", and update both review pages. Radio review updated 01:49 UTC with the show music (TALKTHEMES); nobody has HEARD it: his votes decide what stays before it goes live.
 - 26 Dec, about 01:35 UTC, on street life (NPCMIND, built on NPCLIFE, captions only): "Yes, after the pictures": send him pictures first, dog included, then it may go live once the full check is clean.
 - 26 Dec, about 01:30 UTC: wants the realistic people in the browser AND on the phone ("make some slight adjustments if need be to get this workable"); the street mix "can be a little off"; and he said YES to testing on his own phone: SEND HIM THE LINK when RP-LITE's first phone version is checked (it is promised, not sent yet).
 - 26 Dec, about 01:30 UTC, on the 34 realistic people (`rp-cast-1.jpg`, `rp-cast-skin.jpg`): "Yes, this look", for everyone. Do not ask again about the look. Still promised to him before they go live: a picture of them walking on our streets, with natural knees and arms, warm deep skin (the darkest tones only on faces photographed dark) and a Bed-Stuy mix.

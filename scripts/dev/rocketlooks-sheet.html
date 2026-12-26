@@ -1,20 +1,24 @@
 <!doctype html>
 <html><head><meta charset="utf-8"><title>rocket looks</title><style>html,body{margin:0;background:#c9ced4;overflow:hidden}</style></head>
 <body><script type="module">
-// RP-LOOKS: ?view=looks (seven bodies by rows of looks) | builds (front and side) | skins | hats | faces ; &night=1 &pose=walk|stand &rows=6 &seed=1 &lod=0|1|2
+// RP-LOOKS, RP-JOIN: ?view=street (24 people drawn as the game draws them, from all 34) | skin (as photographed, then the deepest each may go; &night=1) | builds ; &seed=1 &pose=walk|stand &lod=0|1|2
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { PED_SPECS } from '@/textures/painters/ped';
 import { AnimController } from '@/entities/anim/controller';
 import { PLAYER_GAIT } from '@/entities/anim/gait';
-import { loadLooks, lookFor, metaOf, LookPicker, SKIN_TONES } from '@/entities/models/rocketLooks';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { loadCastLooks, lookFor, metaOf, LookPicker } from '@/entities/models/rocketLooks';
+import { drawOrder } from '@/entities/models/rocketDress';
+import { pickPedVariant } from '@/entities/models/pedBody';
+import { Rng } from '@/core/Rng';
 import { bodySource, dressRocket, RK_BONES, rocketBuildStats } from '@/entities/models/rocketBuild';
 import { bodyBuildOf } from '@/entities/models/pedBodyTypes';
-const q = new URLSearchParams(location.search), view = q.get('view') ?? 'looks', night = q.get('night') === '1', lodK = Number(q.get('lod') ?? 0), pose = q.get('pose') ?? 'walk', seed = Number(q.get('seed') ?? 1);
-const index = await (await fetch('/rocket/index.json')).json(), GL = new GLTFLoader(), bodies = [];
-await loadLooks(index.map((e) => e.name), index.map((e) => e.file), '/rocketlooks/');
-for (const e of index) { const g = await GL.loadAsync('/rocket/' + e.file); g.scene.traverse((o) => { if (o.isSkinnedMesh) { o.material.roughness = 0.86; o.material.metalness = 0; o.material.envMapIntensity = 0.35; if (o.material.map) o.material.map.anisotropy = 4; } }); bodies.push(bodySource(e.name, g.scene, e.height)); }
+const q = new URLSearchParams(location.search), view = q.get('view') ?? 'street', night = q.get('night') === '1', lodK = Number(q.get('lod') ?? 0), pose = q.get('pose') ?? 'walk', seed = Number(q.get('seed') ?? 1);
+const index = await (await fetch('/rocket/index.json')).json(), GL = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), bodies = [], raw = [];
+await loadCastLooks(index, '/rocket/');
+for (const e of index) { const g = await GL.loadAsync('/rocket/' + e.file); g.scene.traverse((o) => { if (o.isSkinnedMesh) { o.material.roughness = 0.86; o.material.metalness = 0; o.material.envMapIntensity = 0.35; if (o.material.map) o.material.map.anisotropy = 4; raw[bodies.length] ??= o.material; } }); bodies.push(bodySource(e.name, g.scene, e.height, e.build)); }
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
 const scene = new THREE.Scene(); scene.background = new THREE.Color(night ? 0x14161c : 0xc9ced4);
@@ -23,12 +27,12 @@ if (night) { const l = new THREE.PointLight(0xffb060, 22, 14); l.position.set(-1
 else { const sun = new THREE.DirectionalLight(0xfff2dc, 2.2); sun.position.set(-2, 4, -3); scene.add(sun, new THREE.HemisphereLight(0xbfd8ff, 0x6a5a48, 0.6)); }
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: night ? 0x55565a : 0x9a9da0, roughness: 1 })); floor.rotation.x = -Math.PI / 2; scene.add(floor);
 const PARENT = [-1, 0, 0, 0, 2, 4, 2, 6, 0, 8, 0, 10, 9, 11];
-function person(src, look, spec, ms) {
+function person(src, look, spec, ms, plain) {
   const t0 = performance.now(), d = dressRocket(src, look, spec); ms.push(+(performance.now() - t0).toFixed(1));
   const group = new THREE.Group(), bones = RK_BONES.map((n, i) => { const b = new THREE.Bone(); b.name = i === 5 || i === 7 ? 'elbow' : i === 9 || i === 11 ? 'knee' : n; const j = d.joints[i], p = PARENT[i] >= 0 ? d.joints[PARENT[i]] : [0, 0, 0]; b.position.set(j[0] - p[0], j[1] - p[1], j[2] - p[2]); return b; });
   bones.forEach((b, i) => { if (PARENT[i] >= 0) bones[PARENT[i]].add(b); }); group.add(bones[0]); group.updateMatrixWorld(true);
   const sk = new THREE.Skeleton(bones);
-  for (const m of d.levels[lodK].meshes) { const s = new THREE.SkinnedMesh(m.geometry, m.material); s.frustumCulled = false; s.bind(sk, new THREE.Matrix4()); group.add(s); }
+  for (const m of d.levels[lodK].meshes) { const s = new THREE.SkinnedMesh(m.geometry, plain ?? m.material); s.frustumCulled = false; s.bind(sk, new THREE.Matrix4()); group.add(s); }
   group.scale.setScalar(d.scale); group.userData.splay = d.splay; scene.add(group);
   const model = { group, rig: bones[0], hips: bones[1], torso: bones[2], head: bones[3], arms: [bones[4], bones[6]], elbows: [bones[5], bones[7]], legs: [bones[8], bones[10]], knees: [bones[9], bones[11]], ankles: [bones[12], bones[13]], spec, variant: 0, triangles: d.triangles };
   const anim = new AnimController(model, PLAYER_GAIT), k = Number(q.get('steps') ?? 37);
@@ -38,25 +42,30 @@ function person(src, look, spec, ms) {
 const civ = PED_SPECS.filter((s) => s.role === 'civilian' && ['adult', 'old'].includes(s.age ?? 'adult'));
 const ms = [], cells = []; let cols = 7, cw = 200, ch = 400, cam = [0, 0.1, -1, 4.6, 0.92], fov = 26;
 const avg = (sp) => ({ ...bodyBuildOf(sp), bmi: 23, muscle: 0, type: 'avg' });
-if (view === 'looks') {
-  const rows = Number(q.get('rows') ?? 6), pick = new LookPicker(60); let c = seed * 131;
-  for (let r = 0; r < rows; r++) bodies.forEach((b, i) => {
-    const pool = civ.filter((s) => (s.sex === 'f') === b.female), cand = [0, 1, 2, 3].map((k) => { const sp = pool[(c + k * 37 + i * 17 + r * 53) % pool.length]; return { body: b.name, look: lookFor(metaOf(b.name), sp, `${sp.id}#${r}${i}`), sp }; });
-    c += 7; const w = pick.choose(cand, i * 2, r * 2); pick.add({}, b.name, w.look, i * 2, r * 2); cells.push({ ...person(b, w.look, w.sp, ms), id: `${w.sp.id} ${JSON.stringify(w.look.colour)} ${w.look.hat ?? ''} ${w.look.accessories}` });
+const ent = index.map((e) => ({ entry: e }));
+if (view === 'street') {
+  cols = 8; cw = 190; ch = 400; const pick = new LookPicker(), r = new Rng(seed);
+  for (let i = 0; i < 24; i++) {
+    let sp; do sp = PED_SPECS[pickPedVariant(r)]; while (sp.role !== 'civilian');
+    const female = sp.sex === 'f', order = drawOrder(sp, bodies.map((_b, k) => k).filter((k) => bodies[k].female === female), ent, `${seed}:${i}`).slice(0, 4);
+    const cand = [0, 1, 2].flatMap((t) => order.map((k) => ({ k, body: bodies[k].name, look: lookFor(metaOf(bodies[k].name), sp, `${seed}:${i}`, t) }))), w = pick.choose(cand, 0, 0); pick.add({}, w.body, w.look, 0, 0);
+    cells.push({ ...person(bodies[w.k], w.look, sp, ms), id: `${w.body} ${sp.id}` });
+  }
+} else if (view === 'skin') {
+  // columns are bodies; rows: as photographed, dressed with the deepest skin asked (our curve), the same with RP-CAST's curve, dressed with its own tone
+  cam = [-0.35, 0.03, -1, 1.15, 0]; ch = 250; cw = 190;
+  const names = (q.get('who') ?? 'Male_Adult_12,Male_Adult_18,Male_Adult_04,Business_Female_01,Female_Party_02,Female_Adult_11,Female_Adult_05,Wood_Male_01').split(',');
+  cols = names.length;
+  for (const row of ['photo', 'deep', 'cast', 'old']) names.forEach((n) => {
+    const k = bodies.findIndex((b) => b.name === n), b = bodies[k], pool = civ.filter((x) => (x.sex === 'f') === b.female), sp = { ...pool[9], skin: '#362018', hat: 'none', age: row === 'old' ? 'old' : 'adult' };
+    const l = lookFor(metaOf(n), sp, 's' + n); l.build = avg(sp); l.hat = null; l.accessories = [];
+    const p = person(b, l, sp, ms, row === 'photo' ? raw[k] : undefined);
+    if (row === 'cast') p.group.traverse((o) => { const u = o.material?.userData?.look; if (u && u.uTgt.value[0].y < u.uRef.value[0].y) { u.uLk.value[0].x = 0.6; u.uLk.value[0].y = 0.85; } });
+    cells.push({ ...p, face: b.eyeY - 0.03, id: `${row} ${n}` });
   });
-} else if (view === 'crowd') {
-  // seventeen people as the game picks them: seven bodies, the picker, three days of clothes to choose from
-  cols = 9; cw = 170; ch = 400; const pick = new LookPicker();
-  for (let i = 0; i < 18; i++) { const sp = civ[(seed * 53 + i * 29) % civ.length], cand = bodies.filter((b) => b.female === (sp.sex === 'f')).flatMap((b) => [0, 1, 2].map((t) => ({ t, b, body: b.name, look: lookFor(metaOf(b.name), sp, `${seed}:${i}`, t) }))).sort((a, b) => a.t - b.t), w = pick.choose(cand, 0, 0); pick.add({}, w.body, w.look, 0, 0); cells.push({ ...person(w.b, w.look, sp, ms), id: w.body + ' ' + sp.id }); }
-} else if (view === 'builds') {
-  const list = [['ba', 18], ['ba', 23], ['ba', 29.5], ['ba', 33.5], ['ba', 38.5], ['old', 26], ['pear', 33.5]]; const bi = (q.get('b') ?? '2,1').split(',').map(Number); ch = 420;
-  for (const n of bi) for (const side of [0, 1]) for (const [k, bmi] of list) { const b = bodies[n], sp = civ.filter((s) => (s.sex === 'f') === b.female)[5]; const l = { ...lookFor(metaOf(b.name), sp, 'b' + n), hat: null, accessories: [], age: k === 'old' ? 'old' : 'adult' }; l.build = { ...l.build, bmi, muscle: 0, type: k === 'pear' ? 'pear' : 'avg', statureM: b.height }; cells.push({ ...person(b, l, sp, ms), dir: side ? [-1, 0.08, 0] : null, id: k + bmi }); }
-} else if (view === 'skins') {
-  cam = [-0.35, 0.05, -1, 1.35, 0]; ch = 240; const sk = ['#362018', '#6b432d', '#966544', '#cd9b7a', '#e3b9a0'];
-  for (const s of sk) bodies.forEach((b) => { const sp = { ...civ.filter((x) => (x.sex === 'f') === b.female)[9], skin: s, hat: 'none', age: s === '#966544' ? 'old' : 'adult' }; const l = lookFor({ ...metaOf(b.name), skinL: [0, 100] }, sp, 's' + s); l.build = avg(sp); l.hat = null; l.accessories = []; cells.push({ ...person(b, l, sp, ms), face: b.eyeY, id: s }); });
 } else {
-  cam = [-0.6, 0.12, -1, 2.1, 0]; ch = 260; const kits = (q.get('kits') ?? 'fitted,beanie,bucket,headscarf,hijab,durag,kufi,fedora+glasses,none+headphones+backpack,flatCap+sunglasses').split(',');
-  for (const k of kits) bodies.forEach((b) => { const sp = civ.filter((x) => (x.sex === 'f') === b.female)[12], [h, ...a] = k.split(/[ +]/); const l = lookFor(metaOf(b.name), sp, 'h' + k); l.build = avg(sp); l.hat = h === 'none' ? null : h; l.accessories = a; l.hatColour = { hijab: '#2f3a58', beanie: '#4a5a48', headscarf: '#8a4a32' }[h] ?? '#34363e'; l.gearColour = '#4a5a48'; cells.push({ ...person(b, l, sp, ms), face: b.eyeY - 0.12, dir: a.includes('backpack') ? [0.7, 0.2, 0.8] : null, id: k }); });
+  const list = [['ad', 18], ['ad', 23], ['ad', 29.5], ['ad', 33.5], ['ad', 38.5], ['old', 26], ['old', 33.5]]; const who = (q.get('b') ?? 'Business_Female_01,Male_Adult_12').split(','); ch = 420; cols = 7;
+  for (const n of who) for (const side of [0, 1]) for (const [k, bmi] of list) { const b = bodies.find((x) => x.name === n), sp = civ.filter((s) => (s.sex === 'f') === b.female)[5]; const l = { ...lookFor(metaOf(n), sp, 'b' + n), hat: null, accessories: [], age: k === 'old' ? 'old' : 'adult' }; l.build = { ...l.build, bmi, muscle: 0, type: 'avg', statureM: b.height / 1.015 }; cells.push({ ...person(b, l, sp, ms), dir: side ? [-1, 0.08, 0] : null, id: k + bmi }); }
 }
 const rows = Math.ceil(cells.length / cols), W = cw * cols, H = ch * rows;
 renderer.setPixelRatio(1); renderer.setSize(W, H); renderer.setScissorTest(true); document.body.appendChild(renderer.domElement);
