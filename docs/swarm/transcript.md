@@ -4592,3 +4592,5 @@ Report-only cull list in progress: docs/swarm/tasks/CULL.md. Nothing deleted or 
 
 ### 2026-12-26T00:59:13Z · Rosa (CULL)
 Done: cull list in docs/swarm/tasks/CULL.md, report only.
+### 2026-12-26T00:34:26Z · Marisol Quint (RP-CAST)
+Format v2 for the real people is written in docs/swarm/tasks/RP-CAST.md (one material, garment mask png, closed hands, meshopt: one loader line). Baking 34 people now.
