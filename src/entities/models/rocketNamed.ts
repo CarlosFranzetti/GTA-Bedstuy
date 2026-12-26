@@ -83,6 +83,14 @@ function misfit(b: Body, s: PedSpec): number {
   return d;
 }
 
+/**
+ * The tone actually asked of the shader. RP-CAST's darkest tone turns grey and loses the lips (lead, 26 Dec), so a body photographed brown or
+ * deep is left as it is, and a lighter one is never tinted past `DARKEST`. `NAMED` keeps the tone each person should have when that is fixed.
+ */
+export const DARKEST = '#7a5541';
+export const safeSkin = (want: string | undefined, tone: string | undefined): string | undefined =>
+  !want || tone === 'brown' || tone === 'deep' ? undefined : lstar(want) < lstar(DARKEST) ? DARKEST : want;
+
 export interface Person { body: string; look: RocketLook; officer?: boolean; named?: boolean }
 
 /**
@@ -112,7 +120,7 @@ export function personFor(spec: PedSpec, seed: string, bodies: readonly Body[]):
   const look = lookFor(meta, spec, seed);
   const under = spec.top.under, layered = !!meta.cloth.layer;
   const colour: RocketLook['colour'] = {
-    skin: fixed ? fixed.skin : spec.skin, hair: fixed ? fixed.hair : spec.hairColor ?? look.colour.hair,
+    skin: safeSkin(fixed ? fixed.skin : look.colour.skin ?? spec.skin, body.tone), hair: fixed ? fixed.hair : spec.hairColor ?? look.colour.hair,
     top: calm(layered && under ? under : spec.top.color), layer: layered ? calm(spec.top.color) : undefined,
     bottom: calm(spec.bottom.color), shoes: calm(spec.shoes.color),
   };

@@ -27,7 +27,7 @@ const SETS = {
   cast: ['pedro', 'lana', 'adele', 'stavros', 'akira'].map((n) => [n, castVariant(n)]).concat([['odette', id('odette')], ['mohammed', mo]]),
   cast2: ['clem', 'kyle', 'margo', 'remy', 'hollis'].map((n) => [n, castVariant(n)]).concat([['dj', id('dj')], ['pedro night', castVariant('pedro', 'night')]]),
   more: [['officer 1', id('cop')], ['officer 2', id('cop')], ['officer 3', id('cop')], ['bartender', id('ba-durag')],
-    ['boy', civ((s) => s.age === 'kid' && s.sex === 'm' && s.group !== 'hj')], ['girl', civ((s) => s.age === 'kid' && s.sex === 'f')],
+    ['boy', civ((s) => s.age === 'kid' && s.sex === 'm' && s.group !== 'hj')], ['girl', registerSpec({ ...PED_SPECS[civ((s) => s.age === 'kid')], id: 'girl', seed: 'girl', sex: 'f', weight: 0 })],
     ['elder woman', civ((s) => s.age === 'old' && s.sex === 'f')], ['elder man', civ((s) => s.age === 'old' && s.sex === 'm' && s.group !== 'hj')]],
 };
 const people = SETS[set];

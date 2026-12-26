@@ -13,10 +13,11 @@ import { sitPose } from '@/entities/models/sitPose';
 import { handsOf } from '@/entities/models/pedHands';
 import { adoptRocket, readBakedHands, resetRocket, rocketTemplate, rocketCount, type RocketEntry } from '@/entities/models/rocketPeople';
 import { registerCast, type CastEntry } from '@/entities/models/rocketLooks';
-import { buildNamed, NAMED, OFFICER_BODIES, personFor, resetRocketNamed, type Body } from '@/entities/models/rocketNamed';
+import { buildNamed, DARKEST, NAMED, OFFICER_BODIES, personFor, resetRocketNamed, type Body } from '@/entities/models/rocketNamed';
 import { buildPerson, personSwap } from '@/entities/models/pedMesh';
 import { CAST_MEMBERS } from '@/game/story/cast/cast';
 import { castSpec } from '@/game/story/cast/specs';
+import { lstar } from '@/textures/painters/pedMix';
 import { OUTFIT_KEYS } from '@/game/story/cast/types';
 
 const DIR = resolve(__dirname, '../../../public/rocket');
@@ -56,6 +57,13 @@ describe('one person of ours, one realistic body', () => {
       expect(all.map((p) => p.body), m.id).toEqual(all.map(() => NAMED[`cast-${m.id}`].body));
       expect(of(all[0].body).sex, m.id).toBe(m.sex);
       expect(new Set(all.map((p) => JSON.stringify([p.look.colour.skin, p.look.colour.hair, p.look.build.bmi]))).size, `${m.id} is one person`).toBe(1);
+    }
+  });
+  it('never asks the shader for a tone it cannot make', () => {
+    for (const s of PED_SPECS) {
+      const p = person(s); if (!p?.look.colour.skin) continue;
+      expect(['brown', 'deep'], s.id).not.toContain(of(p.body).tone);
+      expect(lstar(p.look.colour.skin), s.id).toBeGreaterThanOrEqual(lstar(DARKEST) - 0.01);
     }
   });
   it('gives children the children bodies, plain, and grown-ups never a child body', () => {
@@ -107,7 +115,9 @@ describe('the built person', () => {
     return { min, max };
   };
   const named = (): Array<[string, PedSpec]> => [...CAST_MEMBERS.map((m): [string, PedSpec] => [m.id, castSpec(m.id)]), ...['odette', 'dj', 'cop'].map((n): [string, PedSpec] => [n, PED_SPECS[pedVariantIndex(n)]]),
-    ...(['kid', 'old'] as const).map((a): [string, PedSpec] => [a, PED_SPECS.find((s) => s.age === a && s.sex === 'f' && s.role === 'civilian')!])];
+    ...(['kid', 'old'] as const).map((a): [string, PedSpec] => [a, PED_SPECS.find((s) => s.age === a && s.role === 'civilian' && s.group !== 'hj')!]),
+    // the population has no girl among its children yet: one made from a boy's spec, so the girls' bodies are built too
+    ['girl', { ...PED_SPECS.find((s) => s.age === 'kid')!, id: 'girl', seed: 'girl', sex: 'f' }]];
 
   it('stands on the ground, walks, vaults, sits and closes a hand', () => {
     expect(rocketCount()).toBe(index.length);
