@@ -4586,3 +4586,6 @@ record types + validation + builder in src/world/landmarks/facadeKit/, kind 'fac
 Folds are modelled once as small maps and painted into the existing person texture; first sheet looks right, tuning the armhole seam next.
 ### 2026-12-25T23:45:24Z · Nora (HEADS)
 started; 35 minutes; eyes first, then mouths, then bone structure
+
+### 2026-12-26T01:00:20Z · Rosa Ndlovu (STORES3)
+Six DeKalb shops and the try-on/buy code are written and committed on my branch; nothing run yet, waiting for the release lock.
