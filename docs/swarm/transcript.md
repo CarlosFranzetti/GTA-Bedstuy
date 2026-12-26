@@ -4765,3 +4765,31 @@ taking src/render/Pipeline.ts, new src/render/SceneDepth.ts, AoProxy.attachToPip
 
 ### 2026-12-26T17:38:45Z · Noor (HAZEBAND)
 band fixed: AO, haze and DoF now read the colour render's own depth; 96 of 99 landmark sites had been missing from the old stand-in depth. Draws down 24 to 36 at medium. No main.ts change.
+### 2026-12-26T14:08:49Z · Ines Okonkwo (MCBIBBIMS)
+Start: a promoter cameo, McBibbims. New files (bake kit, mcbibbimsLook, npc/mcbibbims); small edits in rocketbox-bake.mjs, rocketNamed.ts, npc/. No main.ts.
+
+### 2026-12-26T14:47:14Z · Nadia Ferreira-Cole (MCBIBBIMS2)
+Start. McBibbims's seven look faults: coat first. Files: scripts/rocketbox-mcbibbims.mjs, his bake, pedCameo.ts, the mcbibbims shot scripts. No main.ts, no lines or hours (MCBIBBIMS3).
+
+### 2026-12-26T15:03:37Z · Nadia Ferreira-Cole (MCBIBBIMS2)
+Coat, skin, hair, glasses, goatee, trousers, far level and own body redone and looked at. Now the street shots.
+
+### 2026-12-26T15:32:07Z · Nadia Ferreira-Cole (MCBIBBIMS2)
+Lead: at the record shop corner the AO depth proxies hold nothing of Garnetwick Corner (landmarks built after ensureProxies), so medium/high haze draws a band on near walls in the live game too. src/render + main.ts, not touched.
+
+### 2026-12-26T16:19:21Z · Nadia Ferreira-Cole (MCBIBBIMS2)
+Done. Sheet docs/swarm/teams/sheets/mcbibbims2-before-after.jpg; entity tests 1573 passed, tsc clean. Notes MCBIBBIMS2.md.
+### 2026-12-26T14:50:56Z · Noor (MCBIBBIMS3)
+Start: McBibbims in the street life system behind VITE_MCBIBBIMS. Files: npc/mcbibbims*.ts (new), npc/{index,loader,NpcLife,props}.ts, Pedestrian.ts (dodge), brawl.ts, Combat.ts, TrafficSystem.ts, PoliceSystem.ts (1 line).
+
+### 2026-12-26T15:39:06Z · Noor (MCBIBBIMS3)
+Done: McBibbims is in the street life system behind VITE_MCBIBBIMS (off). Pictures docs/swarm/teams/sheets/mcbibbims3-*. One main.ts line in MCBIBBIMS3.md for the lead.
+
+### 2026-12-26T16:20:19Z · Imani Castellanos (MCBIBBIMS4)
+Start: merged MCBIBBIMS2 and MCBIBBIMS3. Taking scripts/rocketbox-mcbibbims.mjs, pedCameo.ts, game/npc/mcbibbims*.ts, public/rocket mcbibbims files; one line in main.ts as MCBIBBIMS3 gave.
+
+### 2026-12-26T17:20:21Z · Imani Castellanos (MCBIBBIMS4)
+Renamed the cameo to McBibbims everywhere (files, ids, switch MCBIBBIMS_ON / VITE_MCBIBBIMS). Running folders' tests, then the play-through.
+
+### 2026-12-26T18:46:11Z · Imani Castellanos (MCBIBBIMS4)
+Done: look fixes, posters, play-through, switch proven. Committed in my branch. Pictures docs/swarm/teams/sheets/mcbibbims4-*.

@@ -69,7 +69,7 @@ export interface PoliceDeps {
   scene: THREE.Scene;
   rng: Rng;
   /** every pedestrian near enough to matter (traffic.peds) */
-  peds: () => Iterable<{ body: Body2D; state: string }>;
+  peds: () => Iterable<{ body: Body2D; state: string; unhurtable?: boolean }>;
   /** build an officer at a position (the host owns materials) */
   makeOfficer: (id: string, pos: Vec2, heading: number) => Officer;
   /** true after dusk and before dawn */
@@ -206,7 +206,7 @@ export class PoliceSystem {
     const ro = night ? OFFICER_SIGHT_NIGHT : OFFICER_SIGHT_DAY;
     const heard = type === 'gunshot' || type === 'explosion' ? GUNSHOT_HEARD : 0;
     for (const p of this.d.peds()) {
-      if (p.state === 'down') continue;
+      if (p.state === 'down' || p.unhurtable) continue; // MCBIBBIMS: never part of a police matter
       const dd = dist(p.body.pos, pos);
       if (dd <= heard) return true;
       if (dd <= r && this.clear(p.body.pos, pos)) return true;

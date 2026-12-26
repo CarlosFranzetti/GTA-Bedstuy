@@ -19,14 +19,18 @@ const widthsAlong = (pts: V3[], normals: V3[]): V3[] => pts.map((_p, i) => { con
 
 function glasses(ctx: Ctx, mb: MeshBuilder, sun: boolean): void {
   const lm = ctx.lm, tint = hexLin(ctx.spec.face.glasses ?? '#1a1a1a', 1), y = lm.eyeY + 0.001, ex = Math.max(0.03, lm.eyeX);
-  const w = sun ? 0.027 : 0.024, h = sun ? 0.021 : 0.018;
+  const cameo = (ctx.spec.seed ?? ctx.spec.id).startsWith('cameo-');      // MCBIBBIMS: thick rounded-square dark frames with filled lenses
+  const w = cameo ? 0.030 : sun ? 0.027 : 0.024, h = cameo ? 0.022 : sun ? 0.021 : 0.018, t = cameo ? 0.0065 : 0.0045, e = cameo ? 0.5 : 1;
+  const sq = (v: number): number => Math.sign(v) * Math.pow(Math.abs(v), e);
   const t0 = ctx.head.hit([0, y, ctx.C[2]], [0, 0, -1], 0.4), zf = ctx.C[2] - (isFinite(t0) ? t0 : 0.1) - 0.002;
-  const n = 8;
+  const n = cameo ? 12 : 8;
   for (const sx of [-1, 1]) {
     const cx = sx * ex, outer: V3[] = [], inner: V3[] = [];
-    for (let j = 0; j < n; j++) { const a = (j / n) * Math.PI * 2; outer.push([cx + w * Math.sin(a) * 1.0, y + h * Math.cos(a), zf]); inner.push([cx + (w - 0.0045) * Math.sin(a), y + (h - 0.0045) * Math.cos(a), zf - 0.0004]); }
-    mb.grid([outer, inner], { rect: NEUTRAL, wrap: true, flip: true, W: headW, tint, uv: () => [0.5, 0.5] });
+    for (let j = 0; j < n; j++) { const a = (j / n) * Math.PI * 2; outer.push([cx + w * sq(Math.sin(a)), y + h * sq(Math.cos(a)), zf]); inner.push([cx + (w - t) * sq(Math.sin(a)), y + (h - t) * sq(Math.cos(a)), zf - 0.0004]); }
+    if (!cameo) mb.grid([outer, inner], { rect: NEUTRAL, wrap: true, flip: true, W: headW, tint, uv: () => [0.5, 0.5] });
+    else tube(mb, [...outer, outer[0]].map((p): V3 => [p[0], p[1], p[2] - 0.001]), () => [0.0042, 0.0034], 4, { rect: NEUTRAL, W: headW, tint, uv: () => [0.5, 0.5], ref: [0, 0, 1] });
     if (sun) { const ctr: V3[] = inner.map(() => [cx, y, zf - 0.0004]); mb.grid([inner, ctr], { rect: NEUTRAL, wrap: true, flip: true, W: headW, tint: [0.03, 0.03, 0.035], uv: () => [0.5, 0.5] }); }
+    if (cameo) mb.grid([inner, inner.map((): V3 => [cx, y, zf - 0.0004])], { rect: NEUTRAL, wrap: true, W: headW, tint: [0.03, 0.03, 0.035], uv: () => [0.5, 0.5] });
     // the temple arm back to the ear
     const ear = ctx.head.hit([0, y, ctx.C[2] + 0.02], [sx, 0, 0], 0.3), xe = sx * ((isFinite(ear) ? ear : 0.085) + 0.004);
     tube(mb, [[cx + sx * w, y + 0.002, zf], [xe * 0.97, y + 0.002, zf + 0.035], [xe, y, ctx.C[2] + 0.025]], () => [0.0022, 0.0016], 3, { rect: NEUTRAL, W: headW, tint, uv: () => [0.5, 0.5], capEnd: true });

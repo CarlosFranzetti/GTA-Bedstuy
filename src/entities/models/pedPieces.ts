@@ -81,7 +81,7 @@ export function beardIdsFor(spec: Pick<PedSpec, 'id' | 'seed' | 'face' | 'age'>)
 }
 export function accessoryIdsFor(spec: Pick<PedSpec, 'id' | 'seed' | 'face' | 'age' | 'sex' | 'gear' | 'hat' | 'hair' | 'role' | 'top'>): AccessoryId[] {
   const out: AccessoryId[] = [], roll = rnd(spec.seed ?? spec.id, 1), grown = spec.age !== 'kid', hat = hatIdFor(spec);
-  if (spec.face.glasses) out.push(spec.role === 'dj' || /^#1[0-9a-f]{5}$/i.test(spec.face.glasses) && rnd(spec.seed ?? spec.id, 5) < 0.5 ? 'sunglasses' : 'glasses');
+  if (spec.face.glasses) out.push((spec.seed ?? spec.id).startsWith('cameo-') || spec.role === 'dj' || /^#1[0-9a-f]{5}$/i.test(spec.face.glasses) && rnd(spec.seed ?? spec.id, 5) < 0.5 ? 'sunglasses' : 'glasses');
   switch (spec.gear) {
     case 'backpack': out.push('backpack'); break;
     case 'tote': out.push('tote'); break;

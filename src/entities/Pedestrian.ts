@@ -182,6 +182,9 @@ export class Pedestrian implements Entity {
   /** called when this person wants to say something; PedSocial checks distance / rate and emits the bark */
   static socialHook: ((p: Pedestrian, kind: BarkKind) => void) | null = null;
   chatPartner: Pedestrian | null = null;
+  /** MCBIBBIMS: set only on a cameo who cannot be hurt (src/game/npc/mcbibbims.ts): what they do instead of being hit, frightened or run over. */
+  dodge: ((from: Vec2) => void) | null = null;
+  get unhurtable(): boolean { return this.dodge !== null; }
   // ---- NPCLIFE hooks: inert (null / false) unless src/game/npc is on
   /** Chooses the next sidewalk node from `fromId` (return a node id with an edge from it) or null to walk on as usual. */
   npcRoute: ((fromId: string, prevId: string | null) => string | null) | null = null;
@@ -310,7 +313,7 @@ export class Pedestrian implements Entity {
 
   get groupLeader(): Pedestrian | null { return this.leader; }
   /** Walking alone (no leader, no followers): safe to remove without orphaning a group. */
-  get isFree(): boolean { return this.leader === null && this.followers === 0 && this.state !== 'down'; }
+  get isFree(): boolean { return this.leader === null && this.followers === 0 && this.state !== 'down' && !this.dodge; }
   /** True while the pedestrian is waiting at a curb for the WALK signal. */
   get waitingForWalk(): boolean { return this.state === 'waiting' && this.waitCrossing !== null; }
 
@@ -323,6 +326,7 @@ export class Pedestrian implements Entity {
    */
   flee(from: Vec2, seconds = 5, pause = 0): void {
     if (this.state === 'down') return;
+    if (this.dodge) { this.dodge(from); return; }
     if (this.special && (this.special.mode === 'fight' || this.special.mode === 'cower')) return; // a fighter fights on; a person cowering stays frozen
     if (this.special) this.endSpecial(false);
     this.dropChat(false);
@@ -363,6 +367,7 @@ export class Pedestrian implements Entity {
    */
   hitBy(from: Vec2, force: Force = 'light', damage?: number): HitResult {
     if (this.npcAway) return 'ignored';
+    if (this.dodge) { this.dropChat(false); this.dodge(from); return 'ignored'; } // MCBIBBIMS: never hurt, whatever it was
     // Lead's line (22 Nov): children and teenagers are never hurt. A blow aimed at one does not land: they duck away and run.
     // No damage, no blood, no knock-down. Cars and everything else treat them as before.
     if (this.isMinor) { this.dropChat(false); if (this.special) this.endSpecial(false); if (this.state !== 'down') this.flee(from, 6); return 'ignored'; }
@@ -425,6 +430,7 @@ export class Pedestrian implements Entity {
   }
 
   private beginSpecial(o: { mode: PedSpecial['mode']; t: number; at: Vec2; target?: Body2D; onHit?: PedSpecial['onHit'] }): void {
+    if (this.dodge) return; // MCBIBBIMS: never cowers, films or fights
     this.dropChat(false); this.detach();
     this.waitCrossing = null; this.detour = null; this.flinchT = 0; this.fightPose = null;
     this.special = { ...o, phase: 'close', pt: 0, punches: 0, landed: false };
@@ -504,6 +510,7 @@ export class Pedestrian implements Entity {
     if (other.kind !== 'vehicle' && other.kind !== 'cop') return;
     const sp = hyp(other.vel.x, other.vel.z);
     if (sp <= HIT_SPEED) return;
+    if (this.dodge) { this.dodge(other.pos); return; }
     this.dropChat(false);
     this.state = 'down';
     this.waitCrossing = null;
@@ -726,7 +733,7 @@ export class Pedestrian implements Entity {
   }
   /** Ask to say a line; PedSocial decides whether the player is near enough and the street quiet enough. */
   say(kind: BarkKind): void {
-    if (this.barkCooldown > 0 || !Pedestrian.socialHook) return;
+    if (this.barkCooldown > 0 || !Pedestrian.socialHook || this.dodge) return; // MCBIBBIMS speaks in captions only
     this.barkCooldown = 6;
     Pedestrian.socialHook(this, kind);
   }

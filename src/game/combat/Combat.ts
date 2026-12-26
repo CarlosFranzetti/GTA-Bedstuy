@@ -345,7 +345,7 @@ export class Combat {
     const b = this.deps.player.body;
     let best: Victim | null = null, bestD = reach;
     for (const ped of this.deps.peds()) {
-      if (ped.state === 'down') continue;
+      if (ped.state === 'down' || (ped as Pedestrian).unhurtable) continue;
       const d = Math.hypot(ped.body.pos.x - b.pos.x, ped.body.pos.z - b.pos.z);
       if (d >= bestD) continue;
       const to = headingFromVec({ x: ped.body.pos.x - b.pos.x, z: ped.body.pos.z - b.pos.z });
@@ -635,7 +635,7 @@ export class Combat {
   private nearbyPedBodies(origin: Vec2, range: number): Body2D[] {
     const out: Body2D[] = [];
     for (const ped of this.deps.peds()) {
-      if (ped.state === 'down') continue;
+      if (ped.state === 'down' || (ped as Pedestrian).unhurtable) continue; // no aim assist onto a cameo
       const dx = ped.body.pos.x - origin.x, dz = ped.body.pos.z - origin.z;
       if (dx * dx + dz * dz < range * range) out.push(ped.body);
     }

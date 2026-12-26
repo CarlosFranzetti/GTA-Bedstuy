@@ -172,7 +172,7 @@ vec3 rkMask(vec2 uv) {
 /** the jaw and lips on the set's one head layout (picture pixels, 1024 x 1792): no hair paint inside */
 export const BEARD = { at: [384, 1390], r: [200, 150] } as const;
 const FRAG_HEAD = /* glsl */`
-uniform highp sampler2D uMask; uniform vec2 uFace; uniform vec2 uEye; uniform float uAge; float rkSkin = 0.0; uniform vec3 uRef[7]; uniform vec3 uTgt[7]; uniform vec3 uLk[7]; uniform vec3 uHatC; uniform vec3 uGearC; uniform vec3 uTrimC;
+uniform highp sampler2D uMask; uniform float uKeep; uniform vec2 uFace; uniform vec2 uEye; uniform float uAge; float rkSkin = 0.0; uniform vec3 uRef[7]; uniform vec3 uTgt[7]; uniform vec3 uLk[7]; uniform vec3 uHatC; uniform vec3 uGearC; uniform vec3 uTrimC;
 varying vec4 vPiece; varying vec3 vRest; float rkRough = 0.9;
 float rkHash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float rkNoise(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
@@ -195,7 +195,7 @@ const vec2 BEARD_AT = vec2(${BEARD.at.join('.0, ')}.0), BEARD_R = vec2(${BEARD.r
 vec3 rkLook(vec3 tex, vec3 m, vec2 uv) {
   vec3 n = 1.0 - m; float w[7];
   w[0] = m.r * n.g * n.b; w[1] = m.r * m.g * n.b; w[2] = m.r * n.g * m.b; w[3] = m.r * m.g * m.b; w[4] = n.r * n.g * m.b; w[5] = n.r * m.g * m.b; w[6] = n.r * m.g * n.b;
-  vec3 outc = tex * 0.92 * (n.r * n.g * n.b); rkRough = 0.6 * (n.r * n.g * n.b); rkSkin = w[0];
+  vec3 outc = tex * 0.92 * (n.r * n.g * n.b); rkRough = uKeep * (n.r * n.g * n.b); rkSkin = w[0];
   /* every head of this set shares one layout: the mouth and the eyeball sit in the same places of the picture */
   float lip = 1.0 - smoothstep(0.6, 1.35, length((uv - vec2(0.375, 0.747)) / vec2(0.036, 0.0095)));
   for (int i = 0; i < 7; i++) {
@@ -238,14 +238,16 @@ export function lookMaterial(src: THREE.MeshStandardMaterial, mask: THREE.Textur
   const u: LookUniforms = { uAge: { value: 0 }, uFace: { value: new THREE.Vector2() }, uEye: { value: new THREE.Vector2(203, 1739) }, uRef: { value: v() }, uTgt: { value: v() }, uLk: { value: v().map(() => new THREE.Vector3(1, 1, 0.9)) }, uMask: { value: mask }, uHatC: { value: new THREE.Vector3(0.05, 0.05, 0.05) }, uGearC: { value: new THREE.Vector3(0.05, 0.05, 0.05) }, uTrimC: { value: new THREE.Vector3(0.05, 0.05, 0.05) } };
   m.userData.look = u; program++;
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, u);
+    Object.assign(s.uniforms, u, { uKeep: { value: (src.userData.keepRough as number | undefined) ?? 0.6 } });      // MCBIBBIMS: how matte the unmasked parts are (a sewn-on coat)
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 aPiece; varying vec4 vPiece; varying vec3 vRest;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvPiece = aPiece; vRest = position;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${FRAG_HEAD}`)
       .replace('#include <map_fragment>', 'if (vPiece.a > 0.12) { diffuseColor.rgb = rkPiece(vPiece, vRest); } else { vec4 rkT = texture2D(map, vMapUv); diffuseColor.a *= rkT.a; diffuseColor.rgb = rkLook(rkT.rgb, rkMask(vMapUv), vMapUv); }')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * (0.07 * rkSkin * uFace.x);')
-      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rkRough;');
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rkRough;')
+      // MCBIBBIMS: a sewn-on coat takes no grazing sheen, so a fold of navy seen edge-on in a stride stays navy instead of turning grey
+      .replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\nif (uKeep > 0.9) { material.specularF90 = 0.1; material.specularColorBlended *= 0.5; }');
   };
-  m.customProgramCacheKey = () => 'rocket-look-4';
+  m.customProgramCacheKey = () => 'rocket-look-5';
   return m;
 }
 export const lookMaterialsMade = (): number => program;

@@ -7,6 +7,7 @@ import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from 
 import { atlasAndMask, SLOT } from './rocketbox-paint.mjs';
 import { closedHands, FINGER } from './rocketbox-hands.mjs';
 import { findTga, ageHead, ageShape, greyPicture, retone, cheek } from './rocketbox-age.mjs';   // FACEHUNT: only for entries with `older`, `src`, `headFrom` or `tint`
+import { paintMcBibbims, mcbibbimsKit } from './rocketbox-mcbibbims.mjs';   // MCBIBBIMS: only for an entry with `kit`
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 globalThis.self = globalThis.window = globalThis;
@@ -121,6 +122,7 @@ for (const spec of names) {
     ageHead(pictures.head.data, A, donors);
     if (A.grey && pictures.opacity) greyPicture(pictures.opacity.data, A.grey, () => 1, A.white);
   }
+  if (C.kit === 'mcbibbims') paintMcBibbims(pictures, prims, uvPos, { face, jointPos, wrists });
   const paint = await atlasAndMask(sharp, pictures, prims, uvPos, { C, height, face, jointPos, name: S, wrists });
   const HEAD_C = new THREE.Vector3((face.LEye.x + face.REye.x) / 2, face.LEye.y + 0.02, jointPos[3].z);
   // weld: one vertex list for body, head and opacity, uv in the atlas
@@ -189,6 +191,9 @@ for (const spec of names) {
   const mouth = (t) => { const [, , rw, rh] = RECT.head; const u = (w.uv[t * 2] * AW) / rw, vv = (w.uv[t * 2 + 1] * AH - 1024) / rh; return u < 0.23 && vv > 0.62 && P3(t).distanceTo(face.MBottomLip) < 0.09; };
   const headOut = []; for (let t = 0; t < part.head.length; t += 3) if (!(mouth(part.head[t]) && mouth(part.head[t + 1]) && mouth(part.head[t + 2]))) headOut.push(part.head[t], part.head[t + 1], part.head[t + 2]);
   part.head.push(...(part.helmet ?? [])); headOut.push(...(part.helmet ?? []));
+  // MCBIBBIMS: coat, hat, glasses and the rest, one list of triangles a level; what they cover is taken off
+  let kit = null;
+  if (C.kit === 'mcbibbims') { part.headOut = headOut.slice(); kit = mcbibbimsKit(w, part, { face, jointPos, rect: RECT.tools, atlas: [AW, AH] }); headOut.length = 0; headOut.push(...part.headOut); delete part.headOut; }
   const attrs = new Float32Array(w.pos.length / 3 * 5); for (let i = 0; i < w.pos.length / 3; i++) attrs.set([w.nor[i * 3], w.nor[i * 3 + 1], w.nor[i * 3 + 2], w.uv[i * 2], w.uv[i * 2 + 1]], i * 5);
   const posF = new Float32Array(w.pos);
   const simp = (idx, tris, lock = null) => { idx = new Uint32Array(idx); if (idx.length / 3 <= tris) return idx; let r = MeshoptSimplifier.simplifyWithAttributes(idx, posF, 3, attrs, 5, [0.25, 0.25, 0.25, 1, 1], lock, tris * 3, 0.08)[0]; if (r.length > tris * 3 * 1.02) r = MeshoptSimplifier.simplifyWithAttributes(idx, posF, 3, attrs, 5, [0.1, 0.1, 0.1, 2, 2], lock, tris * 3, 0.5, ['Permissive', 'Prune'])[0]; if (r.length > tris * 3 * 1.02) r = MeshoptSimplifier.simplifySloppy(r, posF, 3, lock, tris * 3, 0.2)[0]; return r; };
@@ -214,7 +219,7 @@ for (const spec of names) {
     for (const v of rest) inRest[v] = 1; for (const list of piece.values()) for (const v of list) if (inRest[v]) lock[v] = 1;
     const out = [];
     for (const [e, list] of piece) { const want = e >= 12 ? ends.foot : e >= 9 ? ends.shin : ends.arm; if (want) out.push(...endSimp(list, want, lock)); else rest.push(...list); }
-    return [...out, ...simp(rest, Math.max(60, tris - out.length / 3), lock)];
+    return [...out, ...simp(rest, Math.max(C.kit && ends.foot < 50 ? 125 : 60, tris - out.length / 3), lock)];      // MCBIBBIMS: under a coat this long the far shins need their own floor, or they vanish
   };
   const someCards = (max, lashes) => { const o = []; for (const g of cards) { if (g.lash && !lashes) continue; if ((o.length + g.idx.length) / 3 <= max) o.push(...g.idx); } return o; };
   const level = (budget, cardMax, lashes, full, ends) => { const c = someCards(Math.round(cardMax), lashes), solid = Math.max(100, budget - c.length / 3), head = full ? part.head : headOut, tot = (part.body.length + head.length) / 3; if (solid >= tot) return [...part.body, ...head, ...c]; const hs = Math.round(solid * Math.min(budget < 800 ? 0.26 : 0.36, head.length / 3 / tot)); return [...bodySimp(part.body, solid - hs, ends), ...simp(head, hs), ...c]; };
@@ -238,7 +243,8 @@ for (const spec of names) {
     const imgRaw = raw(set ? paint.low : paint.full); G.views.push(imgRaw); const imgView = G.views.length - 1;
     const gmeshes = [], tris = {}; let handX = null;
     for (const [lv, budget, cardMax, lashes, full] of LEVELS[set]) {
-      let idx = new Uint32Array(level(budget, cardMax, lashes, full, ENDS[lv])); tris[lv] = idx.length / 3;
+      const worn = kit ? kit[set && lv === 'close' ? 'mid' : set && lv === 'mid' ? 'lean' : lv] : [];      // the kit is made at its own detail and never simplified
+      let idx = Uint32Array.from([...level(budget - worn.length / 3, cardMax, lashes, full, ENDS[lv]), ...worn]); tris[lv] = idx.length / 3;
       const [remap, n] = MeshoptEncoder.reorderMesh(idx, true, true);      // rewrites idx in place as well
       const back = new Uint32Array(n); remap.forEach((to, from) => { if (to < n) back[to] = from; });
       const pos = [], nor = [], uv = new Uint16Array(n * 2), ji = new Uint8Array(n * 4), jw = new Uint8Array(n * 4);

@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import type { Pedestrian } from '@/entities/Pedestrian';
 import { collarOf, dogShape, PHASES } from './dogShape';
 
-export type PropKind = 'bag' | 'dog' | 'phone' | 'table' | 'hat' | 'stop';
+export type PropKind = 'bag' | 'dog' | 'phone' | 'table' | 'hat' | 'stop' | 'flyers';
 export interface Prop {
   kind: PropKind; ped: Pedestrian | null; seed: number;
   /** a prop with no owner, or a table: where it stands, and its spin (a table: the way its front faces) */
@@ -33,6 +33,7 @@ function boxes(kind: PropKind, seed: number): Part[] {
     case 'dog': return []; // dogShape.ts
     case 'table': return tableParts(seed);
     case 'stop': return stopParts();
+    case 'flyers': return [[0.13, 0.19, 0.022, 0, 0.03, 0, '#e9dfc6'], [0.132, 0.11, 0.024, 0, 0.065, 0, '#3b2a5e'], [0.134, 0.022, 0.026, 0, 0.012, 0, '#f0913a']];
   }
 }
 

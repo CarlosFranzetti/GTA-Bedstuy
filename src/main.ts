@@ -365,7 +365,7 @@ const rt = realWorld?.traffic ?? null; // real map: lanes, sidewalks, crossings 
 // real map: makePed and world.lots belong to the GRID map (its sidewalk graph, its stoops and doors). People built on them never took a step there, so
 // TrafficSystem builds them on the real sidewalks itself, as the real-map sims do (tests/unit/sim/realtraffic-run.ts)
 const traffic = new TrafficSystem(rt ? rt.grid : grid, physics, events, rng.fork('traffic'), scene, materials, rt ? rt.fitVehicles(makeVehicle) : makeVehicle, rt ? undefined : makePed, rt ? rt.lights : lights, rt ? undefined : world.lots, rt ? rt.density(tier0.traffic) : tier0.traffic, rt ? { x: HOME.x, z: HOME.z } : undefined);
-void traffic.startNpc(world.lots).then((n) => n?.connect(missions)); // NPCMIND
+void traffic.startNpc(world.lots).then((n) => n?.connect(missions, inventory)); // NPCMIND; MCBIBBIMS keeps the flyer in the bag
 const cops = new CopSystem(rt ? rt.grid : grid, physics, events, rng.fork('cops'), scene, makeVehicle, wanted, { lights: rt ? rt.lights : lights, patrolCount: tier0.traffic.cops });
 const audio = new AudioSystem(events);
 audio.setStoryProgress({ isDone: (id) => missions.isCompleted(id), has: (f) => missions.story.has(f) });

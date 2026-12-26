@@ -179,6 +179,11 @@ export class MissionSystem {
   get failReason(): FailReason | null { return this.isFailed ? this.lastFail : null; }
   get objectiveIndex(): number { return this.cur >= 0 ? this.obj : -1; }
   get carrying(): readonly string[] { return this.items; }
+  /** Which points of the running job's `spots` objective are done (null when `id` is not the running one, or has none). */
+  spotsOf(id: string): readonly boolean[] | null {
+    return this.cur >= 0 && this.defs[this.cur].id === id && this.spotsDone.length ? this.spotsDone : null;
+  }
+
   statusOf(id: string): Statuses | null {
     const i = this.indexOf(id);
     return i < 0 ? null : this.status[i];

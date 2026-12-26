@@ -25,6 +25,7 @@ import { MIND_CAPS, mindWeights, paceOf, temperOf, type Temper } from './minds';
 import { DOOR_OUT, headingTo, NpcPlaces, type Anchor, type Place, type PlaceKind } from './places';
 import { NpcProps, type Prop } from './props';
 import type { AffId, Memory, Mood, NpcMemory, ObjId, Slot } from './types';
+import type { Bag, McBibbimsRegular } from './mcbibbims';
 
 export const TICK = 0.25;
 /** only people within this range of the player are run */
@@ -133,15 +134,18 @@ export class NpcLife {
 
   /** NPCMIND: street jobs, once the host hands over the missions. */
   jobs: StreetJobs | null = null;
+  /** MCBIBBIMS: the one named regular, only in a build with `MCBIBBIMS_ON` (loader.ts). He is run from `host`, never as one of the crowd. */
+  cameo: McBibbimsRegular | null = null;
   /** Lines become captions in the mission subtitle bar, and people start asking for favours. */
-  connect(missions: JobHost): void { this.onLine = (who, text) => { if (!missions.isActive) missions.say(who, text); }; this.jobs = new StreetJobs(this, missions); }
+  connect(missions: JobHost, bag?: Bag): void { this.onLine = (who, text) => { if (!missions.isActive) missions.say(who, text); }; this.jobs = new StreetJobs(this, missions); this.cameo?.connect(missions, bag); }
   /** Once a frame after the missions: what the street has to know about the player and the weather. */
   host(dt: number, s: { pos: Vec2; inVehicle: boolean; hour: number; stars: number; raining: boolean; blocked: boolean }): void {
     this.setStars(s.stars); if (s.raining !== this.raining) this.setRain(s.raining);
     this.jobs?.update(dt, s.pos, s.inVehicle, s.hour, s.blocked);
+    this.cameo?.update(dt, s);
   }
   /** The action key on foot with nothing else to do: talk to whoever stands in front. True when somebody answered (their lines go to the captions). */
-  talk(pos: Vec2, heading: number): boolean { const t = this.talkTo(pos, heading); if (t && this.onLine && t.lines[1]) { const p = this.npcs.get(t.pedId)?.ped; if (p) this.onLine(t.label, t.lines.slice(1).join(' '), p); } return !!t; }
+  talk(pos: Vec2, heading: number): boolean { if (this.cameo?.talk(pos, heading)) return true; const t = this.talkTo(pos, heading); if (t && this.onLine && t.lines[1]) { const p = this.npcs.get(t.pedId)?.ped; if (p) this.onLine(t.label, t.lines.slice(1).join(' '), p); } return !!t; }
 
   setHour(h: number): void { this.hour = ((h % 24) + 24) % 24; }
   setRain(on: boolean): void { if (on && !this.raining) for (const n of this.npcs.values()) if (n.phase === 'idle') n.until = Math.min(n.until, this.clock + n.rng.range(0.5, 5)); this.raining = on; }
@@ -153,6 +157,7 @@ export class NpcLife {
   objectiveOf(p: Pedestrian): ObjId | null { return this.npcs.get(p.id)?.obj ?? null; }
 
   dispose(): void {
+    this.cameo?.dispose(); this.cameo = null;
     this.jobs?.dispose(); this.jobs = null;
     for (const o of this.offs) o();
     this.offs.length = 0;
@@ -177,7 +182,7 @@ export class NpcLife {
     this.places.sync();
     if (this.props && this.o.stops?.length && this.stats.ticks % 8 === 0) this.standPoles(player);
     const near = this.near; near.length = 0;
-    for (let i = 0; i < peds.length; i++) { const p = peds[i]; if (hyp(p.body.pos.x - player.x, p.body.pos.z - player.z) <= this.radius) near.push(p); }
+    for (let i = 0; i < peds.length; i++) { const p = peds[i]; if (!p.unhurtable && hyp(p.body.pos.x - player.x, p.body.pos.z - player.z) <= this.radius) near.push(p); }
     if (near.length > this.peopleCap) { const d = (p: Pedestrian): number => hyp(p.body.pos.x - player.x, p.body.pos.z - player.z); near.sort((a, b) => d(a) - d(b)); near.length = this.peopleCap; }
     // forget people who left the list (removed or recycled)
     if (this.stats.ticks % 20 === 0) {

@@ -19,6 +19,8 @@ export interface JobHost {
   addStreetJob(def: MissionDef): boolean;
   removeStreetJob(id: string): void;
   statusOf(id: string): 'available' | 'active' | 'complete' | 'failed' | null;
+  /** which points of a running `spots` job are done (MCBIBBIMS's posters) */
+  spotsOf?(id: string): readonly boolean[] | null;
   readonly isActive: boolean;
   readonly isFailed: boolean;
   readonly objectiveIndex: number;

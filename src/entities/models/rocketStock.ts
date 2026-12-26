@@ -9,7 +9,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import type { Rng } from '@/core/Rng';
 import { forgetNamed, pinnedBodies } from './rocketNamed';
-import { adoptRocket, readBakedHands, rocketCount, rocketHooks, rocketOptions, rocketPick, rocketWarmGroup, rocketTemplate, rocketTemplates, unlistRocket, type RocketEntry, type RocketTemplate } from './rocketPeople';
+import { adoptRocket, isCameo, readBakedHands, rocketCount, rocketHooks, rocketOptions, rocketPick, rocketWarmGroup, rocketTemplate, rocketTemplates, unlistRocket, type RocketEntry, type RocketTemplate } from './rocketPeople';
 import type { PedModel } from './pedBody';
 import type { HumanModel } from './humanModel';
 import type { Quality } from '@/render/Shadows';
@@ -111,9 +111,10 @@ export class RocketStock {
 
   /** Fetches the next waiting body; a failure puts it at the back, three failures drop it. */
   private async next(sexLike?: RocketEntry, name?: string): Promise<void> {
-    let i = name ? this.waiting.findIndex((e) => e.name === name) : sexLike ? this.waiting.findIndex((e) => group(e) === group(sexLike)) : 0;
+    let i = name ? this.waiting.findIndex((e) => e.name === name) : sexLike ? this.waiting.findIndex((e) => !isCameo(e) && group(e) === group(sexLike)) : -1;
     if (name && i < 0) return;
-    if (i < 0) i = 0;
+    if (i < 0) i = this.waiting.findIndex((e) => !isCameo(e));      // a cameo's body only when asked for by name
+    if (i < 0) return;
     const [e] = this.waiting.splice(i, 1);
     if (!e) return;
     this.busy++;
@@ -129,7 +130,7 @@ export class RocketStock {
 
   /** The first fill, two files at a time so that the decoding never piles up. */
   async fill(): Promise<void> {
-    const one = async (): Promise<void> => { while (this.loose + this.busy < this.tier.bodies && this.waiting.length) await this.next(); };
+    const one = async (): Promise<void> => { while (this.loose + this.busy < this.tier.bodies && this.waiting.some((e) => !isCameo(e))) await this.next(); };
     await Promise.all([one(), one()]);
   }
 

@@ -1,7 +1,8 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 import path from 'node:path';
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, copyFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import { PAINTED } from './src/ui/paintedList.ts';
 
 /**
@@ -82,13 +83,49 @@ const liteArtifactTextures = {
   },
 };
 
+/**
+ * A CAMEO'S FILES (docs/swarm/tasks/MCBIBBIMS4.md): they live in cameo/rocket/, not in public/, so a build without him holds nothing of
+ * him. With him on (hosted, and not `VITE_MCBIBBIMS=0`: the rule the game's code reads) they are served by the dev server and copied into the
+ * built `rocket/` folder, their rows added to its index.json files.
+ */
+function cameoPeople(): Plugin {
+  const dir = path.resolve(import.meta.dirname, 'cameo/rocket'), pub = path.resolve(import.meta.dirname, 'public/rocket');
+  let on = false, out = '';
+  const rows = async (file: string): Promise<unknown[]> => JSON.parse(await readFile(file, 'utf8')) as unknown[];
+  const merged = async (set: string, base: string): Promise<string> => `[\n${[...await rows(base), ...await rows(`${dir}/${set}index.json`)].map((r) => JSON.stringify(r)).join(',\n')}\n]\n`;
+  return {
+    name: 'gta-bedstuy-cameo',
+    // the same rule as src/entities/models/cameoOn.ts
+    configResolved(c) { on = c.env.VITE_HOSTED === '1' && c.env.VITE_MCBIBBIMS !== '0'; out = path.resolve(c.root, c.build.outDir, 'rocket'); },
+    configureServer(server) {
+      if (!on) return;
+      server.middlewares.use((req, res, next) => {
+        const m = /\/rocket\/((?:low\/)?)([a-z0-9_]+\.(?:glb|mask\.png|json))$/.exec((req.url ?? '').split('?')[0]!);
+        if (!m || !existsSync(`${dir}/${m[1]}${m[2]}`)) return next();
+        const [, set, file] = m as unknown as [string, string, string];
+        const body = file === 'index.json' ? merged(set, `${pub}/${set}index.json`) : readFile(`${dir}/${set}${file}`);
+        void body.then((b) => { res.setHeader('Content-Type', file.endsWith('json') ? 'application/json' : file.endsWith('png') ? 'image/png' : 'model/gltf-binary'); res.end(b); }, next);
+      });
+    },
+    async closeBundle() {
+      if (!on || !existsSync(`${out}/index.json`)) return;
+      for (const set of ['', 'low/']) {
+        await mkdir(`${out}/${set}`, { recursive: true });
+        for (const e of await rows(`${dir}/${set}index.json`) as { file: string; mask: string }[])
+          for (const f of [e.file, e.mask]) await copyFile(`${dir}/${set}${f}`, `${out}/${set}${f}`);
+        await writeFile(`${out}/${set}index.json`, await merged(set, `${out}/${set}index.json`));
+      }
+    },
+  };
+}
+
 export default defineConfig({
   // ra-nyc DJ-set API: same-origin proxy in dev and `vite preview` (the hosted build has the same rewrite in vercel.json)
   server: { proxy: { '/ra-api': { target: 'https://ra-nyc.vercel.app', changeOrigin: true, rewrite: (p: string) => p.replace(/^\/ra-api/, '/api') } } },
   preview: { proxy: { '/ra-api': { target: 'https://ra-nyc.vercel.app', changeOrigin: true, rewrite: (p: string) => p.replace(/^\/ra-api/, '/api') } } },
   base: './',
   resolve: { alias: { '@': path.resolve(import.meta.dirname, 'src') } },
-  plugins: hosted ? [webAppTags] : [liteArtifactTextures, viteSingleFile()],
+  plugins: hosted ? [webAppTags].concat(cameoPeople()) : [liteArtifactTextures, viteSingleFile()],
   build: hosted
     ? {
         target: 'es2022',

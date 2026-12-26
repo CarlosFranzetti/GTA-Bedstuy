@@ -29,6 +29,8 @@ export interface Lockable {
   body: { pos: Vec2; vel: Vec2 };
   state: string;
   readonly isMinor?: boolean;
+  /** MCBIBBIMS: a cameo nobody can hurt: no blow is aimed at them */
+  readonly unhurtable?: boolean;
 }
 
 export const isMinorPerson = (v: { isMinor?: boolean }): boolean => v.isMinor === true;
@@ -41,7 +43,7 @@ export const isMinorPerson = (v: { isMinor?: boolean }): boolean => v.isMinor ==
 export function pickLockTarget<T extends Lockable>(origin: Vec2, heading: number, cands: Iterable<T>, reach: number = LOCK.reach, coneDeg: number = LOCK.coneDeg): T | null {
   let best: T | null = null, bestScore = Infinity;
   for (const c of cands) {
-    if (isMinorPerson(c)) continue;
+    if (isMinorPerson(c) || c.unhurtable) continue;
     const dx = c.body.pos.x - origin.x, dz = c.body.pos.z - origin.z, d = Math.hypot(dx, dz);
     const down = c.state === 'down';
     if (d > (down ? Math.min(reach, LOCK.downReach) : reach)) continue;

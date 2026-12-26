@@ -14,7 +14,7 @@ const dist = (a, b, kl = 0.55) => Math.hypot((a[0] - b[0]) * kl, a[1] - b[1], a[
 const median = (list) => { const m = [0, 1, 2].map((c) => { const s = list.map((e) => e[c]).sort((a, b) => a - b); return s[s.length >> 1] ?? 0; }); return m; };
 
 /** per texel of an n x n picture: position, bone shares and UV island of the triangle over it */
-function raster(p, pos, n) {
+export function raster(p, pos, n) {
   const cnt = pos.length / 3, par = new Map(), key = (i) => `${p.uv[i * 2].toFixed(4)},${p.uv[i * 2 + 1].toFixed(4)}`, find = (a) => { while (par.get(a) !== a) { par.set(a, par.get(par.get(a))); a = par.get(a); } return a; };
   const ks = []; for (let i = 0; i < cnt; i++) { const k = key(i); ks.push(k); if (!par.has(k)) par.set(k, k); }
   for (let i = 0; i < cnt; i += 3) { par.set(find(ks[i]), find(ks[i + 1])); par.set(find(ks[i + 1]), find(ks[i + 2])); }
@@ -130,6 +130,7 @@ export async function atlasAndMask(sharp, tga, prims, uvPos, ctx) {
   const slotReg = (y) => { for (const [k, r] of Object.entries(slots)) if (y >= r[1] - 1024 && y < r[1] - 1024 + r[3]) return k === 'opacity' ? (has('hijab') ? 7 : 2) : k === 'helmet' ? 7 : 0; return 0; };
   const src = () => sharp(A, { raw: { width: W, height: HH, channels: 4 } }), q = { quality: 80, alphaQuality: 70, effort: 6, smartSubsample: true };
   const M = Buffer.alloc(512 * 896); for (let y = 0; y < 896; y++) for (let x = 0; x < 512; x++) M[y * 512 + x] = 36 * (y < 512 ? rb[y * 512 + x] : x < 384 ? rh[(y - 512) * 384 + x] : slotReg((y - 512) * 2));
+  if (C.keepAll) for (let i = 0; i < M.length; i++) if (M[i] === 72 || M[i] === 252) M[i] = 0;      // a dressed cameo (MCBIBBIMS): no hair or hat tint; the game asks no colour of the rest
   const m1 = () => sharp(M, { raw: { width: 512, height: 896, channels: 1 } }), png = { compressionLevel: 9, palette: false };
   return { full: await src().webp(q).toBuffer(), low: await src().resize(512, 896).webp({ ...q, quality: 74 }).toBuffer(), mask: await m1().toColourspace('b-w').png(png).toBuffer(), maskLow: await m1().resize(256, 448, { kernel: 'nearest' }).toColourspace('b-w').png(png).toBuffer(), skin, mean, slots };
 }

@@ -6,6 +6,7 @@
  * Someone the set cannot show without changing who they are keeps our body (`personFor` returns null): teenagers, the Hasidic neighbours.
  * Loaded by dynamic import behind `?rocket=1` only. Clothes are tinted pictures with no lettering; an officer is a plain dark uniform.
  */
+import { CAMEO_ON } from './cameoOn';
 import * as THREE from 'three';
 import { PED_SPECS, type PedSpec } from '@/textures/painters/ped';
 import { lstar } from '@/textures/painters/pedMix';
@@ -29,8 +30,8 @@ import type { RocketEntry } from './rocketFormat';
 export interface Named { body: string; skin?: string; hair?: string; hat?: HatId | null; acc?: AccessoryId[]; note: string }
 
 /**
- * THE CAST. Keys are a spec's `seed ?? id`. One body each. Every one is an invented adult; none is meant to resemble a real person or a game's
- * character. Where the set has no face of a person's heritage the note says so.
+ * THE CAST. Keys are a spec's `seed ?? id`. One body each. Every one is an invented adult and none is meant to resemble a real person (except
+ * `cameo-mcbibbims`, a cameo) or a game's character. Where the set has no face of a person's heritage the note says so.
  */
 export const NAMED: Readonly<Record<string, Named>> = {
   'cast-pedro': { body: 'Male_Adult_04', note: 'Colombian DJ, early thirties: short curls and beard, brown skin as photographed' },
@@ -46,6 +47,8 @@ export const NAMED: Readonly<Record<string, Named>> = {
   odette: { body: 'Elder_Female_02', acc: ['glasses'], note: 'record shop owner, 71: an aged body, the grey is in the picture, glasses; no locs on a woman in the set' },
   dj: { body: 'Male_Adult_18', note: 'resident DJ, deep skin as photographed, hood up' },
   mohammed: { body: 'Wood_Male_01', note: 'bodega owner, Bangladeshi-born: work shirt, his own cap' },
+  // a cameo, only with CAMEO_ON (cameoOn.ts); his files are outside public/: see vite.config.ts
+  ...(CAMEO_ON ? { 'cameo-mcbibbims': { body: 'McBibbims_Male', hat: null, acc: [], note: 'MCBIBBIMS: a cameo; hat, glasses and coat are part of the baked body (scripts/rocketbox-mcbibbims.mjs)' } } : {}),
 };
 
 /**
@@ -72,10 +75,10 @@ function calm(hex: string): string {
 }
 
 /** bodies kept for named people and never dealt to strangers, so nobody on the street is Pedro's double */
-const RESERVED = new Set(['Male_Adult_12', 'Female_Adult_01', 'Elder_Female_02', 'Elder_Male_02', 'East_Male_01', 'East_Female_02']);
+const RESERVED = new Set(['Male_Adult_12', 'Female_Adult_01', 'Elder_Female_02', 'Elder_Male_02', 'East_Male_01', 'East_Female_02', ...(CAMEO_ON ? ['McBibbims_Male'] : [])]);
 /** clothes that say a job or a faith: only for someone whose spec says the same */
 const ONLY: Record<string, (s: PedSpec) => boolean> = {
-  cook: () => false, medic: (s) => s.top.kind === 'uniform' && s.role !== 'cop', hardhat: () => false, toolbelt: () => false,
+  cameo: () => false, cook: () => false, medic: (s) => s.top.kind === 'uniform' && s.role !== 'cop', hardhat: () => false, toolbelt: () => false,
   hijab: (s) => s.hat === 'hijab', kufi: (s) => s.hat === 'kufi' || s.hat === 'skullcap' as PedSpec['hat'], party: (s) => s.bottom.kind === 'skirt' && (s.age ?? 'adult') === 'adult',
 };
 
@@ -156,6 +159,8 @@ export function personFor(spec: PedSpec, seed: string, bodies: readonly Body[]):
   acc = acc.filter((a) => !BROKEN_PIECES.includes(a));
   if ((meta.ownHat && spec.role !== 'cop') || !hat || !ROCKET_HATS.has(hat) || kid) hat = null;
   if (kid) acc = [];                                                       // our pieces are cut for a grown head and back
+  // a cameo's body is dressed at the bake: the build it was made at, no grime, nothing added
+  if (body.tags?.includes('cameo')) return { body: body.name, look: { ...look, colour: {} as RocketLook['colour'], wear: 0, hat: null, accessories: [], hatColour: look.hatColour, build: { ...look.build, bmi: SOURCE_BMI.m, muscle: 0, statureM: 1.79 / 1.015 } }, officer: false, named: true };
   // a child's body is its own build: the grown-up offsets are not laid over it
   const build = kid ? { ...look.build, bmi: sex === 'f' ? SOURCE_BMI.f : SOURCE_BMI.m, muscle: 0 } : look.build;
   return { body: body.name, look: { ...look, colour, wear: fixed ? 0.2 : look.wear, hat, accessories: acc, hatColour: spec.role === 'cop' ? UNIFORM : look.hatColour, build }, officer: spec.role === 'cop', named: !!fixed };

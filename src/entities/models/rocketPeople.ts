@@ -27,7 +27,10 @@ export interface RocketEntry {
   sex?: 'm' | 'f'; age?: 'child' | 'young' | 'adult' | 'elder'; tone?: string;
   /** mean linear colour of the skin in the picture */
   skin?: number[];
+  tags?: string[];
 }
+/** a body made for one real cameo (MCBIBBIMS): built by name only, never dealt to the crowd */
+export const isCameo = (e: { tags?: string[] }): boolean => !!e.tags?.includes('cameo');
 const LEVELS = [['close', 0], ['mid', MID_DIST], ['far', FAR_DIST]] as const;
 /** the bones every person needs, by the names our code uses (the glb calls all elbows and knees by side) */
 const NEED = ['rig', 'hips', 'torso', 'head', 'armL', 'elbowL', 'armR', 'elbowR', 'legL', 'kneeL', 'legR', 'kneeR', 'ankleL', 'ankleR'] as const;
@@ -225,7 +228,8 @@ export function adoptRocket(entry: RocketEntry, scene: THREE.Object3D, baked: Ba
     const g = m.geometry, mat = m.material as THREE.MeshStandardMaterial;
     // the look shader reads `aPiece` (worn pieces); a body that waits for its build must say "none", or it is painted as a hat
     if (!g.getAttribute('aPiece')) g.setAttribute('aPiece', new THREE.BufferAttribute(new Uint8Array(g.getAttribute('position').count * 4), 4, true));
-    mat.roughness = 0.86; mat.metalness = 0; mat.envMapIntensity = 0.35;
+    mat.roughness = isCameo(entry) ? 0.98 : 0.86; mat.metalness = 0; mat.envMapIntensity = isCameo(entry) ? 0.24 : 0.35;      // MCBIBBIMS: matte cotton
+    if (isCameo(entry)) mat.userData.keepRough = 0.97;
     if (mat.map) { mat.map.colorSpace = THREE.SRGBColorSpace; mat.map.anisotropy = 4; }
     let hands: HandShapes | null = null;
     if (baked) {
@@ -362,7 +366,7 @@ export function rocketPick(rng: Rng, id: string): PedModel | null {
   // the rule that never bends: a child's body for a child and nobody else. Elders and grown-ups are told apart by the looks' `choose`
   // (which may give an old man a grown body it greys and lines); without it, here.
   const female = spec.sex === 'f', kid = age === 'kid';
-  const pool = LOADED.map((_, i) => i).filter((i) => LOADED[i].female === female && (LOADED[i].entry.age === 'child') === kid && !rocketOptions.reserved?.has(LOADED[i].entry.name) && (rocketHooks.choose || kid || (LOADED[i].entry.age === 'elder') === (age === 'old')));
+  const pool = LOADED.map((_, i) => i).filter((i) => LOADED[i].female === female && !isCameo(LOADED[i].entry) && (LOADED[i].entry.age === 'child') === kid && !rocketOptions.reserved?.has(LOADED[i].entry.name) && (rocketHooks.choose || kid || (LOADED[i].entry.age === 'elder') === (age === 'old')));
   if (!pool.length) return null;
   const which = rocketHooks.choose ? rocketHooks.choose(spec, pool, id) : pool[(turn[`${female ? 'f' : 'm'}${age}`] = (turn[`${female ? 'f' : 'm'}${age}`] ?? -1) + 1) % pool.length];
   const m = buildRocketPerson(which, rng);

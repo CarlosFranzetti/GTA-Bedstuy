@@ -22,6 +22,7 @@ import { TrafficLights, type SignalLights } from './TrafficLights';
 import { VehicleHours } from './trafficHours';
 import { NPC_LIFE_BUILT, npcLifeWanted } from '@/game/npc';
 import type { NpcLife } from '@/game/npc/NpcLife';
+import type { CameoHost } from '@/game/npc/mcbibbims';
 
 /** `ln:<segment>:<dir>:<i>` -> `ln:<segment>:<dir>` */
 const laneKey = (id: string): string => id.slice(0, id.lastIndexOf(':'));
@@ -612,8 +613,24 @@ export class TrafficSystem {
     return Promise.resolve(null);
   }
   /** What the people system needs from this one: where its props are drawn, how to take a body off the street, the crosswalk ends, and whether to stay small. */
-  npcHost(): { scene: THREE.Scene; solid: (p: Pedestrian, on: boolean) => void; crosswalkIds: ReadonlySet<string>; lite: boolean } {
-    return { scene: this.scene, solid: (p, on) => { if (on) this.world.addBody(p.body); else this.world.removeBody(p.body.id); }, crosswalkIds: this.crosswalkNodeIds(), lite: this.density.peds < 16 };
+  npcHost(): { scene: THREE.Scene; solid: (p: Pedestrian, on: boolean) => void; crosswalkIds: ReadonlySet<string>; lite: boolean; cameo: CameoHost } {
+    return { scene: this.scene, solid: (p, on) => { if (on) this.world.addBody(p.body); else this.world.removeBody(p.body.id); }, crosswalkIds: this.crosswalkNodeIds(), lite: this.density.peds < 16, cameo: this.cameoHost() };
+  }
+  /** MCBIBBIMS: a person put on the street by name, outside the crowd's spawn and recycle rules (never drawn from its random stream). */
+  private cameoHost(): CameoHost {
+    return {
+      add: (at, variant) => {
+        const id = `cameo${this.pedSeq++}`, node = this.grid.nearestSidewalkNode(at);
+        const p = new Pedestrian(id, node, this.grid.sidewalks, this.world, this.materials, this.events, new Rng(Rng.hash(id)), undefined, undefined, variant);
+        p.body.pos.x = at.x; p.body.pos.z = at.z;
+        this.peds.push(p); this.scene.add(p.object3D); this.world.addBody(p.body);
+        return p;
+      },
+      remove: (p) => { const i = this.peds.indexOf(p); if (i >= 0) this.removePedAt(i); },
+      peds: () => this.peds,
+      cars: () => this.vehicles,
+      solidAt: (p, r) => !!(this.world as IWorld2D & { overlapsSolid?: (p: Vec2, r: number) => boolean }).overlapsSolid?.(p, r),
+    };
   }
   /** NPCLIFE: hand over a ready system (tests, and any host that builds it itself) */
   attachNpc(n: NpcLife): void { n.setHour(this.npcHour); this.npc = n; }
