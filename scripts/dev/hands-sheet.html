@@ -13,9 +13,11 @@ import { AnimController } from '@/entities/anim/controller';
 import { PLAYER_GAIT } from '@/entities/anim/gait';
 import { CombatView } from '@/game/combat/view';
 import { NpcProps } from '@/game/npc/props';
+import { paintFlyer } from '@/game/npc/mcbibbimsFlyer';
+await document.fonts.ready;
 const q = new URLSearchParams(location.search);
 const body = q.get('body') ?? 'Male_Adult_17';
-const things = (q.get('things') ?? 'flyer,phone,bag,bottle,brick,bat,pistol,shotgun').split(',');
+const things = (q.get('things') ?? 'pistol,pistol-in,shotgun,shotgun-in,ear,film,brick,flyer').split(',');
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 for (const base of ['/rocket/', '/cameo/rocket/']) {
   const index = await (await fetch(`${base}index.json`)).json(), e = index.find((x) => x.name === body);
@@ -31,7 +33,8 @@ const scene = new THREE.Scene(); scene.background = new THREE.Color(0xc9ced4);
 const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.55;
 const sun = new THREE.DirectionalLight(0xfff2dc, 2.2); scene.add(sun, new THREE.HemisphereLight(0xbfd8ff, 0x6a5a48, 0.6));
 const cells = [], info = [];
-for (const thing of things) {
+for (const name of things) {
+  const [thing, way] = name.split('-');
   const m = buildRocketPerson(0); scene.add(m.group);
   const lod = m.group.getObjectByName('pedLod'); lod.update = () => {}; lod.levels.forEach((l, k) => { l.object.visible = k === 0; });
   const anim = new AnimController(m, PLAYER_GAIT), own = [m.group];
@@ -41,24 +44,25 @@ for (const thing of things) {
     // ?carry=1: no action (hanging at the side, or walking with &speed=); ?recoil=1: as fired
     act = q.get('carry') ? null : thing === 'pistol' || thing === 'revolver' ? { kind: 'aim', k: 1, recoil: Number(q.get('recoil') ?? 0) } : thing === 'shotgun' ? { kind: 'longgun', k: Number(q.get('recoil') ? 0.3 : 1), recoil: Number(q.get('recoil') ?? 0) } : null;
   } else {
-    props = new NpcProps(scene, 2); own.push(props.mesh);
+    props = new NpcProps(scene, 2); if (thing === 'flyer') props.usePicture(paintFlyer); own.push(props.mesh);
     ped = { object3D: m.group, npcElbow: () => m.elbows[1], body: { pos: { x: 0, z: 0 }, heading: 0 }, pose: 'stand', npcOffer: false, isMinor: false, npcInside: false };
-    props.add(thing === 'flyer' ? 'flyers' : thing, ped, 1);
+    props.add(thing === 'flyer' ? 'flyers' : thing === 'film' ? 'phone' : thing === 'ear' ? 'phone' : thing, ped, 1);
   }
   const step = () => {
     cv?.update(1 / 60);
     anim.update(1 / 60, { speed: Number(q.get('speed') ?? 0), action: act });
     // the arm poses the game puts on: holding a flyer out (Pedestrian.offerPose), filming with a phone (specialPose)
     if (ped?.npcOffer) { m.arms[1].quaternion.setFromEuler(new THREE.Euler(0.3, 0.75, 0.05, 'YXZ')); m.elbows[1].rotation.set(1.35, 0, 0); }
-    if (thing === 'phone') { m.arms[1].rotation.set(1.3, 0, -0.1); m.elbows[1].rotation.set(1.3, 0, 0); }
+    if (thing === 'film') { m.arms[1].rotation.set(1.107, 0.75, 0.122); m.elbows[1].rotation.set(1.48, -1.25, 0); }
+    if (thing === 'phone' || thing === 'ear') { m.arms[1].rotation.set(1.3, 0, -0.1); m.elbows[1].rotation.set(1.3, 0, 0); }
     m.group.updateMatrixWorld(true);
     props?.update(1 / 60, { x: 0, z: 0 });
   };
   for (let k = 0; k < 40; k++) step();
   const hands = m.group.userData.hands;
-  const hand = new THREE.Vector3().copy(hands.frame?.(thing === 'flyer' || thing === 'phone' ? 'pinch' : 'grip', 1)?.at ?? hands.holdR).applyMatrix4(m.elbows[1].matrixWorld);
+  const hand = new THREE.Vector3().copy(hands.frame?.(['flyer'].includes(thing) ? 'pinch' : 'grip', 1)?.at ?? hands.holdR).applyMatrix4(m.elbows[1].matrixWorld);
   info.push({ thing, pose: hands.pose });
-  cells.push({ own, focus: hand, thing });
+  cells.push({ own, focus: hand, thing, way });
 }
 const cw = W / things.length, dirName = q.get('dir') ?? 'auto';
 renderer.setScissorTest(true);
@@ -67,8 +71,8 @@ cells.forEach((c, i) => {
   const long = ['bat', 'shotgun', 'pipe'].includes(c.thing), vh = Number(q.get('vh') ?? (long ? 0.55 : c.thing === 'bag' ? 0.62 : c.thing === 'flyer' ? 0.4 : 0.3));
   const aim = ['pistol', 'shotgun', 'revolver'].includes(c.thing) && !q.get('carry');
   // from the thumb's side, a little in front and above: hanging hands from the front and inside, raised arms from the side
-  const name = dirName === 'auto' ? (aim ? 'side' : c.thing === 'flyer' || c.thing === 'phone' ? 'front' : 'out') : dirName;
-  const dir = { out: [0.55, 0.15, -0.8], front: [0.15, 0.25, -1], side: [1, 0.25, -0.15], in: [-1, 0.2, -0.3], behind: [0.4, 0.5, 0.8] }[name];
+  const name = c.way ?? (dirName === 'auto' ? (aim ? 'side' : ['flyer', 'ear', 'film'].includes(c.thing) ? 'front' : 'out') : dirName);
+  const dir = { out: [0.55, 0.15, -0.8], front: [0.15, 0.25, -1], side: [1, 0.25, -0.15], in: [-1, 0.35, -0.15], behind: [0.4, 0.5, 0.8] }[name];
   const f = c.focus.clone(); if (c.thing === 'flyer') f.y += 0.05; if (c.thing === 'bag') f.y -= 0.2;
   const cam = new THREE.OrthographicCamera(-vh * cw / H / 2, vh * cw / H / 2, vh / 2, -vh / 2, 0.01, 20);
   cam.position.copy(f).addScaledVector(new THREE.Vector3(...dir).normalize(), 4); cam.lookAt(f);

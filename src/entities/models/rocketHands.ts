@@ -5,14 +5,14 @@
  */
 import * as THREE from 'three';
 import type { HandPose } from './pedHands';
-import { cup, hollow, pinch, sideHand, type HoldFrame, type Shape, type SideHand } from './rocketPinch';
+import { BRICK_FIT, PISTOL_FIT, SHOTGUN_FIT, cup, fitItem, hollow, phoneShape, pinch, sideHand, thumbOn, type HoldFrame, type Shape, type SideHand } from './rocketPinch';
 
 export type { HoldFrame } from './rocketPinch';
 
 /** total bend (rad) from the knuckles to the fingertips; the thumb takes THUMB of it */
 export const CURL = { relaxed: 0.55, grip: 2.5, fist: 3.3 } as const;
-export type HandShape = 'open' | 'grip' | 'fist' | 'gun' | 'cup' | 'pinch';
-const THUMB = 0.3;
+export type HandShape = 'open' | 'grip' | 'fist' | 'gun' | 'cup' | 'pinch' | 'phone';
+const THUMB = 0.3, PHONE_HALF = 0.0045;
 /** HANDS2: each pose has its own shape; the brick's 'block' is the wide cup */
 export const shapeFor = (p: HandPose): HandShape => (p === 'block' ? 'cup' : p);
 
@@ -76,11 +76,13 @@ export interface HandShapes { get(left: HandShape, right: HandShape): THREE.Buff
 export interface BakedHands {
   ids: ArrayLike<number>; n: number; fist: [Float32Array, Float32Array]; grip: [Float32Array, Float32Array]; gun?: [Float32Array, Float32Array];
   /** HANDS2: made at load (withShapes) */
-  pinch?: [Float32Array, Float32Array]; cup?: [Float32Array, Float32Array];
+  pinch?: [Float32Array, Float32Array]; cup?: [Float32Array, Float32Array]; phone?: [Float32Array, Float32Array];
 }
 
 /** Where a thing sits in each shape of each hand, forearm bone space: [left, right]; null where it could not be measured. */
-export type HandHolds = Record<'grip' | 'gun' | 'cup' | 'pinch', [HoldFrame | null, HoldFrame | null]>;
+export type HoldKind = 'grip' | 'gun' | 'long' | 'cup' | 'pinch' | 'phone';
+/** HANDS3: for 'gun', 'long' (the shotgun's rear hand) and 'cup' (the brick), `at` is where the item's origin goes, fitted to this hand */
+export type HandHolds = Record<HoldKind, [HoldFrame | null, HoldFrame | null]>;
 
 /**
  * Makes the pinch and cup of one body and measures its hold points. `g` still has the baked resting hand; `frames` are its hands (findHand);
@@ -98,7 +100,9 @@ export function withShapes(g: THREE.BufferGeometry, baked: BakedHands, frames: R
   const grip: Shape = { pos: baked.grip[0], nrm: baked.grip[1] };
   // a hand with no thumb to be found keeps the grip for both new shapes
   const pinched: Shape = { pos: grip.pos.slice(), nrm: grip.nrm.slice() }, cupped: Shape = { pos: grip.pos.slice(), nrm: grip.nrm.slice() };
-  const holds: HandHolds = { grip: [null, null], gun: [null, null], cup: [null, null], pinch: [null, null] };
+  const gun: Shape = { pos: (baked.gun?.[0] ?? grip.pos).slice(), nrm: (baked.gun?.[1] ?? grip.nrm).slice() };
+  const phoned: Shape = { pos: grip.pos.slice(), nrm: grip.nrm.slice() };
+  const holds: HandHolds = { grip: [null, null], gun: [null, null], long: [null, null], cup: [null, null], pinch: [null, null], phone: [null, null] };
   for (const side of [0, 1] as const) {
     // only the side and the palm's way are taken from it: where findHand saw no hand, the palm faces the body
     const f = frames[side] ?? { side, ids: [], wrist: new THREE.Vector3(), u: new THREE.Vector3(0, -1, 0), n: new THREE.Vector3(side ? -1 : 1, 0, 0), length: 0, t0: 0 };
@@ -106,12 +110,24 @@ export function withShapes(g: THREE.BufferGeometry, baked: BakedHands, frames: R
     if (!h) continue;
     const frame = (p: { at: THREE.Vector3; room: number } | null): HoldFrame | null => p && { at: p.at.clone().sub(elbows[side]), along: h.u.clone(), palm: h.n.clone(), thumb: h.z.clone(), room: p.room };
     holds.pinch[side] = frame(pinch(h, open, grip, pinched));
-    cup(h, open, grip, cupped);
-    holds.cup[side] = frame(hollow(h, cupped.pos));
     holds.grip[side] = frame(hollow(h, grip.pos));
-    holds.gun[side] = frame(hollow(h, baked.gun?.[0] ?? grip.pos));
+    // the gun hand: the baked one (index along), the pistol and the shotgun's wrist each fitted to it, the thumb laid along the far side
+    const pistol = fitItem(h, gun.pos, PISTOL_FIT).at, long = fitItem(h, gun.pos, SHOTGUN_FIT).at;
+    thumbOn(h, gun, pistol, PISTOL_FIT);
+    holds.gun[side] = frame({ at: pistol, room: 0 }); holds.long[side] = frame({ at: long, room: 0 });
+    // the brick: as far open as lets it lie in the hand with the least skin inside it
+    let brick: { at: THREE.Vector3; score: number } | null = null, open2 = 0;
+    for (const w of [0.1, 0.2, 0.3, 0.4, 0.5]) {
+      cup(h, open, grip, cupped, w);
+      const f2 = fitItem(h, cupped.pos, BRICK_FIT);
+      if (!brick || f2.score > brick.score) { brick = f2; open2 = w; }
+    }
+    cup(h, open, grip, cupped, open2);
+    thumbOn(h, cupped, brick!.at, BRICK_FIT);
+    holds.cup[side] = frame({ at: brick!.at, room: 0 });
+    holds.phone[side] = frame({ at: phoneShape(h, open, phoned), room: PHONE_HALF });
   }
-  return { baked: { ...baked, pinch: [pinched.pos, pinched.nrm], cup: [cupped.pos, cupped.nrm] }, holds };
+  return { baked: { ...baked, gun: [gun.pos, gun.nrm], pinch: [pinched.pos, pinched.nrm], cup: [cupped.pos, cupped.nrm], phone: [phoned.pos, phoned.nrm] }, holds };
 }
 
 /** The same as RocketHandShapes, from the baked sets instead of a bend made here. */
@@ -177,7 +193,7 @@ export class RocketHands {
   offTarget: THREE.Object3D | null = null;
   constructor(private readonly meshes: Array<{ mesh: THREE.Mesh; shapes: HandShapes }>, readonly holdL: THREE.Vector3, readonly holdR: THREE.Vector3, readonly scale: number, readonly holds: HandHolds | null = null) {}
   /** where a thing sits in this hand in that shape (forearm bone space) */
-  frame(pose: HandPose, side: 0 | 1): HoldFrame | null { const s = shapeFor(pose); return this.holds && s !== 'open' && s !== 'fist' ? this.holds[s][side] : null; }
+  frame(pose: HandPose | 'long', side: 0 | 1): HoldFrame | null { const s = pose === 'long' ? pose : shapeFor(pose); return this.holds && s !== 'open' && s !== 'fist' ? this.holds[s][side] : null; }
   get pose(): string { return this.key; }
   set(left: HandPose, right: HandPose): void {
     const key = `${left}:${right}`;

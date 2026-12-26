@@ -21,12 +21,14 @@ export interface HeldDef {
   muzzle: readonly [number, number, number] | null;
   /** moved in the hand: a thing too thick for a closed fist sits against the palm */
   shift?: readonly [number, number, number];
+  /** HANDS3: the realistic hand's own fitted place for it, where that is not the hand shape's */
+  frame?: 'long';
 }
 
 export const HELD: Record<Exclude<HandItem, 'fists'>, HeldDef> = {
   pistol: { hand: 'gun', off: 'cup', offAt: [-0.012, -0.018, 0.012], carry: 0, use: 0, muzzle: [0, -0.162, -0.058] },
   revolver: { hand: 'gun', off: 'cup', offAt: [-0.012, -0.018, 0.012], carry: 0, use: 0, muzzle: [0, -0.2, -0.062] },
-  shotgun: { hand: 'gun', off: 'cup', offAt: [0, -0.3, -0.022], carry: -0.35, use: -0.6, muzzle: [0, -0.68, -0.068] },
+  shotgun: { hand: 'gun', off: 'cup', offAt: [0, -0.3, -0.022], carry: -0.35, use: -0.6, muzzle: [0, -0.68, -0.068], frame: 'long' },
   bat: { hand: 'grip', off: 'grip', offAt: [0, 0.088, 0], carry: 0.5, use: 0.5, muzzle: null },
   pipe: { hand: 'grip', off: 'grip', offAt: [0, 0.088, 0], carry: 0.45, use: 0.55, muzzle: null },
   fish: { hand: 'grip', off: 'open', offAt: null, carry: 0.4, use: 0.5, muzzle: null },
@@ -92,11 +94,11 @@ export class HeldItem {
   readonly body = new THREE.Group();
   readonly off: THREE.Object3D | null = null;
   readonly def: HeldDef;
-  constructor(readonly item: Exclude<HandItem, 'fists'>, hold: THREE.Vector3, scale: number) {
+  constructor(readonly item: Exclude<HandItem, 'fists'>, hold: THREE.Vector3, scale: number, fitted = false) {
     this.def = HELD[item];
     const mesh = heldMesh(item);
     this.root.position.copy(hold);
-    if (this.def.shift) mesh.position.set(this.def.shift[0] * scale, this.def.shift[1] * scale, this.def.shift[2] * scale);
+    if (this.def.shift && !fitted) mesh.position.set(this.def.shift[0] * scale, this.def.shift[1] * scale, this.def.shift[2] * scale);
     this.body.add(mesh); this.root.add(this.body);
     if (this.def.offAt) { const o = new THREE.Object3D(); o.position.set(...this.def.offAt); this.body.add(o); this.off = o; }
     this.body.rotation.x = this.def.carry;

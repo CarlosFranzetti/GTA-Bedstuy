@@ -8,7 +8,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import * as THREE from 'three';
 import { adoptRocket, buildRocketPerson, readBakedHands, resetRocket, rocketTemplates, type RocketEntry } from '@/entities/models/rocketPeople';
 import { RocketHands, type BakedHands } from '@/entities/models/rocketHands';
-import { PINCH_GAP, sideHand } from '@/entities/models/rocketPinch';
+import { BRICK_FIT, PINCH_GAP, PISTOL_FIT, SHOTGUN_FIT, depthIn, sideHand, type Fit } from '@/entities/models/rocketPinch';
 import { CombatView } from '@/game/combat/view';
 import { HELD } from '@/game/combat/weaponModels';
 import { NpcProps, PROP_HAND } from '@/game/npc/props';
@@ -35,7 +35,7 @@ beforeAll(async () => {
 }, 120_000);
 
 /** this body's right hand in a shape: thumb and finger vertices, in the forearm bone's space */
-function rightHand(i: number, shape: 'grip' | 'gun' | 'cup' | 'pinch'): { thumb: THREE.Vector3[]; fingers: THREE.Vector3[] } {
+function rightHand(i: number, shape: 'grip' | 'gun' | 'cup' | 'pinch' | 'phone'): { thumb: THREE.Vector3[]; fingers: THREE.Vector3[] } {
   const t = rocketTemplates()[i], shapes = t.levels[0][0].hands!, open = shapes.get('open', 'open'), posed = shapes.get('open', shape), h = baked[i];
   const m = buildRocketPerson(i)!; m.group.updateMatrixWorld(true);
   const elbow = new THREE.Vector3().setFromMatrixPosition(m.elbows[1].matrixWorld);
@@ -56,7 +56,7 @@ const nearest = (pts: THREE.Vector3[], at: THREE.Vector3): THREE.Vector3 => pts.
 
 describe('what is held, and in what shape', () => {
   it('every prop in a hand and every weapon has a shape', () => {
-    expect(PROP_HAND).toMatchObject({ flyers: 'pinch', phone: 'pinch', bag: 'grip', dog: 'grip' });
+    expect(PROP_HAND).toMatchObject({ flyers: 'pinch', phone: 'phone', bag: 'grip', dog: 'grip' });
     for (const id of ['pistol', 'revolver', 'shotgun'] as const) expect(HELD[id].hand).toBe('gun');
     for (const id of ['bat', 'pipe', 'fish', 'bottle'] as const) expect(HELD[id].hand).toBe('grip');
     expect(HELD.brick.hand).toBe('block');
@@ -77,7 +77,7 @@ describe('what is held, and in what shape', () => {
 
   it('a handle sits in the hollow of the closed hand: skin round it, none deep inside it', () => {
     rocketTemplates().forEach((t, i) => {
-      for (const shape of ['grip', 'gun'] as const) {
+      for (const shape of ['grip'] as const) {
         const f = t.holds![shape][1]!, h = rightHand(i, shape), all = [...h.thumb, ...h.fingers], near = nearest(all, f.at).distanceTo(f.at);
         expect(near, `${t.entry.name} ${shape}`).toBeLessThan(0.035);
         // between the two sides of the palm's line: skin on both
@@ -94,8 +94,10 @@ describe('what is held, and in what shape', () => {
     m.group.getObjectByName('body')!.traverse((o) => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) mesh = o as THREE.SkinnedMesh; });
     hands.set('cup', 'gun');
     const P = mesh.geometry.getAttribute('position'), h = baked[0], gun = h.gun![0], grip = h.grip[0];
-    for (const [from, to, want] of [[h.n, h.ids.length, gun], [0, h.n, grip]] as const)
-      for (let i = from; i < to; i += 7) expect(P.getX(h.ids[i])).toBeCloseTo(want[i * 3], 5);
+    for (let i = 0; i < h.n; i += 7) expect(P.getX(h.ids[i])).toBeCloseTo(grip[i * 3], 5);
+    // the right is the baked gun hand with its thumb laid along the gun: nearly every corner is where the bake put it
+    let same = 0; for (let i = h.n; i < h.ids.length; i++) if (Math.abs(P.getX(h.ids[i]) - gun[i * 3]) < 1e-5) same++;
+    expect(same / (h.ids.length - h.n)).toBeGreaterThan(0.75);
     expect(mesh.geometry).not.toBe(t.levels[0][0].hands!.get('open', 'open'));
   });
 
@@ -105,6 +107,8 @@ describe('what is held, and in what shape', () => {
     expect(hands.held).toBe('gun');
     const root = m.elbows[1].children.at(-1)!;
     expect(root.position.distanceTo(hands.frame('gun', 1)!.at)).toBeLessThan(1e-6);
+    view.setHeld('shotgun', m.elbows[1]);
+    expect(m.elbows[1].children.at(-1)!.position.distanceTo(hands.frame('long', 1)!.at)).toBeLessThan(1e-6);
     view.setHeld('fists', m.elbows[1]);
     expect(hands.held).toBeNull();
   });
@@ -128,5 +132,45 @@ describe('what is held, and in what shape', () => {
     expect(hands.pose).toBe('open:open');
     expect(ped.npcOffer).toBe(false);
     props.dispose();
+  });
+
+  /** the right hand's corners in the space of an item whose origin was fitted to it */
+  const inItem = (i: number, fit: Fit, kind: 'gun' | 'long' | 'cup') => {
+    const f = rocketTemplates()[i].holds![kind][1]!, h = rightHand(i, kind === 'cup' ? 'cup' : 'gun'), c = Math.cos(-fit.tilt), s = Math.sin(-fit.tilt);
+    const to = (p: THREE.Vector3): THREE.Vector3 => { const q = p.clone().sub(f.at); return new THREE.Vector3(q.x, q.y * c - q.z * s, q.y * s + q.z * c); };
+    return { thumb: h.thumb.map(to), fingers: h.fingers.map(to) };
+  };
+  const deepest = (pts: THREE.Vector3[], fit: Fit): number => Math.max(...pts.map((p) => Math.max(...fit.blocks.map((b) => depthIn(b, p)))));
+
+  it('the pistol grip lies between the palm and the fingers, and the index is by the trigger guard, on every body', () => {
+    rocketTemplates().forEach((t, i) => {
+      const h = inItem(i, PISTOL_FIT, 'gun'), name = t.entry.name, grip = PISTOL_FIT.blocks[0];
+      const touching = h.fingers.filter((p) => depthIn(grip, p) > -0.01);
+      expect(touching.filter((p) => p.x > 0.008).length, `${name} palm side`).toBeGreaterThan(3);
+      expect(touching.filter((p) => p.y < -0.012).length, `${name} front of the grip`).toBeGreaterThan(3);
+      const trigger = new THREE.Vector3(...PISTOL_FIT.trigger!);
+      expect(Math.min(...h.fingers.map((p) => p.distanceTo(trigger))), `${name} trigger`).toBeLessThan(0.022);
+    });
+  });
+
+  it('the wrist of the shotgun stock is in the hand', () => {
+    rocketTemplates().forEach((t, i) => {
+      const h = inItem(i, SHOTGUN_FIT, 'long'), wrist = SHOTGUN_FIT.blocks[0];
+      expect(h.fingers.filter((p) => depthIn(wrist, p) > -0.01).length, t.entry.name).toBeGreaterThan(12);
+    });
+  });
+
+  it('no gun or brick lies deep inside a hand', () => {
+    const worst = { gun: 0, long: 0, cup: 0 }, per: string[] = [];
+    rocketTemplates().forEach((_t, i) => {
+      for (const [kind, fit] of [['gun', PISTOL_FIT], ['long', SHOTGUN_FIT], ['cup', BRICK_FIT]] as const) {
+        const h = inItem(i, fit, kind);
+        worst[kind] = Math.max(worst[kind], deepest(h.fingers, fit));
+        per.push(`${kind} ${deepest(h.fingers, fit).toFixed(3)}/${deepest(h.thumb, fit).toFixed(3)}`);
+      }
+    });
+    console.log('deepest skin inside a block (m)', JSON.stringify(worst), JSON.stringify(per));
+    // a finger's own half-thickness is about 9 mm: skin may sit that far in where a hand closes on a thing, not half way through a finger more
+    for (const d of Object.values(worst)) expect(d).toBeLessThan(0.0135);
   });
 });

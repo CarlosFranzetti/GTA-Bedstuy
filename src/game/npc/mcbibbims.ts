@@ -214,6 +214,7 @@ export class McBibbimsRegular {
     p.dodge = (from) => this.dodge(from);
     this.goal.x = post.at.x; this.goal.z = post.at.z;
     this.ped = p; this.waited = 0;
+    this.o.props?.usePicture(paintFlyer);
     this.prop = this.o.props?.add('flyers', p, 1) ?? null;
   }
 

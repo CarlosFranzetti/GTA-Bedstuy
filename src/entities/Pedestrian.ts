@@ -1,4 +1,5 @@
 import { hyp } from '@/core/Math2';
+import { handsOf } from './models/pedHands';
 import * as THREE from 'three';
 import type { EventBus } from '@/core/Events';
 import { angleDiff, clamp, headingFromVec, type Vec2 } from '@/core/Math2';
@@ -1277,6 +1278,8 @@ export class Pedestrian implements Entity {
     } else if (mode === 'film') {
       m.arms[1].rotation.x = 1.5; m.elbows[1].rotation.x = 1.1; m.arms[1].rotation.z = -0.1;
       m.arms[0].rotation.x = 1.25; m.elbows[0].rotation.x = 1.3; m.arms[0].rotation.z = 0.12;
+      // HANDS3: a realistic hand has no wrist, so the arm is set for the phone to stand upright before the face
+      if (handsOf(m.group) && 'frame' in handsOf(m.group)!) { m.arms[1].rotation.set(1.107, 0.75, 0.122); m.elbows[1].rotation.set(1.48, -1.25, 0); }
       m.head.rotation.x = 0.06 * Math.sin(t * 1.3); m.torso.rotation.x = 0.04;
     } else {
       m.arms[0].rotation.x = 0.55; m.arms[1].rotation.x = 0.55; m.elbows[0].rotation.x = 1.9; m.elbows[1].rotation.x = 1.9; m.arms[0].rotation.y = -0.9; m.arms[1].rotation.y = 0.9;
