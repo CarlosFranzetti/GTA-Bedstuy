@@ -189,7 +189,7 @@ export function buildWaxFront(dr: DoorDef): WaxFront {
   bulbs.forEach((p, i) => lamps.setMatrixAt(i, new THREE.Matrix4().makeTranslation(p[0], p[1], p[2])));
   group.add(lamps);
 
-  // ---- the record: it hangs by its top and turns
+  // ---- the record: it plays: it spins on its own middle at an angle to the wall, swaying a little, so its face shows from across the street and from both ends
   const vinyl = new THREE.Group(); vinyl.name = 'wax-vinyl'; vinyl.position.set(vx, vy, vo);
   const face = canvasTex(512, 512, (g) => paintVinyl(g, 512));
   const faceMat = new THREE.MeshStandardMaterial({ map: face, emissiveMap: face, emissive: '#ffffff', emissiveIntensity: 0.05, roughness: 0.32, metalness: 0.15, color: face ? '#ffffff' : '#111114' });
@@ -199,14 +199,15 @@ export function buildWaxFront(dr: DoorDef): WaxFront {
   edge.name = 'wax-edge';
   const neon = new THREE.Mesh(new THREE.TorusGeometry(R2 + 0.012, 0.016, 6, 64), neonMat); neon.name = 'wax-neon';
   vinyl.add(edge, neon);
-  vinyl.rotation.y = 1.0;
+  vinyl.rotation.y = 0.75; let sway = 0;
   group.add(vinyl);
 
   let night = -1;
   return {
     group,
     update(dt, hour) {
-      vinyl.rotation.y = (vinyl.rotation.y + dt * 0.45) % (Math.PI * 2); // a turn in about fourteen seconds
+      vinyl.rotation.z = (vinyl.rotation.z - dt * 1.1) % (Math.PI * 2); // slower than a real one, so the label can be read
+      sway = (sway + dt * 0.5) % (Math.PI * 2); vinyl.rotation.y = 0.75 + 0.22 * Math.sin(sway); // never edge-on
       const n = hour >= 19 || hour < 6.5 ? 1 : hour >= 17.5 ? (hour - 17.5) / 1.5 : 0;
       if (n === night) return;
       night = n;

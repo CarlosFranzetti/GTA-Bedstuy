@@ -124,9 +124,11 @@ describe('WAXSHOP front', () => {
     expect(VINYL_D).toBeCloseTo(1.1, 1);
     const neon = (vinyl.getObjectByName('wax-neon') as THREE.Mesh).material as THREE.MeshBasicMaterial;
     f.update(0.1, 13);
-    const a = vinyl.rotation.y, day = neon.color.r;
+    const a = vinyl.rotation.z, day = neon.color.r;
     f.update(1, 22);
-    expect(vinyl.rotation.y).not.toBeCloseTo(a, 2);
+    expect(vinyl.rotation.z).not.toBeCloseTo(a, 2);
+    // its face can be read from across the street and from both ends of the pavement at every moment
+    for (let i = 0; i < 200; i++) { f.update(0.1, 13); expect(Math.min(Math.abs(Math.cos(vinyl.rotation.y)), Math.abs(Math.sin(vinyl.rotation.y)))).toBeGreaterThan(0.45); }
     expect(neon.color.r).toBeGreaterThan(day * 2);
   });
 });

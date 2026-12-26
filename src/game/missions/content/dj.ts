@@ -15,7 +15,7 @@ export function crateDigger(): MissionDef {
   return {
     id: 'crate-digger',
     title: 'Crate Digger',
-    blurb: 'The Wax Museum sells sandwiches, heroes and, in the back, records. Ms. Odette wants to see what you pick.',
+    blurb: 'The Wax Museum used to sell sandwiches. Now it only sells records. Ms. Odette wants to see what you pick.',
     giverPoi: 'wax-deli',
     giver: door,
     triggerRadius: 3,
