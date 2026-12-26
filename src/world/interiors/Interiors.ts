@@ -9,7 +9,6 @@
  *   interiors.interact(pos)      -> F handler: enter / exit / use a spot (shop, decks, bar...)
  *   interiors.update(dt, beat?)  -> every frame (fade, animation); `locked` is true while fading
  */
-import { signMaterial } from '@/world/landmarks/signs';
 import * as THREE from 'three';
 import type { Vec2 } from '@/core/Math2';
 import type { Inventory } from '@/game/Inventory';
@@ -18,6 +17,7 @@ import { CLUB_SLOT_FLAG, CLUB_UNLOCK_FLAG, EVENT_ID, INTERIORS, INTERIOR_IDS, in
 import { buildRoom, type Beat, type Room, type Spot } from './rooms';
 import { box } from './parts';
 import { buildHomeDoor } from './homeDoor';
+import { buildWaxFront, type WaxFront } from './shops/waxFront';
 import { venueOfInterior } from '../venues/interiorDefs';
 import { buildVenueExterior, type VenueExterior } from '../venues/exterior';
 import { hoursText, isOpen as venueIsOpen, venueById } from '../venues/venues';
@@ -87,6 +87,7 @@ export class Interiors {
   private readonly rooms = new Map<InteriorId, Room>();
   private readonly doors = new Map<InteriorId, THREE.Group>();
   private clubLamp: THREE.Mesh | null = null;
+  private waxFront: WaxFront | null = null;
   /** VENUES: street fronts of the seven story places (lights and gates follow the hour) */
   private readonly venueFronts = new Map<InteriorId, VenueExterior>();
   private venueTick = 0;
@@ -297,6 +298,7 @@ export class Interiors {
     if (this.styleTick++ % 20 === 0) this.style.publish(); // STORES3: a loaded or new game puts its own clothes back on
     if (this.venueFronts.size && this.venueTick++ % 20 === 0) { const hr = this.d.getHour(); for (const ext of this.venueFronts.values()) ext.update(hr, (f) => this.d.inventory.hasFlag(f)); }
     if (this.clubLamp) (this.clubLamp.material as THREE.MeshBasicMaterial).color.set(this.doorOpen('club') ? '#2cff72' : '#552222');
+    if (this.st !== 'inside') this.waxFront?.update(step, this.d.getHour());
     if (this.st === 'fadingIn' || this.st === 'fadingOut') {
       this.fadeT += step;
       if (!this.swapped && this.fadeT >= FADE_SECONDS) this.swap();
@@ -401,23 +403,20 @@ export class Interiors {
       return;
     }
     const g = new THREE.Group(); g.name = `door-${id}`;
+    if (id === 'deli') { // WAXSHOP: a whole shop front, and its record turns
+      this.waxFront = buildWaxFront(dr); g.add(this.waxFront.group);
+      this.root.add(g); this.doors.set(id, g);
+      return;
+    }
     const alongX = dr.outX === 0; // door in a z-facing wall: wide along x
     const W = 1.1, T = 0.14;
     const sx = alongX ? W : T, sz = alongX ? T : W;
-    const leaf = id === 'deli' ? '#c9a24a' : id === 'club' ? '#3a3d42' : '#6b4226';
+    const leaf = id === 'club' ? '#3a3d42' : '#6b4226';
     g.add(box(sx, 2.1, sz, leaf, dr.x, 1.05, dr.z));
     const fw = alongX ? W + 0.3 : 0.2, fz = alongX ? 0.2 : W + 0.3;
     // the frame's face stands 4 cm behind the leaf's: on one plane they fought, and the door showed a wedge of the other colour
     g.add(box(fw, 2.3, fz, id === 'club' ? '#2a2c30' : '#2b2118', dr.x - dr.outX * 0.07, 1.15, dr.z - dr.outZ * 0.07));
-    if (id === 'deli') {
-      // SIGNS2: the dusty museum front, gold leaf on black glass (the heroes and the records are the disguise's other half)
-      const m = signMaterial(this.d.materials, 'THE WAX MUSEUM', '#111312', '#d9b25a', 'gold', 'NO FIGURES INSIDE');
-      const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.0, 0.75), m);
-      sign.position.set(dr.x + dr.outX * 0.12, 2.75, dr.z + dr.outZ * 0.12);
-      sign.rotation.y = Math.atan2(dr.outX, dr.outZ);
-      g.add(sign);
-      g.add(box(alongX ? 0.8 : 0.02, 1.2, alongX ? 0.02 : 0.8, '#9ed8e6', dr.x + dr.outX * 0.08, 1.1, dr.z + dr.outZ * 0.08));
-    } else if (id === 'club') {
+    if (id === 'club') {
       // unmarked steel door; a tiny status lamp beside the handle (green when open)
       const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.06, 0.06), new THREE.MeshBasicMaterial({ color: '#552222', fog: false }));
       lamp.position.set(dr.x + (alongX ? 0.7 : dr.outX * 0.12), 1.5, dr.z + (alongX ? dr.outZ * 0.12 : 0.7));

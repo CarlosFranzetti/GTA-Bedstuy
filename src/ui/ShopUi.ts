@@ -89,7 +89,7 @@ export class ShopUi {
     this.root.tabIndex = -1;
     const panel = this.el('div', 'shop-panel');
     const head = this.el('div', 'shop-head');
-    const title = this.el('h2', 'shop-title'); title.textContent = 'THE WAX MUSEUM · Records & Sandwiches';
+    const title = this.el('h2', 'shop-title'); title.textContent = 'THE WAX MUSEUM · Records';
     this.cashEl = this.el('div', 'shop-cash');
     this.countEl = this.el('div', 'shop-count');
     this.countEl.setAttribute('aria-hidden', 'true');
