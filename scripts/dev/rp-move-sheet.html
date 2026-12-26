@@ -61,6 +61,38 @@ if (view === 'actions') {
     });
   }
   window.__ready = { W, H, people: info };
+} else if (view === 'hands') {
+  // face and hands together, on the men whose photographed hands were palest
+  const who = [1, 2, 14, 17, 7, 0], cw = 300, ch = 520; renderer.setSize(cw * who.length, ch); renderer.setScissorTest(true); const names = [];
+  who.forEach((id, i) => {
+    const m = buildRocketPerson(id), a = new AnimController(m, makeGait(id + 3, 'adult')); run(a, 90, { speed: 0 });
+    const lod = m.group.getObjectByName('pedLod'); lod.autoUpdate = false; lod.levels.forEach((l, k) => { l.object.visible = k === 0; });
+    scene.add(m.group);
+    const cam = new THREE.PerspectiveCamera(22, cw / ch, 0.1, 50); cam.position.set(0, 1.3, -3.2); cam.lookAt(0, 1.22, 0);
+    renderer.setViewport(i * cw, 0, cw, ch); renderer.setScissor(i * cw, 0, cw, ch); renderer.render(scene, cam); names.push(m.group.userData.rocket); scene.remove(m.group);
+  });
+  window.__ready = { W: cw * who.length, H: ch, people: names };
+} else if (view === 'knees') {
+  // the same six, straight from the front (standing, mid-stride, just stopped) and standing from the side and three-quarter; walked over the ground so the foot lock works as in play
+  const cw = 240, ch = 420, who = [0, 2, 9, 16, 19, 24], ROWS = [['stand', 'front'], ['stride', 'front'], ['stopped', 'front'], ['stand', 'side'], ['stand', 'quarter']];
+  const W = cw * who.length, H = ch * ROWS.length;
+  renderer.setSize(W, H); renderer.setScissorTest(true);
+  const names = [];
+  ROWS.forEach(([state, from], row) => who.forEach((id, i) => {
+    const m = buildRocketPerson(id), a = new AnimController(m, makeGait(id + 3, 'adult'));
+    const lod = m.group.getObjectByName('pedLod'); lod.autoUpdate = false; lod.levels.forEach((l, k) => { l.object.visible = k === 0; });
+    scene.add(m.group);
+    const go = (n, speed) => { for (let k = 0; k < n; k++) { m.group.position.z -= speed / 60; a.update(1 / 60, { speed }); } };
+    if (state === 'stand') go(360, 0); else { go(30, 0); go(100 + i * 7, 1.3); if (state === 'stopped') { go(6, 0.6); go(25, 0); } }
+    const z = m.group.position.z, cam = new THREE.PerspectiveCamera(22, cw / ch, 0.1, 50);
+    const d = new THREE.Vector3(from === 'front' ? 0 : -1, 0, from === 'side' ? 0 : -1).normalize().multiplyScalar(5.2);
+    cam.position.set(d.x, 1.05, z + d.z); cam.lookAt(0, 0.9, z);
+    renderer.setViewport(i * cw, (ROWS.length - 1 - row) * ch, cw, ch); renderer.setScissor(i * cw, (ROWS.length - 1 - row) * ch, cw, ch);
+    renderer.render(scene, cam);
+    if (!row) names.push(m.group.userData.rocket);
+    scene.remove(m.group);
+  }));
+  window.__ready = { W, H, people: names };
 } else {
   // thirty people from 4 to 34 m along a sidewalk; levels chosen by distance as in play; our tier cap applies (medium)
   const who = q.get('who') ?? 'rocket', W = 1280, H = 720;

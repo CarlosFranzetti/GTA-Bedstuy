@@ -24,7 +24,9 @@ import type { HumanModel } from './humanModel';
 export interface RocketEntry {
   name: string; file: string; bytes: number; height: number; tris: { close: number; mid: number; far: number };
   /** version 2 index fields (docs/swarm/tasks/RP-CAST.md); absent on the first seven */
-  sex?: 'm' | 'f'; age?: 'child' | 'young' | 'adult' | 'elder';
+  sex?: 'm' | 'f'; age?: 'child' | 'young' | 'adult' | 'elder'; tone?: string;
+  /** mean linear colour of the skin in the picture */
+  skin?: number[];
 }
 const LEVELS = [['close', 0], ['mid', MID_DIST], ['far', FAR_DIST]] as const;
 /** the bones every person needs, by the names our code uses (the glb calls all elbows and knees by side) */
@@ -53,7 +55,7 @@ let built = 0;
 export const rocketStats = (): { bodies: number; built: number; handGeometries: number } =>
   ({ bodies: LOADED.length, built, handGeometries: LOADED.reduce((s, t) => s + t.levels.reduce((a, l) => a + l.reduce((b, p) => b + (p.hands?.size ?? 0), 0), 0), 0) });
 /** tests: forget everything loaded */
-export function resetRocket(): void { LOADED.length = 0; built = 0; warm = null; turn.m = 0; turn.f = 0; }
+export function resetRocket(): void { LOADED.length = 0; built = 0; warm = null; for (const k of Object.keys(turn)) delete turn[k]; }
 
 /**
  * The seats' hooks. RP-LOOKS: `dress` runs on every new person after the bones and meshes exist and before anything measures or animates
@@ -65,7 +67,13 @@ export const rocketHooks: {
 } = {};
 
 /** The share of coverable adult pedestrians that get a Rocketbox body when the path is on (children, teens and elders keep ours). */
-export const rocketOptions = { share: 1 };
+export const rocketOptions: {
+  share: number;
+  /** once a frame: the builds and hats still waiting to be put on (set when the looks have loaded) */
+  step?: (ms: number) => number;
+  /** the look material of a plain one, so its shader is compiled behind the loading card */
+  warmLook?: (m: THREE.Material) => THREE.Material;
+} = { share: 1 };
 
 // ------------------------------------------------------------------ preparing a body, once
 
@@ -123,6 +131,67 @@ function trunkWidths(g: THREE.BufferGeometry, arms: ReadonlySet<number>): (heigh
   return (height) => { const b = Math.min(bands.length - 1, Math.max(0, Math.floor(height / 0.02))); return Math.max(bands[b], bands[b - 1] ?? 0, bands[b + 1] ?? 0) || 0.15; };
 }
 
+/** how far the resting hand is closed toward the grip: the baked one stands with its fingers stiffly spread */
+const REST_CURL = 0.3;
+function relaxHands(g: THREE.BufferGeometry, b: BakedHands): void {
+  for (const [name, at] of [['position', 0], ['normal', 1]] as const) {
+    const a = g.getAttribute(name), to = b.grip[at];
+    for (let i = 0; i < b.ids.length; i++) for (let c = 0; c < 3; c++) a.setComponent(b.ids[i], c, a.getComponent(b.ids[i], c) * (1 - REST_CURL) + to[i * 3 + c] * REST_CURL);
+    a.needsUpdate = true;
+  }
+}
+
+/**
+ * Several of the photographed people have hands far paler than their faces (the worst: three and a half times as bright), and the recolour keeps
+ * the difference. The hands' corner of the picture is darkened toward the person's mean skin, which is what the recolour measures from.
+ * Deep-toned people only (on others it mottles the skin). Browser only; measured on the hands' own pixels, so a new bake that is right is left alone.
+ */
+function matchHands(g: THREE.BufferGeometry, map: THREE.Texture | null, b: BakedHands, entry: RocketEntry): void {
+  const img = map?.image as (CanvasImageSource & { width: number; height: number; close?: () => void }) | undefined;
+  if (entry.tone !== 'deep' || !entry.skin || !map || !img?.width || typeof document === 'undefined') return;
+  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+  const x = c.getContext('2d', { willReadFrequently: true });
+  if (!x) return;
+  x.drawImage(img, 0, 0);
+  const uv = g.getAttribute('uv'), at = (i: number): [number, number] => [uv.getX(i) * c.width, uv.getY(i) * c.height];
+  const lin = (v: number): number => Math.pow(v / 255, 2.2), sum = [0, 0, 0];
+  let n = 0;
+  for (let i = 0; i < b.ids.length; i += 3) {
+    const [u, v] = at(b.ids[i]), d = x.getImageData(Math.min(c.width - 1, u | 0), Math.min(c.height - 1, v | 0), 1, 1).data;
+    for (let k = 0; k < 3; k++) sum[k] += lin(d[k]);
+    n++;
+  }
+  // past the mean, because a face photographs darker than the mean of all the skin; palms may stay a little lighter
+  const gain = entry.skin.map((ref, k) => Math.min(1, ref / Math.max(1e-4, sum[k] / Math.max(1, n))));
+  if ((gain[0] + gain[1] + gain[2]) / 3 > 0.85) { c.width = c.height = 0; return; }
+  const hand = new Set<number>(Array.from(b.ids)), ix = g.getIndex()!, path = new Path2D();
+  for (let t = 0; t < ix.count; t += 3) {
+    const tri = [ix.getX(t), ix.getX(t + 1), ix.getX(t + 2)];
+    if (!tri.every((i) => hand.has(i))) continue;
+    path.moveTo(...at(tri[0])); path.lineTo(...at(tri[1])); path.lineTo(...at(tri[2])); path.closePath();
+  }
+  x.globalCompositeOperation = 'multiply';
+  x.fillStyle = x.strokeStyle = `rgb(${gain.map((v) => Math.round(255 * Math.pow(v, 1 / 2.2))).join(',')})`;
+  x.lineWidth = 2;
+  x.fill(path, 'nonzero'); x.stroke(path);      // the stroke covers the picture's seam round the island
+  img.close?.();
+  map.image = c;
+  map.needsUpdate = true;
+}
+
+/**
+ * The files keep skin weights in whole 255ths, which after rounding add up to as little as 0.996. A skinned vertex short of 1 is pulled that
+ * share of the way to the WORLD origin: 40 cm at 100 m from it, so black spikes grew out of people. Floats that sum to 1 do not.
+ */
+function exactWeights(g: THREE.BufferGeometry): void {
+  const sw = g.getAttribute('skinWeight'), out = new Float32Array(sw.count * 4);
+  for (let i = 0; i < sw.count; i++) {
+    const w = [sw.getX(i), sw.getY(i), sw.getZ(i), sw.getW(i)], sum = w[0] + w[1] + w[2] + w[3];
+    for (let k = 0; k < 4; k++) out[i * 4 + k] = sum > 0 ? w[k] / sum : k ? 0 : 1;
+  }
+  g.setAttribute('skinWeight', new THREE.BufferAttribute(out, 4));
+}
+
 /** Adds one baked person (a parsed glb) to the set. Returns false, and adds nothing, when the file lacks a bone or a level. */
 export function adoptRocket(entry: RocketEntry, scene: THREE.Object3D, baked: BakedHands | null = null): boolean {
   const byLevel = LEVELS.map(([name]) => {
@@ -140,15 +209,20 @@ export function adoptRocket(entry: RocketEntry, scene: THREE.Object3D, baked: Ba
   /** a bone and everything hung on it (a later bake may keep finger bones under the elbows) */
   const chain = (n: string): Set<number> => { const root = joints[names.indexOf(n)], s = new Set<number>(); joints.forEach((b, i) => { for (let o: THREE.Object3D | null = b; o; o = o.parent) if (o === root) { s.add(i); break; } }); return s; };
   const arms = new Set([...chain('armL'), ...chain('armR')]), shoulders = [world('armL'), world('armR')];
+  for (const meshes of byLevel) for (const m of meshes) exactWeights(m.geometry);
   for (const meshes of byLevel.slice(0, 2)) smoothShoulders(meshes.map((m) => m.geometry), shoulders);
   const halfWidth = trunkWidths(byLevel[0][0].geometry, arms);
   let holds: HandFrame[] = [];
   const levels: Part[][] = byLevel.map((meshes, level) => meshes.map((m) => {
     const g = m.geometry, mat = m.material as THREE.MeshStandardMaterial;
+    // the look shader reads `aPiece` (worn pieces); a body that waits for its build must say "none", or it is painted as a hat
+    if (!g.getAttribute('aPiece')) g.setAttribute('aPiece', new THREE.BufferAttribute(new Uint8Array(g.getAttribute('position').count * 4), 4, true));
     mat.roughness = 0.86; mat.metalness = 0; mat.envMapIntensity = 0.35;
     if (mat.map) { mat.map.colorSpace = THREE.SRGBColorSpace; mat.map.anisotropy = 4; }
     let hands: HandShapes | null = null;
     if (baked) {
+      if (level === 0) relaxHands(g, baked);
+      if (level === 0) matchHands(g, mat.map, baked, entry);
       // a version 2 file: the resting hand is already curled, and the closed ones are kept beside the close level
       if (level === 0) {
         hands = new BakedHandShapes(g, baked);
@@ -239,6 +313,11 @@ export function buildRocketPerson(which: number, rng?: Rng): PedModel | null {
   if (rng) group.scale.setScalar(rng.range(0.97, 1.03));
   group.userData.rocket = L.entry.name;
   group.userData.splay = 0.02;
+  // the bake leaves the arms a little out from straight down (the elbow joint says how far): the pose layers take it back
+  const elbow = group.getObjectByName('armL')?.children.find((c) => c.name === 'elbow');
+  if (elbow) group.userData.armRest = Math.atan2(Math.abs(elbow.position.x), Math.abs(elbow.position.y)) + 0.05;
+  // judged on pictures (26 Dec): a jacket's width must not hold the arms out, the idle lean and glances read large on these bodies, feet a hip apart
+  group.userData.splayMax = 0.07; group.userData.calm = 0.55; group.userData.stance = 0.033;
   group.userData.hands = new RocketHands(handy, L.holdL, L.holdR, L.handScale);
   group.userData.halfWidth = (y: number): number => L.halfWidth(y / group.scale.y) * group.scale.x;
   if (L.feet) group.userData.feet = L.feet;
@@ -256,8 +335,8 @@ export function buildRocketPerson(which: number, rng?: Rng): PedModel | null {
 /** The cast's person without their bag or cane: the Rocketbox body carries none, so no arm may be held as if it did. */
 const bare = (s: PedSpec): PedSpec => ({ ...s, gear: 'none' });
 
-/** bodies go round in turn per sex, so two newcomers in a row are never the same one */
-const turn = { m: 0, f: 0 };
+/** bodies go round in turn per sex and age band, so two newcomers in a row are never the same one */
+const turn: Record<string, number> = {};
 
 /**
  * The hook for `Pedestrian.rocket`: draws the crowd's own pick first, so children, teens and elders keep our bodies and the mix of
@@ -268,11 +347,15 @@ export function rocketPick(rng: Rng, id: string): PedModel | null {
   const h = RngClass.hash(`${id}:rocket`) >>> 0;
   if ((h % 1000) / 1000 >= rocketOptions.share) return null;
   const spec = PED_SPECS[pickPedVariant(rng)];
-  if (spec.role !== 'civilian' || (spec.age ?? 'adult') !== 'adult') return null;
-  // grown bodies only: a child's or an old person's body is for a child or an elder, who keep our own for now
-  const female = spec.sex === 'f', pool = LOADED.map((_, i) => i).filter((i) => LOADED[i].female === female && !['child', 'elder'].includes(LOADED[i].entry.age ?? 'adult'));
+  // children onto child bodies, elders onto elder bodies, grown-ups onto grown ones; teenagers keep our own (the set has none)
+  const age = spec.age ?? 'adult';
+  if (spec.role !== 'civilian' || age === 'teen') return null;
+  // the rule that never bends: a child's body for a child and nobody else. Elders and grown-ups are told apart by the looks' `choose`
+  // (which may give an old man a grown body it greys and lines); without it, here.
+  const female = spec.sex === 'f', kid = age === 'kid';
+  const pool = LOADED.map((_, i) => i).filter((i) => LOADED[i].female === female && (LOADED[i].entry.age === 'child') === kid && (rocketHooks.choose || kid || (LOADED[i].entry.age === 'elder') === (age === 'old')));
   if (!pool.length) return null;
-  const which = rocketHooks.choose ? rocketHooks.choose(spec, pool, id) : pool[turn[female ? 'f' : 'm']++ % pool.length];
+  const which = rocketHooks.choose ? rocketHooks.choose(spec, pool, id) : pool[(turn[`${female ? 'f' : 'm'}${age}`] = (turn[`${female ? 'f' : 'm'}${age}`] ?? -1) + 1) % pool.length];
   const m = buildRocketPerson(which, rng);
   if (!m) return null;
   m.spec = bare(spec); m.group.userData.pedVariant = spec.id;
@@ -297,14 +380,26 @@ export function rocketWarmGroup(): THREE.Group {
     const lod = m.group.getObjectByName('pedLod') as THREE.LOD;
     lod.autoUpdate = false;
     lod.levels.slice(1).forEach((l) => l.object.removeFromParent());
+    // one program serves every look: compiling it once here keeps it off the first person's frame
+    if (rocketOptions.warmLook && !warm.children.length) lod.levels[0].object.traverse((o) => { const s = o as THREE.SkinnedMesh; if (s.isSkinnedMesh) s.material = rocketOptions.warmLook!(s.material as THREE.Material); });
     warm.add(m.group);
   }
   return warm;
 }
 
+/** Colours, builds and hats (rocketDress), from the masks and mean colours that come with each person. Without them people keep their own picture. */
+async function installLooks(base?: string): Promise<void> {
+  try {
+    const looks = await import('./rocketLooks'), dress = await import('./rocketDress');
+    if (!(await dress.installRocketLooks(rocketHooks, LOADED, base))) return;
+    rocketOptions.step = dress.stepRocketLooks; rocketOptions.warmLook = (m) => looks.lookMaterial(m as THREE.MeshStandardMaterial, null);
+  } catch (e) { console.warn('rocket looks failed', e); }
+}
+
 /** Loads the people and switches the path on for pedestrians made from now on. The host calls this behind `?rocket=1`. */
 export async function enableRocket(ped: { rocket: ((rng: Rng, id: string) => HumanModel | null) | null }, base?: string): Promise<number> {
   const n = await loadRocket(base);
+  if (n) await installLooks(base);
   ped.rocket = n ? rocketPick : null;
   return n;
 }

@@ -17,6 +17,10 @@ export function rocketShare(search: string): number {
   return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 1;
 }
 
+let step: ((ms: number) => number) | undefined;
+/** once a frame, after `maybeEnableRocket`: the next slice of a waiting person's build and hat. Does nothing with the path off. */
+export function stepRocketPeople(ms = 1.5): void { step?.(ms); }
+
 export async function maybeEnableRocket(quality: string, scene?: THREE.Object3D): Promise<number> {
   // the condition is written so that a build without VITE_HOSTED drops the whole branch, import and all
   if (import.meta.env.VITE_HOSTED === '1') {
@@ -26,6 +30,7 @@ export async function maybeEnableRocket(quality: string, scene?: THREE.Object3D)
       m.rocketOptions.share = rocketShare(location.search);
       const n = await m.enableRocket(Pedestrian);
       if (n && scene) scene.add(m.rocketWarmGroup());
+      step = m.rocketOptions.step;
       return n;
     } catch (e) { console.warn('rocket people failed', e); return 0; }
   }

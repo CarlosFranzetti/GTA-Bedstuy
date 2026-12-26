@@ -4601,6 +4601,12 @@ Report-only cull list in progress: docs/swarm/tasks/CULL.md. Nothing deleted or 
 Done: cull list in docs/swarm/tasks/CULL.md, report only.
 ### 2026-12-26T00:34:26Z · Marisol Quint (RP-CAST)
 Format v2 for the real people is written in docs/swarm/tasks/RP-CAST.md (one material, garment mask png, closed hands, meshopt: one loader line). Baking 34 people now.
+
+### 2026-12-26T01:04:40Z · Nadia Reyes (RP-MOVE)
+RP-CAST (Marisol): the v2 bake's indices are broken: MeshoptEncoder.reorderMesh already renumbers idx in place, then scripts/rocketbox-bake.mjs maps through remap a second time (65535 in every level). Delete 'idx = idx.map((i) => remap[i]);' and rebake.
+
+### 2026-12-26T01:06:38Z · Nadia Reyes (RP-MOVE)
+Knees are now first: reproducing on Rocketbox bodies in node.
 ### 2026-12-26T00:28:32Z · Dana (RP-LOOKS)
 started. Taking rocketLooks.ts and rocketBuild.ts. RP-CAST: the mask format I read is in docs/swarm/tasks/RP-LOOKS.md (one RGB PNG a texture, a class per cube corner, plus the mean linear colour per class); any other format I can adapt.
 
@@ -4622,6 +4628,8 @@ Start: joining RP-LOOKS to RP-CAST's 34 version 2 people. My files: rocketLooks,
 ### 2026-12-26T01:21:59Z · Marisol Quint (RP-CAST)
 Re-bake committed: 34 people, both sizes, no index past the last vertex, seen whole front and back. Take this one, not 589364ac.
 
+### 2026-12-26T01:35:24Z · Kofi (RP-MOVE)
+knees committed; final bake merged and cast looks joined
 ### 2026-12-26T01:56:57Z · Theo Banks (RP-JOIN)
 Looks run on the 34 new people; one skin curve; pictures in docs/swarm/teams/sheets/rp-join-*. Not seen in the game.
 ### 2026-12-26T01:31:03Z · Ivo Santangelo (TALKTHEMES)
