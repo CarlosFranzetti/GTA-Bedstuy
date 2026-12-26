@@ -1,0 +1,65 @@
+# One line a card, newest batch on top. Fields split by |
+#   id | kind | title | file | crop | what it is, and the question
+# id: never change one that has been published (his votes are saved under it). kind: Loading screens, People, Vehicles, Buildings, Clothes, Radio voices, Tutorial, or a new word.
+# file: a name in docs/swarm/teams/sheets/, a path from the repository root, or an .mp3 (looked for in $DECK_EXTRA too: files that must not enter the repository).
+# crop: empty is the whole picture; x,y,w,h in the sheet's own pixels; several joined with + are stacked, each may start with a label: Before:0,0,10,10 + After:20,0,10,10
+# Two sheets with the same layout, side by side: one.jpg & two.jpg
+# To make it turn in 3D add a seventh field: file:<name> (a model in open-models.txt), car:<type>, cast:<id>, place:<id>.
+# "= name" starts a batch; the first batch is what the front page calls new.
+= Night of 26 December
+real:street1 | People | A crowd of them, first six | rp-looks-street.jpg | 0,0,510,800 | As the game picks them: new colours, builds and skin tones. Do these six belong in Bed-Stuy?
+real:street2 | People | A crowd of them, next six | rp-looks-street.jpg | 510,0,510,800 | As the game picks them: new colours, builds and skin tones. Do these six belong in Bed-Stuy?
+real:street3 | People | A crowd of them, last six | rp-looks-street.jpg | 1020,0,510,800 | As the game picks them: new colours, builds and skin tones. Do these six belong in Bed-Stuy?
+real:Male_Adult_04 | People | Afro and hoodie | rp-cast-1.jpg & rp-cast-2.jpg | 4,4,158,360 | Do you like this one? Yes keeps them on the street, No leaves them out.
+real:Male_Adult_12 | People | Denim jacket | rp-cast-1.jpg & rp-cast-2.jpg | 171,4,158,360 | Do you like this one? Yes keeps them on the street, No leaves them out.
+real:Male_Adult_18 | People | Grey hood, up | rp-cast-1.jpg & rp-cast-2.jpg | 337,4,158,360 | Do you like this one? Yes keeps them on the street, No leaves them out.
+real:Male_Adult_17 | People | Blue and white jacket | rp-cast-1.jpg & rp-cast-2.jpg | 504,4,158,360 | Do you like this one? Yes keeps them on the street, No leaves them out.
+real:Male_Adult_15 | People | Long white shirt and cap | rp-cast-1.jpg & rp-cast-2.jpg | 671,4,158,360 | Do you like this one? Yes keeps them on the street, No leaves them out.
+real:Male_Adult_10 | People | Red track jacket | rp-cast-1.jpg & rp-cast-2.jpg | 837,4,158,360 | Do you like this one? Yes keeps them on the street, No leaves them out.
+real:Male_Adult_03 | People | Older man, tweed jacket | rp-cast-1.jpg & rp-cast-2.jpg | 1004,4,158,360 | Do you like this one? Yes keeps them on the street, No leaves them out.
+real:Male_Adult_05 | People | Older man, work vest | rp-cast-1.jpg & rp-cast-2.jpg | 1171,4,158,360 | Do you like this one? Yes keeps them on the street, No leaves them out.
+real:Male_Adult_08 | People | Blue shirt, sleeves up | rp-cast-1.jpg & rp-cast-2.jpg | 1337,4,158,360 | Do you like this one? Yes keeps them on the street, No leaves them out.
+real:Male_Adult_14 | People | Older man, grey shirt | rp-cast-1.jpg & rp-cast-2.jpg | 1504,4,158,360 | Do you like this one? Yes keeps them on the street, No leaves them out.
+real:Male_Adult_20 | People | Brown hoodie | rp-cast-1.jpg & rp-cast-2.jpg | 1671,4,158,360 | Do you like this one? Yes keeps them on the street, No leaves them out.
+real:Business_Male_05 | People | Dark suit, purple shirt | rp-cast-1.jpg & rp-cast-2.jpg | 1837,4,158,360 | Do you like this one? Yes keeps them on the street, No leaves them out.
+real:Business_Male_07 | People | Older man, shirt and tie | rp-cast-1.jpg & rp-cast-2.jpg | 4,371,158,360 | Do you like this one? Yes keeps them on the street, No leaves them out.
+real:Construction_Male_03 | People | Builder with a tool belt | rp-cast-1.jpg & rp-cast-2.jpg | 171,371,158,360 | Do you like this one? Yes keeps them on the street, No leaves them out.
+real:Construction_Male_08 | People | Builder in a yellow vest | rp-cast-1.jpg & rp-cast-2.jpg | 337,371,158,360 | Do you like this one? Yes keeps them on the street, No leaves them out.
+real:Wood_Male_01 | People | Denim shirt and cap | rp-cast-1.jpg & rp-cast-2.jpg | 504,371,158,360 | Do you like this one? Yes keeps them on the street, No leaves them out.
+real:Sports_Male_03 | People | Locs and football boots | rp-cast-1.jpg & rp-cast-2.jpg | 671,371,158,360 | Do you like this one? Yes keeps them on the street, No leaves them out.
+real:Delivery_Male_01 | People | Red check shirt and beanie | rp-cast-1.jpg & rp-cast-2.jpg | 837,371,158,360 | Do you like this one? Yes keeps them on the street, No leaves them out.
+real:Business_Female_01 | People | Black trouser suit | rp-cast-1.jpg & rp-cast-2.jpg | 1004,371,158,360 | Do you like this one? Yes keeps them on the street, No leaves them out.
+real:Female_Party_02 | People | Afro and party top | rp-cast-1.jpg & rp-cast-2.jpg | 1171,371,158,360 | Do you like this one? Yes keeps them on the street, No leaves them out.
+real:Female_Adult_11 | People | Brown dress and boots | rp-cast-1.jpg & rp-cast-2.jpg | 1337,371,158,360 | Do you like this one? Yes keeps them on the street, No leaves them out.
+real:Medical_Female_01 | People | Nurse in white | rp-cast-1.jpg & rp-cast-2.jpg | 1504,371,158,360 | Do you like this one? Yes keeps them on the street, No leaves them out.
+real:Female_Adult_06 | People | White headscarf, long tunic | rp-cast-1.jpg & rp-cast-2.jpg | 1671,371,158,360 | Do you like this one? Yes keeps them on the street, No leaves them out.
+real:Chef_Female_01 | People | Cook in white | rp-cast-1.jpg & rp-cast-2.jpg | 1837,371,158,360 | Do you like this one? Yes keeps them on the street, No leaves them out.
+real:Female_Adult_01 | People | Pink shirt and jeans | rp-cast-1.jpg & rp-cast-2.jpg | 4,739,158,360 | Do you like this one? Yes keeps them on the street, No leaves them out.
+real:Female_Adult_03 | People | Purple top | rp-cast-1.jpg & rp-cast-2.jpg | 171,739,158,360 | Do you like this one? Yes keeps them on the street, No leaves them out.
+real:Female_Adult_05 | People | Pink blazer and jeans | rp-cast-1.jpg & rp-cast-2.jpg | 337,739,158,360 | Do you like this one? Yes keeps them on the street, No leaves them out.
+real:Female_Adult_09 | People | Older woman, cardigan | rp-cast-1.jpg & rp-cast-2.jpg | 504,739,158,360 | Do you like this one? Yes keeps them on the street, No leaves them out.
+real:Business_Female_02 | People | Older woman, red blazer | rp-cast-1.jpg & rp-cast-2.jpg | 671,739,158,360 | Do you like this one? Yes keeps them on the street, No leaves them out.
+real:Sports_Female_02 | People | Grey tank top | rp-cast-1.jpg & rp-cast-2.jpg | 837,739,158,360 | Do you like this one? Yes keeps them on the street, No leaves them out.
+real:Male_Child_02 | People | Boy, orange shirt | rp-cast-1.jpg & rp-cast-2.jpg | 1004,739,158,360 | Do you like this one? Yes keeps them on the street, No leaves them out.
+real:Male_Child_01 | People | Boy, blue sweater | rp-cast-1.jpg & rp-cast-2.jpg | 1171,739,158,360 | Do you like this one? Yes keeps them on the street, No leaves them out.
+real:Female_Child_01 | People | Girl, pink shirt | rp-cast-1.jpg & rp-cast-2.jpg | 1337,739,158,360 | Do you like this one? Yes keeps them on the street, No leaves them out.
+real:Female_Child_02 | People | Girl, red headscarf | rp-cast-1.jpg & rp-cast-2.jpg | 1504,739,158,360 | Do you like this one? Yes keeps them on the street, No leaves them out.
+opencar:street1 | Vehicles | A found car on our street | opencar-street-1.jpg | | The eighties sedan in the running game, switched off for players. Right size, right look?
+opencar:street2 | Vehicles | The same car from behind | opencar-street-2.jpg | | The running game, switched off for players. The black glass is still to be fixed. Right look?
+opencar:dents | Vehicles | The same crash, twice | opencar-2-dents.jpg | Ours:0,28,480,242 + Found car:0,298,480,242 | Both after the same two hits. Is that enough damage?
+eleven:candace | Radio voices | Candace, new voice | candace.mp3 | | ElevenLabs demo, not in the game. Is this closer to the personality you want?
+eleven:buck | Radio voices | Buck, new voice | buck.mp3 | | ElevenLabs demo, not in the game. Is this closer to the personality you want?
+eleven:abernathy | Radio voices | Mr. Abernathy, new voice | abernathy.mp3 | | ElevenLabs demo, not in the game. Is this closer to the personality you want?
+opencar:fairheaven80 | Vehicles | Eighties sedan | hunt-cars.jpg | Found:0,35,420,215 + Ours now:420,35,420,215 | Free to use with credit: DanielZhabotinsky, CC BY 4.0. Should this replace ours? | file:fairheaven80
+opencar:canyon_taxi | Vehicles | Checker taxi | hunt-cars.jpg | Found:0,285,420,215 + Ours now:420,285,420,215 | Free to use with credit: DanielZhabotinsky, CC BY 4.0. Should this replace ours? | file:canyon_taxi
+opencar:fairheaven_cop | Vehicles | Police cruiser | hunt-cars.jpg | Found:840,285,420,215 + Ours now:1260,285,420,215 | Free to use with credit: DanielZhabotinsky, CC BY 4.0. Should this replace ours?
+opencar:kiri10 | Vehicles | Modern sedan | hunt-cars.jpg | Found:840,35,420,215 + Ours now:1260,35,420,215 | Free to use with credit: DanielZhabotinsky, CC BY 4.0. Should this replace ours?
+opencar:urban10 | Vehicles | Small SUV | hunt-cars.jpg | Found:0,535,420,215 + Ours now:420,535,420,215 | Free to use with credit: DanielZhabotinsky, CC BY 4.0. Should this replace ours?
+opencar:conquer89 | Vehicles | Eighties pickup | hunt-cars.jpg | Found:0,1035,420,215 + Ours now:420,1035,420,215 | Free to use with credit: DanielZhabotinsky, CC BY 4.0. Should this replace ours?
+opencar:boxtruck | Vehicles | Box truck | hunt-cars.jpg | Found:840,1285,420,215 + Ours now:1260,1285,420,215 | Free to use with credit: DanielZhabotinsky, CC BY 4.0. Should this replace ours?
+opencar:ambulance | Vehicles | Ambulance | hunt-cars.jpg | Found:0,1535,420,215 + Ours now:420,1535,420,215 | Free to use with credit: DanielZhabotinsky, CC BY 4.0. Should this replace ours?
+opencar:bus | Vehicles | City bus | hunt-cars.jpg | Found:840,1535,420,215 + Ours now:1260,1535,420,215 | Free to use with credit: own.guest, CC BY 4.0. Should this replace ours?
+tutor2:walk | Tutorial | First lesson: walk | tutor2-1.jpg | 0,0,640,360 | The start is five short cards now. Clear enough?
+tutor2:drive | Tutorial | First lesson: drive | tutor2-1.jpg | 640,360,640,360 | The start is five short cards now. Clear enough?
+tutor2:hint | Tutorial | A hint, only when it matters | tutor2-1.jpg | 0,1080,640,360 | Everything else comes as a hint the first time you need it. Too much, or right?
+tutor2:phone | Tutorial | The same on a phone | tutor2-1.jpg | 1280,0,423,720 | The phone version of the first lesson. Clear enough?

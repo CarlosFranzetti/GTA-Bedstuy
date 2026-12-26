@@ -1,7 +1,7 @@
 <!doctype html>
 <html><head><meta charset="utf-8"><title>rp-cast sheet</title><style>html,body{margin:0;background:#c9ced4;overflow:hidden}</style></head>
 <body><script type="module">
-// RP-CAST: ?view=all | hands | skin | backs, &dir=low &lod=0|1|2. Same light as rocket-sheet.html. Run through grip-sheet.mjs with SHEET=rp-cast-sheet.
+// RP-CAST: ?view=all | hands | backs (skin tones: rocketlooks-sheet.html?view=skin), &dir=low &lod=0|1|2. Same light as rocket-sheet.html. Run through grip-sheet.mjs with SHEET=rp-cast-sheet.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -9,7 +9,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { AnimController } from '@/entities/anim/controller';
 import { PLAYER_GAIT } from '@/entities/anim/gait';
 import { loadRocket, buildRocketPerson, rocketCount } from '@/entities/models/rocketPeople';
-import { readHands, posedGeometry, skinTone, SKIN_TONES } from '@/entities/models/rocketFormat';
+import { readHands, posedGeometry } from '@/entities/models/rocketFormat';
 const plain = GLTFLoader.prototype.loadAsync; GLTFLoader.prototype.loadAsync = function (...a) { this.setMeshoptDecoder(MeshoptDecoder); return plain.apply(this, a); };
 const q = new URLSearchParams(location.search), view = q.get('view') ?? 'all', lodK = Number(q.get('lod') ?? 0), base = q.get('dir') === 'low' ? '/rocket/low/' : '/rocket/';
 await loadRocket(base);
@@ -39,22 +39,6 @@ if (view === 'hands') {
   aim = (c) => { const s = c.p.mesh, P = new THREE.Vector3(), box = new THREE.Box3(), a = s.geometry.attributes; s.skeleton.update();
     for (let i = 0; i < a.position.count; i++) { if (a.position.getX(i) >= 0) continue; const j = a.skinIndex; if (j.getX(i) !== 5 || a.skinWeight.getX(i) < 0.9) continue; s.getVertexPosition(i, P); box.expandByPoint(P); }
     const at = [box.min.x * 0.5 + box.max.x * 0.5, box.min.y + 0.07, box.min.z * 0.5 + box.max.z * 0.5]; return { at, dir: [-1, 0.15, -0.6], dist: 0.75, fov: 24 }; };
-}
-if (view === 'skin') {
-  cols = 5; cw = 380; ch = 460; const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }, srgb = (v) => 255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * Math.min(1, v) ** (1 / 2.4) - 0.055);
-  for (const [n, ts] of [['Male_Adult_08', ['tan', 'brown', 'deep', 'ebony']], ['Female_Adult_05', ['olive', 'bronze', 'umber', 'deep']], ['Male_Adult_12', ['ebony', 'umber', 'bronze', 'tan']]]) for (const t of [null, ...ts]) {
-    const p = person(n);
-    if (t) {
-      const im = p.mesh.material.map.image, c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0);
-      const mk = await createImageBitmap(await (await fetch(base + p.e.mask)).blob()), d = document.createElement('canvas'); d.width = c.width; d.height = c.height; const h = d.getContext('2d'); h.filter = 'blur(1px)'; h.imageSmoothingEnabled = false; h.drawImage(mk, 0, 0, d.width, d.height);
-      const A = g.getImageData(0, 0, c.width, c.height), M = h.getImageData(0, 0, c.width, c.height).data;
-      for (let i = 0; i < M.length; i += 4) { if (Math.round(M[i] / 36) !== 1) continue; const o = skinTone([lin(A.data[i]), lin(A.data[i + 1]), lin(A.data[i + 2])], p.e.skin, SKIN_TONES[t]); for (let k = 0; k < 3; k++) A.data[i + k] = srgb(o[k]); }
-      g.putImageData(A, 0, 0); const tex = new THREE.CanvasTexture(c); tex.flipY = p.mesh.material.map.flipY; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-      p.mesh.material = p.mesh.material.clone(); p.mesh.material.map = tex;
-    }
-    cells.push({ p });
-  }
-  aim = (c) => ({ at: [0, c.p.e.height - 0.17, -0.03], dir: [-0.35, 0.05, -1], dist: 1.25, fov: 24 });
 }
 const rows = Math.ceil(cells.length / cols), W = cw * cols, H = ch * rows;
 renderer.setPixelRatio(1); renderer.setSize(W, H); renderer.setScissorTest(true); document.body.appendChild(renderer.domElement);

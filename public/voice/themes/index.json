@@ -1,0 +1,545 @@
+{
+"theme-mercer": {
+"kind": "theme",
+"sec": 8.81,
+"lufs": -18.5,
+"peak": -4.3,
+"bytes": 71097,
+"lead": 5.6,
+"key": "B flat major",
+"bpm": 128,
+"line": "brass stabs, walking bass and a big-mouth snare roll: morning-drive swagger"
+},
+"outro-mercer": {
+"kind": "outro",
+"sec": 3.72,
+"lufs": -19.4,
+"peak": -5.8,
+"bytes": 30346
+},
+"motif-mercer": {
+"kind": "motif",
+"sec": 1.64,
+"lufs": -19.6,
+"peak": -1.5,
+"bytes": 13627
+},
+"theme-flip": {
+"kind": "theme",
+"sec": 9.76,
+"lufs": -18.4,
+"peak": -5.1,
+"bytes": 78620,
+"lead": 6.0,
+"key": "E flat minor",
+"bpm": 92,
+"line": "sleazy real estate vamp: finger snaps, electric piano and a sax-like lead that slides into every note"
+},
+"outro-flip": {
+"kind": "outro",
+"sec": 3.93,
+"lufs": -19.4,
+"peak": -5.5,
+"bytes": 32017
+},
+"motif-flip": {
+"kind": "motif",
+"sec": 1.93,
+"lufs": -19.5,
+"peak": -10.1,
+"bytes": 15926
+},
+"theme-board": {
+"kind": "theme",
+"sec": 8.14,
+"lufs": -18.5,
+"peak": -5.8,
+"bytes": 65663,
+"lead": 5.4,
+"key": "F major",
+"bpm": 104,
+"line": "a tiny, out-of-tune municipal march (tuba, clarinet, snare): pomposity on a budget"
+},
+"outro-board": {
+"kind": "outro",
+"sec": 3.67,
+"lufs": -19.5,
+"peak": -6.7,
+"bytes": 29928
+},
+"motif-board": {
+"kind": "motif",
+"sec": 1.57,
+"lufs": -19.4,
+"peak": -9.4,
+"bytes": 13000
+},
+"theme-breathe": {
+"kind": "theme",
+"sec": 8.66,
+"lufs": -18.4,
+"peak": -7.6,
+"bytes": 69843,
+"lead": 6.2,
+"key": "D lydian",
+"bpm": 66,
+"line": "singing bowls and flute, then the wellness gong sags out of tune"
+},
+"outro-breathe": {
+"kind": "outro",
+"sec": 4.19,
+"lufs": -19.4,
+"peak": -7.5,
+"bytes": 34107
+},
+"motif-breathe": {
+"kind": "motif",
+"sec": 1.77,
+"lufs": -19.4,
+"peak": -8.7,
+"bytes": 14672
+},
+"theme-deadair": {
+"kind": "theme",
+"sec": 9.2,
+"lufs": -18.4,
+"peak": -5.6,
+"bytes": 74231,
+"lead": 6.0,
+"key": "C minor",
+"bpm": 70,
+"line": "late-night organ with a slow tremolo, brushes and one vibraphone line"
+},
+"outro-deadair": {
+"kind": "outro",
+"sec": 4.17,
+"lufs": -19.4,
+"peak": -5.9,
+"bytes": 33898
+},
+"motif-deadair": {
+"kind": "motif",
+"sec": 1.87,
+"lufs": -19.4,
+"peak": -6.3,
+"bytes": 15508
+},
+"theme-blocktalk": {
+"kind": "theme",
+"sec": 8.38,
+"lufs": -18.5,
+"peak": -3.4,
+"bytes": 67544,
+"lead": 5.6,
+"key": "G minor",
+"bpm": 90,
+"line": "stoop boom-bap: dusty electric piano chops, fat kick and snare, a two-note call"
+},
+"outro-blocktalk": {
+"kind": "outro",
+"sec": 3.9,
+"lufs": -19.5,
+"peak": -4.1,
+"bytes": 31808
+},
+"motif-blocktalk": {
+"kind": "motif",
+"sec": 1.48,
+"lufs": -19.4,
+"peak": -7.0,
+"bytes": 12373
+},
+"theme-news": {
+"kind": "theme",
+"sec": 9.24,
+"lufs": -18.5,
+"peak": -4.3,
+"bytes": 74440,
+"lead": 5.8,
+"key": "C major",
+"bpm": 112,
+"line": "a very pompous brass and timpani fanfare over teletype ticks, for very small news"
+},
+"outro-news": {
+"kind": "outro",
+"sec": 3.42,
+"lufs": -19.5,
+"peak": -3.9,
+"bytes": 28047
+},
+"motif-news": {
+"kind": "motif",
+"sec": 1.53,
+"lufs": -19.4,
+"peak": -7.5,
+"bytes": 12791
+},
+"theme-fielddesk": {
+"kind": "theme",
+"sec": 8.35,
+"lufs": -18.4,
+"peak": -3.7,
+"bytes": 67335,
+"lead": 5.2,
+"key": "E minor",
+"bpm": 140,
+"line": "urgent live-report ostinato: nervous strings, a two-pitch wire signal and a hard stop"
+},
+"outro-fielddesk": {
+"kind": "outro",
+"sec": 3.7,
+"lufs": -19.5,
+"peak": -2.7,
+"bytes": 30137
+},
+"motif-fielddesk": {
+"kind": "motif",
+"sec": 1.46,
+"lufs": -19.5,
+"peak": -6.2,
+"bytes": 12164
+},
+"theme-billionaire": {
+"kind": "theme",
+"sec": 9.01,
+"lufs": -18.4,
+"peak": -3.2,
+"bytes": 72768,
+"lead": 5.8,
+"key": "D flat major",
+"bpm": 132,
+"line": "a rich little waltz: harpsichord, strings and a cash-bright glockenspiel"
+},
+"outro-billionaire": {
+"kind": "outro",
+"sec": 4.55,
+"lufs": -19.4,
+"peak": -2.5,
+"bytes": 37033
+},
+"motif-billionaire": {
+"kind": "motif",
+"sec": 1.86,
+"lufs": -19.4,
+"peak": -7.5,
+"bytes": 15508
+},
+"theme-phonestudies": {
+"kind": "theme",
+"sec": 8.05,
+"lufs": -18.4,
+"peak": -5.3,
+"bytes": 65036,
+"lead": 5.6,
+"key": "A dorian",
+"bpm": 104,
+"line": "lab blips and a soft marimba that keeps being interrupted by a phone-like trill"
+},
+"outro-phonestudies": {
+"kind": "outro",
+"sec": 3.04,
+"lufs": -19.4,
+"peak": -3.5,
+"bytes": 24912
+},
+"motif-phonestudies": {
+"kind": "motif",
+"sec": 1.6,
+"lufs": -19.4,
+"peak": -7.4,
+"bytes": 13418
+},
+"theme-defender": {
+"kind": "theme",
+"sec": 8.22,
+"lufs": -18.5,
+"peak": -5.3,
+"bytes": 66290,
+"lead": 5.4,
+"key": "D major",
+"bpm": 152,
+"line": "a cheap action-hero riff: overdriven guitar, floor toms and one big cymbal"
+},
+"outro-defender": {
+"kind": "outro",
+"sec": 3.59,
+"lufs": -19.4,
+"peak": -4.6,
+"bytes": 29301
+},
+"motif-defender": {
+"kind": "motif",
+"sec": 1.62,
+"lufs": -19.3,
+"peak": -7.2,
+"bytes": 13627
+},
+"theme-quiz": {
+"kind": "theme",
+"sec": 8.87,
+"lufs": -18.4,
+"peak": -3.7,
+"bytes": 71515,
+"lead": 5.6,
+"key": "G major",
+"bpm": 136,
+"line": "game show bounce: marimba, rubber bass, a snare roll and a winning ding"
+},
+"outro-quiz": {
+"kind": "outro",
+"sec": 3.53,
+"lufs": -19.5,
+"peak": -2.3,
+"bytes": 28883
+},
+"motif-quiz": {
+"kind": "motif",
+"sec": 1.55,
+"lufs": -19.4,
+"peak": -8.8,
+"bytes": 13000
+},
+"theme-pivot": {
+"kind": "theme",
+"sec": 8.08,
+"lufs": -18.4,
+"peak": -4.3,
+"bytes": 65245,
+"lead": 5.6,
+"key": "B minor",
+"bpm": 120,
+"line": "tech-launch arpeggio over a soft four-on-the-floor that glitches and stalls"
+},
+"outro-pivot": {
+"kind": "outro",
+"sec": 3.46,
+"lufs": -19.4,
+"peak": -5.5,
+"bytes": 28256
+},
+"motif-pivot": {
+"kind": "motif",
+"sec": 1.37,
+"lufs": -19.5,
+"peak": -8.8,
+"bytes": 11537
+},
+"theme-wisdom": {
+"kind": "theme",
+"sec": 10.11,
+"lufs": -18.4,
+"peak": -5.0,
+"bytes": 81546,
+"lead": 5.8,
+"key": "A major",
+"bpm": 150,
+"line": "porch waltz-time: fingerpicked guitar and a whistled tune, unhurried"
+},
+"outro-wisdom": {
+"kind": "outro",
+"sec": 3.73,
+"lufs": -19.5,
+"peak": -5.8,
+"bytes": 30346
+},
+"motif-wisdom": {
+"kind": "motif",
+"sec": 1.76,
+"lufs": -19.4,
+"peak": -12.6,
+"bytes": 14672
+},
+"theme-laststop": {
+"kind": "theme",
+"sec": 9.29,
+"lufs": -18.4,
+"peak": -4.3,
+"bytes": 74858,
+"lead": 5.8,
+"key": "F sharp minor",
+"bpm": 84,
+"line": "slow train: wheels on the joints, muted keys and a tired two-note door call of our own"
+},
+"outro-laststop": {
+"kind": "outro",
+"sec": 4.46,
+"lufs": -19.4,
+"peak": -4.3,
+"bytes": 36197
+},
+"motif-laststop": {
+"kind": "motif",
+"sec": 1.79,
+"lufs": -19.5,
+"peak": -6.6,
+"bytes": 14881
+},
+"sting-jingle": {
+"kind": "sting",
+"sec": 1.5,
+"lufs": -19.4,
+"peak": -6.9,
+"bytes": 12582
+},
+"sting-bargain": {
+"kind": "sting",
+"sec": 1.23,
+"lufs": -19.4,
+"peak": -7.1,
+"bytes": 10493
+},
+"sting-corporate": {
+"kind": "sting",
+"sec": 2.1,
+"lufs": -19.4,
+"peak": -8.4,
+"bytes": 17389
+},
+"sting-local": {
+"kind": "sting",
+"sec": 1.74,
+"lufs": -19.4,
+"peak": -5.3,
+"bytes": 14463
+},
+"fx-rimshot": {
+"kind": "fx",
+"sec": 1.4,
+"lufs": -19.4,
+"peak": -5.1,
+"bytes": 11746
+},
+"fx-scratch": {
+"kind": "fx",
+"sec": 0.75,
+"lufs": -19.4,
+"peak": -7.9,
+"bytes": 6522
+},
+"fx-trombone": {
+"kind": "fx",
+"sec": 2.1,
+"lufs": -19.4,
+"peak": -10.7,
+"bytes": 17389
+},
+"fx-siren": {
+"kind": "fx",
+"sec": 3.96,
+"lufs": -21.4,
+"peak": -15.2,
+"bytes": 32226
+},
+"fx-subway": {
+"kind": "fx",
+"sec": 4.19,
+"lufs": -20.4,
+"peak": -3.1,
+"bytes": 34107
+},
+"fx-buzzer": {
+"kind": "fx",
+"sec": 0.75,
+"lufs": -19.4,
+"peak": -14.0,
+"bytes": 6522
+},
+"fx-gavel": {
+"kind": "fx",
+"sec": 0.66,
+"lufs": -19.5,
+"peak": -3.0,
+"bytes": 5895
+},
+"fx-airhorn": {
+"kind": "fx",
+"sec": 1.23,
+"lufs": -21.4,
+"peak": -12.2,
+"bytes": 10284
+},
+"fx-gong": {
+"kind": "fx",
+"sec": 3.0,
+"lufs": -20.4,
+"peak": -9.2,
+"bytes": 24494
+},
+"fx-laugh": {
+"kind": "fx",
+"sec": 2.77,
+"lufs": -20.4,
+"peak": -7.9,
+"bytes": 22613
+},
+"fx-chuckle": {
+"kind": "fx",
+"sec": 1.5,
+"lufs": -19.5,
+"peak": -3.5,
+"bytes": 12582
+},
+"fx-groan": {
+"kind": "fx",
+"sec": 2.42,
+"lufs": -19.4,
+"peak": -7.8,
+"bytes": 19897
+},
+"fx-applause": {
+"kind": "fx",
+"sec": 3.2,
+"lufs": -20.4,
+"peak": -4.9,
+"bytes": 26166
+},
+"fx-door": {
+"kind": "fx",
+"sec": 2.29,
+"lufs": -21.3,
+"peak": -1.8,
+"bytes": 18852
+},
+"fx-click": {
+"kind": "fx",
+"sec": 0.2,
+"lufs": -18.8,
+"peak": -2.2,
+"bytes": 2133
+},
+"fx-hangup": {
+"kind": "fx",
+"sec": 1.05,
+"lufs": -19.3,
+"peak": -3.6,
+"bytes": 9030
+},
+"fx-paper": {
+"kind": "fx",
+"sec": 1.22,
+"lufs": -22.4,
+"peak": -2.2,
+"bytes": 10284
+},
+"fx-sip": {
+"kind": "fx",
+"sec": 2.4,
+"lufs": -22.4,
+"peak": -5.5,
+"bytes": 19688
+},
+"fx-dog": {
+"kind": "fx",
+"sec": 0.68,
+"lufs": -19.4,
+"peak": -2.9,
+"bytes": 6104
+},
+"fx-register": {
+"kind": "fx",
+"sec": 1.84,
+"lufs": -18.8,
+"peak": -4.3,
+"bytes": 15299
+}
+}
