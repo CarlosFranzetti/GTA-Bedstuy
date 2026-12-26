@@ -4750,3 +4750,6 @@ Start: Lana again (closer, skin, eyes, hair, coat), then car man, Margo, Stavros
 
 ### 2026-12-26T11:55:36Z · Noor (CLOTHESOPT)
 Start: clothing options study for Pedro and one woman. New files only (scripts/dev/clothesopt/, docs); no shipped change. No renders while the release lock is up.
+
+### 2026-12-26T12:13:42Z · Noor (CLOTHESOPT)
+Done: sheets docs/swarm/teams/sheets/clothesopt-*.jpg, notes CLOTHESOPT.md. Head-on-another-body (A) looks real; code-made and borrowed garments do not yet. src/ untouched.

@@ -74,6 +74,12 @@ const canvas = (w: number, h: number): [HTMLCanvasElement, CanvasRenderingContex
 const lin = (v: number): number => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
 const srgb = (v: number): number => (v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055);
 export const regionAt = (m: ImageData, x: number, y: number): number => Math.round(m.data[((y >> 1) * m.width + (x >> 1)) * 4] / 36);
+/** mean linear colour of the skin on a person's body picture (mostly the hands): what the eye compares; their index entry where there is too little */
+export function handSkin(p: Person): number[] {
+  const d = p.pic.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, 1024, 1024).data, sum = [0, 0, 0]; let n = 0;
+  for (let y = 0; y < 1024; y += 2) for (let x = 0; x < 1024; x += 2) if (regionAt(p.mask, x, y) === REGION.skin) { const o = (y * 1024 + x) * 4; for (let i = 0; i < 3; i++) sum[i] += lin(d[o + i] / 255); n++; }
+  return n < 200 ? p.skin : sum.map((v) => v / n);
+}
 /** multiplies the skin pixels of a body square so they match another person's skin (linear ratio of the two means) */
 function retone(c: CanvasRenderingContext2D, x0: number, mask: ImageData, from: number[], to: number[]): void {
   const img = c.getImageData(x0, 0, 1024, 1024), d = img.data, k = [0, 1, 2].map((i) => to[i] / Math.max(1e-4, from[i]));
@@ -81,6 +87,21 @@ function retone(c: CanvasRenderingContext2D, x0: number, mask: ImageData, from: 
     if (regionAt(mask, x, y) !== REGION.skin) continue;
     const o = (y * 1024 + x) * 4; for (let i = 0; i < 3; i++) d[o + i] = clamp(srgb(lin(d[o + i] / 255) * k[i])) * 255;
   }
+  c.putImageData(img, x0, 0);
+}
+/** mean linear colour of one garment region on a person's body picture */
+export function meanOf(p: Person, region: number): number[] | null {
+  const d = p.pic.getContext('2d', { willReadFrequently: true })!.getImageData(0, 0, 1024, 1024).data, sum = [0, 0, 0]; let n = 0;
+  for (let y = 0; y < 1024; y += 2) for (let x = 0; x < 1024; x += 2) if (regionAt(p.mask, x, y) === region) { const o = (y * 1024 + x) * 4; for (let i = 0; i < 3; i++) sum[i] += lin(d[o + i] / 255); n++; }
+  return n < 200 ? null : sum.map((v) => v / n);
+}
+/** recolours some regions of a body square to one linear colour, keeping each pixel's light and shade: hides another garment's hem or cuff */
+function repaint(c: CanvasRenderingContext2D, x0: number, mask: ImageData, regions: number[], to: number[] | null): void {
+  if (!to) return;
+  const img = c.getImageData(x0, 0, 1024, 1024), d = img.data, L = (o: number): number => 0.2126 * lin(d[o] / 255) + 0.7152 * lin(d[o + 1] / 255) + 0.0722 * lin(d[o + 2] / 255);
+  const sum = new Array(8).fill(0), n = new Array(8).fill(0);
+  for (let y = 0; y < 1024; y++) for (let x = 0; x < 1024; x++) { const r = regionAt(mask, x, y); sum[r] += L((y * 1024 + x) * 4); n[r]++; }
+  for (let y = 0; y < 1024; y++) for (let x = 0; x < 1024; x++) { const r = regionAt(mask, x, y); if (!regions.includes(r)) continue; const o = (y * 1024 + x) * 4, k = clamp(Math.pow(L(o) / Math.max(0.005, sum[r] / n[r]), 0.5), 0.6, 1.4); for (let i = 0; i < 3; i++) d[o + i] = clamp(srgb(to[i] * k)) * 255; }
   c.putImageData(img, x0, 0);
 }
 /** the photograph's folds in another colour: each garment pixel keeps its light and shade, takes `colour`; other places (skin, belt) become cloth too */
@@ -121,7 +142,7 @@ export function headOn(head: Person, body: Person, opts: { matchSkin?: boolean; 
   });
   const [pic, x] = canvas(AW, AH);
   x.drawImage(body.pic, 0, 0, 1024, 1024, 0, 0, 1024, 1024); x.drawImage(head.pic, 0, 1024, AW, 768, 0, 1024, AW, 768);
-  if (matchSkin) retone(x, 0, body.mask, body.skin, head.skin);
+  if (matchSkin) retone(x, 0, body.mask, handSkin(body), handSkin(head));
   return { geo: out, pic };
 }
 
@@ -176,8 +197,8 @@ function outline(g: Geo, ids: number[], side: number): { c: [number, number]; r:
   return { c, r };
 }
 /** pulls the lower piece's vertices near the cut onto the upper piece's outline (just inside it) */
-function fitAt(g: Geo, lower: number[], lowerCut: number[], upperCut: number[], yc: number, band: number, side: number, inset: number): void {
-  const a = outline(g, lowerCut, side), b = outline(g, upperCut, side); if (!a || !b) return;
+function fitAt(g: Geo, lower: number[], lowerCut: number[], upper: Geo, upperCut: number[], yc: number, band: number, side: number, inset: number): void {
+  const a = outline(g, lowerCut, side), b = outline(upper, upperCut, side); if (!a || !b) return;
   for (const i of lower) {
     const x = g.pos[i * 3], z = g.pos[i * 3 + 2]; if (side && x * side <= 0) continue;
     const w = 1 - ss(0, band, yc - g.pos[i * 3 + 1]); if (w <= 0) continue;
@@ -193,19 +214,20 @@ export function split(top: Person, bottom: Person, waist: number, shoes?: Person
   for (let i = 0; i < out.uv.length; i += 2) out.uv[i] /= wide;
   const B = bottom.geo, lower = empty(), mapB = legMap(bottom, top), noArm = (g: Geo) => (t: number[]): boolean => partOf(g, t[0]) === 'body' && t.every((i) => ARM(g, i) < 0.3);
   const loCut = clipY(lower, B, noArm(B), yc + 0.02, false, (v) => u(1)(mapB(v)), () => false);
-  fitAt(lower, lower.pos.map((_, i) => i).slice(0, lower.pos.length / 3), loCut, upCut, yc, 0.14, 0, 0.965);
+  fitAt(lower, lower.pos.map((_, i) => i).slice(0, lower.pos.length / 3), loCut, out, upCut, yc, 0.14, 0, 0.965);
   let legs = lower;
   if (shoes) {
     const legsOnly = empty(), ankleCut = clipY(legsOnly, lower, () => true, ya, true, (v) => v, () => false);
     const C = shoes.geo, feet = empty(), mapC = legMap(shoes, top), feetCut = clipY(feet, C, noArm(C), ya + 0.015, false, (v) => u(2)(mapC(v)), () => false);
     const all = feet.pos.map((_, i) => i).slice(0, feet.pos.length / 3);
-    for (const side of [-1, 1]) fitAt(feet, all, feetCut, ankleCut, ya, 0.06, side, 0.95);
+    for (const side of [-1, 1]) fitAt(feet, all, feetCut, legsOnly, ankleCut, ya, 0.06, side, 0.95);
     take(legsOnly, feet, () => true); legs = legsOnly;
   }
   take(out, legs, () => true);
   const [pic, x] = canvas(AW * wide, AH);
-  x.drawImage(top.pic, 0, 0); x.drawImage(bottom.pic, 0, 0, 1024, 1024, 1024, 0, 1024, 1024); retone(x, 1024, bottom.mask, bottom.skin, top.skin);
-  if (shoes) { x.drawImage(shoes.pic, 0, 0, 1024, 1024, 2048, 0, 1024, 1024); retone(x, 2048, shoes.mask, shoes.skin, top.skin); }
+  x.drawImage(top.pic, 0, 0); x.drawImage(bottom.pic, 0, 0, 1024, 1024, 1024, 0, 1024, 1024); retone(x, 1024, bottom.mask, handSkin(bottom), handSkin(top));
+  repaint(x, 1024, bottom.mask, [REGION.top, REGION.layer], meanOf(bottom, REGION.bottom));
+  if (shoes) { x.drawImage(shoes.pic, 0, 0, 1024, 1024, 2048, 0, 1024, 1024); retone(x, 2048, shoes.mask, handSkin(shoes), handSkin(top)); repaint(x, 2048, shoes.mask, [REGION.bottom], meanOf(bottom, REGION.bottom)); }
   return { geo: out, pic };
 }
 
@@ -262,6 +284,13 @@ export function garment(p: Person, G: Garment): Made {
     const at = (i: number, r: number): number => { if (!r) return i; const id = `${Q(i)}:${r}`; let j = made.get(id); if (j === undefined) { j = push(out, step(P(i), r, vert(out, i))); made.set(id, j); } return j; };
     for (const [a, b] of edges) for (let r = 1; r <= rows; r++) { const a0 = at(a, r - 1), b0 = at(b, r - 1), a1 = at(a, r), b1 = at(b, r); out.index.push(b0, a0, a1, b0, a1, b1, a0, b0, a1, b0, b1, a1); }
   };
+  { // clean lines: the opening's edge to its curve, the hem to its height (every copy of a place moves together)
+    const front = new Set<string>(), low = new Set<string>();
+    for (const e of loose) for (const i of e) { const p = P(i); if (ARM(out, i) > 0.5) continue; if (p[1] < hemY + 0.075) low.add(Q(i)); else if (G.open[1] && p[2] < J.head[2] - 0.03 && p[1] < neckY - 0.02 && Math.abs(p[0]) < G.open[1] + 0.07) front.add(Q(i)); }
+    const moves: Array<[number, number, number]> = [];
+    for (let t = first; t < out.index.length; t++) { const i = out.index[t], k = Q(i), p = P(i); if (low.has(k)) moves.push([i, 1, hemY]); else if (front.has(k)) moves.push([i, 0, (Math.sign(p[0]) || 1) * half(p[1])]); }
+    for (const [i, c, to] of moves) out.pos[i * 3 + c] = to;
+  }
   const mid = (e: [number, number]): V3 => { const a = P(e[0]), b = P(e[1]); return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]; };
   const neckEdges = loose.filter((e) => { const m = mid(e); return m[1] > J.armL[1] - 0.05 && Math.abs(m[0]) < 0.12; });
   const hemEdges = loose.filter((e) => { const m = mid(e); return m[1] < hemY + 0.08 && Math.abs(m[0]) < 0.3 && ARM(out, e[0]) < 0.5 && Math.abs(P(e[0])[1] - P(e[1])[1]) < 0.05; });
@@ -271,22 +300,27 @@ export function garment(p: Person, G: Garment): Made {
       const t = r / rows, side = p[0] < 0 ? 8 : 10, flare = 1 + 0.1 * t;
       v[0] = p[0] * flare; v[1] = p[1] + (bottom - p[1]) * t; v[2] = p[2] + (p[2] - J.hips[2]) * 0.14 * t;
       const lw = clamp(t * 1.3) * ss(0.01, 0.12, Math.abs(p[0])) * (v[1] < J.kneeL[1] ? 1 : 0.85);
+      v[6] = (1024 + 256 + Math.atan2(p[0], p[2] - J.hips[2]) * 80) / 2048; v[7] = (1040 + 480 * t) / AH;
       v[8] = 1; v[9] = side; v[10] = 0; v[11] = 0; v[12] = 1 - lw; v[13] = lw; v[14] = 0; v[15] = 0; return v;
     });
   } else strip(hemEdges, 1, (_p, _r, v) => { v[0] *= 1.035; v[1] -= 0.028; v[2] += v[5] * 0.006; return v; });
-  if (G.collar) strip(neckEdges, 2, (p, r, v) => {
+  if (G.collar) strip(neckEdges.filter((e) => mid(e)[2] > J.head[2] - 0.035 && Math.abs(P(e[0])[1] - P(e[1])[1]) < 0.03), 2, (p, r, v) => {
     const out2 = Math.hypot(p[0], p[2] - J.head[2]) || 1;
     v[0] = p[0] + (p[0] / out2) * (r === 1 ? 0.004 : G.collar * 0.6); v[2] = p[2] + ((p[2] - J.head[2]) / out2) * (r === 1 ? 0.004 : G.collar * 0.6); v[1] = p[1] + (r === 1 ? G.collar * 0.7 : G.collar * 0.35); return v;
   });
   if (G.hood) {
     const back = neckEdges.filter((e) => mid(e)[2] > J.head[2] - 0.01);
     strip(back, 4, (p, r, v) => {
-      const k = [[0.035, 0.025], [0.085, -0.005], [0.095, -0.085], [0.045, -0.17]][r - 1];
-      v[0] = p[0] * [1.25, 1.35, 1.1, 0.35][r - 1]; v[1] = p[1] + k[1]; v[2] = p[2] + k[0]; v[3] = 0; v[4] = 0.3; v[5] = 0.95; return v;
+      const k = [[0.022, 0.015], [0.05, -0.01], [0.05, -0.065], [0.014, -0.11]][r - 1];
+      v[6] = (1024 + 256 + p[0] * 900) / 2048; v[7] = (1040 + r * 60) / AH;
+      v[0] = p[0] * [1.15, 1.2, 1, 0.4][r - 1]; v[1] = p[1] + k[1]; v[2] = p[2] + k[0]; v[3] = 0; v[4] = 0.3; v[5] = 0.95; return v;
     });
   }
   const [pic, x] = canvas(AW * 2, AH);
   x.drawImage(p.pic, 0, 0); clothSquare(x, 1024, p, G.colour, G.grain ?? 0.12);
+  { const c = [1, 3, 5].map((i) => parseInt(G.colour.slice(i, i + 2), 16)); let seed = 11; const rnd = (): number => ((seed = (seed * 48271) % 2147483647) / 2147483647);
+    const img = x.createImageData(512, 512); for (let y = 0; y < 512; y++) for (let xx = 0; xx < 512; xx++) { const o = (y * 512 + xx) * 4, k = 0.86 + 0.06 * Math.sin(xx / 11 + 3 * Math.sin(y / 90)) + (rnd() - 0.5) * (G.grain ?? 0.12); for (let i = 0; i < 3; i++) img.data[o + i] = c[i] * k; img.data[o + 3] = 255; }
+    x.putImageData(img, 1024, 1024); }
   if (G.zip && G.open[1]) {      // the metal edge of the opening: its vertices take a small patch of zip colour
     x.fillStyle = G.zip; x.fillRect(1024 + 800, 1100, 32, 32);
     const front = loose.filter((e) => { const m = mid(e); return m[2] < J.head[2] - 0.05 && m[1] > hemY + 0.01 && m[1] < neckY - 0.03 && Math.abs(m[0]) < G.open[1] + 0.06; });
