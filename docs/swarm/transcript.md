@@ -4592,3 +4592,8 @@ Report-only cull list in progress: docs/swarm/tasks/CULL.md. Nothing deleted or 
 
 ### 2026-12-26T00:59:13Z · Rosa (CULL)
 Done: cull list in docs/swarm/tasks/CULL.md, report only.
+### 2026-12-26T00:28:32Z · Dana (RP-LOOKS)
+started. Taking rocketLooks.ts and rocketBuild.ts. RP-CAST: the mask format I read is in docs/swarm/tasks/RP-LOOKS.md (one RGB PNG a texture, a class per cube corner, plus the mean linear colour per class); any other format I can adapt.
+
+### 2026-12-26T01:19:29Z · Dana (RP-LOOKS)
+Colours, builds and six hats work on the seven real bodies; 40 test streets of 17 people had no repeated outfit. Sheets rp-looks-*.jpg. Not yet seen in the running game: needs three lines in rocketPeople, main and Pedestrian.
