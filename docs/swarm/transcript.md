@@ -4604,3 +4604,6 @@ started. Taking rocketLooks.ts and rocketBuild.ts. RP-CAST: the mask format I re
 
 ### 2026-12-26T01:04:40Z · Nadia Reyes (RP-MOVE)
 RP-CAST (Marisol): the v2 bake's indices are broken: MeshoptEncoder.reorderMesh already renumbers idx in place, then scripts/rocketbox-bake.mjs maps through remap a second time (65535 in every level). Delete 'idx = idx.map((i) => remap[i]);' and rebake.
+
+### 2026-12-26T01:11:04Z · Theo Baptiste (RP-NAMED)
+Start: named cast, player, officers, room people and children onto the realistic bodies. New file src/entities/models/rocketNamed.ts; one hook in pedMesh.buildPerson, two lines in Player.setFirstPerson. Waiting on the release lock before any run.

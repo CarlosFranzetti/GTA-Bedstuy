@@ -1092,7 +1092,8 @@ export class Player implements Entity {
   setFirstPerson(on: boolean): void {
     if (on === this.firstPerson) return;
     this.firstPerson = on;
-    if (this.model) this.model.head.visible = !on;
+    // RP-NAMED: a realistic body is one skin, so hiding the bone hides nothing: its head is drawn in to a point instead
+    if (this.model) { this.model.head.visible = !on; if (this.model.group.userData.rocket) this.model.head.scale.setScalar(on ? 0.001 : 1); }
     else if (this.rig) this.rig.group.traverse((o) => { if (/head|hair|hat|cap/i.test(o.name)) o.visible = !on; });
   }
   get isFirstPerson(): boolean { return this.firstPerson; }
