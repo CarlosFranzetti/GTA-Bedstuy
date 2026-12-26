@@ -4586,3 +4586,9 @@ record types + validation + builder in src/world/landmarks/facadeKit/, kind 'fac
 Folds are modelled once as small maps and painted into the existing person texture; first sheet looks right, tuning the armhole seam next.
 ### 2026-12-25T23:45:24Z · Nora (HEADS)
 started; 35 minutes; eyes first, then mouths, then bone structure
+
+### 2026-12-26T00:57:22Z · Ines Carvalho (KOSCEAST)
+start: new files src/world/landmarks/facadeKit/koscEast*.ts, one or two lines in landmarks.ts and layer.ts. Code only while the release lock is up.
+
+### 2026-12-26T01:00:30Z · Ines Carvalho (KOSCEAST)
+code written for all five rows; waiting on the release lock before compiling and testing.

@@ -31,3 +31,21 @@ sampled from one, none is a texture source. Sizes: city lot data below. Surfaces
 ## Check against what is built (fix only if clearly wrong)
 - School front: brown brick, top cornice of pale stone, cream panels with small rosettes between the upper windows, dark green multi-pane sashes, brick painted dark red up to the first sills, low black fence, stone doorway.
 - Residence front: wide segmental-arched entrance in tan stone with dark green doors, two big lanterns, green street-floor windows, striped cream parapet, low brick wall with fence, honey locusts.
+
+## Results (seat Ines Carvalho, 26 Dec)
+
+STATUS: code written, NOT YET compiled, tested or seen (release lock held). To continue: `npx tsc --noEmit`,
+`npx vitest run tests/unit/world/kosceast.test.ts`, then pictures with `FACADE_KIT_ON` true.
+
+- Files: `src/world/landmarks/facadeKit/koscEast.ts` (records, five site rows), `koscEastBuild.ts` (builder), test
+  `tests/unit/world/kosceast.test.ts`, camera shots `scripts/dev/kosceast-shots.json`. Shared edits: two lines in `landmarks.ts`,
+  two in `layer.ts`. No `src/main.ts` line. Hosted and native only (the landmarks layer is real path).
+- Turn on: `FACADE_KIT_ON = true` in `facadeKit/runs.ts` (this also turns on the guessed `quillfeather-row`).
+- Rows: Tartwell Arcade (Gothic corner, lot 3016050001), Saltbox Stoops (0054 to 0046), Five Gutters Row (0144 to 0040),
+  The Stoop Assembly (3016010068 and the stoops 0067 to 0064), Auntie Pepperpot Corner (3017870036 to 38).
+- Names, checked with a web search on 26 Dec: "Auntie Pepperpot" (no restaurant of that name; places called "Pepperpot"
+  exist in Derby, Milwaukee and Jamaica); "Stoop Assembly" (no such group; "STooPS" is a real Bed-Stuy arts group and an
+  assembly member once held "stoop" talks: the lead may want another name); "Pink Pelican" (no salon found in Brooklyn);
+  "Tartwell" (nothing found); "Saltbox Stoops", "Five Gutters Row" (nothing found). A quick look, not a clearance.
+- Surfaces: only the existing sheet materials and flat paint; no new photo or texture, so nothing new for `docs/CREDITS.md`.
+- Estimates: setbacks, colours and sizes of details are by eye from the words above; nothing measured from a picture.
