@@ -251,7 +251,9 @@ function sayLine(text: string): void {
   el.style.cssText = 'position:fixed;z-index:99998;left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom,0px));max-width:92vw;padding:8px 12px;background:rgba(0,0,0,.82);color:#fff;font:13px/1.35 system-ui,sans-serif;border-radius:6px;text-align:center';
   el.addEventListener('click', () => el.remove());
   document.body.appendChild(el);
-  setTimeout(() => el.remove(), 30_000);
+  // its time starts when the game is up: on a slow machine the loading card alone takes longer than the line is shown
+  const goWhenSeen = (): void => { if ((window as unknown as { __gtaReady?: boolean }).__gtaReady) setTimeout(() => el.remove(), 30_000); else setTimeout(goWhenSeen, 1000); };
+  goWhenSeen();
 }
 
 // ------------------------------------------------------------------ in the page
