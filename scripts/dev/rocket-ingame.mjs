@@ -22,7 +22,7 @@ try {
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 300)));
   await page.goto(`http://localhost:${port}/?perf=0&q=${q}&map=${map}&rocket=1`, { waitUntil: 'commit', timeout: 180_000 });
   let n = 0;
-  for (let attempt = 0; attempt < 8 && !n; attempt++) {     // the dev server may re-optimise its dependencies and reload the page once
+  for (let attempt = 0; attempt < 8 && !n && !a.includes('--off'); attempt++) {     // the dev server may re-optimise its dependencies and reload the page once
     try { n = await page.evaluate(async () => { const m = await import('/src/entities/models/rocketPeople.ts'), P = await import('/src/entities/Pedestrian.ts'); return m.enableRocket(P.Pedestrian, '/rocket/'); }); }
     catch (e) { await page.waitForTimeout(2500); }
   }
