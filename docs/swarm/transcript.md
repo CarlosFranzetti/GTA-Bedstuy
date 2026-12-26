@@ -4636,3 +4636,9 @@ Starting: realistic loading art, real 3D renders painted over.
 
 ### 2026-12-26T01:57:04Z · Mateo (LOADART3)
 Picture (a), the close portrait at late sun, is committed on my branch with a sheet of paint strengths. Night car and DJ next.
+
+### 2026-12-26T02:59:43Z · Ines (LOADART4)
+Start: painted loading set. Files: scripts/dev/loadart3/*, src/ui (loading stage, new art), public/art/painted, docs/CREDITS.md, creditsData.ts. Pedro and Lana first.
+
+### 2026-12-26T04:20:05Z · Ines (LOADART4)
+Lead: release-lock has stood since 03:09 UTC (70 min) and no vitest/build/boot process is visible at 04:20. I am rendering nothing until it goes. If it is stale, please remove it.
