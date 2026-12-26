@@ -150,6 +150,14 @@ describe('the shop mirrors (BUGS26)', () => {
     expect(MIRROR_FOOT).toBeGreaterThanOrEqual(0.35);
     expect(Math.min(...lows)).toBeGreaterThan(0.25);
   });
+  it('stand in front of the wallpaper (0.02 off the wall), each layer in front of the last', async () => {
+    const { mirrorOn } = await import('@/world/interiors/shops/retailParts');
+    const xs: number[] = [];
+    const k = { face: (x: number) => xs.push(x), label: (_k: string, x: number) => xs.push(x) };
+    mirrorOn(k as never, 0, 0, 0.85, '#000000');
+    expect(xs[0]).toBeLessThan(-0.03);
+    for (let i = 1; i < xs.length; i++) expect(xs[i]).toBeLessThan(xs[i - 1] - 0.005);
+  });
   it('is the one every shop uses', async () => {
     const { readFileSync } = await import('node:fs');
     for (const f of ['retailRooms.ts', 'retailRooms2.ts']) {

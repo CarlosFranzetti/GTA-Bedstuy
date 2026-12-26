@@ -314,6 +314,8 @@ export function tape(k: ShopKit, x: number, z: number, len: number, yaw: number,
 
 /** how high the foot of the glass stands: wall shows under a mirror, and none under a door */
 export const MIRROR_FOOT = 0.45;
+/** how far the frame stands off the wall: wallpaper, plaster and slabs lie at 0.02, and at the same depth they ate the frame */
+export const MIRROR_PROUD = 0.035;
 /**
  * BUGS26: a mirror on an east wall, seen from the room. It read as a glazed door while it ran from the floor to head height, so it
  * hangs clear of the floor: a frame all round with a pale inner lip and a narrow shelf under it. Flat
@@ -321,8 +323,8 @@ export const MIRROR_FOOT = 0.45;
  */
 export function mirrorOn(k: ShopKit, x: number, z: number, w: number, frame: string): void {
   const h = 1.6, y = MIRROR_FOOT + h / 2, f = 0.11;
-  k.face(x - 0.02, y, z, w + f * 2, h + f * 2, 'w', frame);
-  k.face(x - 0.026, y, z, w + 0.05, h + 0.05, 'w', '#e9eef0', 1.05);
-  k.label('mirror', x - 0.032, y, z, w, h, 'w', 1.12);
-  k.face(x - 0.038, MIRROR_FOOT - f - 0.02, z, w + f * 2 + 0.1, 0.05, 'w', '#d9c07a', 0.9); // the shelf under it
+  k.face(x - MIRROR_PROUD, y, z, w + f * 2, h + f * 2, 'w', frame);
+  k.face(x - MIRROR_PROUD - 0.01, y, z, w + 0.05, h + 0.05, 'w', '#e9eef0', 1.05);
+  k.label('mirror', x - MIRROR_PROUD - 0.02, y, z, w, h, 'w', 1.12);
+  k.face(x - MIRROR_PROUD - 0.03, MIRROR_FOOT - f - 0.02, z, w + f * 2 + 0.1, 0.05, 'w', '#d9c07a', 0.9); // the shelf under it
 }
