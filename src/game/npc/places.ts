@@ -33,6 +33,8 @@ const ECELL = 24;
 export const STOOP_OUT = 1.1;
 export const DOOR_OUT = 1.3;
 const MAX_LATERAL = 4.6;
+/** nobody is sent to a lot whose front is this near a door the player can use (m) */
+const KEEP_CLEAR = 9;
 
 const key = (cx: number, cz: number): number => (cx + 4096) * 8192 + (cz + 4096);
 
@@ -43,7 +45,7 @@ export class NpcPlaces {
   private edgeAt = 0;
 
   /** Small maps are indexed at once; the real one (36,000 pavement nodes, lots that stream in) a slice at a time by `sync`. */
-  constructor(private readonly lots: readonly Lot[], private readonly sidewalks: Graph) {
+  constructor(private readonly lots: readonly Lot[], private readonly sidewalks: Graph, private readonly keepClear: readonly Vec2[] = []) {
     if (sidewalks.edges.length < 12000) this.sync(Infinity);
   }
 
@@ -64,6 +66,7 @@ export class NpcPlaces {
     if (!kind) return;
     const ax = l.frontB.x - l.frontA.x, az = l.frontB.z - l.frontA.z, al = hyp(ax, az) || 1;
     const centre = { x: (l.frontA.x + l.frontB.x) / 2, z: (l.frontA.z + l.frontB.z) / 2 };
+    if (this.keepClear.some((d) => hyp(d.x - centre.x, d.z - centre.z) < KEEP_CLEAR)) return; // somebody's table in front of the player's own door is no neighbour
     const p: Place = { id: l.id, kind, lotType: l.type, centre, outward: { x: l.outward.x, z: l.outward.z }, along: { x: ax / al, z: az / al }, width: l.width, anchor: undefined };
     const k = key(Math.floor(centre.x / CELL), Math.floor(centre.z / CELL));
     const c = this.cells.get(k);

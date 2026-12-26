@@ -19,5 +19,7 @@ export async function loadNpcLife(o: LoadOptions): Promise<NpcLife> {
   // the city's own bus stops (the furniture file is already fetched for the street props: one promise per page)
   const stops: Vec2[] = [];
   if (o.real) { const f = await (await import('@/world/roadnet/furnitureData')).loadRealFurniture(); if (f) for (let i = 0; i < f.busStops.length; i += 2) stops.push({ x: f.busStops[i], z: f.busStops[i + 1] }); }
-  return createNpcLife({ scene: o.scene, solid: o.solid, crosswalkIds: o.crosswalkIds, lite: o.lite, stops, events: o.events, sidewalks: o.sidewalks, lots: o.lots, knowledge: { landmarks, givers: o.givers ?? [] } });
+  const { INTERIORS } = await import('@/world/interiors/defs');
+  const keepClear = Object.values(INTERIORS).map((d) => ({ x: d.door.x, z: d.door.z }));
+  return createNpcLife({ keepClear, scene: o.scene, solid: o.solid, crosswalkIds: o.crosswalkIds, lite: o.lite, stops, events: o.events, sidewalks: o.sidewalks, lots: o.lots, knowledge: { landmarks, givers: o.givers ?? [] } });
 }

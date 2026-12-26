@@ -52,6 +52,8 @@ export interface NpcOptions {
   crosswalkIds?: ReadonlySet<string>;
   /** phones: a short range, few props, a handful of people with something to do */
   lite?: boolean;
+  /** doors the player uses: nobody stands about, sells or queues in front of them */
+  keepClear?: readonly Vec2[];
   /** bus stops (kerb points) */
   stops?: readonly Vec2[];
 }
@@ -115,7 +117,7 @@ export class NpcLife {
   private knowledge: NpcKnowledge;
 
   constructor(private readonly o: NpcOptions) {
-    this.places = new NpcPlaces(o.lots, o.sidewalks);
+    this.places = new NpcPlaces(o.lots, o.sidewalks, o.keepClear);
     this.props = o.scene ? new NpcProps(o.scene, o.lite ? 4 : 14) : null;
     this.radius = o.lite ? 40 : RADIUS; this.peopleCap = o.lite ? 6 : 60;
     this.knowledge = o.knowledge ?? { landmarks: [], givers: [] };
