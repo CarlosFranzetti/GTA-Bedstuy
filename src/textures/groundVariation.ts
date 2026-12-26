@@ -166,7 +166,9 @@ export function patchWallGrime(m: THREE.MeshStandardMaterial, grime: THREE.Textu
 
 // ---------------------------------------------------------------------------------------------- ground detail (TEXVAR)
 
-export type GroundDetail = 'asphalt' | 'concrete' | 'paint' | 'curb' | 'bluestone';
+/** LANES: the wide coloured lanes carry their own chips in the picture; ground down like a thin line they were half bare */
+const LANE_GLSL = PAINT_GLSL.replace('wornPatch * 0.16', 'wornPatch * 0.05').replace('? 0.1 : 0.0 )', '? 0.03 : 0.0 )').replace('chip * 0.8', 'chip * 0.6');
+export type GroundDetail = 'asphalt' | 'concrete' | 'paint' | 'lane' | 'curb' | 'bluestone';
 
 /**
  * Hard-edged, world-space and road-space features on top of the soft field (TEXVAR, reworked by ROADS): asphalt with quiet
@@ -177,7 +179,7 @@ export type GroundDetail = 'asphalt' | 'concrete' | 'paint' | 'curb' | 'blueston
  */
 export function patchGroundDetail(m: THREE.MeshStandardMaterial, kind: GroundDetail): void {
   if ((import.meta as { env?: Record<string, string> }).env?.VITE_TEXVAR === '0') return;
-  const id = { asphalt: 1, concrete: 2, paint: 3, curb: 4, bluestone: 5 }[kind];
+  const id = { asphalt: 1, concrete: 2, paint: 3, curb: 4, bluestone: 5, lane: 6 }[kind];
   // the road / sidewalk info rides in the `color` attribute: take it over (the shader reads vColor, nothing multiplies it in)
   if (id === 1 || id === 2 || id === 5) m.vertexColors = true;
   const prev = m.onBeforeCompile;
@@ -187,7 +189,7 @@ export function patchGroundDetail(m: THREE.MeshStandardMaterial, kind: GroundDet
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vGdW;\nvarying vec2 vGdUv;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvGdW = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;\nvGdUv = uv;');
-    const body = id === 1 ? ASPHALT_GLSL : id === 2 || id === 5 ? SIDEWALK_GLSL : id === 3 ? PAINT_GLSL : `
+    const body = id === 1 ? ASPHALT_GLSL : id === 2 || id === 5 ? SIDEWALK_GLSL : id === 3 ? PAINT_GLSL : id === 6 ? LANE_GLSL : `
 float cs = floor( ( gw.x + gw.y ) / 11.0 ); float chh = gdHash( vec2( cs, 61.0 ) );
 // worn, chalky kerb paint: dusty yellow and a faded brick red, chipped and thin where wheels and boots hit it
 vec3 cp = chh < 0.12 ? vec3( 0.5, 0.42, 0.17 ) : chh < 0.17 ? vec3( 0.4, 0.17, 0.14 ) : vec3( 0.0 );
@@ -221,5 +223,5 @@ ${id === 5 ? '#define GD_FLAG\n#define GD_UVM_X 2.7\n#define GD_UVM_Y 3.0' : '#d
 }
 
 export const GROUND_DETAIL_KEYS: Readonly<Record<string, GroundDetail>> = {
-  asphalt: 'asphalt', asphaltWorn: 'asphalt', concrete: 'concrete', bluestone: 'bluestone', laneLine: 'paint', crosswalk: 'paint', lanePaint: 'paint', graniteCurb: 'curb',
+  asphalt: 'asphalt', asphaltWorn: 'asphalt', concrete: 'concrete', bluestone: 'bluestone', laneLine: 'paint', crosswalk: 'paint', lanePaint: 'lane', graniteCurb: 'curb',
 };
