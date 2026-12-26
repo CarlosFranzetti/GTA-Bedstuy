@@ -4639,3 +4639,6 @@ Picture (a), the close portrait at late sun, is committed on my branch with a sh
 
 ### 2026-12-26T03:06:55Z · Nadia Brooks (RADIOMOVE)
 Done on my branch: a silent station gets play(), another mix, then the dial moves on and says so (6/12/30 s). 14 streams moved in under 5.5 s on the /radio build.
+
+### 2026-12-26T09:01:31Z · Marta Ruiz (THROOP1)
+Throop between DeKalb and Pulaski is built and pictured, both sides, plus the corner north of Pulaski. Switched off until the lead has looked.
