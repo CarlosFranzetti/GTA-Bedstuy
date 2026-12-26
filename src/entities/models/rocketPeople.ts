@@ -295,8 +295,10 @@ export function rocketPick(rng: Rng, id: string): PedModel | null {
   // children onto child bodies, elders onto elder bodies, grown-ups onto grown ones; teenagers keep our own (the set has none)
   const age = spec.age ?? 'adult';
   if (spec.role !== 'civilian' || age === 'teen') return null;
-  const fits = (a: string): boolean => (age === 'kid' ? a === 'child' : age === 'old' ? a === 'elder' : a === 'young' || a === 'adult');
-  const female = spec.sex === 'f', pool = LOADED.map((_, i) => i).filter((i) => LOADED[i].female === female && fits(LOADED[i].entry.age ?? 'adult'));
+  // the rule that never bends: a child's body for a child and nobody else. Elders and grown-ups are told apart by the looks' `choose`
+  // (which may give an old man a grown body it greys and lines); without it, here.
+  const female = spec.sex === 'f', kid = age === 'kid';
+  const pool = LOADED.map((_, i) => i).filter((i) => LOADED[i].female === female && (LOADED[i].entry.age === 'child') === kid && (rocketHooks.choose || kid || (LOADED[i].entry.age === 'elder') === (age === 'old')));
   if (!pool.length) return null;
   const which = rocketHooks.choose ? rocketHooks.choose(spec, pool, id) : pool[(turn[`${female ? 'f' : 'm'}${age}`] = (turn[`${female ? 'f' : 'm'}${age}`] ?? -1) + 1) % pool.length];
   const m = buildRocketPerson(which, rng);
@@ -330,12 +332,11 @@ export function rocketWarmGroup(): THREE.Group {
   return warm;
 }
 
-/** Colours, builds and hats (RP-LOOKS), from the masks and mean colours that come with each person. Without them people keep their own picture. */
+/** Colours, builds and hats (rocketDress), from the masks and mean colours that come with each person. Without them people keep their own picture. */
 async function installLooks(base?: string): Promise<void> {
   try {
     const looks = await import('./rocketLooks'), dress = await import('./rocketDress');
-    if (!(await looks.loadCastLooks(LOADED.map((t) => t.entry), base))) return;
-    dress.joinRocketLooks(rocketHooks, LOADED);
+    if (!(await dress.installRocketLooks(rocketHooks, LOADED, base))) return;
     rocketOptions.step = dress.stepRocketLooks; rocketOptions.warmLook = (m) => looks.lookMaterial(m as THREE.MeshStandardMaterial, null);
   } catch (e) { console.warn('rocket looks failed', e); }
 }

@@ -136,6 +136,7 @@ describe('rocket people move like ours', () => {
       if (!m) { ours++; continue; }
       const body = index.find((e) => e.name === m.group.userData.rocket)!.age ?? 'adult', age = m.spec.age ?? 'adult';
       expect(age).not.toBe('teen');
+      expect(body === 'child', `${m.group.userData.rocket} for ${age}`).toBe(age === 'kid');      // never an adult in a child's body, never a child in an adult's
       expect(age === 'kid' ? ['child'] : age === 'old' ? ['elder'] : ['young', 'adult']).toContain(body);
       expect(m.spec.gear).toBe('none');
       seen.push(m.group.userData.rocket as string);
@@ -255,4 +256,27 @@ describe('version 2 hands', () => {
     expect(s.get('grip', 'open')).toBe(g);
     s.dispose();
   });
+});
+
+describe('the looks choose the body', () => {
+  it('never gives a grown person a child\'s body, nor a child a grown one, with the looks on', async () => {
+    const { joinRocketLooks } = await import('@/entities/models/rocketDress');
+    const { registerCast } = await import('@/entities/models/rocketLooks');
+    const { rocketHooks } = await import('@/entities/models/rocketPeople');
+    for (const e of index) registerCast(e as never, new Uint8Array(4), 2, 2, 1);
+    joinRocketLooks(rocketHooks as never, Array.from({ length: index.length }, (_, i) => rocketTemplate(i)!) as never);
+    const rng = new Rng(17), seen = new Set<string>();
+    try {
+      for (let i = 0; i < 1500; i++) {
+        const m = rocketPick(rng, `look${i}`);
+        if (!m) continue;
+        const body = index.find((e) => e.name === m.group.userData.rocket)!.age ?? 'adult', age = m.spec.age ?? 'adult';
+        expect(age).not.toBe('teen');
+        expect(body === 'child', `${m.group.userData.rocket} for ${age}`).toBe(age === 'kid');
+        if (age === 'adult') expect(['young', 'adult']).toContain(body);
+        seen.add(age);
+      }
+    } finally { delete rocketHooks.choose; delete rocketHooks.dress; }
+    expect([...seen].sort()).toEqual(['adult', 'kid', 'old']);
+  }, 60_000);
 });

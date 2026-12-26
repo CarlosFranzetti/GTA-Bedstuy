@@ -42,6 +42,17 @@ try {
     return { player: [+P.x.toFixed(1), +P.z.toFixed(1)], total: q.length, within, knot, near: q.map((v) => +Math.hypot(v.x - P.x, v.z - P.z).toFixed(1)).sort((a, b) => a - b).slice(0, 12) }; })));
   const rk = people.filter((p) => p.rocket).sort((a, b) => a.dist - b.dist);
   console.log('pedestrians', people.length, 'rocket', rk.length, 'states', JSON.stringify(rk.slice(0, 8).map((p) => [p.rocket, p.state, +p.dist.toFixed(0)])));
+  if (a.includes('--close')) {
+    // RP-MOVE: the people by the door from close by, both ways along the sidewalk and from the road; one reading back each (a medium page dies after a few)
+    for (const [name, turn, back, up] of [['close-front', Math.PI, 4.2, 1.35], ['close-side', Math.PI / 2, 4.2, 1.35], ['close-back', 0, 4.2, 1.5]].slice(0, Number(arg('shots', 3)))) {
+      await page.evaluate(([t, b, u]) => { const d = window.__gtaDebug, P = d.player.object3D.position;
+        const near = d.traffic.peds.map((p) => p.object3D.position).filter((v) => Math.hypot(v.x - P.x, v.z - P.z) < 6), all = [P, ...near];
+        const x = all.reduce((s, v) => s + v.x, 0) / all.length, z = all.reduce((s, v) => s + v.z, 0) / all.length, y = d.player.object3D.rotation.y + t;
+        d.setFreeCam(x - Math.sin(y) * b, P.y + u, z - Math.cos(y) * b, x, P.y + 0.85, z); }, [turn, back, up]);
+      const c = await cap(); save(name, c.url); console.log(name, 'draws', c.total, 'tris', c.tris);
+    }
+    throw new Error('done');
+  }
   let c = await cap(); c = await cap(); save('start', c.url); console.log('start draws', c.total, 'tris', c.tris);
   const from = async (name, get, back, side, up, aim) => {
     await page.evaluate(([g, b, s, u, m]) => { const d = window.__gtaDebug, o = d.traffic.peds[g].object3D, y = o.rotation.y, P = o.position; d.setFreeCam(P.x - Math.sin(y) * b + Math.cos(y) * s, P.y + u, P.z - Math.cos(y) * b - Math.sin(y) * s, P.x, P.y + m, P.z); }, [get, back, side, up, aim]);
@@ -50,5 +61,5 @@ try {
   let k = 0;
   for (const p of rk.filter((p) => p.state === 'walking').slice(0, 3)) { await from(`street-${++k}`, p.i, 3.4, 1.6, 1.5, 0.95); }
   if (rk[0]) await from('street-wide', rk[0].i, 7, 2.5, 2.2, 0.9);
-} catch (e) { errors.push('fatal ' + String(e).slice(0, 400)); code = 1; }
+} catch (e) { if (!String(e).endsWith('Error: done') && !String(e).includes(' done')) { errors.push('fatal ' + String(e).slice(0, 400)); code = 1; } }
 console.log(JSON.stringify({ errors })); await browser.close(); srv.kill(); process.exit(errors.length ? 1 : code);
