@@ -163,6 +163,10 @@ export class LiveStation {
     }
     return '';
   }
+  /** RADIOMOVE: one more play() for a stream that has not moved. */
+  nudge(): void { if (this.active && !this.paused && this.play_ !== 'blocked' && this.audio) this.startPlay(); }
+  /** RADIOMOVE: a pick by hand tries a failed station again at once. */
+  retryNow(): void { this.failedAt = -Infinity; if (this.state === 'failed') this.state = 'idle'; }
   /** Retries at once from the director's watchdog (a station that has not started after a long wait). */
   restart(): void {
     if (!this.active || this.paused) return;

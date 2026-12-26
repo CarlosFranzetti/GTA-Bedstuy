@@ -98,6 +98,8 @@ export class Crate {
   }
 
   offline(): boolean { return this.env.offline(); }
+  /** RADIOMOVE: its own files will not play (offline and never fetched): it cannot be the last resort. */
+  get broken(): boolean { return this.errors >= 3; }
   get track(): CrateTrack | null { return this.sides[this.mix >= 0.5 ? 1 - this.live : this.live]?.track ?? null; }
   /** 0..1: how much of the crate is in the radio now. */
   get level(): number { return this.playing ? this.gain : 0; }

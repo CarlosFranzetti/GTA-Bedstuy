@@ -163,7 +163,7 @@ function mk(over: Record<string, unknown> = {}) {
 }
 
 describe('director start watchdog', () => {
-  it('a SoundCloud station whose player never comes up is retried once, said so, then the dial moves on', () => {
+  it('a SoundCloud station whose player never comes up is given 30 s, then the dial moves on and says so', () => {
     const dir = mk();
     const toasts: string[] = [];
     dir.onToast = (m) => toasts.push(m);
@@ -171,11 +171,10 @@ describe('director start watchdog', () => {
     expect(dir.current.kind).toBe('sc');
     const first = dir.current.id;
     for (let i = 0; i < 25 * 4; i++) dir.update(0.25);
-    expect(toasts.some((m) => /slow|again/i.test(m)), `toasts: ${toasts.join(' | ')}`).toBe(true);
     expect(dir.current.id).toBe(first);
-    for (let i = 0; i < 30 * 4; i++) dir.update(0.25);
+    for (let i = 0; i < 10 * 4; i++) dir.update(0.25);
     expect(dir.current.id, 'tuned on after it never answered').not.toBe(first);
-    expect(toasts.at(-1)).toMatch(/Tuning to/);
+    expect(toasts.at(-1)).toMatch(/is not answering\. Playing .+ instead\./);
   });
   it('time spent paused does not count against a station', () => {
     const dir = mk();
