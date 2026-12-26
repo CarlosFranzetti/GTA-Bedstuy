@@ -28,7 +28,7 @@ if __name__ == '__main__':
     wood = textured('wood', f'{W}/acg/WoodSiding009/WoodSiding009', scale=1.2, tint=(.30, .15, .08), rough=.7)
     box(-1.3, -.32, T-.05, 1.3, .42, T, wood, .006); box(-1.28, -.30, 0, 1.28, -.27, T-.05, wood)
     dz = -.04; L = flat('lab1', (.55, .05, .02), .5); L2 = flat('lab2', (.62, .42, .12), .5)
-    deck(-.50, 0, M, L); deck(.50, 0, M, L2)
+    deck(-.43, 0, M, L); deck(.43, 0, M, L2)
     # mixer between them, faders and knobs, no words
     box(-.16, -.17, T, .16, .17, T+.09, M['body'], .01); z = T+.09
     for x in (-.09, -.03, .03, .09):
@@ -40,9 +40,9 @@ if __name__ == '__main__':
     p.place((-.04, .56, 0), 0)
     p.turn('Spine', 'x', 19); p.turn('Spine2', 'x', 9); p.turn('Spine1', 'z', -10); p.turn('Neck', 'x', 4); p.turn('Head', 'x', 6); p.turn('Head', 'z', -18); p.turn('Head', 'y', -5)
     q = T+.13
-    p.arm_to('R', (-.50, .165, q+.075), (-.7, .5, -.4)); p.hand('R', (-.05, -1, -.28), (0, 0, -1)); p.curl('R', (4, 6, 9, 13), 8)
-    p.arm_to('L', (.10, .115, z+.105), (.55, .5, -.65)); p.hand('L', (-.42, -.8, -.45), (0, 0, -1)); p.curl('L', (14, 26, 34, 40), 14)
-    p.face(EyeBlinkLeft=.42, EyeBlinkRight=.42, MouthSmileLeft=.22, MouthSmileRight=.32, BrowInnerUp=.40, BrowOuterUpLeft=.18, BrowOuterUpRight=.18, EyeLookDownLeft=.7, EyeLookDownRight=.7)
+    p.arm_to('R', (-.40, .15, q+.07), (-.6, .7, -.5)); p.hand('R', (-.05, -1, -.28), (0, 0, -1)); p.curl('R', (16, 24, 31, 40), 16)
+    p.arm_to('L', (.10, .115, z+.105), (.55, .5, -.65)); p.hand('L', (-.42, -.8, -.45), (0, 0, -1)); p.curl('L', (18, 30, 39, 46), 16)
+    p.face(EyeBlinkLeft=.26, EyeBlinkRight=.26, MouthSmileLeft=.22, MouthSmileRight=.32, BrowInnerUp=.40, BrowOuterUpLeft=.18, BrowOuterUpRight=.18, EyeLookDownLeft=.42, EyeLookDownRight=.42)
     curls(p, n=62000, keepout=.118)
     # room: brick wall, shelves of records, bulbs
     br = textured('brickin', f'{W}/ph/brick_wall_006/brick_wall_006', scale=2.0, sat=.8, val=.6); box(-5, 3.4, 0, 5, 3.6, 4, br); box(-5, -4, -.1, 5, 4, 0, wood)
@@ -62,7 +62,13 @@ if __name__ == '__main__':
     light('AREA', (-1.5, 1.5, 2.0), 75, (1, .18, .08), .5, target=e+Vector((0, 0, -.1)))   # red edge from the room
     light('AREA', (-1.3, -1.2, 1.3), 5, (.4, .55, 1), 1.4, target=e)                         # faint cool fill
     world(None, .02, tint=(.5, .35, .3))
-    camera((-.66, -1.14, 1.265), (-.03, .3, 1.315), 45, focus=e, fstop=1.8)
+    PORT = bool(arg('port'))
+    if PORT: camera((-.62, -1.45, 1.42), (-.04, .35, 1.23), 45, focus=e, fstop=1.8)
+    else: camera((-.66, -1.36, 1.46), (-.03, .3, 1.30), 41, focus=e, fstop=1.8)
+    from bpy_extras.object_utils import world_to_camera_view as wv
+    sc.render.resolution_x, sc.render.resolution_y = (1080, 1920) if PORT else (1920, 1080); update()
+    for n, q_ in (('eye', e), ('top', e+Vector((0, 0, .2))), ('rh', p.head_of('R Hand')), ('lh', p.head_of('L Hand'))): c_ = wv(sc, sc.camera, q_); print('AT', n, round(c_.x, 2), round(1-c_.y, 2))
     sc.view_settings.exposure = float(arg('ev', .4))
-    out = arg('out', ROOT+'/c.png'); render(out, 1920, 1080, int(arg('s', 32)), int(arg('pct', 40)))
-    if arg('mask'): masks(out[:-4], p)
+    out = arg('out', ROOT+'/c.png'); w, h = (1080, 1920) if PORT else (1920, 1080)
+    render(out, w, h, int(arg('s', 32)), int(arg('pct', 40)))
+    if arg('mask'): masks(out[:-4], p, w, h)

@@ -43,12 +43,12 @@ if __name__ == '__main__':
     box(D0+.70, WY+.5, 0, D1, WY+.55, 2.44, flat('inside', (.04, .005, .015), .9, emit=.6, ecol=(.45, .02, .14)))
     box(D0+.70, WY+.1, -.02, D1, WY+.5, .02, frame)
     light('AREA', (D0+.95, WY+.3, 1.9), 14, (1, .08, .28), .35, target=(D0+.7, -1, .2))
-    for x0, c, en in ((D0-.55, PINK, 16), (D1+.55, TEAL, 16), (D1+.75, TEAL, 10)): neon([(x0, WY-.07, .40), (x0, WY-.07, 2.55)], c, en, .012)
+    for x0, c, en in ((D0-.20, PINK, 16), (D1+.55, TEAL, 16), (D1+.75, TEAL, 10)): neon([(x0, WY-.07, .40), (x0, WY-.07, 2.55)], c, en, .012)
     # the cocktail glass, whole, or not at all: its corners are checked against the camera below
     Y = WY-.08; gx = float(arg('gx', .95)); zt = float(e.z)-.02; glass = []
     before = set(sc.objects)
-    neon([(gx-.21, Y, zt), (gx+.21, Y, zt)], PINK, 22, .012)
-    for a_, c_ in (((gx-.21, zt), (gx, zt-.20)), ((gx+.21, zt), (gx, zt-.20)), ((gx, zt-.20), (gx, zt-.36)), ((gx-.11, zt-.36), (gx+.11, zt-.36))):
+    neon([(gx-.30, Y, zt), (gx+.30, Y, zt)], PINK, 22, .012)
+    for a_, c_ in (((gx-.30, zt), (gx, zt-.20)), ((gx+.30, zt), (gx, zt-.20)), ((gx, zt-.20), (gx, zt-.36)), ((gx-.16, zt-.36), (gx+.16, zt-.36))):
         neon([(a_[0], Y, a_[1]), ((a_[0]+c_[0])/2, Y, (a_[1]+c_[1])/2), (c_[0], Y, c_[1])], PINK, 22, .012)
     neon([(gx-.01, Y-.01, zt-.06), (gx+.09, Y-.01, zt+.04), (gx+.15, Y-.01, zt+.11)], TEAL, 22, .008)
     glass = [o for o in sc.objects if o not in before]
@@ -69,17 +69,39 @@ if __name__ == '__main__':
         o = lathe([(.001, 0), (s_, 0)], flat('far', c, emit=60, ecol=c), 24); o.rotation_euler = (0, rad(90), 0); o.location = (x, y, z)
     # her: two neon rims from behind, a soft key on the face, a little light for the eyes
     light('AREA', e+Vector((.55, .75, .15)), 34, PINK, .28, target=e+Vector((0, 0, -.12)))
-    light('AREA', e+Vector((.50, -.80, .10)), 36, TEAL, .28, target=e+Vector((0, 0, -.12)))
-    light('AREA', e+Vector((-1.20, .55, .45)), 15, (1, .80, .68), .5, target=e+Vector((0, 0, -.08)))
-    light('AREA', e+Vector((-.45, -1.10, -.05)), 5, (.55, .80, 1.0), .7, target=e+Vector((0, 0, -.2)))
+    light('AREA', e+Vector((.85, -.62, .18)), 34, TEAL, .28, target=e+Vector((0, 0, -.12)))
+    light('AREA', e+Vector((-1.20, .30, .45)), 24, (1, .80, .66), .5, target=e+Vector((0, 0, -.08)))
+    light('AREA', e+Vector((-.45, -1.10, -.05)), 3, (.55, .80, 1.0), .7, target=e+Vector((0, 0, -.2)))
     light('AREA', e+Vector((-1.6, -.45, .22)), 2.2, (1, .93, .86), .09, target=e)
     world(None, .02, tint=(.16, .22, .55))
     camera(cam, tgt, lens, focus=e, fstop=2.0, shift=shift)
     fair_hair(p)
+    # pocket zips and a yoke seam, laid onto the jacket along the camera's own rays
+    from bpy_extras.object_utils import world_to_camera_view as wv
+    sc.render.resolution_x, sc.render.resolution_y = (1080, 1920) if PORT else (1920, 1080); update()
+    dg = bpy.context.evaluated_depsgraph_get(); zipm = flat('zipb', (.42, .40, .37), .28, 1); seam = flat('seam', (.028, .025, .03), .3)
+    def lay(a_, b_, mat, rad_, n=14):
+        run = []
+        for t in range(n+1):
+            q = a_.lerp(b_, t/n); o_ = Vector(cam); dv = (q-o_).normalized(); hit = None
+            for _ in range(8):
+                ok, loc, nor, _i, ob, _m = sc.ray_cast(dg, o_, dv)
+                if not ok: break
+                if ob.name.startswith('jacket'): hit = loc-dv*.0025; break
+                o_ = loc+dv*.001
+            if hit is not None: run.append(tuple(hit))
+        print('DBG lay', len(run))
+        if len(run) > 3: tube(run, rad_, mat, 'trim')
+    ch = p.head_of('Spine2'); ls, rs = p.head_of('L UpperArm'), p.head_of('R UpperArm')
+    for sh, k in ((ls, 1), (rs, -1)):
+        m_ = (ls+rs)/2; a_ = m_.lerp(sh, .42)+Vector((0, 0, -.19)); b_ = m_.lerp(sh, .72)+Vector((0, 0, -.14))
+        lay(a_, b_, zipm, .0022); lay(a_+Vector((0, 0, -.009)), b_+Vector((0, 0, -.009)), seam, .0022)
+        lay(m_.lerp(sh, .28)+Vector((0, 0, -.075)), sh+Vector((0, 0, -.06)), seam, .0016)
+        lay(m_.lerp(sh, .36)+Vector((0, 0, -.22)), m_.lerp(sh, .30)+Vector((0, 0, -.38)), seam, .0018)
     p.look(cam) if arg('look') else None
     from bpy_extras.object_utils import world_to_camera_view as wv
     sc.render.resolution_x, sc.render.resolution_y = (1080, 1920) if PORT else (1920, 1080); update()
-    pts = [wv(sc, sc.camera, Vector(q)) for q in ((gx-.23, Y, zt+.13), (gx+.23, Y, zt+.13), (gx-.23, Y, zt-.38), (gx+.23, Y, zt-.38))]
+    pts = [wv(sc, sc.camera, Vector(q)) for q in ((gx-.32, Y, zt+.13), (gx+.32, Y, zt+.13), (gx-.32, Y, zt-.38), (gx+.32, Y, zt-.38))]
     print('GLASS', [(round(q.x, 2), round(1-q.y, 2)) for q in pts])
     if not all(.02 < q.x < .98 and .02 < q.y < .98 for q in pts):
         for o in glass: D.objects.remove(o)

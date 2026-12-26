@@ -6,12 +6,12 @@ from lib import *
 def leather(name, col, rough=.34):
     m, nt = material(name); co = nt.add('ShaderNodeTexCoord').outputs['Object']
     grain = nt.add('ShaderNodeTexVoronoi', feature='DISTANCE_TO_EDGE', ins={'Vector': co, 'Scale': 3.2}).outputs[0]
-    crease = nt.add('ShaderNodeTexNoise', ins={'Vector': co, 'Scale': .16, 'Detail': 4.0, 'Distortion': 1.2}).outputs[0]
+    crease = nt.add('ShaderNodeTexNoise', ins={'Vector': co, 'Scale': .13, 'Detail': 2.0}).outputs[0]
     big = nt.add('ShaderNodeTexNoise', ins={'Vector': co, 'Scale': .09, 'Detail': 5.0}).outputs[0]
     nt.l.new(nt.mix(nt.ramp(big, .35, .7), col, tuple(c*2.1 for c in col)), nt.p.inputs['Base Color'])
     nt.l.new(nt.math('ADD', rough-.08, nt.math('MULTIPLY', nt.ramp(big, .3, .7), .2)), nt.p.inputs['Roughness'])
     b = nt.add('ShaderNodeBump', ins={'Height': nt.ramp(grain, 0, .12), 'Strength': .25, 'Distance': .0008})
-    b2 = nt.add('ShaderNodeBump', ins={'Height': crease, 'Strength': .55, 'Distance': .018, 'Normal': b.outputs[0]})
+    b2 = nt.add('ShaderNodeBump', ins={'Height': crease, 'Strength': .28, 'Distance': .012, 'Normal': b.outputs[0]})
     nt.l.new(b2.outputs[0], nt.p.inputs['Normal']); return m
 
 def jacket(p, col=(.012, .010, .013), open_top=.078, open_low=.028, thick=.017):
@@ -25,7 +25,7 @@ def jacket(p, col=(.012, .010, .013), open_top=.078, open_low=.028, thick=.017):
     neck = p.head_of('Neck'); pel = p.head_of('Pelvis'); cx = neck.x; top = neck.z
     wt = {v: sum(w for i, w in v[dl].items() if keepn(names[i])) for v in bm.verts}
     body = {i for i, m in enumerate(me.materials) if m.name.startswith('p_body')}
-    low = pel.z+.05
+    low = pel.z-.06
     drop = [f for f in bm.faces if f.material_index not in body or min(wt[v] for v in f.verts) < .45 or min(rest[v].z for v in f.verts) < low]
     bmesh.ops.delete(bm, geom=drop, context='FACES')
     bm.normal_update()
@@ -37,7 +37,7 @@ def jacket(p, col=(.012, .010, .013), open_top=.078, open_low=.028, thick=.017):
     bmesh.ops.delete(bm, geom=drop, context='FACES')
     Mi = M.inverted()
     # snap the cut to a clean line
-    edge = [e for e in bm.edges if e.is_boundary and all(abs((M @ v.co).x-cx) < half((M @ v.co).z)+.035 and (M @ v.co).y < neck.y and (M @ v.co).z > low+.02 for v in e.verts)]
+    edge = [e for e in bm.edges if e.is_boundary and all(abs((M @ v.co).x-cx) < half((M @ v.co).z)+.035 and (M @ v.co).y < neck.y and (M @ v.co).z > low+.02 for v in e.verts) and abs((M @ e.verts[0].co).z-(M @ e.verts[1].co).z) > .6*abs((M @ e.verts[0].co).x-(M @ e.verts[1].co).x)]
     for v in {v for e in edge for v in e.verts}:
         w = M @ v.co; w.x = cx+math.copysign(half(w.z), w.x-cx); v.co = Mi @ w
     bm.normal_update()
@@ -54,7 +54,7 @@ def jacket(p, col=(.012, .010, .013), open_top=.078, open_low=.028, thick=.017):
     for f in bm.faces: f.material_index = 0; f.smooth = True
     side = lambda w: math.copysign(1, w.x-cx)
     # zip teeth on the cut edge, then the lapels laid back over the chest
-    strip(edge, lambda w: Vector((-side(w)*.006, -.003, 0)), 2)
+    strip(edge, lambda w: Vector((-side(w)*.009, -.004, 0)), 2)
     def lap(w):
         t = max(0.0, min(1.0, (w.z-(top-.27))/.22)); notch = .45 if top-.075 < w.z < top-.05 else 1.0
         return Vector((side(w)*(.012+.062*t)*notch, -.010-.004*t, .012*t))
@@ -62,7 +62,7 @@ def jacket(p, col=(.012, .010, .013), open_top=.078, open_low=.028, thick=.017):
     # a stand-and-fall collar round the neck
     nk = [e for e in bm.edges if e.is_boundary and all((M @ v.co).z > top-.10 and abs((M @ v.co).x-cx) < .11 for v in e.verts)]
     def coll(w):
-        d = Vector((w.x-cx, w.y-neck.y, 0)).normalized(); return d*.022+Vector((0, 0, .030))
+        d = Vector((w.x-cx, w.y-neck.y, 0)).normalized(); return d*.027+Vector((0, 0, .017))
     if nk: strip(nk, coll, 1)
     bm.verts.ensure_lookup_table()
     vg = j.vertex_groups.new(name='thick'); bm.to_mesh(me); bm.free()
