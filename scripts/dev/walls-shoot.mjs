@@ -72,7 +72,9 @@ try {
       d.teleport(px, pz); d.step(2); d.setFreeCam(px, py, pz, lx, ly, lz);
       rw.streamer.settle(px, pz, py); rw.landmarks.settle(px, pz, py); d.settle(20);
       for (const e of [...d.traffic.vehicles, ...d.traffic.peds]) if (e.object3D) e.object3D.visible = false;
-      let info; for (let i = 0; i < 2; i++) info = d.renderOnce(1, 1 / 60);
+      // the shot tool stands the player where the camera is: his own head then hangs in the lens as a flat black oval (BUGS26)
+      const me = d.player.object3D, inLens = me.visible && Math.hypot(me.position.x - px, me.position.z - pz) < 2; if (inLens) me.visible = false;
+      let info; for (let i = 0; i < 2; i++) info = d.renderOnce(1, 1 / 60); if (inLens) me.visible = true;
       return { url: d.renderer.domElement.toDataURL('image/jpeg', 0.92), info };
     }, { px, py, pz, lx, ly, lz });
     writeFileSync(`${out}/${name}.jpg`, Buffer.from(r.url.split(',')[1], 'base64'));

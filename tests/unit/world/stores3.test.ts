@@ -136,3 +136,26 @@ describe('the six doors', () => {
     for (const a of doors) for (const b of doors) if (a !== b) expect(Math.hypot(a.x - b.x, a.z - b.z), `${a.id} ${b.id}`).toBeGreaterThan(3);
   });
 });
+
+describe('the shop mirrors (BUGS26)', () => {
+  it('hang clear of the floor, so wall shows under them: from floor to head height they read as glass doors', async () => {
+    const { mirrorOn, MIRROR_FOOT } = await import('@/world/interiors/shops/retailParts');
+    const lows: number[] = [];
+    const k = {
+      face: (_x: number, y: number, _z: number, _w: number, h: number) => lows.push(y - h / 2),
+      label: (_k: string, _x: number, y: number, _z: number, _w: number, h: number) => lows.push(y - h / 2),
+      box: (_x: number, y: number) => lows.push(y),
+    };
+    mirrorOn(k as never, 2, 0, 0.85, '#000000');
+    expect(MIRROR_FOOT).toBeGreaterThanOrEqual(0.35);
+    expect(Math.min(...lows)).toBeGreaterThan(0.25);
+  });
+  it('is the one every shop uses', async () => {
+    const { readFileSync } = await import('node:fs');
+    for (const f of ['retailRooms.ts', 'retailRooms2.ts']) {
+      const src = readFileSync(`src/world/interiors/shops/${f}`, 'utf8');
+      expect(src, f).toContain('mirrorOn(k, ');
+      expect(src, f).not.toMatch(/label\('mirror'/);
+    }
+  });
+});

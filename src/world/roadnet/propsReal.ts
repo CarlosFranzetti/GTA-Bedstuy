@@ -77,10 +77,12 @@ export const TREE_THIN: Record<Quality, number> = { phone: 3, low: 2, medium: 1,
 export const SURVEY_DROP: Record<Quality, number> = { phone: 2, low: 4, medium: 0, high: 0 };
 /** farthest a surveyed trunk may stand behind the game's building line (it is brought in to the sidewalk); beyond: a yard tree, left out */
 const SURVEY_BACK = 1.5;
-/** doors, driveways and yard gates of the Kosciuszko block's built landmarks (world x0, x1, z0, z1; trunks stay out) */
+/** doors, driveways, yard gates and shop boards of the Kosciuszko blocks' built landmarks (world x0, x1, z0, z1; trunks stay out) */
 export const TREE_KEEP_OFF: ReadonlyArray<readonly [number, number, number, number]> = [
   [16.6, 20.6, -9, -3], [45.3, 48.8, -9, -3], [56.8, 60.8, -9, -3], [74.2, 78.2, -9, -3], [81.6, 85.6, -9, -3], [89, 93, -9, -3], [116, 120, -9, -3],
   [58, 63, 3, 9], [76, 81, 3, 9], [120, 126, 3, 9], [4, 11, 66, 72],
+  // BUGS26: in front of two shop boards east of the residence (PINK PELICAN NAILS; THE STOOP ASSEMBLY on Marcus Garvey)
+  [270.8, 279.5, 3, 9], [245, 252.5, -27.5, -16.5],
 ];
 
 const SIGN_BG = '#0a5a2f';
