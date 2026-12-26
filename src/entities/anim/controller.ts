@@ -351,8 +351,11 @@ export class AnimController {
     this.aliveT = gait.phase * 40;
     // (BodyLayerIn.stoop = this.stoopBaked is NOT passed: with it POSE's elder arm test reads -14.0 deg behind the body against a limit of -12, see BODY-GAIT.md)
     this.bls.rng = (gait.seed | 0) || 1;
-    this.armRest = (t.group?.userData.armRest as number | undefined) ?? 0;
-    this.bli = { dt: 0, speed: 0, idleW: 1, yawRate: 0, age: gait.age, armSwing: gait.armSwing, sway: gait.sway, phase0: gait.phase, seed: gait.seed, splay: Math.max((t.group?.userData.splay as number | undefined) ?? 0, gait.age === 'kid' || gait.age === 'teen' ? 0 : this.clearRad(t)), pockets: (t.group?.userData.pockets as number | undefined) ?? 1, startT: -1, stopT: -1 };
+    const u = t.group?.userData;
+    this.armRest = (u?.armRest as number | undefined) ?? 0;
+    this.calm = (u?.calm as number | undefined) ?? 1;
+    this.stance = (u?.stance as number | undefined) ?? 0;
+    this.bli = { dt: 0, speed: 0, idleW: 1, yawRate: 0, age: gait.age, armSwing: gait.armSwing, sway: gait.sway, phase0: gait.phase, seed: gait.seed, splay: Math.min((t.group?.userData.splayMax as number | undefined) ?? 9, Math.max((t.group?.userData.splay as number | undefined) ?? 0, gait.age === 'kid' || gait.age === 'teen' ? 0 : this.clearRad(t))), pockets: (t.group?.userData.pockets as number | undefined) ?? 1, startT: -1, stopT: -1 };
   }
 
   /** the arm lift this body's torso needs so a hanging elbow clears it (bodyLayers.armClearRad off BODY's torsoHalfWidthAt); 0 for a rig that is not a built person */
@@ -567,7 +570,7 @@ export class AnimController {
     const hipL = boneChannel('legL'), hipR = boneChannel('legR');
     p[hipL] *= stride; p[hipR] *= stride;
     // a base of support as wide as this person carries it (the left leg is at -x, so a negative roll takes it outward); the foot lock keeps the shoes put
-    const wide = (WALK_BASE + g.width) * (1 - this.idleW);
+    const wide = (WALK_BASE + g.width) * (1 - this.idleW) + this.stance * this.idleW;
     p[hipL + 2] -= wide; p[hipR + 2] += wide;
     p[boneChannel('kneeL')] *= 1 + (stride - 1) * 0.5; p[boneChannel('kneeR')] *= 1 + (stride - 1) * 0.5;
     p[boneChannel('armL')] *= g.armSwing * this.armLoad[0]; p[boneChannel('armR')] *= g.armSwing * this.armLoad[1];
@@ -657,6 +660,9 @@ export class AnimController {
     }
   }
   private armRest = 0;
+  /** `userData.calm`: how much of the idle weight shift and glancing about this figure does (1 = all); `userData.stance`: rad each leg is set out when standing */
+  private calm = 1;
+  private stance = 0;
   private readonly footTurn: [FootTurn, FootTurn] = [{ by: 0, planted: false }, { by: 0, planted: false }];
 
   /** GAIT's run style (runStyle.ts): arms driving opposite to the legs, a forward lean and a lifting knee, faded out while an action, a vault, a jump or a carried load poses the body. */
@@ -672,7 +678,7 @@ export class AnimController {
   private layers(p: Float32Array, dt: number, speed: number, yawRate: number, inp: AnimInput): void {
     const i = this.bli, s = this.shot;
     const busy = !!s && /^(sit|stand|stumble|flinch)/.test(s.clip.name);
-    i.dt = dt; i.speed = speed; i.idleW = Math.max(0, this.idleW); i.yawRate = yawRate; i.age = this.gait.age; i.armSwing = this.gait.armSwing; i.sway = this.gait.sway;
+    i.dt = dt; i.speed = speed; i.idleW = Math.max(0, this.idleW); i.yawRate = yawRate; i.age = this.gait.age; i.armSwing = this.gait.armSwing; i.sway = this.gait.sway * this.calm;
     i.accel = this.accelS; i.phase = this.phase; i.stride = this.strideFactor(); i.yawLead = this.yawLead; i.turnInPlace = this.turnW;
     i.startT = this.startT; i.stopT = this.stopT;
     i.off = busy ? 1 : Math.max(this.actionW, this.jumpW, ease(this.vaultU));

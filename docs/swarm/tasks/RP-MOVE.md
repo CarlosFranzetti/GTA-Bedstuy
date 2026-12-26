@@ -47,3 +47,12 @@ import { maybeEnableRocket } from '@/entities/rocketSwitch';
 - The pinch in the rest pose from the bake's A-pose turn (`scripts/rocketbox-bake.mjs`, not my file): split it with a clavicle pivot.
 - Blink and eye look: no lid bones and the head texture is shared. Head glance works.
 - Finger bones from RP-CAST: no format published; templates keep any extra bones.
+
+## 26 Dec
+
+- The owner, on `docs/swarm/teams/sheets/rp-move-knees.jpg` (given to this seat by the lead): "Knees look right". The knee tests
+  (`tests/unit/entities/knees.test.ts`) stay as they are; no further leg changes except the standing width of the Rocketbox bodies.
+- Cause of the knees: a sign error in `applyGait` spread both thighs inward; the foot lock bent nearly straight legs inward.
+  Fix: `legTidy.ts`, `footlock.ts` (knee side, held feet released when a standing figure turns), `controller.ts`.
+- After his look: arms closer (`userData.armRest`, `splayMax`), resting hand curled 30% toward the grip, idle lean and glances
+  at 55% (`calm`), feet a hip apart when standing (`stance`): all set in `rocketPeople.ts`, our own bodies unchanged.

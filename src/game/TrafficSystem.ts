@@ -220,6 +220,8 @@ const STOOP_OUT = 1.1;
 const DOOR_OUT = 1.3;
 /** a pedestrian is added / removed no closer to the player than this (m), so the crowd changes out of sight */
 const PED_SWAP_CLEAR = 35;
+/** metres between strangers when the crowd is first placed */
+const STRANGERS_APART = 0.9;
 /** real-street map: the opening crowd stands within this distance (m) of the start point (the grid map spreads it over the whole map) */
 const OPENING_CROWD_RADIUS = 240;
 const PED_TICK = 0.25;
@@ -703,8 +705,16 @@ export class TrafficSystem {
       const local = ids.filter((id) => dist(nodes[id].pos, this.playerAt) <= OPENING_CROWD_RADIUS);
       if (local.length >= Math.max(8, this.pedTarget)) openIds = local;
     }
-    for (let i = 0; i < this.pedTarget; i++) this.addPed(this.pickPedNode(openIds, 0, false), cross);
+    for (let i = 0; i < this.pedTarget; i++) this.addPed(this.roomy(this.pickPedNode(openIds, 0, false), openIds), cross);
     this.formGroups();
+  }
+
+  /** `node`, or if somebody already stands there the next one along the list with room: strangers do not start inside each other. Draws no random number. */
+  private roomy(node: GraphNode, ids: string[]): GraphNode {
+    const nodes = this.grid.sidewalks.nodes, taken = (n: GraphNode): boolean => this.peds.some((p) => dist(p.body.pos, n.pos) < STRANGERS_APART);
+    if (!taken(node)) return node;
+    for (let k = 1, at = ids.indexOf(node.id); k <= ids.length; k++) { const n = nodes[ids[(at + k * 7) % ids.length]]; if (!taken(n)) return n; }
+    return node;
   }
 
   private addPed(node: GraphNode, cross: Set<string>, rng: Rng = this.rng): void {

@@ -129,6 +129,16 @@ function trunkWidths(g: THREE.BufferGeometry, arms: ReadonlySet<number>): (heigh
   return (height) => { const b = Math.min(bands.length - 1, Math.max(0, Math.floor(height / 0.02))); return Math.max(bands[b], bands[b - 1] ?? 0, bands[b + 1] ?? 0) || 0.15; };
 }
 
+/** how far the resting hand is closed toward the grip: the baked one stands with its fingers stiffly spread */
+const REST_CURL = 0.3;
+function relaxHands(g: THREE.BufferGeometry, b: BakedHands): void {
+  for (const [name, at] of [['position', 0], ['normal', 1]] as const) {
+    const a = g.getAttribute(name), to = b.grip[at];
+    for (let i = 0; i < b.ids.length; i++) for (let c = 0; c < 3; c++) a.setComponent(b.ids[i], c, a.getComponent(b.ids[i], c) * (1 - REST_CURL) + to[i * 3 + c] * REST_CURL);
+    a.needsUpdate = true;
+  }
+}
+
 /** Adds one baked person (a parsed glb) to the set. Returns false, and adds nothing, when the file lacks a bone or a level. */
 export function adoptRocket(entry: RocketEntry, scene: THREE.Object3D, baked: BakedHands | null = null): boolean {
   const byLevel = LEVELS.map(([name]) => {
@@ -157,6 +167,7 @@ export function adoptRocket(entry: RocketEntry, scene: THREE.Object3D, baked: Ba
     if (mat.map) { mat.map.colorSpace = THREE.SRGBColorSpace; mat.map.anisotropy = 4; }
     let hands: HandShapes | null = null;
     if (baked) {
+      if (level === 0) relaxHands(g, baked);
       // a version 2 file: the resting hand is already curled, and the closed ones are kept beside the close level
       if (level === 0) {
         hands = new BakedHandShapes(g, baked);
@@ -249,7 +260,9 @@ export function buildRocketPerson(which: number, rng?: Rng): PedModel | null {
   group.userData.splay = 0.02;
   // the bake leaves the arms a little out from straight down (the elbow joint says how far): the pose layers take it back
   const elbow = group.getObjectByName('armL')?.children.find((c) => c.name === 'elbow');
-  if (elbow) group.userData.armRest = Math.atan2(Math.abs(elbow.position.x), Math.abs(elbow.position.y));
+  if (elbow) group.userData.armRest = Math.atan2(Math.abs(elbow.position.x), Math.abs(elbow.position.y)) + 0.05;
+  // judged on pictures (26 Dec): a jacket's width must not hold the arms out, the idle lean and glances read large on these bodies, feet a hip apart
+  group.userData.splayMax = 0.07; group.userData.calm = 0.55; group.userData.stance = 0.033;
   group.userData.hands = new RocketHands(handy, L.holdL, L.holdR, L.handScale);
   group.userData.halfWidth = (y: number): number => L.halfWidth(y / group.scale.y) * group.scale.x;
   if (L.feet) group.userData.feet = L.feet;
