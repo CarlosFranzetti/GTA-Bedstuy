@@ -34,7 +34,7 @@ export const STOCK: Record<Quality, StockTier> = {
   phone: { bodies: 8, officers: 3, picture: 0, dir: 'low/', mid: 1, far: 14, rotate: 45, cull: true },
   low: { bodies: 12, officers: 3, picture: 0, dir: 'low/', mid: 10, far: 28, rotate: 30, cull: true },
   medium: { bodies: 20, officers: 3, picture: 576, dir: '', mid: 12, far: 40, rotate: 30, cull: false },
-  high: { bodies: 99, officers: 3, picture: 0, dir: '', mid: 12, far: 40, rotate: 30, cull: false },
+  high: { bodies: 24, officers: 3, picture: 768, dir: '', mid: 12, far: 40, rotate: 30, cull: false },
 };
 
 /** which part of the crowd a body serves (rocketPick matches sex and age) */
