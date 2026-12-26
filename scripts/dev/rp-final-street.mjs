@@ -15,8 +15,9 @@ const srv = spawn('node', [ROOT + '/node_modules/vite/bin/vite.js', 'preview', '
 for (let i = 0; i < 120; i++) { try { if ((await fetch(`http://localhost:${port}/`)).ok) break; } catch { /* wait */ } await new Promise((r) => setTimeout(r, 250)); }
 const hard = setTimeout(() => { console.log('timed out'); srv.kill(); process.exit(2); }, 12 * 60_000);
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-let cam = null;
-for (const rocket of [1, 0]) {
+// --cam '<the camera line a run printed>' draws only the old people, from that camera (a second page can be lost for memory)
+let cam = arg('cam', '') ? JSON.parse(arg('cam')) : null;
+for (const rocket of cam ? [0] : [1, 0]) {
   try {
     const ctx = await browser.newContext({ viewport: { width: 1600, height: 900 } });
     const page = await ctx.newPage();
