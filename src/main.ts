@@ -261,7 +261,7 @@ const nightLights = new NightLights(scene, world.lamps, { poolSize: LIGHTING.lam
 nightLights.setExtraLamps(realWorld?.ringProps?.lamps ?? []); // real map: lamps streamed in the outer rings get pooled lights too
 const sunFlare = new SunFlare(scene);
 // wet-street / rain state: patches the ground materials in place, so it is built before the shader warm-up compile
-const weather = new Weather(scene, materials, { rainStreaks: 2000 }); // streak pool; the tier sets how many are drawn
+const weather = new Weather(scene, materials, { rainStreaks: 2000, lanePaint: realMapChosen && import.meta.env.VITE_LANES !== '0' }); // streak pool; the tier sets how many are drawn
 weather.setRainStreaks(tier0.rainStreaks);
 weather.attach({ dayNight, audio: new WeatherAudio(() => audio.ambienceHost) });
 weather.setTier(quality);

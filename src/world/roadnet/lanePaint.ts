@@ -5,7 +5,7 @@
  *   0.22..3.45 red bus lane, 3.45..3.57 white line, the travel lane, 7.93..9.85 hatched buffer, 9.95..11.75 green bike lane,
  *   11.82..11.95 yellow kerb line. BUS ONLY before each crossing, bike marks, green bars through crossings and junctions,
  * patches and pink survey marks. A blue bus stop pole and a plain shelter stand on the north walk past Throop.
- * Off unless built with VITE_LANES=1.
+ * On; VITE_LANES=0 builds without it.
  */
 import * as THREE from 'three';
 import { Rng } from '@/core/Rng';
@@ -15,7 +15,7 @@ import type { Derived } from './derive';
 import type { RoadNet } from './RoadNet';
 import type { IMaterialLibrary, StaticCollider } from '@/world/types';
 
-export const LANES_ON: boolean = import.meta.env.VITE_LANES === '1';
+export const LANES_ON: boolean = import.meta.env.VITE_LANES !== '0';
 
 /** across the road, metres from the north edge */
 export const LANE_Q = {

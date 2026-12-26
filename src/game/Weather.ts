@@ -41,6 +41,8 @@ export interface WeatherOptions {
   /** Real seconds of rain, then of the wet phase, then of drying. */
   rainSeconds?: number;
   wetSeconds?: number;
+  /** the map has DeKalb's painted lanes (the real one) */
+  lanePaint?: boolean;
   dryingSeconds?: number;
   /** When true a dry spell of `dryGapSeconds` is followed by rain on its own. Default false (debug / menu driven). */
   autoCycle?: boolean;
@@ -85,8 +87,7 @@ const WET_SPECS: readonly WetSpec[] = [
   { key: 'asphalt', dark: 0.55, rough: 0.22, puddles: 1, env: 1.0 },
   { key: 'asphaltWorn', dark: 0.6, rough: 0.24, puddles: 1, env: 1.0 },
   { key: 'crosswalk', dark: 0.7, rough: 0.3, puddles: 1, env: 0.6 },
-  // LANES: only when the paint is built in, so a build without it never makes the atlas
-  ...(import.meta.env.VITE_LANES === '1' ? [{ key: 'lanePaint' as const, dark: 0.68, rough: 0.32, puddles: 1, env: 0.6 }] : []),
+  { key: 'lanePaint', dark: 0.68, rough: 0.32, puddles: 1, env: 0.6 },
   { key: 'concrete', dark: 0.68, rough: 0.5, puddles: 0.35, env: 0.6 },
   { key: 'bluestone', dark: 0.66, rough: 0.5, puddles: 0.35, env: 0.6 },
   { key: 'curb', dark: 0.72, rough: 0.55, puddles: 0, env: 0.5 },
@@ -505,6 +506,7 @@ export class Weather {
     // patch the shared ground materials (every variant), each with its own wet uniforms but the shared mask
     const seen = new Set<THREE.Material>();
     for (const spec of WET_SPECS) {
+      if (spec.key === 'lanePaint' && !opts.lanePaint) continue; // LANES: asking for it would paint the atlas on a map that has no lanes
       for (let v = 0; v < 4; v++) {
         let m: THREE.Material;
         try { m = materials.get(spec.key, v); } catch { break; }
