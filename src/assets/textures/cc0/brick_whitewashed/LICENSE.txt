@@ -1,0 +1,10 @@
+Texture set: brick_whitewashed (painted brick)
+Source: Poly Haven asset whitewashed_brick
+Source URL: https://polyhaven.com/a/whitewashed_brick
+Author: Charlotte Baglioni (via Poly Haven)
+License: CC0 1.0 Universal (public domain dedication)
+Licence URL: https://creativecommons.org/publicdomain/zero/1.0/
+Verified: polyhaven.com/license states "Our assets are all licensed as CC0" (read 2026-12-25 by seat HUNTWALLS)
+
+Files: colour (blotches flattened, hue and contrast adjusted), OpenGL normal and roughness, resized from the 2K JPGs to 1024 and 512 px
+by scripts/dev/walls2-build.py.

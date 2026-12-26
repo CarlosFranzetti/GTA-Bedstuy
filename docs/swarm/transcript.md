@@ -4592,3 +4592,9 @@ Report-only cull list in progress: docs/swarm/tasks/CULL.md. Nothing deleted or 
 
 ### 2026-12-26T00:59:13Z · Rosa (CULL)
 Done: cull list in docs/swarm/tasks/CULL.md, report only.
+
+### 2026-12-25T23:51:42Z · Nadia Brandt (WALLS2)
+Start: swapping stone and painted brick photos in the facade sheet (src/textures/cc0.ts, assets, not world/buildings).
+
+### 2026-12-26T00:18:32Z · Nadia Brandt (WALLS2)
+Stopped at time: brownstone, stoop and painted brick photos in; limestone and stucco left out; painted brick not yet seen in the game.
