@@ -4697,3 +4697,6 @@ done: one invented uniform with peaked cap on three officer bodies, new caps and
 
 ### 2026-12-26T07:51:20Z · Nadia Brooks (LIFEFIN)
 Start: finishing NPCMIND in src/game/npc, tests, costs, play script. main.ts untouched.
+
+### 2026-12-26T09:03:28Z · Nadia Brooks (LIFEFIN)
+Wrap-up: goods and bus stop done, switch still OFF, not ready: the browser play run did not finish. Notes docs/swarm/tasks/LIFEFIN.md.
