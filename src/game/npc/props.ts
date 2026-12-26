@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three';
 import type { Pedestrian } from '@/entities/Pedestrian';
+import { collarOf, dogShape, PHASES } from './dogShape';
 
 export type PropKind = 'bag' | 'dog' | 'phone' | 'table' | 'hat';
 export interface Prop {
@@ -15,19 +16,16 @@ export interface Prop {
 }
 
 type Box = readonly [w: number, h: number, d: number, x: number, y: number, z: number, color: string, shade?: number];
-const COATS = ['#8a6a46', '#2d2926', '#d2c3a0', '#a9a29a', '#6b4a30', '#c4894a'];
 const BAGS = ['#c9c4b6', '#3f5a46', '#8d3f35', '#4b5566', '#b98d4e'];
 const GOODS = ['#a34a3a', '#c9a24a', '#4d6b7a', '#6f7f4a', '#8c6a8a', '#c8bfa8', '#3f4448'];
 
 function boxes(kind: PropKind, seed: number): Box[] {
-  const c = COATS[seed % COATS.length], g = (i: number): string => GOODS[(seed + i * 3) % GOODS.length];
+  const g = (i: number): string => GOODS[(seed + i * 3) % GOODS.length];
   switch (kind) {
     case 'bag': { const b = BAGS[seed % BAGS.length]; return [[0.26, 0.3, 0.13, 0, -0.28, 0, b], [0.02, 0.16, 0.02, -0.08, -0.06, 0, b, 0.8], [0.02, 0.16, 0.02, 0.08, -0.06, 0, b, 0.8], [0.08, 0.12, 0.06, 0.05, -0.1, 0.01, '#7d8b4a'], [0.05, 0.2, 0.05, -0.05, -0.08, 0, '#c39a5b']]; }
     case 'phone': return [[0.075, 0.15, 0.012, 0, 0.05, 0, '#1b1d20']];
     case 'hat': return [[0.34, 0.025, 0.32, 0, 0.02, 0, '#6d2f2a'], [0.21, 0.13, 0.2, 0, 0.09, 0, '#7a352e'], [0.215, 0.03, 0.205, 0, 0.045, 0, '#22201f']];
-    case 'dog': return [
-      [0.2, 0.2, 0.46, 0, 0.3, 0, c], [0.14, 0.15, 0.17, 0, 0.42, -0.3, c], [0.07, 0.06, 0.1, 0, 0.4, -0.42, c, 0.5], [0.04, 0.07, 0.04, 0.05, 0.52, -0.3, c, 0.5], [0.04, 0.07, 0.04, -0.05, 0.52, -0.3, c, 0.5],
-      [0.04, 0.04, 0.2, 0, 0.4, 0.3, c, 0.5], [0.05, 0.2, 0.05, 0.07, 0.1, -0.17, c, 0.6], [0.05, 0.2, 0.05, -0.07, 0.1, -0.17, c, 0.6], [0.05, 0.2, 0.05, 0.07, 0.1, 0.17, c, 0.6], [0.05, 0.2, 0.05, -0.07, 0.1, 0.17, c, 0.6]];
+    case 'dog': return []; // dogShape.ts
     case 'table': {
       const out: Box[] = [[1.5, 0.04, 0.62, 0, 0.74, 0, '#8b8478'], [1.52, 0.2, 0.02, 0, 0.64, -0.31, g(1), 0.9], [0.04, 0.72, 0.04, -0.7, 0.36, -0.26, '#4a4845'], [0.04, 0.72, 0.04, 0.7, 0.36, -0.26, '#4a4845'], [0.04, 0.72, 0.04, -0.7, 0.36, 0.26, '#4a4845'], [0.04, 0.72, 0.04, 0.7, 0.36, 0.26, '#4a4845']];
       for (let i = 0; i < 9; i++) { const k = (seed * 7 + i * 13) % 10; const w = 0.1 + (k % 3) * 0.03, h = 0.06 + ((k * 7) % 5) * 0.045; out.push([w, h, 0.13, -0.62 + (i % 5) * 0.3 + (k % 2) * 0.03, 0.76 + h / 2, i < 5 ? -0.14 : 0.14, g(i)]); }
@@ -40,7 +38,8 @@ function boxes(kind: PropKind, seed: number): Box[] {
 const VERTS_PER_BOX = 36;
 interface Template { pos: Float32Array; nrm: Float32Array; col: Float32Array; n: number }
 const cache = new Map<string, Template>();
-function template(kind: PropKind, seed: number): Template {
+function template(kind: PropKind, seed: number, phase = 0): Template {
+  if (kind === 'dog') { const k = `dog:${seed % 36}:${phase}`; let d = cache.get(k); if (!d) cache.set(k, d = dogShape(seed % 36, phase)); return d; }
   const s = kind === 'hat' || kind === 'phone' ? 0 : seed % 30, key = `${kind}:${s}`;
   let t = cache.get(key);
   if (t) return t;
@@ -60,6 +59,8 @@ function template(kind: PropKind, seed: number): Template {
   return t;
 }
 
+/** a dog's corners, rounded up, and the lead's (two four-sided pieces) */
+const DOG_VERTS = 2250, LEAD_VERTS = 48;
 /** How far from the player a prop is still written (m). */
 const DRAW_RANGE = 60;
 
@@ -76,7 +77,7 @@ export class NpcProps {
   private readonly e = new THREE.Euler(0, 0, 0, 'YXZ');
 
   constructor(private readonly scene: THREE.Object3D, readonly cap: number) {
-    this.max = cap * 420;
+    this.max = cap * 420 + 4 * (DOG_VERTS + LEAD_VERTS);
     this.pos = new THREE.BufferAttribute(new Float32Array(this.max * 3), 3); this.nrm = new THREE.BufferAttribute(new Float32Array(this.max * 3), 3); this.col = new THREE.BufferAttribute(new Float32Array(this.max * 3), 3);
     for (const a of [this.pos, this.nrm, this.col]) a.setUsage(THREE.DynamicDrawUsage);
     this.geo.setAttribute('position', this.pos); this.geo.setAttribute('normal', this.nrm); this.geo.setAttribute('color', this.col);
@@ -103,9 +104,11 @@ export class NpcProps {
     for (const p of this.list) {
       p.t += dt;
       if (!this.place(p, player)) continue;
-      const t = template(p.kind, p.seed);
-      if (o + t.n > this.max) break;
+      const walking = p.kind === 'dog' && p.ped?.pose === 'walk';
+      const t = template(p.kind, p.seed, walking ? 1 + Math.floor((p.t * 1.7 % 1) * (PHASES - 1)) : 0);
+      if (o + t.n + (p.kind === 'dog' ? LEAD_VERTS : 0) > this.max) break;
       this.write(t, o); o += t.n;
+      if (p.kind === 'dog') o += this.lead(p, o);
     }
     this.mesh.visible = o > 0;
     this.geo.setDrawRange(0, o);
@@ -127,7 +130,7 @@ export class NpcProps {
     const put = (right: number, fwd: number, y: number, rx = 0): void => { this.m.makeRotationFromEuler(e.set(rx, yaw, 0)).setPosition(b.pos.x + c * right + s * fwd, y, b.pos.z + s * right - c * fwd); };
     if (p.kind === 'dog') {
       const moving = ped.pose === 'walk';
-      put(0.55, 0.3, g.y + (moving ? Math.abs(Math.sin(p.t * 9)) * 0.03 : 0), moving ? Math.sin(p.t * 9) * 0.04 : -0.12);
+      put(0.62, 0.45, g.y + (moving ? Math.abs(Math.sin(p.t * 1.7 * Math.PI * 2)) * 0.012 : 0));
       return true;
     }
     if (p.kind === 'table') {
@@ -141,6 +144,20 @@ export class NpcProps {
     this.v.set(0, p.kind === 'phone' ? -0.33 : -0.3, 0).applyMatrix4(elbow.matrixWorld);
     this.m.makeRotationFromEuler(e.set(0, yaw + (p.kind === 'bag' ? Math.PI / 2 : 0), 0)).setPosition(this.v.x, this.v.y, this.v.z);
     return true;
+  }
+
+  /** The lead: from the hand to the collar, hanging a little. Returns the corners written. */
+  private lead(p: Prop, o: number): number {
+    const elbow = p.ped!.npcElbow(1);
+    if (!elbow) return 0;
+    elbow.updateWorldMatrix(true, false);
+    const a = new THREE.Vector3(0, -0.3, 0).applyMatrix4(elbow.matrixWorld), k = collarOf(p.seed % 36), b = new THREE.Vector3(0, k.y, k.z).applyMatrix4(this.m);
+    const mid = a.clone().add(b).multiplyScalar(0.5); mid.y -= 0.1;
+    const P = this.pos.array as Float32Array, N = this.nrm.array as Float32Array, C = this.col.array as Float32Array, w = 0.007;
+    let i = o * 3;
+    const put = (v: THREE.Vector3, x: number, y: number, nx: number, ny: number, nz: number): void => { P[i] = v.x + x; P[i + 1] = v.y + y; P[i + 2] = v.z; N[i] = nx; N[i + 1] = ny; N[i + 2] = nz; C[i] = 0.035; C[i + 1] = 0.03; C[i + 2] = 0.03; i += 3; };
+    for (const [u, v] of [[a, mid], [mid, b]] as const) for (const [x0, y0, x1, y1, nx, ny] of [[-w, -w, w, w, 0.7, -0.7], [w, w, -w, -w, -0.7, 0.7], [-w, w, w, -w, 0.7, 0.7], [w, -w, -w, w, -0.7, -0.7]] as const) { put(u, x0, y0, nx, ny, 0); put(u, x1, y1, nx, ny, 0); put(v, x1, y1, nx, ny, 0); put(u, x0, y0, nx, ny, 0); put(v, x1, y1, nx, ny, 0); put(v, x0, y0, nx, ny, 0); }
+    return (i / 3) - o;
   }
 
   private write(t: Template, o: number): void {
