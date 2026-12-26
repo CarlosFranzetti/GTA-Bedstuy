@@ -464,9 +464,11 @@ The full list with dates is in `docs/swarm/PRD.md` (Stage 13 onwards).
 
 - TITLE MUSIC DECIDED by the owner, 24 Dec: "i like the current load music its great": keep track A (`public/theme/title-a.mp3`).
 - RADIO REVIEW PAGE (his ask, 24 Dec): https://claude.ai/artifact/1E949jgsj5ebvtHaYrHwxZ, private; his votes and options are read at every check-in (how: end of `docs/swarm/teams/WAVE-DEC24.md`) and acted on.
-- LIVE since 23:44 UTC, 25 Dec: `cdfcb07b`, round 22. Release check CLEAN: every folder, four boots (desktop real 465k triangles, 223 draws; grid 489k, 225; phone real 282k, 76; phone grid 189k, 96), single file 11,210,665 bytes.
+- LIVE since 01:14 UTC, 26 Dec: `54d4e3e4`, round 23. Release check CLEAN: every folder, four boots (desktop real 461k triangles, 212 draws; grid 490k, 227; phone real 283k, 78; phone grid 167k, 96), single file 11,322,695 bytes.
+  In it: skin from open pictures (FACES6), eyes that hold from the side (HEADS), clothes with folds and wear (CLOTHES). The realistic people are NOT in it: they sit on the session branch behind `?rocket=1`.
+- WAS LIVE since 23:44 UTC, 25 Dec: `cdfcb07b`, round 22. Release check CLEAN: every folder, four boots (desktop real 465k triangles, 223 draws; grid 489k, 225; phone real 282k, 76; phone grid 189k, 96), single file 11,210,665 bytes.
   In it: new hair, hats and beards (`HAIR.md`), the five-step tutorial (`TUTOR2.md`), a finger never asks for the pointer lock (`Input.requestLock`), so phones keep touch hints.
-- ROUND 23, 26 Dec (live only if the line above says so): skin from open pictures (FACES6), eyes that hold from the side (HEADS), clothes with folds and wear (CLOTHES). The kit for real buildings is in, OFF (`FACADE_KIT_ON`, `docs/swarm/tasks/FACADEKIT.md`). Waiting on their branches, unseen: SCENES2, WALLS2.
+- The kit for real buildings is in, OFF (`FACADE_KIT_ON`, `docs/swarm/tasks/FACADEKIT.md`). Waiting on their branches, unseen: SCENES2, WALLS2.
 - STREET VIEW, his question of 26 Dec (an app that takes screenshots, reference only): Google's Geo Guidelines, read that day, say no screenshots "for any purpose", no offline copies, no creating data from the images, nonprofit projects included. So no capture tool. Links that open Street View are allowed (Maps URLs, no key). Offered: his own photos, Mapillary (CC BY-SA, check its terms first).
 - ELEVENLABS, his idea of 25 Dec: three demo lines made with his own account (644 credits, voices Callum, Dot, Toby). Waiting for his ears. Nothing goes in the game before his yes and a look at the plan's terms.
 - LESSON: seats' worktrees under `.claude/worktrees/` were committed by the autosave as links; the folder is now in `.gitignore`. Merge a seat's branch, never its folder.
