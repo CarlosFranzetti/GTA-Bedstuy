@@ -101,3 +101,27 @@ _rep(FLIP_C,'g07',K('garrett','g07','Mmm.',0.8,0.3,-5),K('garrett','x06','So.',0
 _rep(FLIP_C,'g13',K('garrett','x07','and ideally, well,',0.95,0.6,-2),K('garrett','x08','gone by closing.',1.08,0.45,-3))            # EDIT
 _rep(FLIP_C,'g14',K('garrett','x09','We prefer to, we like to say,',1.02,-0.2))                                                     # EDIT: self-correction
 _rep(FLIP_C,'g23',K('garrett','g23','welcome.',0.75,0.75),K('candace','x10','Aww.',0.8,0.25,-2))                                     # EDIT
+
+for _i in FLIP_C:
+    if _i['gap']>0.3: _i['gap']=round(0.3+(_i['gap']-0.3)*0.45,2)
+FLIP_C=[x for x in FLIP_C if x.get('id') not in ('g07','x06','f07')]   # keeps it near 90 s
+
+def P(i,gap,who,db=0): return dict(who=who,id=i,text='',gap=gap,db=db)
+FLIP_B=[R('trent','WBSY Talk presents: Flip That Brownstone!',0), R('trent','With your host, Candace Prowse.',0.3),
+ P('p01',0.2,'candace',1), Br('candace',0.3), P('p02',0.05,'candace'), P('p03',0.6,'candace'), P('p04',0.3,'candace'),
+ P('p05',0.45,'garrett'), P('p06',0.55,'garrett'), P('p07',0.6,'candace'), P('p08',0.8,'garrett'), Br('garrett',0.45), P('p09',0.05,'garrett'),
+ P('p10',0.35,'candace'), P('p11',-0.1,'garrett'), P('p12',-0.15,'candace'), P('p13',0.6,'garrett'), P('p14',0.3,'candace'), P('p15',0.7,'garrett'), Fx('groan',0.1)]
+# Mercer B goes on past the Hakim call once the later takes exist
+MERCER_B=MERCER_B+[T('b13',0.05,3), H('h05',0.75), H('h06',0.45), T('b14',0.3), R('boards','That is not a thing.',0.3), T('b16',0.75)]
+
+# C now that the tagged Turbo takes exist: swap the stand-ins for them
+def _swap(lst,ids,*new):
+    i=next(n for n,x in enumerate(lst) if x.get('id')==ids[0]); lst[i:i+len(ids)]=list(new)
+_swap(MERCER_C,['a04','b01'],T('c01',0,2))
+_swap(MERCER_C,['a10','e04','a11'],T('c04',-0.9,2))
+_swap(MERCER_C,['e05'],T('c07',0.5))
+for _n,_x in enumerate(MERCER_C):
+    if _x.get('id')=='b09': MERCER_C[_n]=dict(_x)
+MERCER_C=MERCER_C+[T('c13',0.05,3), K('buck','a30','Do you sell shade?',0.94,0.6,-3), H('h05',0.75), H('h06',0.45), T('c14',0.25), T('b14',0.2), R('boards','That is not a thing.',0.3), T('b16',0.75)]
+
+MERCER_C=MERCER_C[:-2]   # ends on 'shade permit', to stay near 90 s
