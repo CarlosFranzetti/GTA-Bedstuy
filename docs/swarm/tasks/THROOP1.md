@@ -79,7 +79,8 @@ The owner's rule: build Throop as it is now.
 - Cost of each run by itself, triangles / meshes (`throop-fronts.test.ts`): west far 272/1, phone 452/7, low 1,514/10, medium 19,912/10; east 200/1, 318/5, 844/5, 20,008/6; north 208/1, 300/6, 1,028/8, 18,590/8; the two back houses 1,262 and 1,468 on medium.
 - Shots: `scripts/dev/throop1-shots.json` with `scripts/dev/facade2-shoot.mjs`.
 - In the running game, medium, before -> after (whole frame, shadow passes counted; the after build also has KOSCEAST on, the switch is shared): corner 817k/359 draws -> 919k/369; west wall 822k/340 -> 925k/350; the pair 922k/348 -> 1,103k/364;
-  east wall 1,024k/490 -> 1,154k/495; north corner 1,047k/371 -> 1,131k/361. So 84k to 201k more triangles, -10 to +16 draws. Low, after only: 426k/230, 484k/217, 466k/307, 475k/187.
+  east wall 1,024k/490 -> 1,154k/495; north corner 1,047k/371 -> 1,131k/361. So 84k to 201k more triangles, -10 to +16 draws. Low, before -> after: corner 459k/221 -> 426k/230; pair 518k/209 -> 484k/217; east wall 482k/290 -> 466k/307; north corner 494k/186 -> 475k/187 (fewer triangles, 1 to 17 more draws). After those low pictures the low tier's window frames were made dark (one quad a window, about 60 a run): tests only, not photographed again.
+- Low draws round arches as flat heads (seen on the low pictures).
 - Sheet: `docs/swarm/teams/sheets/throop1-1.jpg` (tool `scripts/dev/throop1-sheet.py`).
 - Smooth render ('stucco' on a front) uses the plaster sheet with rain streaks and joints; `black` panes are unlit dark glass; window frames are thin and dark (the painted white frame is cropped off).
 - Weak: lit windows at night are all the same white (landmark windows share one seed; ordinary lots vary); shop and door glass is pale by day; the two back houses still use the older kit windows with white frames; no street furniture beyond bins, skips, basket, grates and cellar doors.
