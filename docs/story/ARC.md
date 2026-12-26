@@ -122,7 +122,7 @@ The act's question: what will he rent of himself to get a hundred dollars? It no
 
 | # | id | Title | District | What you do | The turn or choice | Changes |
 |---|---|---|---|---|---|---|
-| 1 | `pico-rent-money` | Rent Money | Block | NEW first step: on the roof, press F on the horn (nothing; a pigeon). Then as written: the envelope, WAX DELI, two records, the sleeve | spend the rent (the player does it) | `pico.sleeveCredit`; Rafa's number. Page kept; add the roof step and Pemberton's notice |
+| 1 | `pico-rent-money` | Rent Money | Block | NEW first step: on the roof, press F on the horn (nothing; a pigeon). Then as written: the envelope, THE WAX MUSEUM, two records, the sleeve | spend the rent (the player does it) | `pico.sleeveCredit`; Rafa's number. Page kept; add the roof step and Pemberton's notice |
 | 2 | `pico-lunes-night` | Lunes Night | Gantry | the first real drive: records across the map (fragile), then the Monday set; trains overhead shake the meter every 50 s (+ or - 3 by what is playing) | play theirs or yours | $90; Monday residency; the mirror ball promised |
 | 3 | `pico-paper-the-walls` | Paper the Walls | Thistledown, Wexcombe, Yards | flyers on Pennywhistle Row and Quillfeather Parade; posters; a poster on a non-board wall near the station house gets a witness: Act 1's first heat (lose it or eat it) | the last board is a man's sign | $60, two thirds paid |
 | 4 | `pico-clems-corner` | Clem's Corner | Yards | as written: talk down, walk or fight | all three real | `pico.clem.*`. Page kept word for word |

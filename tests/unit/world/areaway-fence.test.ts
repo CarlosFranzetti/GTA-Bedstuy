@@ -45,7 +45,7 @@ describe('areaway iron fence colliders', () => {
     expect(byLot.size).toBeGreaterThan(100);
     for (const [id, list] of byLot) {
       expect(list.length, id).toBeGreaterThanOrEqual(1);
-      // a lot carrying an interior door (WAX DELI) gets one extra run: the 1.8 m door gap splits the fence
+      // a lot carrying an interior door (THE WAX MUSEUM) gets one extra run: the 1.8 m door gap splits the fence
       expect(list.length, id).toBeLessThanOrEqual(doorLot(id) ? 4 : 3);
       for (const c of list) { expect(c.shape.kind).toBe('segment'); expect(lenOf(c), id).toBeGreaterThanOrEqual(0.049); }
     }

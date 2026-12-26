@@ -1,5 +1,5 @@
 /**
- * WAX DELI shop panel: browse the bins, preview a record (20 s), buy with cash, sell back at half price, and
+ * THE WAX MUSEUM shop panel: browse the bins, preview a record (20 s), buy with cash, sell back at half price, and
  * press free records from the player's own Radio library. Touch-first: every control is a large button.
  *
  * Layout: header and tabs on top, a scrolling list, and a sticky footer (status, key hint, Close) that is always
@@ -84,12 +84,12 @@ export class ShopUi {
     this.root = this.el('div', 'shop-root');
     this.root.hidden = true;
     this.root.setAttribute('role', 'dialog');
-    this.root.setAttribute('aria-label', 'Wax Deli record bins');
+    this.root.setAttribute('aria-label', 'The Wax Museum record bins');
     this.root.setAttribute('data-ui-modal', ''); // the playtest state export reads this as "a menu is open"
     this.root.tabIndex = -1;
     const panel = this.el('div', 'shop-panel');
     const head = this.el('div', 'shop-head');
-    const title = this.el('h2', 'shop-title'); title.textContent = 'WAX DELI · Records & Sandwiches';
+    const title = this.el('h2', 'shop-title'); title.textContent = 'THE WAX MUSEUM · Records & Sandwiches';
     this.cashEl = this.el('div', 'shop-cash');
     this.countEl = this.el('div', 'shop-count');
     this.countEl.setAttribute('aria-hidden', 'true');

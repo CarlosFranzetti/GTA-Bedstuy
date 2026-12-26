@@ -29,7 +29,7 @@ export interface Character {
 
 export const CAST: readonly Character[] = [
   {
-    id: 'odette', name: 'Ms. Odette', full: 'Odette Brathwaite', role: 'Owner, Wax Deli (record shop)',
+    id: 'odette', name: 'Ms. Odette', full: 'Odette Brathwaite', role: 'Owner, The Wax Museum (record shop)',
     bio: 'Barbados-born, 71, on Throop since 1983. Sells records out of a former deli and still calls the till "the machine".',
     motive: 'Keep the shop open one more winter.', secret: 'She has been hiding the lease notices inside the jazz sleeves for two years and owes far more than she says.',
     reveal: 'back-rent', voice: { pitch: 0.9, rate: 0.9 },

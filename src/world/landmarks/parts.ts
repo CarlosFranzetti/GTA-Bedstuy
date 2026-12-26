@@ -2,6 +2,7 @@
  * LANDMARKS parts shared by the builders: window bands, cornices, fences, trees, benches, lamps, signs, crenellations.
  * All coordinates are site-local (see kit.ts). Nothing here imports roadnet.
  */
+import type { SignKind } from '@/textures/painters/signKinds';
 import * as THREE from 'three';
 import { buildCloudGeometry, CLOUD_CARDS, LITE_CARDS, SHRUB_CARDS } from '@/world/props/treeCloud';
 import { treePartsFor, type TreeStyle } from '@/world/data/streetTrees';
@@ -310,9 +311,9 @@ export function fence(k: Kit, x0: number, z0: number, x1: number, z1: number, o:
 // ----------------------------------------------------------------------------------------------- signs
 
 /** A sign board on a wall (or free standing) facing `out`, centred at (cx, y, cz); 4:1 board of width w. */
-export function signBoard(k: Kit, text: string, cx: number, y: number, cz: number, out: Dir2, w: number, bg: string, fg: string, proud = 0.08): void {
+export function signBoard(k: Kit, text: string, cx: number, y: number, cz: number, out: Dir2, w: number, bg: string, fg: string, proud = 0.08, kind?: SignKind): void {
   if (k.far) return;
-  const mat = signMaterial(k.lib, text, bg, fg);
+  const mat = signMaterial(k.lib, text, bg, fg, kind);
   const [rx, rz] = rightOf(out);
   const h = w / 4;
   const px = cx + out[0] * proud, pz = cz + out[1] * proud;

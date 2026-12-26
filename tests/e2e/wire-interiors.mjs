@@ -32,10 +32,10 @@ try {
   const enter = async () => { for (let i = 0; i < 6 && (await state()) === 'outside'; i++) { await press('KeyF'); await page.waitForTimeout(2500); } await waitState('inside'); };
   const press = async (k) => { await page.keyboard.down(k); await page.waitForTimeout(400); await page.keyboard.up(k); };
 
-  // --- Wax Deli
+  // --- The Wax Museum
   await goto(10.4, 34, 0); await page.waitForTimeout(800);
   const pr = await D(() => window.__gtaDebug.interiors.prompt(window.__gtaDebug.player.body.pos));
-  check('deli prompt', /WAX DELI/i.test(pr), pr);
+  check('deli prompt', /THE WAX MUSEUM/i.test(pr), pr);
   await enter();
   check('deli inside', (await D(() => window.__gtaDebug.interiors.current)) === 'deli');
   await page.waitForTimeout(800); await shot('deli');

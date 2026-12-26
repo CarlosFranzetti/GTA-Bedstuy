@@ -144,7 +144,7 @@ export function extractBounceSources(root: THREE.Object3D, maxSources = MAX_SOUR
   return out.length > maxSources ? out.filter((_, i) => i % Math.ceil(out.length / maxSources) === 0) : out;
 }
 
-/** Door-side sources from the interior definitions: AFTERSLOTH (violet, unmarked, only a crack of light), WAX DELI (gold), HOME (green). */
+/** Door-side sources from the interior definitions: AFTERSLOTH (violet, unmarked, only a crack of light), THE WAX MUSEUM (gold), HOME (green). */
 export function interiorDoorSources(): BounceSource[] {
   const tint: Record<string, [number, number, number, number]> = {
     club: [0.75, 0.25, 1.0, 0.9], deli: [1.0, 0.75, 0.3, 0.8], home: [0.4, 1.0, 0.55, 0.7],

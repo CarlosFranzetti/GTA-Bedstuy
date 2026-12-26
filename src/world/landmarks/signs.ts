@@ -5,6 +5,7 @@
  */
 import * as THREE from 'three';
 import type { IMaterialLibrary } from '@/world/types';
+import { paintShopSign, type SignKind } from '@/textures/painters/signKinds';
 
 const cache = new WeakMap<object, Map<string, THREE.Material>>();
 const W = 512, H = 128;
@@ -46,18 +47,23 @@ function paint(ctx: CanvasRenderingContext2D, text: string, bg: string, fg: stri
   }
 }
 
-export function signMaterial(lib: IMaterialLibrary, text: string, bg: string, fg: string): THREE.Material {
+/** `kind` (SIGNS2): paint the board as one of the shop sign kinds, in the board's own colours, instead of the plain board */
+export function signMaterial(lib: IMaterialLibrary, text: string, bg: string, fg: string, kind?: SignKind, tag = ''): THREE.Material {
   if (typeof document === 'undefined') return lib.sign(text, bg, fg);
   let m = cache.get(lib);
   if (!m) { m = new Map(); cache.set(lib, m); }
-  const key = `${text}|${bg}|${fg}`;
+  const key = `${text}|${bg}|${fg}${kind ? `|${kind}|${tag}` : ''}`;
+  const draw = (g: CanvasRenderingContext2D): void => {
+    if (!kind) { paint(g, text, bg, fg); return; }
+    paintShopSign(g, W, H, kind, { name: text, tag, pal: text.length, colors: kind === 'gold' ? undefined : [bg, fg, fg] }, text.length * 7919);
+  };
   let mat = m.get(key);
   if (mat) return mat;
   const canvas = document.createElement('canvas');
   canvas.width = W; canvas.height = H;
   const ctx = canvas.getContext('2d');
   if (!ctx) return lib.sign(text, bg, fg);
-  paint(ctx, text, bg, fg);
+  draw(ctx);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
@@ -70,7 +76,7 @@ export function signMaterial(lib: IMaterialLibrary, text: string, bg: string, fg
   if (ready && typeof ready.load === 'function') {
     void Promise.all([ready.load('84px "Anton"'), ready.load('700 50px "Barlow Condensed"')]).then(() => {
       if (canvas.width !== W) { repainted = true; return; } // already emptied and uploaded: keep what the GPU has
-      paint(ctx, text, bg, fg); tex.needsUpdate = true; repainted = true;
+      draw(ctx); tex.needsUpdate = true; repainted = true;
     }).catch(() => { repainted = true; });
   } else repainted = true;
   tex.onUpdate = free;

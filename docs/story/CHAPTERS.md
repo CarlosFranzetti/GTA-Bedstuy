@@ -27,7 +27,7 @@ Who: Pedro, Lana, Adele, Kyle, Stavros
 
 Wants his uncle's horn to play on his own street; says he wants a residency. Hides that it feels like a child's wish while he owes rent. Gets wrong that saying yes to everyone is generosity. It is mostly fear of asking. Reads a crowd by watching feet.
 
-Where: Pistachio Arms, WAX DELI  
+Where: Pistachio Arms, THE WAX MUSEUM  
 Who: Pedro
 
 **Question:** Is Pedro someone you want to be for twenty hours? What would you change about him?
@@ -72,7 +72,7 @@ Who: Akira
 
 Played bass on forty records and now keeps a chair, a radio and a sign on a corner. Wants his sign left alone and his name spelled right. Hides how much the sign means: his late wife lettered it. Gets wrong that accepting friendship means being rescued.
 
-Where: Clem's Corner, WAX DELI  
+Where: Clem's Corner, THE WAX MUSEUM  
 Who: Clem
 
 **Question:** Is Clem handled with enough respect? Anything about him you would cut or add?
@@ -110,7 +110,7 @@ Who: Yesenia
 
 The game opens on the roof. Pedro presses on his uncle's old horn and gets nothing but a startled pigeon. Downstairs, his cousin Yesenia hands him an envelope marked RENT and makes him spell the word. Then the record shop texts: a collector's Latin crates just came in. You walk over, just to look. You do not just look. You buy two records with the rent, and maybe spot a bass player's misspelled name on an old disco sleeve. Ms. Odette skips the lecture and gives you a phone number: a bar needs a DJ on Monday. The joke is that you spent it yourself. Now you have ten dollars, two records and a deadline.
 
-Where: Pistachio Arms, WAX DELI  
+Where: Pistachio Arms, THE WAX MUSEUM  
 Who: Pedro, Yesenia, Ms. Odette
 
 **Question:** Is blowing the rent on records a good enough opening, or should something bigger happen in the first ten minutes?

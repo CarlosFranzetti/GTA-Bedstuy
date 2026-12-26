@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the WAX DELI crates: downloads each source file, cuts a clip, re-encodes it small, and measures tempo.
+"""Builds THE WAX MUSEUM crates: downloads each source file, cuts a clip, re-encodes it small, and measures tempo.
 Two groups: PREWAR (ten public-domain 78s, 80 s mono clips) and DANCE (open-licence dance tracks, 1980-2025 rule, 60 s stereo clips).
 
 Run from anywhere:  python3 -I scripts/records/crate.py <work-dir> [only-id ...]

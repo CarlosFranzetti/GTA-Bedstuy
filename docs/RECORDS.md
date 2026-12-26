@@ -7,7 +7,7 @@ No copyrighted music is bundled. A record is one of four kinds:
 | kind | where it comes from | price | tempo |
 |---|---|---|---|
 | `procedural` | 8 original dance loops synthesised in `src/game/records.ts` (hip-hop instrumental, house, disco, techno, breaks, electro; parody titles, e.g. "Stoop Season", "Sloth Anthem"). Jazz, dub and trap were withdrawn on 21 Nov | $12 to $25 | exact |
-| `library` | "pressed" for free from a file in the player's Radio library (WAX DELI, tab "Press my music") | free | genre default, then measured by an onset estimate when the file is first decoded |
+| `library` | "pressed" for free from a file in the player's Radio library (THE WAX MUSEUM, tab "Press my music") | free | genre default, then measured by an onset estimate when the file is first decoded |
 | `drop` | a file in `src/assets/records/` (see below: it is BUNDLED into a deployed build) | free | genre default, then measured |
 | `archive` | 28 REAL recordings under invented sleeves, hosted build only: 18 openly licensed dance tracks (CC BY / CC BY-SA, 2005 to 2018) and ten public-domain 78s ("Pre-war dance floor", US, first published 1925 or earlier) | $11 to $38 by rarity | measured offline; tracks without a stable pulse are marked "not beat-matched" |
 | listening post | 4 real Kompakt tracks, STREAMED through SoundCloud's own player only (`src/game/listeningPost.ts`); never on the decks | stream only | none |
@@ -42,7 +42,7 @@ if a file's first beat is not at 0:00.
 ## Interiors (`src/world/interiors/`)
 Rooms are built procedurally 3 km off the map (`INTERIORS[id].origin`) with 2D wall colliders, so normal movement works. Walls face
 inward so the follow camera never shows a hole. Enter by standing at a door and pressing F; a 0.28 s fade covers the teleport.
-- **WAX DELI** (Throop Ave, east side): bins, owner NPC, listening station. F near the bins opens the shop.
+- **THE WAX MUSEUM** (Throop Ave, east side): bins, owner NPC, listening station. F near the bins opens the shop.
 - **AFTERSLOTH** (unmarked steel door on Kosciuszko St): opens 23:00 to 04:00 only, and only after the flag `aftersloth.unlocked`
   is set (the password mission). The booth needs the flag `aftersloth.slot`. Dark room, 12 to 20 dancers, beat-reactive floor
   tiles, strobe and lasers, bar ($6 drinks).

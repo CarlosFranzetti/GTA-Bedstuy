@@ -220,7 +220,7 @@ export function buildBrownstone(c: LotCtx, opts: BrownstoneOpts): RowResult {
     stoops.push({ x0, x1, z0: -S, z1: zEnd });
     // areaway fence along the building line (spear variant), open at the stoop foot and the basement entry
     if (!lite && S >= 2) {
-      // a shop door on this building line (Wax Deli) opens a third gap so the doorstep is walkable
+      // a shop door on this building line (The Wax Museum) opens a third gap so the doorstep is walkable
       const doorGaps = doorLocalXs(lot).map((dx) => [dx - DOOR_FENCE_GAP_HALF, dx + DOOR_FENCE_GAP_HALF]);
       const gaps = [[x0 - 0.05, x1 + 0.05], [entryX - ENTRY_GAP_HALF, entryX + ENTRY_GAP_HALF], ...doorGaps].sort((p, q) => p[0] - q[0]);
       let cx = 0.05;

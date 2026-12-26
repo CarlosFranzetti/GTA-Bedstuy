@@ -45,7 +45,7 @@ export const MINIMAP_LEGEND: ReadonlyArray<{ swatch: string; shape: 'arrow' | 'r
   { swatch: GOLD, shape: 'ring', text: 'Mission offer (gold pulsing ring)' },
   { swatch: '#ef4444', shape: 'ring', text: 'Mission goal (coloured ring)' },
   { swatch: POI_HOME, shape: 'house', text: 'HOME' },
-  { swatch: POI_DELI, shape: 'letter', text: 'D: WAX DELI' },
+  { swatch: POI_DELI, shape: 'letter', text: 'W: THE WAX MUSEUM' },
   { swatch: '#38bdf8', shape: 'dot', text: 'Waypoint (blue diamond, set on the map)' },
   { swatch: COP_RED, shape: 'dot', text: 'Police (flashing red/blue)' },
   { swatch: NORTH_FILL, shape: 'letter', text: 'N: north' },
@@ -344,7 +344,7 @@ export class Minimap {
   }
 
   /**
-   * Fixed places the player can navigate to (HOME, WAX DELI): a green house for HOME and a gold "D" for the deli, pinned to the
+   * Fixed places the player can navigate to (HOME, THE WAX MUSEUM): a green house for HOME and a gold "W" for the Wax Museum, pinned to the
    * rim when off the map; the one picked with N gets a ring. Legend: see the pause menu (MINIMAP_LEGEND).
    */
   private drawPois(ctx: CanvasRenderingContext2D, toMap: ToMap, half: number): void {
@@ -368,7 +368,7 @@ export class Minimap {
         ctx.stroke();
       }
       if (sel?.id === t.id) { ctx.beginPath(); ctx.arc(cx, cy, r + 3 * k, 0, Math.PI * 2); ctx.lineWidth = 2; ctx.strokeStyle = '#ffffff'; ctx.stroke(); }
-      drawIcon(ctx, t.id === 'home' ? 'home' : 'venue', cx, cy, { k: (r / 12) * (t.id === 'home' ? 1 : 12 / 11), letter: 'D' });
+      drawIcon(ctx, t.id === 'home' ? 'home' : 'venue', cx, cy, { k: (r / 12) * (t.id === 'home' ? 1 : 12 / 11), letter: 'W' });
     }
   }
 
