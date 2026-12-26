@@ -4759,3 +4759,9 @@ Start. Four faults in order: black oval on Throop at night, el train through int
 
 ### 2026-12-26T13:08:38Z · Delroy Ames (BUGS26)
 Done: all four fixed, committed. Oval was the player's head in the shot camera. Sheet docs/swarm/teams/sheets/bugs26-1.jpg. Not looked at on phone or high.
+
+### 2026-12-26T16:22:00Z · Noor (HAZEBAND)
+taking src/render/Pipeline.ts, new src/render/SceneDepth.ts, AoProxy.attachToPipeline: AO/haze/DoF will read the scene's own depth instead of the proxy render
+
+### 2026-12-26T17:38:45Z · Noor (HAZEBAND)
+band fixed: AO, haze and DoF now read the colour render's own depth; 96 of 99 landmark sites had been missing from the old stand-in depth. Draws down 24 to 36 at medium. No main.ts change.

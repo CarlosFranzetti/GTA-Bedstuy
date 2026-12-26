@@ -589,9 +589,10 @@ export class RenderProxies {
    * Call again after every `pipeline.setQuality` (the pass is rebuilt).
    */
   attachToPipeline(pipeline: object): boolean {
-    const gtao = (pipeline as { gtao?: { scene: THREE.Object3D } | null }).gtao;
-    this.aoActive = !!gtao;
-    if (!gtao) return false;
+    const gtao = (pipeline as { gtao?: { scene: THREE.Object3D; _renderGBuffer?: boolean } | null }).gtao;
+    // HAZEBAND: a pass that takes its depth from the colour render draws no scene of its own: nothing to hand over, no people copies
+    this.aoActive = !!gtao && gtao._renderGBuffer !== false;
+    if (!gtao || !this.aoActive) return false;
     gtao.scene = this.ao;
     return true;
   }
