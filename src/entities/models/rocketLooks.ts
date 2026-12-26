@@ -309,7 +309,7 @@ export function registerCast(e: CastEntry, grey: ArrayLike<number>, w: number, h
     const v = ref[c]; if (!v || c === 'skin' || c === 'hair') continue;
     cloth[c] = c === 'shoes' ? (lum(v) > 0.18 ? 'sneaker' : 'leather') : v[2] > v[0] * 1.25 && (c === 'bottom' || (c === 'layer' && tags.includes('denim'))) ? 'denim' : 'twill';
   }
-  metas.set(e.name, { ref, cloth, skinL: [28, 74], tone: e.tone ?? 'tan', elder: e.age === 'elder', eye: eyeAt(e.name), ownHat: !!m.hat, hairL: e.tone === 'deep' || e.tone === 'brown' ? 46 : undefined, darkHair: e.tone === 'deep' });
+  metas.set(e.name, { ref, cloth, skinL: [28, 74], tone: e.tone ?? 'tan', elder: e.age === 'elder', eye: eyeAt(e.name), ownHat: !!m.hat || !!e.tags?.includes('hasidic'), hairL: e.tone === 'deep' || e.tone === 'brown' ? 46 : undefined, darkHair: e.tone === 'deep' });
   const g = new Uint8Array(w * h); for (let i = 0; i < w * h; i++) g[i] = grey[i * stride];
   greys.set(e.name, { grey: g, w, h }); masks.delete(e.name);
 }

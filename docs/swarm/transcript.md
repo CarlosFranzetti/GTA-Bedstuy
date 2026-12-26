@@ -4837,3 +4837,9 @@ started: DEKALB2 merged, repairing pink house, long building, corner block first
 
 ### 2026-12-26T22:32:50Z · Hollis Marten (DEKALB3)
 A and B stand behind VITE_DEKALB2=1; the draw saving is not done; committing and handing back
+
+### 2026-12-26T21:25:15Z · Menachem-free seat Dalia Ferrante (HASIDIC)
+start: realistic Hasidic neighbours. New scripts/rocketbox-hasidic.mjs, small edits in rocketbox-bake.mjs, rocketPeople/rocketStock/rocketNamed/Pedestrian. Men first.
+
+### 2026-12-26T22:17:47Z · Dalia Ferrante (HASIDIC)
+men are in: five bodies, one kit; sheets docs/swarm/teams/sheets/hasidic-*.jpg; women not started

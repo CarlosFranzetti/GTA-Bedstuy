@@ -142,7 +142,7 @@ export class Pedestrian implements Entity {
   /** Optional rigged character source (GLB); when set, peds use it instead of the procedural model. */
   static characterSource: CharacterSource | null = null;
   /** ROCKET: when set (src/entities/models/rocketPeople.ts, `?rocket=1`), asked once per crowd pedestrian for another body; null keeps our own. */
-  static rocket: ((rng: Rng, id: string) => HumanModel | null) | null = null;
+  static rocket: ((rng: Rng, id: string) => HumanModel | string | null) | null = null;
   private amp = 0;
   /** this person's own walk (style, cadence, stride, arm swing, posture) and the clip player that uses it */
   private gait: Gait | null = null;
@@ -267,7 +267,11 @@ export class Pedestrian implements Entity {
       const n = (Pedestrian.characterSource as { variantCount?: number }).variantCount ?? 8;
       this.rig = Pedestrian.characterSource.instantiate(rng.int(0, n - 1)); g = this.rig.group;
     }
-    else { this.model = (!variant && Pedestrian.rocket ? Pedestrian.rocket(rng, id) : null) ?? buildPedModel(materials, rng, variant ? { variant } : undefined); g = this.model.group; }
+    else {
+      // a string is "build our own, as exactly this person" (HASIDIC: their dress is not to be drawn again)
+      const dealt = !variant && Pedestrian.rocket ? Pedestrian.rocket(rng, id) : null, as = typeof dealt === 'string' ? dealt : variant;
+      this.model = dealt && typeof dealt !== 'string' ? dealt : buildPedModel(materials, rng, as ? { variant: as } : undefined); g = this.model.group;
+    }
     g.rotation.order = 'YXZ';
     this.object3D = g;
     this.vitals = new PedVitals(id, this.person?.age ?? 'adult');
