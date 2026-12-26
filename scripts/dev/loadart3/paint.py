@@ -6,7 +6,7 @@ src, dst, K, grade = sys.argv[1], sys.argv[2], float(sys.argv[3]), sys.argv[4]
 pre = sys.argv[5] if len(sys.argv) > 5 else src[:-4]
 rng = np.random.default_rng(5)
 I = cv2.imread(src, -1); I = I[..., :3].astype('f')/(65535 if I.dtype == np.uint16 else 255)
-H, W = I.shape[:2]; U = H/1080
+H, W = I.shape[:2]; U = min(H, W)/1080
 def G(a, s): return cv2.GaussianBlur(a, (0, 0), max(s*U, .01))
 def lum(a): return a @ np.array([.114, .587, .299], 'f')
 def ss(x, a, b): t = np.clip((x-a)/(b-a), 0, 1); return t*t*(3-2*t)
