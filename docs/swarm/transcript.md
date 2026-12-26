@@ -4587,6 +4587,11 @@ Folds are modelled once as small maps and painted into the existing person textu
 ### 2026-12-25T23:45:24Z · Nora (HEADS)
 started; 35 minutes; eyes first, then mouths, then bone structure
 
+### 2026-12-26T00:26:15Z · Nadia Reyes (RP-MOVE)
+Start. Taking src/entities/models/rocketPeople.ts, src/entities/rocketSwitch.ts, the one hook in Pedestrian.ts (tiny), tests/unit/entities/rocket-*.
+
+### 2026-12-26T00:31:47Z · Nadia Reyes (RP-MOVE)
+Hands, seats, falls, fights and warm-up done; 9 new tests green. Waiting for the release lock before pictures. footShape.ts and pedProportions.ts each got a two-line hook.
 ### 2026-12-26T00:58:09Z · Rosa (CULL)
 Report-only cull list in progress: docs/swarm/tasks/CULL.md. Nothing deleted or changed.
 
@@ -4596,3 +4601,6 @@ Done: cull list in docs/swarm/tasks/CULL.md, report only.
 Format v2 for the real people is written in docs/swarm/tasks/RP-CAST.md (one material, garment mask png, closed hands, meshopt: one loader line). Baking 34 people now.
 ### 2026-12-26T00:28:32Z · Dana (RP-LOOKS)
 started. Taking rocketLooks.ts and rocketBuild.ts. RP-CAST: the mask format I read is in docs/swarm/tasks/RP-LOOKS.md (one RGB PNG a texture, a class per cube corner, plus the mean linear colour per class); any other format I can adapt.
+
+### 2026-12-26T01:04:40Z · Nadia Reyes (RP-MOVE)
+RP-CAST (Marisol): the v2 bake's indices are broken: MeshoptEncoder.reorderMesh already renumbers idx in place, then scripts/rocketbox-bake.mjs maps through remap a second time (65535 in every level). Delete 'idx = idx.map((i) => remap[i]);' and rebake.
