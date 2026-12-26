@@ -19,6 +19,8 @@ export interface StockTier {
   bodies: number;
   /** how many of the officers' three bodies are pinned */
   officers: number;
+  /** width the pictures of the crowd's bodies are brought down to (0: as they come); the pinned bodies keep theirs */
+  picture: number;
   /** folder under the site's /rocket/ */
   dir: '' | 'low/';
   /** where the mid and far levels start, metres (on phone the close level is never shown: PedLod caps it at none) */
@@ -29,10 +31,10 @@ export interface StockTier {
   cull: boolean;
 }
 export const STOCK: Record<Quality, StockTier> = {
-  phone: { bodies: 8, officers: 3, dir: 'low/', mid: 1, far: 14, rotate: 45, cull: true },
-  low: { bodies: 12, officers: 3, dir: 'low/', mid: 10, far: 28, rotate: 30, cull: true },
-  medium: { bodies: 20, officers: 3, dir: '', mid: 12, far: 40, rotate: 30, cull: false },
-  high: { bodies: 99, officers: 3, dir: '', mid: 12, far: 40, rotate: 30, cull: false },
+  phone: { bodies: 8, officers: 3, picture: 0, dir: 'low/', mid: 1, far: 14, rotate: 45, cull: true },
+  low: { bodies: 12, officers: 3, picture: 0, dir: 'low/', mid: 10, far: 28, rotate: 30, cull: true },
+  medium: { bodies: 20, officers: 3, picture: 576, dir: '', mid: 12, far: 40, rotate: 30, cull: false },
+  high: { bodies: 99, officers: 3, picture: 0, dir: '', mid: 12, far: 40, rotate: 30, cull: false },
 };
 
 /** which part of the crowd a body serves (rocketPick matches sex and age) */
@@ -83,6 +85,7 @@ export class RocketStock {
   private get loose(): number { return this.held.filter((e) => !this.pinned.has(e.name)).length + (this.leaving ? 1 : 0); }
   /** pinned bodies are held or on their way */
   private get pinnedHeld(): number { return this.held.filter((e) => this.pinned.has(e.name)).length; }
+  isPinned(name: string): boolean { return this.pinned.has(name); }
   pin(names: readonly string[]): void {
     for (const n of names) this.pinned.add(n);
     // to the front, in the order asked
@@ -173,6 +176,16 @@ export function freeTemplate(t: RocketTemplate): void {
     if (map) { (map.image as { close?: () => void } | null)?.close?.(); map.dispose(); }
     m.dispose();
   }
+}
+
+/** A body's picture brought down to `width`, before it first goes to the card. The full one is closed. */
+export async function shrinkPicture(map: THREE.Texture, width: number): Promise<void> {
+  const full = map.image as (ImageBitmap & { close?: () => void }) | null;
+  if (!width || !full?.width || full.width <= width || typeof createImageBitmap !== 'function') return;
+  map.image = await createImageBitmap(full, { resizeWidth: width, resizeHeight: Math.round((full.height * width) / full.width), resizeQuality: 'high' });
+  full.close?.();
+  map.dispose();      // the card's copy, if there is one, has the old size
+  map.needsUpdate = true;
 }
 
 /** Estimate of what one body holds: pictures on the card (mipmaps counted) and geometry arrays. */
@@ -293,6 +306,7 @@ export async function startRocketStock(quality: Quality, ped: { rocket: ((rng: R
     if (!adoptRocket(e, gltf.scene, hands)) return false;
     // the picture goes to the card now, not in the frame somebody first wears it
     const map = (rocketTemplate(rocketCount() - 1)?.levels[0][0]?.material as THREE.MeshStandardMaterial | undefined)?.map;
+    if (map && !stock.isPinned(e.name)) await shrinkPicture(map, tier.picture);
     if (map) renderer()?.initTexture(map);
     if (dress && !joined && looks?.metaOf(e.name)) { dress.joinRocketLooks(rocketHooks, rocketTemplates()); joined = true; }
     return true;

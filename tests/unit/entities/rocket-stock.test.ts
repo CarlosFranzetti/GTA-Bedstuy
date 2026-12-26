@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { armGuard, fitPerson, GUARD_KEY, RocketStock, STOCK, stockOrder } from '@/entities/models/rocketStock';
+import { armGuard, fitPerson, GUARD_KEY, RocketStock, shrinkPicture, STOCK, stockOrder } from '@/entities/models/rocketStock';
 import type { RocketEntry, RocketTemplate } from '@/entities/models/rocketPeople';
 import type { PedModel } from '@/entities/models/pedBody';
 
@@ -92,6 +92,21 @@ describe('a person who came and went between two looks', () => {
     expect(freed).toContain(first);
     expect(freed.length).toBeGreaterThan(3);
     expect(s.people).toBe(0);
+  });
+});
+
+describe('the crowd pictures on medium', () => {
+  it('come down to the tier width once, keep their shape, and the full one is closed', async () => {
+    let closed = 0;
+    vi.stubGlobal('createImageBitmap', async (_i: unknown, o: { resizeWidth: number; resizeHeight: number }) => ({ width: o.resizeWidth, height: o.resizeHeight }));
+    const map = new THREE.Texture({ width: 1024, height: 1792, close: () => { closed++; } } as unknown as HTMLImageElement);
+    await shrinkPicture(map, STOCK.medium.picture);
+    await shrinkPicture(map, STOCK.medium.picture);
+    expect(map.image).toMatchObject({ width: 576, height: 1008 });
+    expect(closed).toBe(1);
+    await shrinkPicture(map, STOCK.high.picture);      // 0: as it comes
+    expect(map.image).toMatchObject({ width: 576 });
+    vi.unstubAllGlobals();
   });
 });
 
