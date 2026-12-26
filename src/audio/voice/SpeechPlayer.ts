@@ -19,8 +19,10 @@ import type { CastMember, Clip, TtsEngine } from './types';
 import { pickVoices, type SpeechLike, type UtteranceLike, type VoiceLike } from '../talk/TalkPlayer';
 import type { VoiceRole } from '../talk/script';
 import type { PackLookup } from './pack';
+import { soundNames, tagEffect } from './themes/catalogue';
+import type { ShowSounds } from './themes/player';
 
-export interface ResolvedLine { who: string; text: string; /** BOOMBOX: the real person a parody line sends up (script data), for the radio page's caption. */ parodyOf?: string }
+export interface ResolvedLine { who: string; text: string; /** TALKTHEMES: sounds before and after the line (themes/catalogue.ts). */ pre?: string[]; post?: string[]; /** BOOMBOX: the real person a parody line sends up (script data), for the radio page's caption. */ parodyOf?: string }
 
 export interface PlayCallbacks {
   /** First sound of this play (duck the music here). */
@@ -52,6 +54,8 @@ export interface SpeechPlayerEnv {
   fxBank?: (host: FxHost) => FxBank;
   /** Pre-rendered voice pack (hosted and native builds); null/absent in the artifact. Looked up before the cache and the live engine. */
   pack?: () => PackLookup | null;
+  /** TALKTHEMES: the shows' music and effects (hosted and native builds); absent elsewhere, where the code effects play. */
+  sounds?: () => ShowSounds | null;
 }
 
 /** A sentence the pack and the cache do not hold while no live engine can render it. Not an engine failure. */
@@ -80,6 +84,7 @@ export function expand(lines: readonly ResolvedLine[], castMap: ReadonlyMap<stri
     // the recorded hosts' sentences stay whole: their voices were chosen (and baked) reading whole sentences
     const items = planLine(l.text, cast.id, cast.speed, rhythmFor(cast.id), whole || isBakedHost(cast.id));
     const lead = prev ? turnGap({ text: prev.text, laugh: prev.laugh, same: prev.who === l.who }, l.text, rhythmFor(cast.id)) : 0;
+    for (const name of l.pre ?? []) out.push({ k: 'sfx', name });
     const before = out.length;
     for (const d of items) {
       if (d.k === 'say') out.push({ k: 'say', cast, text: d.text, line: li, first: d.first, speed: d.speed, gap: d.gap, lead: d.first && !items.some((x) => x.k === 'over') ? lead : 0 });
@@ -89,6 +94,7 @@ export function expand(lines: readonly ResolvedLine[], castMap: ReadonlyMap<stri
       for (let i = before - 1; i >= 0; i--) { const p = out[i]; if (p.k === 'say') { p.gap = 0; break; } }
       prev = { who: l.who, text: l.text, laugh: items[items.length - 1]?.k === 'laugh' };
     }
+    for (const name of l.post ?? []) out.push({ k: 'sfx', name });
   });
   for (let i = out.length - 1; i >= 0; i--) { const p = out[i]; if (p.k === 'say') { p.gap = Math.min(p.gap, 0.05); break; } }
   return out;
@@ -105,6 +111,7 @@ export class SpeechPlayer {
   private paused = false;
   private voices: Record<VoiceRole, VoiceLike | null> | null = null;
   private voiceCount = -1;
+  private laughs = 0;
   private warned = false;
 
   constructor(private readonly env: SpeechPlayerEnv) {}
@@ -124,6 +131,7 @@ export class SpeechPlayer {
   /** Background pre-render of a segment's sentences (neural only; harmless otherwise). */
   prefetch(lines: readonly ResolvedLine[], max = 12): void {
     const pack = this.env.pack?.();
+    if (HOSTED) { const s = this.env.sounds?.(); const ctx = this.env.ctx(); if (s && ctx) void s.load(soundNames(lines), ctx); }
     if (HOSTED && pack?.ensureTalk && lines.some((l) => isBakedHost(l.who))) void pack.ensureTalk().then(() => { if (pack.state === 'ready') pack.warm(expand(lines).filter((i): i is Extract<Item, { k: 'say' }> => i.k === 'say').map(packKeyOf)); }, () => undefined);
     if (pack && pack.state === 'ready') pack.warm(expand(lines).filter((i): i is Extract<Item, { k: 'say' }> => i.k === 'say').map(packKeyOf));
     const e = this.env.engine();
@@ -157,11 +165,20 @@ export class SpeechPlayer {
     this.active = true;
     // The recorded hosts' clips live in manifest-talk.json, fetched the first time a line of theirs is about to play (never before).
     const pack = this.env.pack?.();
-    if (HOSTED && pack?.ensureTalk && !pack.talkReady && lines.some((l) => isBakedHost(l.who))) {
+    const waits: Promise<void>[] = [];
+    if (HOSTED && pack?.ensureTalk && !pack.talkReady && lines.some((l) => isBakedHost(l.who))) waits.push(pack.ensureTalk());
+    if (HOSTED) {
+      // TALKTHEMES: fetch this block's music and effects with the voices, the first time each is needed
+      const sounds = this.env.sounds?.();
+      const ctx = this.env.ctx();
+      const want = sounds && ctx ? soundNames(lines).filter((n) => !sounds.has(n)) : [];
+      if (want.length) waits.push(sounds!.load(want, ctx!));
+    }
+    if (waits.length) {
       let timer: ReturnType<typeof setTimeout> | null = null;
       const go = () => { if (timer) clearTimeout(timer); timer = null; if (my === this.token) this.begin(lines, cb, my, opts); };
       const wait = new Promise<void>((res) => { timer = setTimeout(res, 6000); });
-      void Promise.race([pack.ensureTalk(), wait]).then(go, go);
+      void Promise.race([Promise.all(waits), wait]).then(go, go);
       return { cancel: () => this.cancelIf(my), mode: this.mode };
     }
     return this.begin(lines, cb, my, opts);
@@ -285,6 +302,19 @@ export class SpeechPlayer {
       const it = items[idx];
       if (it.k === 'over') { overlap = true; continue; }
       if (it.k === 'pause') { cursor += it.s; continue; }
+      if (HOSTED && this.env.sounds?.() && (it.k === 'laugh' || it.k === 'sfx')) {
+        // TALKTHEMES: recorded and rendered sounds, on the same output as the voices; a missing one is silent
+        const name = it.k === 'laugh' ? (this.laughs++ % 2 ? 'fx-chuckle' : 'fx-laugh') : /^(theme|outro|motif|sting|fx)-/.test(it.name) ? it.name : tagEffect(it.name);
+        const at = Math.max(cursor, host.ctx.currentTime + 0.03);
+        const p = name ? this.env.sounds()!.play(name, host.ctx as AudioContext, host.dest, at) : null;
+        if (p) {
+          this.fadeCtx = host.ctx;
+          this.sources.push(p.gated);
+          cursor = at + p.advance;
+          if (!started) { started = true; cb.onStart?.(); }
+        }
+        continue;
+      }
       if (it.k === 'laugh') { const d = playLaugh(host, Math.max(cursor, host.ctx.currentTime)); cursor += d * 0.5; continue; }
       if (it.k === 'sfx') { const d = playSfx(host, it.name, Math.max(cursor, host.ctx.currentTime)); cursor += d * 0.6; continue; }
       if (HOSTED && sysLines?.has(it.line)) {

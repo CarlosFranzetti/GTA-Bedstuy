@@ -34,7 +34,7 @@ const fakeSpeech = (voices: boolean): SpeechLike => ({
 const makeUtterance = (text: string): UtteranceLike => ({ text, voice: null, pitch: 1, rate: 1, volume: 1, lang: 'en-US', onend: null, onerror: null });
 const tick = async () => { for (let i = 0; i < 8; i++) await Promise.resolve(); };
 
-function setup(over: Partial<EngineEnv> = {}, opts: { canLoad?: boolean; voices?: boolean } = {}) {
+function setup(over: Partial<EngineEnv> = {}, opts: { canLoad?: boolean; voices?: boolean; autoSkip?: boolean } = {}) {
   const made: FakeWidget[] = [];
   const audios: FakeAudio[] = [];
   const host = document.createElement('div');
@@ -46,6 +46,7 @@ function setup(over: Partial<EngineEnv> = {}, opts: { canLoad?: boolean; voices?
     now: () => 1_000_000, hour: () => 12, random: () => 0.5,
     director: {
       audible: () => true,
+      autoSkip: opts.autoSkip,
       scEnv: { loadApi: async () => fakeApi(made), canLoad: () => opts.canLoad !== false, doc: () => document, hour: () => 12, widgetHost: hostCfg },
       liveEnv: { createAudio: () => { const a = new FakeAudio(); audios.push(a); return a; }, canLoad: () => opts.canLoad !== false, doc: () => document, fetchJson: async () => { throw new Error('no network'); }, random: () => 0 },
     },
@@ -144,6 +145,24 @@ describe('tuning every kind builds the right source', () => {
   });
 });
 
+describe('RADIOMOVE on the page', () => {
+  it('nothing answers: the page stops moving, says our own records are on, and Retry is offered', async () => {
+    const { page } = setup({ crateBase: 'records/' });
+    page.tune('bkhouse');
+    await tick();
+    page.tapStart();
+    for (let i = 0; i < 200; i++) page.tick(1);
+    const at = page.currentId;
+    expect(page.director.settled).toBe(true);
+    expect(page.status()).toMatchObject({ level: 'wait', text: 'Playing our own records' });
+    for (let i = 0; i < 100; i++) page.tick(1);
+    expect(page.currentId).toBe(at);
+    page.retry();
+    expect(page.director.settled).toBe(false);
+    page.dispose();
+  });
+});
+
 describe('plain status with the reason', () => {
   it('idle before a tap: nothing plays and the page says sound starts from a tap', () => {
     const { page } = setup();
@@ -162,14 +181,13 @@ describe('plain status with the reason', () => {
     page.retry();
     page.dispose();
   });
-  it('a live station that cannot connect says so and is not skipped (autoSkip is off)', async () => {
+  it('a live station that cannot connect moves on by itself and says so (RADIOMOVE: one rule with the game)', async () => {
     const { page } = setup({}, { canLoad: false });
     page.tune('u80s');
     await tick();
-    expect(page.status().level).toBe('fail');
-    expect(page.status().text).toBe(LIVE_NO_STREAM);
     page.tick(1);
-    expect(page.currentId).toBe('u80s');
+    expect(page.currentId).not.toBe('u80s');
+    expect(page.view().toast).toMatch(/not answering|Nothing online/);
     page.dispose();
   });
   it('talk stations say when the device has no speech voice', () => {
@@ -200,7 +218,8 @@ describe('plain status with the reason', () => {
 
 describe('the DJ mention runner drives the announcer on a fake clock', () => {
   it('names the DJ near the start and thanks them near the end; the line shows up in the page log', async () => {
-    const { page } = setup({}, { canLoad: false });
+    // about the mention runner only: the player is never loaded, so the dial is told to stay
+    const { page } = setup({}, { canLoad: false, autoSkip: false });
     page.tune('hiphop');
     const dj = 'DJ Test Case';
     let pos = 600;

@@ -16,7 +16,14 @@ const small=p=>p.evaluate(()=>[...document.querySelectorAll('button,summary,a.go
 const playing=async p=>{await p.waitForTimeout(1500);return p.evaluate(()=>{const a=document.getElementById('snd');return !a.paused&&a.currentTime>0.2})};
 const pics=[];const shot=async(p,n)=>{await p.waitForTimeout(400);await p.screenshot({path:`${shots}/${n}.png`});pics.push(`${shots}/${n}.png`)};
 for(const n of ['desk','phone']){DB={marks:{},options:{}};const p=await open(n);
- await shot(p,n+'-radio');
+ await shot(p,n+'-new');
+ ok(n+' opens on what is new, 15 show cards',await p.locator('#tabs [data-t="New"]').count()===1&&await p.locator('.card[id^="c-theme"]').count()===15);
+ ok(n+' every effect and sting has a row',await p.locator('.fxrow').count()===24);
+ await p.locator('.card[id^="c-theme"] [data-play]').first().click();ok(n+' a whole-show sample plays',await playing(p));
+ await p.locator('.fxrow [data-play]').last().click();ok(n+' an effect plays',await playing(p));
+ await p.locator('.card[id^="c-theme"] [data-vote="up"]').first().click();
+ {const s=await small(p),w=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);ok(`${n} New: tap targets 44 px ${JSON.stringify(s)}, sideways overflow ${w}`,!s.length&&w<=0)}
+ await tab(p,'Radio');await shot(p,n+'-radio');
  for(const t of ['Radio','Shows','Voices','Your mix','Choices']){await tab(p,t);
   if(t!=='Radio')await shot(p,n+'-'+t.replace(' ',''));
   const s=await small(p),w=await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth);ok(`${n} ${t}: tap targets 44 px ${JSON.stringify(s)}, sideways overflow ${w}`,!s.length&&w<=0)}
@@ -44,7 +51,7 @@ for(const n of ['desk','phone']){DB={marks:{},options:{}};const p=await open(n);
  await shot(p,n+'-summary');fs.writeFileSync(`${shots}/db-${n}.json`,JSON.stringify(DB));await p.context().close();
  // no database at all
  const q=await open(n,false);ok(n+' offline says so: '+await q.textContent('#saved'),(await q.textContent('#saved')).includes('not saved online'));
- await q.click('#station [data-vote="up"]');await q.reload();await q.waitForSelector('#tabs button');ok(n+' offline vote survives reload on this device',await q.locator('#station [data-vote="up"][aria-pressed=true]').count()===1);await q.context().close()}
+ await tab(q,'Radio');await q.click('#station [data-vote="up"]');await q.reload();await q.waitForSelector('#tabs button');await tab(q,'Radio');ok(n+' offline vote survives reload on this device',await q.locator('#station [data-vote="up"][aria-pressed=true]').count()===1);await q.context().close()}
 console.log('page errors',errs,'failures',bad);await b.close();sv.close();
 if(sheet)execFileSync('python3',['-c',`
 import sys
@@ -56,7 +63,7 @@ def row(n,w,names):
     for k,i in enumerate(ims): r.paste(i,(k*(w+8),0))
     return r
 def pick(s): return [next(f for f in a if f.endswith('/'+x+'.png')) for x in s]
-rows=[row('p',390,pick(['phone-radio','phone-talk','phone-voice','phone-Yourmix','phone-summary'])),row('d',660,pick(['desk-radio','desk-Shows','desk-Voices']))]
+rows=[row('p',390,pick(['phone-new','phone-radio','phone-talk','phone-voice','phone-Yourmix','phone-summary'])),row('d',660,pick(['desk-new','desk-radio','desk-Shows','desk-Voices']))]
 S=Image.new('RGB',(max(r.width for r in rows),sum(r.height for r in rows)+8),'white');y=0
 for r in rows: S.paste(r,(0,y)); y+=r.height+8
 S.save(sys.argv[1],quality=82)`,sheet,...pics]);

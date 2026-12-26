@@ -14,8 +14,9 @@
 import { chunkText, estimateSeconds } from '../talk/script';
 import { pickVoices, type SpeechLike, type UtteranceLike, type VoiceLike } from '../talk/TalkPlayer';
 import { LIVE_HOST_MIN_GAP_S, stationHost, type StationHost } from './stationHosts';
+import { MUSIC_ALONE_S, VOICE_CUT_S, VOICE_RESUME_GRACE_S } from './musicGate';
 
-export const LIVE_HOST_JINGLE_DELAY_S = 2.2;
+export const LIVE_HOST_JINGLE_DELAY_S = MUSIC_ALONE_S;
 export const LIVE_HOST_TUNE_COOLDOWN_S = 20;
 export const LIVE_HOST_EXTRA_S = 5 * 60;
 export const LIVE_HOST_SONG_WAIT_S = 6 * 60;
@@ -35,6 +36,8 @@ export interface LiveHostEnv {
   random: () => number;
   /** RADIOAIR: true while the stream is audibly playing (not connecting, not waiting for a tap, not paused). Absent = always. */
   ready?: () => boolean;
+  /** RADIOSTART: true while some other voice owns the shared speech player. */
+  voiceBusy?: () => boolean;
 }
 
 export class LiveHost {
@@ -58,6 +61,8 @@ export class LiveHost {
   private duck = 1;
   private duckTarget = 1;
   private waited = 0;
+  private readyFor = 0;
+  private stillFor = 0;
   private voices: Record<string, VoiceLike | null> | null = null;
   private voiceCount = -1;
   private readonly bags = new Map<string, string[]>();
@@ -83,6 +88,8 @@ export class LiveHost {
     this.sinceLast = 0;
     this.gap = LIVE_HOST_MIN_GAP_S + this.env.random() * LIVE_HOST_EXTRA_S;
     this.songChanged = false;
+    this.readyFor = 0;
+    this.stillFor = 0;
     if (!this.host || this.sinceTune < LIVE_HOST_TUNE_COOLDOWN_S) return;
     this.sinceTune = 0;
     this.pendingText = this.draw('ident', this.host.idents);
@@ -98,6 +105,7 @@ export class LiveHost {
   setPaused(p: boolean): void {
     if (p === this.paused) return;
     this.paused = p;
+    if (!p) this.stillFor = -VOICE_RESUME_GRACE_S;
     if (this.phase === 'speaking') { try { if (p) this.env.speech?.pause(); else this.env.speech?.resume(); } catch { /* ignore */ } }
   }
 
@@ -107,11 +115,20 @@ export class LiveHost {
     this.stepDuck(dt);
     if (!this.host) return;
     if (this.env.talkBusy()) { if (this.phase !== 'idle') this.stop(); this.pendingDelay = -1; return; }
+    const playing = !this.env.ready || this.env.ready();
+    this.readyFor = playing ? this.readyFor + dt : 0;
+    this.stillFor = playing ? 0 : this.stillFor + dt;
+    // RADIOSTART: never a voice over silence.
+    if (this.phase !== 'idle' && this.stillFor > VOICE_CUT_S) { this.stop(); return; }
     if (this.pendingDelay >= 0) {
       // RADIOAIR: the dial jingle delay only runs while the stream is audibly playing; a stream that never starts drops the line.
-      if (this.env.ready && !this.env.ready()) { this.waited += dt; if (this.waited > LIVE_HOST_WAIT_MAX_S) this.pendingDelay = -1; return; }
+      if (!playing) { this.pendingDelay = LIVE_HOST_JINGLE_DELAY_S; this.waited += dt; if (this.waited > LIVE_HOST_WAIT_MAX_S) this.pendingDelay = -1; return; }
       this.pendingDelay -= dt;
-      if (this.pendingDelay < 0) this.begin('ident', this.pendingText);
+      if (this.pendingDelay < 0) {
+        if (this.env.voiceBusy?.() && (this.waited += dt) <= LIVE_HOST_WAIT_MAX_S) { this.pendingDelay = 0; return; }
+        this.pendingDelay = -1;
+        this.begin('ident', this.pendingText);
+      }
       return;
     }
     if (this.phase === 'speaking') {
@@ -120,8 +137,9 @@ export class LiveHost {
       return;
     }
     if (this.phase === 'text') { this.timer -= dt; if (this.timer <= 0) this.finish(); return; }
-    if (this.env.ready && !this.env.ready()) return;
+    if (!playing) return;
     this.sinceLast += dt;
+    if (this.env.ready && this.readyFor < MUSIC_ALONE_S) return;
     if (this.host.speaks !== 'tune-and-timer' || this.sinceLast < this.gap) { if (this.sinceLast < this.gap) this.songChanged = false; return; }
     const late = this.sinceLast >= this.gap + LIVE_HOST_SONG_WAIT_S;
     if (!this.songAware || this.songChanged || late) this.begin('link', this.draw('link', this.host.links));
