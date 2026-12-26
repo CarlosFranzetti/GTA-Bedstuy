@@ -322,7 +322,7 @@ describe('TALK3: a host on every station', () => {
   it('a live host says one line at tune-in, then nothing for ten minutes, then a link on the timer', () => {
     const { h } = mk();
     h.tuneIn('beat', '181.FM The Beat');
-    run(h, 5);
+    run(h, 6);
     expect(h.history.length).toBe(1);
     expect(h.history[0].kind).toBe('ident');
     expect(h.history[0].text).toContain('181.FM The Beat');

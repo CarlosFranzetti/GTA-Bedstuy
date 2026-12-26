@@ -67,7 +67,7 @@ describe('the announcer waits for the station to play', () => {
   it('does not speak the next set intro while the next set has not started playing', () => {
     const r = rig();
     r.a.tuneIn(house);
-    run(r.a, 3);
+    run(r.a, 6.2);
     for (let i = 0; i < 8 && r.a.speaking; i++) r.speech.finish();
     r.state.ready = false; // the set ended; the next one is loading
     const before = r.speech.spoken.length;
@@ -75,14 +75,14 @@ describe('the announcer waits for the station to play', () => {
     run(r.a, 10);
     expect(r.speech.spoken.length).toBe(before);
     r.state.ready = true;
-    run(r.a, 3);
+    run(r.a, 6.2);
     expect(r.speech.spoken.length).toBeGreaterThan(before);
   });
 
   it('does not name the DJ while the station is not playing', () => {
     const r = rig();
     r.a.tuneIn(house);
-    run(r.a, 3);
+    run(r.a, 6.2);
     for (let i = 0; i < 8 && r.a.speaking; i++) r.speech.finish();
     r.state.ready = false;
     expect(r.a.djMention('You are listening to Test DJ.')).toBe(false);
@@ -107,7 +107,7 @@ describe('the duck', () => {
   it('is about 11 dB (10 to 12), ramps in and out in steps, and returns to exactly 1', () => {
     const r = rig();
     r.a.tuneIn(house);
-    run(r.a, 2);
+    run(r.a, 5);
     run(r.a, 0.5, 0.05);
     expect(r.a.duckLevel).toBe(ANNOUNCER_DUCK);
     const db = 20 * Math.log10(ANNOUNCER_DUCK);
@@ -142,7 +142,7 @@ describe('the duck', () => {
     } as unknown as VoiceHub;
     const r = rig({ hub });
     r.a.tuneIn(house);
-    run(r.a, 2.5);
+    run(r.a, 5.7);
     run(r.a, 1, 0.05);
     expect(played.length).toBe(1);
     expect(r.a.speaking).toBe(true);
@@ -161,7 +161,7 @@ describe('the duck', () => {
     const hub = { canSpeak: true, player: { get busy() { return hubState.busy; }, play: (_l: ResolvedLine[], c: PlayCallbacks): PlayHandle => { setTimeout(() => c.onStart?.(), 0); return { cancel: () => undefined, mode: 'neural' }; } } } as unknown as VoiceHub;
     const r = rig({ hub });
     r.a.tuneIn(house);
-    run(r.a, 2.5);
+    run(r.a, 5.7);
     run(r.a, 0.5, 0.05);
     hubState.busy = false; // someone else's play() cancelled ours silently
     run(r.a, 4, 0.5);

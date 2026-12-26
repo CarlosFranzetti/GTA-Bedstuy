@@ -26,6 +26,7 @@ import { autoFillFor, prewarmAllowed } from './sc/radio2';
 import { Announcer, DEFAULT_BROADCAST, speakable, type BroadcastContext } from './announcer/Announcer';
 import { LiveHost } from './announcer/LiveHost';
 import { DjMentionRunner } from './sc/djMentions';
+import { MusicGate } from './announcer/musicGate';
 
 export const CROSSFADE_SECONDS = 0.5;
 export const MYLIB_ID = 'mylib';
@@ -139,6 +140,9 @@ export class RadioDirector {
   readonly scStations: ScStation[] = [];
   private readonly scMap = new Map<string, ScStation>();
   private readonly audibleOverride: (() => boolean) | null;
+  /** RADIOSTART: whether the tuned station's media is really moving. */
+  private readonly gate = new MusicGate();
+  private crateClock = 0;
   /** Radio SC itself (the last SoundCloud station). */
   readonly sc: ScStation;
   /** Live internet-radio stations by id. */
@@ -248,6 +252,7 @@ export class RadioDirector {
       talkBusy: () => this.current.kind === 'talk' || this.talk.isActive || !!this.talk2?.isActive,
       random: v?.random ?? Math.random,
       ready: () => this.audibleNow(),
+      voiceBusy: () => !!v?.hub?.player.busy,
     });
     this.djMentions = new DjMentionRunner({
       clock: () => (this.on && !this.paused ? this.currentSc?.djClock ?? null : null),
@@ -499,6 +504,7 @@ export class RadioDirector {
     this.announcer.tuneAway();
     this.liveHost.tuneAway();
     this.djMentions.reset();
+    this.gate.reset();
     this.idx = target;
     if (this.current.kind === 'talk') { if (this.talkHeard) this.talkHalf = this.talkHalf === 0 ? 1 : 0; this.talkClock = 0; this.talkLine = ''; }
     this.lastStore?.set(this.current.id);
@@ -518,6 +524,7 @@ export class RadioDirector {
   setOn(on: boolean): void {
     if (on === this.on) return;
     this.on = on;
+    this.gate.reset();
     if (!on) {
       this.announcer.tuneAway();
       this.liveHost.tuneAway();
@@ -534,6 +541,7 @@ export class RadioDirector {
   setPaused(p: boolean): void {
     if (p === this.paused) return;
     this.paused = p;
+    this.gate.reset();
     this.talk.setPaused(p);
     this.talk2?.setPaused(p);
     this.announcer.setPaused(p);
@@ -551,6 +559,8 @@ export class RadioDirector {
     this.talk.update(dt);
     this.talk2?.update(dt);
     for (const s of this.scStations) s.update(dt);
+    const heard = this.on ? this.currentSc ?? this.currentLive : null;
+    this.gate.observe(!heard ? null : this.crateCovers ? { key: 'crate', pos: (this.crateClock += dt) } : heard.musicClock, dt);
     this.announcer.update(dt);
     this.djMentions.update();
     const cl = this.on ? this.currentLive : null;
@@ -711,17 +721,10 @@ export class RadioDirector {
     this.emitChange();
   }
 
-  /** RADIOAIR: true when the tuned SoundCloud or live station is on, not paused and its player reports "playing" (the announcers wait for this). */
+  /** RADIOSTART: true when the tuned SoundCloud or live station is on, not paused and its media position is moving (the announcers wait for this). */
   private audibleNow(): boolean { return this.audibleOverride ? this.audibleOverride() : this.stationAudible(); }
 
-  private stationAudible(): boolean {
-    if (!this.on || this.paused) return false;
-    if (this.crateCovers) return true;
-    const c = this.current;
-    if (c.kind === 'sc') { const s = this.scMap.get(c.id); return !!s && s.status === 'ready' && s.playState === 'playing'; }
-    if (c.kind === 'live') { const l = this.liveStations.get(c.id); return !!l && l.playState === 'playing'; }
-    return false;
-  }
+  private stationAudible(): boolean { return this.on && !this.paused && this.gate.playing; }
 
   private announcerTune(): void {
     const c = this.current;

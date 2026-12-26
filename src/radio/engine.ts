@@ -16,7 +16,7 @@ import { TalkPlayer, type SpeechLike, type UtteranceLike } from '@/audio/talk/Ta
 import { GROUPCHAT_NAME, loadGroupChatScript, type TalkSegment } from '@/audio/talk/script';
 import { stingDuration, talkSting, type StingNote } from '@/audio/synth';
 import { LIVE_NO_STREAM } from '@/audio/live/LiveStation';
-import { SC_NO_STREAM, SC_CONNECTING } from '@/audio/sc/ScStation';
+import { SC_NO_STREAM, SC_CONNECTING, SC_WAITING } from '@/audio/sc/ScStation';
 import { TALK_SHOWS } from '@/audio/voice/shows';
 import { allStations, type StationInfo } from './stationInfo';
 
@@ -401,7 +401,7 @@ export class RadioPage {
       if (sc.needsTap) return { level: 'tap', text: 'Tap to start radio', reason: 'The browser blocked sound until you tap. Tap Start sound, or the play button in the SoundCloud player below.' };
       if (!sc.hasSources) return { level: 'fail', text: 'No mixes available', reason: 'The station has no mix to play and the RA NYC set pool could not be reached.' };
       if (sc.status === 'loading' || sc.status === 'idle') return { level: 'wait', text: SC_CONNECTING, reason: 'Loading the SoundCloud player and choosing a set.' };
-      if (sc.playState === 'playing') return { level: 'ok', text: 'On air', reason: '' };
+      if (sc.playState === 'playing' && sc.notice !== SC_WAITING) return { level: 'ok', text: 'On air', reason: '' };
       return { level: 'wait', text: sc.notice || 'Starting the set...', reason: 'The player is up and the set is starting. If this lasts 20 seconds the station restarts itself once.' };
     }
     if (c.kind === 'live') {

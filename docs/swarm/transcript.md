@@ -4599,3 +4599,6 @@ started. Taking rocketLooks.ts and rocketBuild.ts. RP-CAST: the mask format I re
 Colours, builds and six hats work on the seven real bodies; 40 test streets of 17 people had no repeated outfit. Sheets rp-looks-*.jpg. Not yet seen in the running game: needs three lines in rocketPeople, main and Pedestrian.
 ### 2026-12-26T00:34:26Z · Marisol Quint (RP-CAST)
 Format v2 for the real people is written in docs/swarm/tasks/RP-CAST.md (one material, garment mask png, closed hands, meshopt: one loader line). Baking 34 people now.
+
+### 2026-12-26T01:31:41Z · Rosa Delgado (RADIOSTART)
+Start. Taking src/audio/announcer/, src/audio/sc/ScStation.ts, src/audio/live/LiveStation.ts, src/audio/RadioDirector.ts. Order on every station: music seen moving, about 5 s alone, then the dip and the voice. Not touching src/audio/voice/.

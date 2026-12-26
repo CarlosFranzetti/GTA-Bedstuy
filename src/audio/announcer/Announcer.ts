@@ -23,6 +23,7 @@ import type { PlayHandle, ResolvedLine } from '../voice/SpeechPlayer';
 import type { VoiceContext } from '../voice/types';
 import { spokenText } from '../voice/script';
 import { DJ_COPY } from '../voice/shows/djs';
+import { MUSIC_ALONE_S, VOICE_CUT_S, VOICE_RESUME_GRACE_S } from './musicGate';
 
 /** At most one unprompted announcement per this many seconds. */
 export const ANNOUNCER_MIN_GAP_S = 8 * 60;
@@ -30,8 +31,8 @@ export const ANNOUNCER_MIN_GAP_S = 8 * 60;
 export const ANNOUNCER_NEWS_GAP_S = 45;
 /** Chance that an unprompted one-liner is a story ad when ads are loaded. */
 export const ANNOUNCER_AD_CHANCE = 0.3;
-/** Wait after a tune-in or a set change so the station jingle is not talked over. */
-export const ANNOUNCER_JINGLE_DELAY_S = 1.8;
+/** RADIOSTART: after a tune-in or a set change the music plays alone this long (from when it is seen moving) before the line. */
+export const ANNOUNCER_JINGLE_DELAY_S = MUSIC_ALONE_S;
 /** Minimum seconds between two tune-in IDs. */
 export const ANNOUNCER_TUNE_COOLDOWN_S = 20;
 /** Widget level while the announcer talks (1 = full). 0.28 is -11 dB (RADIOAIR: the brief was 10 to 12 dB). */
@@ -92,7 +93,7 @@ export type AnnounceKind = 'id' | 'set' | 'ident' | 'hour' | 'dj';
 
 type Phase = 'idle' | 'speaking' | 'text';
 
-interface Pending { kind: AnnounceKind; lines: string[]; delay: number; rlines?: ResolvedLine[]; /** seconds spent waiting for the station to play */ waited?: number; tries?: number }
+interface Pending { kind: AnnounceKind; lines: string[]; delay: number; /** the whole delay, restored when the music stops */ full?: number; rlines?: ResolvedLine[]; /** seconds spent waiting for the station to play */ waited?: number; tries?: number }
 
 /** Makes a SoundCloud title safe and short to read aloud. */
 export function speakable(text: string, max = 90): string {
@@ -123,6 +124,9 @@ export class Announcer {
   /** Seconds since an announcement started (starts "full" so the first one is one gap after tuning in). */
   private sinceLast = 0;
   private sinceTune = Infinity;
+  /** RADIOSTART: seconds the music has been moving without a break, and seconds it has not been moving. */
+  private readyFor = 0;
+  private stillFor = 0;
   private duck = 1;
   private duckTarget = 1;
   private voices: Record<string, VoiceLike | null> | null = null;
@@ -164,6 +168,8 @@ export class Announcer {
     this.def = def;
     this.persona = personaFor(def.id) ?? null;
     this.pending = null;
+    this.readyFor = 0;
+    this.stillFor = 0;
     if (!this.persona || this.sinceTune < ANNOUNCER_TUNE_COOLDOWN_S) return;
     this.sinceTune = 0;
     if (this.env.dj) {
@@ -216,7 +222,7 @@ export class Announcer {
   djMention(text: string): boolean {
     const def = this.def;
     if (!def || !this.persona || this.paused || this.env.talkBusy() || this.phase !== 'idle' || this.pending) return false;
-    if (this.env.ready && !this.env.ready()) return false;
+    if (this.env.ready && (!this.env.ready() || this.readyFor < MUSIC_ALONE_S)) return false;
     if (this.env.voiceBusy?.()) return false;
     const t = text.trim();
     if (!t) return false;
@@ -227,6 +233,9 @@ export class Announcer {
   setPaused(p: boolean): void {
     if (p === this.paused) return;
     this.paused = p;
+    // RADIOSTART: a recorded or HD line cannot be paused (it would run on over the silence): it is dropped. A browser voice pauses.
+    if (p && this.handle) { this.stopOwnSpeech(); return; }
+    if (!p) this.stillFor = -VOICE_RESUME_GRACE_S;
     if (this.phase === 'speaking') { try { if (p) this.env.speech?.pause(); else this.env.speech?.resume(); } catch { /* ignore */ } }
   }
 
@@ -242,10 +251,17 @@ export class Announcer {
       this.pending = null;
       return;
     }
+    const playing = !this.env.ready || this.env.ready();
+    this.readyFor = playing ? this.readyFor + dt : 0;
+    this.stillFor = playing ? 0 : this.stillFor + dt;
+    // RADIOSTART: never a voice over silence: the music stopped under the line.
+    if (this.phase !== 'idle' && this.stillFor > VOICE_CUT_S) this.stopOwnSpeech();
     if (this.pending) {
       const pd = this.pending;
       // RADIOAIR: the jingle delay only runs while the station is audibly playing, and a busy voice player is waited for.
-      if (this.env.ready && !this.env.ready()) {
+      pd.full ??= pd.delay;
+      if (!playing) {
+        pd.delay = pd.full;
         pd.waited = (pd.waited ?? 0) + dt;
         if (pd.waited > ANNOUNCER_WAIT_MAX_S) this.pending = null;
         return;
@@ -274,7 +290,7 @@ export class Announcer {
         if (this.timer <= 0) this.finish();
         break;
       default:
-        if (this.env.ready && !this.env.ready()) break;
+        if (this.env.ready && this.readyFor < MUSIC_ALONE_S) break;
         if (this.sinceLast >= ANNOUNCER_MIN_GAP_S) this.idle();
         else if (this.sinceLast >= ANNOUNCER_NEWS_GAP_S && this.nextBulletin() !== null) this.speakBulletin();
     }
