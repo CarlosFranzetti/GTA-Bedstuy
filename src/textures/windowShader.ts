@@ -94,7 +94,9 @@ if ( vWinSeed.z > 0.002 ) {
   }
   float wnDepth = max( smoothstep( 0.86, 1.0, gp.y ) * 0.55, max( smoothstep( 0.12, 0.0, gp.x ) * 0.4, smoothstep( 0.9, 1.0, gp.x ) * 0.15 ) );
   wnIn *= 1.0 - wnDepth;
-  vec3 wnGlass = mix( wnIn, wnRefl, wnReflK * 0.5 + 0.06 );
+  vec3 wnGlass = mix( wnIn, wnRefl, wnReflK * 0.4 + 0.05 );
+  // STREETREAL: the glass sits back from the frame: the head throws a shadow across the top of the pane and one jamb a narrower one
+  wnGlass *= ( 1.0 - 0.6 * smoothstep( 0.8, 0.97, gp.y ) ) * ( 1.0 - 0.4 * smoothstep( 0.11, 0.02, gp.x ) );
   diffuseColor.rgb = mix( diffuseColor.rgb, wnGlass, wnMask );
   float wnLit = step( wnD, wnLitP );
   vec3 wnTone = wnLampCol( wnE );
@@ -131,7 +133,7 @@ vWinTrade = aStyle.w;`);
       .replace('#include <emissivemap_fragment>', WIN_EMISSIVE);
   };
   const prevKey = m.customProgramCacheKey;
-  m.customProgramCacheKey = () => `${prevKey ? prevKey.call(m) : ''}|window1`;
+  m.customProgramCacheKey = () => `${prevKey ? prevKey.call(m) : ''}|window2`;
   m.needsUpdate = true;
 }
 

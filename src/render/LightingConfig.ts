@@ -45,17 +45,19 @@ export interface TimeCycleKey {
 // sky a touch lighter, the street bounce warmer as if from the sodium lamps, intensity 3.5), because such walls crushed to flat black with the brick
 // pattern gone. The moon, the sun and every key from 06:00 to 18:00 are unchanged; 19:00 gets about +20 percent. 19:30 has neither sun nor moon, so
 // its fill sits between its neighbours: lower, and the street would darken at sunset and brighten again as night falls. Pinned by lighting.test.ts.
+// STREETREAL (26 Dec): the day fill from 09:00 to 18:00 is about half again as strong and its ground side lighter and warmer (light
+// off sunlit pavements), because a wall in shade read as flat black beside people lit by a photograph. Sun, moon and night keys unchanged.
 export const TIME_CYCLE: readonly TimeCycleKey[] = [
   { hour: 0, sunI: 0, sunColor: 0xff9b3d, moonI: 1.2, hemiSky: 0x4a5a82, hemiGround: 0x73583c, hemiI: 3.5, env: 1.15, exposure: 1.1, fogNear: 90, fogFar: 900, bloomThreshold: 1.1, bloomStrength: 0.34 },
   { hour: 3, sunI: 0, sunColor: 0xff9b3d, moonI: 1.2, hemiSky: 0x4a5a82, hemiGround: 0x73583c, hemiI: 3.5, env: 1.15, exposure: 1.1, fogNear: 90, fogFar: 900, bloomThreshold: 1.1, bloomStrength: 0.34 },
   { hour: 5.5, sunI: 0, sunColor: 0xff9b3d, moonI: 1.2, hemiSky: 0x4e5f84, hemiGround: 0x6a523a, hemiI: 3.2, env: 1.15, exposure: 1.12, fogNear: 80, fogFar: 900, bloomThreshold: 1.15, bloomStrength: 0.3 },
   { hour: 6, sunI: 0, sunColor: 0xff9b3d, moonI: 0, hemiSky: 0x9aa4c8, hemiGround: 0x5a4636, hemiI: 1.7, env: 0.55, exposure: 1.15, fogNear: 60, fogFar: 900, bloomThreshold: 1.4, bloomStrength: 0.2 },
   { hour: 7, sunI: 1.3, sunColor: 0xffbb81, moonI: 0, hemiSky: 0x9fc9e8, hemiGround: 0x6b5a4a, hemiI: 1.1, env: 0.4, exposure: 1.1, fogNear: 110, fogFar: 1300, bloomThreshold: 1.8, bloomStrength: 0.12 },
-  { hour: 9, sunI: 2.4, sunColor: 0xffe0c7, moonI: 0, hemiSky: 0xb0c8dc, hemiGround: 0x7b7268, hemiI: 0.9, env: 0.25, exposure: 1.05, fogNear: 120, fogFar: 1400, bloomThreshold: 2.0, bloomStrength: 0.1 },
-  { hour: 12, sunI: 3.0, sunColor: 0xffedde, moonI: 0, hemiSky: 0xbccedd, hemiGround: 0x7b7268, hemiI: 0.9, env: 0.22, exposure: 1.05, fogNear: 120, fogFar: 1500, bloomThreshold: 2.0, bloomStrength: 0.1 },
-  { hour: 15, sunI: 2.9, sunColor: 0xffe4ce, moonI: 0, hemiSky: 0xb4c4d8, hemiGround: 0x7b7268, hemiI: 0.9, env: 0.22, exposure: 1.08, fogNear: 100, fogFar: 1300, bloomThreshold: 2.0, bloomStrength: 0.1 },
-  { hour: 17, sunI: 2.9, sunColor: 0xffc796, moonI: 0, hemiSky: 0xb0bccf, hemiGround: 0x85705c, hemiI: 1.3, env: 0.35, exposure: 1.18, fogNear: 80, fogFar: 1000, bloomThreshold: 1.8, bloomStrength: 0.12 },
-  { hour: 18, sunI: 2.4, sunColor: 0xffb070, moonI: 0, hemiSky: 0x9aa6c2, hemiGround: 0x6c5a42, hemiI: 1.9, env: 0.5, exposure: 1.2, fogNear: 70, fogFar: 850, bloomThreshold: 1.4, bloomStrength: 0.2 },
+  { hour: 9, sunI: 2.4, sunColor: 0xffe0c7, moonI: 0, hemiSky: 0xb0c8dc, hemiGround: 0x8d8274, hemiI: 1.3, env: 0.3, exposure: 1.05, fogNear: 120, fogFar: 1400, bloomThreshold: 2.0, bloomStrength: 0.1 },
+  { hour: 12, sunI: 3.0, sunColor: 0xffedde, moonI: 0, hemiSky: 0xbccedd, hemiGround: 0x8d8274, hemiI: 1.35, env: 0.3, exposure: 1.05, fogNear: 120, fogFar: 1500, bloomThreshold: 2.0, bloomStrength: 0.1 },
+  { hour: 15, sunI: 2.9, sunColor: 0xffe4ce, moonI: 0, hemiSky: 0xb4c4d8, hemiGround: 0x96846f, hemiI: 1.6, env: 0.34, exposure: 1.08, fogNear: 100, fogFar: 1300, bloomThreshold: 2.0, bloomStrength: 0.1 },
+  { hour: 17, sunI: 2.9, sunColor: 0xffc796, moonI: 0, hemiSky: 0xb0bccf, hemiGround: 0x9c8269, hemiI: 2.1, env: 0.45, exposure: 1.18, fogNear: 80, fogFar: 1000, bloomThreshold: 1.8, bloomStrength: 0.12 },
+  { hour: 18, sunI: 2.4, sunColor: 0xffb070, moonI: 0, hemiSky: 0x9aa6c2, hemiGround: 0x80684c, hemiI: 2.4, env: 0.5, exposure: 1.2, fogNear: 70, fogFar: 850, bloomThreshold: 1.4, bloomStrength: 0.2 },
   { hour: 19, sunI: 1.1, sunColor: 0xff9b3d, moonI: 0, hemiSky: 0x66709a, hemiGround: 0x5e4a3a, hemiI: 2.8, env: 0.75, exposure: 1.15, fogNear: 70, fogFar: 900, bloomThreshold: 1.2, bloomStrength: 0.3 },
   { hour: 19.5, sunI: 0, sunColor: 0xff9b3d, moonI: 0, hemiSky: 0x516190, hemiGround: 0x5a4636, hemiI: 3.7, env: 0.9, exposure: 1.15, fogNear: 80, fogFar: 900, bloomThreshold: 1.15, bloomStrength: 0.3 },
   { hour: 20, sunI: 0, sunColor: 0xff9b3d, moonI: 1.2, hemiSky: 0x4a5a82, hemiGround: 0x73583c, hemiI: 3.5, env: 1.2, exposure: 1.1, fogNear: 90, fogFar: 900, bloomThreshold: 1.1, bloomStrength: 0.34 },

@@ -81,10 +81,10 @@ export const windowPainter: Painter = (ctx, w, h, rng, variant) => {
     const steps = 48; // fine, jitter-free bands: a visible quantisation would read as blind slats
     for (let i = 0; i < steps; i++) {
       const t = i / (steps - 1);
-      ctx.fillStyle = hsl(208, 30 - t * 8, 70 - t * 30);
+      ctx.fillStyle = hsl(212, 22 - t * 10, 52 - t * 34);
       ctx.fillRect(x, y + (ph * i) / steps, pw, ph / steps + 1);
     }
-    withAlpha(ctx, 0.22, () => {
+    withAlpha(ctx, 0.14, () => {
       ctx.fillStyle = '#f2f8ff';
       ctx.beginPath();
       ctx.moveTo(x + pw * 0.12, y);
@@ -95,7 +95,7 @@ export const windowPainter: Painter = (ctx, w, h, rng, variant) => {
       ctx.closePath();
       ctx.fill();
     });
-    withAlpha(ctx, 0.12, () => {
+    withAlpha(ctx, 0.08, () => {
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
       ctx.moveTo(x + pw * 0.55, y);
@@ -115,6 +115,16 @@ export const windowPainter: Painter = (ctx, w, h, rng, variant) => {
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(x, y + ph - 2, pw, 2);
       ctx.fillRect(x + pw - 2, y, 2, ph);
+    });
+  }
+
+  // STREETREAL: the street reflected in the lower sash (the roofline across the road, uneven), before the muntins go over it
+  {
+    const [x, y, pw, ph] = panes[1];
+    withAlpha(ctx, 0.45, () => {
+      ctx.fillStyle = '#1b1a1c';
+      const tops = [0.42, 0.3, 0.55, 0.36, 0.48];
+      tops.forEach((t, i) => ctx.fillRect(x + (pw * i) / tops.length, y + ph * t, pw / tops.length + 1, ph * (1 - t)));
     });
   }
 

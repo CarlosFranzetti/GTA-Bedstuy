@@ -4598,3 +4598,6 @@ Start: swapping stone and painted brick photos in the facade sheet (src/textures
 
 ### 2026-12-26T00:18:32Z · Nadia Brandt (WALLS2)
 Stopped at time: brownstone, stoop and painted brick photos in; limestone and stucco left out; painted brick not yet seen in the game.
+
+### 2026-12-26T01:07:20Z · Imani Brooks (STREETREAL)
+Starting: street realism on the real map (sidewalk, shade, walls, windows, column, HOME signs). No renders while the release lock is up. Not touching people files.

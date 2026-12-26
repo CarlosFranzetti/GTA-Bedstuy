@@ -278,7 +278,8 @@ diffuseColor.rgb = mix( gdCol * gdTone, gdOver, gdOverM );
 
 /** concrete sidewalk (kind 2) and bluestone flags (kind 5; GD_FLAG defined): slabs from the UV grid, so the joints in the map and the tone agree */
 export const SIDEWALK_GLSL = `
-vec3 gdCol = diffuseColor.rgb;
+// STREETREAL: weathered Brooklyn concrete is a light grey (albedo about 0.35 linear), a little less warm than the paint under it
+vec3 gdCol = mix( diffuseColor.rgb, vec3( dot( diffuseColor.rgb, vec3( 0.3333 ) ) ), 0.25 ) * 1.32;
 float gdSeed = 0.0; bool gdSw = false; vec4 gdRd = vec4( 0.0 );
 #ifdef USE_COLOR_ALPHA
   // PICFIX: the block seed snapped to its 0.001 step (see the asphalt branch): unsnapped, every slab whose hash sat near a threshold
@@ -295,7 +296,7 @@ float gdSeed = 0.0; bool gdSw = false; vec4 gdRd = vec4( 0.0 );
 vec2 sc = floor( sg ); vec2 sf = fract( sg );
 float sd = gdHash( sc + gdSeed * 97.0 + 5.0 );
 float sd2 = gdHash( sc * 1.7 + gdSeed * 53.0 + 9.0 );
-float gdTone = 1.0 + ( sd - 0.5 ) * 0.44;
+float gdTone = 1.0 + ( sd - 0.5 ) * 0.2;
 #ifdef GD_FLAG
 gdTone = 1.0 + ( sd - 0.5 ) * 0.08;
 #endif
@@ -303,8 +304,8 @@ gdTone = 1.0 + ( sd - 0.5 ) * 0.08;
   // the painted flags are staggered and uneven, so only slow world noise goes on top (a per-cell tone would cut across them)
   gdTone = 1.0;
 #else
-  if ( sd > 0.9 ) { gdTone *= 1.13; gdCol = mix( gdCol, vec3( dot( gdCol, vec3( 0.3333 ) ) ), 0.4 ); }
-  else if ( sd < 0.12 ) { gdTone *= 0.76; gdCol *= vec3( 1.06, 1.0, 0.88 ); }
+  if ( sd > 0.9 ) { gdTone *= 1.08; gdCol = mix( gdCol, vec3( dot( gdCol, vec3( 0.3333 ) ) ), 0.4 ); } // a newly poured flag
+  else if ( sd < 0.08 ) { gdTone *= 0.86; gdCol *= vec3( 1.04, 1.0, 0.92 ); }
   // a slab heaved by a root or frost: one edge lifted (light lip, shadow on the low side), the slab tilted
   if ( sd2 > 0.94 ) {
     float lx = mix( sf.x, sf.y, step( 0.5, fract( sd * 11.0 ) ) );
@@ -337,7 +338,10 @@ float gdPx = length( fwidth( gw ) );
   gdTone *= 1.0 - ( 1.0 - smoothstep( 0.0, 0.06, jd ) ) * 0.12 * ( 0.4 + 0.9 * gdNoise( gw * 1.3 ) );
 #ifndef GD_FLAG
   // the scored joint itself: a crisp dark line 2.5 cm wide with a pale lip beside it
-  gdTone *= 1.0 - ( 1.0 - smoothstep( 0.008, 0.02, jd ) ) * 0.38 + ( smoothstep( 0.02, 0.03, jd ) * ( 1.0 - smoothstep( 0.03, 0.05, jd ) ) ) * 0.06;
+  gdTone *= 1.0 - ( 1.0 - smoothstep( 0.005, 0.013 + gdPx * 0.5, jd ) ) * 0.3 + ( smoothstep( 0.013, 0.022, jd ) * ( 1.0 - smoothstep( 0.022, 0.04, jd ) ) ) * 0.07;
+  // an expansion joint every fourth flag: a wider strip of old tar filler, ragged
+  float ej = abs( fract( sg.x * 0.25 ) - 0.5 ) * 4.0 * slabM;
+  gdTone *= 1.0 - ( 1.0 - smoothstep( 0.008, 0.016 + gdPx * 0.5, abs( ej - 2.0 * slabM ) + ( gdNoise( gw * 40.0 ) - 0.5 ) * 0.008 ) ) * 0.45;
 #endif
 }
 float ch = gdHash( sc + gdSeed * 31.0 + 2.0 );
@@ -352,15 +356,15 @@ if ( ch > 0.78 ) {
   float clen = 0.35 + 0.65 * fract( ch * 13.0 );
   cn2 += ( gdNoise( sg * 8.0 + 3.0 ) - 0.5 ) * 0.06 + ( gdNoise( sg * 31.0 ) - 0.5 ) * 0.015;
   float cline = ( 1.0 - smoothstep( 0.006, 0.017, abs( cn2 ) ) ) * smoothstep( 0.0, 0.05, ct ) * ( 1.0 - smoothstep( clen - 0.12, clen, ct ) );
-  gdTone *= 1.0 - cline * ( ch > 0.92 ? 0.62 : 0.4 );
+  gdTone *= 1.0 - cline * ( ch > 0.92 ? 0.55 : 0.35 );
 }
 // chewing gum: sparse, in clusters, pale halo
 vec2 gc = gw / 0.42; vec2 gi = floor( gc );
 float gcl = smoothstep( 0.42, 0.8, gdNoise( gw * 0.07 + 4.0 ) );
-if ( gdHash( gi + 41.0 ) > 0.993 - 0.035 * gcl ) {
-  float gd2 = length( fract( gc ) - vec2( 0.5 ) ) * 0.42;
+if ( gdHash( gi + 41.0 ) > 0.975 - 0.07 * gcl ) {
+  float gd2 = length( fract( gc ) - vec2( 0.3 + 0.4 * gdHash( gi + 43.0 ), 0.3 + 0.4 * gdHash( gi + 44.0 ) ) ) * 0.42;
   float gr = 0.014 + 0.012 * gdHash( gi + 42.0 );
-  gdTone *= 1.0 - ( 1.0 - smoothstep( gr * 0.8, gr * 1.6, gd2 ) ) * 0.42;
+  gdTone *= 1.0 - ( 1.0 - smoothstep( gr * 0.8, gr * 1.4, gd2 ) ) * ( 0.25 + 0.3 * gdHash( gi + 45.0 ) );
 }
 // kerb silt and the building line: from the per-vertex info where it exists
 float kerbM = 9.0; float bldT = 0.0;
@@ -372,7 +376,10 @@ float kerbM = 9.0; float bldT = 0.0;
 #endif
 float kerbG = 1.0 - smoothstep( 0.0, 0.35 + 0.25 * gdNoise( gw * 1.7 ), kerbM );
 gdCol *= mix( vec3( 1.0 ), vec3( 0.78, 0.75, 0.7 ), kerbG * 0.8 );
-gdTone *= 1.0 - bldT * ( 0.14 + 0.16 * gdNoise( gw * 2.1 ) ) - 0.05 * smoothstep( 0.5, 0.0, kerbM );
+gdTone *= 1.0 - bldT * ( 0.2 + 0.2 * gdNoise( gw * 2.1 ) ) - 0.05 * smoothstep( 0.5, 0.0, kerbM );
+// the arris beside the kerb stone: pale where heels and wheels have worn it, broken by dark spalls
+float wornE = 1.0 - smoothstep( 0.03, 0.14, kerbM );
+gdTone *= 1.0 + wornE * ( gdNoise( gw * 7.0 ) > 0.62 ? -0.3 : 0.14 );
 #ifdef USE_COLOR_ALPHA
 if ( gdRd.w > 0.5 && gdRd.z <= 0.0 ) {
   // tree pit: uv is metres / 3 from the pit centre. Dark soil and mulch inside, a heaved concrete ring, roots cracking the slab outwards
