@@ -112,7 +112,7 @@ describe('one person of ours, one realistic body', () => {
       const t = of(p.body).tags ?? [];
       for (const bad of ['cook', 'hardhat']) expect(t, s.id).not.toContain(bad);
       if (t.includes('hijab')) expect(s.hat, s.id).toBe('hijab');
-      expect(['Male_Adult_12', 'Female_Adult_01']).not.toContain(p.body);
+      expect(['Male_Adult_12', 'Female_Adult_01', 'Elder_Female_02', 'Elder_Male_02', 'East_Male_01', 'East_Female_02']).not.toContain(p.body);
     }
   });
 });

@@ -131,7 +131,7 @@ describe('rocket people move like ours', () => {
   it('gives each age its own bodies (teenagers keep ours), takes the bodies in turn, and builds a person in under 2 ms', () => {
     const rng = new Rng(3), seen: string[] = [];
     let ours = 0;
-    for (let i = 0; i < 200; i++) {
+    for (let i = 0; i < 400; i++) {
       const m = rocketPick(rng, `ped${i}`);
       if (!m) { ours++; continue; }
       const body = index.find((e) => e.name === m.group.userData.rocket)!.age ?? 'adult', age = m.spec.age ?? 'adult';

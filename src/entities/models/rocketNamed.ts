@@ -35,15 +35,15 @@ export interface Named { body: string; skin?: string; hair?: string; hat?: HatId
 export const NAMED: Readonly<Record<string, Named>> = {
   'cast-pedro': { body: 'Male_Adult_04', note: 'Colombian DJ, early thirties: short curls and beard, brown skin as photographed' },
   'cast-lana': { body: 'Female_Adult_01', acc: [], note: 'fair hair as photographed, her outfit colours; the hair is long and tied back, not the platinum bob of the old body' },
-  'cast-adele': { body: 'Female_Adult_05', skin: '#b27c55', acc: ['glasses'], note: 'Filipino-American nurse: glasses; the set has no Filipino face, this one is warmed one step' },
+  'cast-adele': { body: 'East_Female_02', acc: ['glasses'], note: 'Filipino-American nurse: glasses; the face is an East Asian woman of the set, as photographed' },
   'cast-stavros': { body: 'Business_Male_07', skin: '#c89472', note: 'promoter: big, bald, blazer and tie' },
-  'cast-akira': { body: 'Male_Adult_10', skin: '#cfa07a', acc: ['glasses'], note: 'Japanese-American: the set has NO East Asian man; this face may not read as one' },
-  'cast-clem': { body: 'Business_Male_05', hair: '#77777c', hat: 'beanie', note: 'sixty-one, grey hair, knit cap; no brown or deep elder in the set, so the face is younger' },
+  'cast-akira': { body: 'East_Male_01', acc: ['glasses'], note: 'Japanese-American: glasses; face as photographed' },
+  'cast-clem': { body: 'Elder_Male_02', hat: null, note: 'sixty-one: an aged body with a deep face, the grey is in the picture, bareheaded' },
   'cast-kyle': { body: 'Male_Adult_20', skin: '#d8a888', note: 'money at the bar' },
   'cast-margo': { body: 'Female_Party_02', note: 'bartender, natural hair' },
   'cast-remy': { body: 'Male_Adult_12', acc: ['headphones'], note: 'sound engineer, deep skin as photographed, headphones' },
   'cast-hollis': { body: 'Male_Adult_17', note: 'sixty-six, his own dark cap; no brown elder in the set' },
-  odette: { body: 'Business_Female_01', hair: '#bcbcc0', acc: ['glasses'], note: 'record shop owner, 71: grey hair, glasses; no brown or deep elder woman and no locs on a woman' },
+  odette: { body: 'Elder_Female_02', acc: ['glasses'], note: 'record shop owner, 71: an aged body, the grey is in the picture, glasses; no locs on a woman in the set' },
   dj: { body: 'Male_Adult_18', note: 'resident DJ, deep skin as photographed, hood up' },
   mohammed: { body: 'Wood_Male_01', note: 'bodega owner, Bangladeshi-born: work shirt, his own cap' },
 };
@@ -72,7 +72,7 @@ function calm(hex: string): string {
 }
 
 /** bodies kept for named people and never dealt to strangers, so nobody on the street is Pedro's double */
-const RESERVED = new Set(['Male_Adult_12', 'Female_Adult_01']);
+const RESERVED = new Set(['Male_Adult_12', 'Female_Adult_01', 'Elder_Female_02', 'Elder_Male_02', 'East_Male_01', 'East_Female_02']);
 /** clothes that say a job or a faith: only for someone whose spec says the same */
 const ONLY: Record<string, (s: PedSpec) => boolean> = {
   cook: () => false, medic: (s) => s.top.kind === 'uniform' && s.role !== 'cop', hardhat: () => false, toolbelt: () => false,

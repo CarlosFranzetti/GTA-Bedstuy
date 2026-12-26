@@ -133,7 +133,7 @@ describe('a street of seventeen people', () => {
 });
 describe('the cast format, version 2', () => {
   it('reads every body, its regions and clothes, and keeps what is a job', () => {
-    expect(index.length).toBe(34);
+    expect(index.length).toBe(39);
     for (const e of index) { const m = metaOf(e.name)!; expect(m.ref.skin, e.name).toBeDefined(); expect(m.tone, e.name).toBe(e.tone); expect(maskOf(e.name)).not.toBeNull(); expect(hasMask(e.name)).toBe(true); }
     for (const e of index.filter((x) => x.tags?.some((t) => ['cook', 'medic', 'builder'].includes(t)))) expect(metaOf(e.name)!.ref.top, e.name).toBeUndefined();
     expect(metaOf('Female_Adult_06')!.ownHat).toBe(true); expect(civ.every((s) => lookFor(metaOf('Female_Adult_06')!, s).hat === null)).toBe(true);
