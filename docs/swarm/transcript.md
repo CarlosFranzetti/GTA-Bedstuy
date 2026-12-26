@@ -4753,3 +4753,6 @@ Start: clothing options study for Pedro and one woman. New files only (scripts/d
 
 ### 2026-12-26T12:13:42Z · Noor (CLOTHESOPT)
 Done: sheets docs/swarm/teams/sheets/clothesopt-*.jpg, notes CLOTHESOPT.md. Head-on-another-body (A) looks real; code-made and borrowed garments do not yet. src/ untouched.
+
+### 2026-12-26T12:23:23Z · Delroy Ames (BUGS26)
+Start. Four faults in order: black oval on Throop at night, el train through interior walls, mirrors in clothes shops, Kosciuszko east dishes and signs. Files: whatever draws them in src/world and src/render; no main.ts, no people dress.

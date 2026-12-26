@@ -43,7 +43,9 @@ try {
       d.setFreeCam(px, py, pz, lx, ly, lz);
       if (fov && d.camera?.isPerspectiveCamera) { d.camera.fov = fov; d.camera.updateProjectionMatrix(); }
       rw.streamer.settle(px, pz, py); rw.landmarks.settle(px, pz, py); d.settle(30);
-      let info; for (let i = 0; i < 2; i++) info = d.renderOnce(1, 1 / 60);
+      // the shot tool stands the player where the camera is: his own head then hangs in the lens as a flat black oval (BUGS26)
+      const me = d.player.object3D, inLens = me.visible && Math.hypot(me.position.x - px, me.position.z - pz) < 2; if (inLens) me.visible = false;
+      let info; for (let i = 0; i < 2; i++) info = d.renderOnce(1, 1 / 60); if (inLens) me.visible = true;
       const sites = {}; for (const row of rw.landmarks.rows) if (row.kind === 'kosc') { const g = rw.landmarks.nearOf(row.id); if (g) { let t = 0, n = 0; g.traverse((o) => { if (o.isMesh) { n++; t += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; } }); sites[row.id] = [t, n]; } }
       return { url: d.renderer.domElement.toDataURL('image/jpeg', 0.92), info, sites };
     }, { px, py, pz, lx, ly, lz, hour, fov });
