@@ -17,6 +17,7 @@ import { armSegments, torsoHalfWidthAt } from '../models/pedProportions';
 import type { PedModel } from '../models/pedBody';
 import { poseHands, reachOff } from './offHand';
 import { measureFeet } from './footShape';
+import { tidyLeg, type FootTurn } from './legTidy';
 
 export interface PoseTarget {
   hips: THREE.Object3D; torso: THREE.Object3D; head: THREE.Object3D; rig: THREE.Object3D;
@@ -42,6 +43,12 @@ export interface AnimInput {
 }
 
 interface OneShot { amp: number; clip: Clip; t: number; t0: number; end: number; rate: number; mirror: boolean; fadeIn: number; fadeOut: number }
+
+/** what every walker's legs are spread by before their own `gait.width` (rad); 0: `width` alone keeps the knees and ankles apart */
+const WALK_BASE = 0.0;
+
+/** the most a knee the foot lock bent is swung back out (rad) */
+const LOCKED_SWING = 1.3;
 
 /**
  * Hand-keyed street idles layered on the captured standing idle (the data we may use has no arms-crossed or leaning take).
@@ -344,7 +351,11 @@ export class AnimController {
     this.aliveT = gait.phase * 40;
     // (BodyLayerIn.stoop = this.stoopBaked is NOT passed: with it POSE's elder arm test reads -14.0 deg behind the body against a limit of -12, see BODY-GAIT.md)
     this.bls.rng = (gait.seed | 0) || 1;
-    this.bli = { dt: 0, speed: 0, idleW: 1, yawRate: 0, age: gait.age, armSwing: gait.armSwing, sway: gait.sway, phase0: gait.phase, seed: gait.seed, splay: Math.max((t.group?.userData.splay as number | undefined) ?? 0, gait.age === 'kid' || gait.age === 'teen' ? 0 : this.clearRad(t)), pockets: (t.group?.userData.pockets as number | undefined) ?? 1, startT: -1, stopT: -1 };
+    const u = t.group?.userData;
+    this.armRest = (u?.armRest as number | undefined) ?? 0;
+    this.calm = (u?.calm as number | undefined) ?? 1;
+    this.stance = (u?.stance as number | undefined) ?? 0;
+    this.bli = { dt: 0, speed: 0, idleW: 1, yawRate: 0, age: gait.age, armSwing: gait.armSwing, sway: gait.sway, phase0: gait.phase, seed: gait.seed, splay: Math.min((t.group?.userData.splayMax as number | undefined) ?? 9, Math.max((t.group?.userData.splay as number | undefined) ?? 0, gait.age === 'kid' || gait.age === 'teen' ? 0 : this.clearRad(t))), pockets: (t.group?.userData.pockets as number | undefined) ?? 1, startT: -1, stopT: -1 };
   }
 
   /** the arm lift this body's torso needs so a hanging elbow clears it (bodyLayers.armClearRad off BODY's torsoHalfWidthAt); 0 for a rig that is not a built person */
@@ -558,9 +569,9 @@ export class AnimController {
     const stride = this.strideFactor();
     const hipL = boneChannel('legL'), hipR = boneChannel('legR');
     p[hipL] *= stride; p[hipR] *= stride;
-    // a base of support as wide as this person carries it (the left leg is at +x, so a positive roll takes it outward); the foot lock keeps the shoes put
-    const wide = g.width * (1 - this.idleW);
-    p[hipL + 2] += wide; p[hipR + 2] -= wide;
+    // a base of support as wide as this person carries it (the left leg is at -x, so a negative roll takes it outward); the foot lock keeps the shoes put
+    const wide = (WALK_BASE + g.width) * (1 - this.idleW) + this.stance * this.idleW;
+    p[hipL + 2] -= wide; p[hipR + 2] += wide;
     p[boneChannel('kneeL')] *= 1 + (stride - 1) * 0.5; p[boneChannel('kneeR')] *= 1 + (stride - 1) * 0.5;
     p[boneChannel('armL')] *= g.armSwing * this.armLoad[0]; p[boneChannel('armR')] *= g.armSwing * this.armLoad[1];
     p[boneChannel('elbowL')] *= 0.6 + 0.4 * g.armSwing; p[boneChannel('elbowR')] *= 0.6 + 0.4 * g.armSwing;
@@ -609,6 +620,12 @@ export class AnimController {
       const o = this.bones[b];
       if (o) o.rotation.set(p[b * 3], p[b * 3 + 1], p[b * 3 + 2]);
     }
+    // a figure whose rest arm already hangs out from the body (`userData.armRest`, rad) is not lifted that much again
+    const rest = this.armRest;
+    if (rest) { const l = this.bones[3], r = this.bones[5]; if (l && r) { l.rotation.z += rest; r.rotation.z -= rest; } }
+    // knees and feet first, so the foot lock below plants the foot as it will be drawn
+    this.tidy(true, undefined, rawSpeed > 0.3 && Math.abs(yawRate) < 0.3);
+    for (let b = 7; b < BONES.length; b++) { const o = this.bones[b]; if (o) { p[b * 3] = o.rotation.x; p[b * 3 + 1] = o.rotation.y; p[b * 3 + 2] = o.rotation.z; } }
     this.target.rig.position.set(p[RIG_CH] * sc, p[RIG_CH + 1], p[RIG_CH + 2] * sc);
     // the head rides on the torso (it is a child of the rig here): lean, duck and lie down take it along
     const th = boneChannel('torso');
@@ -629,7 +646,24 @@ export class AnimController {
       this.bones[8 + i * 2]?.quaternion.copy(lq.knee[i]);
       if (this.target.ankles) this.bones[11 + i]?.quaternion.copy(lq.ankle[i]);
     }
+    this.tidy(false, hit);
   }
+
+  /** knees and feet as a person holds them (legTidy.ts), the last thing written to the legs */
+  private tidy(feet = false, locked?: readonly boolean[], walking = false): void {
+    const t = this.target;
+    if (!t.ankles) return;
+    for (let i = 0; i < 2; i++) {
+      const turn = this.footTurn[i];
+      turn.planted = walking && this.lock.w[i] > 0.01;
+      tidyLeg(t.legs[i], t.knees[i], t.ankles[i], feet ? turn : undefined, locked?.[i] ? LOCKED_SWING : undefined);
+    }
+  }
+  private armRest = 0;
+  /** `userData.calm`: how much of the idle weight shift and glancing about this figure does (1 = all); `userData.stance`: rad each leg is set out when standing */
+  private calm = 1;
+  private stance = 0;
+  private readonly footTurn: [FootTurn, FootTurn] = [{ by: 0, planted: false }, { by: 0, planted: false }];
 
   /** GAIT's run style (runStyle.ts): arms driving opposite to the legs, a forward lean and a lifting knee, faded out while an action, a vault, a jump or a carried load poses the body. */
   private runStyle(p: Float32Array, speed: number, dt: number): void {
@@ -644,7 +678,7 @@ export class AnimController {
   private layers(p: Float32Array, dt: number, speed: number, yawRate: number, inp: AnimInput): void {
     const i = this.bli, s = this.shot;
     const busy = !!s && /^(sit|stand|stumble|flinch)/.test(s.clip.name);
-    i.dt = dt; i.speed = speed; i.idleW = Math.max(0, this.idleW); i.yawRate = yawRate; i.age = this.gait.age; i.armSwing = this.gait.armSwing; i.sway = this.gait.sway;
+    i.dt = dt; i.speed = speed; i.idleW = Math.max(0, this.idleW); i.yawRate = yawRate; i.age = this.gait.age; i.armSwing = this.gait.armSwing; i.sway = this.gait.sway * this.calm;
     i.accel = this.accelS; i.phase = this.phase; i.stride = this.strideFactor(); i.yawLead = this.yawLead; i.turnInPlace = this.turnW;
     i.startT = this.startT; i.stopT = this.stopT;
     i.off = busy ? 1 : Math.max(this.actionW, this.jumpW, ease(this.vaultU));

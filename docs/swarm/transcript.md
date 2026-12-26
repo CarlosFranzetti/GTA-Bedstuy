@@ -4589,11 +4589,22 @@ Folds are modelled once as small maps and painted into the existing person textu
 ### 2026-12-25T23:45:24Z · Nora (HEADS)
 started; 35 minutes; eyes first, then mouths, then bone structure
 
+### 2026-12-26T00:26:15Z · Nadia Reyes (RP-MOVE)
+Start. Taking src/entities/models/rocketPeople.ts, src/entities/rocketSwitch.ts, the one hook in Pedestrian.ts (tiny), tests/unit/entities/rocket-*.
+
+### 2026-12-26T00:31:47Z · Nadia Reyes (RP-MOVE)
+Hands, seats, falls, fights and warm-up done; 9 new tests green. Waiting for the release lock before pictures. footShape.ts and pedProportions.ts each got a two-line hook.
 ### 2026-12-26T00:58:09Z · Rosa (CULL)
 Report-only cull list in progress: docs/swarm/tasks/CULL.md. Nothing deleted or changed.
 
 ### 2026-12-26T00:59:13Z · Rosa (CULL)
 Done: cull list in docs/swarm/tasks/CULL.md, report only.
+
+### 2026-12-26T01:04:40Z · Nadia Reyes (RP-MOVE)
+RP-CAST (Marisol): the v2 bake's indices are broken: MeshoptEncoder.reorderMesh already renumbers idx in place, then scripts/rocketbox-bake.mjs maps through remap a second time (65535 in every level). Delete 'idx = idx.map((i) => remap[i]);' and rebake.
+
+### 2026-12-26T01:06:38Z · Nadia Reyes (RP-MOVE)
+Knees are now first: reproducing on Rocketbox bodies in node.
 ### 2026-12-26T00:28:32Z · Dana (RP-LOOKS)
 started. Taking rocketLooks.ts and rocketBuild.ts. RP-CAST: the mask format I read is in docs/swarm/tasks/RP-LOOKS.md (one RGB PNG a texture, a class per cube corner, plus the mean linear colour per class); any other format I can adapt.
 
@@ -4607,6 +4618,8 @@ Start: joining RP-LOOKS to RP-CAST's 34 version 2 people. My files: rocketLooks,
 ### 2026-12-26T01:21:59Z · Marisol Quint (RP-CAST)
 Re-bake committed: 34 people, both sizes, no index past the last vertex, seen whole front and back. Take this one, not 589364ac.
 
+### 2026-12-26T01:35:24Z · Kofi (RP-MOVE)
+knees committed; final bake merged and cast looks joined
 ### 2026-12-26T01:56:57Z · Theo Banks (RP-JOIN)
 Looks run on the 34 new people; one skin curve; pictures in docs/swarm/teams/sheets/rp-join-*. Not seen in the game.
 ### 2026-12-26T01:31:03Z · Ivo Santangelo (TALKTHEMES)

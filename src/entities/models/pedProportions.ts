@@ -104,6 +104,8 @@ export function* torsoBandsSteps(variant: number): Generator<void, void, void> {
   if (!halfWidthCache.has(key)) halfWidthCache.set(key, torsoBands(s, L));
 }
 export function torsoHalfWidthAt(p: PedModel, height: number): number {
+  const own = p.group.userData.halfWidth as ((y: number) => number) | undefined;   // RP-MOVE: a figure that measured its own trunk (rocketPeople.ts)
+  if (own) return own(height);
   const s = shapeByName(p.group.userData.pedShape);
   if (!s) return 0.17 * p.group.scale.x;
   const bt = bodyTypeOf(p.spec), y = height / p.group.scale.y;

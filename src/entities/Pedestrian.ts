@@ -613,6 +613,7 @@ export class Pedestrian implements Entity {
   }
 
   dispose(): void {
+    (this.model?.group.userData.lookRelease as (() => void) | undefined)?.();      // a realistic person's colours and share of a build (rocketDress)
     this.dropChat(false, 5);
     this.detach();
     this.object3D.removeFromParent();
