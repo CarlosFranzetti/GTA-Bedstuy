@@ -498,8 +498,8 @@ export class TrafficSystem {
 
   private removePedAt(i: number): void {
     const [p] = this.peds.splice(i, 1);
+    this.npc?.forget(p); // first: it puts an indoor person's body back, which the next line then takes out (REVIEW4)
     this.world.removeBody(p.body.id);
-    this.npc?.forget(p);
     p.dispose();
   }
 
@@ -537,9 +537,7 @@ export class TrafficSystem {
         }
         if (best < 0) best = this.peds.length - 1;
         else if (!all && bd < PED_SWAP_CLEAR) break;
-        const [p] = this.peds.splice(best, 1);
-        this.world.removeBody(p.body.id);
-        p.dispose();
+        this.removePedAt(best);
       } else {
         if (ids.length === 0 || !cross) break;
         this.addPed(this.pickPedNode(ids, all ? 12 : PED_SWAP_CLEAR), cross);
