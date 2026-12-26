@@ -1,0 +1,74 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>officers sheet</title><style>html,body{margin:0;background:#c9ced4;overflow:hidden}canvas{display:block}</style></head>
+<body><script type="module">
+// OFFICERS: ?view=officers (front, three quarter, back, and as seen 15 m off) or ?view=hats (heads with caps, beanies and glasses).
+//   SHEET=officers-sheet SWARM_SMALL=1 scripts/swarm-render.sh node scripts/dev/grip-sheet.mjs <outDir> --views "officers,hats"
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { PED_SPECS, registerSpec } from '@/textures/painters/ped';
+import { loadPeople } from '@/entities/models/pedMesh';
+import { setPeopleMode } from '@/textures/painters/pedMode';
+import { hatIdFor } from '@/entities/models/pedPieces';
+import { AnimController } from '@/entities/anim/controller';
+import { PLAYER_GAIT } from '@/entities/anim/gait';
+import { loadRocket } from '@/entities/models/rocketPeople';
+import { buildNamed, enableRocketNamed } from '@/entities/models/rocketNamed';
+import { personSwap } from '@/entities/models/pedMesh';
+import { castVariant } from '@/game/story/cast/specs';
+
+const q = new URLSearchParams(location.search), view = q.get('view') ?? 'officers';
+await loadPeople(); setPeopleMode('skin'); await loadRocket('/rocket/'); await enableRocketNamed('/rocket/'); personSwap.fn = null;
+const id = (v) => PED_SPECS.findIndex((s) => s.id === v);
+const civ = PED_SPECS.findIndex((s) => s.role === 'civilian' && s.sex === 'm' && (s.age ?? 'adult') === 'adult' && s.group !== 'hj');
+const scratch = []; const tri = (m) => { let n = 0; m.group.getObjectByName('pedLod').levels[0].object.traverse((o) => { if (o.isSkinnedMesh) n += o.geometry.getIndex().count / 3; }); return n; };
+let people = [];
+if (view === 'officers') {
+  // one seed for each officer body, then the rest of a squad
+  const got = new Map();
+  for (let i = 0; i < 80 && got.size < 3; i++) { const m = buildNamed(PED_SPECS[id('cop')], `o${i}`, id('cop')); if (!got.has(m.group.userData.rocket)) got.set(m.group.userData.rocket, `o${i}`); }
+  people = [...got].map(([body, seed]) => [`officer: ${body}`, id('cop'), seed]);
+  people.push(['not police: Kyle', castVariant('kyle'), undefined], ['not police: bartender', id('ba-durag'), undefined]);
+} else {
+  const base = PED_SPECS[civ];
+  const hat = (kind, sex, k) => { for (let i = 0; i < 40; i++) { const s = { ...base, id: `h-${kind}-${sex}-${i}`, seed: `h-${kind}-${sex}-${i + k}`, sex, hat: kind, weight: 0 }; const v = registerSpec(s); const m = buildNamed(PED_SPECS[v], s.seed, v); if (m && m.group.userData.look.hat) return [`${m.group.userData.look.hat} (${m.group.userData.rocket})`, v, s.seed]; } return null; };
+  people = [['officer cap', id('cop'), 'o1'], hat('fitted', 'm', 0), hat('snapback', 'm', 3), hat('beanie', 'm', 7), hat('beanie', 'f', 2), hat('flatCap', 'm', 11),
+    ['glasses: Odette', id('odette'), undefined], ['glasses: Adele', castVariant('adele'), undefined]].filter(Boolean);
+}
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xc9ced4);
+const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.55;
+const sun = new THREE.DirectionalLight(0xfff2dc, 2.2); sun.position.set(-2, 4, -3); scene.add(sun, new THREE.HemisphereLight(0xbfd8ff, 0x6a5a48, 0.6));
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ color: 0x9a9da0, roughness: 1 })); floor.rotation.x = -Math.PI / 2; scene.add(floor);
+const officers = view === 'officers', cw = officers ? 300 : 260;
+const rows = officers ? [['front', 520], ['3q', 520], ['back', 520], ['chest', 340], ['15m', 100]] : [['front', 280], ['side', 280], ['back3q', 280]];
+const W = cw * people.length, H = rows.reduce((s, r) => s + r[1], 0);
+const out = document.createElement('canvas'); out.width = W; out.height = H; document.body.appendChild(out); const g2 = out.getContext('2d');
+const info = [];
+for (let i = 0; i < people.length; i++) {
+  const [name, variant, seed] = people[i], spec = PED_SPECS[variant];
+  const m = buildNamed(spec, seed ?? spec.seed ?? spec.id, variant); if (!m) { info.push(`${name}: none`); continue; }
+  const a = new AnimController(m, PLAYER_GAIT); for (let k = 0; k < 90; k++) a.update(1 / 60, { speed: 0 });
+  const lod = m.group.getObjectByName('pedLod'); lod.autoUpdate = false;
+  scene.add(m.group); m.group.updateMatrixWorld(true);
+  let y0 = 0;
+  for (const [shot, h] of rows) {
+    const far = shot === '15m';
+    lod.levels.forEach((l, k) => { l.object.visible = k === 0; });
+    // at 15 m: the pixels a metre gets on a 720 line screen with a 60 degree view
+    const cam = new THREE.PerspectiveCamera(30, cw / h, 0.05, 60);
+    const head = new THREE.Vector3().setFromMatrixPosition(m.head.matrixWorld);
+    let eye = new THREE.Vector3(0, 0.93, 0), dist = 3.9, dir = new THREE.Vector3(0, 0.1, -1);
+    if (officers) { if (shot === '3q') dir.set(-0.7, 0.12, -0.72); if (shot === 'back') dir.set(0.35, 0.12, 1); if (shot === 'chest') { eye.set(0, 1.27 * m.group.scale.y, 0); dist = 2.05; dir.set(-0.22, 0.06, -1); }
+      if (far) { dist = 15; dir.set(-0.1, 0.02, -1); cam.fov = 2 * Math.atan(h / (720 / (2 * Math.tan(Math.PI / 6))) / 2) * 180 / Math.PI; } }
+    else { eye.set(0, head.y + 0.1 * m.group.scale.y, 0); dist = 1.35; dir.set(-0.15, 0.04, -1); if (shot === 'side') dir.set(-1, 0.06, -0.12); if (shot === 'back3q') dir.set(-0.6, 0.35, 0.7); }
+    cam.updateProjectionMatrix(); cam.position.copy(eye).addScaledVector(dir.normalize(), dist); cam.lookAt(eye);
+    renderer.setSize(cw, h, false); renderer.render(scene, cam); g2.drawImage(renderer.domElement, i * cw, y0); y0 += h;
+  }
+  info.push(`${name}: ${tri(m)} triangles`);
+  g2.fillStyle = '#111'; g2.font = '15px sans-serif'; g2.fillText(name, i * cw + 8, 18);
+  if (officers) g2.fillText('as seen 15 m off (720p)', i * cw + 8, H - 86);
+  scene.remove(m.group);
+}
+window.__ready = { W, H, people: info };
+</script></body></html>
