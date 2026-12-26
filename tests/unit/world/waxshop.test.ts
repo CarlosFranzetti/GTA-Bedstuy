@@ -128,7 +128,7 @@ describe('WAXSHOP front', () => {
     f.update(1, 22);
     expect(vinyl.rotation.z).not.toBeCloseTo(a, 2);
     // its face can be read from across the street and from both ends of the pavement at every moment
-    for (let i = 0; i < 200; i++) { f.update(0.1, 13); expect(Math.min(Math.abs(Math.cos(vinyl.rotation.y)), Math.abs(Math.sin(vinyl.rotation.y)))).toBeGreaterThan(0.45); }
+    for (let i = 0; i < 200; i++) { f.update(0.1, 22); expect(Math.min(Math.abs(Math.cos(vinyl.rotation.y)), Math.abs(Math.sin(vinyl.rotation.y)))).toBeGreaterThan(0.45); }
     expect(neon.color.r).toBeGreaterThan(day * 2);
   });
 });
