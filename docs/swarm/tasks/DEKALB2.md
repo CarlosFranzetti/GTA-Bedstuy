@@ -1,7 +1,6 @@
 # DEKALB2: DeKalb Avenue round Throop as it looks today (brief, from forty-eight pictures the owner sent on 26 Dec 2026)
 
-Words only, from the lead's look. The pictures look like the owner's own phone photos (winter, low sun). They are not in the repository. Until he says they are
-his and may be used, nothing is sampled from them. Real shop names, phone numbers, plates and house numbers are never copied: names come from `DEKALB.md`. No person in them is described or built.
+Words only, from the lead's look. The pictures look like the owner's own phone photos (winter, low sun). They are not in the repository. He took them himself and allows their use: PHOTOTEX makes surface tiles from patches; use its keys. Real shop names, phone numbers, plates and house numbers are never copied: names come from `DEKALB.md`. No person in them is described or built.
 
 Status: NOT BUILT. Waits for SIGNS2 (shared files) and for more pictures ("there are plenty coming").
 
