@@ -4,9 +4,15 @@ from PIL import Image, ImageDraw, ImageFont
 HERE = os.path.dirname(os.path.abspath(__file__)); SHEETS = 'docs/swarm/teams/sheets/'
 def lines(f): return [l.strip() for l in open(f'{HERE}/{f}') if l.strip() and not l.startswith('#')]
 def find(f):
+    if ' & ' in f: a = [find(x) for x in f.split(' & ')]; return ' & '.join(a) if all(a) else None
     for p in (SHEETS + f, f, os.path.join(os.environ.get('DECK_EXTRA', '/nowhere'), f)):
         if os.path.exists(p): return p
+def picture1(file, crop): x, y, w, h = (int(v) for v in crop.split(',')); return Image.open(file).convert('RGB').crop((x, y, x + w, y + h))
 def picture(file, crop):
+    if ' & ' in file:  # the same crop of two sheets, side by side
+        ims = [picture1(f, crop) for f in file.split(' & ')]; o = Image.new('RGB', (sum(i.width for i in ims), ims[0].height)); x = 0
+        for i in ims: o.paste(i, (x, 0)); x += i.width
+        return o.resize((900, round(o.height * 900 / o.width)), Image.LANCZOS) if o.width < 900 else o
     im = Image.open(file).convert('RGB')
     if not crop: return im
     parts = []
