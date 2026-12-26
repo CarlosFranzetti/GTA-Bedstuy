@@ -193,10 +193,10 @@ export class StreetJobs {
     };
     switch (r.kind) {
       case 'eggs': {
-        const to = home(90, 150);
+        const to = home(140, 215) ?? home(90, 140);
         if (!to) return null;
         r.dest = to;
-        return { ...base, title: 'Eggs on Top', street: { prompt: 'Carry the bag' }, blurb: 'A bag, a sister, and a feud about a casserole.', timeLimit: 110,
+        return { ...base, title: 'Eggs on Top', street: { prompt: 'Carry the bag' }, blurb: 'A bag, a sister, and a feud about a casserole.', timeLimit: 140,
           fragile: { label: 'Eggs', hp: 60 },
           objectives: [
             { kind: 'pickUp', at, radius: 5, presence: 'onFoot', items: ['the good bag'], text: 'Take the bag', doneMessage: 'You are holding a dozen eggs and a grudge.' },
@@ -213,10 +213,13 @@ export class StreetJobs {
         folk.sort((p, q) => p.at.x - q.at.x);
         const wrong = ['"Yes. That is my phone. What is the code? The code is... private."', '"Finally! Wait. Mine is the other colour. I will still take it."'];
         let w = 0;
-        return { ...base, title: 'Not My Phone', street: { prompt: 'Ask about the phone' }, blurb: 'It keeps ringing. It is not mine. It is not yours either.', timeLimit: 95,
+        const wrongStoop = home(55, 95);
+        if (!wrongStoop) return null;
+        return { ...base, title: 'Not My Phone', street: { prompt: 'Ask about the phone' }, blurb: 'It keeps ringing. It is not mine. It is not yours either.', timeLimit: 120,
           objectives: [
             { kind: 'pickUp', at, radius: 5, presence: 'onFoot', items: ['somebody\'s phone'], text: 'Take the ringing phone', doneMessage: 'Eleven missed calls from "DO NOT ANSWER (MOM)".' },
-            { kind: 'fork', id: 'street.phone', text: 'Find the owner: the one who waves at you. Three people say it is theirs', say: [...L(who, 'It was on the wall. It rings, it buzzes, it told me my own step count.'), ...L('Voice on the phone', 'Hello? That is MY phone! I am close by, I can see you! I am waving! Why is nobody waving back?')],
+            { kind: 'goTo', at: wrongStoop, radius: 4, presence: 'onFoot', text: 'Go where the caller says they are', say: L('Voice on the phone', 'Hello? That is MY phone! I am by the stoop with the railing. You cannot miss it. It has a railing.'), doneMessage: 'Every stoop here has a railing.' },
+            { kind: 'fork', id: 'street.phone', text: 'Find the owner: the one who waves at you. Three people say it is theirs', say: [...L('Voice on the phone', 'No, the OTHER stoop with a railing. Go back! I can see you! I am waving! Why is nobody waving back?')],
               options: folk.map((f) => f.c.role === 'owner'
                 ? { label: 'Is this yours?', at: f.at, radius: 2.4, flag: 'street.phone.right', cash: 60, doneMessage: '"You answered my MOTHER? What did she say? Never mind. Take this. Take all of this." +$60' }
                 : { label: 'Is this yours?', at: f.at, radius: 2.4, flag: `street.phone.wrong${w}`, doneMessage: `${wrong[w++ % 2]} You hand it over. Across the street, the owner stops waving.` }) },
@@ -225,12 +228,12 @@ export class StreetJobs {
           reward: { cash: 0, message: 'The ringing stops. The block is quieter by one ringtone.' } };
       }
       case 'hat': {
-        // the wind has a head start: the chase begins 9 m down the pavement
-        const path = ahead(route(135), 9);
+        // the wind has a head start: the chase begins 12 m down the pavement
+        const path = ahead(route(250), 12);
         if (path.length < 2 || hyp(path[path.length - 1].x - at.x, path[path.length - 1].z - at.z) < 25) return null;
         return { ...base, title: 'Hat Down', street: { prompt: 'Help with the hat' }, blurb: 'The wind has a hat. The wind does not deserve it.', timeLimit: 110,
           objectives: [
-            { kind: 'chase', route: path, speed: 4, catchRadius: 1.7, target: 'the hat', stumbles: [{ at: 0.3, pause: 1.6 }, { at: 0.55, pause: 1.8 }, { at: 0.8, pause: 2.2 }], text: 'Catch the hat. It is faster than it looks',
+            { kind: 'chase', route: path, speed: 5.4, catchRadius: 1.7, target: 'the hat', stumbles: [{ at: 0.3, pause: 1.6 }, { at: 0.55, pause: 1.8 }, { at: 0.8, pause: 2.2 }], text: 'Run and catch the hat. It is faster than it looks',
               say: L(who, 'My HAT! That is my husband\'s hat! He is fine, he is upstairs, but he LOVES that hat!'), banter: ['The hat looks back. It should not be able to do that.', 'A man on a stoop is taking bets. You are not the favourite.'], banterEvery: 8, grant: ['the hat'], doneMessage: 'Got it. It is warm, and a little smug.' },
             { kind: 'deliver', at, radius: 3.5, presence: 'onFoot', items: ['the hat'], text: 'Bring the hat back' },
           ],
@@ -239,11 +242,14 @@ export class StreetJobs {
       }
       case 'court': {
         const o = r.cast[1].who, pl = g.place!, b: Vec2 = { x: o.ped.body.pos.x, z: o.ped.body.pos.z }, wb = this.npc.labelOf(o) === who ? 'The other one' : this.npc.labelOf(o);
+        const witness = home(40, 85);
+        if (!witness) return null;
         const mid: Vec2 = { x: (at.x + b.x) / 2 + pl.outward.x * 1.9, z: (at.z + b.z) / 2 + pl.outward.z * 1.9 };
-        return { ...base, title: 'Stoop Court', street: { prompt: 'Hear the case' }, blurb: 'One lawn chair. Two owners. You are now a judge.', timeLimit: 120,
+        return { ...base, title: 'Stoop Court', street: { prompt: 'Hear the case' }, blurb: 'One lawn chair. Two owners. You are now a judge.', timeLimit: 150,
           objectives: [
             { kind: 'talkTo', at, radius: 1.2, npc: who, text: 'Hear the first side', lines: ['I left that chair out here in 1998 to save my spot.', 'You leave a chair, it is your chair. That is the law. That is older than the law.'] },
             { kind: 'talkTo', at: b, radius: 1.2, npc: wb, text: 'Hear the other side', lines: ['I have SAT in that chair since 1999. I fixed the leg. With a spoon!', 'He has not sat down in twenty-six years. Look at his knees. Those are standing knees.'] },
+            { kind: 'talkTo', at: witness, radius: 3, presence: 'onFoot', npc: 'A voice from a window', text: 'Ask the witness down the block', lines: ['I am not coming down. I see everything from up here. That is why I am up here.', 'It is not his chair. It is not the other one\'s chair. I have been waiting years for somebody to ask me, and now I do not want to say.', 'Fine. Split it, do not split it. But whoever wins, he has to stop singing.'] },
             { kind: 'fork', id: 'street.court', text: 'Give your verdict: stand by the winner, or on the pavement to rule against both', options: [
               { label: 'The one who left it', at, radius: 0.85, flag: 'street.court.a', doneMessage: '"JUSTICE!" The other one will remember your face.' },
               { label: 'The one who sat in it', at: b, radius: 0.85, flag: 'street.court.b', doneMessage: '"I TOLD you! With a SPOON!" The first one will remember your face.' },
@@ -268,11 +274,11 @@ export class StreetJobs {
       }
       case 'table': {
         const pl = g.place!, side: Vec2 = { x: at.x + pl.along.x * 1.7 + pl.outward.x * 0.7, z: at.z + pl.along.z * 1.7 + pl.outward.z * 0.7 };
-        return { ...base, title: 'Mind the Table', street: { prompt: 'Mind the table' }, blurb: 'Two minutes. The vendor needs the bathroom and a witness.', timeLimit: 100,
+        return { ...base, title: 'Mind the Table', street: { prompt: 'Mind the table' }, blurb: 'Two minutes. The vendor needs the bathroom and a witness.', timeLimit: 130,
           objectives: [
-            { kind: 'pickUp', at, radius: 5, presence: 'onFoot', items: ['a lamp', 'a lamp', 'a lamp'], text: 'Take over the table', doneMessage: 'You are in retail now.' },
-            { kind: 'sell', item: 'a lamp', count: 3, at: side, radius: 6, every: 5, text: 'Sell three lamps. Do not sell the clock',
-              say: L(who, 'Stand here. Look like you know what a lamp is worth.', 'Three lamps, any price. NOT the clock. The clock is my father\'s. He wants it back.'),
+            { kind: 'pickUp', at, radius: 5, presence: 'onFoot', items: ['a lamp', 'a lamp', 'a lamp', 'a lamp', 'a lamp'], text: 'Take over the table', doneMessage: 'You are in retail now.' },
+            { kind: 'sell', item: 'a lamp', count: 5, at: side, radius: 6, every: 10, text: 'Sell five lamps. Do not sell the clock',
+              say: L(who, 'Stand here. Look like you know what a lamp is worth.', 'Five lamps, any price. NOT the clock. The clock is my father\'s. He wants it back.'),
               banter: ['"Does it turn on?" "What do you mean by on?"', '"I will give you two dollars and advice."', '"How much is the clock?" "The clock is not a clock, madam."'], banterEvery: 9 },
           ],
           failJoke: fail({ timeUp: 'You sold nothing, and somehow the table is lighter.' }),

@@ -30,10 +30,10 @@ function play(kind: JobKind) {
   for (let i = 0; i < 3600 && !w.missions.hud.prompt; i++) { toward(w.player, giver, 5); w.step(); }
   expect(w.missions.hud.prompt).toContain('F  ');
   expect(w.missions.interact(w.player)).toBe(true);
-  const before = w.purse.cash, car = kind === 'late', v = car ? 9 : kind === 'eggs' ? 3 : 5.2;
+  const before = w.purse.cash, car = kind === 'late', v = car ? 9 : kind === 'eggs' ? 3 : kind === 'hat' ? 6 : 4.5;
   let secs = 0, nextPress = 0;
-  while (w.missions.isActive && secs < 130) {
-    const ms = w.missions.markers, asking = kind === 'phone' && w.missions.objectiveIndex === 1;
+  while (w.missions.isActive && secs < 160) {
+    const ms = w.missions.markers, asking = kind === 'phone' && w.missions.objectiveIndex === 2;
     let goal = ms[0];
     if (asking) goal = ms.find((m) => waving(m.x, m.z, 1.5)) ?? ms[Math.floor(secs / 8) % ms.length];
     if (kind === 'table') goal = ms.find((m) => m.id.endsWith(':cust')) ?? ms[0];

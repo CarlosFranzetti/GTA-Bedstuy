@@ -395,7 +395,7 @@ export class NpcLife {
       this.join(g, n, f);
       return true;
     }
-    const f = this.findPlace(n, this.kindsFor(n, obj), 20, 70);
+    const f = this.findPlace(n, this.kindsFor(n, obj), obj === 'argue' ? 5 : 20, 70);
     if (!f) return false;
     const cap = obj === 'queue' ? 4 : obj === 'argue' ? 2 : 3;
     const g: Gathering = { id: this.gSeq++, kind: obj, place: f.place, members: [], cap, endAt: this.clock + 190, started: false, nextTalk: this.clock + n.rng.range(5, 10), nextAdvance: this.clock + n.rng.range(14, 22) };

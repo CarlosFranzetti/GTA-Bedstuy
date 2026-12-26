@@ -20,9 +20,12 @@ export function temperOf(id: string): Temper {
 /** The things only adults are given, by weight, on top of what their affiliation does. `cap` is how many may be going on round the player at once. */
 export const MIND_CAPS: Partial<Record<ObjId, number>> = { errand: 4, busStop: 4, argue: 1, filmSelf: 1, vend: 2, late: 4, greet: 2 };
 
+/** how much likelier the readable things are than the plain ones (wander, wait, stand about): only about ten people are near at a time on the real map */
+const SHOW = 1.8;
+
 export function mindWeights(aff: AffId, temper: Temper, old: boolean, hour: number, hasStops: boolean): Array<{ obj: ObjId; weight: number }> {
   const day = hour >= 7 && hour < 22, out: Array<{ obj: ObjId; weight: number }> = [];
-  const add = (obj: ObjId, weight: number): void => { if (weight > 0) out.push({ obj, weight }); };
+  const add = (obj: ObjId, weight: number): void => { if (weight > 0) out.push({ obj, weight: weight * SHOW }); };
   if (day) add('errand', aff === 'resident' || aff === 'church' ? 5 : aff === 'visitor' ? 2 : 3.5);
   if (hasStops && hour >= 5) add('busStop', aff === 'commuter' || aff === 'student' ? 5 : aff === 'citywork' || aff === 'church' ? 3 : 1.2);
   if (day) add('argue', temper === 'hothead' ? 5 : temper === 'proud' ? 2 : 0.4);
