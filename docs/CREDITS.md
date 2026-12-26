@@ -320,6 +320,12 @@ Rendered offline on the build machine; all lines are original; no recording of a
 | Chatterbox Turbo (`chatterbox-tts`, Resemble AI), built-in voice; output carries the inaudible Perth watermark | one test clip in `2026-12-24-casting/` | MIT (model card; GitHub `LICENSE`) | https://huggingface.co/ResembleAI/chatterbox-turbo , https://github.com/resemble-ai/chatterbox |
 | openai/whisper-base.en | word check (measurement only) | as listed for the recorded talk hosts above | https://huggingface.co/openai/whisper-base.en |
 
+### Performance samples (VOICEHUMAN, 26 Dec 2026; listening files only, nothing in the game)
+
+`docs/swarm/voice-samples/2026-12-26-human/`: Kokoro-82M (Apache-2.0, today's host voices); Chatterbox Turbo (MIT) for Buck's versions B and C, conditioned on a clip of
+the game's own Kokoro `am_onyx` Buck recordings (a synthetic voice; no recording of a person), its output carries Resemble's inaudible Perth watermark; breaths made in
+code; music and effects the game's own (`public/voice/themes/`, sources above); whisper base.en (MIT) for the word check only.
+
 ## Radio stations (RADIO15, as rebalanced on 11 Nov; table corrected 21 Nov from `src/audio/stations.ts`)
 Nothing is bundled. SoundCloud sets play only through SoundCloud's official widget (`https://w.soundcloud.com/player/api.js`); internet radio plays as each station's own public stream. Real set and artist names come from SoundCloud or the station and are shown as published. The dial has 15 stations; the "My Library" station appears only when the player adds their own files.
 
