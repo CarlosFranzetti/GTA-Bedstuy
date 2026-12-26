@@ -54,6 +54,8 @@ https://github.com/CarlosFranzetti/GTA-Bedstuy.
 
 ## What the owner wants (his words, newest first)
 
+- 26 Dec, 02:35 UTC, HIS VOTES on the radio review page: show music thumbs UP for Community Board, Breathe & Build, Flip That Brownstone, Mercer in the Morning (no thumbs down). Notes: Flip: "More human pauses and voice"; Mercer: "More personality for buck more human". So the show music is ON (`SHOW_MUSIC_ON`), and seat VOICEHUMAN works on the voices: free engines, samples for his ears before any recording is replaced.
+- 26 Dec, about 07:15 UTC: "Continue with the swarm keep going y til 5am" (New York).
 - 26 Dec, about 03:20 UTC, on the realistic cast (`rp-named-3q.jpg`): "Yes, keep this Pedro" (body `Male_Adult_04`: afro, beard, mustard jacket). Settled. Told him: Odette and Clem read too young, Akira and Adele need better faces, officers do not read as police; seats FACEHUNT and OFFICERS.
 - 26 Dec, about 03:00 UTC, on the realistic loading pictures (`loadart3-a/b/c.jpg`): "Yes, this style". Settled: realistic 3D renders with light paint. Seat LOADART4 makes the full set with our cast; he sees them in the loading screen before they go live.
 - 26 Dec, about 02:30 UTC, on the realistic people in the running game (`rp-move-street-1.jpg`, `-2.jpg`): "they look right to me on the street". They may go live once the black jagged shape in picture 2 is explained and the full check is clean.

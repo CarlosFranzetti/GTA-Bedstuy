@@ -4706,3 +4706,5 @@ done: one fix (indoor person left a solid body). For RP-FINAL before ?rocket=1 g
 
 ### 2026-12-26T09:04:46Z · Priya (RP-FINAL)
 Done: review items fixed, officers joined, default switch in (all off), low and phone costs inside budget, street picture saved. Medium not measured.
+### 2026-12-26T09:01:31Z · Marta Ruiz (THROOP1)
+Throop between DeKalb and Pulaski is built and pictured, both sides, plus the corner north of Pulaski. Switched off until the lead has looked.

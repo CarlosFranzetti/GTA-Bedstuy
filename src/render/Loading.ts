@@ -153,7 +153,7 @@ export class LoadingScreen {
     const track = el('div', 'ld-track', bottom);
     this.bar = el('div', 'ld-fill', track);
     const disc = el('p', 'ld-disclaimer', bottom);
-    disc.textContent = 'GTA Bed-Stuy is a non-commercial fan tribute to the Brooklyn neighbourhood. Not affiliated with or endorsed by Rockstar Games or Take-Two Interactive. All art, music and code are original.';
+    disc.textContent = 'GTA Bed-Stuy is a non-commercial fan tribute to the Brooklyn neighbourhood. Not affiliated with or endorsed by Rockstar Games or Take-Two Interactive. Made with our own work and openly licensed work, named in the Credits.';
 
     for (const s of steps) { this.labels.set(s.id, s.label); this.weights.set(s.id, s.weight ?? 1); this.states.set(s.id, 'pending'); }
     parent.appendChild(root);

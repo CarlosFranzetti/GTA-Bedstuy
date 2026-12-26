@@ -65,3 +65,23 @@ The owner's rule: build Throop as it is now.
   26 ft each) the same buff stone and brick houses, stoops and iron fences, under a dense row of tall trees.
 - Pulaski west of Throop: bike-share dock with blue bikes on the north kerb, a solar kiosk, a plastic-post bike lane, ladder crosswalks on all sides.
 - 3017760047 (833 DeKalb), next to the takeout: red brick, 3 floors, dark arched window hoods, bracketed brick cornice (old picture; today's colour not confirmed). The lot west of it is no longer empty: 7 floors, 2021, not pictured.
+
+## THROOP1 build notes (Marta Ruiz, 26 Dec)
+- Data: `src/world/landmarks/facadeKit/throop.ts` (this street only): runs `throop-west`, `throop-east`, `throop-back-dekalb`, `throop-back-pulaski`, `throop-north`, with their sites. `runs.ts` only joins the street files.
+- Switch: `FACADE_KIT_ON` is true only in a build made with `VITE_FACADES=1`; without it the street is as before. To go live: make it `true` in `runs.ts` (one line).
+- New in the kit, `front.ts`: a record may carry `front`, a front written in METRES (`a` from the viewer's left, `y` above the pavement) for buildings whose windows do not line up. Parts, each its own function: openings
+  (sash, glass, louvre, door; flat, arched or hooded stone heads; flat or bellied bars; AC), bands (plain, teeth, beads, upright bricks; they stop at openings), piers, stepped diamonds, quoins, darker brick fields,
+  rich cornice (scroll brackets, garlands), roof rails (deck, circles between piers), basket fire escape, stoop, boards, and fittings: meters, pipe, duct, box, vent, gates, see-through roller, curved and sloped awnings, globe
+  lamps, bell, leaf panel, goose-neck lamp, tag, dirt, balcony, planter, wire fence, bins, basket, skip, cellar doors, grate. `gap` on any record: an open gap closed by boards or corrugated sheet. `front.flank`: openings and fittings on a side wall.
+- Lots owned: 3017760044, 43, 7503 (west); 3017770070, 72, 01, 69, 03 (east); 3017730001, 02, 03 (north). 69 and 03 have no picture: plain records from the city data, so nothing is left as a hole.
+- The corner house stands in front of the DeKalb site's own building for the grill (its Throop side was drawn there before). With the switch on, `landmarks7.ts` paints that building slate too and drops its side windows and fire escape.
+- `layer.ts`: kind `facade` gives no name to the HUD and no gold label on the map.
+- Cost of each run by itself, triangles / meshes (`throop-fronts.test.ts`): west far 272/1, phone 452/7, low 1,648/10, medium 19,912/10; east 200/1, 318/5, 948/5, 20,008/6; north 208/1, 300/6, 1,140/8, 18,590/8; the two back houses 1,262 and 1,468 on medium.
+- Shots: `scripts/dev/throop1-shots.json` with `scripts/dev/facade2-shoot.mjs`.
+- In the running game, medium, before -> after (whole frame, shadow passes counted; the after build also has KOSCEAST on, the switch is shared): corner 817k/359 draws -> 919k/369; west wall 822k/340 -> 925k/350; the pair 922k/348 -> 1,103k/364;
+  east wall 1,024k/490 -> 1,154k/495; north corner 1,047k/371 -> 1,131k/361. So 84k to 201k more triangles, -10 to +16 draws. Low, before -> after: corner 459k/221 -> 426k/230; pair 518k/209 -> 484k/217; east wall 482k/290 -> 466k/307; north corner 494k/186 -> 475k/187 (fewer triangles, 1 to 17 more draws). After those low pictures the low tier's window frames were made dark (one quad a window, about 60 a run): tests only, not photographed again.
+- Low draws round arches as flat heads (seen on the low pictures).
+- Sheet: `docs/swarm/teams/sheets/throop1-1.jpg` (tool `scripts/dev/throop1-sheet.py`).
+- Smooth render ('stucco' on a front) uses the plaster sheet with rain streaks and joints; `black` panes are unlit dark glass; window frames are thin and dark (the painted white frame is cropped off).
+- Weak: lit windows at night are all the same white (landmark windows share one seed; ordinary lots vary); shop and door glass is pale by day; the two back houses still use the older kit windows with white frames; no street furniture beyond bins, skips, basket, grates and cellar doors.
+- Not done: PART 2 beyond the south-west and north-east corners already built (north-west corner, 833 DeKalb, bike dock). Not checked: walking into the new walls and stoops with the player, the phone picture.

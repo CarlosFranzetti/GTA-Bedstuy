@@ -1,8 +1,10 @@
 /**
  * FACADEKIT: one typed record per real tax lot, read off a photo (LOOK ONLY: nothing traced, no pixels; shop names are parodies).
  * A record holds only what differs from the lot's open-data facts: `resolveFacade(record, lot)` fills the rest.
- * Plain data, no imports: usable from tests, tools and the builder (build.ts). Form: docs/swarm/tasks/FACADEKIT.md.
+ * Plain data: usable from tests, tools and the builder (build.ts). Form: docs/swarm/tasks/FACADEKIT.md.
  */
+
+import { validateFront, type FrontSpec } from './front';
 
 /** wall classes of the shared sheet (no new material classes): stucco and siding are painted brick with the colour as tint */
 export type WallMat = 'brick' | 'paintedBrick' | 'brownstone' | 'limestone' | 'stucco' | 'siding';
@@ -70,6 +72,10 @@ export interface FacadeRecord {
   wear?: WearSpec;
   roof?: RoofItem[];
   side?: { left?: SideWall; right?: SideWall };
+  /** THROOP1: the front in metres (front.ts) in place of bays, door, stoop, shopfront, cornice, fire escape and AC above */
+  front?: FrontSpec;
+  /** an open gap beside the building, closed at the walk by a gate; adds to the run's width */
+  gap?: { side: 'left' | 'right'; w: number; gate: 'boards' | 'sheet' };
 }
 
 export interface ResolvedWindow { type: WindowType; w: number; h: number; lintel: LintelType; sill: boolean; skip: number[] }
@@ -88,6 +94,8 @@ export interface ResolvedFacade {
   wear: { soot: number; graffiti: number };
   roof: RoofItem[];
   side: { left: SideWall; right: SideWall };
+  front: FrontSpec | null;
+  gap: { side: 'left' | 'right'; w: number; gate: 'boards' | 'sheet' } | null;
 }
 
 const WALLS: readonly WallMat[] = ['brick', 'paintedBrick', 'brownstone', 'limestone', 'stucco', 'siding'];
@@ -182,6 +190,9 @@ export function validateFacade(rec: FacadeRecord, lot?: LotFacts): string[] {
   for (const k of ['soot', 'graffiti'] as const) { const v = rec.wear?.[k]; if (v !== undefined && !(v >= 0 && v <= 1)) bad(`wear.${k}`, `must be 0 to 1, got ${v}`); }
   (rec.roof ?? []).forEach((r, i) => oneOf(`roof[${i}]`, r, ROOFS));
   oneOf('side.left', rec.side?.left, SIDES); oneOf('side.right', rec.side?.right, SIDES);
+  if (rec.gap && !(rec.gap.w >= 0.5 && rec.gap.w <= 12)) bad('gap.w', `must be 0.5 to 12 m, got ${rec.gap.w}`);
+  if (rec.front && width !== undefined && Array.isArray(sh)) for (const m of validateFront(rec.front, width, (rec.baseH ?? 0) + sh.reduce((a, b) => a + b, 0) + (rec.parapet ?? 0.3))) bad('front', m);
+  else if (rec.front && !Array.isArray(sh)) bad('front', 'give storeyH as a list, one height per floor');
   return e;
 }
 
@@ -245,5 +256,6 @@ export function resolveFacade(rec: FacadeRecord, lot?: LotFacts): ResolvedFacade
     wear: { soot: rec.wear?.soot ?? 0.15, graffiti: rec.wear?.graffiti ?? 0 },
     roof: (rec.roof ?? []).slice(),
     side: { left: rec.side?.left ?? 'party', right: rec.side?.right ?? 'party' },
+    front: rec.front ?? null, gap: rec.gap ?? null,
   };
 }
