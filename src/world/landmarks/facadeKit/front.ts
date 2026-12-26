@@ -84,7 +84,7 @@ function fill(c: Ctx, o: Opening, off: number, i: number): void {
     if (detail > 1) for (let y = o.y + 0.06; y < y1 - 0.05; y += 0.13) k.quad(f.M.stucco, f.p(a0, y, off + 0.04), f.p(a1, y, off + 0.04), f.p(a1, y + 0.1, off + 0.005), f.p(a0, y + 0.1, off + 0.005), { hint: [f.outX, 0.6, f.outZ], color: 0x77797a });
     return;
   }
-  k.quad(k.m('window', kind === 'glass' ? 2 : i % 4), f.p(a0, o.y, off), f.p(a1, o.y, off), f.p(a1, y1, off), f.p(a0, y1, off), { hint: f.out, uv: detail > 0 ? [0.075, 0.05, 0.925, 0.95] : [0, 0, 1, 1] }); // the painted white frame is cut off: the iron-dark one below replaces it
+  k.quad(k.m('window', kind === 'glass' ? 2 : i % 4), f.p(a0, o.y, off), f.p(a1, o.y, off), f.p(a1, y1, off), f.p(a0, y1, off), { hint: f.out, uv: detail > 0 ? kind === 'glass' ? [0.14, 0.16, 0.86, 0.92] : [0.085, 0.13, 0.915, 0.95] : [0, 0, 1, 1] }); // the painted white frame is cut off: the iron-dark one below replaces it
   if (detail > 1) { // frame and meeting rail
     const fr = 0x24272a, t = 0.05;
     f.sbox(a0, a0 + t, o.y, y1, off, off + 0.035, fr, 'rf'); f.sbox(a1 - t, a1, o.y, y1, off, off + 0.035, fr, 'lf'); f.sbox(a0, a1, o.y, o.y + t, off, off + 0.035, fr, 'tf');
@@ -377,12 +377,12 @@ function frontStoop(c: Ctx, st: FrontStoop): void {
 
 /** an exposed flank: a plain wall colour over the box, and its own openings (flat on every tier) */
 export function buildFlank(f: Fac, s: Flank, o: { width: number; height: number; detail: number; stone: string }): void {
-  if (s.colour) f.rect(f.k.m('brickPainted', 1), 0, o.width, 0, o.height, 0.012, colorOf(s.colour));
+  if (s.colour) f.st(0, o.width, 0, o.height, 0.012, colorOf(s.colour)); // smooth render
   const detail = f.k.far ? 0 : o.detail, st = colorOf(o.stone);
   if (s.base) f.rect(f.k.m('brickPainted'), 0, o.width, 0, s.base.h, 0.014, colorOf(s.base.colour));
   (s.fittings ?? []).forEach((t, i) => fitting({ f, detail }, t, i));
   (s.openings ?? []).forEach((q, i) => {
-    fill({ f, detail: Math.min(detail, 1) }, q, 0.03, i);
+    fill({ f, detail }, q, 0.03, i);
     if (detail > 0 && q.fill !== 'door' && q.fill !== 'louvre') { f.st(q.a - q.w / 2 - 0.1, q.a + q.w / 2 + 0.1, q.y - 0.12, q.y, 0.05, st); if (q.head) f.st(q.a - q.w / 2 - 0.1, q.a + q.w / 2 + 0.1, q.y + q.h, q.y + q.h + 0.2, 0.05, st); }
   });
 }

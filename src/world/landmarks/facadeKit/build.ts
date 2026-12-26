@@ -15,6 +15,7 @@ import { band, signBoard, steps } from '../parts';
 import { resolveFacade, type FacadeRecord, type LotFacts, type ResolvedFacade, type WallMat } from './record';
 import { FACADE_RUNS } from './runs';
 import { Fac } from '../koscKit';
+import { koscMats } from '../koscArt';
 import { buildFlank, buildFront, gapGate } from './front';
 
 const OUT: [number, number] = [0, -1];
@@ -206,7 +207,8 @@ export function buildFacadeLot(k: Kit, r: ResolvedFacade, x0: number, detail: nu
 
 /** THROOP1: a building whose front is written in metres (front.ts). Viewer coordinates: a = 0 is the viewer's left, i.e. local x1. */
 function buildFrontLot(k: Kit, r: ResolvedFacade, x0: number, detail: number): void {
-  const x1 = x0 + r.width, H = r.height + r.parapet, s = r.front!, [key, v] = WALL_KEY[r.levels[0].mat], wall = k.m(key, v), tint = shade(r.levels[0].colour, r.wear.soot);
+  const x1 = x0 + r.width, H = r.height + r.parapet, s = r.front!, [key, v] = WALL_KEY[r.levels[0].mat], wall = r.levels[0].mat === 'stucco' ? koscMats(k.lib).stucco : k.m(key, v), // smooth render for 'stucco' fronts
+     tint = shade(r.levels[0].colour, r.wear.soot);
   k.wall(wall, x0, 0, x0, r.depth, 0, H, [-1, 0], { color: tint });
   k.wall(wall, x1, 0, x1, r.depth, 0, H, [1, 0], { color: tint });
   k.wall(wall, x0, r.depth, x1, r.depth, 0, H, [0, 1], { color: tint });

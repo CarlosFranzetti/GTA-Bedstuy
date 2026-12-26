@@ -81,7 +81,7 @@ const END = (d: number): Opening[] => [W(d * 0.3, 1.3, 0.8, 1.1), W(d * 0.72, 3.
 const RED = { mat: 'brick', colour: '#96452f' } as const, RED_H = { storeyH: [3.0, 2.95, 2.75], parapet: 0.35, depth: 6.1 };
 
 // ---------------------------------------------------------------------------------------------- the runs
-const SLATE = '#4d5a66', WHITE = '#e9e8e4', OFF = '#d9d6cd';
+const SLATE = '#4d5a66', WHITE = '#e9e8e4', OFF = '#e2dfd6';
 
 export const THROOP_RUNS: Record<string, readonly FacadeRunEntry[]> = {
   /** west side, from DeKalb to Pulaski (the viewer faces west: left is DeKalb) */
@@ -122,7 +122,7 @@ export const THROOP_RUNS: Record<string, readonly FacadeRunEntry[]> = {
     { lot: { bbl: '3017767503', fl: 4, lf: 25.9, bd: 10.1, cls: 'R2', yr: 2017 },
       rec: { bbl: '3017767503', width: 17, depth: 13.4, baseH: 0, storeyH: [3.7, 3.1, 3.1, 3.1], parapet: 0.6, wall: { mat: 'stucco', colour: OFF }, roof: ['bulkhead', 'vent', 'vent'],
         front: {
-          stone: OFF, base: { h: 3.4, colour: '#4a3a33' },
+          stone: OFF, base: { h: 3.4, colour: '#4b3a33' },
           openings: [
             ...[4.55, 7.65, 10.75].flatMap((y, f) => [1.5, 4, 6.3, 9.1, 11.4, 14.1, 15.8].map((a, i) => W(a + (f === 1 ? 0.12 : 0), y, i === 3 ? 0.95 : 0.72, 2.05, { fill: 'glass', sill: false }))),
             W(8.4, 0.05, 1.1, 2.5, { fill: 'glass', sill: false }), W(3.2, 0.9, 2.2, 1.9, { fill: 'glass', sill: false }), W(12.6, 0.9, 2.6, 1.9, { fill: 'glass', sill: false }),
@@ -130,7 +130,7 @@ export const THROOP_RUNS: Record<string, readonly FacadeRunEntry[]> = {
           strips: [{ y0: 3.4, y1: 3.46, out: 0.03, colour: '#2a2b2c' }, ...[6.8, 9.9].map((y) => ({ y0: y, y1: y + 0.025, out: 0.02, colour: '#bfbbb1' })), { y0: 13.48, y1: 13.6, out: 0.08, colour: '#232426' }],
           fittings: [{ kind: 'planter', a: 3.2, w: 2.6, colour: '#3a3c3d' }, { kind: 'planter', a: 12.6, w: 3, colour: '#3a3c3d' }],
           flank: { right: {
-            base: { h: 3.4, colour: '#4a3a33' },
+            base: { h: 3.4, colour: '#4b3a33' },
             openings: [2.4, 6.7, 11].flatMap((a) => [W(a, 0.9, 2, 1.9, { fill: 'glass' }), ...[3.75, 6.85, 9.95].map((y) => W(a, y, 1.7, 2.3, { fill: 'glass' }))]),
             fittings: [2.4, 6.7, 11].flatMap((a): Fitting[] => [{ kind: 'planter', a, w: 2.4, colour: '#3a3c3d' }, ...[3.75, 6.85, 9.95].map((y): Fitting => ({ kind: 'balcony', a, y, w: 2.1 }))]),
           } },
