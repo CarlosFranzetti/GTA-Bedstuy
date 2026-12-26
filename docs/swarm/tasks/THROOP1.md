@@ -76,5 +76,11 @@ The owner's rule: build Throop as it is now.
 - Lots owned: 3017760044, 43, 7503 (west); 3017770070, 72, 01, 69, 03 (east); 3017730001, 02, 03 (north). 69 and 03 have no picture: plain records from the city data, so nothing is left as a hole.
 - The corner house stands in front of the DeKalb site's own building for the grill (its Throop side was drawn there before). With the switch on, `landmarks7.ts` paints that building slate too and drops its side windows and fire escape.
 - `layer.ts`: kind `facade` gives no name to the HUD and no gold label on the map.
-- Cost, triangles / meshes (test `throop-fronts.test.ts`, whole run): west far 260/1, phone 386/8, low 1,466/10, medium 18,580/10; east 200/1, 318/6, 1,084/6, 19,020/7; north 208/1, 300/7, 1,188/9, 17,886/9; the two back houses 1,262 to 1,468 on medium.
+- Cost of each run by itself, triangles / meshes (`throop-fronts.test.ts`): west far 272/1, phone 452/7, low 1,514/10, medium 19,912/10; east 200/1, 318/5, 844/5, 20,008/6; north 208/1, 300/6, 1,028/8, 18,590/8; the two back houses 1,262 and 1,468 on medium.
 - Shots: `scripts/dev/throop1-shots.json` with `scripts/dev/facade2-shoot.mjs`.
+- In the running game, medium, before -> after (whole frame, shadow passes counted; the after build also has KOSCEAST on, the switch is shared): corner 817k/359 draws -> 919k/369; west wall 822k/340 -> 925k/350; the pair 922k/348 -> 1,103k/364;
+  east wall 1,024k/490 -> 1,154k/495; north corner 1,047k/371 -> 1,131k/361. So 84k to 201k more triangles, -10 to +16 draws. Low, after only: 426k/230, 484k/217, 466k/307, 475k/187.
+- Sheet: `docs/swarm/teams/sheets/throop1-1.jpg` (tool `scripts/dev/throop1-sheet.py`).
+- Smooth render ('stucco' on a front) uses the plaster sheet with rain streaks and joints; `black` panes are unlit dark glass; window frames are thin and dark (the painted white frame is cropped off).
+- Weak: lit windows at night are all the same white (landmark windows share one seed; ordinary lots vary); shop and door glass is pale by day; the two back houses still use the older kit windows with white frames; no street furniture beyond bins, skips, basket, grates and cellar doors.
+- Not done: PART 2 beyond the south-west and north-east corners already built (north-west corner, 833 DeKalb, bike dock). Not checked: walking into the new walls and stoops with the player, the phone picture.

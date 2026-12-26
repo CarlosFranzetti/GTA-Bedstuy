@@ -1,16 +1,16 @@
-"""THROOP1: joins facade2-shoot folders into one before/after sheet. Usage: throop1-sheet.py <root with g-before0 g-before1 g-after0 g-after1> <out.jpg>"""
+"""THROOP1: joins facade2-shoot folders into one before/after sheet. Usage: throop1-sheet.py <root with h-before0 h-before1 h-beforeL and h-after...; L = the low tier> <out.jpg>"""
 import json, os, sys
 from PIL import Image, ImageDraw
 root, out = sys.argv[1], sys.argv[2]
 def load(v):
     pics, rep = {}, {}
-    for i in (0, 1):
-        d = f'{root}/g-{v}{i}'
+    for i in ('0', '1', 'L'):
+        d, t = f'{root}/h-{v}{i}', ' LOW' if i == 'L' else ''
         if not os.path.isdir(d): continue
         for f in os.listdir(d):
-            if f[0].isdigit() and f.endswith('.jpg'): pics[f[:-4]] = f'{d}/{f}'
+            if f[0].isdigit() and f.endswith('.jpg'): pics[f[:-4] + t] = f'{d}/{f}'
         if os.path.exists(f'{d}/report.json'):
-            for r in json.load(open(f'{d}/report.json'))['report']: rep[r['name']] = r
+            for r in json.load(open(f'{d}/report.json'))['report']: rep[r['name'] + t] = r
     return pics, rep
 (bp, br), (ap, ar) = load('before'), load('after')
 names = sorted(ap); W, H = 720, 405; cols = 2
