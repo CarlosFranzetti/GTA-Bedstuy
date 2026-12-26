@@ -150,6 +150,13 @@ export async function buildPhotoArrays(): Promise<void> {
     for (let o = i * layer; o < (i + 1) * layer; o += 4) { colour[o] = m[0]; colour[o + 1] = m[1]; colour[o + 2] = m[2]; colour[o + 3] = 255; }
     if (nr) for (let o = i * layer; o < (i + 1) * layer; o += 4) { nr[o] = 128; nr[o + 1] = 128; nr[o + 2] = Math.round(PHOTO_TILES[k].rough * 255); nr[o + 3] = 255; }
   });
+  const swap = (u: { value: THREE.DataArrayTexture }, data: Uint8Array, srgb: boolean): void => {
+    u.value.dispose();
+    u.value = arrayTexture(data, side, keys.length, srgb);
+    if (dropsCpu('sheet')) dropDataAfterUpload(u.value); // (no way back without a reload: ContextGuard asks for one)
+  };
+  // the mean colours at once: until the pictures have decoded a new slot would be drawn grey (the 1 px stand-in)
+  if ((photoUniforms.tPtMap.value.image.depth ?? 0) < keys.length) { swap(photoUniforms.tPtMap, colour.slice(), true); if (nr) swap(photoUniforms.tPtNR, nr.slice(), false); }
   await Promise.all(keys.map(async (k, i) => {
     try {
       const c = photoUrl(k, 'c'), h = photoUrl(k, 'h');
@@ -158,11 +165,6 @@ export async function buildPhotoArrays(): Promise<void> {
     } catch (e) { console.warn(`photoTiles: ${k} did not load`, e); }
   }));
   if (mine !== generation) return; // a later request rebuilds with more layers
-  const swap = (u: { value: THREE.DataArrayTexture }, data: Uint8Array, srgb: boolean): void => {
-    u.value.dispose();
-    u.value = arrayTexture(data, side, keys.length, srgb);
-    if (dropsCpu('sheet')) dropDataAfterUpload(u.value); // (no way back without a reload: ContextGuard asks for one)
-  };
   swap(photoUniforms.tPtMap, colour, true);
   if (nr) swap(photoUniforms.tPtNR, nr, false);
 }

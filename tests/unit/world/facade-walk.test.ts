@@ -11,6 +11,7 @@ import { Kit } from '@/world/landmarks/kit';
 import { buildFacadeRun } from '@/world/landmarks/facadeKit/build';
 import { KOSC_EAST_SITES } from '@/world/landmarks/facadeKit/koscEast';
 import { THROOP_SITES } from '@/world/landmarks/facadeKit/throop';
+import { DEKALB2_SITES } from '@/world/landmarks/facadeKit/dekalb';
 
 function stubLib(): IMaterialLibrary {
   const cache = new Map<string, THREE.Material>();
@@ -19,7 +20,7 @@ function stubLib(): IMaterialLibrary {
 }
 
 const R = 0.35, DT = 1 / 60, LANE = -3.2;
-const SITES = [...KOSC_EAST_SITES, ...THROOP_SITES];
+const SITES = [...KOSC_EAST_SITES, ...THROOP_SITES, ...DEKALB2_SITES];
 const world = new World2D();
 for (const row of SITES) {
   const s = row.site, k = new Kit(stubLib(), { ox: s.ax, oz: s.az, fx: s.fx, fz: s.fz, nx: s.nx, nz: s.nz }, row.id);

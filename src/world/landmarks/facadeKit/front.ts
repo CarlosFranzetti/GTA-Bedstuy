@@ -14,9 +14,12 @@ import { colorOf, type V3 } from '../kit';
 import { Fac, type Hole } from '../koscKit';
 import { signMaterial } from '../signs';
 import { yardFitting, yardKinds } from './yard';
+import { dekalbFitting, dekalbKinds } from './dekalbParts';
+import { photoWall, type PhotoKey } from '@/textures/photoTiles';
+import type { MaterialLibrary } from '@/textures/MaterialLibrary';
 
 export type Head = 'none' | 'flat' | 'arch' | 'hood';
-export type Fill = 'sash' | 'louvre' | 'glass' | 'black' | 'door' | 'dark' | 'garage';
+export type Fill = 'shop' | 'quad' | 'sash' | 'louvre' | 'glass' | 'black' | 'door' | 'dark' | 'garage';
 export interface Opening {
   /** centre, sill (or threshold) height, width, height */ a: number; y: number; w: number; h: number;
   /** round top */ round?: boolean;
@@ -34,17 +37,22 @@ export interface Diamond { a: number; y: number; r: number; colour: string }
 export interface Quoins { end: 'left' | 'right'; y0: number; y1: number; colour: string }
 export interface Blotch { a: number; y: number; w: number; h: number; colour: string }
 export interface RichCornice { y: number; h: number; out: number; colour: string; /** centres of the large scroll brackets */ big?: number[]; /** pitch of the small ones */ small?: number; garland?: boolean }
-export interface RoofRail { h: number; style: 'deck' | 'circles'; colour: string; /** brick piers between the rails */ piers?: number[]; a0?: number; a1?: number }
+export interface RoofRail { h: number; style: 'deck' | 'circles' | 'bars'; colour: string; /** brick piers between the rails */ piers?: number[]; a0?: number; a1?: number }
 export interface Escape { a0: number; a1: number; /** balcony floors, bottom up */ ys: number[]; colour: string; /** bellied basket rails */ basket?: boolean; wreath?: boolean }
 export type FitKind = 'meters' | 'pipe' | 'box' | 'vent' | 'gate' | 'scrollgate' | 'grille' | 'curvedAwning' | 'slopeAwning' | 'globe' | 'bell' | 'panel' | 'goose' | 'duct' | 'tag' | 'bin' | 'skip' | 'cellar' | 'grate' | 'basket' | 'fence' | 'dirt' | 'balcony' | 'planter'
+  /* DEKALB2 */ | 'boxBalcony' | 'paneBand' | 'irongate' | 'roundpost' | 'potTree' | 'art' | 'bamboo' | 'blade' | 'shelf' | 'penthouse'
   | 'stair' | 'gable' | 'shrub' | 'car' | 'tarp' | 'column' | 'lancets' | 'crest' | 'gem' | 'shell' | 'stripes' | 'post' | 'hydrant' | 'dish' | 'paint' | 'tube' | 'key';
 export interface Fitting { kind: FitKind; a: number; y?: number; w?: number; h?: number; colour?: string; colour2?: string; /** metres in front of the wall (things on the pavement) */ off?: number }
 export interface Board { text: string; a: number; y: number; w: number; bg: string; fg: string; /** projecting board that hangs over the walk */ blade?: boolean }
 export interface FrontStoop { a: number; w: number; steps: number; rise: number; colour: string; rail?: string }
+/** DEKALB2: part of a wall in another photo tile */
+export interface Patch { a0: number; a1: number; y0: number; y1: number; photo: PhotoKey }
 export interface Flank { openings?: Opening[]; colour?: string; fittings?: Fitting[]; base?: { h: number; colour: string }; strips?: Strip[]; quoins?: Quoins[]; rail?: RoofRail; /** rain streaks down a plain wall (medium) */ streaks?: number;
   /** KOSC2: a second street face with real relief: openings cut in the wall like the front's; `a` from the viewer's left */ front?: FrontSpec }
 export interface FrontSpec {
   openings: Opening[];
+  /** DEKALB2: the wall in a photo tile (photoTiles.ts; a single file gets red brick), a second tile up to `base.h`, patches of others */
+  photo?: PhotoKey; photoBase?: PhotoKey; patches?: Patch[];
   strips?: Strip[]; piers?: Pier[]; diamonds?: Diamond[]; quoins?: Quoins[]; blotches?: Blotch[];
   cornice?: RichCornice; rail?: RoofRail; escapes?: Escape[]; fittings?: Fitting[]; boards?: Board[]; stoop?: FrontStoop;
   /** colour of heads, sills and hoods */ stone?: string;
@@ -55,7 +63,7 @@ export interface FrontSpec {
   /** rain streaks down a plain wall (medium) */ streaks?: number;
   /** a second brick colour behind the arches of a floor */ spandrel?: Blotch[];
   /** an exposed flank: openings with `a` from the viewer's left, and its plain wall colour when it differs */
-  flank?: { left?: Flank; right?: Flank };
+  flank?: { left?: Flank; right?: Flank; back?: Flank };
   /** colour of the lowest `h` metres (a painted or rusticated base) */ base?: { h: number; colour: string };
 }
 
@@ -74,6 +82,7 @@ export function validateFront(f: FrontSpec, width: number, height: number): stri
 }
 
 export interface Ctx { f: Fac; detail: number }
+export const photoMat = (k: Fac['k'], key: PhotoKey): THREE.Material => photoWall(k.lib as MaterialLibrary, key);
 const mul = (c: number, k: number): number => { const g = (s: number): number => Math.max(0, Math.min(255, Math.round(((c >> s) & 255) * k))); return (g(16) << 16) | (g(8) << 8) | g(0); };
 
 /** a pane, door or louvre filling an opening at `off` */
@@ -104,13 +113,14 @@ function fill(c: Ctx, o: Opening, off: number, i: number, frame = 0x1d2023, plai
   if (kind === 'black') { // an unlit modern pane: dark glass, one soft band of sky, thin black frame
     f.st(a0, a1, o.y, y1, off, 0x1b242b); if (detail === 0) return;
     f.poly(f.M.stucco, [[a0 + o.w * 0.12, y1 - o.h * 0.62], [a1 - o.w * 0.1, y1 - o.h * 0.3], [a1 - o.w * 0.1, y1 - o.h * 0.08], [a0 + o.w * 0.12, y1 - o.h * 0.4]], off + 0.004, 0x34434e);
-  } else k.quad(k.m('window', plain ? 0 : kind === 'glass' ? 2 : [0, 1, 1, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0][i % 13]), f.p(a0, o.y, off), f.p(a1, o.y, off), f.p(a1, y1, off), f.p(a0, y1, off), { seed: kind === 'glass' && o.y < 3.5 ? undefined : paneSeed(f, o), /* street glass is a lit shop, all of it */ hint: f.out, uv: detail > 0 ? kind === 'glass' ? [0.14, 0.16, 0.86, 0.92] : [0.1, 0.13, 0.9, 0.93] : [0, 0, 1, 1] }); // the painted white frame is cut off: the iron-dark one below replaces it
+  } else k.quad(k.m('window', kind === 'shop' ? 2 : plain ? 0 : kind === 'glass' ? 2 : [0, 1, 1, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0][i % 13]), f.p(a0, o.y, off), f.p(a1, o.y, off), f.p(a1, y1, off), f.p(a0, y1, off), { seed: (kind === 'glass' || kind === 'shop') && o.y < 3.5 ? undefined : paneSeed(f, o), /* street glass is a lit shop, all of it */ hint: f.out, uv: detail > 0 ? kind === 'glass' || kind === 'shop' ? [0.14, 0.16, 0.86, 0.92] : [0.1, 0.13, 0.9, 0.93] : [0, 0, 1, 1] }); // the painted white frame is cut off: the iron-dark one below replaces it
   if (detail === 1 && kind !== 'black') f.st(a0 - 0.05, a1 + 0.05, o.y - 0.03, y1 + 0.05, off - 0.008, fr); // low: a dark frame is one quad behind the pane
   if (detail > 1) { // frame and meeting rail
-    const t = kind === 'glass' ? 0.085 : 0.05;
+    const t = kind === 'glass' || kind === 'shop' ? 0.085 : 0.05;
     f.sbox(a0, a0 + t, o.y, y1, off, off + 0.035, fr, 'rf'); f.sbox(a1 - t, a1, o.y, y1, off, off + 0.035, fr, 'lf'); f.sbox(a0, a1, o.y, o.y + t, off, off + 0.035, fr, 'tf');
     if (kind === 'sash') f.sbox(a0, a1, o.y + o.h * 0.5 - 0.045, o.y + o.h * 0.5 + 0.045, off, off + 0.05, fr, 'tbf');
-    else if (kind === 'glass') for (let a = a0 + 1.15; a < a1 - 0.5; a += 1.15) f.sbox(a - 0.03, a + 0.03, o.y, y1, off, off + 0.05, fr, 'lrf');
+    else if (kind === 'quad') { f.sbox(o.a - 0.04, o.a + 0.04, o.y, y1, off, off + 0.05, fr, 'lrf'); f.sbox(a0, a1, o.y + o.h * 0.36, o.y + o.h * 0.36 + 0.07, off, off + 0.05, fr, 'tbf'); }
+    else if (kind === 'glass' || kind === 'shop') for (let a = a0 + 1.15; a < a1 - 0.5; a += 1.15) f.sbox(a - 0.03, a + 0.03, o.y, y1, off, off + 0.05, fr, 'lrf');
   }
 }
 
@@ -255,6 +265,7 @@ function solid(f: Fac, a0: number, a1: number, o0: number, o1: number): void { c
 export function fitting(c: Ctx, t: Fitting, i: number): void {
   const { f, detail } = c, k = f.k, a = t.a, y = t.y ?? 0, w = t.w ?? 1, h = t.h ?? 1, a0 = a - w / 2, a1 = a + w / 2, col = colorOf(t.colour ?? '#4a4c4e'), c2 = colorOf(t.colour2 ?? '#e8e4d8'), S = f.M.stucco;
   if (yardKinds.has(t.kind)) { yardFitting(c, t, i); return; }
+  if (dekalbKinds.has(t.kind)) { dekalbFitting(c, t, i); return; }
   if (k.far || (detail === 0 && !['gate', 'grille', 'slopeAwning', 'curvedAwning', 'skip'].includes(t.kind))) return;
   const fine = detail > 1;
   switch (t.kind) {
@@ -349,9 +360,10 @@ export function buildFront(f: Fac, s: FrontSpec, o: FrontCtx): void {
   const bh = s.base?.h ?? 0;
   if (cut) {
     const clip = (lo: number, hi: number): Hole[] => holes.filter((h) => h.y1 > lo && h.y0 < hi).map((h) => (h.y1 <= hi ? h : { ...h, arch: undefined }));
-    if (bh > 0) f.wall(o.wall === f.M.stucco ? k.m('brickPainted') : o.wall, 0, W, 0, bh, clip(0, bh), colorOf(s.base!.colour)); // a brick foot under smooth render
+    if (bh > 0) f.wall(s.photoBase ? photoMat(k, s.photoBase) : o.wall === f.M.stucco ? k.m('brickPainted') : o.wall, 0, W, 0, bh, clip(0, bh), s.photoBase ? undefined : colorOf(s.base!.colour)); // a brick foot under smooth render
     f.wall(o.wall, 0, W, bh, o.height, clip(bh, o.height), o.wallColour);
-  } else if (bh > 0) f.rect(o.wall, 0, W, 0, bh, 0.015, colorOf(s.base!.colour));
+  } else if (bh > 0) f.rect(s.photoBase ? photoMat(k, s.photoBase) : o.wall, 0, W, 0, bh, 0.015, s.photoBase ? undefined : colorOf(s.base!.colour));
+  if (!k.far) for (const p of s.patches ?? []) f.wall(photoMat(k, p.photo), p.a0, p.a1, p.y0, p.y1, cut ? holes.filter((h) => h.a1 > p.a0 && h.a0 < p.a1 && h.y1 > p.y0 && h.y0 < p.y1) : [], undefined, 0.006);
   if (detail > 0) {
     for (const b of s.spandrel ?? []) f.wall(o.wall, b.a - b.w / 2, b.a + b.w / 2, b.y, b.y + b.h, inBox(b), colorOf(b.colour), 0.007);
     for (const b of s.blotches ?? []) f.wall(o.wall, b.a - b.w / 2, b.a + b.w / 2, b.y, b.y + b.h, inBox(b), colorOf(b.colour), 0.005);
@@ -390,8 +402,8 @@ function quoinRun(f: Fac, q: Quoins, W: number): void { for (let y = q.y0, j = 0
 function roofRail(c: Ctx, r: RoofRail, W: number, o: FrontCtx): void {
   const { f, detail } = c, col = colorOf(r.colour), y = o.height, a0 = r.a0 ?? 0.1, a1 = r.a1 ?? W - 0.1, ps = r.piers ?? [], circ = r.style === 'circles';
   for (const p of ps) f.box(o.wall, p - 0.28, p + 0.28, y, y + r.h + 0.12, -0.56, 0, o.wallColour);
-  for (const q of circ ? [0.12, r.h - 0.26, r.h] : [0.1, r.h]) f.bar(a0, y + q, -0.25, a1, y + q, -0.25, 0.04, col);
-  if (detail > 1) for (let a = a0; a <= a1; a += circ ? 0.26 : 0.2) {
+  for (const q of r.style === 'bars' ? [0.18, 0.45, 0.72, r.h] : circ ? [0.12, r.h - 0.26, r.h] : [0.1, r.h]) f.bar(a0, y + q, -0.25, a1, y + q, -0.25, 0.04, col);
+  if (detail > 1) for (let a = a0; a <= a1; a += circ ? 0.26 : r.style === 'bars' ? 1.6 : 0.2) {
     if (ps.some((p) => Math.abs(p - a) < 0.3)) continue;
     f.bar(a, y + 0.1, -0.25, a, y + r.h - (circ ? 0.26 : 0), -0.25, 0.02, col);
     if (circ) ring(f, a, y + r.h - 0.13, 0.09, -0.25, 0.022, col, 6);

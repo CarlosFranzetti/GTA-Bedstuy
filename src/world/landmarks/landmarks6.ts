@@ -4,11 +4,12 @@
  * landmarks.ts (`sparrowhawk-school`, plan 'yard'). Builders: buildKoscSouth.ts. Notes: docs/swarm/tasks/SCHOOLSIDE.md.
  */
 import type { LandmarkRow, SourceNote } from './types';
+import { DEKALB2_ON } from './facadeKit/runs';
 
 const PLUTO: SourceNote = { what: 'MapPLUTO tax lot facts (frontage, depth, class, floors, year)', url: 'https://data.cityofnewyork.us/resource/64uk-42ks.json', licence: 'NYC Open Data terms of use' };
 const ROOFS: SourceNote = { what: 'Building Footprints (roof height, year)', url: 'https://data.cityofnewyork.us/resource/5zhs-2jue.json', licence: 'NYC Open Data terms of use' };
 
-export const LANDMARKS6: readonly LandmarkRow[] = [
+const ROWS: readonly LandmarkRow[] = [
   {
     id: 'tallowmere-tower', name: 'Tallowmere Tower', kind: 'housing', district: 'Tallowmere Tower',
     blurb: 'Red and white apartment tower over a sports hall with ribbon windows.',
@@ -42,3 +43,6 @@ export const LANDMARKS6: readonly LandmarkRow[] = [
     sources: [PLUTO, ROOFS],
   },
 ];
+
+/** DEKALB2 draws this stretch of Throop itself (facadeKit/dekalb.ts, 'dekalb2-long'): behind its switch */
+export const LANDMARKS6: readonly LandmarkRow[] = ROWS.filter((r) => !(DEKALB2_ON && r.id === 'ferrous-court'));

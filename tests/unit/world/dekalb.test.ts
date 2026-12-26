@@ -4,6 +4,9 @@
 import { describe, it, expect } from 'vitest';
 import { LANDMARKS7, DEKALB_BUILDINGS, DEKALB_NORTH_Z, DEKALB_SOUTH_Z } from '@/world/landmarks/landmarks7';
 import { atlasHeightUsed, atlasUv } from '@/world/landmarks/buildDekalb';
+import { DEKALB2_ON } from '@/world/landmarks/facadeKit/runs';
+import { DEKALB2_RUNS, DEKALB2_SITES } from '@/world/landmarks/facadeKit/dekalb';
+import { DEKALB2_SIGNS } from '@/world/landmarks/facadeKit/dekalbSigns';
 import * as THREE from 'three';
 import { Rng } from '@/core/Rng';
 import type { IMaterialLibrary } from '@/world/types';
@@ -20,6 +23,15 @@ describe('DeKalb Avenue shops', () => {
     expect(shops.find((s) => s.trade === 'dispensary')!.tag).toContain('21+');
   });
   it('FRONTS: Troop Deli has its front on Throop where the first mission is given', () => {
+    if (DEKALB2_ON) { // DEKALB2: the corner block is a facade run; its Throop face carries the deli, `a` metres south of the avenue
+      const site = DEKALB2_SITES[0].site, spot = -55.9 - site.az, sign = DEKALB2_SIGNS.find((x) => x.id === 'troop')!;
+      const face = DEKALB2_RUNS['dekalb2-corner'][0].rec.front!.flank!.right!.front!;
+      expect(site.ax).toBeCloseTo(10.7, 1);
+      expect(sign.name).toContain('Troop Deli');
+      expect(Math.abs(sign.a - spot)).toBeLessThan(2);
+      expect(face.openings.some((o) => o.y < 0.1 && Math.abs(o.a - spot) < 1)).toBe(true); // a door at the spot
+      return;
+    }
     const b = [...DEKALB_BUILDINGS.values()].flat().find((x) => x.side)!, row = LANDMARKS7.find((r) => r.lots.includes(b.bbl))!;
     const spot = -55.9 - row.site.az; // along the side wall from the avenue
     expect(b.side!.shop.name).toContain('Troop Deli');

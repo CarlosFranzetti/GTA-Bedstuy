@@ -17,7 +17,7 @@ import { resolveFacade, type FacadeRecord, type LotFacts, type ResolvedFacade, t
 import { FACADE_RUNS } from './runs';
 import { Fac } from '../koscKit';
 import { koscMats } from '../koscArt';
-import { buildFlank, buildFront, gapGate, paneSeed, type FrontSpec } from './front';
+import { buildFlank, buildFront, gapGate, paneSeed, photoMat, type FrontSpec } from './front';
 
 const OUT: [number, number] = [0, -1];
 const HINT: V3 = [0, 0, -1];
@@ -208,8 +208,8 @@ export function buildFacadeLot(k: Kit, r: ResolvedFacade, x0: number, detail: nu
 
 /** THROOP1: a building whose front is written in metres (front.ts). Viewer coordinates: a = 0 is the viewer's left, i.e. local x1. */
 function buildFrontLot(k: Kit, r: ResolvedFacade, x0: number, detail: number): void {
-  const x1 = x0 + r.width, H = r.height + r.parapet, s = r.front!, [key, v] = WALL_KEY[r.levels[0].mat], wall = r.levels[0].mat === 'stucco' ? koscMats(k.lib).stucco : k.m(key, v), // smooth render for 'stucco' fronts
-     tint = shade(r.levels[0].colour, r.wear.soot);
+  const x1 = x0 + r.width, H = r.height + r.parapet, s = r.front!, [key, v] = WALL_KEY[r.levels[0].mat], wall = s.photo ? photoMat(k, s.photo) : r.levels[0].mat === 'stucco' ? koscMats(k.lib).stucco : k.m(key, v), // smooth render for 'stucco' fronts
+     tint = s.photo ? undefined : shade(r.levels[0].colour, r.wear.soot);
   // the viewer's right is x0: a flank with a full front (`flank.right.front`) replaces the plain wall there, `cut` takes the corner off
   const cut = s.cut?.size ?? 0, fr = s.flank?.right?.front, fl = s.flank?.left?.front;
   if (!fr) k.wall(wall, x0, cut, x0, r.depth, 0, H, [-1, 0], { color: tint });
@@ -230,6 +230,7 @@ function buildFrontLot(k: Kit, r: ResolvedFacade, x0: number, detail: number): v
   };
   if (s.flank?.left) side(s.flank.left, new Fac(k, x1, r.depth, 0, -1, 1, 0), r.depth);
   if (s.flank?.right) side(s.flank.right, new Fac(k, x0, cut, 0, 1, -1, 0), r.depth - cut);
+  if (s.flank?.back) side(s.flank.back, new Fac(k, x0, r.depth, 1, 0, 0, 1), r.width);
   if (cut && s.cut) cutCorner(k, x0, cut, H, detail, wall, tint, s);
   if (!k.far && detail > 0) for (let i = 0; i < r.roof.length; i++) { const x = x0 + r.width * (0.2 + 0.6 * ((i * 0.618) % 1)), z = r.depth * (0.4 + 0.3 * ((i * 0.382) % 1)); if (r.roof[i] === 'vent') k.cyl(paint ?? k.m('metalDark'), x, z, 0.2, r.height, H + 0.7, 6, paint ? { color: 0x3a3b3d } : undefined); else k.box(r.roof[i] === 'chimney' ? k.m('brickRed') : wall, x - 0.5, r.height, z - 0.5, x + 0.5, H + 1.3, z + 0.5, { color: r.roof[i] === 'chimney' ? undefined : tint }); }
 }
@@ -279,7 +280,7 @@ export function turned(k: Kit, ox: number, oz: number, ux = 1, uz = 0): Kit {
 export interface Yard {
   paving?: string;
   /** the fence at the pavement line: iron pickets (with sunburst panels), pale slats, or none; `gap` = an open gate, metres from the viewer's left */
-  fence: { kind: 'iron' | 'sun' | 'slats' | 'none'; h: number; colour?: string };
+  fence: { kind: 'iron' | 'sun' | 'slats' | 'boards' | 'none'; h: number; colour?: string };
 }
 
 /** the paved yard between the building line and a set-back front, and its fence along the pavement */
@@ -293,6 +294,12 @@ function frontYard(k: Kit, y: Yard, x0: number, w: number, depth: number, detail
   k.solidSeg(x0, z, x1, z);
   if (detail === 0) return;
   const bar = (a: V3, b: V3, t: number): void => k.bar(mat, a, b, t, col);
+  if (kind === 'boards') { // DEKALB2: a closed white board fence, posts and joints
+    k.box(mat, x0, 0.08, z - 0.04, x1, h, z + 0.04, col);
+    if (detail > 1) for (let x = x0 + 0.2; x < x1 - 0.1; x += 0.2) k.bar(mat, [x, 0.08, z - 0.045], [x, h, z - 0.045], 0.012, { color: 0x9d9b93 });
+    for (let x = x0 + 0.05; x < x1; x += 1.95) k.box(mat, x, 0, z - 0.07, x + 0.1, h + 0.08, z + 0.02, col);
+    return;
+  }
   if (kind === 'slats') { for (let x = x0 + 0.1; x < x1 - 0.1; x += detail > 1 ? 0.22 : 0.6) k.box(mat, x, 0.1, z - 0.03, x + 0.14, h, z + 0.03, col); return; }
   bar([x0, h, z], [x1, h, z], 0.05); bar([x0, 0.2, z], [x1, 0.2, z], 0.05);
   const step = detail > 1 ? 0.26 : 0.75;
