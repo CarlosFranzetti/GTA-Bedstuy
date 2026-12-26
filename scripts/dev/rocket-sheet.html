@@ -1,0 +1,53 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>rocket sheet</title><style>html,body{margin:0;background:#c9ced4;overflow:hidden}</style></head>
+<body><script type="module">
+// ROCKET seat: the baked Rocketbox people beside our own, same light, same clips. ?pose=walk|stand|run &ours=2 &lod=0|1|2 &steps=37
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { Rng } from '@/core/Rng';
+import { MaterialLibrary } from '@/textures/MaterialLibrary';
+import { PED_SPECS } from '@/textures/painters/ped';
+import { buildPerson, loadPeople } from '@/entities/models/pedMesh';
+import { setPeopleMode } from '@/textures/painters/pedMode';
+import { AnimController } from '@/entities/anim/controller';
+import { PLAYER_GAIT } from '@/entities/anim/gait';
+import { loadRocket, buildRocketPerson, rocketCount } from '@/entities/models/rocketPeople';
+const q = new URLSearchParams(location.search);
+await loadPeople(); setPeopleMode('skin'); await loadRocket('/rocket/');
+const pose = q.get('pose') ?? 'walk', nOurs = Number(q.get('ours') ?? 2), lodK = Number(q.get('lod') ?? 0), steps = Number(q.get('steps') ?? 37);
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xc9ced4);
+const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.55;
+const sun = new THREE.DirectionalLight(0xfff2dc, 2.2); sun.position.set(-2, 4, -3); scene.add(sun, new THREE.HemisphereLight(0xbfd8ff, 0x6a5a48, 0.6));
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: 0x9a9da0, roughness: 1 })); floor.rotation.x = -Math.PI / 2; scene.add(floor);
+const materials = new MaterialLibrary(new Rng(7)); materials.carPaintDetail?.(); materials.setEnvironment?.(scene.environment);
+const civ = PED_SPECS.map((s, i) => [s, i]).filter(([s]) => s.role === 'civilian' && (s.age ?? 'adult') === 'adult');
+const people = [];
+for (let i = 0; i < rocketCount(); i++) people.push({ m: buildRocketPerson(i), label: 'rocket' });
+for (let i = 0; i < nOurs; i++) people.push({ m: buildPerson(materials, new Rng(11 + i), { variant: civ[Math.floor(civ.length * (0.21 + 0.47 * i)) % civ.length][1], heightScale: 1 }), label: 'ours' });
+const info = [];
+for (const p of people) {
+  const lod = p.m.group.getObjectByName('pedLod'); lod.update = () => {}; lod.levels.forEach((l, k) => { l.object.visible = k === Math.min(lodK, lod.levels.length - 1); });
+  scene.add(p.m.group);
+  const anim = new AnimController(p.m, PLAYER_GAIT);
+  const speed = pose === 'walk' ? 1.4 : pose === 'run' ? 3.6 : 0;
+  for (let k = 0; k < steps; k++) anim.update(1 / 60, { speed });
+  p.m.group.updateMatrixWorld(true);
+  const box = new THREE.Box3(); let tris = 0;
+  lod.levels[Math.min(lodK, lod.levels.length - 1)].object.traverse((o) => { if (o.isSkinnedMesh) { o.skeleton.update(); const P = new THREE.Vector3(); const n = o.geometry.attributes.position.count; for (let i = 0; i < n; i += 3) { o.getVertexPosition(i, P); box.expandByPoint(P.applyMatrix4(o.matrixWorld)); } tris += o.geometry.index.count / 3; } });
+  const wp = (o) => new THREE.Vector3().setFromMatrixPosition(o.matrixWorld).toArray().map((x) => +x.toFixed(3));
+  info.push({ label: p.label, id: p.m.group.userData.rocket ?? p.m.group.userData.pedVariant, tris, minY: +box.min.y.toFixed(3), maxY: +box.max.y.toFixed(3), armL: wp(p.m.arms[0]), ankleL: wp(p.m.ankles[0]) });
+}
+const n = people.length, cw = Number(q.get('cw') ?? 300), ch = Number(q.get('ch') ?? 560), W = cw * n, H = ch * 2;
+renderer.setPixelRatio(1); renderer.setSize(W, H); renderer.setScissorTest(true); document.body.appendChild(renderer.domElement);
+const views = [[0, 0.08, -1], [-0.75, 0.2, -0.8]];
+views.forEach((dir, row) => people.forEach((p, i) => {
+  people.forEach((d, j) => { d.m.group.visible = j === i; });
+  const cam = new THREE.PerspectiveCamera(30, cw / ch, 0.1, 50), d = new THREE.Vector3(...dir).normalize().multiplyScalar(4.1);
+  cam.position.set(d.x, 0.95 + d.y, d.z); cam.lookAt(0, 0.92, 0);
+  renderer.setViewport(i * cw, (1 - row) * ch, cw, ch); renderer.setScissor(i * cw, (1 - row) * ch, cw, ch);
+  renderer.render(scene, cam);
+}));
+window.__ready = { W, H, people: info, calls: renderer.info.render.calls };
+</script></body></html>
