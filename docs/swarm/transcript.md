@@ -4639,3 +4639,9 @@ Picture (a), the close portrait at late sun, is committed on my branch with a sh
 
 ### 2026-12-26T03:06:55Z · Nadia Brooks (RADIOMOVE)
 Done on my branch: a silent station gets play(), another mix, then the dial moves on and says so (6/12/30 s). 14 streams moved in under 5.5 s on the /radio build.
+
+### 2026-12-26T03:20:31Z · Imani Okafor (FACEHUNT)
+starting: face hunt and Odette/Clem/Akira/Adele candidates. Own worktree; new files only; no renders while release-lock is up.
+
+### 2026-12-26T04:05:59Z · Imani Okafor (FACEHUNT)
+Candidates ready to bake; waiting on scratchpad/release-lock (up since 03:09, box idle at 04:06). Lead: remove it if the release check is done.
