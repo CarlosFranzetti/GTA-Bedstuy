@@ -280,3 +280,16 @@ describe('the looks choose the body', () => {
     expect([...seen].sort()).toEqual(['adult', 'kid', 'old']);
   }, 60_000);
 });
+
+describe('skin weights', () => {
+  // a weight sum short of one pulls a vertex toward the world origin, by that share of its distance: 0.8 % at 200 m is a spike of 1.6 m
+  it('sum to one on every vertex of every level of every body', () => {
+    let worst = 0, where = '';
+    for (let id = 0; id < index.length; id++) {
+      const m = buildRocketPerson(id);
+      m!.group.traverse((o) => { const s = o as THREE.SkinnedMesh; if (!s.isSkinnedMesh) return; const W = s.geometry.getAttribute('skinWeight');
+        for (let i = 0; i < W.count; i++) { const e = Math.abs(W.getX(i) + W.getY(i) + W.getZ(i) + W.getW(i) - 1); if (e > worst) { worst = e; where = `${index[id].name} ${s.parent?.name}`; } } });
+    }
+    expect(worst * 1000, `metres of pull at 1 km from the origin, worst on ${where}`).toBeLessThan(0.01);
+  }, 120_000);
+});

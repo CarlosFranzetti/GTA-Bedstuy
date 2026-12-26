@@ -179,6 +179,19 @@ function matchHands(g: THREE.BufferGeometry, map: THREE.Texture | null, b: Baked
   map.needsUpdate = true;
 }
 
+/**
+ * The files keep skin weights in whole 255ths, which after rounding add up to as little as 0.996. A skinned vertex short of 1 is pulled that
+ * share of the way to the WORLD origin: 40 cm at 100 m from it, so black spikes grew out of people. Floats that sum to 1 do not.
+ */
+function exactWeights(g: THREE.BufferGeometry): void {
+  const sw = g.getAttribute('skinWeight'), out = new Float32Array(sw.count * 4);
+  for (let i = 0; i < sw.count; i++) {
+    const w = [sw.getX(i), sw.getY(i), sw.getZ(i), sw.getW(i)], sum = w[0] + w[1] + w[2] + w[3];
+    for (let k = 0; k < 4; k++) out[i * 4 + k] = sum > 0 ? w[k] / sum : k ? 0 : 1;
+  }
+  g.setAttribute('skinWeight', new THREE.BufferAttribute(out, 4));
+}
+
 /** Adds one baked person (a parsed glb) to the set. Returns false, and adds nothing, when the file lacks a bone or a level. */
 export function adoptRocket(entry: RocketEntry, scene: THREE.Object3D, baked: BakedHands | null = null): boolean {
   const byLevel = LEVELS.map(([name]) => {
@@ -196,6 +209,7 @@ export function adoptRocket(entry: RocketEntry, scene: THREE.Object3D, baked: Ba
   /** a bone and everything hung on it (a later bake may keep finger bones under the elbows) */
   const chain = (n: string): Set<number> => { const root = joints[names.indexOf(n)], s = new Set<number>(); joints.forEach((b, i) => { for (let o: THREE.Object3D | null = b; o; o = o.parent) if (o === root) { s.add(i); break; } }); return s; };
   const arms = new Set([...chain('armL'), ...chain('armR')]), shoulders = [world('armL'), world('armR')];
+  for (const meshes of byLevel) for (const m of meshes) exactWeights(m.geometry);
   for (const meshes of byLevel.slice(0, 2)) smoothShoulders(meshes.map((m) => m.geometry), shoulders);
   const halfWidth = trunkWidths(byLevel[0][0].geometry, arms);
   let holds: HandFrame[] = [];
