@@ -51,19 +51,23 @@ try {
   }
   await page.waitForFunction(() => !!window.__gtaDebug.traffic.npc, null, { timeout: 240_000 });
   await page.evaluate(() => {
-    const d = window.__gtaDebug, n = d.traffic.npc; d.stopLoop(); d.setHour(15);
-    window.__step = (k) => { for (let i = 0; i < k; i++) { d.peopleForge.enable(true); d.peopleForge.step(1.5); d.step(1); } };
+    const d = window.__gtaDebug, n = d.traffic.npc; d.stopLoop(); d.setHour(13);
+    let left = 0;
+    window.__step = (k) => { if ((left -= k) < 0) { left = 600; d.setHour(13); } // the light of early afternoon in every picture
+      for (let i = 0; i < k; i++) { d.peopleForge.enable(true); d.peopleForge.step(1.5); d.step(1); } };
     window.__send = (want) => {
       const idle = [...n.npcs.values()].filter((m) => m.phase === 'idle' && !m.ped.isMinor && !m.dog && !m.prop && !m.job && n.free(m.ped));
-      for (const obj of want) { const m = idle.shift(); if (!m) return; m.obj = obj; const ok = obj === 'argue' || obj === 'stoopGroup' || obj === 'queue' ? n.planGroup(m, obj) : obj === 'busStop' ? n.planBus(m) : n.planSolo(m, obj); if (!ok) m.obj = null; }
+      for (const obj of want) { const m = idle.shift(); if (!m) return;
+        if (obj === 'dogWalk') { if (!window.__near().some((q) => q.dog)) { m.aff = 'dogwalker'; m.dog = n.giveDog(m); } continue; } // one person in twenty owns a dog: this makes sure of one near by
+        m.obj = obj; const ok = obj === 'argue' || obj === 'stoopGroup' || obj === 'queue' ? n.planGroup(m, obj) : obj === 'busStop' ? n.planBus(m) : n.planSolo(m, obj); if (!ok) m.obj = null; }
     };
-    const N = () => [...n.npcs.values()].filter((m) => Math.hypot(m.ped.body.pos.x - d.player.body.pos.x, m.ped.body.pos.z - d.player.body.pos.z) < 58);
+    const N = window.__near = () => [...n.npcs.values()].filter((m) => Math.hypot(m.ped.body.pos.x - d.player.body.pos.x, m.ped.body.pos.z - d.player.body.pos.z) < 58);
     window.__find = {
       bag: () => { const m = N().find((m) => m.prop?.kind === 'bag' && m.phase !== 'inside' && !m.job); return m && [m]; },
       bus: () => { const m = N().filter((m) => m.obj === 'busStop' && m.ped.npcHolding); return m.length ? m : null; },
       argue: () => { const g = n.gatherings.find((g) => g.kind === 'argue' && g.members.length === 2 && g.members.every((m) => m.ped.npcHolding && m.ped.currentReaction)); return g && g.members; },
       vendor: () => { const m = N().find((m) => m.prop?.kind === 'table'); return m && [m]; },
-      group: () => { const g = n.gatherings.find((g) => g.kind !== 'argue' && g.members.filter((m) => m.ped.npcHolding).length > 1); return g && g.members.filter((m) => m.ped.npcHolding); },
+      group: () => { const g = n.gatherings.find((g) => g.kind !== 'argue' && g.members.filter((m) => m.ped.npcHolding).length > 2); return g && g.members.filter((m) => m.ped.npcHolding); },
       job: () => { const c = n.jobs?.current; if (!c || c.phase !== 'offered') return null; const m = N().find((m) => m.ped.body.pos === c.giver); return m && m.ped.npcHolding ? [m] : null; },
       dog: () => { const m = N().find((m) => m.dog && m.ped.pose === 'walk'); return m && [m]; },
       shelter: () => { const m = N().filter((m) => m.obj === 'shelter' && m.ped.npcHolding); return m.length ? m : null; },
@@ -118,7 +122,7 @@ try {
   for (let i = 0; i < 60; i++) await page.evaluate(() => window.__step(15));
   if (!arg('only')) // the cost of the system on one still view: the props mesh and nothing else
   report.cost = await page.evaluate(() => { const d = window.__gtaDebug, n = d.traffic.npc, o = {}; d.clearFreeCam(); d.settle(60); const r = () => { const x = d.renderOnce(); return { draws: x.total, tris: x.triangles }; }; r(); const vis = n.props.mesh.visible; o.on = r(); n.props.mesh.visible = false; o.off = r(); n.props.mesh.visible = vis; o.props = n.props.count; return o; });
-  await hunt(['bag', 'bus', 'argue', 'vendor', 'group', 'job', 'dog'], [['bag', 'errand'], ['bus', 'busStop'], ['argue', 'argue'], ['vendor', 'vend'], ['group', 'stoopGroup']], 900);
+  await hunt(['bag', 'bus', 'argue', 'vendor', 'group', 'job', 'dog'], [['bag', 'errand'], ['bus', 'busStop'], ['argue', 'argue'], ['vendor', 'vend'], ['group', 'stoopGroup'], ['dog', 'dogWalk']], 900);
   await page.evaluate(() => { const d = window.__gtaDebug; d.wanted.stars = 2; });
   for (let i = 0; i < 200 && !got.has('filming'); i++) {
     await page.evaluate(() => { const d = window.__gtaDebug, n = d.traffic.npc, pl = d.player.body.pos; d.wanted.stars = 2; const m = [...n.npcs.values()].filter((m) => m.temper === 'nosy' && !m.ped.isMinor && m.phase === 'idle').sort((a, b) => Math.hypot(a.ped.body.pos.x - pl.x, a.ped.body.pos.z - pl.z) - Math.hypot(b.ped.body.pos.x - pl.x, b.ped.body.pos.z - pl.z))[0]; if (m && Math.hypot(m.ped.body.pos.x - pl.x, m.ped.body.pos.z - pl.z) > 9) { const h = m.ped.body.heading; d.teleport(m.ped.body.pos.x + Math.sin(h) * 7, m.ped.body.pos.z - Math.cos(h) * 7); } window.__step(15); });

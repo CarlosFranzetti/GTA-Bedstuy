@@ -404,7 +404,7 @@ export class NpcLife {
     this.gatherings.push(g);
     this.join(g, n, f);
     // bring friendly neighbours who are free and near: that is what makes a group a group
-    const want = Math.min(cap - 1, 1 + Math.floor(n.rng.next() * (cap - 1)));
+    const want = obj === 'queue' ? Math.min(cap - 1, 1 + Math.floor(n.rng.next() * (cap - 1))) : cap - 1;
     let got = 0;
     for (const m of this.npcs.values()) {
       if (got >= want) break;
@@ -443,15 +443,13 @@ export class NpcLife {
   private facing(n: Npc, spot: Vec2): number {
     const g = n.gather, pl = n.place!;
     if (n.obj === 'vend' || n.obj === 'greet' || n.obj === 'job' || n.obj === 'shelter' || n.obj === 'filmSelf' || n.obj === 'busStop') return headingTo(pl.outward.x, pl.outward.z);
-    if (g?.kind === 'argue') { const o = g.members.find((m) => m !== n); if (o) { const s = this.places.spotOf(pl, o.slotK); return headingTo(s.x - spot.x, s.z - spot.z); } }
-    if (!g || g.kind === 'queue' || g.members.length < 2) return headingTo(-pl.outward.x, -pl.outward.z);
-    const first = this.places.spotOf(pl, 0), last = this.places.spotOf(pl, g.cap - 1);
-    const mid = { x: (first.x + last.x) / 2 + pl.outward.x * 0.4, z: (first.z + last.z) / 2 + pl.outward.z * 0.4 };
+    if (!g || g.kind === 'queue') return headingTo(-pl.outward.x, -pl.outward.z);
+    const mid = this.places.chatSpot(pl, -1);
     return headingTo(mid.x - spot.x, mid.z - spot.z);
   }
 
   private issueStand(n: Npc): boolean {
-    const pl = n.place!, spot = this.places.spotOf(pl, n.slotK);
+    const pl = n.place!, spot = n.gather && n.gather.kind !== 'queue' ? this.places.chatSpot(pl, n.slotK) : this.places.spotOf(pl, n.slotK);
     if (n.gather && !n.gather.started) { n.gather.started = true; n.gather.endAt = this.clock + (n.gather.kind === 'argue' ? 200 : n.rng.range(55, 110)); n.gather.nextAdvance = this.clock + n.rng.range(14, 22); }
     const hold = n.gather ? Math.max(6, n.gather.endAt - this.clock) : n.hold;
     const ok = n.ped.npcStand({ pos: spot, outward: pl.outward, kind: pl.kind === 'stoop' ? 'stoop' : 'door', hold, heading: this.facing(n, spot), phone: n.phone, sit: false });

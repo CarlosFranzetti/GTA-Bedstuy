@@ -158,6 +158,12 @@ export class NpcPlaces {
     return best;
   }
 
+  /** Two or three people talking: a small triangle beside the door, the third with their back to the street, all looking at its middle (`k` = -1). */
+  chatSpot(p: Place, k: number): Vec2 {
+    const [a, o] = k < 0 ? [0.02, 1.35] : ([[-0.52, 1.05], [0.55, 1.1], [0.08, 1.85]] as const)[k % 3], base = p.kind === 'stoop' ? 0.9 : 1.9;
+    return { x: p.centre.x + p.along.x * (base + a) + p.outward.x * o, z: p.centre.z + p.along.z * (base + a) + p.outward.z * o };
+  }
+
   /**
    * Standing place number `k` of a place. Doors and shops: a row along the front starting 1 m beside the door (never in the
    * doorway), each 0.85 m on, the side that has room being the side the lot's own door spot uses. Stoops: along the front.
