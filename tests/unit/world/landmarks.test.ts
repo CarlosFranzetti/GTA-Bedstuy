@@ -27,7 +27,7 @@ function stubLib(): IMaterialLibrary {
   } as IMaterialLibrary;
 }
 
-const KINDS = ['park', 'pool', 'playground', 'housing', 'church', 'armory', 'school', 'hospital', 'library', 'stationhouse', 'firehouse', 'depot', 'garden', 'subway', 'plaza', 'theatre', 'brewery', 'market', 'rowhouses', 'eatery', 'mural', 'avenue', 'elstation', 'kosc'];
+const KINDS = ['park', 'pool', 'playground', 'housing', 'church', 'armory', 'school', 'hospital', 'library', 'stationhouse', 'firehouse', 'depot', 'garden', 'subway', 'plaza', 'theatre', 'brewery', 'market', 'rowhouses', 'eatery', 'mural', 'avenue', 'elstation', 'kosc', 'facade'];
 
 describe('landmark table', () => {
   it('has about twenty rows with unique ids and names', () => {

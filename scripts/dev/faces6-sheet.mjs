@@ -28,7 +28,7 @@ try {
       } catch (e) { if (attempt === 2) throw e; }
     }
     writeFileSync(`${out}/${name}.png`, Buffer.from(r.data.split(',')[1], 'base64'));
-    console.log(name, r.info.W + 'x' + r.info.H, 'bake', r.info.bake, 'median build ms', [...r.info.paint].sort((a, b) => a - b)[r.info.paint.length >> 1].toFixed(0), views.indexOf(v) === 0 ? r.info.desc.join(' ') : '');
+    console.log(name, r.info.W + 'x' + r.info.H, 'bake', r.info.bake, 'no eye patch', r.info.eyeMissed, 'median build ms', [...r.info.paint].sort((a, b) => a - b)[r.info.paint.length >> 1].toFixed(0), views.indexOf(v) === 0 ? r.info.desc.join(' ') : '');
   }
 } finally { await browser.close(); dev.kill(); }
-if (errors.length) console.error('errors', errors.slice(0, 6));
+if (errors.length) console.error('errors', errors.slice(0, 60));

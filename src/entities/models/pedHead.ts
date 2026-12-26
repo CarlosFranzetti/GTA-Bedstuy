@@ -72,7 +72,7 @@ export function faceTraits(spec: PedSpec): FaceTraits {
     faceLen: 1 + 0.075 * g('flen') * kidK + 0.012 * old - 0.1 * kid,
     foreheadH: 1 + 0.09 * g('fh') + 0.1 * kid,
     foreheadSlope: 0.011 * g('fs') + 0.003 * pro,
-    brow: (0.0075 * g('brow') + 0.0045 * pro + 0.003 * old) * kidK,
+    brow: (0.0095 * g('brow') + 0.0045 * pro + 0.003 * old + 0.0012) * kidK   /* HEADS: a wider draw and a little more ridge on every grown face */,
     eyeGap: 1 + 0.085 * g('eyegap'),
     eyeDepth: 0.0042 * g('eyed') + 0.0022 * old + 0.0012 * pro,
     eyeTilt: 0.0034 * g('eyetilt'),
@@ -81,18 +81,18 @@ export function faceTraits(spec: PedSpec): FaceTraits {
     noseLen: 0.006 * g('nosel') * (1 - 0.5 * kid) + 0.004 * old - 0.003 * kid,
     noseW: 1 + 0.17 * g('nosew') + 0.03 * fat + 0.03 * old,
     bridge: 0.0075 * g('bridge') + 0.002 * pro,
-    cheekBone: 0.0095 * g('cbone') - 0.003 * thin * 0 - 0.0025 * old,
+    cheekBone: 0.012 * g('cbone') - 0.003 * thin * 0 - 0.0025 * old + 0.0012 * (1 - kid),
     cheekH: 0.009 * g('cheekh'),
-    cheek: 0.0045 * g('cfull') + 0.006 * fat - 0.0045 * old,
+    cheek: 0.0045 * g('cfull') + 0.006 * fat - 0.0045 * old - 0.0009 * (1 - kid),
     jawW: 1 + 0.11 * g('jaw') + 0.03 * pro + 0.045 * fat - 0.02 * old,
-    jawAngle: 0.0065 * g('jawa') + 0.002 * pro,
+    jawAngle: (0.0092 * g('jawa') + 0.002 * pro + 0.001) * kidK,
     // FACES3: on a heavy build the chin pad, the jowl and the lower lip stacked into a pout: the chin pushes forward less and the lips are no fuller as the build grows
     chinFwd: 0.0085 * g('chinf') + 0.003 * pro - 0.0025 * old - 0.0035 * Math.max(0, fat),
-    chinDrop: 0.009 * g('chind') + 0.0025 * pro,
+    chinDrop: 0.011 * g('chind') + 0.0025 * pro,
     chinW: 1 + 0.35 * g('chinw'),
     jowl: Math.max(0, 0.0042 * (0.9 * old + 0.18 * Math.max(0, fat) + 0.35 * g('jowl') + 0.05)) * (1 - kid),
-    lips: 0.0045 * g('lips') - 0.002 * pro - 0.0032 * old - 0.0015 * Math.max(0, fat),
-    mouthW: 1 + 0.1 * g('mouthw') + 0.015 * pro,
+    lips: 0.0045 * g('lips') - 0.002 - 0.002 * pro - 0.0032 * old - 0.0015 * Math.max(0, fat),
+    mouthW: 1.07 + 0.1 * g('mouthw') + 0.015 * pro,
     mouthUp: 0.0032 + 0.0022 * g('mcorn') - 0.0004 * old,      // FACES5: 5.6 mm on everyone read as a standing smirk
     ear: 1 + 0.2 * g('ear') + 0.13 * old - 0.06 * kid,
     earFlare: 0.0075 * g('earfl'),
@@ -214,6 +214,9 @@ export function morphHead(s: Pick<MhShape, 'landmarks' | 'headRings'>, L: MhLod,
     // ---- lips and mouth width: fullness forward, mouth corners
     const lipG = gauss(y - f.mouthY, m(0.011)) * gauss(ax, m(0.028)) * front;
     dz -= tr.lips * lipG;
+    // HEADS: the shipped mouth is small and full and its lower lip stands out (a pout on most people): the lower lip is laid back, the corners are set into the cheek
+    dz += 0.0038 * K * gauss(y - (f.mouthY - m(0.009)), m(0.0085)) * gauss(ax, m(0.026)) * front;
+    dz += 0.0014 * K * gauss(y - f.mouthY, m(0.009)) * gauss(ax - m(0.027), m(0.008)) * front;
     dx += x * (tr.mouthW - 1) * gauss(y - f.mouthY, m(0.016)) * sstep(m(0.05), m(0.01), ax) * front;
     // FACES3: the corners of the mouth: raised to a neutral rest (a few people a little up, a few a little down), with the cheek above them following
     dy += tr.mouthUp * K * gauss(y - f.mouthY, m(0.013)) * sstep(m(0.01), m(0.026), ax) * sstep(m(0.06), m(0.036), ax) * front;

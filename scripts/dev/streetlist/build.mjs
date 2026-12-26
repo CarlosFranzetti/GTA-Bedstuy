@@ -15,6 +15,7 @@ const load = (p) => server.ssrLoadModule('/src/world/' + p);
 const { RoadNet } = await load('roadnet/RoadNet.ts');
 const { deriveGeometry } = await load('roadnet/derive.ts');
 const { blockFaces } = await load('roadnet/faces.ts');
+const { makeProjection } = await load('data/geo.ts');
 const { placeLotsDetailed } = await load('roadnet/lotsReal.ts');
 const { decodeLotTile } = await load('roadnet/lotTiles.ts');
 const { LANDMARKS } = await load('landmarks/landmarks.ts');
@@ -63,6 +64,18 @@ const distSeg = (p, a, b) => {
   const dx = b.x - a.x, dz = b.z - a.z, t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / (dx * dx + dz * dz || 1)));
   return Math.hypot(p.x - a.x - dx * t, p.z - a.z - dz * t);
 };
+// Where to stand for each picture, for links that OPEN Street View (Google Maps URLs, no key). Links only: Google's Geo Guidelines
+// do not allow screenshots or saved copies, so nothing here fetches or keeps an image.
+const proj = makeProjection({ lat: net.data.frame.lat0, lon: net.data.frame.lon0 }, -net.data.frame.rotDeg);
+const spot = (eye, target) => {
+  const e = proj.toLatLon(eye), t = proj.toLatLon(target);
+  const h = (Math.atan2((t.lon - e.lon) * Math.cos(e.lat * Math.PI / 180), t.lat - e.lat) * 180 / Math.PI + 360) % 360;
+  return [+e.lat.toFixed(6), +e.lon.toFixed(6), Math.round(h) % 360];
+};
+const onLine = (p, a, b) => {
+  const dx = b.x - a.x, dz = b.z - a.z, t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / (dx * dx + dz * dz || 1)));
+  return { x: a.x + dx * t, z: a.z + dz * t };
+};
 const out = [];
 for (const g of groups.values()) {
   const alongX = g.out === 'N' || g.out === 'S';
@@ -78,8 +91,30 @@ for (const g of groups.values()) {
   if (!built.length && !names.length && length < 40) continue; // slivers, traffic islands
   const dist = Math.min(...g.parts.map(({ f }) => distSeg(start, f.a, f.b)));
   const straight = Math.max(1, Math.ceil(Math.max(built.length / 2.5, length / 40)));
+  // the pieces of this face in walking order, each with the centre line of its own stretch of street
+  const run = g.parts.map(({ f }) => {
+    const p = alongX ? 'x' : 'z', [a, b] = f.a[p] <= f.b[p] ? [f.a, f.b] : [f.b, f.a];
+    return { a, b, len: Math.hypot(b.x - a.x, b.z - a.z), e: net.edges[f.edge] };
+  }).sort((m, n) => (alongX ? m.a.x - n.a.x : m.a.z - n.a.z));
+  const walk = (d) => {
+    let r = run[0];
+    for (r of run) { if (d <= r.len || r === run[run.length - 1]) break; d -= r.len; }
+    const t = Math.max(0, Math.min(1, d / (r.len || 1)));
+    return { r, p: { x: r.a.x + (r.b.x - r.a.x) * t, z: r.a.z + (r.b.z - r.a.z) * t } };
+  };
+  const across = (r, p) => spot(onLine(p, net.nodes[r.e.a].p, net.nodes[r.e.b].p), p);
+  const look = [[], [], []];
+  for (let i = 0; i < straight; i++) { const { r, p } = walk(length * (i + 0.5) / straight); look[0].push(across(r, p)); }
+  if (from) look[1].push(spot(net.nodes[nodes[0]].p, walk(Math.min(14, length / 2)).p));
+  if (to) look[1].push(spot(net.nodes[nodes[nodes.length - 1]].p, walk(Math.max(length - 14, length / 2)).p));
+  const shopLots = built.filter((l) => l.type === 'mixeduse' || /^0?[45]$/.test(l.pluto?.lu ?? ''))
+    .map((l) => ({ x: (l.frontA.x + l.frontB.x) / 2, z: (l.frontA.z + l.frontB.z) / 2 })).sort((a, b) => (alongX ? a.x - b.x : a.z - b.z));
+  for (const p of shopLots) {
+    const r = run.reduce((m, n) => (distSeg(p, n.a, n.b) < distSeg(p, m.a, m.b) ? n : m));
+    look[2].push(across(r, p));
+  }
   out.push({
-    name: g.name, cls: g.cls, side: OPP[g.out], from: from ?? 'the street end', to: to ?? 'the street end',
+    look, name: g.name, cls: g.cls, side: OPP[g.out], from: from ?? 'the street end', to: to ?? 'the street end',
     lots: built.length, shops, names, dist, n: [straight, (from ? 1 : 0) + (to ? 1 : 0), shops], status: 'todo', note: '',
   });
 }
@@ -125,7 +160,7 @@ const summary = [...rest].map(([name, l]) => [name, l.length, l.reduce((s, f) =>
 
 // ---- the page
 const data = {
-  faces: listed.map((f) => [f.id, f.p, f.name, f.side, f.from, f.to, f.lots, f.n, f.status === 'done' ? 2 : f.status === 'part' ? 1 : 0, f.note, f.names.join(', ')]),
+  faces: listed.map((f) => [f.id, f.p, f.name, f.side, f.from, f.to, f.lots, f.n, f.status === 'done' ? 2 : f.status === 'part' ? 1 : 0, f.note, f.names.join(', '), f.look]),
   rest: summary,
 };
 const page = readFileSync(root + 'scripts/dev/streetlist/template.html', 'utf8').replace('__DATA__', () => JSON.stringify(data).replace(/</g, '\\u003c'));

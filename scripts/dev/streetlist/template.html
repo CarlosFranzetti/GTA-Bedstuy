@@ -32,9 +32,14 @@ details[open]>summary b::before{content:"\2212  "}
 .face{background:var(--bg)}
 .tag{display:inline-block;font-size:12px;font-weight:700;border:1px solid var(--line);border-radius:10px;padding:0 8px;margin-left:6px;vertical-align:1px}
 .tag.done{color:var(--done);border-color:var(--done)}
+.tag.old{color:var(--bad);border-color:var(--bad)}
+.upd{background:var(--card);border:1px solid var(--line);border-radius:10px;margin:8px 0;padding:10px 12px}
+.upd label{display:flex;gap:12px;align-items:flex-start;min-height:44px;cursor:pointer}.upd label b,.upd label span span{display:block}.upd input{width:26px;height:26px;flex:none;accent-color:var(--done)}
 .pic{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 14px;align-items:center;border-top:1px solid var(--line)}
 .pic label{display:flex;gap:6px;align-items:center;min-height:44px;cursor:pointer}
 .pic input{width:22px;height:22px;accent-color:var(--done)}
+a{color:inherit}.go{display:inline-flex;align-items:center;min-height:44px;padding:6px 14px;border-radius:8px;background:var(--ink);color:var(--bg);text-decoration:none}
+.spot{display:flex;align-items:center;min-height:44px;text-underline-offset:3px;text-decoration-color:var(--mute)}
 textarea{width:100%;min-height:64px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:16px}
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:right;padding:5px 4px;border-top:1px solid var(--line)}td:first-child,th:first-child{text-align:left}
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
@@ -43,7 +48,8 @@ footer{height:40px}
 <header>
 <h1>Street pictures</h1>
 <p>One face is one side of one street between two cross streets. For each: a straight-on shot every 2 or 3 buildings, both corners at an angle, a close shot of every shopfront.</p>
-<p><small>Tick "sent" when you have sent a picture. "Built" means it is in the game. Counts are estimates from city lot data.</small></p>
+<p><small>Tap a block's Street View button, or any picture's name, to look at that exact spot. Street View is only for looking: Google does not allow screenshots of it. The pictures to send are ones you take yourself.</small></p>
+<p><small>Tick "sent" when you have sent your own photo. "Built" means it is in the game. Counts are estimates from city lot data.</small></p>
 <div class="bar" id="allbar"></div><p><small id="all"></small></p>
 <p><small id="saved" role="status">Loading your ticks</small></p>
 <nav id="tabs"></nav>
@@ -54,19 +60,22 @@ footer{height:40px}
 <script>
 'use strict';
 const D=JSON.parse(document.getElementById('data').textContent);
-const F=D.faces.map(a=>({id:a[0],p:a[1],name:a[2],side:a[3],from:a[4],to:a[5],lots:a[6],n:a[7],status:a[8],note:a[9],names:a[10]}));
+const F=D.faces.map(a=>({id:a[0],p:a[1],name:a[2],side:a[3],from:a[4],to:a[5],lots:a[6],n:a[7],status:a[8],note:a[9],names:a[10],look:a[11]}));
+const view=(v,fov)=>`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${v[0]}%2C${v[1]}&heading=${v[2]}&pitch=8&fov=${fov}`;
+const link=(text,v,fov,cls,name)=>{const a=el('a',cls,text);a.href=view(v,fov);a.target='_blank';a.rel='noopener noreferrer';if(name)a.setAttribute('aria-label',name);return a};
 const KINDS=[['s','Straight-on'],['c','Corner'],['p','Shopfront']];
 const COLL='streets',NEXT=12;
 const $=id=>document.getElementById(id);
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
 const store={get(){try{return localStorage.getItem('streets.marks')}catch{return null}},set(v){try{localStorage.setItem('streets.marks',v)}catch{}}};
 const marks={},dirty=new Set(),busy=new Set(),open=new Set(),shown={};
-let db=null,timer,tab='next';
+let db=null,timer,tab='old';const ticked=new Set();
 
-// one picture: bit 1 = sent, bit 2 = built. A face with no saved ticks starts from what the build already knows.
+// one picture: bit 1 = sent, bit 2 = built, bit 4 = the view sent is old, a newer one is wanted (ticking sent clears it). A face with no saved ticks starts from what the build already knows.
 const get=(f,k,i)=>{const m=marks[f.id],s=m&&m[KINDS[k][0]];return s!=null?(+s[i]||0):(f.status===2?3:0)};
 const stats=list=>{let t=0,s=0,b=0;for(const f of list)KINDS.forEach((_,k)=>{for(let i=0;i<f.n[k];i++){const v=get(f,k,i);t++;if(v&1)s++;if(v&2)b++}});return{t,s,b}};
 function bar(box,x){box.textContent='';const b=el('i','b'),s=el('i','s');b.style.width=100*x.b/(x.t||1)+'%';s.style.width=100*Math.max(0,x.s-x.b)/(x.t||1)+'%';box.append(b,s)}
+const stale=()=>{const o=[];for(const f of F)KINDS.forEach((_,k)=>{for(let i=0;i<f.n[k];i++)if(get(f,k,i)&4)o.push([f,k,i])});return o};
 const words=x=>`${x.s} of ${x.t} sent, ${x.b} built`;
 
 function status(t,bad){$('saved').textContent=t;$('saved').className=bad?'bad':''}
@@ -91,10 +100,10 @@ function change(f,fn,delay){
 }
 
 const heads=[]; // [{bar, text, faces}] refreshed after every tick
-function totals(){for(const h of heads){const x=stats(h.faces);bar(h.bar,x);h.text.textContent=h.lead+words(x)}const x=stats(F);bar($('allbar'),x);$('all').textContent='Priority 1 and 2: '+words(x)}
+function totals(){for(const h of heads){const x=stats(h.faces);bar(h.bar,x);h.text.textContent=h.lead+words(x)}const x=stats(F);bar($('allbar'),x);$('all').textContent='Priority 1 and 2: '+words(x);const o=[...$('tabs').children].find(b=>b.dataset.k==='old');if(o)o.textContent=`Updates (${stale().length})`}
 function fold(key,title,lead,faces,tagFace,fill){
   const d=el('details',tagFace?'face':''),sm=el('summary'),b=el('b',null,title),t=el('small'),r=el('div','bar'),body=el('div','body');
-  if(tagFace&&tagFace.status)b.append(el('span','tag'+(tagFace.status===2?' done':''),tagFace.status===2?'done':'part'));
+  if(tagFace){const x=stats([tagFace]),t=x.b===x.t?'done':x.s===x.t?'all sent':x.s?'part':'';if(t)b.append(el('span','tag'+(x.s===x.t?' done':''),t));if([0,1,2].some(k=>{for(let i=0;i<tagFace.n[k];i++)if(get(tagFace,k,i)&4)return true}))b.append(el('span','tag old','needs update'))}
   sm.append(b,t,r);d.append(sm,body);heads.push({bar:r,text:t,lead,faces});
   const build=()=>{if(!body.firstChild)fill(body)};
   d.ontoggle=()=>{if(!d.isConnected)return;if(d.open){open.add(key);build();totals()}else open.delete(key)};
@@ -105,15 +114,16 @@ function faceRows(f,body){
   if(f.names)body.append(el('p','mute','In the game here: '+f.names));
   if(f.note)body.append(el('p','mute',f.note));
   const acts=el('div','acts'),all=el('button',null,'Tick all sent');
-  all.onclick=()=>{change(f,m=>{for(const [k] of KINDS)m[k]=[...m[k]].map(v=>+v|1).join('')});render()};
-  acts.append(all);body.append(acts);
+  all.onclick=()=>{change(f,m=>{for(const [k] of KINDS)m[k]=[...m[k]].map(v=>(+v|1)&3).join('')});render()};
+  const mid=f.look[0][f.look[0].length>>1];acts.append(link('Look in Street View',mid,90,'go'),all);body.append(acts);
   KINDS.forEach(([key,label],k)=>{for(let i=0;i<f.n[k];i++){
-    const row=el('div','pic');row.append(el('span',null,`${label} ${i+1} of ${f.n[k]}`));
+    const row=el('div','pic');const what=`${label} ${i+1} of ${f.n[k]}`;row.append(f.look[k][i]?link(what,f.look[k][i],k===2?60:80,'spot',what+', look in Street View'):el('span',null,what));
+    let tag=null;if(get(f,k,i)&4){tag=el('span','tag old','old, send newer');row.firstChild.append(tag)}
     const boxes=['sent','built'].map((word,bit)=>{
       const l=el('label'),c=el('input');c.type='checkbox';c.checked=!!(get(f,k,i)&(1<<bit));l.append(c,word);row.append(l);return c});
     boxes.forEach((c,bit)=>c.onchange=()=>{
-      change(f,m=>{let v=+m[key][i];v=c.checked?v|(1<<bit):v&~(1<<bit);if(bit===1&&c.checked)v|=1;if(bit===0&&!c.checked)v=0;m[key]=m[key].slice(0,i)+v+m[key].slice(i+1)});
-      const v=get(f,k,i);boxes[0].checked=!!(v&1);boxes[1].checked=!!(v&2);totals()});
+      change(f,m=>{let v=+m[key][i];v=c.checked?v|(1<<bit):v&~(1<<bit);if(bit===1&&c.checked)v|=1;if(bit===0&&!c.checked)v&=4;if(c.checked)v&=3;m[key]=m[key].slice(0,i)+v+m[key].slice(i+1)});
+      const v=get(f,k,i);boxes[0].checked=!!(v&1);boxes[1].checked=!!(v&2);if(tag)tag.hidden=!(v&4);totals()});
     body.append(row);
   }});
   const l=el('label',null,'Note for this face'),t=el('textarea');t.value=marks[f.id]&&marks[f.id].note||'';t.maxLength=1000;l.append(t);
@@ -121,13 +131,29 @@ function faceRows(f,body){
 }
 const faceFold=(f,full)=>fold(f.id,(full?f.name+', ':'')+`${f.side} side, ${f.from} to ${f.to}`,`About ${f.lots} ${f.lots===1?'lot':'lots'}. `,[f],f,b=>faceRows(f,b));
 
-const TABS=[['next','Next to send'],['1','Priority 1'],['2','Priority 2'],['3','The rest']];
+const TABS=[['old','Updates'],['next','Next to send'],['done','All sent'],['1','Priority 1'],['2','Priority 2'],['3','The rest']];
 function render(){
   const list=$('list'),q=$('q').value.trim().toLowerCase();
   heads.length=0;list.textContent='';
-  for(const b of $('tabs').children)b.setAttribute('aria-pressed',b.dataset.k===tab);
+  for(const b of $('tabs').children){b.setAttribute('aria-pressed',b.dataset.k===tab);if(b.dataset.k==='old')b.textContent=`Updates (${stale().length})`}
   const hit=f=>!q||f.name.toLowerCase().includes(q);
-  if(tab==='3'){
+  if(tab==='old'){
+    const rows=stale(),ids=new Set(rows.map(x=>x[0].id+x[1]+x[2]));
+    // a row ticked just now stays, ticked, so it does not vanish under the finger
+    for(const x of ticked)if(!ids.has(x[0].id+x[1]+x[2]))rows.push(x);
+    const show=rows.filter(x=>hit(x[0]));
+    list.append(el('p','mute',ids.size?'These spots changed since the picture you sent. Send a newer view, then tick the box.':'Nothing needs a newer picture.'));
+    for(const x of show){const [f,k,i]=x,box=el('div','upd'),l=el('label'),c=el('input');c.type='checkbox';c.checked=!!(get(f,k,i)&1);
+      const at=k===1?(i?f.to:f.from)+' corner':KINDS[k][1]+' '+(i+1)+' of '+f.n[k];
+      const t=el('span');t.append(el('b',null,f.name+', '+f.side+' side'),el('span',null,at+(k===1?'':', between '+f.from+' and '+f.to)));l.append(c,t);
+      c.onchange=()=>{ticked.add(x);change(f,m=>{const key=KINDS[k][0];m[key]=m[key].slice(0,i)+(c.checked?1:4)+m[key].slice(i+1)});totals()};
+      box.append(l);const n=marks[f.id]&&marks[f.id].note;if(n)box.append(el('p','mute',n));
+      if(f.look[k][i])box.append(link('Look in Street View',f.look[k][i],k===2?60:80,'go',f.name+' '+at+', look in Street View'));list.append(box)}
+  }else if(tab==='done'){
+    const full=F.filter(f=>{const x=stats([f]);return hit(f)&&x.s===x.t});
+    list.append(el('p','mute',full.length?`${full.length} blocks have every picture.`:'No block has every picture yet.'));
+    for(const f of full)list.append(faceFold(f,true));
+  }else if(tab==='3'){
     list.append(el('p','mute','Further out. Only a count per street for now.'));
     const tb=el('table'),h=el('tr');for(const x of ['Street','Faces','Lots','Pictures'])h.append(el('th',null,x));tb.append(h);
     for(const r of D.rest)if(!q||r[0].toLowerCase().includes(q)){const tr=el('tr');for(const x of r)tr.append(el('td',null,x));tb.append(tr)}
@@ -153,7 +179,7 @@ function render(){
   }
   totals();
 }
-for(const [k,label] of TABS){const b=el('button',null,label);b.dataset.k=k;b.onclick=()=>{tab=k;render()};$('tabs').append(b)}
+for(const [k,label] of TABS){const b=el('button',null,label);b.dataset.k=k;b.onclick=()=>{tab=k;ticked.clear();render()};$('tabs').append(b)}
 $('q').oninput=render;
 
 async function connect(){

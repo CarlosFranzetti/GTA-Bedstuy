@@ -74,6 +74,9 @@ export type Expr = 'neutral' | 'tired' | 'amused';
 export type FabricId = 'jersey' | 'fleece' | 'knit' | 'denim' | 'leather' | 'wool' | 'nylon' | 'canvas' | 'poplin' | 'tricot' | 'mesh';
 export type ShoeStyle = 'sneaker' | 'boot' | 'dress';
 
+/** CLOTHES: how deep the painted folds go, by cloth: leather and heavy cotton crease hard, knit and suit wool hang */
+const FOLD_DEPTH: Record<FabricId | 'quilt', number> = { jersey: 0.85, fleece: 0.9, knit: 0.62, denim: 1, leather: 1.15, wool: 0.62, nylon: 0.8, canvas: 1, poplin: 0.95, tricot: 0.9, mesh: 0.85, quilt: 0.42 };
+
 /** everything the painters need to know about one person, computed once per bake */
 export function makeLook(b: BakeInput) {
   const s = b.spec, lm = b.landmarks, R = b.rig, top = s.top, bot = s.bottom, face = s.face, id = s.seed ?? s.id;
@@ -154,6 +157,9 @@ export function makeLook(b: BakeInput) {
     handTipY: R.wristL[1] - 0.17, handAxis: 0 as 0 | 1,
     /** FACES6: the two skin pictures this person's face is mixed from (set by the bake when the picture layer is loaded, else null: the painted face) */
     fb: null as FacePick | null,
+    /** CLOTHES: which set of fold maps this person wears, mirrored or not on the body, and how deep the folds are on the top and on the trousers */
+    foldSet: hash(id + 'fs') < 0.5 ? 0 : 1, foldFlip: hash(id + 'ff') < 0.5 ? -1 : 1,
+    foldTop: FOLD_DEPTH[k === 'puffer' ? 'quilt' : fabric] * (0.88 + 0.24 * hash(id + 'fd')), foldBot: (bot.kind === 'leggings' ? 0.3 : bot.kind === 'trousers' ? 0.62 : bot.kind === 'sweats' || bot.kind === 'cargo' ? 1.05 : bot.kind === 'shorts' ? 0.8 : 0.95) * (0.88 + 0.24 * hash(id + 'fe')),
     fbFront: null as null | { x0: number; y0: number; step: number; nx: number; ny: number; d: Float32Array },
     
   };
