@@ -16,17 +16,22 @@ import { Rng as RngClass } from '@/core/Rng';
 import { measureFeet } from '@/entities/anim/footShape';
 import { pickPedVariant } from './pedBody';
 import { FAR_DIST, MID_DIST, PedLod } from './pedBodyHi';
-import { CURL, RocketHands, RocketHandShapes, curlHand, findHand, type HandFrame } from './rocketHands';
+import { BakedHandShapes, CURL, RocketHands, RocketHandShapes, curlHand, findHand, type BakedHands, type HandFrame, type HandShapes } from './rocketHands';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import type { PedModel } from './pedBody';
 import type { HumanModel } from './humanModel';
 
-export interface RocketEntry { name: string; file: string; bytes: number; height: number; tris: { close: number; mid: number; far: number } }
+export interface RocketEntry {
+  name: string; file: string; bytes: number; height: number; tris: { close: number; mid: number; far: number };
+  /** version 2 index fields (docs/swarm/tasks/RP-CAST.md); absent on the first seven */
+  sex?: 'm' | 'f'; age?: 'child' | 'young' | 'adult' | 'elder';
+}
 const LEVELS = [['close', 0], ['mid', MID_DIST], ['far', FAR_DIST]] as const;
 /** the bones every person needs, by the names our code uses (the glb calls all elbows and knees by side) */
 const NEED = ['rig', 'hips', 'torso', 'head', 'armL', 'elbowL', 'armR', 'elbowR', 'legL', 'kneeL', 'legR', 'kneeR', 'ankleL', 'ankleR'] as const;
 const OUR_NAME: Record<string, string> = { elbowL: 'elbow', elbowR: 'elbow', kneeL: 'knee', kneeR: 'knee' };
 
-interface Part { geometry: THREE.BufferGeometry; material: THREE.Material; hands: RocketHandShapes | null }
+interface Part { geometry: THREE.BufferGeometry; material: THREE.Material; hands: HandShapes | null }
 export interface RocketTemplate {
   entry: RocketEntry;
   female: boolean;
@@ -119,7 +124,7 @@ function trunkWidths(g: THREE.BufferGeometry, arms: ReadonlySet<number>): (heigh
 }
 
 /** Adds one baked person (a parsed glb) to the set. Returns false, and adds nothing, when the file lacks a bone or a level. */
-export function adoptRocket(entry: RocketEntry, scene: THREE.Object3D): boolean {
+export function adoptRocket(entry: RocketEntry, scene: THREE.Object3D, baked: BakedHands | null = null): boolean {
   const byLevel = LEVELS.map(([name]) => {
     const meshes: THREE.SkinnedMesh[] = [];
     scene.getObjectByName(name)?.traverse((o) => { if ((o as THREE.SkinnedMesh).isSkinnedMesh) meshes.push(o as THREE.SkinnedMesh); });
@@ -142,8 +147,14 @@ export function adoptRocket(entry: RocketEntry, scene: THREE.Object3D): boolean 
     const g = m.geometry, mat = m.material as THREE.MeshStandardMaterial;
     mat.roughness = 0.86; mat.metalness = 0; mat.envMapIntensity = 0.35;
     if (mat.map) { mat.map.colorSpace = THREE.SRGBColorSpace; mat.map.anisotropy = 4; }
-    let hands: RocketHandShapes | null = null;
-    if (level < 2) {
+    let hands: HandShapes | null = null;
+    if (baked) {
+      // a version 2 file: the resting hand is already curled, and the closed ones are kept beside the close level
+      if (level === 0) {
+        hands = new BakedHandShapes(g, baked);
+        holds = [findHand(g, chain('elbowL'), entry.height, 0), findHand(g, chain('elbowR'), entry.height, 1)].filter(Boolean) as HandFrame[];
+      }
+    } else if (level < 2) {
       const found = [findHand(g, chain('elbowL'), entry.height, 0), findHand(g, chain('elbowR'), entry.height, 1)];
       if (found[0] || found[1]) {
         for (const h of found) if (h) curlHand(g.getAttribute('position') as THREE.BufferAttribute, (g.getAttribute('normal') ?? null) as THREE.BufferAttribute | null, h, CURL.relaxed);
@@ -159,7 +170,7 @@ export function adoptRocket(entry: RocketEntry, scene: THREE.Object3D): boolean 
     const h = holds[i], elbow = world(i ? 'elbowR' : 'elbowL');
     return h ? h.wrist.clone().addScaledVector(h.u, h.length * 0.48).addScaledVector(h.n, h.t0 + 0.03).sub(elbow) : new THREE.Vector3(0, -0.3, -0.01);
   };
-  const t: RocketTemplate = { entry, female: /^female/i.test(entry.name), bones: order, levels, halfWidth, feet: null, holdL: hold(0), holdR: hold(1), handScale: holds[0] ? holds[0].length / 0.19 : 1 };
+  const t: RocketTemplate = { entry, female: entry.sex ? entry.sex === 'f' : /female/i.test(entry.name), bones: order, levels, halfWidth, feet: null, holdL: hold(0), holdR: hold(1), handScale: holds[0] ? holds[0].length / 0.19 : 1 };
   LOADED.push(t);
   // the shoe is read from the skin once here and handed to every person of this body (measureFeet walks the whole mesh)
   const sample = buildRocketPerson(LOADED.length - 1);
@@ -172,15 +183,26 @@ export async function loadRocket(base = `${import.meta.env.BASE_URL ?? '/'}rocke
   if (LOADED.length) return LOADED.length;
   const index = (await (await fetch(`${base}index.json`)).json()) as RocketEntry[];
   const loader = new GLTFLoader();
+  loader.setMeshoptDecoder(MeshoptDecoder);
   const files = await Promise.all(index.map((e) => loader.loadAsync(base + e.file).catch((err) => { console.warn('rocket person failed', e.name, err); return null; })));
   // prepared one per task, in index order, so the loading card keeps painting and the order never depends on the network
   for (let i = 0; i < index.length; i++) {
     const gltf = files[i];
     if (!gltf) continue;
-    adoptRocket(index[i], gltf.scene);
+    adoptRocket(index[i], gltf.scene, await readBakedHands(gltf));
     await new Promise((r) => setTimeout(r, 0));
   }
   return LOADED.length;
+}
+
+/** The closed hands of a version 2 file, or null. (RP-CAST's `rocketFormat.readHands` reads the same block.) */
+export async function readBakedHands(gltf: { parser: { json: unknown; getDependency(type: string, i: number): Promise<unknown> } }): Promise<BakedHands | null> {
+  const meshes = (gltf.parser.json as { meshes?: Array<{ name: string; extras?: { hands?: { ids: number; n: number; fist: number[]; grip: number[] } } }> }).meshes;
+  const h = meshes?.find((m) => m.name === 'close')?.extras?.hands;
+  if (!h) return null;
+  const get = async (i: number): Promise<THREE.BufferAttribute> => (await gltf.parser.getDependency('accessor', i)) as THREE.BufferAttribute;
+  const pair = async (p: number[]): Promise<[Float32Array, Float32Array]> => [(await get(p[0])).array as Float32Array, (await get(p[1])).array as Float32Array];
+  return { ids: (await get(h.ids)).array as Uint16Array, n: h.n, fist: await pair(h.fist), grip: await pair(h.grip) };
 }
 
 // ------------------------------------------------------------------ one person
@@ -202,7 +224,7 @@ export function buildRocketPerson(which: number, rng?: Rng): PedModel | null {
   group.updateMatrixWorld(true);
   const skeleton = new THREE.Skeleton(bones);
   const lod = new PedLod(); lod.name = 'pedLod';
-  const handy: Array<{ mesh: THREE.Mesh; shapes: RocketHandShapes }> = [];
+  const handy: Array<{ mesh: THREE.Mesh; shapes: HandShapes }> = [];
   LEVELS.forEach(([name, dist], level) => {
     const g = new THREE.Group(); g.name = level === 0 ? 'body' : `body-${name}`;
     for (const part of L.levels[level]) {
@@ -247,7 +269,8 @@ export function rocketPick(rng: Rng, id: string): PedModel | null {
   if ((h % 1000) / 1000 >= rocketOptions.share) return null;
   const spec = PED_SPECS[pickPedVariant(rng)];
   if (spec.role !== 'civilian' || (spec.age ?? 'adult') !== 'adult') return null;
-  const female = spec.sex === 'f', pool = LOADED.map((_, i) => i).filter((i) => LOADED[i].female === female);
+  // grown bodies only: a child's or an old person's body is for a child or an elder, who keep our own for now
+  const female = spec.sex === 'f', pool = LOADED.map((_, i) => i).filter((i) => LOADED[i].female === female && !['child', 'elder'].includes(LOADED[i].entry.age ?? 'adult'));
   if (!pool.length) return null;
   const which = rocketHooks.choose ? rocketHooks.choose(spec, pool, id) : pool[turn[female ? 'f' : 'm']++ % pool.length];
   const m = buildRocketPerson(which, rng);

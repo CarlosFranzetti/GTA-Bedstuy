@@ -65,8 +65,47 @@ export function curlHand(pos: THREE.BufferAttribute, nrm: THREE.BufferAttribute 
   }
 }
 
+/** What the hands need of one body mesh: its geometry with each hand in a shape. */
+export interface HandShapes { get(left: HandShape, right: HandShape): THREE.BufferGeometry; readonly size: number; dispose(): void }
+
+/** Closed hands a version 2 file carries as vertex sets (docs/swarm/tasks/RP-CAST.md): the first `n` of `ids` are the left hand. */
+export interface BakedHands { ids: ArrayLike<number>; n: number; fist: [Float32Array, Float32Array]; grip: [Float32Array, Float32Array] }
+
+/** The same as RocketHandShapes, from the baked sets instead of a bend made here. */
+export class BakedHandShapes implements HandShapes {
+  private readonly made = new Map<string, THREE.BufferGeometry>();
+  constructor(readonly open: THREE.BufferGeometry, private readonly baked: BakedHands) {}
+  get size(): number { return this.made.size; }
+  get(left: HandShape, right: HandShape): THREE.BufferGeometry {
+    if (left === 'open' && right === 'open') return this.open;
+    const key = `${left}:${right}`;
+    let g = this.made.get(key);
+    if (g) return g;
+    g = new THREE.BufferGeometry();
+    // positions and normals are copied out to plain floats (the loaded ones may be interleaved); everything else is shared
+    for (const [name, a] of Object.entries(this.open.attributes)) g.setAttribute(name, a);
+    for (const name of ['position', 'normal']) {
+      const a = this.open.getAttribute(name), out = new Float32Array(a.count * 3);
+      for (let i = 0; i < a.count; i++) for (let c = 0; c < 3; c++) out[i * 3 + c] = a.getComponent(i, c);
+      g.setAttribute(name, new THREE.BufferAttribute(out, 3));
+    }
+    g.setIndex(this.open.getIndex());
+    const pos = g.getAttribute('position').array as Float32Array, nrm = g.getAttribute('normal').array as Float32Array;
+    const { ids, n } = this.baked;
+    [left, right].forEach((shape, side) => {
+      if (shape === 'open') return;
+      const [p, q] = this.baked[shape];
+      for (let i = side ? n : 0; i < (side ? ids.length : n); i++) for (let c = 0; c < 3; c++) { pos[ids[i] * 3 + c] = p[i * 3 + c]; nrm[ids[i] * 3 + c] = q[i * 3 + c]; }
+    });
+    g.boundingSphere = this.open.boundingSphere;
+    this.made.set(key, g);
+    return g;
+  }
+  dispose(): void { for (const g of this.made.values()) g.dispose(); this.made.clear(); }
+}
+
 /** The closed-hand copies of one body mesh, made on first use and shared by everybody who wears that body. */
-export class RocketHandShapes {
+export class RocketHandShapes implements HandShapes {
   private readonly made = new Map<string, THREE.BufferGeometry>();
   /** `open` is the mesh's own geometry, already relaxed; `hands` are its left and right hand. */
   constructor(readonly open: THREE.BufferGeometry, private readonly hands: Array<HandFrame | null>) {}
@@ -93,7 +132,7 @@ export class RocketHands {
   held: HandPose | null = null;
   heldOff: HandPose = 'open';
   offTarget: THREE.Object3D | null = null;
-  constructor(private readonly meshes: Array<{ mesh: THREE.Mesh; shapes: RocketHandShapes }>, readonly holdL: THREE.Vector3, readonly holdR: THREE.Vector3, readonly scale: number) {}
+  constructor(private readonly meshes: Array<{ mesh: THREE.Mesh; shapes: HandShapes }>, readonly holdL: THREE.Vector3, readonly holdR: THREE.Vector3, readonly scale: number) {}
   get pose(): string { return this.key; }
   set(left: HandPose, right: HandPose): void {
     const key = `${left}:${right}`;

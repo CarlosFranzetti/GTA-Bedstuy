@@ -10,7 +10,7 @@ import { makeGait } from '@/entities/anim/gait';
 import { measureFeet } from '@/entities/anim/footShape';
 import { sitPose } from '@/entities/models/sitPose';
 import { handsOf } from '@/entities/models/pedHands';
-import { CURL, findHand } from '@/entities/models/rocketHands';
+import { BakedHandShapes, CURL, findHand } from '@/entities/models/rocketHands';
 import { adoptRocket, buildRocketPerson, smoothShoulders, resetRocket, rocketCount, rocketPick, rocketStats, rocketTemplate, rocketWarmGroup, type RocketEntry } from '@/entities/models/rocketPeople';
 import { rocketShare, rocketWanted } from '@/entities/rocketSwitch';
 import type { PedModel } from '@/entities/models/pedBody';
@@ -229,5 +229,21 @@ describe('rocket people move like ours', () => {
     expect(rocketWanted('medium', '', true)).toBe(false);
     expect(rocketShare('?rocket=1')).toBe(1);
     expect(rocketShare('?rocket=1&rocketshare=0.5')).toBe(0.5);
+  });
+});
+
+describe('version 2 hands', () => {
+  it('closes the baked vertex sets on the side asked for, and shares the copy', () => {
+    const open = new THREE.BufferGeometry();
+    open.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, 0, 0, 1, 0, 0, 0, 1, 0]), 3));
+    open.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(9), 3));
+    const one = (v: number): [Float32Array, Float32Array] => [new Float32Array([-1, v, 0, 1, v, 0]), new Float32Array(6)];
+    const s = new BakedHandShapes(open, { ids: [0, 1], n: 1, fist: one(3), grip: one(2) });
+    expect(s.get('open', 'open')).toBe(open);
+    const g = s.get('grip', 'open');
+    expect([g.attributes.position.getY(0), g.attributes.position.getY(1), open.attributes.position.getY(0)]).toEqual([2, 0, 0]);
+    expect(s.get('fist', 'fist').attributes.position.getY(1)).toBe(3);
+    expect(s.get('grip', 'open')).toBe(g);
+    s.dispose();
   });
 });
