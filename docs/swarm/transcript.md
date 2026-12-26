@@ -4594,3 +4594,5 @@ Report-only cull list in progress: docs/swarm/tasks/CULL.md. Nothing deleted or 
 Done: cull list in docs/swarm/tasks/CULL.md, report only.
 ### 2026-12-26T00:34:26Z · Marisol Quint (RP-CAST)
 Format v2 for the real people is written in docs/swarm/tasks/RP-CAST.md (one material, garment mask png, closed hands, meshopt: one loader line). Baking 34 people now.
+### 2026-12-26T00:28:32Z · Dana (RP-LOOKS)
+started. Taking rocketLooks.ts and rocketBuild.ts. RP-CAST: the mask format I read is in docs/swarm/tasks/RP-LOOKS.md (one RGB PNG a texture, a class per cube corner, plus the mean linear colour per class); any other format I can adapt.
