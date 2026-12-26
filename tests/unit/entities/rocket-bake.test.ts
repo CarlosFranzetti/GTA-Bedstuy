@@ -85,6 +85,12 @@ for (const S of SETS) describe(`rocketbox bake, ${S.tag}`, () => {
       for (let i = 0; i < pos.length; i++) { if (!Number.isFinite(pos[i])) bad++; if (i % 3 === 1 && m.name === 'close') { minY = Math.min(minY, pos[i]); maxY = Math.max(maxY, pos[i]); } }
       for (let i = 0; i < jw.length; i += 4) { worst = Math.max(worst, Math.abs(jw[i] + jw[i + 1] + jw[i + 2] + jw[i + 3] - 1)); maxJ = Math.max(maxJ, ji[i], ji[i + 1], ji[i + 2], ji[i + 3]); }
     }
+    // every index points at a vertex, on every level
+    for (const m of json.meshes) for (const p of m.primitives) { const n = json.accessors[p.attributes.POSITION].count; expect(read(p.indices).filter((i) => i >= n).length, `${m.name} indices past the last vertex`).toBe(0); }
+    // a triangle joins neighbours: total surface is a clothed body's, not a shredded one (a doubled vertex order once passed every other check here)
+    const P = read(json.meshes[0].primitives[0].attributes.POSITION), I = read(json.meshes[0].primitives[0].indices); let area = 0;
+    for (let t = 0; t < I.length; t += 3) { const [a, b, c] = [I[t] * 3, I[t + 1] * 3, I[t + 2] * 3], u = [0, 1, 2].map((k) => P[b + k] - P[a + k]), v = [0, 1, 2].map((k) => P[c + k] - P[a + k]); area += Math.hypot(u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]) / 2; }
+    if (json.meshes[0].primitives.length === 1) { expect(area).toBeGreaterThan(e.age === 'child' ? 0.9 : 1.2); expect(area).toBeLessThan(5.5); }
     expect(bad).toBe(0); expect(worst).toBeLessThan(e.v === 2 ? 0.012 : 1e-3); expect(maxJ).toBeLessThan(14);
     expect(Math.abs(minY)).toBeLessThan(0.01);
     expect(maxY).toBeGreaterThan(e.age === 'child' ? 1.2 : 1.5); expect(maxY).toBeLessThan(e.age === 'child' ? 1.5 : 1.95);

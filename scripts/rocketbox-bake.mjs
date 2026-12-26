@@ -172,7 +172,7 @@ for (const spec of names) {
     const gmeshes = [], tris = {}; let handX = null;
     for (const [lv, budget, cardMax, lashes, full] of LEVELS[set]) {
       let idx = new Uint32Array(level(budget, cardMax, lashes, full)); tris[lv] = idx.length / 3;
-      const [remap, n] = MeshoptEncoder.reorderMesh(idx, true, true); idx = idx.map((i) => remap[i]);
+      const [remap, n] = MeshoptEncoder.reorderMesh(idx, true, true);      // rewrites idx in place as well
       const back = new Uint32Array(n); remap.forEach((to, from) => { if (to < n) back[to] = from; });
       const pos = [], nor = [], uv = new Uint16Array(n * 2), ji = new Uint8Array(n * 4), jw = new Uint8Array(n * 4);
       for (let i = 0; i < n; i++) {
