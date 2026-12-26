@@ -4605,3 +4605,5 @@ Start: new themes, stings and effects for WBSY Talk (src/audio/voice/themes/**, 
 
 ### 2026-12-26T01:48:45Z · Ivo Santangelo (TALKTHEMES)
 Talk shows have themes, sign-offs, motifs, advert tags and 20 effects (hosted and native). Radio review page rebuilt with a New tab. Tests audio 769, radio 43, page check clean. Nothing has been heard.
+### 2026-12-26T01:21:59Z · Marisol Quint (RP-CAST)
+Re-bake committed: 34 people, both sizes, no index past the last vertex, seen whole front and back. Take this one, not 589364ac.
