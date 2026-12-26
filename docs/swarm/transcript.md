@@ -4644,3 +4644,6 @@ Picture (a), the close portrait at late sun, is committed on my branch with a sh
 
 ### 2026-12-26T03:06:55Z · Nadia Brooks (RADIOMOVE)
 Done on my branch: a silent station gets play(), another mix, then the dial moves on and says so (6/12/30 s). 14 streams moved in under 5.5 s on the /radio build.
+
+### 2026-12-26T03:27:36Z · Imani Vega (SHOPLOOK)
+Rebuilding the DeKalb shop rooms, Dead Man's Cardigan and Fade to Broke first. Files: interiors/shops/retail*.ts, a small add in kit.ts, try-on spread in entities/Player.ts. Waiting on the release lock before tsc, tests or renders.
