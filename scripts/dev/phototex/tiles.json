@@ -6,7 +6,7 @@
   "cut": 84,
   "lo": 2,
   "hi": 97,
-  "std": 20,
+  "std": 25,
   "jitter": 0.03,
   "depth": 0.008,
   "rough": 0.88,
@@ -36,9 +36,9 @@
   ],
   "use": "the long building on Throop (832/834): upper floors, deep red with scattered charcoal bricks",
   "rgb": [
-   120,
+   136,
    68,
-   58
+   55
   ]
  },
  "brickRedCharcoalBand": {

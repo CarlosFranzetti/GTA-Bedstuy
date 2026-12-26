@@ -26,6 +26,6 @@ export const DEKALB2_SIGNS: readonly SignBand[] = [
   S('dekalb2-long', 'front', 'corks', 'Corks and Stoops', 40.8, 3.02, 4.4, 0.56, '#2a1d14', '#e9c979'),
   S('dekalb2-long', 'front', 'curtain', 'Bamboo Curtain Call', 32.8, 3.02, 4.6, 0.56, '#3a1216', '#f4e2c0'),
   S('dekalb2-long', 'front', 'tortilla', 'Tortilla Parlour', 25.7, 2.9, 3.6, 0.56, '#f1ede2', '#b3261a'),
-  S('dekalb2-long', 'front', 'rinse', 'Rinse Cycle Club Laundry', 16.7, 3.05, 7.4, 0.8, '#1c7a48', '#ffffff'),
+  S('dekalb2-long', 'front', 'rinse', 'Rinse Cycle Club Laundry', 16.7, 3.32, 7.4, 0.8, '#1c7a48', '#ffffff'),
 ];
 export const signsOn = (run: SignBand['run'], face: SignBand['face']): SignBand[] => DEKALB2_SIGNS.filter((s) => s.run === run && s.face === face);

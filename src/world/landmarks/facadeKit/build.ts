@@ -280,7 +280,10 @@ export function turned(k: Kit, ox: number, oz: number, ux = 1, uz = 0): Kit {
 export interface Yard {
   paving?: string;
   /** the fence at the pavement line: iron pickets (with sunburst panels), pale slats, or none; `gap` = an open gate, metres from the viewer's left */
-  fence: { kind: 'iron' | 'sun' | 'slats' | 'boards' | 'none'; h: number; colour?: string };
+  fence: { kind: 'iron' | 'sun' | 'slats' | 'boards' | 'hslats' | 'none'; h: number; colour?: string };
+  /** DEKALB3: the fence turns back along this end of the lot (the viewer's) */ side?: 'left';
+  /** a wide bare tree in the yard: `a` metres from the viewer's left, `off` behind the fence line, `h` tall */ tree?: { a: number; off: number; h: number };
+  /** a looping red tag on the fence, this far from the viewer's left */ tag?: number;
 }
 
 /** the paved yard between the building line and a set-back front, and its fence along the pavement */
@@ -294,6 +297,26 @@ function frontYard(k: Kit, y: Yard, x0: number, w: number, depth: number, detail
   k.solidSeg(x0, z, x1, z);
   if (detail === 0) return;
   const bar = (a: V3, b: V3, t: number): void => k.bar(mat, a, b, t, col);
+  if (y.tree && detail > 0) bareTree(k, mat, x1 - y.tree.a, z + y.tree.off, y.tree.h, detail);
+  if (kind === 'hslats') { // DEKALB3: level white boards with the light between them
+    const runs: Array<[V3, V3]> = [[[x0, 0, z], [x1, 0, z]]];
+    if (y.side === 'left') { runs.push([[x1, 0, z], [x1, 0, depth]]); k.solidSeg(x1, z, x1, depth); }
+    for (const [p, q] of runs) {
+      const len = Math.hypot(q[0] - p[0], q[2] - p[2]), at = (t: number, yy: number): V3 => [p[0] + ((q[0] - p[0]) * t) / len, yy, p[2] + ((q[2] - p[2]) * t) / len];
+      const n = detail > 1 ? 11 : 6, pitch = (h - 0.1) / n;
+      for (let i = 0; i < n; i++) k.bar(mat, at(0, 0.1 + i * pitch + pitch * 0.36), at(len, 0.1 + i * pitch + pitch * 0.36), pitch * 0.7, col);
+      for (let t = 0; t <= len + 0.01; t += len / Math.ceil(len / 2)) k.bar(mat, at(t, 0), at(t, h + 0.04), 0.09, { color: 0xb9b7ae });
+    }
+    if (y.tag !== undefined && detail > 1) {
+      const red = { color: 0x9c2a2a }, cx = x1 - y.tag;
+      for (const [dx, r] of [[0, 0.36], [-0.5, 0.42]]) for (let j = 0, px = 0, py = 0; j <= 12; j++) {
+        const a = (j / 12) * 5.6 + 0.4, qx = cx + dx + Math.cos(a) * r * 0.8, qy = 1.05 + Math.sin(a) * r * (j > 6 ? 1.3 : 1);
+        if (j) k.bar(mat, [px, py, z - 0.085], [qx, qy, z - 0.085], 0.045, red);
+        px = qx; py = qy;
+      }
+    }
+    return;
+  }
   if (kind === 'boards') { // DEKALB2: a closed white board fence, posts and joints
     k.box(mat, x0, 0.08, z - 0.04, x1, h, z + 0.04, col);
     if (detail > 1) for (let x = x0 + 0.2; x < x1 - 0.1; x += 0.2) k.bar(mat, [x, 0.08, z - 0.045], [x, h, z - 0.045], 0.012, { color: 0x9d9b93 });
@@ -306,6 +329,27 @@ function frontYard(k: Kit, y: Yard, x0: number, w: number, depth: number, detail
   for (let x = x0 + step / 2; x < x1; x += step) bar([x, 0, z], [x, h + (detail > 1 ? 0.14 : 0), z], 0.028);
   for (const x of [x0 + 0.05, x1 - 0.05]) bar([x, 0, z], [x, h + 0.2, z], 0.09);
   if (kind === 'sun' && detail > 1) for (let cx = x0 + 1; cx < x1 - 0.5; cx += 1.8) for (let i = 0; i < 5; i++) { const a = Math.PI * (0.15 + i * 0.175); bar([cx, 0.25, z - 0.03], [cx + Math.cos(a) * 0.75, 0.25 + Math.sin(a) * 0.75, z - 0.03], 0.035); }
+}
+
+/** a wide leafless tree: a short trunk forking again and again into thinner wood (the same tree every time) */
+function bareTree(k: Kit, mat: THREE.Material, x: number, z: number, h: number, detail: number): void {
+  let seed = 7919;
+  const rnd = (): number => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const bark = { color: 0x7a6b5d };
+  const limb = (p: V3, dir: V3, len: number, t: number, level: number): void => {
+    const q: V3 = [p[0] + dir[0] * len, p[1] + dir[1] * len, p[2] + dir[2] * len];
+    k.bar(mat, p, q, t, bark);
+    if (level >= (detail > 1 ? 4 : 3)) return;
+    for (let i = 0; i < 3; i++) {
+      const a = (i / 3 + rnd() * 0.3 + level * 0.17) * Math.PI * 2, spread = 0.55 + rnd() * 0.5;
+      const d: V3 = [dir[0] * 0.55 + Math.cos(a) * spread, dir[1] * 0.55 + 0.25 + rnd() * 0.45, (dir[2] * 0.55 + Math.sin(a) * spread) * 0.45];
+      const L = Math.hypot(d[0], d[1], d[2]), s = 0.45 + rnd() * 0.55;
+      limb([p[0] + dir[0] * len * (i ? s : 1), p[1] + dir[1] * len * (i ? s : 1), p[2] + dir[2] * len * (i ? s : 1)], [d[0] / L, d[1] / L, d[2] / L], len * 0.8, t * 0.62, level + 1);
+    }
+  };
+  limb([x, 0, z], [0.04, 1, 0], h * 0.27, 0.28, 0);
+  for (const s of [-1, 1]) limb([x, h * 0.16, z], [s * 0.5, 0.86, 0.05 * s], h * 0.27, 0.2, 1);
+  k.solidCircle(x, z, 0.2);
 }
 
 /** the builder of a 'facade' site (layer.ts): `look.run` names the run in runs.ts */

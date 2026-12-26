@@ -8,7 +8,7 @@ import type { IMaterialLibrary } from '@/world/types';
 import type { Ctx, FitKind, Fitting } from './front';
 import { DEKALB2_SIGNS } from './dekalbSigns';
 
-export const dekalbKinds: ReadonlySet<FitKind> = new Set<FitKind>(['boxBalcony', 'paneBand', 'irongate', 'roundpost', 'potTree', 'art', 'bamboo', 'blade', 'shelf', 'penthouse']);
+export const dekalbKinds: ReadonlySet<FitKind> = new Set<FitKind>(['boxBalcony', 'paneBand', 'irongate', 'roundpost', 'potTree', 'art', 'bamboo', 'blade', 'shelf', 'penthouse', 'deck', 'wedge', 'drape', 'plants', 'fringe', 'bottles', 'throwup', 'glazed', 'flowers', 'bench']);
 
 // ------------------------------------------------------------------------------------------------ the canvas
 const AW = 1024, AH = 1024;
@@ -21,6 +21,8 @@ const rects = new Map<string, Rect>();
   for (const s of DEKALB2_SIGNS) if (!rects.has(signKey(s.id))) { rects.set(signKey(s.id), [(i % 2) * 512, Math.floor(i / 2) * 80, 512, 80]); i++; }
   PANELS.forEach((_, p) => rects.set(`panel${p}`, [p * 256, 560, 256, 456]));
   rects.set('mono', [768, 560, 256, 456]);
+  rects.set('wash', [0, 320, 180, 236]);
+  rects.set('services', [192, 320, 360, 200]);
 }
 export const dekalb2Cells = (): ReadonlyMap<string, Rect> => rects;
 const uvOf = (key: string): [number, number, number, number] => {
@@ -77,6 +79,26 @@ function paint(g: CanvasRenderingContext2D): void {
     g.fillStyle = s.fg; g.textAlign = 'center'; g.textBaseline = 'middle'; fit(g, s.name.toUpperCase(), w - 30, 54); g.fillText(s.name.toUpperCase(), x + w / 2, y + h / 2 + 2);
   }
   PANELS.forEach((word, p) => panel(g, rects.get(`panel${p}`)!, word, p));
+  { // the laundry's window poster: a green sheet with a row of washing machines
+    const [x, y, w, h] = rects.get('wash')!;
+    g.fillStyle = '#e8ece4'; g.fillRect(x, y, w, h); g.fillStyle = '#2e7d4f'; g.fillRect(x + 6, y + 6, w - 12, 60);
+    g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle'; fit(g, 'SPIN & FOLD', w - 24, 34); g.fillText('SPIN & FOLD', x + w / 2, y + 36);
+    g.fillStyle = '#20563a';
+    ['SELF SERVICE', 'DROP OFF', 'WE FOLD', 'OPEN LATE'].forEach((t, i) => { fit(g, t, w - 40, 20); g.fillText(t, x + w / 2, y + 84 + i * 23); });
+    for (let i = 0; i < 3; i++) {
+      const mx = x + 10 + i * 56;
+      g.fillStyle = '#cfd4d6'; g.fillRect(mx, y + 170, 50, 60); g.fillStyle = '#8d959a'; g.fillRect(mx, y + 170, 50, 12);
+      g.fillStyle = '#56646c'; g.beginPath(); g.arc(mx + 25, y + 206, 17, 0, 7); g.fill(); g.fillStyle = '#a9cfe0'; g.beginPath(); g.arc(mx + 25, y + 206, 11, 0, 7); g.fill();
+    }
+  }
+  { // the lime board with the list of services
+    const [x, y, w, h] = rects.get('services')!;
+    g.fillStyle = '#9ccc3c'; g.fillRect(x, y, w, h); g.fillStyle = '#1d5a34'; g.fillRect(x, y, w, 46);
+    g.fillStyle = '#ffffff'; g.textAlign = 'center'; fit(g, 'RINSE CYCLE CLUB', w - 30, 36); g.fillText('RINSE CYCLE CLUB', x + w / 2, y + 25);
+    g.fillStyle = '#14351f'; g.textAlign = 'left';
+    ['WASH & FOLD', 'DRY CLEANING', 'PICK UP & DELIVERY', 'ONE SOCK AMNESTY'].forEach((t, i) => { fit(g, t, w * 0.58, 27); g.fillText(t, x + 14, y + 72 + i * 33); });
+    g.fillStyle = '#d5482f'; g.beginPath(); g.arc(x + w - 62, y + 122, 46, 0, 7); g.fill(); g.fillStyle = '#ffffff'; g.textAlign = 'center'; fit(g, '7 DAYS', 76, 30); g.fillText('7 DAYS', x + w - 62, y + 124);
+  }
   // the monogram: thin white strokes on dark glass, with the studio's small line under it
   const [x, y, w, h] = rects.get('mono')!;
   g.fillStyle = '#232b30'; g.fillRect(x, y, w, h);
@@ -116,26 +138,129 @@ export function dekalbFitting(c: Ctx, t: Fitting, i: number): void {
   const { f, detail } = c, k = f.k, a = t.a, y = t.y ?? 0, w = t.w ?? 1, h = t.h ?? 1, a0 = a - w / 2, a1 = a + w / 2, fine = detail > 1;
   const col = t.colour?.startsWith('#') ? Number.parseInt(t.colour.slice(1), 16) : undefined;
   if (k.far && t.kind !== 'boxBalcony') return;
+  /** behind the glass where the openings are cut (medium); on low the pane lies on the wall, so just in front of it */
+  const z = (o: number, lift = 0.048): number => (fine || o > 0 ? o : lift);
   switch (t.kind) {
     case 'art': // a painted panel from the canvas, a hand proud of the wall
-      k.quad(dekalb2Material(k.lib), f.p(a0, y, t.off ?? 0.14), f.p(a1, y, t.off ?? 0.14), f.p(a1, y + h, t.off ?? 0.14), f.p(a0, y + h, t.off ?? 0.14), { hint: f.out, uv: uvOf(t.colour!) });
+      k.quad(dekalb2Material(k.lib), f.p(a0, y, z(t.off ?? 0.14, 0.056)), f.p(a1, y, z(t.off ?? 0.14, 0.056)), f.p(a1, y + h, z(t.off ?? 0.14, 0.056)), f.p(a0, y + h, z(t.off ?? 0.14, 0.056)), { hint: f.out, uv: uvOf(t.colour!) });
       return;
-    case 'boxBalcony': { // a brown box slab with thin level black rails
-      const o = t.off ?? 1.0, brown = col ?? 0x4d392c, rail = t.colour2 ? Number.parseInt(t.colour2.slice(1), 16) : IRON;
-      f.sbox(a0, a1, y - 0.22, y + 0.12, 0, o, brown, detail > 0 ? 'ltrbf' : 'ftb');
+    case 'boxBalcony': { // a box slab under level black rails (`h` = heavy rails) or thin upright bars
+      const o = t.off ?? 1.0, brown = col ?? 0x4d392c, rail = t.colour2 ? Number.parseInt(t.colour2.slice(1), 16) : IRON, heavy = t.h;
+      f.sbox(a0, a1, y - (heavy ? 0.3 : 0.22), y + 0.12, 0, o, brown, detail > 0 ? 'ltrbf' : 'ftb');
       if (detail === 0) return;
-      for (const q of fine ? [0.34, 0.56, 0.78, 1.06] : [1.06]) { f.bar(a0, y + q, o - 0.04, a1, y + q, o - 0.04, 0.03, rail); for (const p of [a0, a1]) f.bar(p, y + q, 0, p, y + q, o - 0.04, 0.03, rail); }
-      const n = fine ? Math.max(2, Math.round(w / 0.8)) : 1;
-      for (let j = 0; j <= n; j++) f.bar(a0 + (w * j) / n, y + 0.1, o - 0.04, a0 + (w * j) / n, y + 1.08, o - 0.04, 0.035, rail);
+      const rt = heavy ?? 0.04;
+      for (const q of heavy ? fine ? [0.34, 0.57, 0.8, 1.07] : [0.45, 0.76, 1.07] : [1.06]) { f.bar(a0, y + q, o - 0.04, a1, y + q, o - 0.04, q > 1 ? rt * 1.3 : rt, rail); for (const p of [a0, a1]) f.bar(p, y + q, 0, p, y + q, o - 0.04, rt, rail); }
+      const n = heavy ? Math.max(2, Math.round(w / 1.2)) : fine ? Math.max(4, Math.round(w / 0.17)) : Math.max(3, Math.round(w / 0.5));
+      for (let j = 0; j <= n; j++) f.bar(a0 + (w * j) / n, y + 0.1, o - 0.04, a0 + (w * j) / n, y + 1.08, o - 0.04, heavy ? rt : 0.025, rail);
       return;
     }
-    case 'paneBand': { // a long strip of small square panes in a metal grid
-      const frame = col ?? 0x6a5c55;
-      f.st(a0, a1, y, y + h, 0.02, 0x3d4f5c);
+    case 'deck': { // a white steel deck: a thin slab and a rail of pale perforated sheet
+      const o = t.off ?? 1.15, white = 0xeeede6, sheet = 0xc4c6c4;
+      f.sbox(a0, a1, y - 0.16, y, 0, o, white, detail > 0 ? 'ltrbf' : 'ftb');
       if (detail === 0) return;
-      const step = fine ? 0.46 : 1.38, rows = fine ? 3 : 1;
-      for (let p = a0; p <= a1 + 0.01; p += step) f.sbox(p - 0.03, p + 0.03, y, y + h, 0, 0.06, frame, 'f');
-      for (let r = 0; r <= rows; r++) f.sbox(a0, a1, y + (h * r) / rows - 0.022, y + (h * r) / rows + 0.022, 0, 0.065, frame, 'f');
+      for (const q of [0.14, 1.05]) { f.bar(a0, y + q, o - 0.03, a1, y + q, o - 0.03, 0.06, white); for (const p of [a0, a1]) f.bar(p, y + q, 0, p, y + q, o - 0.03, 0.05, white); }
+      if (!fine) { f.st(a0, a1, y + 0.18, y + 0.98, o - 0.04, sheet); return; }
+      for (let p = a0 + 0.07; p < a1; p += 0.11) f.st(p, p + 0.05, y + 0.16, y + 1.0, o - 0.04, sheet);
+      for (let p = a0; p <= a1 + 0.01; p += w / 5) f.bar(p, y, o - 0.03, p, y + 1.07, o - 0.03, 0.06, white);
+      return;
+    }
+    case 'wedge': // the clipped top corner of a recess: a triangle of the wall's colour
+      k.tri(f.M.stucco, f.p(a, y, t.off ?? 0.06), f.p(a - w, y, t.off ?? 0.06), f.p(a, y - h, t.off ?? 0.06), { hint: f.out, color: col });
+      return;
+    case 'paneBand': { // a long strip of small panes in a metal grid: rooms with curtains, plum sheets between them
+      const frame = col ?? 0x4a3f38;
+      if (detail === 0) { f.st(a0, a1, y, y + h, 0.02, 0x6d5f5a); return; }
+      const n = Math.max(2, Math.round(w / (fine ? 0.74 : 1.48))), pw = w / n, mid = y + h * 0.62;
+      for (let j = 0; j < n; j++) {
+        const p = a0 + j * pw, q = p + pw, group = Math.floor((j + Math.round(a)) / (fine ? 4 : 2));
+        if (group % 3 === 2) { f.st(p, q, y, y + h, 0.02, group % 2 ? 0x6e4a4a : 0x5e4040); continue; } // a plum panel bay
+        const seed = (j * 37 + Math.round(a) * 11) % 17;
+        f.st(p, q, y, mid, 0.02, [0xd9d3c4, 0x8fa3ad, 0xcfc4b0, 0x47535b, 0xe6e2d6, 0x93a7b4, 0x394148][seed % 7]); // a curtain, a reflection, a dark room
+        f.st(p, q, mid, y + h, 0.02, [0x9fb4c2, 0x7d93a2, 0xb9c8d2, 0x536571][seed % 4]); // the sky in the top light
+        if (fine && seed % 5 === 0) f.st(p, p + pw * 0.4, y, mid, 0.024, 0xeeeadd);
+      }
+      for (let j = 0; j <= n; j++) f.sbox(a0 + j * pw - 0.028, a0 + j * pw + 0.028, y, y + h, 0, 0.06, frame, 'f');
+      for (const q of [y, mid, y + h]) f.sbox(a0, a1, q - 0.028, q + 0.028, 0, 0.065, frame, 'f');
+      return;
+    }
+    case 'glazed': { // a shop door: black stiles, glass leaves with the light on them, push bars
+      const o = t.off ?? (fine ? -0.155 : 0.045), leaves = w > 1.3 ? 2 : 1, lw = w / leaves, frame = col ?? 0x202226;
+      f.st(a0, a1, y, y + h, o, frame);
+      if (detail === 0) return;
+      for (let j = 0; j < leaves; j++) {
+        const p = a0 + j * lw + 0.09, q = a0 + (j + 1) * lw - 0.09;
+        f.st(p, q, y + 0.24, y + h - 0.45, o + 0.006, 0x6f8794); f.st(p, q, y + h - 0.36, y + h - 0.08, o + 0.006, 0x93a8b4);
+        f.poly(f.M.stucco, [[p, y + h * 0.45], [q, y + h * 0.66], [q, y + h * 0.74], [p, y + h * 0.53]], o + 0.009, 0x9fb5bf);
+        if (fine) { const x = leaves > 1 ? (j ? p + 0.06 : q - 0.06) : q - 0.08; f.bar(x, y + 0.9, o + 0.06, x, y + 1.45, o + 0.06, 0.045, 0xc7a75c); }
+      }
+      return;
+    }
+    case 'flowers': { // buckets of cut flowers on the walk
+      if (detail === 0) return;
+      for (let p = a0, j = 0; p < a1; p += 0.42, j++) {
+        const q = f.p(p, 0, t.off ?? (j % 2 ? 0.55 : 0.35));
+        k.cyl(f.M.stucco, q[0], q[2], 0.15, 0, 0.38 + (j % 3) * 0.08, 6, { color: 0x34383b });
+        k.cone(f.M.stucco, q[0], q[2], 0.22, 0.36 + (j % 3) * 0.08, 0.78 + (j % 3) * 0.1, fine ? 7 : 4, { color: [0x3f6b3a, 0xb83a4a, 0xe0b23a, 0x8a58a8, 0xe8e2d4][j % 5] });
+        k.solidCircle(q[0], q[2], 0.16);
+      }
+      return;
+    }
+    case 'bench': { // a plank bench against the wall
+      if (detail === 0) return;
+      f.sbox(a0, a1, 0.4, 0.48, 0.18, 0.62, 0x9a7446); f.sbox(a0, a1, 0.62, 0.95, 0.14, 0.2, 0xa98455);
+      for (const p of [a0 + 0.08, a1 - 0.16]) { f.sbox(p, p + 0.08, 0, 0.4, 0.22, 0.58, IRON); f.sbox(p, p + 0.08, 0.4, 0.95, 0.12, 0.18, IRON); }
+      const p = f.p(a0, 0, 0.14), q = f.p(a1, 0, 0.62);
+      k.solidRect(Math.min(p[0], q[0]), Math.min(p[2], q[2]), Math.max(p[0], q[0]), Math.max(p[2], q[2]));
+      return;
+    }
+    case 'drape': { // a curtain behind a pane (just in front of the recessed glass; on the flat glass on low)
+      const o = fine ? -0.163 : 0.045;
+      if (detail === 0) return;
+      f.st(a0, a1, y, y + h, o, col ?? 0xe4ded0);
+      if (fine) for (let p = a0 + 0.12; p < a1 - 0.04; p += 0.19) f.st(p, p + 0.045, y, y + h, o + 0.003, 0xc3bcae);
+      return;
+    }
+    case 'plants': { // green leaves standing behind frosted or dark glass, their pots below
+      if (detail === 0) return;
+      const o = fine ? -0.16 : 0.05, n = Math.max(2, Math.round(w / 0.55));
+      for (let j = 0; j < n; j++) {
+        const x = a0 + 0.25 + ((w - 0.5) * j) / Math.max(1, n - 1), top = y + h * (0.55 + 0.45 * ((j * 0.618) % 1));
+        f.st(x - 0.13, x + 0.13, y, y + 0.28, o, 0x7a5a46);
+        for (let q = 0; q < (fine ? 9 : 4); q++) {
+          const yy = y + 0.25 + ((top - y - 0.25) * q) / (fine ? 9 : 4), s = q % 2 ? 1 : -1, r = 0.26 - q * 0.012;
+          k.tri(f.M.stucco, f.p(x, yy, o + 0.004), f.p(x + s * r, yy + 0.16, o + 0.004), f.p(x + s * r * 0.3, yy + 0.3, o + 0.004), { hint: f.out, color: [0x4f7a4a, 0x3d6640, 0x668f52][(q + j) % 3] });
+        }
+      }
+      return;
+    }
+    case 'fringe': { // a straw fringe hung over a window
+      if (detail === 0) return;
+      const o = t.off ?? 0.1;
+      f.st(a0, a1, y + h * 0.7, y + h, o + 0.01, 0x8c6f3a);
+      if (!fine) { f.st(a0, a1, y + h * 0.2, y + h * 0.7, o, 0xb9975a); return; }
+      for (let p = a0, j = 0; p < a1 - 0.03; p += 0.07, j++) f.st(p, p + 0.045, y + h * 0.3 * ((j * 0.618) % 1), y + h * 0.75, o, j % 3 ? 0xc4a262 : 0xa68649);
+      return;
+    }
+    case 'bottles': { // two shelves of bottles behind the glass
+      if (!fine) return;
+      for (const [row, yy] of [[0, y], [1, y + h * 0.55]] as const) {
+        f.st(a0, a1, yy - 0.05, yy, -0.155, 0x6b4a30);
+        for (let p = a0 + 0.1, j = 0; p < a1 - 0.1; p += 0.17, j++) {
+          const cc = [0x3f6b45, 0x6e2b2b, 0xc9b46a, 0x2f4a63, 0x8a5a2a][(j * 3 + row) % 5], tall = 0.3 + 0.08 * ((j * 0.618) % 1);
+          f.st(p, p + 0.1, yy, yy + tall, -0.152, cc); f.st(p + 0.03, p + 0.07, yy + tall, yy + tall + 0.13, -0.152, cc); f.st(p, p + 0.1, yy + 0.08, yy + 0.18, -0.149, 0xe8e2d0);
+        }
+      }
+      return;
+    }
+    case 'throwup': { // fat looping shapes on a shutter: a teal rim round black, no letters
+      if (detail === 0) return;
+      const o = z(t.off ?? -0.155), blob = (cx: number, cy: number, rx: number, ry: number, z: number, cc: number): void => {
+        const pts: [number, number][] = [];
+        for (let j = 0; j < 9; j++) { const th = (j / 9) * 6.2832, r = 1 + 0.18 * Math.sin(th * 3 + cx * 7); pts.push([cx + Math.cos(th) * rx * r, cy + Math.sin(th) * ry * r]); }
+        f.poly(f.M.stucco, pts, z, cc);
+      };
+      for (let j = 0; j < 4; j++) { const cx = a0 + w * (0.17 + j * 0.22), cy = y + h * (j % 2 ? 0.55 : 0.45); blob(cx, cy, w * 0.17, h * 0.42, o + j * 0.002, col ?? 0x46a79b); }
+      for (let j = 0; j < 4; j++) { const cx = a0 + w * (0.17 + j * 0.22), cy = y + h * (j % 2 ? 0.55 : 0.45); blob(cx, cy, w * 0.115, h * 0.3, o + 0.012 + j * 0.002, 0x17191c); f.bar(cx - w * 0.07, cy - h * 0.12, o + 0.022, cx + w * 0.05, cy + h * 0.16, o + 0.022, 0.045, col ?? 0x46a79b); f.bar(cx + w * 0.05, cy + h * 0.16, o + 0.022, cx + w * 0.08, cy - h * 0.05, o + 0.022, 0.04, 0xd9ddd8); }
       return;
     }
     case 'irongate': { // two leaves of black wrought iron with lattice, ball finials and big scrolls over them; a brick pier
@@ -168,7 +293,7 @@ export function dekalbFitting(c: Ctx, t: Fitting, i: number): void {
     }
     case 'bamboo': { // a rolled bamboo blind behind the glass line
       const tan = col ?? 0xa9885a;
-      if (!fine) { f.st(a0, a1, y, y + h, t.off ?? 0.06, tan); return; }
+      if (!fine) { f.st(a0, a1, y, y + h, z(t.off ?? 0.06), tan); for (let q = y + 0.2; q < y + h; q += 0.34) f.st(a0, a1, q, q + 0.05, z(t.off ?? 0.06) + 0.004, 0x6f5530); return; }
       for (let q = y; q < y + h - 0.02; q += 0.085) f.st(a0, a1, q, q + 0.065, t.off ?? 0.06, ((q * 61) | 0) % 2 ? tan : 0x957448);
       return;
     }
