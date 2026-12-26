@@ -270,8 +270,8 @@ export function fan(k: ShopKit, x: number, z: number, yaw: number): void {
   const c = Math.cos(yaw), s = Math.sin(yaw), y = 1.25, r = 0.22;
   k.box(x, 1.18, z, 0.12, 0.14, 0.12, '#2f3236');
   const at = (a: number, rad: number, o = 0): P => [x + Math.cos(a) * rad * c - s * o, y + Math.sin(a) * rad, z + Math.cos(a) * rad * s + c * o];
-  for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2, b = ((i + 1) / 14) * Math.PI * 2; rod(k, at(a, r, 0.1), at(b, r, 0.1), 0.012, '#d9dde0'); if (i % 2 === 0) rod(k, at(0, 0, 0.12), at(a, r, 0.1), 0.006, '#c2c7ca'); }
-  for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2 + 0.4; const p = at(a, 0.04, 0.08), q = at(a - 0.35, 0.17, 0.08), t = at(a + 0.45, 0.17, 0.08); k.solid.tri(p, q, t, '#4a7f8c', 1); k.solid.tri(p, t, q, '#4a7f8c', 1); }
+  for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2, b = ((i + 1) / 14) * Math.PI * 2; rod(k, at(a, r, 0.1), at(b, r, 0.1), 0.012, '#6f767c'); if (i % 4 === 0) rod(k, at(0, 0, 0.12), at(a, r, 0.1), 0.006, '#6f767c'); }
+  for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2 + 0.4; const p = at(a, 0.03, 0.08), q = at(a - 0.5, 0.2, 0.08), t = at(a + 0.6, 0.2, 0.08); k.solid.tri(p, q, t, '#4a7f8c', 1); k.solid.tri(p, t, q, '#4a7f8c', 1); }
 }
 
 /** a transistor radio on a shelf, its speaker facing +z */

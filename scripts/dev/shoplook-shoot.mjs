@@ -12,7 +12,7 @@ const a = process.argv.slice(2);
 const arg = (k, d) => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : d; };
 const out = resolve(a[0] ?? 'shoplook-shots'); mkdirSync(out, { recursive: true });
 const dist = resolve(arg('--dist', 'dist')), port = Number(arg('--port', 4493)), q = arg('--q', 'medium'), only = arg('--only', 'cardigan,fade'), tag = arg('--tag', 'after');
-const preview = spawn('node', [resolve(ROOT, 'node_modules/vite/bin/vite.js'), 'preview', '--bypass-lock', '--outDir', dist, '--port', String(port), '--strictPort'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
+const preview = spawn('node', [resolve(createRequire(import.meta.url).resolve('vite/package.json'), '../bin/vite.js'), 'preview', '--bypass-lock', '--outDir', dist, '--port', String(port), '--strictPort'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
 const base = `http://localhost:${port}`;
 for (let i = 0; i < 80; i++) { try { if ((await fetch(`${base}/`)).ok) break; } catch {} await new Promise((r) => setTimeout(r, 250)); }
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
@@ -45,7 +45,7 @@ try {
   const pressF = async (label) => {
     await page.keyboard.down('KeyF'); const pressMs = await page.evaluate(() => { const s = performance.now(); window.__gtaDebug.step(2); return Math.round(performance.now() - s); }); await page.keyboard.up('KeyF');
     // 120 steps: enough for a look made 3 ms a frame
-    const r = await page.evaluate(() => { const d = window.__gtaDebug; let worst = 0, over = 0; for (let i = 0; i < 200; i++) { const s = performance.now(); d.interiors.update(1 / 30); d.step(1); const t = performance.now() - s; worst = Math.max(worst, t); if (t > 30) over++; } return { worstStepMs: Math.round(worst), stepsOver30: over, sliceMs: Math.round((d.player.dressWorstMs ?? -1) * 10) / 10, variant: d.player.model?.variant }; });
+    const r = await page.evaluate(() => { const d = window.__gtaDebug; let worst = 0, over = 0; let framesToDress = 0; for (let i = 0; i < 1500 && (i < 40 || d.player.dressing); i++) { const s = performance.now(); d.interiors.update(1 / 30); d.step(1); const t = performance.now() - s; worst = Math.max(worst, t); if (t > 30) over++; if (d.player.dressing) framesToDress = i + 2; } return { framesToDress, worstStepMs: Math.round(worst), stepsOver30: over, sliceMs: Math.round((d.player.dressWorstMs ?? -1) * 10) / 10, variant: d.player.model?.variant }; });
     await frames(3); r.pressMs = pressMs; console.log('F', label, JSON.stringify(r)); report[`F ${label}`] = r;
   };
   for (const id of only.split(',')) {

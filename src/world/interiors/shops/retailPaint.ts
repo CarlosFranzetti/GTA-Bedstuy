@@ -60,16 +60,22 @@ export const plaster = art(256, 256, 11, (g, w, h, r) => {
   for (let i = 0; i < 40; i++) blot(g, r() * w, r() * h, 10 + r() * 50, r() < 0.5 ? 'rgba(255,255,255,0.1)' : 'rgba(40,60,55,0.1)');
   speckle(g, w, h, r, 700, 1.6, ['rgba(0,0,0,0.14)', 'rgba(255,255,255,0.14)']);
 });
-/** what a mirror shows of a dim room: the far wall, a light, the glass's own streaks */
-export const reflection = art(192, 256, 13, (g, w, h, r) => {
-  const grad = g.createLinearGradient(0, 0, 0, h);
-  grad.addColorStop(0, '#59625f'); grad.addColorStop(0.55, '#94a19b'); grad.addColorStop(0.56, '#3b4a4a'); grad.addColorStop(1, '#2a2724');
-  g.fillStyle = grad; g.fillRect(0, 0, w, h);
-  for (let i = 0; i < 5; i++) { g.fillStyle = `rgba(30,28,26,${0.25 + r() * 0.3})`; g.fillRect(r() * w, h * (0.28 + r() * 0.25), 14 + r() * 30, 20 + r() * 50); }
-  blot(g, w * 0.3, h * 0.08, 60, 'rgba(255,235,190,0.75)');
-  g.fillStyle = 'rgba(255,255,255,0.16)'; g.beginPath(); g.moveTo(w * 0.62, 0); g.lineTo(w * 0.82, 0); g.lineTo(w * 0.25, h); g.lineTo(w * 0.08, h); g.closePath(); g.fill();
-  g.fillStyle = 'rgba(255,255,255,0.1)'; g.beginPath(); g.moveTo(w * 0.9, 0); g.lineTo(w * 0.95, 0); g.lineTo(w * 0.4, h); g.lineTo(w * 0.36, h); g.closePath(); g.fill();
-});
+/** what a mirror shows of a dim room: its own far wall, things along it, the floor, a lamp, the glass's streak */
+export function reflection(wall: string, low: string, floor: string, things: readonly string[]): Panel {
+  return art(192, 384, 13, (g, w, h, r) => {
+    g.fillStyle = wall; g.fillRect(0, 0, w, h);
+    g.fillStyle = low; g.fillRect(0, h * 0.56, w, h * 0.16);
+    g.fillStyle = floor; g.fillRect(0, h * 0.72, w, h * 0.28);
+    g.fillStyle = 'rgba(0,0,0,0.3)'; for (let i = 1; i < 5; i++) g.fillRect(0, h * (0.72 + 0.28 * (i / 5) ** 1.5), w, 2);
+    g.fillStyle = '#3a2a1e'; g.fillRect(0, h * 0.4, w, 5);
+    for (let x = 4; x < w - 6; x += 9) { g.fillStyle = things[Math.floor(r() * things.length)]; g.fillRect(x, h * 0.4 + 5, 8, h * (0.13 + r() * 0.05)); }
+    for (let x = 8; x < w - 20; x += 24 + r() * 16) { g.fillStyle = things[Math.floor(r() * things.length)]; g.fillRect(x, h * 0.3 - r() * 8, 17, h * 0.3 - (h * 0.3 - 8) * 0.85 + 14); }
+    g.fillStyle = '#3a2a1e'; g.fillRect(0, h * 0.34, w, 4);
+    blot(g, w * 0.3, h * 0.1, 60, 'rgba(255,235,190,0.85)');
+    g.fillStyle = 'rgba(30,40,45,0.18)'; g.fillRect(0, 0, w, h);
+    g.fillStyle = 'rgba(255,255,255,0.13)'; g.beginPath(); g.moveTo(w * 0.62, 0); g.lineTo(w * 0.82, 0); g.lineTo(w * 0.25, h); g.lineTo(w * 0.08, h); g.closePath(); g.fill();
+  });
+}
 /** a barbershop chart: four heads, four cuts */
 export function haircuts(seed: number, title: string, bg: string): Panel {
   return art(128, 184, seed, (g, w, h, r) => {

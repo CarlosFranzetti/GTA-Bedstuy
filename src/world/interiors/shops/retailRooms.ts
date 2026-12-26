@@ -49,7 +49,7 @@ function cardigan(k: ShopKit, atlas: AtlasDef, rng: Rng): Plan {
   skin(k, atlas, 'paper', [x - 0.02, 0.95, 1.9], [0, 0, 2.9], [0, h - 0.95, 0], 1.0);
   skin(k, atlas, 'boards', [-x, 0.02, -z + 0.035], [w, 0, 0], [0, 0.9, 0], 0.9);
   // the ceiling's old beams
-  for (let bz = -z + 1.6; bz < z - 1; bz += 2.1) k.box(0, h - 0.11, bz, w, 0.11, 0.16, '#4a3424');
+  for (let bz = -z + 3.7; bz < z - 0.5; bz += 2.1) k.box(0, h - 0.11, bz, w, 0.11, 0.16, '#4a3424');
 
   // WEST: a wall of jackets and shirts, two shelves above it up to the ceiling
   const wx = -x + 0.29;
@@ -121,7 +121,7 @@ function cardigan(k: ShopKit, atlas: AtlasDef, rng: Rng): Plan {
   k.box(1.2, 1.55, -z + 0.16, 1.7, 0.03, 0.28, '#6b4a30');
   for (let sx = 0.5; sx < 2.0; sx += 0.3) k.box(sx, 1.58, -z + 0.16, 0.24, rng.range(0.14, 0.26), 0.22, rng.pick(['#9a7747', '#7a2f28', '#54503f', '#c9b58a']));
   radio(k, 0.3, 1.58, -z + 0.18);
-  k.label('name', 0, h - 0.2, -z + 0.42, 2.3, 0.33, 's');
+  k.label('name', 0, h - 0.33, -z + 0.42, 2.3, 0.33, 's');
   k.label('wall', 1.2, 2.17, -z + 0.06, 1.7, 0.27, 's');
   k.label('pic1', -x + 0.035, 2.0, 3.0, 0.44, 0.44, 'e'); k.label('pic2', -x + 0.035, 1.5, 3.55, 0.34, 0.34, 'e'); k.label('pic3', -x + 0.035, 1.98, 3.95, 0.3, 0.3, 'e');
 
@@ -306,6 +306,6 @@ function fade(k: ShopKit, atlas: AtlasDef, rng: Rng): Plan {
 }
 
 export const ROOMS: Partial<Record<string, Layout>> = {
-  cardigan: { w: 4.6, d: 10, h: 2.85, build: cardigan, panels: { floor: carpet, paper, boards, mirror: reflection, rail: { kind: 'sign', w: 256, h: 64, text: 'SUITS, ONE OWNER', bg: '#e8d9a8', fg: '#4a3424' }, pic1: picture(1), pic2: picture(2), pic3: picture(3) } },
-  fade: { w: 4.6, d: 8, h: 2.9, build: fade, panels: { floor: checker, plaster, mirror: reflection, cut1: haircuts(21, 'THE CLASSICS', '#d9b23a'), cut2: haircuts(34, 'THE FADES', '#8fb0bd'), cut3: haircuts(55, 'NO REFUNDS', '#c96a4a') } },
+  cardigan: { w: 4.6, d: 10, h: 2.85, build: cardigan, panels: { floor: carpet, paper, boards, mirror: reflection('#b9a780', '#5a3f28', '#5e2a24', TOPS), rail: { kind: 'sign', w: 256, h: 64, text: 'SUITS, ONE OWNER', bg: '#e8d9a8', fg: '#4a3424' }, pic1: picture(1), pic2: picture(2), pic3: picture(3) } },
+  fade: { w: 4.6, d: 8, h: 2.9, build: fade, panels: { floor: checker, plaster, mirror: reflection('#9fb0a8', '#1d2a44', '#8d877a', ['#7d1f1f', '#d9d6cc', '#2b6c9e', '#d9a72a']), cut1: haircuts(21, 'THE CLASSICS', '#d9b23a'), cut2: haircuts(34, 'THE FADES', '#8fb0bd'), cut3: haircuts(55, 'NO REFUNDS', '#c96a4a') } },
 };

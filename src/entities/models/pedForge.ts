@@ -23,7 +23,7 @@
 import { Rng } from '@/core/Rng';
 import type { IMaterialLibrary } from '@/world/types';
 import { PED_SPECS } from '@/textures/painters/ped';
-import { lookMap, lookReady, lookSteps, peopleReady, pickStreetLook, setLookDefer } from '@/entities/models/pedMesh';
+import { forgeHold, lookMap, lookReady, lookSteps, peopleReady, pickStreetLook, setLookDefer } from '@/entities/models/pedMesh';
 import { torsoBandsSteps } from '@/entities/models/pedProportions';
 import { pedPhone } from '@/entities/models/pedBodyHi';
 import { wardrobeLooks, wardrobeRoom } from '@/textures/painters/pedWardrobe';
@@ -133,7 +133,7 @@ export class PeopleForge {
 
   /** Works for about `budgetMs`. Call once a frame while the game runs. Returns the milliseconds it took. */
   step(budgetMs = FORGE_BUDGET_MS): number {
-    if (!this.pplReady()) return 0;
+    if (!this.pplReady() || forgeHold.on) return 0;
     const t0 = this.now();
     let t = t0;
     for (;;) {

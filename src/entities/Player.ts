@@ -15,7 +15,7 @@ import { sitPose } from '@/entities/models/sitPose';
 import {
   AUTO_VAULT_SPEED, VAULT_REACH, outlineDistance, planVault, topProfile, vaultHeight, vaultProgress, vaultSettings, type VaultCar, type VaultPlan,
 } from '@/entities/vault';
-import { buildPerson as buildPedModel, forgetLook, lookReady, lookSteps, peopleReady } from '@/entities/models/pedMesh';
+import { buildPerson as buildPedModel, forgeHold, forgetLook, lookReady, lookSteps, peopleReady } from '@/entities/models/pedMesh';
 import { torsoBandsSteps } from '@/entities/models/pedProportions';
 import { styleVariant } from '@/entities/models/styleSpec';
 import { playerStyle } from '@/core/PlayerStyle';
@@ -52,7 +52,8 @@ export function doorDistance(v: IVehicle, p: Vec2): number {
 }
 const FOOT_RADIUS = 0.4;
 /** SHOPLOOK: ms a frame spent making a tried-on look (one slice more may run over it) */
-const DRESS_BUDGET_MS = 3;
+const DRESS_BUDGET_MS = 4;
+const DRESS_TEXELS = 320;
 /**
  * m/s^2 while speeding up and while stopping. Both depend on how fast the body is already going: light on its feet from a standstill
  * (a jog is reached in ~0.4 s), heavier the faster it goes (sprint builds over ~1 s and stops in ~0.4 s over a metre or so).
@@ -1303,11 +1304,12 @@ export class Player implements Entity {
     const old = this.model;
     if (!old) return; // a rigged character source is not dressed by the shops
     const variant = styleVariant(playerStyle.worn), stale = this.dressing?.variant;
-    this.dressing = null;
+    this.dressing = null; forgeHold.on = false;
     if (stale !== undefined && stale !== variant && stale !== old.variant) this.forgetTried(stale);
     if (typeof variant !== 'number' || !peopleReady() || lookReady(this.materials, variant)) { this.wear(variant); return; }
     const m = this.materials;
-    this.dressing = { variant, job: (function* (): Generator<void, void, void> { yield* lookSteps(m, variant, 1000); yield; yield* torsoBandsSteps(variant); })() };
+    forgeHold.on = true;
+    this.dressing = { variant, job: (function* (): Generator<void, void, void> { yield* lookSteps(m, variant, DRESS_TEXELS); yield; yield* torsoBandsSteps(variant); })() };
   }
 
   private stepDressing(): void {
@@ -1317,7 +1319,7 @@ export class Player implements Entity {
       const done = d.job.next().done, now = performance.now();
       this.dressWorstMs = Math.max(this.dressWorstMs, now - last);
       last = now;
-      if (done) { this.dressing = null; this.wear(d.variant); return; }
+      if (done) { this.dressing = null; forgeHold.on = false; this.wear(d.variant); return; }
       if (now - t0 >= DRESS_BUDGET_MS) return;
     }
   }

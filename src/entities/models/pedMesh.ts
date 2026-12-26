@@ -1334,6 +1334,8 @@ export function buildMhPedModel(materials: IMaterialLibrary, rng: Rng, opts: Ped
 
 // ---------------------------------------------------------------- STOPS2: a look made ahead, in slices (src/entities/models/pedForge.ts drives these)
 
+/** SHOPLOOK: on while the player's own new look is being made: the forge waits, because two sliced bakes restart each other. */
+export const forgeHold = { on: false };
 /** Set by the forge during play: given the look the street picked, returns the look to build now (the same one when it is ready). */
 let lookDefer: ((materials: IMaterialLibrary, variant: number) => number) | null = null;
 export function setLookDefer(fn: ((materials: IMaterialLibrary, variant: number) => number) | null): void { lookDefer = fn; }
