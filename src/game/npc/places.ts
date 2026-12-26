@@ -105,18 +105,24 @@ export class NpcPlaces {
   kerbPlace(at: Vec2): Place | null {
     const id = `kerb:${Math.round(at.x)},${Math.round(at.z)}`, had = this.kerbs.get(id);
     if (had) return had;
-    let best: Vec2 | null = null, bd = 6;
+    let best: Anchor | null = null, bd = 6;
     for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) for (const ei of this.edgeCells.get(key(Math.floor(at.x / ECELL) + dx, Math.floor(at.z / ECELL) + dz)) ?? []) {
       const e = this.sidewalks.edges[ei], a = this.sidewalks.nodes[e.from], b = this.sidewalks.nodes[e.to];
       if (!a || !b) continue;
-      const ex = b.pos.x - a.pos.x, ez = b.pos.z - a.pos.z, l2 = ex * ex + ez * ez || 1, t = Math.max(0, Math.min(1, ((at.x - a.pos.x) * ex + (at.z - a.pos.z) * ez) / l2));
+      const ex = b.pos.x - a.pos.x, ez = b.pos.z - a.pos.z, l2 = ex * ex + ez * ez;
+      if (l2 < 25) continue;
+      // stops are usually right by a corner: the stand slides along the pavement to a stride or two from the end of the edge
+      const m = 2 / Math.sqrt(l2), t = Math.max(m, Math.min(1 - m, ((at.x - a.pos.x) * ex + (at.z - a.pos.z) * ez) / l2));
       const q = { x: a.pos.x + ex * t, z: a.pos.z + ez * t }, d = hyp(q.x - at.x, q.z - at.z);
-      if (d < bd) { bd = d; best = q; }
+      if (d < bd) { bd = d; best = { a: e.from, b: e.to, p0: q, lateral: d }; }
     }
     if (!best || bd < 0.3) return null;
-    // `outward` points at the road here; the row of waiting people starts beside the pole, between the line and the kerb
-    const ox = (at.x - best.x) / bd, oz = (at.z - best.z) / bd, off = Math.max(0.35, Math.min(bd - 0.55, 1.3));
-    const p: Place = { id, kind: 'shop', lotType: 'mixeduse', centre: { x: best.x + ox * (off - DOOR_OUT), z: best.z + oz * (off - DOOR_OUT) }, outward: { x: ox, z: oz }, along: { x: -oz, z: ox }, width: 4, anchor: undefined };
+    // `outward` points at the road here (square to the pavement); the row of waiting people starts beside the pole, between the line and the kerb
+    const A = this.sidewalks.nodes[best.a].pos, B = this.sidewalks.nodes[best.b].pos, el = hyp(B.x - A.x, B.z - A.z), q = best.p0;
+    let ox = -(B.z - A.z) / el, oz = (B.x - A.x) / el, side = (at.x - q.x) * ox + (at.z - q.z) * oz;
+    if (side < 0) { ox = -ox; oz = -oz; side = -side; }
+    const off = Math.max(0.35, Math.min(side - 0.55, 1.3));
+    const p: Place = { id, kind: 'shop', lotType: 'mixeduse', centre: { x: q.x + ox * (off - DOOR_OUT), z: q.z + oz * (off - DOOR_OUT) }, outward: { x: ox, z: oz }, along: { x: -oz, z: ox }, width: 4, anchor: best };
     this.kerbs.set(id, p);
     return p;
   }
