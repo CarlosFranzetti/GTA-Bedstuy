@@ -271,7 +271,7 @@ No photograph was looked at or used for this set (the Commons API refused this m
 |---|---|---|---|
 | MakeHuman base mesh, default rig + weights, macro targets (data files only; the AGPL application code is not used) | https://github.com/makehumancommunity/makehuman (`makehuman/data/3dobjs/base.obj`, `rigs/default.*`, `targets/macrodetails/*`), (c) Data Collection AB, Joel Palmius, Jonas Hauquier, original Manuel Bastioni | CC0 1.0 (released September 2020) | `src/assets/models/people/src/` (+ LICENSE.txt); derived `people/*.glb` via `scripts/people-pipeline.mjs` |
 | MakeHuman skin pictures, HEAD PART ONLY (face, ears, scalp, top of the neck of 20 skins: young / middle-aged / old x african / asian / caucasian x female / male, plus two second young caucasian skins), resampled into our head tile and stored as a colour-free detail layer (ratio to each skin's own colour; the pictures' eyes, eyebrows and hair are filled in with skin). The rest of each body picture is neither kept nor shipped; the pack itself is not in the repository | MakeHuman "system assets" pack, `makehuman_system_assets.zip` (sha256 `b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694095dbc8028a0107`, 280,737,770 bytes), https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html ; files `skins/<age>_<group>_<sex>[2]/*_diffuse*.png`. Each skin's `.mhmat` says: "explicitly released as CC0 in september 2020", (C) 2020 Data Collection AB, Joel Palmius, Jonas Hauquier (no per-file author field) | CC0 1.0 (https://static.makehumancommunity.org/about/license.html) | derived `src/assets/faces/faces.jpg`, `faces-lite.jpg`, `faces.json` via `scripts/face-bake.mjs`; read by `src/textures/painters/pedFaceBake.ts` |
-| Microsoft Rocketbox avatars: seven adults (Male_Adult_01, 05, 08, 12; Female_Adult_01, 03, 05), meshes and head and body colour pictures only. Changed here: 80 Biped bones merged onto our 13, arms turned down from the A pose, scaled to 1.61 to 1.80 m, two simplified levels, pictures reduced from 2048 TGA to 1024 JPEG; lashes and loose hair cards (the opacity material) left out. Behind `?rocket=1`, off by default | https://github.com/microsoft/Microsoft-Rocketbox (`Assets/Avatars/Adults/<name>/Export/<name>.fbx`, `Textures/*_body_color.tga`, `*_head_color.tga`). "Copyright (c) 2020 Microsoft" | MIT (the repository's `LICENSE.md`, copied whole to `public/rocket/LICENSE.txt` so it ships with the files) | derived `public/rocket/*.glb`, `index.json` via `scripts/rocketbox-bake.mjs`; read by `src/entities/models/rocketPeople.ts` |
+| Microsoft Rocketbox avatars: 34 people (30 adults, 4 children; names in `scripts/rocketbox-cast.json`), meshes and body, head, opacity, helmet, tool and glasses colour pictures. Changed here: 80 Biped bones merged onto our 13, arms turned down from the A pose, scaled to street statures, hands curled and closed hands added, two simplified levels, all pictures packed into one 1024 x 1792 WebP (and a half-size set), garment masks made by us, prints, numbers, lettering and side stripes painted out on seven of them. The makers ask users to consider citing: M. Gonzalez-Franco, E. Ofek, Y. Pan, A. Antley, A. Steed, B. Spanlang, A. Maselli, D. Banakou, N. Pelechano, S. Orts-Escolano, V. Orvalho, L. Trutoiu, M. Wojcik, M. V. Sanchez-Vives, J. Bailenson, M. Slater, J. Lanier, "The Rocketbox library and the utility of freely available rigged avatars", Frontiers in Virtual Reality, 2020, doi 10.3389/frvir.2020.561558 | https://github.com/microsoft/Microsoft-Rocketbox (`Assets/Avatars/{Adults,Professions,Children}/<name>/`). "Copyright (c) 2020 Microsoft" | MIT (the repository's `LICENSE.md`, copied whole to `public/rocket/LICENSE.txt` so it ships with the files) | derived `public/rocket/*.glb`, `*.mask.png`, `index.json`, `public/rocket/low/` via `scripts/rocketbox-bake.mjs`; read by `src/entities/models/rocketPeople.ts` |
 
 What is used since 23 Nov 2026 (round 3 of the body team), all from the same CC0 data and all kept in
 `src/assets/models/people/src/`: the base mesh (`base.obj.gz`); the default skeleton (`default.mhskel`, 163 bones) and its
@@ -440,6 +440,29 @@ picture. What the models and streets are themselves made of is credited in the s
 `public/theme/title-*.mp3` (hosted and native builds; one file ships) and the three versions in `docs/swarm/theme/2026-12-24/` and `docs/swarm/voice-samples/2026-12-24-theme/`: original instrumental music
 written for this game, rendered offline by `scripts/theme/`. Every sound is computed by our own code: no samples, no loops, no voice and no voice model.
 
+## Talk show themes, stings and effects (TALKTHEMES, 26 Dec 2026; `public/voice/themes/`, hosted and native builds)
+
+Themes, outros, motifs, advert tags and nine effects (rimshot, scratch, trombone, siren, subway, buzzer, gavel, air horn,
+gong): original music and sound for this game, rendered offline by `scripts/dev/talkthemes/compose.py` (with the
+synthesiser of `scripts/theme/`). No samples, no voice, no existing tune.
+
+Eleven effects are recordings from Freesound under CC0 1.0 (licence read on each page, 26 Dec 2026), taken from the
+site's high-quality preview file, trimmed and levelled. The originals used are in `scripts/dev/talkthemes/cc0/`.
+
+| File | Recording, author | Page |
+|---|---|---|
+| `fx-laugh` | Voice_Crowd_Small_Expression_Laugh_Stereo by Nox_Sound | https://freesound.org/people/Nox_Sound/sounds/752711/ |
+| `fx-chuckle` | AF Crowd Small Laugh.wav by mglennsound | https://freesound.org/people/mglennsound/sounds/678668/ |
+| `fx-groan` | Group Groan 2 by CHallSmith | https://freesound.org/people/CHallSmith/sounds/870631/ |
+| `fx-applause` | Small applause by Breviceps | https://freesound.org/people/Breviceps/sounds/462362/ |
+| `fx-door` | Open/close door forcefully 2.MP3 by SoundsForHim | https://freesound.org/people/SoundsForHim/sounds/395655/ |
+| `fx-click` | phone call click off.wav by dkcu | https://freesound.org/people/dkcu/sounds/498823/ |
+| `fx-hangup` | phone_hang_up by loganzsound | https://freesound.org/people/loganzsound/sounds/774256/ |
+| `fx-paper` | rustling paper.wav by keweldog | https://freesound.org/people/keweldog/sounds/181774/ |
+| `fx-sip` | Sipping coffee by aldenroth2 | https://freesound.org/people/aldenroth2/sounds/272037/ |
+| `fx-dog` | single bark - small to medium dog by haulaway | https://freesound.org/people/haulaway/sounds/630648/ |
+| `fx-register` | Cash Register Purchase by Zott820 | https://freesound.org/people/Zott820/sounds/209578/ |
+
 ## Build and test tooling (added 21 Nov)
 
 Run-time dependencies of the game: three.js 0.186 (MIT), and on the live site only `@vercel/analytics` 2.0.1 (MIT), which
@@ -543,3 +566,20 @@ Played by the radio while a station connects or without a network (`public/recor
 | cr-montego.mp3 | Montego | Kevin MacLeod (incompetech.com) | https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100808 | CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ |
 | cr-wepa.mp3 | Wepa | Kevin MacLeod (incompetech.com) | https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700020 | CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ |
 | cr-peppy-pepe.mp3 | Peppy Pepe | Kevin MacLeod (incompetech.com) | https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100115 | CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ |
+
+## Loading pictures, realistic samples (LOADART3, 26 Dec 2026)
+
+`docs/swarm/teams/sheets/loadart3-*.jpg`: renders made with Blender's Python wheel (`bpy` 5.3.1; the tool only, nothing of it is shipped),
+painted over by our own script. Poses, lights, street, room, turntables and paint are ours. The people stand for nobody real.
+
+| What | Source | Author | Licence |
+|---|---|---|---|
+| The three people (`Male_Adult_17`, `Male_Adult_12`, `Female_Party_02`), one printed mark painted out | https://github.com/microsoft/Microsoft-Rocketbox | Microsoft, "Copyright (c) 2020 Microsoft" | MIT (keep the notice with any copy of the models) |
+| Car "Fairheaven LT '80 - Low poly model", badges and plates removed, repainted | https://sketchfab.com/3d-models/fairheaven-lt-80-low-poly-model-e2678da920cc4be68dbc193727919ffb | DanielZhabotinsky | Creative Commons Attribution 4.0 (CC BY 4.0) |
+| Car "Conquer '89 Pickup - Low poly model", badges and plates removed, repainted | https://sketchfab.com/3d-models/conquer-89-pickup-low-poly-model-6c48c94be8974dc7a5932f697c0ba68f | DanielZhabotinsky | Creative Commons Attribution 4.0 (CC BY 4.0) |
+| Car "Sigil '07 - Low poly model", badges and plates removed, repainted | https://sketchfab.com/3d-models/sigil-07-low-poly-model-22abe5284d4c4b55920b8462eb24a8c1 | DanielZhabotinsky | Creative Commons Attribution 4.0 (CC BY 4.0) |
+| Car "Ace '11 - Low Poly model", badges and plates removed, repainted | https://sketchfab.com/3d-models/ace-11-low-poly-model-055ff8a21b8d4d279debca089e2fafcd | DanielZhabotinsky | Creative Commons Attribution 4.0 (CC BY 4.0) |
+| Car "Exterminator '00 - Low poly model", badges and plates removed, repainted | https://sketchfab.com/3d-models/exterminator-00-low-poly-model-857f048c4bbb40b4be4fb0b765a52116 | DanielZhabotinsky | Creative Commons Attribution 4.0 (CC BY 4.0) |
+| Surfaces: old_sandstone_02, red_sandstone_wall, red_brick, brick_wall_006, white_sandstone_blocks_02, concrete_pavement_02, asphalt_04 | https://polyhaven.com/a/<name> | Poly Haven authors, see each page | CC0 |
+| Surface: WoodSiding009 | https://ambientcg.com/a/WoodSiding009 | ambientCG | CC0 |
+| Sky light: venice_sunset | https://polyhaven.com/a/venice_sunset | Poly Haven, see the page | CC0 |

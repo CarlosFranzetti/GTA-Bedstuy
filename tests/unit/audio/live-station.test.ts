@@ -200,8 +200,8 @@ describe('RadioDirector with live stations', () => {
     // a pool station moves through its other streams before it gives up (one error per single-URL stream is a retry, two a dead stream)
     for (let i = 0; i < 12 && dir.current.id === 'kexp'; i++) audio.emit('error');
     expect(dir.current.id).toBe('u80s');
-    expect(toasts.some((t) => /Indie & Rock Live is off the air. Tuning to SomaFM Underground 80s/.test(t))).toBe(true);
-    expect(dir.trackName).toMatch(/off the air/);
+    expect(toasts.some((t) => /Indie & Rock Live is not answering. Playing SomaFM Underground 80s instead/.test(t))).toBe(true);
+    expect(dir.trackName).toMatch(/not answering/);
     expect(dir.isFailed('kexp')).toBe(true);
     // every live station fails in turn; the dial walks on and ends on a station with a message, not a loop
     for (let k = 0; k < 20 && dir.current.kind === 'live'; k++) for (let i = 0; i < LIVE_MAX_RECONNECTS + 1; i++) audio.emit('error');
@@ -214,7 +214,7 @@ describe('RadioDirector with live stations', () => {
     dir.onToast = (m) => toasts.push(m);
     dir.setOn(true);
     dir.update(0.1);
-    expect(toasts[0]).toMatch(/Boiler Room is off the air/);
+    expect(toasts[0]).toMatch(/Boiler Room is not answering/);
     expect(dir.current.id).not.toBe('bkhouse');
   });
 

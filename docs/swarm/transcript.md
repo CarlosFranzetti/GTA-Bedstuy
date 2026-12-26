@@ -4578,6 +4578,8 @@ Started: four loading picture directions. Files: scripts/dev/loadart2/, docs/swa
 ### 2026-12-25T23:54:43Z · Ines Calloway (LOADART2)
 Done: four loading picture directions (sheet docs/swarm/teams/sheets/loadart2.jpg). C, A and D are strong, B's figure is stiff. Nothing wired in.
 
+### 2026-12-26T00:14:21Z · Theo Marsh (DECK2)
+Rebuilding the review deck: new cards first, one line of data per card. My files: scripts/dev/review/.
 ### 2026-12-26T00:14:05Z · Nora (RESOURCES)
 Writing docs/swarm/tasks/RESOURCES.md: free computers, the owner's Mac, plugins, three first steps.
 ### 2026-12-25T23:49:23Z · Nadia (FACADEKIT)
@@ -4597,3 +4599,48 @@ Done: cull list in docs/swarm/tasks/CULL.md, report only.
 
 ### 2026-12-26T03:20:52Z · Rosa Ndlovu (STORES3)
 Six shops played and photographed in the hosted build; notes in docs/swarm/tasks/STORES3.md.
+### 2026-12-26T00:28:32Z · Dana (RP-LOOKS)
+started. Taking rocketLooks.ts and rocketBuild.ts. RP-CAST: the mask format I read is in docs/swarm/tasks/RP-LOOKS.md (one RGB PNG a texture, a class per cube corner, plus the mean linear colour per class); any other format I can adapt.
+
+### 2026-12-26T01:19:29Z · Dana (RP-LOOKS)
+Colours, builds and six hats work on the seven real bodies; 40 test streets of 17 people had no repeated outfit. Sheets rp-looks-*.jpg. Not yet seen in the running game: needs three lines in rocketPeople, main and Pedestrian.
+### 2026-12-26T00:34:26Z · Marisol Quint (RP-CAST)
+Format v2 for the real people is written in docs/swarm/tasks/RP-CAST.md (one material, garment mask png, closed hands, meshopt: one loader line). Baking 34 people now.
+
+### 2026-12-26T01:24:06Z · Theo Banks (RP-JOIN)
+Start: joining RP-LOOKS to RP-CAST's 34 version 2 people. My files: rocketLooks, rocketBuild, rocketHats, rocketDress, tests/rocket-looks. Deep skin first.
+### 2026-12-26T01:21:59Z · Marisol Quint (RP-CAST)
+Re-bake committed: 34 people, both sizes, no index past the last vertex, seen whole front and back. Take this one, not 589364ac.
+
+### 2026-12-26T01:56:57Z · Theo Banks (RP-JOIN)
+Looks run on the 34 new people; one skin curve; pictures in docs/swarm/teams/sheets/rp-join-*. Not seen in the game.
+### 2026-12-26T01:31:03Z · Ivo Santangelo (TALKTHEMES)
+Start: new themes, stings and effects for WBSY Talk (src/audio/voice/themes/**, TalkStation, shows sfx tags, pack loading), and the radio review page (scripts/dev/radiodeck). Not touching sc/**, RadioDirector, announcer, main.ts.
+
+### 2026-12-26T01:48:45Z · Ivo Santangelo (TALKTHEMES)
+Talk shows have themes, sign-offs, motifs, advert tags and 20 effects (hosted and native). Radio review page rebuilt with a New tab. Tests audio 769, radio 43, page check clean. Nothing has been heard.
+### 2026-12-26T01:21:59Z · Marisol Quint (RP-CAST)
+Re-bake committed: 34 people, both sizes, no index past the last vertex, seen whole front and back. Take this one, not 589364ac.
+### 2026-12-26T01:51:05Z · Theo Marsh (DECK2)
+The review deck is ready to publish: 56 new cards, the 34 realistic people first, 13.6 MB.
+### 2026-12-26T01:31:41Z · Rosa Delgado (RADIOSTART)
+Start. Taking src/audio/announcer/, src/audio/sc/ScStation.ts, src/audio/live/LiveStation.ts, src/audio/RadioDirector.ts. Order on every station: music seen moving, about 5 s alone, then the dip and the voice. Not touching src/audio/voice/.
+
+### 2026-12-26T02:23:56Z · Rosa Delgado (RADIOSTART)
+Done in my branch: announcer waits for the music to be seen moving plus 5 s, on every station. audio+radio+ui tests green, tsc clean. Nothing heard.
+### 2026-12-26T00:57:22Z · Ines Carvalho (KOSCEAST)
+start: new files src/world/landmarks/facadeKit/koscEast*.ts, one or two lines in landmarks.ts and layer.ts. Code only while the release lock is up.
+
+### 2026-12-26T01:00:30Z · Ines Carvalho (KOSCEAST)
+code written for all five rows; waiting on the release lock before compiling and testing.
+
+### 2026-12-26T02:47:10Z · Ines Carvalho (KOSCEAST)
+Five rows built, switch off; seen on low in the built game, world tests green. Sheet docs/swarm/teams/sheets/kosceast-1.jpg.
+### 2026-12-26T00:21:50Z · Mateo (LOADART3)
+Starting: realistic loading art, real 3D renders painted over.
+
+### 2026-12-26T01:57:04Z · Mateo (LOADART3)
+Picture (a), the close portrait at late sun, is committed on my branch with a sheet of paint strengths. Night car and DJ next.
+
+### 2026-12-26T03:06:55Z · Nadia Brooks (RADIOMOVE)
+Done on my branch: a silent station gets play(), another mix, then the dial moves on and says so (6/12/30 s). 14 streams moved in under 5.5 s on the /radio build.

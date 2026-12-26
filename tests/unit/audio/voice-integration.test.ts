@@ -28,12 +28,12 @@ describe('Announcer with the voice hub', () => {
     });
     const stoop = SC_STATIONS.find((s) => s.id === 'hiphop')!;
     a.tuneIn(stoop);
-    a.update(2);
+    a.update(5);
     await until(() => !a.speaking);
     expect(speech.spoken.join(' ')).toMatch(/Stoop Hip Hop Radio/);
     speech.spoken.length = 0;
     a.betweenSets({ title: 'Cypher Season 4', dj: 'MC Lowtide' }, { title: 'Block Party Tape', dj: 'DJ Marcy Flats' });
-    a.update(2);
+    a.update(5);
     await until(() => { a.update(0.02); return !a.speaking && speech.spoken.length > 0; }); // the duck ramps with game time
     const heard = speech.spoken.join(' ');
     expect(heard).toContain('MC Lowtide');
@@ -49,7 +49,7 @@ describe('Announcer with the voice hub', () => {
     const hub = hubWith(speech);
     const a = new Announcer({ speech, makeUtterance: utter, volume: () => 1, setDuck: () => undefined, talkBusy: () => false, context: () => DEFAULT_BROADCAST, random: () => 0.1, dj: new DjScheduler(() => 0.1), hub });
     a.tuneIn(SC_STATIONS[0]);
-    a.update(2);
+    a.update(5);
     expect(a.speaking).toBe(true);
     a.tuneAway();
     expect(a.speaking).toBe(false);

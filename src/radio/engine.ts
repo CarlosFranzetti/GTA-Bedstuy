@@ -3,8 +3,8 @@
  * the live streams, the announcers and DJ-name mentions, WBSY Talk and The Group Chat) and runs it on the real clock, with small
  * adapters where the game would give it its mixer, pause state and HUD. No game, world or three.js.
  *
- * Differences from the car radio, on purpose: `autoSkip` is off (a listener testing a station wants to see it fail, with the
- * reason, not be moved on), time is the wall clock, the hour is the real hour, and there is no dial static or station jingle.
+ * RADIOMOVE: a station that does not play is left for the next one, by the same rule as the car radio. Differences on purpose:
+ * time is the wall clock, the hour is the real hour, and there is no dial static or station jingle.
  */
 import { Crate } from '@/audio/crate';
 import { RadioDirector, type DirectorOptions, type LastStationStore, type RadioStationEntry } from '@/audio/RadioDirector';
@@ -16,7 +16,7 @@ import { TalkPlayer, type SpeechLike, type UtteranceLike } from '@/audio/talk/Ta
 import { GROUPCHAT_NAME, loadGroupChatScript, type TalkSegment } from '@/audio/talk/script';
 import { stingDuration, talkSting, type StingNote } from '@/audio/synth';
 import { LIVE_NO_STREAM } from '@/audio/live/LiveStation';
-import { SC_NO_STREAM, SC_CONNECTING } from '@/audio/sc/ScStation';
+import { SC_NO_STREAM, SC_CONNECTING, SC_WAITING } from '@/audio/sc/ScStation';
 import { TALK_SHOWS } from '@/audio/voice/shows';
 import { allStations, type StationInfo } from './stationInfo';
 
@@ -133,7 +133,6 @@ export class RadioPage {
     this.director = new RadioDirector(new Library(null), this.talk, undefined, undefined, {
       talk2: env.recordedOnly ? undefined : this.chat,
       crate: env.crateBase ? new Crate({ base: env.crateBase }) : null,
-      autoSkip: false,
       shuffleStart: false,
       random: env.random ?? Math.random,
       lastStore: env.lastStore ?? undefined,
@@ -239,8 +238,7 @@ export class RadioPage {
   retry(): void {
     this.unlockAudio();
     const d = this.director;
-    d.currentSc?.restart();
-    d.currentLive?.restart();
+    d.retry();
     d.userStart();
     this.emit();
   }
@@ -395,13 +393,14 @@ export class RadioPage {
     const d = this.director;
     const c = d.current;
     if (!this.on) return { level: 'idle', text: 'Radio off', reason: 'Pick a station to tune in. Sound starts only after a tap.' };
+    if (d.settled && (c.kind === 'sc' || c.kind === 'live')) return { level: 'wait', text: 'Playing our own records', reason: `${c.name} is not answering. Retry tries it again.` };
     if (c.kind === 'sc') {
       const sc = d.currentSc!;
       if (sc.status === 'failed') return { level: 'fail', text: SC_NO_STREAM, reason: 'The SoundCloud player script (w.soundcloud.com) did not load in time: it may be blocked by the browser, an ad blocker or the network. The station retries when you tap Retry.' };
       if (sc.needsTap) return { level: 'tap', text: 'Tap to start radio', reason: 'The browser blocked sound until you tap. Tap Start sound, or the play button in the SoundCloud player below.' };
       if (!sc.hasSources) return { level: 'fail', text: 'No mixes available', reason: 'The station has no mix to play and the RA NYC set pool could not be reached.' };
       if (sc.status === 'loading' || sc.status === 'idle') return { level: 'wait', text: SC_CONNECTING, reason: 'Loading the SoundCloud player and choosing a set.' };
-      if (sc.playState === 'playing') return { level: 'ok', text: 'On air', reason: '' };
+      if (sc.playState === 'playing' && sc.notice !== SC_WAITING) return { level: 'ok', text: 'On air', reason: '' };
       return { level: 'wait', text: sc.notice || 'Starting the set...', reason: 'The player is up and the set is starting. If this lasts 20 seconds the station restarts itself once.' };
     }
     if (c.kind === 'live') {

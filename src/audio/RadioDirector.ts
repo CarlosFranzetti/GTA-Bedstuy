@@ -26,6 +26,8 @@ import { autoFillFor, prewarmAllowed } from './sc/radio2';
 import { Announcer, DEFAULT_BROADCAST, speakable, type BroadcastContext } from './announcer/Announcer';
 import { LiveHost } from './announcer/LiveHost';
 import { DjMentionRunner } from './sc/djMentions';
+import { MusicGate } from './announcer/musicGate';
+import { NUDGE_S, NEXT_MIX_S, STATION_GIVEUP_S, MAX_HOPS, RETRY_LATER_S, CRATE_STALL_S, localGoodStore, type GoodStore } from './startRule';
 
 export const CROSSFADE_SECONDS = 0.5;
 export const MYLIB_ID = 'mylib';
@@ -36,12 +38,6 @@ export type RadioKind = 'synth' | 'library' | 'talk' | 'sc' | 'live';
 export const LAST_STATION_KEY = 'gta-bedstuy.radio.last.v1';
 /** How long the "off the air" toast replaces the HUD track line (game seconds). */
 export const TOAST_SECONDS = 6;
-/**
- * AUDIOFIX: how long (game seconds, not counting pauses) a tuned SoundCloud or live station may stay silent before the director retries it
- * once and says so, and how long until it is given up and the dial moves on. A tap prompt (the browser blocked sound) is not counted: a tap fixes that.
- */
-export const START_RETRY_S = 20;
-export const START_GIVEUP_S = 40;
 /** RADIO5: a SoundCloud or live station still silent after this long (game seconds) is covered by the crate. */
 export const CRATE_WAIT_S = 0.6;
 /** RADIO5: the crate mix is introduced once it has played this long, then no more often than CRATE_AGAIN_S. */
@@ -99,6 +95,12 @@ export interface DirectorOptions {
   phone?: boolean;
   /** Move to the next station when the tuned one fails (default true). */
   autoSkip?: boolean;
+  /** RADIOMOVE: what has played on this device. Default: localStorage. */
+  good?: GoodStore;
+  /** RADIOMOVE: the tab is hidden (silence then says nothing about a station). */
+  hidden?: () => boolean;
+  /** RADIOMOVE: no internet at all. Default: the crate's check, else navigator.onLine. */
+  offline?: () => boolean;
   /** Remembers the last station across sessions. Absent = not persisted. */
   lastStore?: LastStationStore;
   /** RADIO3/5: the talk station's second show (The Group Chat). Absent = the station plays its own shows only. */
@@ -139,6 +141,9 @@ export class RadioDirector {
   readonly scStations: ScStation[] = [];
   private readonly scMap = new Map<string, ScStation>();
   private readonly audibleOverride: (() => boolean) | null;
+  /** RADIOSTART: whether the tuned station's media is really moving. */
+  private readonly gate = new MusicGate();
+  private crateClock = 0;
   /** Radio SC itself (the last SoundCloud station). */
   readonly sc: ScStation;
   /** Live internet-radio stations by id. */
@@ -153,8 +158,27 @@ export class RadioDirector {
   onToast: ((msg: string) => void) | null = null;
   private toastText = '';
   private toastLeft = 0;
-  /** Stations that failed in the current run of automatic skips (stops the dial from cycling forever offline). */
-  private readonly failWave = new Set<string>();
+  /* RADIOMOVE: the start rule (./startRule) */
+  private readonly good: GoodStore;
+  private readonly hiddenNow: () => boolean;
+  private readonly offlineNow: () => boolean;
+  /** The tuned station's own media position (the announcers' gate may be listening to the crate). */
+  private readonly stationGate = new MusicGate();
+  private silent = 0;
+  private mixSilent = 0;
+  /** Seconds the player has said it is playing without the position moving. */
+  private stall = 0;
+  private nudged = false;
+  /** Automatic moves since music last played. */
+  private hops = 0;
+  private hopKinds: RadioKind[] = [];
+  /** Nothing online answered: the crate plays and no more moves are made. */
+  private isSettled = false;
+  private offlineSaid = false;
+  /** Sound has played or been tapped for on this page. */
+  private permitted = false;
+  private seconds = 0;
+  private readonly gaveUp = new Map<string, number>();
   private readonly handledFail = new Set<string>();
   private readonly lastStore: LastStationStore | null;
   private readonly talk2: TalkLike | null;
@@ -166,7 +190,6 @@ export class RadioDirector {
   private crateWait = 0;
   private crateHeard = 0;
   private crateSince = Infinity;
-  private wasOffline = false;
   private readonly autoSkip: boolean;
   private readonly changeListeners = new Set<() => void>();
   /** Hour, weather and street that the announcers talk about. */
@@ -182,10 +205,17 @@ export class RadioDirector {
     this.audibleOverride = opts.audible ?? null;
     this.feed = opts.feed !== undefined ? opts.feed : (sc?.feed ?? new RaFeed());
     const classic = opts.feed !== undefined;
+    this.good = opts.good ?? localGoodStore();
+    this.hiddenNow = opts.hidden ?? (() => typeof document !== 'undefined' && document.visibilityState === 'hidden');
+    this.offlineNow = opts.offline ?? (() => (opts.crate ? opts.crate.offline() : typeof navigator !== 'undefined' && navigator.onLine === false));
     for (const def of SC_STATIONS) {
       const match = matcherFor(def.patterns);
       const st = def.id === 'sc' && sc ? sc : new ScStation({
         ...opts.scEnv,
+        ownWatch: false,
+        allowed: () => this.permitted,
+        onTap: () => { this.permitted = true; },
+        good: (id: string) => this.good.mixes(id),
         // Production: only the RA station draws on the RA NYC pool and every other station plays its own account.
         // An injected feed (tests) is shared by all stations as before, without catalog sources.
         feed: def.usesPool || classic ? this.feed : null,
@@ -212,7 +242,7 @@ export class RadioDirector {
       if (e.kind !== 'live-stream') continue;
       const ls = new LiveStation(e, opts.liveEnv);
       ls.onFail = () => this.onLiveFail(e.id);
-      ls.onSource = (name) => { if (this.on && this.current.id === e.id) this.toast(`Now on ${name}.`); };
+      ls.onSource = (name) => { if (this.on && this.current.id === e.id && !this.hops && !this.isSettled) this.toast(`Now on ${name}.`); };
       ls.onChange(() => this.emitChange());
       this.liveStations.set(e.id, ls);
     }
@@ -248,6 +278,7 @@ export class RadioDirector {
       talkBusy: () => this.current.kind === 'talk' || this.talk.isActive || !!this.talk2?.isActive,
       random: v?.random ?? Math.random,
       ready: () => this.audibleNow(),
+      voiceBusy: () => !!v?.hub?.player.busy,
     });
     this.djMentions = new DjMentionRunner({
       clock: () => (this.on && !this.paused ? this.currentSc?.djClock ?? null : null),
@@ -357,6 +388,8 @@ export class RadioDirector {
     const i = this.dial.findIndex((e) => e.id === resolveStationId(id));
     if (i < 0) return false;
     const wasHeard = this.talkHeard;
+    // the same station picked again by hand, after it was given up on (a player only waiting for its tap is left as it is)
+    if (i === this.idx && this.on && (this.isSettled || this.offlineSaid || this.isFailed(this.dial[i].id))) this.retry();
     this.select(i);
     if (id === 'groupchat' || id === 'The Group Chat 99.9') this.setTalkHalf(1);
     else if (this.current.kind === 'talk' && !wasHeard) this.setTalkHalf(0);
@@ -400,6 +433,35 @@ export class RadioDirector {
 
   /** Starts the tuned-in SoundCloud or live station from a user gesture. */
   userStart(): void { this.currentSc?.userStart(); this.currentLive?.userStart(); }
+
+  /** RADIOMOVE: true while nothing online answered and our own records play instead. */
+  get settled(): boolean { return this.isSettled; }
+
+  /** RADIOMOVE: the listener asks for the tuned station again (a pick or Retry): it gets its full chance. */
+  retry(): void {
+    this.forgive(this.current.id);
+    const st = this.currentSc ?? this.currentLive;
+    st?.retryNow();
+    if (this.on) st?.restart();
+  }
+
+  private forgive(id: string): void {
+    this.hops = 0;
+    this.hopKinds = [];
+    this.isSettled = false;
+    this.offlineSaid = false;
+    this.gaveUp.delete(id);
+    this.handledFail.delete(id);
+    this.resetWatch();
+  }
+
+  private resetWatch(): void {
+    this.stationGate.reset();
+    this.silent = 0;
+    this.mixSilent = 0;
+    this.stall = 0;
+    this.nudged = false;
+  }
 
   /* ---------- reading ---------- */
 
@@ -490,15 +552,22 @@ export class RadioDirector {
   next(): void { this.select((this.idx + 1) % this.dial.length); }
   prev(): void { this.select((this.idx + this.dial.length - 1) % this.dial.length); }
 
-  select(i: number): void {
+  select(i: number, auto = false): void {
     const n = this.dial.length;
     const target = ((Math.round(i) % n) + n) % n;
     if (target === this.idx) return;
-    this.failWave.clear();
+    if (auto) { this.isSettled = false; this.resetWatch(); }
+    else {
+      // picked by hand: full chance, whatever happened to it before
+      this.forgive(this.dial[target].id);
+      this.scMap.get(this.dial[target].id)?.retryNow();
+      this.liveStations.get(this.dial[target].id)?.retryNow();
+    }
     // Our announcer lets go of the speech queue before WBSY Talk can take it.
     this.announcer.tuneAway();
     this.liveHost.tuneAway();
     this.djMentions.reset();
+    this.gate.reset();
     this.idx = target;
     if (this.current.kind === 'talk') { if (this.talkHeard) this.talkHalf = this.talkHalf === 0 ? 1 : 0; this.talkClock = 0; this.talkLine = ''; }
     this.lastStore?.set(this.current.id);
@@ -518,6 +587,8 @@ export class RadioDirector {
   setOn(on: boolean): void {
     if (on === this.on) return;
     this.on = on;
+    this.gate.reset();
+    this.forgive(this.current.id);
     if (!on) {
       this.announcer.tuneAway();
       this.liveHost.tuneAway();
@@ -534,6 +605,8 @@ export class RadioDirector {
   setPaused(p: boolean): void {
     if (p === this.paused) return;
     this.paused = p;
+    this.gate.reset();
+    this.resetWatch();
     this.talk.setPaused(p);
     this.talk2?.setPaused(p);
     this.announcer.setPaused(p);
@@ -548,9 +621,12 @@ export class RadioDirector {
   update(dt: number): void {
     if (this.paused || !(dt > 0)) return;
     this.libClock += dt;
+    this.seconds += Math.min(dt, 5);
     this.talk.update(dt);
     this.talk2?.update(dt);
     for (const s of this.scStations) s.update(dt);
+    const heard = this.on ? this.currentSc ?? this.currentLive : null;
+    this.gate.observe(!heard ? null : this.crateCovers ? { key: 'crate', pos: (this.crateClock += dt) } : heard.musicClock, dt);
     this.announcer.update(dt);
     this.djMentions.update();
     const cl = this.on ? this.currentLive : null;
@@ -558,7 +634,7 @@ export class RadioDirector {
     this.liveHost.update(dt);
     if (this.toastLeft > 0) { this.toastLeft -= dt; if (this.toastLeft <= 0) this.toastText = ''; }
     this.checkFailures();
-    this.checkStart(dt);
+    this.watchStart(dt);
     this.tickTalk(dt);
     this.tickCrate(dt);
     for (let i = 0; i < 2; i++) {
@@ -613,31 +689,63 @@ export class RadioDirector {
     if (!this.on || c.kind !== 'sc') return;
     const sc = this.currentSc;
     if (!sc) return;
-    if (sc.status !== 'failed') { this.handledFail.delete(c.id); if (sc.playState === 'playing') this.failWave.clear(); return; }
+    if (sc.status !== 'failed') { this.handledFail.delete(c.id); return; }
     if (this.handledFail.has(c.id)) return;
     this.handledFail.add(c.id);
     this.skipFailed(c);
   }
 
-  private waitId = '';
-  private waited = 0;
-  private retried = false;
+  /* ---------- RADIOMOVE: a tuned station really plays, or the radio moves on ---------- */
 
-  /** Start watchdog for the tuned SoundCloud or live station (see START_RETRY_S). Called from update, so it only runs while the radio is on and not paused. */
-  private checkStart(dt: number): void {
+  private watchStart(dt: number): void {
     const c = this.current;
     const st = this.on ? (c.kind === 'sc' ? this.currentSc : c.kind === 'live' ? this.currentLive : null) : null;
-    if (!st || st.playState === 'playing' || st.needsTap || st.status === 'failed') { this.waited = 0; this.retried = false; this.waitId = c.id; return; }
-    if (this.waitId !== c.id) { this.waitId = c.id; this.waited = 0; this.retried = false; }
-    this.waited += Math.min(dt, 1); // a jump in game time (a skipped night, a long stall) is not a station that stayed silent that long
-    if (!this.retried && this.waited >= START_RETRY_S) {
-      this.retried = true;
-      this.toast(`${c.name} is slow to start. Trying again.`);
-      st.restart();
-    } else if (this.retried && this.waited >= START_GIVEUP_S) {
-      this.waited = 0; this.retried = false;
-      this.skipFailed(c);
+    if (!st) { this.resetWatch(); return; }
+    this.stationGate.observe(st.musicClock, dt);
+    const offline = this.offlineNow();
+    if (this.offlineSaid && !offline) { this.offlineSaid = false; this.resetWatch(); st.retryNow(); st.restart(); return; }
+    if (this.stationGate.playing) {
+      this.silent = 0; this.mixSilent = 0; this.stall = 0; this.nudged = false;
+      this.hops = 0; this.hopKinds = []; this.isSettled = false; this.permitted = true;
+      this.gaveUp.delete(c.id);
+      this.good.add(c.id, c.kind === 'sc' ? this.currentSc!.mixKey : undefined);
+      return;
     }
+    // waiting for a tap, or nobody is looking: not the station's fault
+    if (st.needsTap || this.hiddenNow()) { this.silent = 0; this.mixSilent = 0; this.stall = 0; this.nudged = false; return; }
+    this.stall = st.playState === 'playing' ? this.stall + Math.min(dt, 1) : 0;
+    if (offline) { this.goOffline(); return; }
+    if (this.isSettled && this.crate?.broken) { this.settle('Nothing online is answering.'); return; }
+    if (this.isSettled || st.status === 'failed') return;
+    const step = Math.min(dt, 1); // a jump in game time is not a station that stayed silent that long
+    this.silent += step;
+    this.mixSilent += step;
+    if (this.autoSkip && this.silent >= STATION_GIVEUP_S) { this.skipFailed(c); return; }
+    if (c.kind === 'sc' && this.mixSilent >= NEXT_MIX_S) {
+      if (this.currentSc!.nextMix()) { this.mixSilent = 0; this.nudged = false; }
+    } else if (this.mixSilent >= NUDGE_S && !this.nudged) { this.nudged = true; st.nudge(); }
+  }
+
+  /** No internet at all: not the station's fault, straight to what needs none, said once. */
+  private goOffline(): void {
+    if (!this.autoSkip) return;
+    this.stall = Math.max(this.stall, CRATE_STALL_S);
+    if (this.offlineSaid && !this.crate?.broken) return;
+    this.offlineSaid = true;
+    this.settle('No internet.');
+    this.offlineSaid = true;
+  }
+
+  /** Stops moving: our own records over the tuned station when there is a crate, else the talk station. */
+  private settle(why: string): void {
+    this.isSettled = true;
+    if (this.crate && !this.crate.broken) { this.toast(`${why} Playing our own records instead.`); return; }
+    const i = this.dial.findIndex((e) => e.id === 'talk');
+    if (i < 0) { this.toast(why); return; }
+    const name = this.dial[i].name;
+    this.select(i, true);
+    this.isSettled = true;
+    this.toast(`${why} Playing ${name} instead.`);
   }
 
   private onLiveFail(id: string): void {
@@ -652,8 +760,11 @@ export class RadioDirector {
   get crateCovers(): boolean {
     if (!this.on || !this.crate?.audible) return false;
     const st = this.currentSc ?? this.currentLive;
-    return !!st && st.playState !== 'playing' && !st.needsTap;
+    return !!st && !this.stationUp(st) && !st.needsTap;
   }
+
+  /** Playing, and not standing still long enough to be covered. */
+  private stationUp(st: { playState: string }): boolean { return st.playState === 'playing' && this.stall < CRATE_STALL_S; }
 
   private stopCrate(): void {
     this.crate?.stop();
@@ -668,10 +779,7 @@ export class RadioDirector {
     if (!crate) return;
     const st = this.on ? this.currentSc ?? this.currentLive : null;
     if (!st) { this.stopCrate(); return; }
-    const offline = crate.offline();
-    if (this.wasOffline && !offline && st.playState !== 'playing') st.restart();
-    this.wasOffline = offline;
-    const playing = st.playState === 'playing';
+    const playing = this.stationUp(st);
     this.crateWait = playing ? 0 : this.crateWait + Math.min(dt, 1);
     crate.want(!playing && this.crateWait >= CRATE_WAIT_S);
     crate.update(dt);
@@ -685,23 +793,32 @@ export class RadioDirector {
     }
   }
 
-  /** Tunes to the next station that has not failed in this run, with a toast. Stops when every station has failed. */
+  /**
+   * Tunes to the next music station: ones that have played on this device first, and after two of one kind (SoundCloud, live) the other
+   * kind. After MAX_HOPS moves without a note it settles instead: never round and round.
+   */
   private skipFailed(from: RadioStationEntry): void {
-    if (!this.autoSkip) return;
-    // No network at all: there is nowhere better on the dial. Stay, and the crate plays.
-    if (this.crate?.offline()) { this.toast(`No network. ${from.name} will come back with it.`); return; }
-    this.failWave.add(from.id);
+    if (!this.autoSkip || this.isSettled) return;
+    if (this.offlineNow()) { this.goOffline(); return; }
+    this.gaveUp.set(from.id, this.seconds);
+    this.hopKinds.push(from.kind);
     const n = this.dial.length;
+    const cands: number[] = [];
     for (let k = 1; k < n; k++) {
-      const cand = this.dial[(this.idx + k) % n];
-      if (this.failWave.has(cand.id) || this.isFailed(cand.id) || cand.kind === 'library') continue;
-      const keep = new Set(this.failWave);
-      this.toast(`${from.name} is off the air. Tuning to ${cand.name}.`);
-      this.select((this.idx + k) % n);
-      keep.forEach((x) => this.failWave.add(x));
-      return;
+      const i = (this.idx + k) % n;
+      const e = this.dial[i];
+      if ((e.kind !== 'sc' && e.kind !== 'live') || e.info?.talk || this.isFailed(e.id)) continue;
+      if (this.seconds - (this.gaveUp.get(e.id) ?? -Infinity) < RETRY_LATER_S) continue;
+      cands.push(i);
     }
-    this.toast(`${from.name} is off the air. No other station could be reached.`);
+    if (this.hops >= MAX_HOPS || !cands.length) { this.settle('Nothing online is answering.'); return; }
+    const good = this.good.stations();
+    const tired = (k: RadioKind): boolean => this.hopKinds.filter((x) => x === k).length >= 2;
+    const to = cands.find((i) => good.includes(this.dial[i].id)) ?? cands.find((i) => !tired(this.dial[i].kind)) ?? cands[0];
+    const name = this.dial[to].name;
+    this.hops++;
+    this.select(to, true);
+    this.toast(`${from.name} is not answering. Playing ${name} instead.`);
   }
 
   private toast(msg: string): void {
@@ -711,17 +828,10 @@ export class RadioDirector {
     this.emitChange();
   }
 
-  /** RADIOAIR: true when the tuned SoundCloud or live station is on, not paused and its player reports "playing" (the announcers wait for this). */
+  /** RADIOSTART: true when the tuned SoundCloud or live station is on, not paused and its media position is moving (the announcers wait for this). */
   private audibleNow(): boolean { return this.audibleOverride ? this.audibleOverride() : this.stationAudible(); }
 
-  private stationAudible(): boolean {
-    if (!this.on || this.paused) return false;
-    if (this.crateCovers) return true;
-    const c = this.current;
-    if (c.kind === 'sc') { const s = this.scMap.get(c.id); return !!s && s.status === 'ready' && s.playState === 'playing'; }
-    if (c.kind === 'live') { const l = this.liveStations.get(c.id); return !!l && l.playState === 'playing'; }
-    return false;
-  }
+  private stationAudible(): boolean { return this.on && !this.paused && this.gate.playing; }
 
   private announcerTune(): void {
     const c = this.current;
