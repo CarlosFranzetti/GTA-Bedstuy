@@ -13,12 +13,27 @@ this BEFORE `const player = new Player(`:
     if (import.meta.env?.VITE_HOSTED === '1' && await (await import('@/entities/rocketSwitch')).maybeEnableRocket(quality, scene)) await (await import('@/entities/models/rocketNamed')).enableRocketNamed();
 
 ## Rules used
-- Named people: one fixed body each (table `NAMED`), same in every outfit. Player without a cast: one body per background (`PLAYER_BODY`).
-- Skin: brown and deep faces as photographed; a tan or light face is never tinted more than 10 L* below its photograph. A spec darker than L* 50
-  only gets a brown or deep face (dark elders: a grown face with grey hair, the set has no brown or deep elder).
+- Named people: one fixed body each (table `NAMED`), same in every outfit, clothes in their spec's colours (toned a little). Strangers: RP-JOIN's
+  colour rules. Player without a cast: one body per background (`PLAYER_BODY`), one build through every outfit.
+- Skin: the spec's colour is asked and RP-JOIN's curve keeps each face within a few steps of its photograph. A spec darker than L* 50 only gets a
+  face photographed brown or deep (dark elders: a grown face with grey hair).
 - Hair tinted only where asked (tint bled onto chins and foreheads). Glasses and sunglasses pieces off (`BROKEN_PIECES`).
 - Own body kept: teenagers, the Hasidic neighbours. Children: child bodies, plain, no hats or bags.
-- Officers: three bodies, one dark navy, plain cap, no badge.
+- Officers: three bodies, one dark navy, plain cap, no badge. They share faces with Remy (Male_Adult_12) and Clem (Business_Male_05).
+
+## Checked (26 Dec)
+- `tsc` clean; `rocket-named.test.ts` 9 of 9.
+- Pictures `docs/swarm/teams/sheets/rp-named-{front,3q,faces,others,ingame}.jpg` (old row above new row on the sheets).
+- In game (real map, software drawing, page at low with the people forced on): switch on, 33 of 35 pedestrians realistic, player realistic, no page
+  errors. Draw calls off -> on: start 245 -> 246 / 254, front 304 -> 253..285, behind 247 -> 209..249; triangles 438k..482k -> 395k..525k
+  (the crowd differs between runs, so these are not a like-for-like cost).
+
+## Not done, not verified
+- Car entry, vault, held things and changing clothes in the running game: poses tested in node only.
+- Mohammed's scene in `Cutscenes.ts` borrows a street pedestrian, so his fixed look is not shown there (cutscene actors are not changed).
+- Shopkeepers and room people were not photographed in their rooms. The dressing time of one person was not measured in a browser.
+- The old body is still built, then thrown away, for each swapped person.
+- The player's glasses, bags and canes are not on the new bodies. The DJ's purple cannot show (RP-JOIN: a hood body's top cannot be recoloured).
 
 ## The set's gaps (for RP-CAST)
 - Women photographed brown or deep: 2 (Business_Female_01, Female_Party_02). No brown or deep elder, man or woman. No East Asian man.
@@ -26,7 +41,8 @@ this BEFORE `const player = new Player(`:
 - Male_Child_01's jumper has a faint chest print. Afro edges are ragged.
 
 ## For the owner of rocketDress / rocketBuild / rocketHats
-- Glasses draw as one bar across the face. Darkest tone turns grey. Please export the template-to-BodySource and bent-hands helpers.
+- Glasses draw as one bar across the face. Please export the template-to-BodySource and bent-hands helpers (`sourceOf`, `BentHands`).
+- `installRocketLooks` / `stepRocketLooks` are not called by anything in this branch: the crowd's looks need wiring by their owner and the lead.
 
 ## Old body against the realistic one (rest pose, close level; scripts/dev/rp-measure.ts)
 **Men** (mean of 10 old, adults of average build, against the set's adults in trousers)

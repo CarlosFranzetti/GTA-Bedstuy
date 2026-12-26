@@ -40,6 +40,7 @@ try {
     return { player: who, peds: d.traffic.peds.length, rocket: d.traffic.peds.filter((p) => p.object3D.userData.rocket).length }; });
   console.log('people', JSON.stringify(info));
   let c = await cap(); c = await cap(); save('start', c.url); console.log('start draws', c.total, 'tris', c.tris);
+  await page.evaluate(() => { for (const p of window.__gtaDebug.traffic.peds) p.object3D.visible = false; });      // so nobody stands between the lens and the player
   for (const [name, back] of [['player-front', 2.9], ['player-behind', -2.9]]) {
     await page.evaluate((b) => { const d = window.__gtaDebug, o = d.player.object3D, y = o.rotation.y, P = o.position; d.setFreeCam(P.x - Math.sin(y) * b + Math.cos(y) * 0.5, P.y + 1.55, P.z - Math.cos(y) * b - Math.sin(y) * 0.5, P.x, P.y + 1.0, P.z); }, back);
     c = await cap(); c = await cap(); save(name, c.url); console.log(name, 'draws', c.total, 'tris', c.tris);
