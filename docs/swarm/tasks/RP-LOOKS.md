@@ -28,3 +28,10 @@ Without the frame line people still get their colours, but no build and no hat. 
 ### Rules
 - Another day's clothes: `lookFor(meta, spec, seed, turn)`; the picker is offered three days a body and takes the least alike by real colour distance.
 - Left out on purpose: painted beards, tote, messenger bag, helmets, church hat, cane (they looked like plastic, or are RP-MOVE's).
+- Built, looked at and switched off (`HATS_OK`, `ACC_OK`): hijab (reads as a balaclava, long hair escapes), headscarf (a bowl), flat cap (a baseball cap again), backpack (a plain box). Real ones should come with RP-CAST's bodies.
+
+### Seen in pictures (01:18 UTC)
+`docs/swarm/teams/sheets/rp-looks-street.jpg` (18 people as the picker chooses them), `rp-looks-1.jpg` (7 bodies by 6 looks), `rp-looks-2.jpg` (BMI 18, 23, 29.5, 33.5, 38.5, elder, pear; front and side, walking), `rp-looks-skin.jpg` (five skins, sun and night).
+Tool: `scripts/dev/rocketlooks-sheet.html`, views crowd, looks, builds, skins, hats.
+Weak: the skin beyond the darkest real tone loses the lips and the eyes look bright; elders have young faces; a pale slit on the striped polo's shoulders and pink spots on one blazer's lapels (stand-in masks);
+light tints stay soft pastel; heavy women keep a narrow waist. Not seen: any of it in the running game.
