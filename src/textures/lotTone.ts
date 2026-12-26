@@ -10,6 +10,7 @@
  * rectangles, vinyl siding boards, stucco grain and new-build panel seams. All of it is a function of world position and
  * the lot seed, so every tier shows the same walls.
  */
+import { PHOTO_BASE, PHOTO_MAX, photoUniforms } from './photoTiles';
 import * as THREE from 'three';
 import { DETAIL_GLSL, SIGN_COLS, SIGN_ROWS, WALL_SIGNS, detailAtlasTexture, wallSignTexture } from '@/textures/detailAtlas';
 import { KIND_STEP, ROOF_SCALE } from '@/world/buildings/colourway';
@@ -515,6 +516,7 @@ export function patchLotToneSheet(m: THREE.MeshStandardMaterial, o: SheetShaderO
     shader.uniforms.uShRep = { value: o.uniforms.rep };
     shader.uniforms.uShNs = { value: o.uniforms.normalScale };
     shader.uniforms.uShRough = { value: o.uniforms.rough };
+    Object.assign(shader.uniforms, photoUniforms); // PHOTOTEX: the second array (photoTiles.ts); the objects are shared, so late pictures arrive
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${VERT_DECL}\nattribute float aLayer;\nvarying float vShLayer;`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -529,26 +531,40 @@ uniform sampler2DArray tShMap;
 ${o.relief ? 'uniform sampler2DArray tShNR;\n' : ''}uniform vec2 uShRep[${o.layerCount}];
 uniform float uShNs[${o.layerCount}];
 uniform float uShRough[${o.layerCount}];
+uniform sampler2DArray tPtMap;
+${o.relief ? 'uniform sampler2DArray tPtNR;\n' : ''}uniform vec2 uPtRep[${PHOTO_MAX}];
+uniform float uPtRough[${PHOTO_MAX}];
 varying float vShLayer;`)
       .replace('#include <map_fragment>', `#include <map_fragment>
 float shLayer = floor( vShLayer + 0.5 );
-vec2 shUv = vMapUv * uShRep[ int( shLayer ) ];
-diffuseColor *= texture( tShMap, vec3( shUv, shLayer ) );
+bool shPt = shLayer > ${PHOTO_BASE - 1}.5;
+int shL = shPt ? 0 : int( shLayer ); // the sheet's own arrays are only ${o.layerCount} long
+int shP = shPt ? int( shLayer ) - ${PHOTO_BASE} : 0;
+float shZ = shPt ? float( shP ) : shLayer;
+vec2 shUv = vMapUv * ( shPt ? uPtRep[ shP ] : uShRep[ shL ] );
+if ( shPt ) {
+  // PHOTOTEX: a photo tile as it is, with a slow swell of light and shade so the repeat does not show, and the ground's dirt
+  vec3 ptCol = texture( tPtMap, vec3( shUv, shZ ) ).rgb;
+  ptCol *= 0.9 + 0.2 * ltNoise( vec2( vLtW.x + vLtW.z, vLtW.y * 1.7 ) * 0.23 );
+  float ptG = vLtW.y - 0.15;
+  ptCol *= 1.0 - 0.3 * ( 1.0 - smoothstep( 0.0, 0.5, ptG ) );
+  diffuseColor.rgb *= ptCol;
+} else diffuseColor *= texture( tShMap, vec3( shUv, shLayer ) );
 bool ltIsStone = abs( shLayer - ${o.stoneLayer}.0 ) < 0.5;
 bool ltIsCornice = abs( shLayer - ${o.corniceLayer}.0 ) < 0.5;
 ${main}`)
-      .replace('#include <roughnessmap_fragment>', `float roughnessFactor = uShRough[ int( shLayer ) ];
+      .replace('#include <roughnessmap_fragment>', `float roughnessFactor = shPt ? uPtRough[ shP ] : uShRough[ shL ];
 #ifdef SH_RELIEF
-roughnessFactor *= texture( tShNR, vec3( shUv, shLayer ) ).b;
+roughnessFactor = shPt ? texture( tPtNR, vec3( shUv, shZ ) ).b : roughnessFactor * texture( tShNR, vec3( shUv, shLayer ) ).b;
 #endif
 roughnessFactor = mix( roughnessFactor, 0.3, gLtGloss );`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
 #if defined( SH_RELIEF ) && defined( USE_NORMALMAP_TANGENTSPACE )
 {
-  vec4 shN = texture( tShNR, vec3( shUv, shLayer ) );
+  vec4 shN = shPt ? texture( tPtNR, vec3( shUv, shZ ) ) : texture( tShNR, vec3( shUv, shLayer ) );
   vec3 shM = vec3( shN.xy * 2.0 - 1.0, 0.0 );
   shM.z = sqrt( saturate( 1.0 - dot( shM.xy, shM.xy ) ) );
-  shM.xy *= uShNs[ int( shLayer ) ];
+  shM.xy *= shPt ? 1.0 : uShNs[ shL ];
   normal = normalize( tbn * shM );
 }
 #endif
@@ -563,6 +579,6 @@ if ( gLtBump > 0.5 ) {
 }`);
   };
   const prevKey = m.customProgramCacheKey;
-  m.customProgramCacheKey = () => `${prevKey ? prevKey.call(m) : ''}|lottone4sheet${o.relief ? 'R' : ''}`;
+  m.customProgramCacheKey = () => `${prevKey ? prevKey.call(m) : ''}|lottone5sheet${o.relief ? 'R' : ''}`;
   m.needsUpdate = true;
 }

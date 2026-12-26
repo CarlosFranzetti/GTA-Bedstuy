@@ -4793,3 +4793,6 @@ Renamed the cameo to McBibbims everywhere (files, ids, switch MCBIBBIMS_ON / VIT
 
 ### 2026-12-26T18:46:11Z · Imani Castellanos (MCBIBBIMS4)
 Done: look fixes, posters, play-through, switch proven. Committed in my branch. Pictures docs/swarm/teams/sheets/mcbibbims4-*.
+
+### 2026-12-26T19:34:21Z · Ines Baptiste (PHOTOTEX)
+Starting. Surface tiles from the owner's 48 own photos only, new files under src/textures and a test scene; not rewiring any building, not touching main.ts or the other seats' files.
