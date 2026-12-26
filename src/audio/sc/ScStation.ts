@@ -44,6 +44,10 @@ export const SC_STALL_MS = 12000;
 export const SC_STALL_NUDGE_MS = 5000;
 export const SC_TAP_PROMPT = 'Tap to start radio';
 export const SC_CONNECTING = 'Connecting to SoundCloud...';
+/** RADIOSTART: the player is up but the music is not moving. */
+export const SC_WAITING = 'Waiting for SoundCloud to send the music...';
+/** How long play() may sit, or the position stand still, before the screen says so. */
+export const SC_SAY_WAIT_MS = 3000;
 export const SC_NO_STREAM = 'No stream: SoundCloud could not load (needs the hosted build / internet)';
 export const SC_MAX_MIXES = 40;
 /** RADIO3: a station with a curated pool moves on to a new mix when you come back after at least this many game seconds away. */
@@ -191,6 +195,16 @@ export interface ScEnv {
   random: () => number;
   /** RADIOPAGE: where the station's real player frame lives and how it looks. Absent = the game: a hidden frame in document.body. The /radio page shows the player in the page, as SoundCloud's terms expect. */
   widgetHost?: { el: HTMLElement; css: string };
+  /** RADIOMOVE: false when the director watches the mix (nudge, next mix); the station's own stall and tap timers then stay off. Default true. */
+  ownWatch?: boolean;
+  /** RADIOMOVE: sound has already played or been tapped for on this page, so silence is not the browser blocking it. */
+  allowed?: () => boolean;
+  /** RADIOMOVE: a tap sent play() to the player (the director remembers that sound was asked for by hand). */
+  onTap?: () => void;
+  /** RADIOMOVE: a touch device, where each player may need its own tap. */
+  touch?: () => boolean;
+  /** RADIOMOVE: mix keys that have played on this device, newest first (see mixKey). */
+  good?: (station: string) => readonly string[];
 }
 
 function defaultLoadApi(): Promise<ScApi> {
@@ -226,6 +240,7 @@ function defaultEnv(config: ScStationConfig = DEFAULT_SC_CONFIG): ScEnv {
     skipMs: SC_SKIP_MS,
     feed: new RaFeed(),
     random: Math.random,
+    touch: () => { try { return typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches; } catch { return false; } },
   };
 }
 
@@ -272,6 +287,10 @@ export class ScStation {
   /** stall watchdog: last time PLAY_PROGRESS reported a new position */
   private lastProgAt = 0;
   private lastProgPos = -1;
+  /** RADIOSTART: when play() was asked, when the position last really moved, and whether the station holds the widget at volume 0. */
+  private askedAt = 0;
+  private movedAt = 0;
+  private muted = false;
   private stallId: ReturnType<typeof setInterval> | null = null;
   private stallKicks = 0;
   private sessionStarted = false;
@@ -440,7 +459,18 @@ export class ScStation {
     if (this.state === 'failed' || (this.state !== 'loading' && this.hasSources && this.offline)) return SC_NO_STREAM;
     if (!this.hasSources && this.state !== 'loading') return SC_EMPTY_HINT;
     if (this.needsTap) return SC_TAP_PROMPT;
-    return this.state === 'loading' && !this.paused ? SC_CONNECTING : '';
+    if (this.state === 'loading') return this.paused ? '' : SC_CONNECTING;
+    return this.waitingForMusic ? SC_WAITING : '';
+  }
+  /** RADIOSTART: asked to play, or said it was playing, and the position has not moved for a while. */
+  private get waitingForMusic(): boolean {
+    if (this.state !== 'ready' || this.paused || this.play_ === 'blocked' || this.play_ === 'idle') return false;
+    return this.env.now() - Math.max(this.askedAt, this.movedAt) >= SC_SAY_WAIT_MS;
+  }
+  /** RADIOSTART: the media position as the widget last reported it, for the announcers. Null when nothing can be heard. */
+  get musicClock(): { key: string; pos: number } | null {
+    if (!this.active || this.paused || this.muted || this.state !== 'ready' || this.play_ !== 'playing' || this.lastProgPos < 0) return null;
+    return { key: `${this.loadedUrl}#${this.sndIndex}`, pos: this.lastProgPos };
   }
   get nowPlaying(): NowPlaying | null {
     if (this.curSet) return { title: this.curSet.title, user: this.curSet.dj || this.now?.user || '' };
@@ -488,7 +518,7 @@ export class ScStation {
       this.pos = 0;
       this.now = null;
     }
-    if (on) this.awayFor = 0;
+    if (on) { this.awayFor = 0; this.tapped = false; }
     if (on) this.tuneIn();
     else { this.widget?.pause(); this.clearTimers(); this.unhook(); this.play_ = 'idle'; this.hideWidget(); }
     this.listeners.forEach((fn) => fn());
@@ -507,14 +537,71 @@ export class ScStation {
     if (this.state !== 'ready' || !this.widget) { this.tuneIn(); return; }
     this.pushVolume();
     this.widget.play();
+    this.tapped = true;
+    this.env.onTap?.();
     this.play_ = 'starting';
     this.clearTimers();
     this.later(this.env.tapGraceMs, () => { if (this.play_ !== 'playing') { this.exposeWidget(); } });
-    this.later(this.env.skipMs, () => {
+    if (this.env.ownWatch !== false) this.later(this.env.skipMs, () => {
       if (this.play_ === 'playing' || !this.active || this.state !== 'ready') return;
       this.skipBad();
     });
     this.listeners.forEach((fn) => fn());
+  }
+
+  /* ---------- RADIOMOVE: what the director asks of a silent mix ---------- */
+
+  /** This page was tapped for this player since it was tuned: its silence is then not the browser. */
+  private tapped = false;
+  /** Sound id of the auto-filled set that is on. */
+  private sndKey = '';
+  private preferGood = false;
+
+  /** What identifies the mix that is on, for "this one worked here before". */
+  get mixKey(): string {
+    if (this.curSet) return this.curSet.url;
+    const url = this.currentUrl() ?? '';
+    return this.env.config.autoFill && this.sndKey && !this.list[this.index]?.meta ? `snd:${this.sndKey}` : url;
+  }
+
+  /** One more play(). */
+  nudge(): void { if (this.active && !this.paused && this.state === 'ready') this.widget?.play(); }
+
+  /** Leaves a silent mix for the next one, one that worked on this device first. Nothing is banned. False while no player is up. */
+  nextMix(): boolean {
+    if (!this.active || this.state !== 'ready' || !this.widget) return false;
+    const cur = this.currentUrl();
+    const known = (this.env.good?.(this.id) ?? []).find((u) => u !== cur && !this.bad.has(u) && this.list.some((m) => m.url === u));
+    this.hideWidget();
+    if (known) {
+      this.curSet = null;
+      this.index = this.list.findIndex((m) => m.url === known);
+      this.bag = this.bag.filter((u) => u !== known);
+      this.lastLink = known;
+      this.startPending = this.curated && !!this.list[this.index]?.meta;
+      this.duration = 0;
+      this.isSet = false;
+      this.randomizedFor = '';
+      this.pos = 0;
+      this.now = null;
+      this.lastProgPos = -1;
+      this.sync();
+    } else {
+      this.preferGood = true;
+      this.lastProgPos = -1;
+      this.step(true);
+    }
+    this.listeners.forEach((fn) => fn());
+    return true;
+  }
+
+  /** A pick by hand: whatever went wrong before is forgotten, and a player that never came up is built again. */
+  retryNow(): void {
+    this.failedAt = -Infinity;
+    this.errStreak = 0;
+    this.bad.clear();
+    if (this.state === 'failed') this.state = 'idle';
+    else if (this.state === 'loading' && this.active) { this.bootId++; this.teardown(); this.state = 'idle'; }
   }
 
   setPaused(p: boolean): void {
@@ -568,9 +655,11 @@ export class ScStation {
   /** Arms the silence watchdog after a play() request. */
   private watch(): void {
     this.clearTimers();
+    this.askedAt = this.env.now();
     if (this.play_ !== 'playing') this.play_ = 'starting';
     this.later(this.env.blockedMs, () => {
       if (!this.active || this.paused || this.state !== 'ready' || this.play_ === 'playing') return;
+      if (this.tapped || (this.env.allowed?.() && !this.env.touch?.())) return; // RADIOMOVE: sound is allowed here, so this is the mix
       this.play_ = 'blocked';
       this.hook();
       this.listeners.forEach((fn) => fn());
@@ -609,6 +698,7 @@ export class ScStation {
   }
 
   private pushVolume(): void {
+    this.muted = false;
     if (this.widget && this.state === 'ready') this.widget.setVolume(Math.round(this.volume * this.duck * this.fade * 100));
   }
 
@@ -871,7 +961,7 @@ export class ScStation {
     w.bind(ev(api, 'PLAY_PROGRESS', 'playProgress'), (e) => {
       if (e && typeof e.currentPosition === 'number') {
         this.pos = e.currentPosition / 1000;
-        if (e.currentPosition !== this.lastProgPos) { this.lastProgPos = e.currentPosition; this.lastProgAt = this.env.now(); this.stallKicks = 0; }
+        if (e.currentPosition !== this.lastProgPos) { this.lastProgPos = e.currentPosition; this.lastProgAt = this.movedAt = this.env.now(); this.stallKicks = 0; }
       }
       if (this.play_ !== 'playing') this.markPlaying();
       // About five minutes left: top the pool up in the background so the next pick never waits.
@@ -904,7 +994,7 @@ export class ScStation {
    */
   private watchStall(): void {
     this.lastProgAt = this.env.now();
-    if (this.stallId) return;
+    if (this.stallId || this.env.ownWatch === false) return;
     this.stallId = setInterval(() => {
       const now = this.env.now();
       if (!this.widget || this.state !== 'ready' || !this.active || this.paused || this.play_ !== 'playing') { this.lastProgAt = now; return; }
@@ -981,7 +1071,8 @@ export class ScStation {
     this.now = null;
     w.skip(idx);
     this.sndIndex = idx;
-    if (!this.paused && this.active) w.play();
+    // RADIOSTART: watched, so a warm station the browser blocks asks for a tap instead of sitting silent
+    if (!this.paused && this.active) { w.play(); this.watch(); }
   }
   /**
    * RADIOCLEAN auto-fill: choose the next set from what the widget lists for the account (newest first). Sets under the station's minimum are
@@ -1005,6 +1096,7 @@ export class ScStation {
       this.lastLen = sounds.length; this.moreTries++;
       this.randomizedFor = url; // the pause-and-resume PLAY event of the muted sound must not pick again
       const boot = this.bootId;
+      this.muted = true;
       w.setVolume(0);
       w.skip(sounds.length - 1);
       // RADIOAIR: the mute is always lifted, even when the page list never answers (a station left at volume 0 plays in silence under the announcer)
@@ -1025,9 +1117,14 @@ export class ScStation {
     }
     const pool = cand.slice(0, SC_AUTOFILL_WINDOW);
     const r = this.env.random();
-    const idx = af.order === 'newest' ? pool[0] : pool[Math.min(pool.length - 1, Math.floor((Number.isFinite(r) ? r : 0) * pool.length))];
+    // RADIOMOVE: after a silent set, one that has played on this device before comes first
+    const good = this.preferGood ? this.env.good?.(this.id) ?? [] : [];
+    this.preferGood = false;
+    const known = good.map((k) => cand.find((i) => `snd:${idOf(sounds[i], i)}` === k)).find((i) => i !== undefined);
+    const idx = known !== undefined ? known : af.order === 'newest' ? pool[0] : pool[Math.min(pool.length - 1, Math.floor((Number.isFinite(r) ? r : 0) * pool.length))];
     const snd = sounds[idx];
     heard.add(idOf(snd, idx));
+    this.sndKey = idOf(snd, idx);
     if (heard.size > SC_HEARD_CAP) heard.delete(heard.values().next().value as string);
     this.randomizedFor = url;
     this.lastProgPos = -1;
@@ -1038,7 +1135,7 @@ export class ScStation {
     this.sndIndex = idx;
     w.skip?.(idx);
     this.pushVolume();
-    if (!this.paused && this.active) w.play();
+    if (!this.paused && this.active) { w.play(); this.watch(); }
   }
 
   /** Index of the sound the station skipped to in the current source (for tests and the HUD). */

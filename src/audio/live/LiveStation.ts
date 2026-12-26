@@ -135,6 +135,12 @@ export class LiveStation {
   get status(): LiveState { return this.state; }
   get playState(): LivePlay { return this.play_; }
   get isActive(): boolean { return this.active; }
+  /** RADIOSTART: the media element's own clock, for the announcers. Null when nothing can be heard. */
+  get musicClock(): { key: string; pos: number } | null {
+    const a = this.audio;
+    if (!a || !this.active || this.paused || a.paused || this.play_ !== 'playing') return null;
+    return { key: `${this.streamUrl}#${this.connects}`, pos: a.currentTime };
+  }
   get needsTap(): boolean { return this.active && !this.paused && this.play_ === 'blocked'; }
   private get streams(): readonly string[] { return this.source?.streams ?? this.def.streams ?? []; }
   get streamUrl(): string { const l = this.streams; return l[this.streamIdx % (l.length || 1)] ?? ''; }
@@ -157,6 +163,10 @@ export class LiveStation {
     }
     return '';
   }
+  /** RADIOMOVE: one more play() for a stream that has not moved. */
+  nudge(): void { if (this.active && !this.paused && this.play_ !== 'blocked' && this.audio) this.startPlay(); }
+  /** RADIOMOVE: a pick by hand tries a failed station again at once. */
+  retryNow(): void { this.failedAt = -Infinity; if (this.state === 'failed') this.state = 'idle'; }
   /** Retries at once from the director's watchdog (a station that has not started after a long wait). */
   restart(): void {
     if (!this.active || this.paused) return;
@@ -329,7 +339,8 @@ export class LiveStation {
     const idle = this.env.now() - this.lastProgAt;
     const limit = this.state === 'playing' ? this.env.stallMs : this.env.connectMs;
     if (idle >= limit) { this.reconnect(); return; }
-    if (this.source && this.state === 'playing' && this.env.now() - this.sourceAt >= this.env.rotateMs && this.changeSource(false)) { this.state = 'connecting'; this.play_ = 'starting'; this.connect(); return; }
+    // RADIOSTART: never change the stream under the announcer (the level is ducked): wait for the line to end
+    if (this.source && this.state === 'playing' && this.duck >= 1 && this.env.now() - this.sourceAt >= this.env.rotateMs && this.changeSource(false)) { this.state = 'connecting'; this.play_ = 'starting'; this.connect(); return; }
     const n = this.notice;
     if (n !== this.lastNotice) { this.lastNotice = n; this.emit(); }
   }

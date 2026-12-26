@@ -71,19 +71,34 @@ try {
       const ok = au.selectRadioStation(id);
       const sc = rad.scStations.find((s) => s.id === id) ?? null;
       let tProg = null, tPlay = null, prog2 = null, dj = '', title = '', state = '', created = '', stateSeen = '';
+      // RADIOSTART: wall seconds from tuning to first media progress, the dip, the announcer's line and the music's level back
+      const at = { progress: null, dip: null, line: null, lineEnd: null, back: null, minDuck: 1, game: {}, stillAtEnd: null, still: 0, text: '', kind: '' };
+      const g0 = rad.libraryClock, mark = (k) => { at.game[k] = Math.round((rad.libraryClock - g0) * 10) / 10; };
+      let clk = null;
       for (let i = 0; i < secs * 10; i++) {
         await sleep(100);
         const live = rad.currentLive;
+        {
+          const t = (performance.now() - t0) / 1000, c = (sc ?? live)?.musicClock ?? null, dk = sc ? sc.duckLevel : live?.duck ?? 1;
+          if (at.progress === null && c && clk !== null && c.pos !== clk) { at.progress = t; mark('progress'); }
+          if (at.line !== null && at.lineEnd === null) at.still = Math.max(at.still, Math.round(rad.gate.still * 10) / 10);
+          clk = c ? c.pos : clk;
+          at.minDuck = Math.min(at.minDuck, dk);
+          if (at.dip === null && dk < 1) { at.dip = t; mark('dip'); at.text = rad.announcerLine.slice(0, 60); at.kind = rad.announcer.currentKind ?? ''; }
+          if (at.dip !== null && at.back === null && dk >= 1) at.back = t;
+          if (at.line === null && rad.announcerLine) at.line = t;
+          if (at.line !== null && at.lineEnd === null && !rad.announcerLine) { at.lineEnd = t; mark('lineEnd'); at.stillAtEnd = Math.round(rad.gate.still * 10) / 10; }
+          if (at.back !== null) break;
+        }
         if (sc) {
           if (tPlay === null && sc.playState === 'playing') tPlay = (performance.now() - t0) / 1000;
           const m = window.__scMsgs.slice(n0).filter((x) => x.t >= t0);
           if (tProg === null && m.length) tProg = (m[0].t - t0) / 1000;
           if (m.length >= 3) prog2 = [m[0].pos, m[m.length - 1].pos];
           const dc = sc.djClock; if (dc && dc.dj) dj = dc.dj;
-          if (tProg !== null && i > secs * 6 && dj) break;
         } else if (live) {
           stateSeen = live.status + ':' + (live.playState ?? '');
-          if (live.status === 'ready' && live.playState === 'playing') { tPlay = (performance.now() - t0) / 1000; if (i > 80) break; }
+          if (live.playState === 'playing' && tPlay === null) tPlay = (performance.now() - t0) / 1000;
         }
       }
       if (sc) {
@@ -92,7 +107,7 @@ try {
         try { const w = sc.widget; if (w && w.getSounds) { created = await new Promise((res) => { const to = setTimeout(() => res('(getSounds timeout)'), 4000); w.getSounds((ss) => { clearTimeout(to); const hit = ss.find((s) => s.title === title); res(hit ? `${hit.created_at} (#${ss.indexOf(hit) + 1} of ${ss.length} loaded; ${Math.round((hit.duration ?? 0) / 60000)} min)` : `(title not in ${ss.length} loaded sounds; newest of them ${ss[0]?.created_at})`); }); }); } } catch (e) { created = 'err ' + e; }
         const dc = sc.djClock; if (dc) dj = dj || dc.dj;
       } else { title = rad.trackName; state = stateSeen; }
-      return { id, ok, kind: sc ? 'sc' : 'stream', station: au.stationName, state, title, created, secondsToFirstProgress: tProg, secondsToPlayingState: tPlay, progressPos: prog2, dj, announcerLine: rad.announcerLine, autoFill: sc ? !!sc.config.autoFill : null };
+      return { id, ok, at, kind: sc ? 'sc' : 'stream', station: au.stationName, state, title, created, secondsToFirstProgress: tProg, secondsToPlayingState: tPlay, progressPos: prog2, dj, announcerLine: rad.announcerLine, autoFill: sc ? !!sc.config.autoFill : null };
     }, { id, secs });
     r.failedHosts = [...failed].slice(0, 6);
     report.stations.push(r);

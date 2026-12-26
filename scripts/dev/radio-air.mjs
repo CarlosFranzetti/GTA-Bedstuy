@@ -91,15 +91,23 @@ try {
       const duckNow = () => Math.min(...rad.scStations.map((s) => s.duckLevel), ...[...rad.liveStations.values()].map((l) => l.duck));
       const playing = () => (sc ? sc.status === 'ready' && sc.playState === 'playing' : live ? live.playState === 'playing' : false);
       const pos = () => (sc ? sc.position : live?.audio?.currentTime ?? null);
-      const o = { id, kind, selected: ok, name: rad.current.name, tPlaying: null, lineStart: null, lineKind: '', lineText: '', lineEnd: null, startedAfterPlaying: null, playingThroughout: null,
+      const o = { id, kind, selected: ok, name: rad.current.name, tProgress: null, tDip: null, tBack: null, tStopped: 0, tPlaying: null, lineStart: null, lineKind: '', lineText: '', lineEnd: null, startedAfterPlaying: null, playingThroughout: null,
         posAtStart: null, posAtEnd: null, minDuck: 1, minDuckDb: 0, releasedTo: null, widgetVolMid: null, rampSteps: 0, histNew: [], spokenCalls: 0, notes: [] };
       let started = false, ended = false, wasPlayingAtStart = false, allPlaying = true, lastDuck = 1, volAsked = false;
       const steps = new Set();
       const limit = (waitPlay + waitLine + 30) * 1000;
+      let clk = null;
       while (performance.now() - t0 < limit) {
         await sleep(40);
         const p = playing();
         if (o.tPlaying === null && p) o.tPlaying = (performance.now() - t0) / 1000;
+        // RADIOSTART: first real progress (the media position changed), first dip, level back
+        const c = (sc ?? live)?.musicClock ?? null;
+        if (o.tProgress === null && c && clk !== null && c.pos !== clk) o.tProgress = (performance.now() - t0) / 1000;
+        clk = c ? c.pos : clk;
+        const d0 = kind === 'talk' ? 1 : duckNow();
+        if (o.tDip === null && d0 < 1) o.tDip = (performance.now() - t0) / 1000;
+        if (o.tDip !== null && o.tBack === null && d0 >= 1) o.tBack = (performance.now() - t0) / 1000;
         if (kind === 'talk') { if (performance.now() - t0 > 6000) break; continue; }
         const sp = host.speaking;
         const dk = duckNow();
