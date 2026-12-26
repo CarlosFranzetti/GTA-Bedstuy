@@ -144,7 +144,7 @@ function fill(n){
   if(it.img){
     const img=el('img',{alt:it.title,decoding:'async'}),fail=()=>{delete c.dataset.full;pic.replaceChildren(el('p',{textContent:'This picture did not load. Go to another card and back.'}))};
     img.onerror=fail;url(it).then(u=>img.src=u,fail);
-    if(it.pins){pic.className='pic map';const w=el('div',{className:'wrap'},img);for(const [id,name,x,y] of it.pins){if(!all.some(i=>i.id==='loc:'+id))continue;const b=el('button',{className:'pin',title:name});b.style.left=x+'%';b.style.top=y+'%';b.setAttribute('aria-label',name);b.onclick=()=>open('Locations','loc:'+id);w.append(b)}
+    if(it.pins){pic.className='pic map';const w=el('div',{className:'wrap'},img);for(const [id,name,x,y] of it.pins){if(!all.some(i=>i.id==='loc:'+id))continue;const b=el('button',{className:'pin',title:name});b.style.left=x+'%';b.style.top=y+'%';b.setAttribute('aria-label',name);b.onclick=e=>{let n=id,m=1e9;if(e.detail)for(const q of w.querySelectorAll('.pin')){const r=q.getBoundingClientRect(),d=Math.hypot(r.x+13-e.clientX,r.y+13-e.clientY);if(d<m){m=d;n=q.dataset.loc}}open('Locations','loc:'+n)};b.dataset.loc=id;w.append(b)}
       pic.replaceChildren(w);img.onload=()=>{if(it.at){pic.scrollLeft=img.width*it.at[0]/100-pic.clientWidth/2;pic.scrollTop=img.height*it.at[1]/100-pic.clientHeight/2}}}
     else{pic.replaceChildren(img);const w=words(it);if(w.length)c.lastChild.append(...w)}
     if(it.model){const b=el('button',{className:'turn',textContent:'Turn it around'});b.onclick=()=>turn(it,b);pic.append(b)}

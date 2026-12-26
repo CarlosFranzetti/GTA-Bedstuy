@@ -6,10 +6,10 @@
 # To make it turn in 3D add a seventh field: file:<name> (a model in open-models.txt), car:<type>, cast:<id>, place:<id>.
 # "= name" starts a batch; the first batch is what the front page calls new.
 = Night of 25 to 26 December
-rocket:seven | People | Real people: the new standard | rocket-1.jpg | 0,0,1840,440 + 0,440,1840,440 | You chose these for everyone (Microsoft Rocketbox, MIT). Our cast moves onto them next. Anything you would change?
+rocket:seven | People | Real people: the new standard | rocket-1.jpg | 0,20,920,420 + 920,20,920,420 | You chose these for everyone (Microsoft Rocketbox, MIT). The last man on the right is one of ours. Our cast moves onto them next. Happy with these seven?
 opencar:street1 | Vehicles | A found car on our street | opencar-street-1.jpg | | The eighties sedan in the running game, switched off for players. Right size, right look?
 opencar:street2 | Vehicles | The same car from behind | opencar-street-2.jpg | | The running game, switched off for players. The black glass is still to be fixed. Right look?
-opencar:dents | Vehicles | The same crash, twice | opencar-2-dents.jpg | Ours:0,0,480,270 + Found car:0,270,480,270 | Both after the same two hits. Is that enough damage?
+opencar:dents | Vehicles | The same crash, twice | opencar-2-dents.jpg | Ours:0,28,480,242 + Found car:0,298,480,242 | Both after the same two hits. Is that enough damage?
 clothes:1 | Clothes | Folds and wear, first four | clothes-1.jpg | Before:60,40,900,640 + Now:60,722,900,640 | Creases, pockets and faded knees. Better, or still not it?
 clothes:2 | Clothes | Folds and wear, next four | clothes-1.jpg | Before:940,40,1000,640 + Now:940,722,1000,640 | Creases, pockets and faded knees. Better, or still not it?
 eleven:candace | Radio voices | Candace, new voice | candace.mp3 | | ElevenLabs demo, not in the game. Is this closer to the personality you want?
