@@ -86,7 +86,7 @@ function fill(c: Ctx, o: Opening, off: number, i: number): void {
   }
   k.quad(k.m('window', kind === 'glass' ? 2 : i % 4), f.p(a0, o.y, off), f.p(a1, o.y, off), f.p(a1, y1, off), f.p(a0, y1, off), { hint: f.out, uv: detail > 0 ? kind === 'glass' ? [0.14, 0.16, 0.86, 0.92] : [0.085, 0.13, 0.915, 0.95] : [0, 0, 1, 1] }); // the painted white frame is cut off: the iron-dark one below replaces it
   if (detail > 1) { // frame and meeting rail
-    const fr = 0x24272a, t = 0.05;
+    const fr = 0x1d2023, t = kind === 'glass' ? 0.085 : 0.05;
     f.sbox(a0, a0 + t, o.y, y1, off, off + 0.035, fr, 'rf'); f.sbox(a1 - t, a1, o.y, y1, off, off + 0.035, fr, 'lf'); f.sbox(a0, a1, o.y, o.y + t, off, off + 0.035, fr, 'tf');
     if (kind === 'sash') f.sbox(a0, a1, o.y + o.h * 0.5 - 0.045, o.y + o.h * 0.5 + 0.045, off, off + 0.05, fr, 'tbf');
     else for (let a = a0 + 1.15; a < a1 - 0.5; a += 1.15) f.sbox(a - 0.03, a + 0.03, o.y, y1, off, off + 0.05, fr, 'lrf');
@@ -307,7 +307,7 @@ export function buildFront(f: Fac, s: FrontSpec, o: FrontCtx): void {
   const bh = s.base?.h ?? 0;
   if (cut) {
     const clip = (lo: number, hi: number): Hole[] => holes.filter((h) => h.y1 > lo && h.y0 < hi).map((h) => (h.y1 <= hi ? h : { ...h, arch: undefined }));
-    if (bh > 0) f.wall(o.wall, 0, W, 0, bh, clip(0, bh), colorOf(s.base!.colour));
+    if (bh > 0) f.wall(o.wall === f.M.stucco ? k.m('brickPainted') : o.wall, 0, W, 0, bh, clip(0, bh), colorOf(s.base!.colour)); // a brick foot under smooth render
     f.wall(o.wall, 0, W, bh, o.height, clip(bh, o.height), o.wallColour);
   } else if (bh > 0) f.rect(o.wall, 0, W, 0, bh, 0.015, colorOf(s.base!.colour));
   if (detail > 0) {
