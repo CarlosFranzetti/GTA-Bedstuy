@@ -34,3 +34,21 @@ Status: in progress (started 26 Dec 07:20 UTC). Behind `?rocket=1`.
   freed while playing. The Copy button copied the text. After a run that "never closed" the next start had our own people.
 - NOT checked: a shopkeeper in a room (the script stops the loop that fills rooms); outfit change (it reloads the page in the game;
   only the unit test for one body per player covers it); medium and high; phone in the browser beyond the cost boot.
+- Folders, path off: sim 23 files, 272 passed, 7 skipped, 2 todo (same commit as entities and game).
+
+## Cost, same start and crowd seed, one boot each (software rendering; step times taken on a busy box, drawing left out)
+| tier | path | draws | triangles | script heap MB | people pictures MB | longest step ms |
+|---|---|---|---|---|---|---|
+| low (500k, 220) | off | 195 | 356,177 | 518 | not measured | 221 |
+| low | on | 204 | 435,040 | 563 | 44 | 214 |
+| phone (300k, 150) | off | 77 | 282,259 | 331 | not measured | 46 |
+| phone | on | 79 | 278,909 | 366 | 26 worn, 37 held | 52 |
+| medium, high | | not measured | | | medium about 140 by estimate | |
+
+## Pictures (`docs/swarm/teams/sheets/`)
+`rp-final-street-new.jpg` and `-old.jpg` (DeKalb at Throop, low tier, same camera; the two boots' crowds differ: about 8 in view
+against 3), `rp-final-low-checks.jpg`, `rp-final-officer.jpg`.
+
+## Verdict
+low: technically ready, after the owner has seen the street picture. phone: budgets fine, heap +35 to 50 MB, needs his own phone first
+(`?rocket=1&debug=mem`). medium: not ready (never booted with this path). high: not checked.
