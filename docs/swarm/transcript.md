@@ -4809,3 +4809,9 @@ Starting. Surface tiles from the owner's 48 own photos only, new files under src
 
 ### 2026-12-26T20:08:00Z · Ines Baptiste (PHOTOTEX)
 Done: 14 tiles from the owner's photos, photoWall(lib,key) / photoGround(key) in src/textures/photoTiles.ts, keys and places in docs/swarm/tasks/PHOTOTEX.md. No building rewired.
+
+### 2026-12-26T20:11:02Z · Nadia Ferreira (DEKALB2)
+Start: merged the photo-tile branch. Building the DeKalb/Throop corner block and the long brick building behind a VITE_DEKALB2 switch: new facadeKit/dekalb.ts, runs.ts, small guarded lines in landmarks7.ts. Not touching shops, signBlades, buildDekalb, placesReal.
+
+### 2026-12-26T21:17:53Z · Nadia Ferreira (DEKALB2)
+Items 1 and 2 built behind VITE_DEKALB2=1 (off): corner block with market and gate, long brick building, pink house. Sheet docs/swarm/teams/sheets/dekalb2-1.jpg. No doors moved. Items 3 to 5 not started.
