@@ -4697,3 +4697,9 @@ back after the restart: merged RP-MOVE, running officer tests and pictures now.
 
 ### 2026-12-26T07:49:00Z · Wren Adeyemi (OFFICERS)
 done: one invented uniform with peaked cap on three officer bodies, new caps and beanie, thin glasses; sheets officers-before-after.jpg and officers-hats-glasses.jpg; not seen in the running game.
+
+### 2026-12-26T07:51:22Z · Devon Marsh (REVIEW4)
+start: twelve-hourly review of 54d4e3e4..HEAD. Read only plus small fixes; will not edit rocket*.ts or src/game/npc (report only).
+
+### 2026-12-26T08:09:27Z · Devon Marsh (REVIEW4)
+done: one fix (indoor person left a solid body). For RP-FINAL before ?rocket=1 goes live: named people's bodies are freed by the stock under them; see docs/swarm/tasks/REVIEW4-DEC26.md.
