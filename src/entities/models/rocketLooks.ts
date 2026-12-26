@@ -20,7 +20,7 @@ export const MASK_RGB: Record<LookClass | 'keep', V3> = { keep: [0, 0, 0], skin:
 
 /** what each body's garments are made of: denim keeps to washes a denim picture can carry, leather and canvas shoes to theirs */
 export type Cloth = 'denim' | 'twill' | 'shirt' | 'knit' | 'wool' | 'leather' | 'sneaker' | 'stripe';
-export interface BodyMeta { /** came with something on the head */ ownHat?: boolean;
+export interface BodyMeta { /** came with something on the head */ ownHat?: boolean; /** fair and red hair never suit this face */ darkHair?: boolean;
   ref: Partial<Record<LookClass | 'headSkin', V3>>;
   cloth: Partial<Record<LookClass, Cloth>>;
   /** lightest and darkest skin (L*) this face carries without looking wrong */ skinL: [number, number];
@@ -33,8 +33,8 @@ const META: Record<string, Omit<BodyMeta, 'ref'>> = {
   Male_Adult_08: { cloth: { top: 'shirt', bottom: 'twill', shoes: 'leather' }, skinL: [26, 74] },
   Female_Adult_05: { cloth: { layer: 'wool', top: 'shirt', bottom: 'denim', shoes: 'leather' }, skinL: [32, 74], hairL: 40, bigHair: true },
   Male_Adult_05: { cloth: { layer: 'twill', top: 'knit', bottom: 'twill', shoes: 'leather' }, skinL: [32, 74] },
-  Female_Adult_03: { cloth: { top: 'shirt', bottom: 'twill', shoes: 'leather' }, skinL: [28, 74], hairL: 36, bigHair: true },
-  Male_Adult_12: { cloth: { layer: 'denim', top: 'knit', bottom: 'denim', shoes: 'sneaker' }, skinL: [15, 58], hairL: 46 },
+  Female_Adult_03: { darkHair: true, cloth: { top: 'shirt', bottom: 'twill', shoes: 'leather' }, skinL: [28, 74], hairL: 36, bigHair: true },
+  Male_Adult_12: { darkHair: true, cloth: { layer: 'denim', top: 'knit', bottom: 'denim', shoes: 'sneaker' }, skinL: [15, 58], hairL: 46 },
 };
 
 // ---------------------------------------------------------------- colour helpers
@@ -51,7 +51,7 @@ const pickOf = <T>(a: readonly T[], r: number): T => a[Math.min(a.length - 1, Ma
  * Skin as people have it: measured-looking tones on one curve from very pale to very dark. Darker skin turns from pink to red-brown, and loses saturation again at the
  * dark end; the undertone (cool, neutral, olive or golden) moves it a little sideways. Hex colours are as a camera sees them in open shade.
  */
-export const SKIN_TONES = ['#dcb39b', '#d3a78c', '#c8997c', '#b98a6c', '#a6795d', '#8f674f', '#7a5541', '#654536', '#51392d', '#412e26', '#332520'] as const;
+export const SKIN_TONES = ['#cfa184', '#c89a7c', '#c09172', '#b98a6c', '#a6795d', '#8f674f', '#7a5541', '#654536', '#51392d', '#412e26', '#332520'] as const;
 /** the nearest tones of a spec's own skin colour, moved into the range the face can carry */
 export function skinTone(hex: string, range: [number, number], seed: string): string {
   const L = Math.min(range[1], Math.max(range[0], lstar(hex) + (roll(seed, 'skinL') - 0.5) * 5));
@@ -98,17 +98,17 @@ const HAIR_YOUNG = ['#120e0c', '#1a1310', '#241812', '#33221a', '#171212'], HAIR
 const OTHER_TOP = ['#6b2f33', '#2f4a3c', '#394a63', '#8a7a5c', '#4b4f56', '#a59a86', '#5c4634', '#7a868f', '#25272c', '#c9c3b5', '#5a5f45', '#8f5a3c', '#4a5f7e', '#6a5672', '#9a7b35'], OTHER_LEGS = ['#2a3346', '#1f2024', '#6f6350', '#8d8268', '#4a4d52', '#5f7288', '#4b4a38', '#3b2f28'];
 
 /** the pieces this seat can fit to a photographic head today. Left out: anything that has to blend into skin (painted beards), helmets and caps of office, the cane (held things are RP-MOVE's) */
-const HATS_OK: ReadonlySet<string> = new Set(['fitted', 'snapback', 'beanie', 'bucket', 'flatCap', 'kufi', 'kippah', 'fedora', 'headscarf', 'hijab', 'durag']);
-const ACC_OK: ReadonlySet<string> = new Set(['glasses', 'sunglasses', 'headphones', 'backpack']);
+const HATS_OK: ReadonlySet<string> = new Set(['fitted', 'snapback', 'beanie', 'bucket', 'kufi', 'kippah', 'fedora', 'durag']);      // built but judged not good enough beside photographed cloth: hijab, headscarf, flatCap
+const ACC_OK: ReadonlySet<string> = new Set(['glasses', 'sunglasses', 'headphones']);      // the backpack is a plain box: off
 
 /** One person's look on one body: the wardrobe's colours for this spec, laid on the garments the body actually has. Deterministic. */
-export function lookFor(meta: Pick<BodyMeta, 'cloth' | 'skinL' | 'hairL' | 'ownHat'>, spec: PedSpec, seed = spec.seed ?? spec.id, turn = 0): RocketLook {
+export function lookFor(meta: Pick<BodyMeta, 'cloth' | 'skinL' | 'hairL' | 'ownHat' | 'darkHair'>, spec: PedSpec, seed = spec.seed ?? spec.id, turn = 0): RocketLook {
   const age = spec.age ?? 'adult', has = (c: LookClass): boolean => !!meta.cloth[c], hatId = hatIdFor(spec), hat = !meta.ownHat && hatId && HATS_OK.has(hatId) ? hatId : null;
   const colour: Partial<Record<LookClass, string>> = {};
   colour.skin = skinTone(spec.skin, meta.skinL, seed);
   // hair: the spec's own if it has one, greyed with age; fair hair only on fair skin
   const skinL = lstar(spec.skin), r = roll(seed, 'hair');
-  let hair = skinL < 58 ? pickOf(HAIR_YOUNG, r) : r < 0.45 ? pickOf(HAIR_YOUNG, r / 0.45) : pickOf(HAIR_LIGHT, (r - 0.45) / 0.55);
+  let hair = skinL < 58 || meta.darkHair ? pickOf(HAIR_YOUNG, r) : r < 0.45 ? pickOf(HAIR_YOUNG, r / 0.45) : pickOf(HAIR_LIGHT, (r - 0.45) / 0.55);
   if (age === 'old') hair = pickOf(HAIR_GREY, r); else if (age === 'adult' && roll(seed, 'greying') < 0.1) hair = HAIR_GREY[3];
   if (lstar(hair) > (meta.hairL ?? 80)) hair = shade(hair, (meta.hairL ?? 80));
   colour.hair = hair;
@@ -137,7 +137,7 @@ export interface LookUniforms { uRef: { value: THREE.Vector3[] }; uTgt: { value:
 export function response(cls: LookClass, ref: V3, tgt: V3, cloth?: Cloth): V3 {
   const up = Math.log2(Math.max(0.004, lum(tgt)) / Math.max(0.004, lum(ref)));      // stops the garment is lifted (+) or lowered (-)
   if (cls === 'skin') return [0.82, up < 0 ? 0.92 : 1 - 0.12 * Math.min(3, up), lum(tgt) < 0.1 ? 0.58 : 0.68];
-  if (cls === 'hair') return [0.5, up > 0 ? 1 / (1 + 0.28 * up) : 1, 0.7];
+  if (cls === 'hair') return [Math.max(...tgt) - Math.min(...tgt) < 0.25 * Math.max(...tgt) ? 0.08 : 0.5, up > 0 ? 1 / (1 + 0.28 * up) : 1, 0.7];
   const chroma = cloth === 'denim' ? 0.55 : cloth === 'stripe' ? 0.6 : 0.45, g = up > 0 ? 1 / (1 + 0.2 * up) : 1 - 0.03 * Math.max(-4, up) * 0;
   return [chroma, g, cls === 'shoes' ? (cloth === 'leather' ? 0.55 : 0.8) : cloth === 'denim' ? 0.9 : 0.93];
 }
