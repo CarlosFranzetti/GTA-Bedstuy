@@ -221,5 +221,5 @@ ${id === 5 ? '#define GD_FLAG\n#define GD_UVM_X 2.7\n#define GD_UVM_Y 3.0' : '#d
 }
 
 export const GROUND_DETAIL_KEYS: Readonly<Record<string, GroundDetail>> = {
-  asphalt: 'asphalt', asphaltWorn: 'asphalt', concrete: 'concrete', bluestone: 'bluestone', laneLine: 'paint', crosswalk: 'paint', graniteCurb: 'curb',
+  asphalt: 'asphalt', asphaltWorn: 'asphalt', concrete: 'concrete', bluestone: 'bluestone', laneLine: 'paint', crosswalk: 'paint', lanePaint: 'paint', graniteCurb: 'curb',
 };

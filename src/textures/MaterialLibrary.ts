@@ -20,6 +20,7 @@ import { LOT_TONE_KEYS, TEXVAR_ON, patchLotTone } from './lotTone';
 import { FacadeSheet, SHEET_LAYERS, SHEET_LAYER_OF } from './facadeSheet';
 import { patchTreeTint } from './treeTint';
 import { patchShopGlass, patchWindow } from './windowShader';
+import { lanePaintPainter } from './painters/lanePaint';
 import { GROUND_DETAIL_KEYS, patchGroundDetail, GROUND_VARIATION, disposeVariationTexture, patchGroundVariation } from './groundVariation';
 import { CAR_FLAKE_NORMAL_SCALE, PLATE_VARIANTS, carPaintMaps, platePainter, tireSidewallPainter, type CarPaintMaps } from './painters/vehicle';
 import {
@@ -55,8 +56,15 @@ const ENV_INTENSITY: Partial<Record<MaterialKey, number>> = {
 };
 const PAINT_ENV_INTENSITY = 1.2;
 /** Keys whose albedo follows the non-repeating world-space ground variation field (ART). */
+/** LANES: the lane paint is tinted and faded per vertex; the 'paint' ground detail removes the stock multiply, so it is put back here */
+function patchLanePaintColor(m: THREE.MeshStandardMaterial): void {
+  m.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', '#ifdef USE_COLOR_ALPHA\ndiffuseColor *= vColor;\n#endif');
+  };
+  m.customProgramCacheKey = () => 'lanepaint1';
+}
 const GROUND_VARIATION_KEYS: Partial<Record<MaterialKey, 'asphalt' | 'concrete' | 'paint'>> = {
-  asphalt: 'asphalt', asphaltWorn: 'asphalt', concrete: 'concrete', bluestone: 'concrete', laneLine: 'paint', crosswalk: 'paint',
+  asphalt: 'asphalt', asphaltWorn: 'asphalt', concrete: 'concrete', bluestone: 'concrete', laneLine: 'paint', crosswalk: 'paint', lanePaint: 'paint',
 };
 
 /**
@@ -531,6 +539,14 @@ export class MaterialLibrary implements IMaterialLibrary {
       grate: { variants: 1, build: tex('grate', 256, 256, gratePainter, { roughness: 0.6, metalness: 0.6 }, { strength: 3, normalScale: 0.8, roughScale: 0.5 }) },
       laneLine: flat(['#f2f2ee', '#f2c21b'], { roughness: 0.8 }),
       crosswalk: { variants: 1, build: tex('crosswalk', 256, 256, crosswalkPainter) },
+      lanePaint: {
+        variants: 1,
+        build: (v) => {
+          const m = tex('lanePaint', 1024, 1024, lanePaintPainter, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4, roughness: 0.82, vertexColors: true })(v) as THREE.MeshStandardMaterial;
+          patchLanePaintColor(m); // before the ground detail patch, which drops the stock vertex-colour multiply
+          return m;
+        },
+      },
       brownstone: { variants: 2, build: tex('brownstone', 1024, 1024, brownstonePainter, {}, masonry) },
       brickRed: { variants: 4, build: tex('brickRed', 1024, 1024, brickPainter, {}, brickRelief) },
       brickPainted: alias('brickPainted', 2, 2, 1024, 1024, brickPainter, {}, brickRelief),
