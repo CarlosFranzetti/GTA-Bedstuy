@@ -15,7 +15,7 @@ import { PedLod } from './pedBodyHi';
 import { personSwap } from './pedMesh';
 import type { PedModel } from './pedBody';
 import { buildRocketPerson, rocketCount, rocketTemplate, type RocketTemplate } from './rocketPeople';
-import { lookFor, loadCastLooks, metaOf, type CastEntry, type RocketLook, type V3 } from './rocketLooks';
+import { lookFor, loadCastLooks, metaOf, skinTone, type CastEntry, type RocketLook, type V3 } from './rocketLooks';
 import { bodyFrom, buildKey, buildShapeOf, dressRocket, RK_BONES, SOURCE_BMI, type BodySource, type LevelName, type RocketDress } from './rocketBuild';
 import { ROCKET_HATS } from './rocketHats';
 import { RocketHands, type HandShapes } from './rocketHands';
@@ -29,19 +29,19 @@ export interface Named { body: string; skin?: string; hair?: string; hat?: HatId
  * character. Where the set has no face of a person's heritage the note says so.
  */
 export const NAMED: Readonly<Record<string, Named>> = {
-  'cast-pedro': { body: 'Male_Adult_12', skin: '#b98260', hair: '#1a120c', note: 'Colombian DJ, early thirties: denim-cut jacket in the outfit colour, short curls' },
+  'cast-pedro': { body: 'Male_Adult_04', hair: '#1a120c', note: 'Colombian DJ, early thirties: short curls and beard, brown skin as photographed' },
   'cast-lana': { body: 'Female_Adult_01', skin: '#e0b090', hair: '#d8d0bc', acc: [], note: 'platinum hair, her outfit colours; the hair is long, not the bob of the old body' },
-  'cast-adele': { body: 'Female_Adult_05', skin: '#b27c55', hair: '#3a2416', acc: ['glasses'], note: 'Filipino-American nurse: glasses, rust layer; the set has no Filipino face, this one is tinted' },
+  'cast-adele': { body: 'Female_Adult_05', skin: '#b27c55', hair: '#3a2416', acc: ['glasses'], note: 'Filipino-American nurse: glasses; the set has no Filipino face, this one is warmed one step' },
   'cast-stavros': { body: 'Business_Male_07', skin: '#c89472', hair: '#a8a8a8', note: 'promoter: big, bald, blazer and tie' },
   'cast-akira': { body: 'Male_Adult_10', skin: '#cfa07a', hair: '#0e0a08', acc: ['glasses'], note: 'Japanese-American: the set has NO East Asian man; this face may not read as one' },
-  'cast-clem': { body: 'Male_Adult_05', skin: '#6a422c', hair: '#a8a8a8', hat: 'beanie', note: 'sixty-one, grey beard, knit cap' },
+  'cast-clem': { body: 'Business_Male_05', hair: '#a8a8a8', hat: 'beanie', note: 'sixty-one, grey hair, knit cap; no brown or deep elder in the set, so the face is younger' },
   'cast-kyle': { body: 'Male_Adult_20', skin: '#d8a888', hair: '#4a3524', note: 'money at the bar' },
-  'cast-margo': { body: 'Business_Female_01', skin: '#77492f', hair: '#17110d', note: 'bartender, dark work shirt' },
-  'cast-remy': { body: 'Male_Adult_04', skin: '#553323', hair: '#0e0a08', acc: ['headphones'], note: 'sound engineer, black tee, headphones' },
-  'cast-hollis': { body: 'Male_Adult_03', skin: '#85553a', hair: '#c8c8cc', hat: 'flatCap', note: 'sixty-six, flat cap' },
-  odette: { body: 'Female_Adult_09', skin: '#6a422a', hair: '#bcbcc0', acc: ['glasses'], note: 'record shop owner, 71: grey hair, red glasses; the set has no locs on a woman' },
-  dj: { body: 'Male_Adult_14', skin: '#55341f', hair: '#2a2420', hat: 'snapback', acc: ['glasses'], note: 'resident DJ, bald under a gold cap' },
-  mohammed: { body: 'Wood_Male_01', skin: '#9a6644', hair: '#5a544e', note: 'bodega owner, Bangladeshi-born: work shirt, his own cap' },
+  'cast-margo': { body: 'Female_Party_02', hair: '#17110d', note: 'bartender, natural hair' },
+  'cast-remy': { body: 'Male_Adult_12', hair: '#0e0a08', acc: ['headphones'], note: 'sound engineer, deep skin as photographed, headphones' },
+  'cast-hollis': { body: 'Male_Adult_17', hair: '#c8c8cc', note: 'sixty-six, his own dark cap; no brown elder in the set' },
+  odette: { body: 'Business_Female_01', hair: '#bcbcc0', acc: ['glasses'], note: 'record shop owner, 71: grey hair, glasses; no brown or deep elder woman and no locs on a woman' },
+  dj: { body: 'Male_Adult_18', note: 'resident DJ, deep skin as photographed, hood up' },
+  mohammed: { body: 'Wood_Male_01', hair: '#5a544e', note: 'bodega owner, Bangladeshi-born: work shirt, his own cap' },
 };
 
 /** bodies an officer may wear: a shirt or a jacket with trousers, tinted one dark navy. No badge, patch or lettering on any of them. */
@@ -84,12 +84,19 @@ function misfit(b: Body, s: PedSpec): number {
 }
 
 /**
- * The tone actually asked of the shader. RP-CAST's darkest tone turns grey and loses the lips (lead, 26 Dec), so a body photographed brown or
- * deep is left as it is, and a lighter one is never tinted past `DARKEST`. `NAMED` keeps the tone each person should have when that is fixed.
+ * The tone asked of the shader stays close to the photograph (owner's look approved, lead, 26 Dec: a deep-skinned person gets a face photographed
+ * deep or brown, never a light face painted dark; the darkest tone turns grey). Brown and deep faces are left as they are; a tan or light one is
+ * never tinted more than one step (10 L*) below the body's own tone.
  */
-export const DARKEST = '#7a5541';
-export const safeSkin = (want: string | undefined, tone: string | undefined): string | undefined =>
-  !want || tone === 'brown' || tone === 'deep' ? undefined : lstar(want) < lstar(DARKEST) ? DARKEST : want;
+export const floorTone = (tone: string | undefined): number => TONE_L[tone ?? 'tan'] - 10;
+export function safeSkin(want: string | undefined, tone: string | undefined): string | undefined {
+  if (!want || tone === 'brown' || tone === 'deep') return undefined;
+  const floor = floorTone(tone);
+  return lstar(want) >= floor ? want : skinTone(want, [floor, 100], 'floor');
+}
+/** a spec this dark is only ever given a face photographed brown or deep */
+export const DARK_SPEC = 50;
+const darkBody = (b: Body): boolean => b.tone === 'brown' || b.tone === 'deep';
 
 export interface Person { body: string; look: RocketLook; officer?: boolean; named?: boolean }
 
@@ -109,8 +116,12 @@ export function personFor(spec: PedSpec, seed: string, bodies: readonly Body[]):
     body = pool[h32(seed) % Math.max(1, pool.length)];
   } else if (fixed) body = find(fixed.body);
   else {
-    const fits = bodies.filter((b) => (b.sex ?? 'm') === sex && (kid ? b.age === 'child' : old ? b.age === 'elder' : b.age === 'adult' || b.age === 'young') && !RESERVED.has(b.name))
+    const dark = lstar(spec.skin) < DARK_SPEC, grown = (b: Body): boolean => b.age === 'adult' || b.age === 'young';
+    const pool = (age: (b: Body) => boolean) => bodies.filter((b) => (b.sex ?? 'm') === sex && age(b) && (!dark || darkBody(b)) && !RESERVED.has(b.name))
       .map((b) => [misfit(b, spec), b] as const).filter(([d]) => d < Infinity).sort((a, b) => a[0] - b[0]);
+    let fits = pool(kid ? (b) => b.age === 'child' : old ? (b) => b.age === 'elder' : grown);
+    // no brown or deep elder in the set: a grown face with grey hair rather than a light face painted dark
+    if (!fits.length && old && dark) fits = pool(grown);
     // the few that suit about as well as the best are all in the draw, so strangers of one kind are not all one body
     const near = fits.filter(([d]) => d <= fits[0][0] + 0.7);
     body = near.length ? near[h32(`${seed}|body`) % near.length][1] : undefined;
@@ -124,6 +135,7 @@ export function personFor(spec: PedSpec, seed: string, bodies: readonly Body[]):
     top: calm(layered && under ? under : spec.top.color), layer: layered ? calm(spec.top.color) : undefined,
     bottom: calm(spec.bottom.color), shoes: calm(spec.shoes.color),
   };
+  if (old && body.age !== 'elder' && !fixed) colour.hair = '#b4b4b8';
   let hat = hatIdFor(spec) as HatId | null, acc = look.accessories;
   if (fixed) { if (fixed.hat !== undefined) hat = fixed.hat; if (fixed.acc) acc = [...new Set([...fixed.acc, ...look.accessories])]; }
   if (spec.role === 'cop') {

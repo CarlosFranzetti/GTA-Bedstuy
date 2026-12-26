@@ -13,7 +13,7 @@ import { sitPose } from '@/entities/models/sitPose';
 import { handsOf } from '@/entities/models/pedHands';
 import { adoptRocket, readBakedHands, resetRocket, rocketTemplate, rocketCount, type RocketEntry } from '@/entities/models/rocketPeople';
 import { registerCast, type CastEntry } from '@/entities/models/rocketLooks';
-import { buildNamed, DARKEST, NAMED, OFFICER_BODIES, personFor, resetRocketNamed, type Body } from '@/entities/models/rocketNamed';
+import { buildNamed, DARK_SPEC, floorTone, NAMED, OFFICER_BODIES, personFor, resetRocketNamed, type Body } from '@/entities/models/rocketNamed';
 import { buildPerson, personSwap } from '@/entities/models/pedMesh';
 import { CAST_MEMBERS } from '@/game/story/cast/cast';
 import { castSpec } from '@/game/story/cast/specs';
@@ -59,11 +59,12 @@ describe('one person of ours, one realistic body', () => {
       expect(new Set(all.map((p) => JSON.stringify([p.look.colour.skin, p.look.colour.hair, p.look.build.bmi]))).size, `${m.id} is one person`).toBe(1);
     }
   });
-  it('never asks the shader for a tone it cannot make', () => {
+  it('gives a deep-skinned person a face photographed deep or brown, and never tints more than a step darker', () => {
     for (const s of PED_SPECS) {
-      const p = person(s); if (!p?.look.colour.skin) continue;
-      expect(['brown', 'deep'], s.id).not.toContain(of(p.body).tone);
-      expect(lstar(p.look.colour.skin), s.id).toBeGreaterThanOrEqual(lstar(DARKEST) - 0.01);
+      const p = person(s); if (!p) continue;
+      const tone = of(p.body).tone, skin = p.look.colour.skin;
+      if (s.role !== 'cop' && lstar(s.skin) < DARK_SPEC) expect(['brown', 'deep'], s.id).toContain(tone);
+      if (skin) { expect(['tan', 'light'], s.id).toContain(tone); expect(lstar(skin), s.id).toBeGreaterThanOrEqual(floorTone(tone) - 3); }
     }
   });
   it('gives children the children bodies, plain, and grown-ups never a child body', () => {
