@@ -945,7 +945,7 @@ const menu = new Menu(overlay, {
   onRadioVolume: (v) => audio.setRadioVolume(v),
   onRadioLibrary: () => radioUi.open(),
   onInvertLookY: (b) => { input.invertLookY = b; },
-  onReset: () => { clearMissionData(); missions.story.reset(); inventory.reset(PROCEDURAL_RECORDS); clearPhoneData(); phone.messages.length = 0; phone.version++; interiors.abandon(); const b = player.vehicle ? player.vehicle.body : player.body; b.pos.x = HOME.x; b.pos.z = HOME.z; b.vel.x = 0; b.vel.z = 0; },
+  onReset: () => { missions.restore({ v: 1, completed: [], cash: 0 }); clearMissionData(); missions.story.reset(); inventory.reset(PROCEDURAL_RECORDS); clearPhoneData(); phone.messages.length = 0; phone.version++; interiors.abandon(); const b = player.vehicle ? player.vehicle.body : player.body; b.pos.x = HOME.x; b.pos.z = HOME.z; b.vel.x = 0; b.vel.z = 0; },
 }, {
   touch: isTouch, openOnPointerUnlock: false, initialQuality: quality, ignoreSavedQuality: params.has('q'), saves,
   mixer: audio.mixer, graphics: graphicsStore, getQuality: () => quality, auto: !params.has('q') && params.get('perf') !== '0', map,
@@ -979,11 +979,12 @@ saves.bind({
 }, {
   newGame: () => {
     newGameScenes();
+    missions.restore({ v: 1, completed: [], cash: 0 }); // REVIEW5: drops the running job and what was done, or the next save writes them into the new game
     clearMissionData(); missions.story.reset(); inventory.reset(PROCEDURAL_RECORDS); clearPhoneData(); phone.messages.length = 0; phone.version++;
     interiors.abandon(); if (player.inVehicle) player.exit();
     const b = player.body; b.pos.x = HOME.x; b.pos.z = HOME.z; b.vel.x = 0; b.vel.z = 0;
     dayNight.timeOfDay = 8; prevHour = 8; gameDay = 0; weather.setState('dry', true); wanted.stars = 0; police.setBusts(0); police.heat.reset(); tutorial.newGame(); vitals.reset(); blood.clear();
-    pendingLook = sameLook(PEDRO_LOOK, bootLook) ? null : { ...PEDRO_LOOK };
+    pendingLook = { ...PEDRO_LOOK }; // always, also when he is Pedro already: the reload starts everything fresh and plays the opening
   },
   // the player model is built once at boot, so a different look (new game, or a save with another look) is applied by autosaving and reloading
   afterApply: (kind) => { if (kind === 'load') tutorial.cancel(); input.endFrame(); story.resync(); if (pendingLook) { saves.autosave(Date.now(), true, true); location.reload(); } },
