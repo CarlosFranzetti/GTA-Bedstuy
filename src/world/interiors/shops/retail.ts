@@ -191,9 +191,9 @@ function boxRoom(k: ShopKit, r: RetailDef): Plan {
   for (let s = 0; s < 3; s++) { k.box(-1.6, 0.7 + s * 0.45, -d / 2 + 0.16, 1.7, 0.03, 0.28, '#6b5238'); k.label(s % 2 ? 'packs' : 'boxes', -1.6, 0.86 + s * 0.45, -d / 2 + 0.2, 1.6, 0.28, 's', 0.95); }
   k.col.solid(-1.6, -d / 2 + 0.16, 1.8, 0.34);
 
-  // the mirror on the east wall: a tall pale pane in a frame (a lens stands in for the reflection)
+  // the mirror on the east wall: a pale pane hung clear of the floor, in a frame (a lens stands in for the reflection)
   const mz = d / 2 - 2.6, mx = w / 2 - 0.02;
-  k.face(mx, 1.2, mz, 1.1, 2.1, 'w', '#5b3a24'); k.face(mx - 0.006, 1.2, mz, 0.96, 1.96, 'w', '#cfe2ea', 1.02); k.face(mx - 0.012, 1.45, mz - 0.22, 0.06, 1.2, 'w', '#f4fbff', 1.02);
+  k.face(mx, 1.25, mz, 1.1, 1.82, 'w', '#5b3a24'); k.face(mx - 0.006, 1.25, mz, 0.96, 1.6, 'w', '#cfe2ea', 1.02); k.face(mx - 0.012, 1.4, mz - 0.22, 0.06, 1.0, 'w', '#f4fbff', 1.02);
   k.label('look', mx - 0.02, 2.42, mz, 0.9, 0.17, 'w');
 
   for (const rail of r.rails) dressBay(k, r, rail.at, rail.slot, stock(r.prefix, rail.slot));

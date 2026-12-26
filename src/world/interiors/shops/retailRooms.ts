@@ -10,7 +10,7 @@ import { disc, ring } from './extra';
 import { boards, carpet, checker, haircuts, paper, picture, plaster, reflection } from './retailPaint';
 import { MORE } from './retailRooms2';
 import {
-  type Foot, bakeLight, carton, cat, cone, fan, hanger, hat, pendant, radio, rail, rod, roomShell, scuffs, shoe, skin, slab, solid, stack, tape, tube,
+  type Foot, bakeLight, carton, cat, cone, mirrorOn, fan, hanger, hat, pendant, radio, rail, rod, roomShell, scuffs, shoe, skin, slab, solid, stack, tape, tube,
 } from './retailParts';
 
 export interface Plan {
@@ -148,7 +148,7 @@ function cardigan(k: ShopKit, atlas: AtlasDef, rng: Rng): Plan {
 
   // the mirror, the floor's life
   const mz = 2.75;
-  k.face(x - 0.025, 1.15, mz, 0.92, 2.1, 'w', '#5a3424'); k.label('mirror', x - 0.031, 1.15, mz, 0.78, 1.96, 'w', 1.1); k.label('look', x - 0.032, 2.3, mz, 0.8, 0.15, 'w');
+  mirrorOn(k, x, mz, 0.84, '#8a5a30'); k.label('look', x - 0.032, 2.3, mz, 0.8, 0.15, 'w');
   scuffs(k, rng, w, d, 34);
   tape(k, 0.95, 2.75, 0.3, Math.PI / 2); tape(k, -1.0, -3.0, 0.5, 0.2, '#8a8f94');
   tape(k, 0, z - 0.55, 1.2, 0, '#2a211a');
@@ -277,7 +277,7 @@ function fade(k: ShopKit, atlas: AtlasDef, rng: Rng): Plan {
 
   // the full-length glass by the door, the pole, a fan, a broom, the floor's life
   const mz = 2.55;
-  k.face(x - 0.025, 1.12, mz, 0.84, 2.04, 'w', '#4a3424'); k.label('mirror', x - 0.031, 1.12, mz, 0.72, 1.9, 'w', 1.1); k.label('look', x - 0.032, 2.28, mz, 0.8, 0.15, 'w');
+  mirrorOn(k, x, mz, 0.8, '#6b4a2c'); k.label('look', x - 0.032, 2.28, mz, 0.8, 0.15, 'w');
   const px = 1.55, pz = z - 0.3;
   cone(k, px, pz, 0, 0.14, 0.9, 0.05, '#3c3d40', 8); for (let i = 0; i < 12; i++) cone(k, px, pz, 0.9 + i * 0.055, 0.08, 0.955 + i * 0.055, 0.08, ['#c8372a', '#eef0ee', '#2b6c9e', '#eef0ee'][i % 4], 10, 1.6); k.ball(px, 1.63, pz, 0.09, '#d9dde0');
   k.col.solid(px, pz, 0.3, 0.3); feet.push({ x: px, z: pz, w: 0.28, d: 0.28 });

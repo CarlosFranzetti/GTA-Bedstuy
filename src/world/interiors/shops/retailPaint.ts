@@ -61,26 +61,44 @@ export const plaster = art(256, 256, 11, (g, w, h, r) => {
   speckle(g, w, h, r, 700, 1.6, ['rgba(0,0,0,0.14)', 'rgba(255,255,255,0.14)']);
 });
 /**
- * what a mirror shows: a soft copy of the wall opposite (painted small and drawn large, so nothing in it is sharp), the floor
- * running up to it, a bevel round the glass and one sheen across it. `things` are [x0, y0, x1, y1, colour] as parts of the pane.
+ * what a mirror shows: the room behind whoever looks, in one-point perspective (BUGS26: a flat picture of a wall read as a glass
+ * door): ceiling with its tube lights, both side walls running away, the far wall small with its things, the floor's lines, and a
+ * rail of clothes on one side. Painted small and drawn large so nothing in it is sharp; a silver tint and two sheens go over it.
+ * `things` are [x0, y0, x1, y1, colour] on the far wall as parts of a full pane (floor line at 0.73).
  */
 export function reflection(wall: string, low: string, floor: string, things: ReadonlyArray<[number, number, number, number, string]>): Panel {
   return art(192, 384, 13, (g, w, h) => {
-    const soft = document.createElement('canvas'); soft.width = 32; soft.height = 64;
-    const s = soft.getContext('2d') ?? g, sw = s === g ? w : 32, sh = s === g ? h : 64;
-    const put = (x0: number, y0: number, x1: number, y1: number, c: string): void => { s.fillStyle = c; s.fillRect(x0 * sw, y0 * sh, (x1 - x0) * sw, (y1 - y0) * sh); };
-    put(0, 0, 1, 1, wall); put(0, 0.57, 1, 0.73, low); put(0, 0.73, 1, 1, floor);
-    for (const t of things) put(t[0], t[1], t[2], t[3], t[4]);
-    put(0, 0.73, 1, 0.76, 'rgba(0,0,0,0.35)');
+    const soft = document.createElement('canvas'); soft.width = 64; soft.height = 128;
+    const s = soft.getContext('2d') ?? g, sw = s === g ? w : 64, sh = s === g ? h : 128;
+    const poly = (c: string, pts: Array<[number, number]>): void => { s.fillStyle = c; s.beginPath(); pts.forEach(([x, y], i) => (i ? s.lineTo(x * sw, y * sh) : s.moveTo(x * sw, y * sh))); s.closePath(); s.fill(); };
+    const box = (x0: number, y0: number, x1: number, y1: number, c: string): void => poly(c, [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]);
+    // the far wall is most of the pane, so the room is wide and short and not a corridor: x 0.14 to 0.86, y 0.17 to 0.68
+    const L = 0.14, R = 0.86, T = 0.17, B = 0.68;
+    box(0, 0, 1, 1, wall);
+    poly('#e6e2d6', [[0, 0], [1, 0], [R, T], [L, T]]); // ceiling
+    poly(floor, [[0, 1], [1, 1], [R, B], [L, B]]);
+    for (const x of [-0.5, 0, 0.5, 1, 1.5]) poly('rgba(0,0,0,0.3)', [[x, 1], [x + 0.025, 1], [0.505, B], [0.5, B]]); // boards to the vanishing point
+    for (const y of [0.69, 0.77, 0.89]) box(L - (y - B) * 0.6, y, R + (y - B) * 0.6, y + 0.006, 'rgba(0,0,0,0.25)');
+    for (const x of [0.32, 0.64]) poly('#ffffff', [[x - 0.12 + (x - 0.32) * 0.5, 0.02], [x - 0.02 + (x - 0.32) * 0.5, 0.02], [x + 0.04, T - 0.04], [x, T - 0.04]]);
+    poly('rgba(0,0,0,0.22)', [[0, 0], [L, T], [L, B], [0, 1]]); // side walls
+    poly('rgba(0,0,0,0.1)', [[1, 0], [R, T], [R, B], [1, 1]]);
+    poly(low, [[0, 0.72], [L, 0.55], [L, B], [0, 1]]); poly(low, [[1, 0.72], [R, 0.55], [R, B], [1, 1]]);
+    box(L, 0.55, R, B, low);
+    for (const [x0, y0, x1, y1, c] of things) {
+      const X = (x: number): number => L + x * (R - L), Y = (y: number): number => T + (Math.min(y, 0.73) / 0.73) * (B - T);
+      box(X(x0), Y(y0), X(x1), Y(y1), c);
+    }
+    // a rail of clothes running away on the left, hung from their shoulders
+    const hang = things.map((t) => t[4]);
+    poly('#2a2c30', [[0, 0.385], [L, 0.425], [L, 0.433], [0, 0.4]]);
+    for (let i = 0; i < 6; i++) {
+      const u = i / 6, x = u * L, wide = 0.05 - u * 0.022, top = 0.4 + u * 0.032, bot = 0.76 - u * 0.16;
+      poly(hang[i % Math.max(1, hang.length)] ?? low, [[x, top + 0.02], [x + wide / 2, top], [x + wide, top + 0.02], [x + wide, bot], [x, bot + 0.01]]);
+    }
     if (s !== g) { g.imageSmoothingEnabled = true; g.drawImage(soft, 0, 0, w, h); }
-    const dim = g.createLinearGradient(0, 0, 0, h);
-    dim.addColorStop(0, 'rgba(90,130,145,0.22)'); dim.addColorStop(0.55, 'rgba(50,85,100,0.3)'); dim.addColorStop(1, 'rgba(12,22,30,0.5)');
-    g.fillStyle = dim; g.fillRect(0, 0, w, h);
-    for (const [x, wide, a] of [[0.52, 0.2, 0.2], [0.78, 0.05, 0.28]]) { g.fillStyle = `rgba(255,255,255,${a})`; g.beginPath(); g.moveTo(w * x, 0); g.lineTo(w * (x + wide), 0); g.lineTo(w * (x + wide - 0.5), h); g.lineTo(w * (x - 0.5), h); g.closePath(); g.fill(); }
-    const bevel = (pts: Array<[number, number]>, c: string): void => { g.fillStyle = c; g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.closePath(); g.fill(); };
-    const b = 11;
-    bevel([[0, 0], [w, 0], [w - b, b], [b, b]], 'rgba(245,252,255,0.75)'); bevel([[0, 0], [b, b], [b, h - b], [0, h]], 'rgba(235,246,250,0.55)');
-    bevel([[w, 0], [w, h], [w - b, h - b], [w - b, b]], 'rgba(20,32,38,0.55)'); bevel([[0, h], [b, h - b], [w - b, h - b], [w, h]], 'rgba(20,32,38,0.6)');
+    g.fillStyle = 'rgba(170,200,210,0.16)'; g.fillRect(0, 0, w, h); // the silvering
+    for (const [x, wide, a] of [[0.5, 0.16, 0.22], [0.74, 0.05, 0.3]]) { g.fillStyle = `rgba(255,255,255,${a})`; g.beginPath(); g.moveTo(w * x, 0); g.lineTo(w * (x + wide), 0); g.lineTo(w * (x + wide - 0.45), h * 0.55); g.lineTo(w * (x - 0.45), h * 0.55); g.closePath(); g.fill(); }
+    g.strokeStyle = 'rgba(245,252,255,0.8)'; g.lineWidth = 5; g.strokeRect(3, 3, w - 6, h - 6);
   });
 }
 /** a barbershop chart: four heads, four cuts */

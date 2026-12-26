@@ -21,3 +21,10 @@ Scratch: <scratchpad>/bugs26/ (hosted builds, shots). One commit per fault, mess
   Kush, the laundromat, the school lobby and gym (47.4k). After, 0 in all 20 off-map rooms; roof 47.4k as before (it is outdoors).
   Room views after: 2k to 68k triangles, 23 to 100 draws (the club's 100 is unchanged from before).
 - Not measured at medium: the switch is the same code on every tier. Test: `tests/unit/world/indoor-trains.test.ts`.
+
+## 3. Shop mirrors
+- Why they read as doors: floor to head height, a proud frame like a door case, dim or blank glass.
+- Now: `mirrorOn` (retailParts) hangs the glass from 0.45 m up with wall under it, a frame, a pale lip and a shelf; `reflection` (retailPaint) paints a
+  room in perspective (ceiling tubes, side walls, floor lines, a rail of clothes, the far wall's things) with a silver tint and sheen. No second render.
+- Cardigan, fade, Hype, Crease, Screws. Battery has no mirror. Flat faces only: cardigan and fade +4 triangles, the other three about -66; draws unchanged.
+- Test: in `stores3.test.ts`. Seen in pictures only; whether they read as mirrors to him is his call.

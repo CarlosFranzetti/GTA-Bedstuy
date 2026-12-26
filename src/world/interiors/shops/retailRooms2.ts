@@ -9,7 +9,7 @@ import { disc, ring } from './extra';
 import { art, blot, speckle, reflection } from './retailPaint';
 import type { Layout, Plan } from './retailRooms';
 import {
-  type Foot, bakeLight, carton, cat, cone, hanger, hat, pendant, radio, rail, rod, roomShell, scuffs, shoe, skin, slab, solid, stack, tape, tube,
+  type Foot, bakeLight, carton, cat, cone, mirrorOn, hanger, hat, pendant, radio, rail, rod, roomShell, scuffs, shoe, skin, slab, solid, stack, tape, tube,
 } from './retailParts';
 
 const sign = (w: number, h: number, text: string, bg: string, fg: string): Panel => ({ kind: 'sign', w, h, text, bg, fg });
@@ -33,15 +33,6 @@ const pegboard = art(256, 256, 17, (g, w, h, r) => {
   for (let x = 8; x < w; x += 16) for (let y = 8; y < h; y += 16) { g.beginPath(); g.arc(x, y, 2.6, 0, 7); g.fill(); }
 });
 
-/** a glass pane in a frame that stands proud of the wall: on the east wall, seen from the room */
-function mirrorOn(k: ShopKit, x: number, y: number, z: number, w: number, h: number, frame: string): void {
-  k.label('mirror', x - 0.012, y, z, w, h, 'w', 1.08);
-  for (const s of [-1, 1]) {
-    k.box(x - 0.045, y - h / 2 - 0.09, z + s * (w / 2 + 0.05), 0.09, h + 0.18, 0.1, frame);
-    k.box(x - 0.045, y + (s * h) / 2 - 0.05, z, 0.09, 0.1, w, frame);
-    k.box(x - 0.025, y - h / 2, z + s * (w / 2 - 0.015), 0.025, h, 0.025, '#f4f8fa');
-  }
-}
 /** a post of a queue barrier */
 function post(k: ShopKit, x: number, z: number, color: string, h = 0.98): void {
   cone(k, x, z, 0, 0.15, 0.035, 0.14, color, 10); rod(k, [x, 0.035, z], [x, h, z], 0.045, color); k.ball(x, h + 0.02, z, 0.05, color);
@@ -138,7 +129,7 @@ function hype(k: ShopKit, atlas: AtlasDef, rng: Rng): Plan {
   k.label('name', 0, h - 0.5, -z + 0.05, 3.2, 0.47, 's'); k.label('wall', 0, h - 0.98, -z + 0.05, 2.4, 0.38, 's');
   k.label('nophoto', x - 0.035, 2.35, -1.8, 0.9, 0.3, 'w');
 
-  mirrorOn(k, x, 1.15, 2.2, 0.85, 1.95, '#c9ccd0'); k.label('look', x - 0.035, 2.34, 2.2, 0.8, 0.15, 'w');
+  mirrorOn(k, x, 2.2, 0.85, '#8e939a'); k.label('look', x - 0.035, 2.34, 2.2, 0.8, 0.15, 'w');
   k.box(-x + 0.3, 0, z - 0.8, 0.45, 0.4, 0.8, '#e6e4dd'); k.col.solid(-x + 0.3, z - 0.8, 0.45, 0.8); feet.push({ x: -x + 0.3, z: z - 0.8, w: 0.45, d: 0.8 });
   scuffs(k, rng, w, d, 14);
   for (const sz of [-2.6, 1.6]) tube(k, -1.6, h, sz, 1.2);
@@ -233,7 +224,7 @@ function crease(k: ShopKit, atlas: AtlasDef, rng: Rng): Plan {
   k.label('name', 0, h - 0.27, -z + 0.05, 2.9, 0.42, 's'); k.label('wall', 0.75, h - 0.65, -z + 0.05, 1.9, 0.3, 's');
   k.label('never', x - 0.035, 2.45, -0.6, 1.3, 0.26, 'w');
 
-  mirrorOn(k, x, 1.15, -0.55, 0.85, 1.95, '#d8f04a'); k.label('look', x - 0.035, 2.3, -0.55, 0.8, 0.15, 'w');
+  mirrorOn(k, x, -0.55, 0.85, '#d8f04a'); k.label('look', x - 0.035, 2.3, -0.55, 0.8, 0.15, 'w');
   // the floor mirror for shoes only, leaning
   k.box(x - 0.14, 0, 1.35, 0.2, 0.05, 0.5, '#c9ccd0');
   scuffs(k, rng, w, d, 16); tape(k, 0, z - 0.6, 1.2, 0, '#2a211a');
@@ -366,7 +357,7 @@ function screws(k: ShopKit, atlas: AtlasDef, rng: Rng): Plan {
   k.col.solid(x - 0.4, 2.55, 0.5, 0.5); feet.push({ x: x - 0.4, z: 2.55, w: 0.45, d: 0.45 });
   k.label('sale', x - 0.035, 2.0, 2.2, 0.8, 0.3, 'w');
 
-  mirrorOn(k, x, 1.15, 3.35, 0.7, 1.8, '#4f5a44');
+  mirrorOn(k, x, 3.35, 0.72, '#4f5a44');
   scuffs(k, rng, w, d, 34); tape(k, 0, z - 0.6, 1.2, 0, '#2a211a'); tape(k, 0.8, -2.2, 0.5, 0.3);
   for (const sz of [-2.0, 0.5, 2.8]) tube(k, 0.45, h, sz, 1.3);
   const lamps = [
