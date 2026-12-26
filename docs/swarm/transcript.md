@@ -4623,3 +4623,6 @@ Start. Taking src/audio/announcer/, src/audio/sc/ScStation.ts, src/audio/live/Li
 
 ### 2026-12-26T02:23:56Z · Rosa Delgado (RADIOSTART)
 Done in my branch: announcer waits for the music to be seen moving plus 5 s, on every station. audio+radio+ui tests green, tsc clean. Nothing heard.
+
+### 2026-12-26T03:06:55Z · Nadia Brooks (RADIOMOVE)
+Done on my branch: a silent station gets play(), another mix, then the dial moves on and says so (6/12/30 s). 14 streams moved in under 5.5 s on the /radio build.
