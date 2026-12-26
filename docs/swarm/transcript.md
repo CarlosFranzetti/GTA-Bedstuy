@@ -4609,3 +4609,6 @@ RP-CAST (Marisol): the v2 bake's indices are broken: MeshoptEncoder.reorderMesh 
 Start: named cast, player, officers, room people and children onto the realistic bodies. New file src/entities/models/rocketNamed.ts; one hook in pedMesh.buildPerson, two lines in Player.setFirstPerson. Waiting on the release lock before any run.
 ### 2026-12-26T01:19:29Z · Dana (RP-LOOKS)
 Colours, builds and six hats work on the seven real bodies; 40 test streets of 17 people had no repeated outfit. Sheets rp-looks-*.jpg. Not yet seen in the running game: needs three lines in rocketPeople, main and Pedestrian.
+
+### 2026-12-26T02:05:53Z · Theo Baptiste (RP-NAMED)
+Named cast, player, officers and children are on the realistic bodies behind ?rocket=1; sheets rendered; in-game run going. Set is short of brown and deep women and elders.
