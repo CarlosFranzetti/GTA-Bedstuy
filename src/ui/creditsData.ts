@@ -91,6 +91,7 @@ export const THANKS: ReadonlyArray<{ title: string; text: string }> = [
   { title: 'Textures', text: 'CC0 texture sets from ambientCG and Poly Haven' },
   { title: 'Models', text: 'Kenney Car Kit and Quaternius characters (CC0)' },
   { title: 'People', text: 'MakeHuman base mesh and rig data (CC0)' },
+  { title: 'Open car (with ?opencars=1)', text: '“80s Generic midsize sedan - Low poly model” (Fairheaven LT ’80) by Daniel Zhabotinsky, sketchfab.com/DanielZhabotinsky, CC BY 4.0 (creativecommons.org/licenses/by/4.0), modified: geometry only, reduced and refitted' },
   { title: 'Map data', text: 'NYC Open Data: MapPLUTO and Building Footprints' },
   { title: 'Voices', text: 'Kokoro-82M on-device neural voices' },
   { title: 'Radio', text: 'Boiler Room, Dekmantel, Resident Advisor, Mixmag, FACT, Rinse FM, Soulection, The Lot Radio, dublab, KEXP 90.3, Radio Paradise, WFMU 91.1, SomaFM and WNYC 93.9 FM: the DJs and stations whose own public streams the radio plays' },

@@ -4580,3 +4580,11 @@ Done: four loading picture directions (sheet docs/swarm/teams/sheets/loadart2.jp
 
 ### 2026-12-26T00:14:21Z · Theo Marsh (DECK2)
 Rebuilding the review deck: new cards first, one line of data per card. My files: scripts/dev/review/.
+### 2026-12-26T00:14:05Z · Nora (RESOURCES)
+Writing docs/swarm/tasks/RESOURCES.md: free computers, the owner's Mac, plugins, three first steps.
+### 2026-12-25T23:49:23Z · Nadia (FACADEKIT)
+record types + validation + builder in src/world/landmarks/facadeKit/, kind 'facade' hooked into the landmarks layer, 9 tests green, tsc clean. Now placing sample lots on the real map.
+### 2026-12-25T23:49:26Z · Nadia (CLOTHES)
+Folds are modelled once as small maps and painted into the existing person texture; first sheet looks right, tuning the armhole seam next.
+### 2026-12-25T23:45:24Z · Nora (HEADS)
+started; 35 minutes; eyes first, then mouths, then bone structure

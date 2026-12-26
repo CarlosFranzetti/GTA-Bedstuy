@@ -57,5 +57,5 @@ ids.forEach((id, i) => {
   renderer.setViewport(c * tw, H - (r + 1) * th, tw, th); renderer.setScissor(c * tw, H - (r + 1) * th, tw, th);
   renderer.render(scene, cam); scene.remove(m.group);
 });
-window.__ready = { W, H, ids, desc: ids.map((id) => { const s = PED_SPECS.find((x) => x.id === id); return `${id}:${s.sex}/${s.age ?? 'adult'}/${s.group}/${s.skin}`; }), tris: undefined, bake: !!faceBake(), paint };
+window.__ready = { W, H, ids, desc: ids.map((id) => { const s = PED_SPECS.find((x) => x.id === id); return `${id}:${s.sex}/${s.age ?? 'adult'}/${s.group}/${s.skin}`; }), tris: undefined, bake: !!faceBake(), paint, eyeMissed: eyeDebug.missed };
 </script></body></html>

@@ -9,7 +9,7 @@ import { eyeEdges } from './pedEyeShape';
 import { hairlineFor, hairlineShift, knotsAt } from './pedHairline';
 import { Px, g2, ln, sst, band, hash, vn2, vn3, rnd, mixc, mulc, type Look, type Tex, type RGB } from './pedPaintShared';
 
-const SCLERA: RGB = [232, 226, 216], SCLERA_SH: RGB = [158, 134, 126], CARUNCLE: RGB = [186, 108, 98], PUPIL: RGB = [12, 10, 10];
+const SCLERA: RGB = [214, 208, 198], SCLERA_SH: RGB = [128, 106, 100]   /* HEADS: the white read as a blank white eye from three-quarter views in sun; it is a grey in the shade of the lid */, CARUNCLE: RGB = [186, 108, 98], PUPIL: RGB = [12, 10, 10];
 
 const FD = new Float32Array(3), LP = new Px();
 export function paintHead(K: Look, t: Tex, o: Px): void {
@@ -124,6 +124,9 @@ export function paintHead(K: Look, t: Tex, o: Px): void {
     const exm = loc ? (pxq - slot!.cx) * slot!.dirx * slot!.sx : xm - 0.029;
     const eym = loc ? (slot!.cy - pyq) * slot!.sy : ym;
     const E = K.eye, a = E.a, u = exm / a;
+    // HEADS: the white flaps seen under eyes were squeezed lid triangles of the skin stretching ONE texel of the head tile's eye over a whole triangle: when that texel was the catchlight or the wet line the
+    // flap was pure white. Those highlights are now painted only in the eye patch's own rectangle.
+    const inPatch = !!rr && slot === rr, hl = inPatch ? 1 : 0;
     if (Math.abs(u) < 1.5) {
       const { yu, yl } = eyeEdges(E, u), isOpen = Math.abs(u) < 1;
       const dUp = yu - eym, dLo = eym - yl;
@@ -132,11 +135,11 @@ export function paintHead(K: Look, t: Tex, o: Px): void {
       if (isOpen && dUp > 0 && dLo > 0) {
         // inside the opening: the white of the eye (off-white, never pure, yellower with years), shaded under the upper lid and into the corners, then the iris
         const sc = mixc(SCLERA, [224, 210, 182], Math.min(0.6, 0.3 * K.wear));
-        const shade = 0.5 * sst(0.0042, 0.0, dUp) + 0.16 * sst(0.0018, 0.0, dLo) + 0.26 * sst(0.5, 1.0, Math.abs(u));
+        const shade = 0.56 * sst(0.0046, 0.0, dUp) + 0.16 * sst(0.0018, 0.0, dLo) + 0.32 * sst(0.45, 1.0, Math.abs(u));
         o.set(sc).mix(SCLERA_SH, Math.min(0.95, shade));
         o.mix([188, 92, 84], (0.06 + 0.12 * Math.min(1.3, K.wear)) * sst(0.55, 0.95, Math.abs(u)) * (0.6 + 0.4 * vn2(exm * 700, eym * 300, 17)));   // a little red in the corners
         o.mix(CARUNCLE, 0.55 * sst(-0.7, -0.94, u) * sst(0.0, 0.0016, dLo));
-        o.mix([232, 168, 156], 0.22 * g2(u + 0.86, 0.05) * g2(eym - 0.0006, 0.0013));                                    // the caruncle catches a little light
+        o.mix([232, 168, 156], 0.22 * hl * g2(u + 0.86, 0.05) * g2(eym - 0.0006, 0.0013));                                    // the caruncle catches a little light
         const side = x < 0 ? -1 : 1, ri = E.ri, dx0 = exm - E.gx * side, dy0 = eym - E.iy, dIr = Math.hypot(dx0, dy0) / ri;
         if (dIr < 1.0) {
           // iris: striations that fan out from the pupil, a lighter collar, a dark limbal ring at the edge, then the pupil and the catchlights
@@ -145,13 +148,13 @@ export function paintHead(K: Look, t: Tex, o: Px): void {
           o.mix(mulc(ic, (1 - 0.78 * sst(0.74, 0.98, dIr)) * (1 + 0.16 * sst(-0.1, -0.8, dy0 / ri))), e);                     // limbal ring; the lower iris takes the light through it
           o.mix(PUPIL, sst(0.42, 0.34, dIr) * e);
           const cxl = dx0 - side * 0.0018, cyl = dy0 - 0.0019;
-          o.mix([246, 242, 234], 0.97 * g2(cxl, 0.00085) * g2(cyl, 0.0009) * sst(0.95, 0.6, dIr));                              // the catchlight: toward the key light (model +x), once
-          o.mix([236, 232, 226], 0.22 * g2(cxl * 0.7, 0.0026) * g2(cyl * 0.7, 0.0022) * sst(1.0, 0.5, dIr));                    // the sheen round it
-          o.mix([226, 222, 216], 0.3 * g2(dx0 + side * 0.0017, 0.0007) * g2(dy0 + 0.0022, 0.0006) * sst(0.95, 0.6, dIr));       // a faint second reflection, opposite
+          o.mix([246, 242, 234], 0.97 * hl * g2(cxl, 0.00085) * g2(cyl, 0.0009) * sst(0.95, 0.6, dIr));                              // the catchlight: toward the key light (model +x), once
+          o.mix([236, 232, 226], 0.22 * hl * g2(cxl * 0.7, 0.0026) * g2(cyl * 0.7, 0.0022) * sst(1.0, 0.5, dIr));                    // the sheen round it
+          o.mix([226, 222, 216], 0.3 * hl * g2(dx0 + side * 0.0017, 0.0007) * g2(dy0 + 0.0022, 0.0006) * sst(0.95, 0.6, dIr));       // a faint second reflection, opposite
           o.mul(1 - 0.5 * sst(0.0044, 0.0003, dUp));                                                                          // the lid shades the top of the iris
         }
-        o.tint(K.skinSh, 0.5 * sst(0.0016, 0.0, dUp));                                                                         // the upper lid's shadow on the ball (the lid has thickness)
-        o.mix([236, 226, 216], 0.22 * g2(dLo - 0.0003, 0.00035) * sst(0.95, 0.5, Math.abs(u)));                                 // the wet line along the lower lid
+        o.tint(K.skinSh, 0.62 * sst(0.0024, 0.0, dUp));                                                                         // the upper lid's shadow on the ball (the lid has thickness)
+        o.mix([236, 226, 216], 0.22 * hl * g2(dLo - 0.0003, 0.00035) * sst(0.95, 0.5, Math.abs(u)));                                 // the wet line along the lower lid
         // lash line on the upper lid, thick and dark; a fine line under the lower lid
         o.mix(lashC, 0.96 * sst(lashT * 0.8, 0.0, dUp));                                                                      // (inside the opening the lash line is thin: the thick part is on the lid)
         o.mix(mixc(K.skinSh, [40, 24, 22], 0.4), 0.2 * sst(0.0008, 0.0, dLo));

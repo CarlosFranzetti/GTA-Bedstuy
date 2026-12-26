@@ -21,7 +21,8 @@ const RHO_CUTS = [0.95, 1.7, 2.3, EYE_RHO_MAX - 0.45];
 /** FACES5: is vertex `v` of a patch on the rings that lie on the face round the eye (not the ball or the lid margin) */
 export const eyeOuter = (v: number): boolean => { const k = v % (1 + (RINGS.length - 1) * NA); return k > 0 && RINGS[1 + (((k - 1) / NA) | 0)] >= 1.35; };
 const sst = (a: number, b: number, x: number): number => { const t = Math.min(1, Math.max(0, (x - a) / (b - a || 1e-6))); return t * t * (3 - 2 * t); };
-export const eyeDebug = { patch: true };
+/** `missed` counts people whose patch could not be built (HEADS: it was 1 in 8 and nobody saw the number) */
+export const eyeDebug = { patch: true, missed: 0 };
 
 export interface EyePatch {
   /** render geometry (the morphed skin plus the relief) */ position: Float32Array; normal: Float32Array;
@@ -85,9 +86,16 @@ export function buildEyePatch(s: Pick<MhShape, 'landmarks'>, spec: PedSpec, L: M
       for (let j = 0; j < cnt; j++) {
         const phi = (j / NA) * Math.PI * 2, cphi = Math.cos(phi), sphi = Math.sin(phi);
         const ub = cphi, ed = eyeEdges(E, ub), by = sphi >= 0 ? ed.yu : ed.yl;
-        const exm = Math.max(rho * ub * E.a, -0.0008 - lm.eyeX / wsx), eym = EYE_EYC + rho * (by - EYE_EYC);
-        const X = side * (lm.eyeX + exm * wsx), Y = lm.eyeY + eym * hs;
-        const h = hit(X, Y, null); if (!h) { if ((globalThis as { __eyeDbg?: boolean }).__eyeDbg) console.log('NOHIT', sd, r, j, rho, X, Y, zRef, cand.length); return null; }
+        let exm = Math.max(rho * ub * E.a, -0.0008 - lm.eyeX / wsx), eym = EYE_EYC + rho * (by - EYE_EYC);
+        let h = hit(side * (lm.eyeX + exm * wsx), lm.eyeY + eym * hs, null);
+        // HEADS: on a narrow head the outermost ring reaches past the temple and the ray misses the face. That used to give up the whole patch (3 of the 24 sheet people had no eye geometry and showed the
+        // squeezed lids of the head tile, with pale flaps: the "blank white" eyes). The vertex now steps back toward the ring inside it until it lands on the face.
+        for (let k = 1; !h && r > 0 && k <= 12; k++) {
+          const rho2 = rho - (rho - RINGS[r - 1]) * (k / 13);
+          exm = Math.max(rho2 * ub * E.a, -0.0008 - lm.eyeX / wsx); eym = EYE_EYC + rho2 * (by - EYE_EYC);
+          h = hit(side * (lm.eyeX + exm * wsx), lm.eyeY + eym * hs, null);
+        }
+        if (!h) { if ((globalThis as { __eyeDbg?: boolean }).__eyeDbg) console.log('NOHIT', sd, r, j, rho, zRef, cand.length); return null; }
         const vi = r === 0 ? base : base + 1 + (r - 1) * NA + j;
         const a = L.index[h.t * 3], b = L.index[h.t * 3 + 1], c = L.index[h.t * 3 + 2];
         hitV[vi * 3] = a; hitV[vi * 3 + 1] = b; hitV[vi * 3 + 2] = c; hitW[vi * 3] = h.l1; hitW[vi * 3 + 1] = h.l2; hitW[vi * 3 + 2] = h.l3;
@@ -204,7 +212,7 @@ const cache = new WeakMap<MhLod, EyePatch | null>();
 export function eyePatchFor(s: Pick<MhShape, 'landmarks'>, spec: PedSpec, L: MhLod): EyePatch | null {
   if (!eyeDebug.patch) return null;
   let p = cache.get(L);
-  if (p === undefined) { try { p = buildEyePatch(s, spec, L); } catch { p = null; } cache.set(L, p); }
+  if (p === undefined) { try { p = buildEyePatch(s, spec, L); } catch { p = null; } if (!p) eyeDebug.missed++; cache.set(L, p); }
   return p;
 }
 

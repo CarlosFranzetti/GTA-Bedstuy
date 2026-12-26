@@ -66,7 +66,9 @@ export function paintBody(K: Look, t: Tex, o: Px): void {
     aBot = aNeck;
     if (s.hat === 'hijab' && y >= neckY - 0.005) { o.copy(hijabCloth(K, t, rgb(s.hatColor))); return; }
   }
-  paintSkinBody(K, t, o, hand, leg, arm);
+  // CLOTHES: what lies wholly under cloth is not painted at all (it was painted and then covered): this pays for the folds
+  if (aTop >= 1) { paintTop(K, t, o, arm, leg, neckY, fr0); return; }
+  if (aBot < 1) paintSkinBody(K, t, o, hand, leg, arm); else aShoe = 0;
   if (aShoe > 0) { paintShoeSkin(K, t, lShoe); o.mixP(lShoe, aShoe); }
   if (aBot > 0) {
     // BODY8: on the seat of a pair of trousers the paint of the leg runs up into the paint of the hips (sweats and leggings are leg cloth up to the waistband): no edge where the two meet

@@ -35,6 +35,8 @@ details[open]>summary b::before{content:"\2212  "}
 .pic{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 14px;align-items:center;border-top:1px solid var(--line)}
 .pic label{display:flex;gap:6px;align-items:center;min-height:44px;cursor:pointer}
 .pic input{width:22px;height:22px;accent-color:var(--done)}
+a{color:inherit}.go{display:inline-flex;align-items:center;min-height:44px;padding:6px 14px;border-radius:8px;background:var(--ink);color:var(--bg);text-decoration:none}
+.spot{display:flex;align-items:center;min-height:44px;text-underline-offset:3px;text-decoration-color:var(--mute)}
 textarea{width:100%;min-height:64px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:16px}
 table{width:100%;border-collapse:collapse;font-size:14px}td,th{text-align:right;padding:5px 4px;border-top:1px solid var(--line)}td:first-child,th:first-child{text-align:left}
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
@@ -43,7 +45,8 @@ footer{height:40px}
 <header>
 <h1>Street pictures</h1>
 <p>One face is one side of one street between two cross streets. For each: a straight-on shot every 2 or 3 buildings, both corners at an angle, a close shot of every shopfront.</p>
-<p><small>Tick "sent" when you have sent a picture. "Built" means it is in the game. Counts are estimates from city lot data.</small></p>
+<p><small>Tap a block's Street View button, or any picture's name, to look at that exact spot. Street View is only for looking: Google does not allow screenshots of it. The pictures to send are ones you take yourself.</small></p>
+<p><small>Tick "sent" when you have sent your own photo. "Built" means it is in the game. Counts are estimates from city lot data.</small></p>
 <div class="bar" id="allbar"></div><p><small id="all"></small></p>
 <p><small id="saved" role="status">Loading your ticks</small></p>
 <nav id="tabs"></nav>
@@ -54,7 +57,9 @@ footer{height:40px}
 <script>
 'use strict';
 const D=JSON.parse(document.getElementById('data').textContent);
-const F=D.faces.map(a=>({id:a[0],p:a[1],name:a[2],side:a[3],from:a[4],to:a[5],lots:a[6],n:a[7],status:a[8],note:a[9],names:a[10]}));
+const F=D.faces.map(a=>({id:a[0],p:a[1],name:a[2],side:a[3],from:a[4],to:a[5],lots:a[6],n:a[7],status:a[8],note:a[9],names:a[10],look:a[11]}));
+const view=(v,fov)=>`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${v[0]}%2C${v[1]}&heading=${v[2]}&pitch=8&fov=${fov}`;
+const link=(text,v,fov,cls,name)=>{const a=el('a',cls,text);a.href=view(v,fov);a.target='_blank';a.rel='noopener noreferrer';if(name)a.setAttribute('aria-label',name);return a};
 const KINDS=[['s','Straight-on'],['c','Corner'],['p','Shopfront']];
 const COLL='streets',NEXT=12;
 const $=id=>document.getElementById(id);
@@ -106,9 +111,9 @@ function faceRows(f,body){
   if(f.note)body.append(el('p','mute',f.note));
   const acts=el('div','acts'),all=el('button',null,'Tick all sent');
   all.onclick=()=>{change(f,m=>{for(const [k] of KINDS)m[k]=[...m[k]].map(v=>+v|1).join('')});render()};
-  acts.append(all);body.append(acts);
+  const mid=f.look[0][f.look[0].length>>1];acts.append(link('Look in Street View',mid,90,'go'),all);body.append(acts);
   KINDS.forEach(([key,label],k)=>{for(let i=0;i<f.n[k];i++){
-    const row=el('div','pic');row.append(el('span',null,`${label} ${i+1} of ${f.n[k]}`));
+    const row=el('div','pic');const what=`${label} ${i+1} of ${f.n[k]}`;row.append(f.look[k][i]?link(what,f.look[k][i],k===2?60:80,'spot',what+', look in Street View'):el('span',null,what));
     const boxes=['sent','built'].map((word,bit)=>{
       const l=el('label'),c=el('input');c.type='checkbox';c.checked=!!(get(f,k,i)&(1<<bit));l.append(c,word);row.append(l);return c});
     boxes.forEach((c,bit)=>c.onchange=()=>{
