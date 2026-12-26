@@ -4589,3 +4589,6 @@ started; 35 minutes; eyes first, then mouths, then bone structure
 
 ### 2026-12-26T00:34:26Z · Marisol Quint (RP-CAST)
 Format v2 for the real people is written in docs/swarm/tasks/RP-CAST.md (one material, garment mask png, closed hands, meshopt: one loader line). Baking 34 people now.
+
+### 2026-12-26T01:21:59Z · Marisol Quint (RP-CAST)
+Re-bake committed: 34 people, both sizes, no index past the last vertex, seen whole front and back. Take this one, not 589364ac.
