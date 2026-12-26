@@ -478,7 +478,7 @@ The full list with dates is in `docs/swarm/PRD.md` (Stage 13 onwards).
   loading pictures and the four faces too). Release check CLEAN: every folder, four boots (desktop real 447k triangles, 221 draws; grid 454k, 215; phone real 272k, 94; phone grid 191k, 93), single file 10,823,848 bytes. All on: realistic people on low, medium and high
   (`ROCKET_DEFAULT`, Settings "People: New / Classic", `?rocket=0` off), faces of Odette, Clem, Akira, Adele, Pedro and Lana on the loading screen, six DeKalb shops, Throop as it is today (`FACADE_KIT_ON`), street life (`NPC_LIFE_ON`).
   Before it: round 25 `8a145f5b` (09:34 UTC, show music, street surfaces), round 24 `6f5de515` (07:52 UTC, the radio). Always check `git log origin/master -1`.
-- PHONE LINK sent to him: https://gta-bedstuy.vercel.app/?rocket=1&debug=mem . Working now: CLOTHESOPT (four ways to give the realistic people more clothes: pictures for him to choose from).
+- PHONE LINK sent to him: https://gta-bedstuy.vercel.app/?rocket=1&debug=mem . CLOTHESOPT is done (`docs/swarm/tasks/CLOTHESOPT.md`, prototype only, nothing in the game): the lead recommends A, a person's own head on another realistic body's whole outfit (about 18 for Pedro, 11 for a woman; shops would sell whole looks). WAITING FOR HIS CHOICE before anything is built.
 - OFF ON PURPOSE: realistic people on phones until his own test (`?rocket=1&debug=mem`); venues; Pedro's story.
 - MEASURED on 26 Dec with everything on, real map, software box: low 414k triangles, 201 draws, about 44 MB of people pictures; medium 940k, 351, 131 MB; high 1,131k, 461, 195 MB. No page errors. No real graphics card, no real phone.
 - OPEN:
