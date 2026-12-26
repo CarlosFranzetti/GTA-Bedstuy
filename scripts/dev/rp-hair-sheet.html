@@ -32,6 +32,8 @@ const person = (name, old) => {
     const l = lookFor(metaOf(name), sp, 'h' + name);
     lod.levels[0].object.traverse((o) => { if (o.isSkinnedMesh) { o.material = lookMaterial(o.material, maskOf(name)); setLook(o.material, metaOf(name), l); if (!o.geometry.attributes.aPiece) o.geometry.setAttribute('aPiece', new THREE.BufferAttribute(new Float32Array(o.geometry.attributes.position.count * 4), 4)); } });
   }
+  if (q.has('env')) m.group.traverse((o) => { if (o.material) { o.material.envMapIntensity = Number(q.get('env')); o.material.side = Number(q.get('side') ?? 0); } });
+  if (q.has('noalpha')) m.group.traverse((o) => { if (o.material) o.material.alphaTest = Number(q.get('noalpha')); });
   scene.add(m.group); m.group.updateMatrixWorld(true); const hb = m.head.getWorldPosition(new THREE.Vector3()); return { group: m.group, head: hb };
 };
 let cells = [], cw = 300, ch = 300, bgs = ['sky', 'brick', 'night'];

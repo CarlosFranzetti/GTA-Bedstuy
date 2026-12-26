@@ -165,7 +165,7 @@ for (const spec of names) {
     const radial = new THREE.Vector3().fromArray(w.nor, i * 3);      // still the radial one for every side: read before any is written
     sides.forEach((side) => {
       const g = side.g.normalize(), j = side.at[0][0].idx[side.at[0][1]];
-      const out = loose ? g : radial.clone().addScaledVector(g, Math.max(0, 0.7 - radial.dot(g))).normalize();
+      const out = loose ? g : radial.clone().addScaledVector(g, Math.max(0, 0.35 - radial.dot(g))).normalize();
       w.nor[j * 3] = out.x; w.nor[j * 3 + 1] = out.y; w.nor[j * 3 + 2] = out.z;
     });
   }

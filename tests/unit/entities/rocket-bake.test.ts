@@ -79,6 +79,20 @@ for (const S of SETS) describe(`rocketbox bake, ${S.tag}`, () => {
       for (let i = 0; i < pos.length; i++) { if (!Number.isFinite(pos[i])) bad++; if (i % 3 === 1 && m.name === 'close') { minY = Math.min(minY, pos[i]); maxY = Math.max(maxY, pos[i]); } }
       for (let i = 0; i < jw.length; i += 4) { worst = Math.max(worst, Math.abs(jw[i] + jw[i + 1] + jw[i + 2] + jw[i + 3] - 1)); maxJ = Math.max(maxJ, ji[i], ji[i + 1], ji[i + 2], ji[i + 3]); }
     }
+    // loose hair and scarf cards: a corner's normal is on the side its triangle is drawn from. A card seen from its back with the front's normal takes a grazing
+    // sheen and turns the hair flat grey against anything (RP-HAIR). By area, so the lashes (tiny, lit from the head) do not count.
+    if (e.v === 2 && !e.tags!.includes('hardhat')) for (const m of json.meshes) for (const p of m.primitives) {      // (under a hard hat that column holds the hat and the belt)
+      const pos = read(p.attributes.POSITION), nor = read(p.attributes.NORMAL), uv = read(p.attributes.TEXCOORD_0), idx = read(p.indices);
+      let cards = 0, away = 0;
+      for (let t = 0; t < idx.length; t += 3) {
+        const c = [idx[t], idx[t + 1], idx[t + 2]];
+        if (!c.every((i) => uv[i * 2] >= 0.75 && uv[i * 2 + 1] >= 1024 / 1792)) continue;      // the picture's column of loose things
+        const u = [0, 1, 2].map((k) => pos[c[1] * 3 + k] - pos[c[0] * 3 + k]), v = [0, 1, 2].map((k) => pos[c[2] * 3 + k] - pos[c[0] * 3 + k]);
+        const g = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], len = Math.hypot(...g);
+        for (const i of c) { cards += len; if ((g[0] * nor[i * 3] + g[1] * nor[i * 3 + 1] + g[2] * nor[i * 3 + 2]) / (len || 1) < -0.1) away += len; }
+      }
+      if (cards > 0.02) expect(away / cards, `${m.name}: card area lit from behind`).toBeLessThan(0.05);
+    }
     // every index points at a vertex, on every level
     for (const m of json.meshes) for (const p of m.primitives) { const n = json.accessors[p.attributes.POSITION].count; expect(read(p.indices).filter((i) => i >= n).length, `${m.name} indices past the last vertex`).toBe(0); }
     // a triangle joins neighbours: total surface is a clothed body's, not a shredded one (a doubled vertex order once passed every other check here)

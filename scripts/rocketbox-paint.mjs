@@ -111,7 +111,22 @@ export async function atlasAndMask(sharp, tga, prims, uvPos, ctx) {
   const W = 1024, HH = 1792, A = Buffer.alloc(W * HH * 4, 255), put = (img, ch, ox, oy, w, h) => { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const s = (y * w + x) * ch, d = ((y + oy) * W + x + ox) * 4; A[d] = img[s]; A[d + 1] = img[s + 1]; A[d + 2] = img[s + 2]; A[d + 3] = ch === 4 ? img[s + 3] : 255; } };
   put(body, 3, 0, 0, 1024, 1024); put(head, 3, 0, 1024, 768, 768);
   const slots = {}; let at = 0;
-  for (const k of Object.keys(SLOT)) if (tga[k]) { const h = k === 'opacity' ? 768 - at : SLOT[k]; slots[k] = [768, 1024 + at, 256, h]; put(await get(tga[k], 256, h, true), 4, 768, 1024 + at, 256, h); at += h; }
+  for (const k of Object.keys(SLOT)) if (tga[k]) { const h = k === 'opacity' ? 768 - at : SLOT[k]; slots[k] = [768, 1024 + at, 256, h]; const img = await get(tga[k], 256, h, true);
+    // a lace fringe breaks into grey speckles at the alpha cut: made solid cloth down to a straight hem ([x0, y0, x1, hem, end] in the slot)
+    for (const [x0, y0, x1, hem, end] of (k === 'opacity' && C.hem) || []) for (let y = y0; y < end; y++) for (let x = x0; x < x1; x++) img[(y * 256 + x) * 4 + 3] = y < hem ? 255 : 0;
+    // a lock of loose hair lying across the face: cut out of its card (metres: half width, from and to about the eyes, and how far in front of them; lashes are not that far out)
+    if (k === 'opacity' && C.lock) {      // every triangle for itself: cards share their picture, so a texel is cut if any card shows it there
+      const p = prims.get(k), uv = p.uv, P = uvPos[k];
+      for (let i = 0; i < P.length / 3; i += 3) {
+        const x = [0, 1, 2].map((c) => uv[(i + c) * 2] * 256 - 0.5), y = [0, 1, 2].map((c) => uv[(i + c) * 2 + 1] * h - 0.5), D = (x[1] - x[0]) * (y[2] - y[0]) - (x[2] - x[0]) * (y[1] - y[0]); if (Math.abs(D) < 1e-9) continue;
+        for (let yy = Math.max(0, Math.floor(Math.min(...y))); yy <= Math.min(h - 1, Math.ceil(Math.max(...y))); yy++) for (let xx = Math.max(0, Math.floor(Math.min(...x))); xx <= Math.min(255, Math.ceil(Math.max(...x))); xx++) {
+          const b1 = ((xx - x[0]) * (y[2] - y[0]) - (x[2] - x[0]) * (yy - y[0])) / D, b2 = ((x[1] - x[0]) * (yy - y[0]) - (xx - x[0]) * (y[1] - y[0])) / D, b0 = 1 - b1 - b2; if (b0 < -0.02 || b1 < -0.02 || b2 < -0.02) continue;
+          const at = [0, 1, 2].map((c) => b0 * P[i * 3 + c] + b1 * P[i * 3 + 3 + c] + b2 * P[i * 3 + 6 + c]), up = at[1] - face.LEye.y;
+          if (C.lock.some(([wide, y0, y1, ahead]) => Math.abs(at[0]) < wide && up > y0 && up < y1 && at[2] < face.LEye.z - ahead)) img[(yy * 256 + xx) * 4 + 3] = 0;
+        }
+      }
+    }
+    put(img, 4, 768, 1024 + at, 256, h); at += h; }
   const slotReg = (y) => { for (const [k, r] of Object.entries(slots)) if (y >= r[1] - 1024 && y < r[1] - 1024 + r[3]) return k === 'opacity' ? (has('hijab') ? 7 : 2) : k === 'helmet' ? 7 : 0; return 0; };
   const src = () => sharp(A, { raw: { width: W, height: HH, channels: 4 } }), q = { quality: 80, alphaQuality: 70, effort: 6, smartSubsample: true };
   const M = Buffer.alloc(512 * 896); for (let y = 0; y < 896; y++) for (let x = 0; x < 512; x++) M[y * 512 + x] = 36 * (y < 512 ? rb[y * 512 + x] : x < 384 ? rh[(y - 512) * 384 + x] : slotReg((y - 512) * 2));
