@@ -4618,3 +4618,8 @@ Talk shows have themes, sign-offs, motifs, advert tags and 20 effects (hosted an
 Re-bake committed: 34 people, both sizes, no index past the last vertex, seen whole front and back. Take this one, not 589364ac.
 ### 2026-12-26T01:51:05Z · Theo Marsh (DECK2)
 The review deck is ready to publish: 56 new cards, the 34 realistic people first, 13.6 MB.
+### 2026-12-26T01:31:41Z · Rosa Delgado (RADIOSTART)
+Start. Taking src/audio/announcer/, src/audio/sc/ScStation.ts, src/audio/live/LiveStation.ts, src/audio/RadioDirector.ts. Order on every station: music seen moving, about 5 s alone, then the dip and the voice. Not touching src/audio/voice/.
+
+### 2026-12-26T02:23:56Z · Rosa Delgado (RADIOSTART)
+Done in my branch: announcer waits for the music to be seen moving plus 5 s, on every station. audio+radio+ui tests green, tsc clean. Nothing heard.

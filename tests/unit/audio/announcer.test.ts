@@ -118,7 +118,7 @@ describe('cadence', () => {
     expect(r.speech.spoken.length).toBe(after + 1);
     speakOut(r);
     const n2 = r.speech.spoken.length;
-    run(r.a, ANNOUNCER_MIN_GAP_S - 5);
+    run(r.a, ANNOUNCER_MIN_GAP_S - 10);
     expect(r.speech.spoken).toHaveLength(n2);
     // Over an hour: never more than one every 8 minutes.
     const r2 = rig();
@@ -166,11 +166,11 @@ describe('cadence', () => {
     speakOut(r);
     const n = r.speech.spoken.length;
     r.a.tuneIn(scStationDef('flashback')!);
-    run(r.a, 3);
+    run(r.a, 6.2);
     expect(r.speech.spoken).toHaveLength(n);
     run(r.a, ANNOUNCER_TUNE_COOLDOWN_S);
     r.a.tuneIn(scStationDef('hiphop')!);
-    run(r.a, 3);
+    run(r.a, 6.2);
     expect(r.speech.spoken.length).toBe(n + 1);
     expect(r.a.name).toBe('Big Tayo');
   });
@@ -194,7 +194,7 @@ describe('cadence', () => {
     run(r.a, 60);
     expect(r.speech.spoken).toHaveLength(0);
     r.a.setPaused(false);
-    run(r.a, 3);
+    run(r.a, 6.2);
     expect(r.speech.spoken).toHaveLength(1);
     r.a.setPaused(true);
     expect(r.speech.paused).toBe(true);
@@ -218,7 +218,7 @@ describe('never over the talk show', () => {
   it('a line in progress is dropped when the talk show takes over, without cancelling the talk queue', () => {
     const r = rig();
     r.a.tuneIn(house);
-    run(r.a, 2);
+    run(r.a, 5);
     expect(r.a.speaking).toBe(true);
     r.setTalk(true);
     r.a.update(0.1);
@@ -231,7 +231,7 @@ describe('never over the talk show', () => {
     const talk = new TalkPlayer({ speech: null, makeUtterance: mkUtt, audio: { sting: () => 0, setBed: () => undefined, volume: () => 1 } }, []);
     const dir = new RadioDirector(new Library(), talk, undefined, undefined, { feed: null, audible: () => true, scEnv: { canLoad: () => false }, voice: { speech, makeUtterance: mkUtt, volume: () => 1, random: () => 0.5 } });
     dir.setOn(true);
-    dir.update(2.5);
+    dir.update(5.5);
     expect(dir.announcer.speaking).toBe(true);
     dir.select(dir.stations.findIndex((s) => s.kind === 'talk'));
     expect(dir.announcer.speaking).toBe(false);
@@ -246,7 +246,7 @@ describe('ducking', () => {
   it('ducks the music while speaking and brings it back after', () => {
     const r = rig();
     r.a.tuneIn(house);
-    run(r.a, 2);
+    run(r.a, 5);
     run(r.a, 0.4, 0.05); // the duck comes in over about a tenth of a second, not as a step
     expect(r.a.duckLevel).toBe(ANNOUNCER_DUCK);
     expect(r.ducks).toContain(ANNOUNCER_DUCK);
@@ -265,7 +265,7 @@ describe('ducking', () => {
   it('releases the duck at once when the listener tunes away', () => {
     const r = rig();
     r.a.tuneIn(house);
-    run(r.a, 2);
+    run(r.a, 5);
     r.a.tuneAway();
     expect(r.a.duckLevel).toBe(1);
     expect(r.speech.cancels).toBe(1);
@@ -276,7 +276,7 @@ describe('ducking', () => {
     const talk = new TalkPlayer({ speech: null, makeUtterance: mkUtt, audio: { sting: () => 0, setBed: () => undefined, volume: () => 1 } }, []);
     const dir = new RadioDirector(new Library(), talk, undefined, undefined, { feed: null, audible: () => true, scEnv: { canLoad: () => false }, voice: { speech, makeUtterance: mkUtt, volume: () => 1 } });
     dir.setOn(true);
-    dir.update(2.5);
+    dir.update(5.5);
     for (let i = 0; i < 8; i++) dir.update(0.05);
     expect(dir.scStations.every((s) => s.duckLevel === ANNOUNCER_DUCK)).toBe(true);
   });
@@ -288,7 +288,7 @@ describe('voices', () => {
     for (const def of SC_STATIONS) {
       const r = rig();
       r.a.tuneIn(def);
-      run(r.a, 2);
+      run(r.a, 5);
       const u = r.speech.spoken[0];
       const p = personaFor(def.id)!;
       expect(u.pitch).toBeCloseTo(p.pitch, 5);
@@ -303,7 +303,7 @@ describe('voices', () => {
   it('with a single voice every announcer still shares it, told apart by pitch and rate', () => {
     const r = rig({}, [VOICES[0]]);
     r.a.tuneIn(scStationDef('weird')!);
-    run(r.a, 2);
+    run(r.a, 5);
     expect(r.speech.spoken[0].voice).toBe(VOICES[0]);
   });
 
@@ -311,7 +311,7 @@ describe('voices', () => {
     const r = rig({}, []);
     expect(r.a.voiceAvailable).toBe(false);
     r.a.tuneIn(house);
-    run(r.a, 2);
+    run(r.a, 5);
     expect(r.speech.spoken).toHaveLength(0);
     expect(r.a.speaking).toBe(false); // waiting for the voice list (RADIOAIR)
     expect(r.a.hasPending).toBe(true);
@@ -328,7 +328,7 @@ describe('voices', () => {
   it('speaks the line when the voice list arrives late (RADIOAIR retry)', () => {
     const r = rig({}, []);
     r.a.tuneIn(house);
-    run(r.a, 2);
+    run(r.a, 5);
     expect(r.a.speaking).toBe(false);
     r.speech.voices = VOICES; // Chrome fills the list after "voiceschanged"
     run(r.a, ANNOUNCER_VOICE_RETRY_S + 0.5);
@@ -339,7 +339,7 @@ describe('voices', () => {
   it('is silent with no SpeechSynthesis at all', () => {
     const r = rig({ speech: null });
     r.a.tuneIn(house);
-    run(r.a, 2);
+    run(r.a, 5);
     expect(r.a.voiceAvailable).toBe(false);
     expect(r.a.line).toContain('Boiler Room');
     expect(r.speech.spoken).toHaveLength(0);
@@ -349,7 +349,7 @@ describe('voices', () => {
     const r = rig();
     r.speech.speak = () => { throw new Error('boom'); };
     r.a.tuneIn(house);
-    expect(() => run(r.a, 3)).not.toThrow();
+    expect(() => run(r.a, 6.2)).not.toThrow();
     expect(r.a.speaking).toBe(false);
   });
 });
@@ -366,7 +366,7 @@ describe('HUD strings', () => {
     const dir = dirWith(new FakeSpeech());
     dir.setOn(true);
     expect(dir.stationName).toBe('Boiler Room');
-    dir.update(2.5);
+    dir.update(5.5);
     expect(dir.trackName).toBe('Deja Fontaine');
     expect(`${dir.stationName} — ${dir.trackName}`).toBe('Boiler Room — Deja Fontaine');
   });
@@ -386,7 +386,7 @@ describe('HUD strings', () => {
   it('with no voices the HUD still names the announcer while the line is up, and the text is available', () => {
     const dir = dirWith(null);
     dir.setOn(true);
-    dir.update(2.5);
+    dir.update(5.5);
     expect(dir.trackName).toBe('Deja Fontaine');
     expect(dir.announcerLine).toContain('Boiler Room');
   });
@@ -395,7 +395,7 @@ describe('HUD strings', () => {
     const speech = new FakeSpeech();
     const dir = dirWith(speech);
     dir.setOn(true);
-    dir.update(2.5);
+    dir.update(5.5);
     for (let i = 0; i < 6; i++) speech.finish();
     dir.update(0.1);
     expect(dir.trackName).not.toBe('Deja Fontaine');
@@ -410,13 +410,13 @@ describe('director wiring', () => {
     const dir = new RadioDirector(new Library(), talk, undefined, undefined, { feed: null, audible: () => true, autoSkip: false, scEnv: { canLoad: () => false, storage: { load: () => [{ url: 'https://soundcloud.com/a/one' }, { url: 'https://soundcloud.com/b/two' }], save: () => undefined } }, voice: { speech, makeUtterance: mkUtt, volume: () => 1 } });
     dir.onSweeper = (e) => sweeps.push(e.id);
     dir.setOn(true);
-    dir.update(2.5);
+    dir.update(5.5);
     for (let i = 0; i < 6; i++) speech.finish();
     dir.update(0.5);
     const n = speech.spoken.length;
     dir.currentSc!.next();
     expect(sweeps).toEqual(['bkhouse']);
-    dir.update(2.5);
+    dir.update(5.5);
     expect(speech.spoken.length).toBeGreaterThan(n);
   });
 
@@ -427,7 +427,7 @@ describe('director wiring', () => {
     dir.setBroadcast({ weather: 'rain', rain: 0.9, street: 'Marcy Ave' });
     dir.sc.setGameHour(14.5);
     dir.setOn(true);
-    dir.update(2.5);
+    dir.update(5.5);
     for (let i = 0; i < 6; i++) speech.finish();
     for (let t = 0; t < ANNOUNCER_MIN_GAP_S + 2; t++) dir.update(1);
     const last = dir.announcer.history.at(-1)!;

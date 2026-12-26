@@ -69,7 +69,7 @@ describe('the DJ is named over music that ducks and never stops', () => {
     audio.emit('playing');
     const src = audio.src;
     const seen: number[] = [];
-    for (let i = 0; i < 200; i++) { d.update(0.1); seen.push(audio.volume); if (sp.said.length && i % 20 === 0) sp.finish(); }
+    for (let i = 0; i < 200; i++) { audio.currentTime += 0.1; d.update(0.1); seen.push(audio.volume); if (sp.said.length && i % 20 === 0) sp.finish(); }
     for (let i = 0; i < 8; i++) { sp.finish(); run(d, 1); }
     expect(sp.said.length).toBeGreaterThan(0);
     expect(Math.min(...seen)).toBeLessThan(0.8 * 0.6);
