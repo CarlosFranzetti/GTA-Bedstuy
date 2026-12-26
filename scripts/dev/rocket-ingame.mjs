@@ -42,6 +42,24 @@ try {
     return { player: [+P.x.toFixed(1), +P.z.toFixed(1)], total: q.length, within, knot, near: q.map((v) => +Math.hypot(v.x - P.x, v.z - P.z).toFixed(1)).sort((a, b) => a - b).slice(0, 12) }; })));
   const rk = people.filter((p) => p.rocket).sort((a, b) => a.dist - b.dist);
   console.log('pedestrians', people.length, 'rocket', rk.length, 'states', JSON.stringify(rk.slice(0, 8).map((p) => [p.rocket, p.state, +p.dist.toFixed(0)])));
+  if (a.includes('--group')) {
+    // RP-MOVE: eight of the game's own people moved in front of the camera (PLACED for the picture; their bodies, clothes and movement are the game's), then a second of play
+    for (const [name, hour, turn] of [['street-group', 13, 0], ['street-group-2', 13, Math.PI]].slice(0, Number(arg('shots', 2)))) {
+      const info = await page.evaluate(([h, t]) => { const d = window.__gtaDebug, P = d.player.object3D.position, y = d.player.object3D.rotation.y + t, fx = Math.sin(y), fz = Math.cos(y);
+        d.setHour(h);
+        const rk = d.traffic.peds.filter((p) => p.object3D.userData.rocket && p.isFree).sort((a, b) => Math.hypot(a.body.pos.x - P.x, a.body.pos.z - P.z) - Math.hypot(b.body.pos.x - P.x, b.body.pos.z - P.z));
+        const seen = new Set(), pick = []; for (const p of rk) if (!seen.has(p.object3D.userData.rocket)) { seen.add(p.object3D.userData.rocket); pick.push(p); if (pick.length === 6) break; }
+        const at = [[2.2, -0.9], [2.6, 0.8], [3.8, 0], [4.6, -1.2], [5.2, 1.1], [6.8, -0.2]];
+        pick.forEach((p, i) => { p.body.pos.x = P.x + fx * at[i][0] - fz * at[i][1]; p.body.pos.z = P.z + fz * at[i][0] + fx * at[i][1]; });
+        d.player.object3D.visible = false; d.step(70);
+        d.setFreeCam(P.x - fx * 0.6, P.y + 1.5, P.z - fz * 0.6, P.x + fx * 4, P.y + 0.85, P.z + fz * 4);
+        return pick.map((p) => `${p.object3D.userData.rocket} ${p.state} ${Math.hypot(p.body.pos.x - P.x, p.body.pos.z - P.z).toFixed(1)}`); }, [hour, turn]);
+      console.log(name, JSON.stringify(info));
+      await page.evaluate(async () => { const r = await import('/src/entities/models/rocketDress.ts'); let n = 0; while (r.stepRocketLooks(50) && n++ < 2000); });
+      const c = await cap(); save(name, c.url); console.log(name, 'draws', c.total, 'tris', c.tris);
+    }
+    throw new Error('done');
+  }
   if (a.includes('--close')) {
     // RP-MOVE: the people by the door from close by, both ways along the sidewalk and from the road; one reading back each (a medium page dies after a few)
     for (const [name, turn, back, up] of [['close-front', Math.PI, 4.2, 1.35], ['close-side', Math.PI / 2, 4.2, 1.35], ['close-back', 0, 4.2, 1.5]].slice(0, Number(arg('shots', 3)))) {
