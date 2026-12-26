@@ -327,14 +327,14 @@ export const KOSC_EAST_RUNS: Record<string, readonly FacadeRunEntry[]> = {
   /** north side west to east: the white pair, the clapboard house, the charcoal block, the peach brick, the old house */
   'saltbox-stoops': [
     ...(['3017820054', '3017820053'] as const).map((bbl, i) => house(lot(bbl, 2, 6.1, 10.1, 9.6, 'B2', 1899),
-      { width: 6.1, depth: 10.1, baseH: 1.52, storeyH: 3.3, parapet: 0.3, wall: { mat: 'stucco', colour: '#e6e4dc' }, roof: ['vent'], front: whitePair(6.1, i === 1) }, 3.0, fenceYard(1.1))),
-    house(lot('3017820052', 2, 6.1, 10.1, 9.3, 'B2', 1899), { width: 6.1, depth: 10.1, baseH: 1.33, storeyH: 3.2, parapet: 0.5, wall: { mat: 'stucco', colour: '#e2e0d8' }, front: clapboard(6.1) }, 3.0, fenceYard(1.0)),
+      { width: 6.1, depth: 10.1, baseH: 1.52, storeyH: [3.3, 3.3], parapet: 0.3, wall: { mat: 'stucco', colour: '#e6e4dc' }, roof: ['vent'], front: whitePair(6.1, i === 1) }, 3.0, fenceYard(1.1))),
+    house(lot('3017820052', 2, 6.1, 10.1, 9.3, 'B2', 1899), { width: 6.1, depth: 10.1, baseH: 1.33, storeyH: [3.2, 3.2], parapet: 0.5, wall: { mat: 'stucco', colour: '#e2e0d8' }, front: clapboard(6.1) }, 3.0, fenceYard(1.0)),
     house(lot('3017820051', 4, 7.5, 24.4, 13.2, 'C1', 2022), { width: 7.5, depth: 24.4, baseH: 0.15, storeyH: [3.2, 3.0, 3.0, 3.0], parapet: 0.6, wall: { mat: 'paintedBrick', colour: '#5b6069' }, roof: ['bulkhead'],
       front: { ...charcoal(7.5), flank: { left: PANELS(18, 12.9), right: PANELS(18, 12.9) } } }, 1.2, fenceYard(0.9)),
-    house(lot('3017820050', 2, 6.2, 13.7, 7.6, 'C0', 2000), { width: 6.2, depth: 13.7, baseH: 0.2, storeyH: 3.1, parapet: 0.35, wall: { mat: 'paintedBrick', colour: PEACH }, front: peachFront(6.2) }),
+    house(lot('3017820050', 2, 6.2, 13.7, 7.6, 'C0', 2000), { width: 6.2, depth: 13.7, baseH: 0.2, storeyH: [3.1, 3.1], parapet: 0.35, wall: { mat: 'paintedBrick', colour: PEACH }, front: peachFront(6.2) }),
     ...(['3017820049', '3017820048', '3017820047'] as const).map((bbl, i) => house(lot(bbl, 3, 6.1, 13.7, 7.9, i ? 'C0' : 'B1', 2000),
-      { width: 6.1, depth: 13.7, floors: 2, baseH: 0.55, storeyH: 3.0, parapet: 0.35, wall: { mat: 'paintedBrick', colour: PEACH }, roof: ['vent'], front: peach(6.1, i) }, 5.0, fenceYard(1.55, '#8b877e'))),
-    house(lot('3017820046', 2, 7.6, 10.7, 8.7, 'B2', 1899), { width: 7.6, depth: 10.7, baseH: 0.6, storeyH: 3.1, parapet: 0.2, wall: { mat: 'stucco', colour: '#b4c2b0' }, roof: ['chimney'], front: oldClap(7.6) }, 5.0, { fence: { kind: 'iron', h: 1.0, colour: '#33302c' } }),
+      { width: 6.1, depth: 13.7, floors: 2, baseH: 0.55, storeyH: [3.0, 3.0], parapet: 0.35, wall: { mat: 'paintedBrick', colour: PEACH }, roof: ['vent'], front: peach(6.1, i) }, 5.0, fenceYard(1.55, '#8b877e'))),
+    house(lot('3017820046', 2, 7.6, 10.7, 8.7, 'B2', 1899), { width: 7.6, depth: 10.7, baseH: 0.6, storeyH: [3.1, 3.1], parapet: 0.2, wall: { mat: 'stucco', colour: '#b4c2b0' }, roof: ['chimney'], front: oldClap(7.6) }, 5.0, { fence: { kind: 'iron', h: 1.0, colour: '#33302c' } }),
   ],
   /** five red brick houses of one design; the last is the corner, with a plain flank on Marcus Garvey */
   'five-gutters': [
@@ -348,7 +348,7 @@ export const KOSC_EAST_RUNS: Record<string, readonly FacadeRunEntry[]> = {
   'stoop-assembly': [
     house(lot('3016010068', 3, 7.0, 25, 10.6, 'S3', 1920), { width: 7.0, depth: 24.7, baseH: 0, storeyH: [3.6, 3.0, 3.0], parapet: 0.95, wall: { mat: 'paintedBrick', colour: ORANGE }, roof: ['vent', 'chimney'], front: assemblyCorner(7.0, 24.7) }),
     ...(['3016010067', '3016010066', '3016010065', '3016010064'] as const).map((bbl, i) => house(lot(bbl, 2, 5.9, 13.7, 9.8, 'C0', 1899),
-      { width: 5.9, depth: 13.7, baseH: 1.33, storeyH: 3.3, parapet: 0.6, wall: { mat: 'brick', colour: ['#f0d2c4', '#ffe0d0', '#dcc0b4', '#f4d4c4'][i] }, roof: ['chimney'], front: stoopHouse(5.9, i) }, 2.5, fenceYard(0.95))),
+      { width: 5.9, depth: 13.7, baseH: 1.33, storeyH: [3.3, 3.3], parapet: 0.6, wall: { mat: 'brick', colour: ['#f0d2c4', '#ffe0d0', '#dcc0b4', '#f4d4c4'][i] }, roof: ['chimney'], front: stoopHouse(5.9, i) }, 2.5, fenceYard(0.95))),
   ],
   'tartwell-arcade': [
     house(lot('3016050001', 4, 31, 30.5, 14.4, 'O5', 1930), { width: 31, depth: 30.2, baseH: 0, storeyH: [5.0, 2.85, 2.85, 2.9], parapet: 1.3, wall: { mat: 'brick', colour: DARK_BRICK }, roof: ['bulkhead', 'vent'], front: gothic() }),
