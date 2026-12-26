@@ -1,6 +1,6 @@
 // MCBIBBIMS: the cameo's baked body. Weights, budgets, and that the body is his alone.
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -26,8 +26,18 @@ describe('McBibbims, a cameo', () => {
     expect(index.filter(isCameo).map((e) => e.name)).toEqual([NAMED[MCBIBBIMS_SEED].body]);
     expect(personFor(MCBIBBIMS_SPEC, MCBIBBIMS_SEED, bodies)?.body).toBe('McBibbims_Male');
     mcbibbimsVariant();
-    for (const s of PED_SPECS) for (let k = 0; k < 4; k++) if (s.id !== MCBIBBIMS_SEED) expect(personFor(s, `${s.id}-${k}`, bodies)?.body, s.id).not.toBe('McBibbims_Male');
+    for (const s of PED_SPECS) for (let k = 0; k < 4; k++) if (!s.id.startsWith(MCBIBBIMS_SEED)) expect(personFor(s, `${s.id}-${k}`, bodies)?.body, s.id).not.toBe('McBibbims_Male');
     expect(MCBIBBIMS_SPEC.role).not.toBe('civilian'); expect(MCBIBBIMS_SPEC.weight).toBe(0);
+  });
+  it('has two outfits on the one body, the second a small picture laid over the first', () => {
+    const night = mcbibbimsVariant(true);
+    expect(night).not.toBe(mcbibbimsVariant());
+    expect(personFor(PED_SPECS[night], MCBIBBIMS_SEED, bodies)?.body).toBe('McBibbims_Male');
+    for (const set of ['', 'low/']) {
+      const n = (rows(set).find(isCameo) as unknown as { night: { file: string; at: number[] } }).night;
+      expect(statSync(`${DIR}/${set}${n.file}`).size).toBeLessThan(20_000);
+      expect(n.at.length).toBe(4);
+    }
   });
   it('wears nothing added at run time and keeps the build he was dressed at', () => {
     const p = personFor(MCBIBBIMS_SPEC, MCBIBBIMS_SEED, bodies)!;

@@ -39,6 +39,7 @@ try {
       const door = INTERIORS.deli.door, side = { x: -door.outZ, z: door.outX };
       d.teleport(door.x + door.outX * 6 + side.x * 12, door.z + door.outZ * 6 + side.z * 12, 0);
       const c = () => d.traffic.npc?.cameo;
+      d.clearFreeCam?.();
       for (let i = 0; i < 160 && !(c()?.ped); i++) { d.step(15); await new Promise((r) => setTimeout(r, 200)); }
       if (!c()?.ped) return { none: true, npc: !!d.traffic.npc, cameo: !!c() };
       // the real facades are built by the frame loop, which is stopped: ask for them here

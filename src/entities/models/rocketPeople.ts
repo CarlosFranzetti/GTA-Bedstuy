@@ -9,6 +9,7 @@
  * bone texture, which `Pedestrian.dispose` already frees.
  */
 import * as THREE from 'three';
+import { loadOutfit } from './cameoOutfit';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { Rng } from '@/core/Rng';
 import { PED_SPECS, type PedSpec } from '@/textures/painters/ped';
@@ -283,6 +284,7 @@ export async function loadRocket(base = `${import.meta.env.BASE_URL ?? '/'}rocke
   for (let i = 0; i < index.length; i++) {
     const gltf = files[i];
     if (!gltf) continue;
+    await loadOutfit(index[i] as never, base);      // MCBIBBIMS5: a cameo's second outfit
     adoptRocket(index[i], gltf.scene, await readBakedHands(gltf));
     await new Promise((r) => setTimeout(r, 0));
   }

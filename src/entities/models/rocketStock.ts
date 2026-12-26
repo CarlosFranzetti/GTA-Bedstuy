@@ -9,6 +9,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import type { Rng } from '@/core/Rng';
 import { forgetNamed, pinnedBodies } from './rocketNamed';
+import { loadOutfit } from './cameoOutfit';
 import { adoptRocket, isCameo, readBakedHands, rocketCount, rocketHooks, rocketOptions, rocketPick, rocketWarmGroup, rocketTemplate, rocketTemplates, unlistRocket, type RocketEntry, type RocketTemplate } from './rocketPeople';
 import type { PedModel } from './pedBody';
 import type { HumanModel } from './humanModel';
@@ -305,6 +306,7 @@ export async function startRocketStock(quality: Quality, ped: { rocket: ((rng: R
     if (looks && !looks.metaOf(e.name)) await looks.loadCastLooks([e], dir).catch((err) => console.warn('rocket looks failed', e.name, err));
     const gltf = await loader.loadAsync(dir + e.file);
     const hands = await readBakedHands(gltf);
+    await loadOutfit(e as never, dir);      // MCBIBBIMS5: a cameo's second outfit
     await new Promise((r) => setTimeout(r, 0));
     if (!adoptRocket(e, gltf.scene, hands)) return false;
     // the picture goes to the card now, not in the frame somebody first wears it

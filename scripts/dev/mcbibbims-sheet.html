@@ -13,10 +13,11 @@ import { AnimController } from '@/entities/anim/controller';
 import { PLAYER_GAIT } from '@/entities/anim/gait';
 import { loadRocket } from '@/entities/models/rocketPeople';
 import { buildNamed, enableRocketNamed } from '@/entities/models/rocketNamed';
-import { MCBIBBIMS_SPEC, mcbibbimsVariant } from '@/textures/painters/pedCameo';
+import { MCBIBBIMS_NIGHT_SPEC, MCBIBBIMS_SPEC, mcbibbimsVariant } from '@/textures/painters/pedCameo';
 
 await loadPeople(); setPeopleMode('skin'); await loadRocket('/rocket/'); await enableRocketNamed('/rocket/'); personSwap.fn = null; personSwap.early = null;
-const variant = mcbibbimsVariant();
+const night = new URLSearchParams(location.search).get('night') === '1';      // the second outfit: all black
+const SPEC = night ? MCBIBBIMS_NIGHT_SPEC : MCBIBBIMS_SPEC, variant = mcbibbimsVariant(night);
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping;
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0xc9ced4);
@@ -29,7 +30,7 @@ const W = 1800, H = 1300; renderer.setSize(W, H); renderer.setScissorTest(true);
 const info = {};
 /** one view: who, camera direction from the person, height looked at, distance, rectangle (from the bottom left), seconds of walking */
 function shot(own, dir, atY, dist, x, y, w, h, walk = 0, level = 0, fov = 28) {
-  const m = own ? buildPerson(materials, new Rng('mcbibbims'), { variant, heightScale: 1 }) : buildNamed(MCBIBBIMS_SPEC, MCBIBBIMS_SPEC.seed, variant);
+  const m = own ? buildPerson(materials, new Rng('mcbibbims'), { variant, heightScale: 1 }) : buildNamed(SPEC, SPEC.seed, variant);
   const a = new AnimController(m, PLAYER_GAIT); for (let k = 0; k < 90; k++) a.update(1 / 60, { speed: 0 });
   for (let k = 0; k < walk; k++) a.update(1 / 60, { speed: 1.4 });
   const lod = m.group.getObjectByName('pedLod'); lod.autoUpdate = false; lod.levels.forEach((l, k) => { l.object.visible = k === level; });
@@ -54,6 +55,15 @@ if (view === 'body') {
   const fr = [8, 24, 44, 70, 96];
   fr.forEach((k, i) => shot(false, [-1, 0.1, -0.2], 0.8, 2.6, i * 360, 650, 360, 650, k));
   fr.forEach((k, i) => shot(false, [0.7, 0.15, 0.8], 0.8, 2.6, i * 360, 0, 360, 650, k));
+} else if (view === 'sheet') {      // MCBIBBIMS5: front, side, back, two strides, the face close and hands
+  [[0, 0.06, -1], [-1, 0.06, 0], [0, 0.06, 1]].forEach((d, i) => shot(false, d, 0.94, 4.1, i * 340, 0, 340, 1300));
+  shot(false, [-0.72, 0.08, -0.7], 0.94, 4.1, 1020, 650, 390, 650, 62);
+  shot(false, [-0.55, 0.12, 0.83], 0.94, 4.1, 1020, 0, 390, 650, 44);
+  shot(false, [-0.3, 0.04, -1], 1.68, 1.2, 1410, 650, 390, 650, 0, 0, 24);
+  shot(false, [-1, 0.05, -0.6], 0.82, 1.0, 1410, 0, 390, 650, 0, 0, 30);
+} else if (view === 'back') {      // the back of the coat through a whole stride
+  for (let i = 0; i < 12; i++) shot(false, i < 6 ? [0, 0.1, 1] : [-0.6, 0.12, 0.8], 0.75, 2.5, (i % 6) * 300, i < 6 ? 650 : 0, 300, 650, 30 + (i % 6) * 11);
+} else if (view === 'poke') {      // numbers only: see below
 } else if (view === 'feet') {
   shot(false, [-0.4, 0.3, -1], 0.2, 1.5, 0, 0, 900, 1300, 0, 0, 26);
   shot(false, [-1, 0.2, 0], 0.2, 1.5, 900, 0, 900, 1300, 0, 0, 26);
@@ -92,6 +102,43 @@ shot(false, [0.7, 0.3, -0.7], 0.95, 2.4, 780, 0, 260, 325);
 shot(false, [-0.4, 0.08, -1], 0.94, 4.1, 1040, 0, 250, 650, 0, 1);
 shot(false, [-0.4, 0.08, -1], 0.94, 4.1, 1290, 0, 200, 650, 0, 2);
 shot(true, [-0.4, 0.08, -1], 0.94, 4.1, 1490, 0, 310, 650);
+}
+// ?view=poke: trousers through the back of the coat, counted over a stride, walking and brisk. The coat is painted green, the trousers
+// magenta and the rest black; seen from behind, a magenta pixel with coat below it in its column is one that pokes through. The picture
+// that is saved is the worst frame.
+if (view === 'poke') {
+  const m = buildNamed(SPEC, SPEC.seed, variant), a = new AnimController(m, PLAYER_GAIT); for (let k = 0; k < 90; k++) a.update(1 / 60, { speed: 0 });
+  scene.add(m.group); floor.visible = false; scene.background = new THREE.Color(0, 0, 0); renderer.toneMapping = THREE.NoToneMapping;
+  const flat = new THREE.ShaderMaterial({ vertexShader: `#include <skinning_pars_vertex>
+varying vec3 c; void main() { c = uv.x > 0.75 && uv.y > 0.5714 && uv.y < 0.696 && position.z > 0.03 ? vec3(0., 1., 0.) : uv.y < 0.5714 && position.y < 1.0 && position.y > 0.2 && abs(position.x) < 0.3 && dot(step(vec4(3.5), vec4(skinIndex)) * step(vec4(skinIndex), vec4(7.5)), skinWeight) < 0.2 ? vec3(1., 0., 1.) : vec3(0.);
+#include <skinbase_vertex>
+#include <begin_vertex>
+#include <skinning_vertex>
+#include <project_vertex>
+}`, fragmentShader: 'varying vec3 c; void main() { gl_FragColor = vec4(step(0.5, c), 1.0); }' });
+  m.group.traverse((o) => { if (o.isSkinnedMesh) o.material = flat; });
+  const w = 600, h = 1000, buf = new Uint8Array(w * h * 4), cam = new THREE.PerspectiveCamera(28, w / h, 0.05, 50);
+  renderer.setScissorTest(false); renderer.setSize(w, h); renderer.setViewport(0, 0, w, h);
+  const out = {}; let worstAll = 0, worstShot = null;
+  for (const [name, speed] of [['walk', 1.4], ['brisk', 2.4]]) {
+    let worst = 0, total = 0;
+    for (let f = 0; f < 45; f++) {
+      for (let k = 0; k < 2; k++) a.update(1 / 60, { speed });
+      m.group.updateMatrixWorld(true);
+      for (const dir of [[0, 0.1, 1], [-0.6, 0.12, 0.8], [0.6, 0.12, 0.8]]) {
+        const eye = new THREE.Vector3(0, 0.75, 0); cam.position.copy(eye).addScaledVector(new THREE.Vector3(...dir).normalize(), 2.6); cam.lookAt(eye);
+        renderer.render(scene, cam);
+        const gl = renderer.getContext(); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, buf);
+        let n = 0;
+        for (let x = 0; x < w; x++) { let coat = false; for (let y = 0; y < h; y++) { const i = (y * w + x) * 4, r = buf[i] > 128, g = buf[i + 1] > 128; if (g && !r) coat = true; else if (r && !g && coat) n++; } }      // from the floor up
+        total += n; worst = Math.max(worst, n);
+        if (n > worstAll) { worstAll = n; worstShot = renderer.domElement.toDataURL(); }
+      }
+    }
+    out[name] = { worst, total };
+  }
+  info.poke = out; window.__worst = worstShot;
+  if (worstShot) { const img = new Image(); img.src = worstShot; await img.decode(); const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0); renderer.domElement.replaceWith(c); }
 }
 window.__ready = { W, H, info };
 </script></body></html>

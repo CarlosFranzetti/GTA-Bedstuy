@@ -1,6 +1,6 @@
 /**
  * MCBIBBIMS: a regular of the street, a cameo (docs/swarm/tasks/MCBIBBIMS.md, MCBIBBIMS3.md). A promoter for an after hours, "Afterloft", 4 to 10 a.m.
- * About 9 p.m. to 4 a.m. he hands out flyers by the record shop and the club; 4 to 10 a.m. he hosts outside an existing blank door near the
+ * About 9 p.m. to 4 a.m. he hands out flyers by the record shop and the club, in black; 4 to 10 a.m. he hosts, in light yellow, outside an existing blank door near the
  * record shop with a painted sign over it (a front only, nothing opens). One small paid errand through the ordinary street jobs. He cannot be hurt, robbed or pulled
  * into anything: `Pedestrian.dodge` is set on him, and all anything can do is make him step aside. Captions only, never a voice.
  * Loaded only with `MCBIBBIMS_ON` (index.ts): with the switch off nothing of this file is in the page.
@@ -11,7 +11,7 @@ import { hyp } from '@/core/Math2';
 import type { Pedestrian } from '@/entities/Pedestrian';
 import { NAMED } from '@/entities/models/rocketNamed';
 import { rocketCount, rocketOptions, rocketTemplate } from '@/entities/models/rocketPeople';
-import { MCBIBBIMS_SEED, mcbibbimsVariant } from '@/textures/painters/pedCameo';
+import { MCBIBBIMS_NIGHT_SPEC, MCBIBBIMS_SEED, mcbibbimsVariant } from '@/textures/painters/pedCameo';
 import { groundAt } from '@/world/Ground';
 import type { MissionDef } from '@/game/missions/types';
 import type { JobHost } from './jobs';
@@ -46,6 +46,8 @@ export interface CameoHost {
   remove(p: Pedestrian): void;
   peds(): readonly Pedestrian[];
   solidAt(p: Vec2, r: number): boolean;
+  /** could the player be looking at him there? Absent: worked out from the camera that draws the scene. */
+  seen?(at: Vec2): boolean;
   /** what is on the road, so he can be out of its way before it arrives */
   cars?(): ReadonlyArray<{ body: { pos: Vec2; vel: Vec2 } }>;
 }
@@ -115,6 +117,12 @@ export class McBibbimsRegular {
   private hour = 12;
   private night = 0;
   private shift: Shift | null = null;
+  /** which outfit the man on the street has on */
+  wearing: Shift | null = null;
+  private camera: THREE.Camera | null = null;
+  private readonly frustum = new THREE.Frustum();
+  private readonly sphere = new THREE.Sphere(new THREE.Vector3(), 1.2);
+  private readonly proj = new THREE.Matrix4();
   private flyerNight = -1;
   private doneNight = -1;
   private waited = 0;
@@ -181,11 +189,20 @@ export class McBibbimsRegular {
     if (this.sign) (this.sign.material as THREE.MeshStandardMaterial).emissiveIntensity = shift === 'host' ? 1.1 : 0;
     this.errand();
     if (!shift) this.takeDownPosters();      // ten in the morning
-    if (!shift) { if (this.ped && hyp(this.ped.body.pos.x - s.pos.x, this.ped.body.pos.z - s.pos.z) > 25 && this.job?.phase !== 'active') this.remove(); return; }
+    if (!shift) { if (this.ped && hyp(this.ped.body.pos.x - s.pos.x, this.ped.body.pos.z - s.pos.z) > 25 && !this.seen(this.ped.body.pos) && this.job?.phase !== 'active') this.remove(); return; }
     if (!near && !this.ped) return;
     const post = this.post(shift, this.hour);
     const p = this.ped;
-    if (!p) { if (hyp(post.at.x - s.pos.x, post.at.z - s.pos.z) < SPAWN && this.bodyReady(step)) this.spawn(post); return; }
+    // never a pop: he turns up (and so changes) only where nobody is looking, or too far off to tell
+    if (!p) {
+      const far = hyp(post.at.x - s.pos.x, post.at.z - s.pos.z);
+      if (far < SPAWN && !(this.changed && this.seen(post.at)) && this.bodyReady(step)) { this.changed = false; this.spawn(post); }
+      return;
+    }
+    if (this.wearing !== shift) {      // four o'clock (or nine at night) with the old clothes still on
+      if (!this.seen(p.body.pos)) { this.remove(); this.changed = true; return; }
+      this.walkOff(p); return;
+    }
     const d = hyp(p.body.pos.x - s.pos.x, p.body.pos.z - s.pos.z), off = hyp(p.body.pos.x - post.at.x, p.body.pos.z - post.at.z);
     if (this.job?.phase !== 'active' && (d > DROP || (off > 15 && d > 30))) { this.remove(); return; }
     this.stand(off > 15 ? null : post);
@@ -205,9 +222,37 @@ export class McBibbimsRegular {
     return (this.waited += dt) > BODY_WAIT;
   }
 
+  /** He is between outfits: gone from where the player saw him, to come back unseen. */
+  private changed = false;
+
+  /** Away from the player along the street, until he is out of view and can be taken off it. */
+  private walkOff(p: Pedestrian): void {
+    const sc = p.script;
+    if (!sc) return;
+    const out = this.post(this.wearing ?? 'promo', this.hour).out, ax = -out.z, az = out.x;
+    const k = (p.body.pos.x - this.player.x) * ax + (p.body.pos.z - this.player.z) * az >= 0 ? 6 : -6;
+    const to = { x: p.body.pos.x + ax * k, z: p.body.pos.z + az * k };
+    if (this.o.host.solidAt(to, 0.3)) return;      // a corner or a wall: he waits for the player to look away
+    sc.x = to.x; sc.z = to.z; sc.speed = 1.4; sc.face = headingTo(ax * k, az * k);
+  }
+
+  /** Is he (or the spot) somewhere the player could see: inside the camera's view and near enough to make out. Walls are not asked about. */
+  private seen(at: Vec2): boolean {
+    if (this.o.host.seen) return this.o.host.seen(at);
+    const cam = this.camera;
+    if (!cam || hyp(at.x - this.player.x, at.z - this.player.z) > 80) return false;
+    this.frustum.setFromProjectionMatrix(this.proj.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
+    this.sphere.center.set(at.x, groundAt(at.x, at.z) + 1, at.z);
+    return this.frustum.intersectsSphere(this.sphere);
+  }
+
   private spawn(post: { at: Vec2; out: Vec2 }): void {
-    mcbibbimsVariant();
-    const p = this.o.host.add(post.at, MCBIBBIMS_SEED);
+    const shift = this.shift ?? 'promo', night = shift === 'promo';
+    mcbibbimsVariant(night);
+    const p = this.o.host.add(post.at, night ? MCBIBBIMS_NIGHT_SPEC.id : MCBIBBIMS_SEED);
+    this.wearing = shift;
+    // the camera that draws him is the one that has to look away before he changes
+    p.object3D?.traverse((o) => { const m = o as THREE.Mesh; if (m.isMesh) m.onBeforeRender = (_r, _s, camera) => { this.camera = camera; }; });
     const face = headingTo(post.out.x, post.out.z);
     p.holdAt(post.at.x, post.at.z, face);
     p.script = { x: post.at.x, z: post.at.z, speed: 1.4, face };

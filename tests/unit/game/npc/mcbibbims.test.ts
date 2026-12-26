@@ -40,13 +40,39 @@ describe('the regular', () => {
     expect(st.traffic.peds).toContain(p);
     const promo = mcbibbims.spots!.record;
     expect(Math.hypot(p.body.pos.x - promo.x, p.body.pos.z - promo.z)).toBeLessThan(0.3);
-    st.s.hour = 4.5; run(st, 6);
-    expect(mcbibbims.ped, 'the same man, walked over').toBe(p);
+    expect(mcbibbims.wearing).toBe('promo');
+    st.s.hour = 4.5; run(st, 6);      // nobody is looking: he goes, and is at the door in the other clothes
+    const q = mcbibbims.ped!;
+    expect(q).not.toBe(p);
+    expect(st.traffic.peds).not.toContain(p);
+    expect(mcbibbims.wearing).toBe('host');
     const door = mcbibbims.spots!.door;
-    expect(Math.hypot(p.body.pos.x - door.x, p.body.pos.z - door.z)).toBeLessThan(0.3);
+    expect(Math.hypot(q.body.pos.x - door.x, q.body.pos.z - door.z)).toBeLessThan(0.3);
     st.s.hour = 11; st.player.x = door.x + 60; run(st, 1);
     expect(mcbibbims.ped).toBeNull();
+    expect(st.traffic.peds).not.toContain(q);
+    st.traffic.dispose();
+  }, 900000);
+
+  it('never changes where the player can see him: he walks off in the old clothes, and comes back only unseen', () => {
+    const { st, mcbibbims } = setup(22);
+    run(st, 3);
+    const p = mcbibbims.ped!, from = { x: p.body.pos.x, z: p.body.pos.z };
+    let him = true, door = true;
+    (mcbibbims as unknown as { o: { host: { seen(at: { x: number; z: number }): boolean } } }).o.host.seen = (at) => {
+      const d = mcbibbims.spots!.door;
+      return Math.hypot(at.x - d.x, at.z - d.z) < 0.01 ? door : him;
+    };
+    st.s.hour = 4.5; run(st, 6);
+    expect(mcbibbims.ped, 'still the man in black').toBe(p);
+    expect(mcbibbims.wearing).toBe('promo');
+    expect(Math.hypot(p.body.pos.x - from.x, p.body.pos.z - from.z), 'walking off').toBeGreaterThan(2);
+    him = false; run(st, 3);
     expect(st.traffic.peds).not.toContain(p);
+    expect(mcbibbims.ped, 'not put down where the player is looking').toBeNull();
+    door = false; run(st, 1);
+    expect(mcbibbims.ped).toBeTruthy();
+    expect(mcbibbims.wearing).toBe('host');
     st.traffic.dispose();
   }, 900000);
 

@@ -30,6 +30,29 @@ const INK = [46, 60, 64];
 const SKIN = [190, 146, 112];
 const ink = (d, k, width) => ss(width * 1.7, width * 0.6, d) * k;
 
+// ---------------------------------------------------------------- the two outfits (MCBIBBIMS5): one mesh, one atlas, a small second picture
+/** flannel in black, grey and white: the source's red field reads as mid grey, its dark bars stay black, a fine light check is added */
+const plaid = (u, v, field, fine) => {
+  const bar = (q) => { const m = ((q % 0.062) + 0.062) % 0.062; return m < 0.0045 || (m > 0.011 && m < 0.0155); };
+  let k = 22 + field * 92 + fine;
+  if (bar(u)) k = mix(k, 205, 0.45); if (bar(v)) k = mix(k, 205, 0.45);
+  return [k, k, k * 1.03];
+};
+/**
+ * THE SHIRT, the one thing to change when the owner says what it should be (each outfit has its own swatch; then bake again, nothing else).
+ * (u, v): metres round him and up him (up and front to back on a sleeve); `field`: 0 to 1, the light and dark of the photographed flannel;
+ * `fine`: grain. Returns the colour, 0 to 255.
+ */
+export const SHIRT = { morning: plaid, night: plaid };
+/**
+ * The cloths that differ. Morning (the atlas): butter yellow coat and hat, painted for light cloth (soft broad folds, thin seams, no bands).
+ * Night (the second picture): all black, told apart by the cloth itself: matt cotton coat, mottled felt hat, ribbed band, a dark sheen on the snaps.
+ */
+export const OUTFIT = {
+  morning: { light: true, coat: [222, 205, 140], felt: [230, 214, 152], band: [176, 150, 82], edge: [138, 118, 62], lining: [168, 148, 86], snap: [172, 138, 70], glint: 40, rib: 0.04, mottle: 0.35 },
+  night: { light: false, coat: [27, 27, 30], felt: [40, 35, 33], band: [20, 20, 23], edge: [52, 52, 58], lining: [17, 17, 22], snap: [46, 48, 56], glint: 120, rib: 0.3, mottle: 1.25 },
+};
+
 export function paintMcBibbims(pictures, prims, uvPos, { face, jointPos, wrists }) {
   const { LEye, REye, MNose, MBottomLip } = face, eyeY = LEye.y, mouthY = MBottomLip.y + 0.006, chinY = eyeY - 0.118;
   // ---- head
@@ -118,6 +141,7 @@ export function paintMcBibbims(pictures, prims, uvPos, { face, jointPos, wrists 
     const hands = [[], [], []];
     for (let t = 0; t < n * n; t++) if (B.isl[t] >= 0 && (B.bone[t] === 5 || B.bone[t] === 7) && d[t * 4] > d[t * 4 + 1] * 1.15 && d[t * 4] < d[t * 4 + 1] * 1.8 && B.P[t * 3 + 1] < jointPos.handL.y + 0.03) for (let c = 0; c < 3; c++) hands[c].push(d[t * 4 + c]);
     const handLift = SKIN.map((v, c) => v / Math.max(1, hands[c].sort((p, q) => p - q)[hands[c].length >> 1] ?? v));
+    const shirtAt = [];      // [texel, night colour]: applied to a copy of the finished picture
     const set = (t, r, g, b) => { d[t * 4] = clamp(r, 0, 255); d[t * 4 + 1] = clamp(g, 0, 255); d[t * 4 + 2] = clamp(b, 0, 255); painted[t] = 1; };
     for (let t = 0; t < n * n; t++) {
       if (B.isl[t] < 0) continue;
@@ -126,17 +150,8 @@ export function paintMcBibbims(pictures, prims, uvPos, { face, jointPos, wrists 
       const isArm = bone >= 4 && bone <= 7;
       if (bone === 5 || bone === 7) {
         const w = wrists.find((e) => Math.sign(e.at.x) === Math.sign(x)), al = (x - w.at.x) * w.dir.x + (y - w.at.y) * w.dir.y + (z - w.at.z) * w.dir.z;
-        if (al > -0.005 && r > g * 1.08 && r < g * 2.1) {      // the hand: skin, with fine line tattoos over its back and bands on the fingers
+        if (al > -0.005 && r > g * 1.08 && r < g * 2.1) {      // the hand: plain skin with the photograph's grain, no tattoos (the owner, 26 Dec)
           const col = [r, g, b].map((v, c) => clamp(v * handLift[c], 0, 244)); set(t, col[0], col[1], col[2]);
-          const s = Math.sign(w.at.x), out = (x - w.at.x) * s, across = z - w.at.z;
-          if (out > -0.004) {
-            const ring = (cu, cv, rr) => Math.abs(Math.hypot(al - cu, across - cv) - rr);
-            const hand = Math.min(stroke(al, across, [[0.005, -0.02], [0.03, 0.0], [0.028, 0.022], [0.05, 0.03], [0.074, 0.026]]), stroke(al, across, [[0.03, 0.0], [0.062, -0.012], [0.078, 0.004], [0.09, 0.0]]), ring(0.047, -0.004, 0.011), ring(0.047, -0.004, 0.005),
-              stroke(al, across, [[0.012, 0.028], [0.022, 0.012], [0.04, 0.016]]), stroke(al, across, [[-0.002, 0.002], [0.016, -0.008], [0.036, -0.026], [0.062, -0.03]]), stroke(al, across, [[0.058, 0.004], [0.072, 0.014], [0.088, 0.018]]), ring(0.066, -0.022, 0.006), ring(0.022, -0.026, 0.005), stroke(al, across, [[-0.004, 0.022], [0.01, 0.014], [0.004, 0.002]]));
-            const bands = al > 0.085 ? Math.min(Math.abs(al - 0.104), Math.abs(al - 0.11), Math.abs(al - 0.128) + (s > 0 ? 0 : 0.004), Math.abs(al - 0.14)) : 1;
-            const a = Math.max(ink(hand, 0.66, 0.001), ink(bands, 0.5, 0.0009), hand < 0.007 && smoothNoise(al * 420, across * 420) > 0.66 ? 0.28 : 0);
-            if (a > 0) set(t, mix(col[0], INK[0], a), mix(col[1], INK[1], a), mix(col[2], INK[2], a));
-          }
           continue;
         }
       }
@@ -147,68 +162,89 @@ export function paintMcBibbims(pictures, prims, uvPos, { face, jointPos, wrists 
         k *= 1 + 0.16 * Math.sin(th * 4 + y * 5) * ss(0.45, 0.2, y) + 0.13 * Math.sin(y * 75 + th * 2) * ss(0.19, 0.1, y) + 0.12 * Math.sin(y * 68 - th * 3) * ss(0.11, 0.0, Math.abs(y - 0.48));
         set(t, k, k * 1.01, k * 1.06); continue; }
       if (y > neckY + 0.02 && !isArm) continue;
-      // the shirt: flannel in black, grey and white. The source's red field reads as mid grey, its dark bars stay black, a fine light check is added
+      // the shirt
       const field = clamp((r - 34) / 130), fine = (noise(t % n, (t / n) | 0) - 0.5) * 9;
       const u = isArm ? y : Math.atan2(x, -z) * 0.16, v = isArm ? z : y;
-      const bar = (q) => { const m = ((q % 0.062) + 0.062) % 0.062; return m < 0.0045 || (m > 0.011 && m < 0.0155); };
-      let k = 22 + field * 92 + fine;
-      if (bar(u)) k = mix(k, 205, 0.45); if (bar(v)) k = mix(k, 205, 0.45);
       // a dark plain tee in the open neck of the shirt
       const front = z < jointPos[2].z - 0.02, V = (y - (neckY - 0.215)) * 0.36;
       if (!isArm && front && y > neckY - 0.215 && ax < V) { const e = V - ax < 0.007 ? 62 : 27; set(t, e + fine * 0.5, e + fine * 0.5, e + 3 + fine * 0.5); continue; }
-      set(t, k, k, k * 1.03);
+      shirtAt.push([t, SHIRT.night(u, v, field, fine)]);
+      set(t, ...SHIRT.morning(u, v, field, fine));
     }
     bleed(d, B.isl, n, painted);
+    // the night picture of the body: the same but for the shirt's texels (the same bytes while the two swatches are one)
+    const nd = Uint8Array.from(d), np = new Uint8Array(n * n);
+    for (const [t, c] of shirtAt) { for (let k = 0; k < 3; k++) nd[t * 4 + k] = clamp(c[k], 0, 255); np[t] = 1; }
+    bleed(nd, B.isl, n, np);
+    pictures.night = { body: { ...pictures.body, data: Buffer.from(nd.buffer) } };
   }
-  pictures.tools = swatches();
+  pictures.tools = swatches(OUTFIT.morning); pictures.night.tools = swatches(OUTFIT.night);
 }
 
 // ---------------------------------------------------------------- the kit's own picture: 256 x 384 in the atlas's free corner
 const TW = 256, TH = 384;
 /** places in it: [x0, y0, x1, y1] */
 const SW = { coat: [2, 2, 254, 222], sleeve: [2, 228, 150, 332], dark: [154, 228, 200, 280], felt: [204, 228, 254, 280], band: [154, 286, 180, 332], frame: [184, 286, 212, 332], lens: [218, 286, 254, 332], gold: [2, 338, 40, 374], brass: [46, 338, 84, 374], lining: [90, 338, 200, 374], flap: [206, 338, 254, 374] };
-const NAVY = [23, 27, 39];
-function swatches() {
+function swatches(P) {
   const data = new Uint8Array(TW * TH * 4).fill(255);
   const fill = (key, fn) => { const [x0, y0, x1, y1] = SW[key]; for (let y = y0 - 2; y < y1 + 2; y++) for (let x = x0 - 2; x < x1 + 2; x++) { if (x < 0 || y < 0 || x >= TW || y >= TH) continue; const c = fn(clamp((x - x0) / (x1 - x0)), clamp((y - y0) / (y1 - y0)), x, y); data.set([clamp(c[0], 0, 255), clamp(c[1], 0, 255), clamp(c[2], 0, 255), 255], (y * TW + x) * 4); } };
-  /** heavy cotton canvas: a diagonal weave, slubs and wear; `k` carries the folds */
-  const canvas = (k, x, y, c = NAVY) => { const w = 1 + (noise(x, y) - 0.5) * 0.2 + (((x + y) & 3) < 2 ? 0.035 : -0.035) + (smoothNoise(x / 13, y / 19) - 0.5) * 0.22 + (smoothNoise(x / 3, y / 11) - 0.5) * 0.08; return [c[0] * k * w, c[1] * k * w, c[2] * k * w]; };
-  const seam = (q) => (Math.abs(q) < 1 ? 0.55 : q > 1.4 && q < 3 ? 1.5 : 1);      // a shadowed join with a line of stitching beside it
+  const flat = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
+  /** cotton canvas: a diagonal weave, slubs and wear; `k` carries the folds. On light cloth the same grain reads as dirt, so it is faint. */
+  const gr = P.light ? 0.28 : 1;
+  const canvas = (k, x, y, c = P.coat) => flat(c, k * (1 + gr * ((noise(x, y) - 0.5) * 0.2 + (((x + y) & 3) < 2 ? 0.035 : -0.035) + (smoothNoise(x / 13, y / 19) - 0.5) * 0.22 + (smoothNoise(x / 3, y / 11) - 0.5) * 0.08)));
+  const seam = (q) => (Math.abs(q) < 1 ? 0.7 : q > 1.4 && q < 3 ? 1.22 : 1);      // dark cloth: a shadowed join with a line of stitching beside it
+  const thin = (q) => (Math.abs(q) < 0.8 ? 0.87 : 1);                              // light cloth: one thin line
   // the coat's body: u round him (0 the middle of the front), v down from the collar to the hem (see coatV)
   fill('coat', (u, v, x, y) => {
     let k = 1;
     const th = u * 2 * Math.PI, side = Math.abs(Math.sin(th));
-    k *= 1 + 0.3 * Math.sin(th * 9 + Math.sin(v * 8) * 1.3) * ss(0.56, 0.9, v);                       // the skirt hangs in folds
-    k *= 1 + 0.26 * Math.sin(v * 150 + Math.sin(th * 3) * 2.2) * ss(0.36, 0.45, v) * ss(0.6, 0.5, v) * (0.35 + 0.65 * side);   // pulled soft at the waist
-    k *= 1 + 0.18 * Math.sin(th * 7 - v * 34) * ss(0.2, 0.3, v) * ss(0.46, 0.34, v) * side;           // drag folds under the arms
-    k *= 1 - 0.28 * ss(0.13, 0.2, v) * ss(0.34, 0.2, v) * side * side;                                  // shade under the arm
-    for (const s of [0.27, 0.5, 0.73]) if (v > 0.16) k *= seam((u - s) * 252);
-    if (u > 0.2 && u < 0.8) k *= seam((v - 0.215) * 220);                                               // the back yoke
-    k *= seam((v - 0.965) * 220);                                                                        // the turned hem
-    if (v > 0.985) k *= 1.25;
-    k *= 1 + 0.14 * ss(0.2, 0.02, v) - 0.1 * ss(0.85, 1, v);
-    k *= 1 - 0.3 * ss(0.07, 0.12, v) * ss(0.19, 0.12, v) * ss(0.6, 0.2, side);                  // shade under the collar                                             // light on the shoulders
+    if (P.light) {      // soft and broad: a few slow folds down the skirt, a little shade under the arm and collar, no bands anywhere
+      k *= 1 + 0.055 * Math.sin(th * 5 + Math.sin(v * 3) * 0.9) * ss(0.5, 0.95, v);
+      k *= 1 - 0.09 * ss(0.1, 0.22, v) * ss(0.48, 0.22, v) * side * side;
+      for (const s of [0.27, 0.73]) if (v > 0.16) k *= thin((u - s) * 252);
+      if (u > 0.3 && u < 0.7 && v > 0.5) k *= thin((u - 0.5) * 252);                                   // a back vent's seam
+      k *= thin((v - 0.965) * 220);
+      k *= 1 + 0.035 * ss(0.2, 0.02, v) - 0.05 * ss(0.8, 1, v);
+      k *= 1 - 0.1 * ss(0.07, 0.12, v) * ss(0.19, 0.12, v) * ss(0.6, 0.2, side);
+    } else {
+      k *= 1 + 0.18 * Math.sin(th * 9 + Math.sin(v * 8) * 1.3) * ss(0.56, 0.9, v);                       // the skirt hangs in folds
+      k *= 1 + 0.07 * Math.sin(v * 150 + Math.sin(th * 3) * 2.2) * ss(0.36, 0.45, v) * ss(0.6, 0.5, v) * (0.35 + 0.65 * side);   // pulled soft at the waist
+      k *= 1 + 0.07 * Math.sin(th * 7 - v * 34) * ss(0.2, 0.3, v) * ss(0.46, 0.34, v) * side;           // drag folds under the arms
+      k *= 1 - 0.28 * ss(0.13, 0.2, v) * ss(0.34, 0.2, v) * side * side;                                  // shade under the arm
+      for (const s of [0.27, 0.5, 0.73]) if (v > 0.16) k *= seam((u - s) * 252);
+      if (u > 0.2 && u < 0.8) k *= seam((v - 0.215) * 220);                                               // the back yoke
+      k *= seam((v - 0.965) * 220);                                                                        // the turned hem
+      if (v > 0.985) k *= 1.25;
+      k *= 1 + 0.14 * ss(0.2, 0.02, v) - 0.1 * ss(0.85, 1, v);                                            // light on the shoulders
+      k *= 1 - 0.3 * ss(0.07, 0.12, v) * ss(0.19, 0.12, v) * ss(0.6, 0.2, side);                          // shade under the collar
+    }
     return canvas(k, x, y);
   });
   // a sleeve: u round the arm, v from the shoulder seam to the cuff
   fill('sleeve', (u, v, x, y) => {
     const th = u * 2 * Math.PI;
-    let k = 1 + 0.34 * Math.sin(v * 95 + Math.sin(th * 2) * 2.4) * ss(0.36, 0.48, v) * ss(0.68, 0.56, v);      // the elbow
-    k *= 1 + 0.2 * Math.sin(v * 55 + th * 2) * ss(0.76, 0.86, v) * ss(1, 0.92, v);                        // gathered above the cuff
-    k *= 1 + 0.12 * Math.sin(v * 24 - th) * ss(0.1, 0.25, v) * ss(0.45, 0.3, v);
+    if (P.light) return canvas((1 + 0.035 * Math.sin(th + v * 5)) * thin((u - 0.5) * 148) * thin((v - 0.035) * 104), x, y);
+    let k = 1 + 0.08 * Math.sin(v * 95 + Math.sin(th * 2) * 2.4) * ss(0.36, 0.48, v) * ss(0.68, 0.56, v);      // the elbow
+    k *= 1 + 0.07 * Math.sin(v * 55 + th * 2) * ss(0.76, 0.86, v) * ss(1, 0.92, v);                        // gathered above the cuff
+    k *= 1 + 0.05 * Math.sin(v * 24 - th) * ss(0.1, 0.25, v) * ss(0.45, 0.3, v);
     k *= seam((v - 0.035) * 104) * seam((u - 0.5) * 148) * seam((v - 0.93) * 104);
     k *= 1 + 0.08 * ss(0.3, 0.05, v);
     return canvas(k, x, y);
   });
-  fill('flap', (u, v, x, y) => { let k = 1.06; k = 1.55 - 0.45 * ss(0.1, 0.8, v); if (v > 0.86 || u < 0.05 || u > 0.95) k *= 0.66; if (Math.abs(v - 0.72) < 0.045 && ((x >> 2) & 1)) k = 1.9; return canvas(k, x, y); });
-  fill('dark', (u, v, x, y) => canvas(1, x, y, [13, 15, 23]));      // edges turned in, the pockets' shadow
-  fill('felt', (u, v, x, y) => { const k = 1 + (noise(x, y) - 0.5) * 0.12 + (smoothNoise(x / 9, y / 9) - 0.5) * 0.14; return [204 * k, 173 * k, 126 * k]; });
-  fill('band', (u, v, x) => { const k = 1 + Math.sin(x * 2.2) * 0.08; return [161 * k, 129 * k, 90 * k]; });
+  // collar, lapels and pocket panels: the edge of each is turned in, a line of stitching above the lower one
+  fill('flap', (u, v, x, y) => {
+    const rim = v > 0.86 || u < 0.05 || u > 0.95, stitch = Math.abs(v - 0.72) < 0.045 && ((x >> 2) & 1);
+    if (P.light) return rim ? canvas(1, x, y, P.coat.map((c, i) => mix(c, P.edge[i], 0.8))) : canvas(stitch ? 0.9 : 1.035 - 0.05 * v, x, y);
+    let k = 1.55 - 0.45 * ss(0.1, 0.8, v); if (rim) k *= 0.66; if (stitch) k = 1.9; return canvas(k, x, y);
+  });
+  fill('dark', (u, v, x, y) => canvas(1, x, y, P.edge));      // edges turned in, the pockets' shadow
+  fill('felt', (u, v, x, y) => flat(P.felt, 1 + P.mottle * ((noise(x, y) - 0.5) * 0.12 + (smoothNoise(x / 9, y / 9) - 0.5) * 0.14)));
+  fill('band', (u, v, x) => flat(P.band, 1 + Math.sin(x * 2.2) * P.rib * 2));      // grosgrain ribs
   fill('frame', (u, v) => { const k = 0.8 + 0.9 * ss(0.35, 0, v) + 0.5 * ss(0.1, 0, Math.abs(u - 0.3)); return [24 * k, 17 * k, 13 * k]; });      // thick dark acetate
   fill('lens', (u, v) => { const glint = 46 * ss(0.09, 0, Math.abs(u + v * 0.9 - 0.62)) + 26 * ss(0.05, 0, Math.abs(u + v * 0.9 - 0.82)), sky = 1 - v; return [18 + 16 * sky + glint, 20 + 19 * sky + glint, 24 + 26 * sky + glint * 1.15]; });
   fill('gold', (u, v, x, y) => { const k = 0.8 + 0.4 * noise(x >> 1, y >> 1); return [214 * k, 166 * k, 78 * k]; });
-  fill('brass', (u, v) => { const k = 0.7 + 0.6 * ss(0.8, 0.1, Math.hypot(u - 0.35, v - 0.35)); return [178 * k, 138 * k, 68 * k]; });
-  fill('lining', (u, v, x, y) => canvas(1 + 0.12 * Math.sin(u * 40), x, y, [17, 20, 29]));
+  fill('brass', (u, v) => { const d = Math.hypot(u - 0.35, v - 0.35), g = P.glint * ss(0.34, 0.05, d), k = 0.75 + 0.5 * ss(0.8, 0.1, d); return P.snap.map((c) => c * k + g); });      // the snaps
+  fill('lining', (u, v, x, y) => canvas(1 + (P.light ? 0.04 : 0.12) * Math.sin(u * 40), x, y, P.lining));
   return { width: TW, height: TH, data };
 }
 
@@ -384,7 +420,10 @@ export function mcbibbimsKit(w, part, { face, jointPos, rect, atlas }) {
     if (t < 1) for (const [j, x] of upper()) out.set(j, x * (1 - t));
     if (t > 0) {
       const k = ss(hipY + 0.05, hipY - 0.2, y) * 0.93, left = ss(0.085, -0.085, p[0]);
-      out.set(1, (out.get(1) ?? 0) + t * (1 - k)); out.set(8, (out.get(8) ?? 0) + t * k * left); out.set(10, (out.get(10) ?? 0) + t * k * (1 - left));
+      // the back of the hem goes some way with the shin: the trailing leg bends at the knee and came through the cloth at the end of a stride
+      const shin = 0 * ss(hem + 0.2, hem, y) * ss(zc - 0.02, zc + 0.07, p[2]);
+      out.set(1, (out.get(1) ?? 0) + t * (1 - k));
+      for (const [thigh, knee, side] of [[8, 9, left], [10, 11, 1 - left]]) { out.set(thigh, (out.get(thigh) ?? 0) + t * k * side * (1 - shin)); out.set(knee, (out.get(knee) ?? 0) + t * k * side * shin); }
     }
     return out;
   };
@@ -738,6 +777,13 @@ export function mcbibbimsKit(w, part, { face, jointPos, rect, atlas }) {
       if (!(c[0] && c[1] && c[2]) || (!bodyKey && P(I[t])[1] <= hatLine && P(I[t + 1])[1] <= hatLine)) keep.push(I[t], I[t + 1], I[t + 2]);
     }
     part[key] = keep;
+  }
+  // the back of the trouser legs, out of sight under the coat, is drawn in toward the bone: room for the leg to swing
+  for (const i of used(['body'])) {
+    const [x, y, z] = P(i); if (armW(i) > 0.2 || y > hipY + 0.02 || y < hem - 0.14) continue;
+    const [h, k, a] = legJoints(x < 0 ? -1 : 1), c = y > k[1] ? lerp3(k, h, clamp((y - k[1]) / (h[1] - k[1]))) : lerp3(a, k, clamp((y - a[1]) / (k[1] - a[1])));
+    const dz = z - c[2], r = Math.hypot(x - c[0], dz) || 1e-6, q = 1 - 0.6 * ss(-0.5, 0.4, dz / r) * ss(hem - 0.14, hem - 0.01, y);
+    setP(i, [c[0] + (x - c[0]) * q, y, c[2] + dz * q]);
   }
   for (const i of used(['body'])) { const to = drawn.get(i); if (to && P(i)[1] <= hatLine) { const p = P(i), d = Math.hypot(...sub(p, to)); setP(i, lerp3(p, to, Math.min(0.3, 0.015 / (d || 1)))); } }
   return levels;
