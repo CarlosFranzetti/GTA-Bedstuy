@@ -255,6 +255,8 @@ export function cubeMask(grey: ArrayLike<number>, w: number, h: number, stride =
   const t = new THREE.DataTexture(d, w, h, THREE.RGBAFormat); t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.flipY = false; t.needsUpdate = true; return t;
 }
 export const registerMask = (name: string, part: string, t: THREE.Texture): void => { masks.set(`${name}:${part}`, t); };
+/** RP-LITE: the body is being let go: its mask leaves the card (it is read again if the body comes back) */
+export function forgetLook(name: string): void { for (const [k, t] of masks) if (k.startsWith(`${name}:`)) { t.dispose(); masks.delete(k); } metas.delete(name); }
 export const metaOf = (name: string): BodyMeta | null => metas.get(name) ?? null;
 export const maskOf = (name: string, part: string): THREE.Texture | null => masks.get(`${name}:${part}`) ?? null;
 

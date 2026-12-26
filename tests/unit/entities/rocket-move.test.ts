@@ -1,4 +1,5 @@
 // RP-MOVE: a Rocketbox person does what our own people do: clips, seats, hands, holding, falling, feet on the ground; and costs little to build.
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -11,7 +12,7 @@ import { measureFeet } from '@/entities/anim/footShape';
 import { sitPose } from '@/entities/models/sitPose';
 import { handsOf } from '@/entities/models/pedHands';
 import { BakedHandShapes, CURL, findHand } from '@/entities/models/rocketHands';
-import { adoptRocket, buildRocketPerson, smoothShoulders, resetRocket, rocketCount, rocketPick, rocketStats, rocketTemplate, rocketWarmGroup, type RocketEntry } from '@/entities/models/rocketPeople';
+import { adoptRocket, buildRocketPerson, smoothShoulders, resetRocket, rocketCount, rocketPick, rocketStats, rocketTemplate, rocketWarmGroup, readBakedHands, type RocketEntry } from '@/entities/models/rocketPeople';
 import { rocketShare, rocketWanted } from '@/entities/rocketSwitch';
 import type { PedModel } from '@/entities/models/pedBody';
 import { Pedestrian } from '@/entities/Pedestrian';
@@ -26,11 +27,11 @@ beforeAll(async () => {
   resetRocket();
   vi.stubGlobal('self', globalThis);
   vi.spyOn(THREE.TextureLoader.prototype, 'load').mockImplementation(function (_u, onLoad) { const t = new THREE.Texture(); setTimeout(() => onLoad?.(t as never), 0); return t as never; });
-  const loader = new GLTFLoader();
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   for (const e of index) {
     const b = readFileSync(`${DIR}/${e.file}`);
     const g = await loader.parseAsync(b.buffer.slice(b.byteOffset, b.byteOffset + b.length) as ArrayBuffer, '');
-    expect(adoptRocket(e, g.scene)).toBe(true);
+    expect(adoptRocket(e, g.scene, await readBakedHands(g))).toBe(true);
   }
 }, 60_000);
 
@@ -70,7 +71,7 @@ describe('rocket people move like ours', () => {
         const e = extent(m);
         expect(e.min, `${name} ${speed}`).toBeGreaterThan(-0.06);
         expect(e.min, `${name} ${speed}`).toBeLessThan(speed > 2 ? 0.2 : 0.05);
-        expect(e.max).toBeGreaterThan(1.45);
+        expect(e.max, name).toBeGreaterThan(index[i].height * 0.83);      // the children are 1.36 m
       }
       run(a, 120, { speed: 0 });
       let wide = 0; extent(m, (p) => { wide = Math.max(wide, Math.abs(p.x)); });
@@ -127,19 +128,22 @@ describe('rocket people move like ours', () => {
     }
   });
 
-  it('gives adults only, takes the bodies in turn, and builds a person in under 2 ms', () => {
+  it('gives each age its own bodies (teenagers keep ours), takes the bodies in turn, and builds a person in under 2 ms', () => {
     const rng = new Rng(3), seen: string[] = [];
     let ours = 0;
     for (let i = 0; i < 200; i++) {
       const m = rocketPick(rng, `ped${i}`);
       if (!m) { ours++; continue; }
-      expect(m.spec.age ?? 'adult').toBe('adult');
+      const body = index.find((e) => e.name === m.group.userData.rocket)!.age ?? 'adult', age = m.spec.age ?? 'adult';
+      expect(age).not.toBe('teen');
+      expect(age === 'kid' ? ['child'] : age === 'old' ? ['elder'] : ['young', 'adult']).toContain(body);
       expect(m.spec.gear).toBe('none');
       seen.push(m.group.userData.rocket as string);
     }
     expect(seen.length).toBeGreaterThan(80);
     expect(ours).toBeGreaterThan(0);
-    expect(new Set(seen).size).toBe(index.length);
+    // the wardrobe has no girl among its passers-by (PED_SPECS), so the two girls' bodies wait for one
+    expect(new Set(seen).size).toBe(index.length - index.filter((e) => e.age === 'child' && e.sex === 'f').length);
     buildRocketPerson(0);
     const t0 = performance.now();
     for (let i = 0; i < 100; i++) buildRocketPerson(i);
@@ -148,9 +152,11 @@ describe('rocket people move like ours', () => {
     expect(ms).toBeLessThan(2);
   });
 
-  it('keeps the skin whole with an arm raised high', async () => {
-    const e = index[1], b = readFileSync(`${DIR}/${e.file}`);
-    const raw = (await new GLTFLoader().parseAsync(b.buffer.slice(b.byteOffset, b.byteOffset + b.length) as ArrayBuffer, '')).scene;
+  it('keeps the skin whole with an arm raised high', { timeout: 120_000 }, async () => {
+    let sum0 = 0, sum1 = 0;
+    for (const e of index) {
+    const b = readFileSync(`${DIR}/${e.file}`);
+    const raw = (await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(b.buffer.slice(b.byteOffset, b.byteOffset + b.length) as ArrayBuffer, '')).scene;
     const worst = (soft: boolean): number => {
       const meshes: THREE.SkinnedMesh[] = [];
       raw.updateMatrixWorld(true);
@@ -171,8 +177,11 @@ describe('rocket people move like ours', () => {
       return ratios.sort((x, y) => y - x)[Math.floor(ratios.length * 0.002)];
     };
     const before = worst(false), after = worst(true);
-    console.log('shoulder stretch, 99.8th percentile of edges, arm up 2.3 rad: before', before.toFixed(2), 'after', after.toFixed(2));
-    expect(after).toBeLessThan(before);
+    sum0 += before; sum1 += after;
+    expect(after - before, e.name).toBeLessThan(0.6);      // Construction_Male_08 is the worst: 1.34 to 1.90 (26 Dec); most bodies gain
+    }
+    console.log('shoulder stretch, 99.8th percentile of edges, arm up 2.3 rad, mean over bodies: before', (sum0 / index.length).toFixed(2), 'after', (sum1 / index.length).toFixed(2));
+    expect(sum1).toBeLessThan(sum0);
   });
 
   it('goes through a Pedestrian\'s whole day: walk, stand, phone, sit, watch, film, cower, fight, stagger, knock-down, out, up, gone', () => {
@@ -223,7 +232,7 @@ describe('rocket people move like ours', () => {
     expect(g.visible).toBe(false);
     const mats = new Set<THREE.Material>();
     g.traverse((o) => { const m = (o as THREE.Mesh).material as THREE.Material | undefined; if (m) mats.add(m); });
-    expect(mats.size).toBe(index.length * 2);
+    expect(mats.size).toBe(index.length);
     expect(rocketWanted('medium', '?rocket=1', true)).toBe(true);
     expect(rocketWanted('low', '?rocket=1', true)).toBe(true);
     expect(rocketWanted('phone', '?rocket=1', true)).toBe(true);

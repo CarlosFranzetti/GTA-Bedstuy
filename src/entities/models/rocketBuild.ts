@@ -263,6 +263,9 @@ export function* bakeRocketSteps(src: BodySource, look: RocketLook, spec: PedSpe
   return key;
 }
 
+/** RP-LITE: the body is being let go, so are its unused builds (nobody wears it by then) */
+export function forgetBakes(name: string): void { for (const [k, b] of cache) { if (b.users > 0 || !k.startsWith(`${name}|`)) continue; for (const l of LEVELS) for (const g of b.geos[l]) g.geo.dispose(); cache.delete(k); } }
+
 export interface RocketDress {
   key: string; levels: Array<{ name: LevelName; meshes: Array<{ geometry: THREE.BufferGeometry; material: THREE.MeshStandardMaterial }> }>;
   /** joints in body space, in `RK_BONES` order */ joints: V3[]; splay: number; scale: number; triangles: number;

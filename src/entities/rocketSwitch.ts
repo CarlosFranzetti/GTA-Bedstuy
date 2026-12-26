@@ -17,7 +17,11 @@ export function rocketShare(search: string): number {
   return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 1;
 }
 
-export async function maybeEnableRocket(quality: string): Promise<number> {
+let step: ((ms: number) => number) | undefined;
+/** once a frame, after `maybeEnableRocket`: the next slice of a waiting person's build and hat. The stock drives its own, so this does nothing there. */
+export function stepRocketPeople(ms = 1.5): void { step?.(ms); }
+
+export async function maybeEnableRocket(quality: string, _scene?: unknown): Promise<number> {
   // the condition is written so that a build without VITE_HOSTED drops the whole branch, import and all
   if (import.meta.env.VITE_HOSTED === '1') {
     if (typeof location === 'undefined' || !rocketWanted(quality, location.search, true)) return 0;

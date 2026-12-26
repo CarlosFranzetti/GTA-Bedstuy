@@ -54,8 +54,10 @@ export const rocketStats = (): { bodies: number; built: number; handGeometries: 
   ({ bodies: LOADED.length, built, handGeometries: LOADED.reduce((s, t) => s + t.levels.reduce((a, l) => a + l.reduce((b, p) => b + (p.hands?.size ?? 0), 0), 0), 0) });
 /** RP-LITE (rocketStock.ts): takes a body off the list, so nobody new wears it; people already wearing it keep it. The caller frees it. */
 export function unlistRocket(name: string): RocketTemplate | null { const i = LOADED.findIndex((t) => t.entry.name === name); return i < 0 ? null : LOADED.splice(i, 1)[0]; }
+/** RP-LITE: the live list, in the order `rocketPick` counts it (the looks' chooser reads it by index). */
+export const rocketTemplates = (): readonly RocketTemplate[] => LOADED;
 /** tests: forget everything loaded */
-export function resetRocket(): void { LOADED.length = 0; built = 0; warm = null; turn.m = 0; turn.f = 0; }
+export function resetRocket(): void { LOADED.length = 0; built = 0; warm = null; for (const k of Object.keys(turn)) delete turn[k]; }
 
 /**
  * The seats' hooks. RP-LOOKS: `dress` runs on every new person after the bones and meshes exist and before anything measures or animates
@@ -67,7 +69,13 @@ export const rocketHooks: {
 } = {};
 
 /** The share of coverable adult pedestrians that get a Rocketbox body when the path is on (children, teens and elders keep ours). */
-export const rocketOptions = { share: 1 };
+export const rocketOptions: {
+  share: number;
+  /** once a frame: the builds and hats still waiting to be put on (set when the looks have loaded) */
+  step?: (ms: number) => number;
+  /** the look material of a plain one, so its shader is compiled behind the loading card */
+  warmLook?: (m: THREE.Material) => THREE.Material;
+} = { share: 1 };
 
 // ------------------------------------------------------------------ preparing a body, once
 
@@ -147,6 +155,8 @@ export function adoptRocket(entry: RocketEntry, scene: THREE.Object3D, baked: Ba
   let holds: HandFrame[] = [];
   const levels: Part[][] = byLevel.map((meshes, level) => meshes.map((m) => {
     const g = m.geometry, mat = m.material as THREE.MeshStandardMaterial;
+    // the look shader reads `aPiece` (worn pieces); a body that waits for its build must say "none", or it is painted as a hat
+    if (!g.getAttribute('aPiece')) g.setAttribute('aPiece', new THREE.BufferAttribute(new Uint8Array(g.getAttribute('position').count * 4), 4, true));
     mat.roughness = 0.86; mat.metalness = 0; mat.envMapIntensity = 0.35;
     if (mat.map) { mat.map.colorSpace = THREE.SRGBColorSpace; mat.map.anisotropy = 4; }
     let hands: HandShapes | null = null;
@@ -258,8 +268,8 @@ export function buildRocketPerson(which: number, rng?: Rng): PedModel | null {
 /** The cast's person without their bag or cane: the Rocketbox body carries none, so no arm may be held as if it did. */
 const bare = (s: PedSpec): PedSpec => ({ ...s, gear: 'none' });
 
-/** bodies go round in turn per sex, so two newcomers in a row are never the same one */
-const turn = { m: 0, f: 0 };
+/** bodies go round in turn per sex and age band, so two newcomers in a row are never the same one */
+const turn: Record<string, number> = {};
 
 /**
  * The hook for `Pedestrian.rocket`: draws the crowd's own pick first, so children, teens and elders keep our bodies and the mix of
@@ -270,11 +280,13 @@ export function rocketPick(rng: Rng, id: string): PedModel | null {
   const h = RngClass.hash(`${id}:rocket`) >>> 0;
   if ((h % 1000) / 1000 >= rocketOptions.share) return null;
   const spec = PED_SPECS[pickPedVariant(rng)];
-  if (spec.role !== 'civilian' || (spec.age ?? 'adult') !== 'adult') return null;
-  // grown bodies only: a child's or an old person's body is for a child or an elder, who keep our own for now
-  const female = spec.sex === 'f', pool = LOADED.map((_, i) => i).filter((i) => LOADED[i].female === female && !['child', 'elder'].includes(LOADED[i].entry.age ?? 'adult'));
+  // children onto child bodies, elders onto elder bodies, grown-ups onto grown ones; teenagers keep our own (the set has none)
+  const age = spec.age ?? 'adult';
+  if (spec.role !== 'civilian' || age === 'teen') return null;
+  const fits = (a: string): boolean => (age === 'kid' ? a === 'child' : age === 'old' ? a === 'elder' : a === 'young' || a === 'adult');
+  const female = spec.sex === 'f', pool = LOADED.map((_, i) => i).filter((i) => LOADED[i].female === female && fits(LOADED[i].entry.age ?? 'adult'));
   if (!pool.length) return null;
-  const which = rocketHooks.choose ? rocketHooks.choose(spec, pool, id) : pool[turn[female ? 'f' : 'm']++ % pool.length];
+  const which = rocketHooks.choose ? rocketHooks.choose(spec, pool, id) : pool[(turn[`${female ? 'f' : 'm'}${age}`] = (turn[`${female ? 'f' : 'm'}${age}`] ?? -1) + 1) % pool.length];
   const m = buildRocketPerson(which, rng);
   if (!m) return null;
   m.spec = bare(spec); m.group.userData.pedVariant = spec.id;
@@ -299,14 +311,27 @@ export function rocketWarmGroup(): THREE.Group {
     const lod = m.group.getObjectByName('pedLod') as THREE.LOD;
     lod.autoUpdate = false;
     lod.levels.slice(1).forEach((l) => l.object.removeFromParent());
+    // one program serves every look: compiling it once here keeps it off the first person's frame
+    if (rocketOptions.warmLook && !warm.children.length) lod.levels[0].object.traverse((o) => { const s = o as THREE.SkinnedMesh; if (s.isSkinnedMesh) s.material = rocketOptions.warmLook!(s.material as THREE.Material); });
     warm.add(m.group);
   }
   return warm;
 }
 
+/** Colours, builds and hats (RP-LOOKS), from the masks and mean colours that come with each person. Without them people keep their own picture. */
+async function installLooks(base?: string): Promise<void> {
+  try {
+    const looks = await import('./rocketLooks'), dress = await import('./rocketDress');
+    if (!(await looks.loadCastLooks(LOADED.map((t) => t.entry), base))) return;
+    dress.joinRocketLooks(rocketHooks, LOADED);
+    rocketOptions.step = dress.stepRocketLooks; rocketOptions.warmLook = (m) => looks.lookMaterial(m as THREE.MeshStandardMaterial, null);
+  } catch (e) { console.warn('rocket looks failed', e); }
+}
+
 /** Loads the people and switches the path on for pedestrians made from now on. The host calls this behind `?rocket=1`. */
 export async function enableRocket(ped: { rocket: ((rng: Rng, id: string) => HumanModel | null) | null }, base?: string): Promise<number> {
   const n = await loadRocket(base);
+  if (n) await installLooks(base);
   ped.rocket = n ? rocketPick : null;
   return n;
 }

@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import type { Rng } from '@/core/Rng';
-import { adoptRocket, readBakedHands, rocketCount, rocketPick, rocketTemplate, unlistRocket, type RocketEntry, type RocketTemplate } from './rocketPeople';
+import { adoptRocket, readBakedHands, rocketCount, rocketHooks, rocketPick, rocketTemplate, rocketTemplates, unlistRocket, type RocketEntry, type RocketTemplate } from './rocketPeople';
 import type { PedModel } from './pedBody';
 import type { HumanModel } from './humanModel';
 import type { Quality } from '@/render/Shadows';
@@ -32,11 +32,21 @@ export const STOCK: Record<Quality, StockTier> = {
   high: { bodies: 99, dir: '', mid: 12, far: 40, rotate: 30, cull: false },
 };
 
-/** Grown bodies only (the crowd pick never uses the others), women and men in turn so that any cut of the list has both. */
+/** which part of the crowd a body serves (rocketPick matches sex and age) */
+const group = (e: RocketEntry): string => `${e.sex ?? 'm'}${e.age === 'child' || e.age === 'elder' ? e.age : 'grown'}`;
+
+/**
+ * Who comes first: grown women and men in turn, then an old man and a boy from the seventh place, and another old or young one
+ * after every two grown ones, so that any cut of the list serves the whole street. The girls' bodies wait: the crowd has no girl.
+ */
 export function stockOrder(index: readonly RocketEntry[]): RocketEntry[] {
-  const grown = index.filter((e) => e.age !== 'child' && e.age !== 'elder');
-  const f = grown.filter((e) => e.sex === 'f'), m = grown.filter((e) => e.sex !== 'f'), out: RocketEntry[] = [];
-  for (let i = 0; i < Math.max(f.length, m.length); i++) { if (m[i]) out.push(m[i]); if (f[i]) out.push(f[i]); }
+  const of = (g: string): RocketEntry[] => index.filter((e) => group(e) === g);
+  const turns = (a: RocketEntry[], b: RocketEntry[]): RocketEntry[] => { const out: RocketEntry[] = []; for (let i = 0; i < Math.max(a.length, b.length); i++) { if (a[i]) out.push(a[i]); if (b[i]) out.push(b[i]); } return out; };
+  const grown = turns(of('mgrown'), of('fgrown')), old = of('melder'), boys = of('mchild'), olda = of('felder');
+  const rest = [old.shift(), boys.shift(), olda.shift(), ...turns(turns(old, olda), boys)].filter(Boolean) as RocketEntry[];
+  const out = grown.splice(0, 6);
+  out.push(...rest.splice(0, 2));
+  while (grown.length || rest.length) { out.push(...grown.splice(0, 2), ...rest.splice(0, 1)); }
   return out;
 }
 
@@ -72,7 +82,7 @@ export class RocketStock {
 
   /** Fetches the next waiting body; a failure puts it at the back, three failures drop it. */
   private async next(sexLike?: RocketEntry): Promise<void> {
-    let i = sexLike ? this.waiting.findIndex((e) => e.sex === sexLike.sex) : 0;
+    let i = sexLike ? this.waiting.findIndex((e) => group(e) === group(sexLike)) : 0;
     if (i < 0) i = 0;
     const [e] = this.waiting.splice(i, 1);
     if (!e) return;
@@ -112,7 +122,7 @@ export class RocketStock {
       void this.next(L?.entry);
     } else if (!this.leaving && this.waiting.length && this.held.length && now - this.lastSwap >= this.tier.rotate) {
       this.lastSwap = now;
-      // the oldest body of the sex that has most of the others waiting
+      // the oldest one held; its place goes to another of the same kind where there is one
       const e = this.held.shift()!;
       this.leaving = { entry: e, template: this.unlist(e.name) };
     }
@@ -205,10 +215,10 @@ let running: RocketStock | null = null;
 export const rocketStock = (): RocketStock | null => running;
 
 /** The line `?debug=mem` shows. */
-export function stockLine(s: RocketStock): string {
+export function stockLine(s: RocketStock, built?: { kept: number; bytes: number }): string {
   let picture = 0, geometry = 0;
   for (let i = 0; i < rocketCount(); i++) { const b = templateBytes(rocketTemplate(i)!); picture += b.picture; geometry += b.geometry; }
-  return `rocket ${s.size}/${s.target} bodies  ${s.people} people  pictures ~${(picture / 1048576).toFixed(0)} MB  geo ${(geometry / 1048576).toFixed(1)} MB  freed ${s.freed}  failed ${s.failed}`;
+  return `${built ? `builds ${(built.bytes / 1048576).toFixed(1)} MB (${built.kept})  ` : ''}rocket ${s.size}/${s.target} bodies  ${s.people} people  pictures ~${(picture / 1048576).toFixed(0)} MB  geo ${(geometry / 1048576).toFixed(1)} MB  freed ${s.freed}  failed ${s.failed}`;
 }
 
 /**
@@ -227,10 +237,15 @@ export async function startRocketStock(quality: Quality, ped: { rocket: ((rng: R
   const res = await fetch(`${dir}index.json`);
   if (!res.ok) return 0;
   const order = stockOrder((await res.json()) as RocketEntry[]);
+  const looks = await import('./rocketLooks').catch(() => null), dress = looks ? await import('./rocketDress').catch(() => null) : null;
   const loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
   const renderer = (): THREE.WebGLRenderer | undefined => (window as unknown as { __gtaDebug?: { renderer?: THREE.WebGLRenderer } }).__gtaDebug?.renderer;
+  let joined = false;
+  const release = (t: RocketTemplate): void => { dress?.forgetBody(t.entry.name); looks?.forgetLook(t.entry.name); freeTemplate(t); };
   const stock = new RocketStock(tier, order, async (e) => {
+    // colours, build and hat (RP-LOOKS): the mask first, so that the body is never on the list without it
+    if (looks && !looks.metaOf(e.name)) await looks.loadCastLooks([e], dir).catch((err) => console.warn('rocket looks failed', e.name, err));
     const gltf = await loader.loadAsync(dir + e.file);
     const hands = await readBakedHands(gltf);
     await new Promise((r) => setTimeout(r, 0));
@@ -238,10 +253,14 @@ export async function startRocketStock(quality: Quality, ped: { rocket: ((rng: R
     // the picture goes to the card now, not in the frame somebody first wears it
     const map = (rocketTemplate(rocketCount() - 1)?.levels[0][0]?.material as THREE.MeshStandardMaterial | undefined)?.map;
     if (map) renderer()?.initTexture(map);
+    if (dress && !joined && looks?.metaOf(e.name)) { dress.joinRocketLooks(rocketHooks, rocketTemplates()); joined = true; }
     return true;
-  });
+  }, unlistRocket, release);
+  // the waiting builds, a slice a frame (this path's own loop: no line for main.ts)
+  if (dress && typeof requestAnimationFrame === 'function') { const frame = (): void => { dress.stepRocketLooks(1.5); requestAnimationFrame(frame); }; requestAnimationFrame(frame); }
   running = stock;
-  (window as unknown as { __gtaRocket?: () => string }).__gtaRocket = () => stockLine(stock);
+  const builds = dress ? await import('./rocketBuild') : null;
+  (window as unknown as { __gtaRocket?: () => string }).__gtaRocket = () => stockLine(stock, builds?.rocketBuildStats());
   ped.rocket = (rng, id) => {
     const m = rocketPick(rng, id);
     if (m) { fitPerson(m, tier); stock.wore(m.group); }

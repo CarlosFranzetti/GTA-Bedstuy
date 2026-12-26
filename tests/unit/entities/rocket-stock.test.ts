@@ -9,10 +9,13 @@ const index = JSON.parse(readFileSync('public/rocket/low/index.json', 'utf8')) a
 const person = (name: string, scene: THREE.Object3D): THREE.Object3D => { const g = new THREE.Group(); g.userData.rocket = name; scene.add(g); return g; };
 
 describe('the few bodies held at once', () => {
-  it('takes grown bodies only, women and men in turn', () => {
-    const o = stockOrder(index);
-    expect(o.every((e) => e.age !== 'child' && e.age !== 'elder')).toBe(true);
-    expect(o.slice(0, STOCK.phone.bodies).filter((e) => e.sex === 'f')).toHaveLength(STOCK.phone.bodies / 2);
+  it('serves the whole street in any cut: women and men, an old man and a boy, no girl', () => {
+    const o = stockOrder(index), first = o.slice(0, STOCK.phone.bodies);
+    expect(first.filter((e) => e.sex === 'f')).toHaveLength(3);
+    expect(first.some((e) => e.age === 'elder')).toBe(true);
+    expect(first.some((e) => e.age === 'child')).toBe(true);
+    expect(o.some((e) => e.age === 'child' && e.sex === 'f')).toBe(false);
+    expect(new Set(o.map((e) => e.name)).size).toBe(o.length);
   });
 
   it('fills to the tier, leaves a failed download out and tries another', async () => {
