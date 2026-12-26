@@ -54,7 +54,7 @@ export const PLAYER_BODY: Readonly<Record<string, string>> = {
 
 /** bodies an officer may wear: a shirt, jacket or tunic with trousers and a plain head. The uniform itself is rocketUniform.ts. */
 export const OFFICER_BODIES: readonly string[] = ['Male_Adult_08', 'Male_Adult_12', 'Medical_Female_01'];
-export const UNIFORM = '#222c48', UNIFORM_LEG = '#1a2134', UNIFORM_SHOE = '#101012';
+export const UNIFORM = '#1a2238', UNIFORM_LEG = '#161c2e', UNIFORM_SHOE = '#101012';
 
 /** what the picker needs to know of a body; `RocketEntry` of the index carries all of it */
 export type Body = Pick<RocketEntry, 'name' | 'height' | 'sex' | 'age' | 'build' | 'tone' | 'tags'>;

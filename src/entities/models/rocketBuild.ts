@@ -204,6 +204,7 @@ export function join(base: THREE.BufferGeometry, pieces: Piece[], hideY = Infini
   const V0 = base.getAttribute('position').count, add = pieces.reduce((s, p) => s + p.geo.getAttribute('position').count, 0), V = V0 + add, g = new THREE.BufferGeometry();
   const pos = new Float32Array(V * 3), nor = new Float32Array(V * 3), uv = new Float32Array(V * 2), si = new Uint8Array(V * 4), sw = new Float32Array(V * 4), ap = new Uint8Array(V * 4), bi = base.getIndex()!, idx: number[] = Array.from(bi.array as ArrayLike<number>);
   pos.set(base.getAttribute('position').array as Float32Array); nor.set(base.getAttribute('normal').array as Float32Array);
+  const A = base.getAttribute('aPiece'); if (A) ap.set(A.array as Uint8Array);      // pieces joined before keep their class
   const U = base.getAttribute('uv'), I = base.getAttribute('skinIndex'), W = base.getAttribute('skinWeight');
   for (let i = 0; i < V0; i++) { uv[i * 2] = U.getX(i); uv[i * 2 + 1] = U.getY(i); for (let k = 0; k < 4; k++) { si[i * 4 + k] = I.getComponent(i, k); sw[i * 4 + k] = W.getComponent(i, k); } }
   if (hideY < Infinity) {      // the scalp under a hat is never seen: its triangles pay for the hat's
