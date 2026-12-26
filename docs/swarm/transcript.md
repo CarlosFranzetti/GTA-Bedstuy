@@ -4843,3 +4843,12 @@ start: realistic Hasidic neighbours. New scripts/rocketbox-hasidic.mjs, small ed
 
 ### 2026-12-26T22:17:47Z · Dalia Ferrante (HASIDIC)
 men are in: five bodies, one kit; sheets docs/swarm/teams/sheets/hasidic-*.jpg; women not started
+
+### 2026-12-26T22:38:35Z · Hester Lind (HASIDIC2)
+Start: merged HASIDIC's five men. Taking rocketbox-hasidic*.mjs, rocketbox-cast.json Hasid rows, rocketStock/People Hasidic lines. First: reference photos.
+
+### 2026-12-26T22:50:24Z · Hester Lind (HASIDIC2)
+Men re-made: curled sidelocks, beard edges, closed coat with small V, 3 hats, heavier man. Now the women.
+
+### 2026-12-26T22:58:03Z · Hester Lind (HASIDIC2)
+Women built: four bodies, one cut, 12 cloths drawn in the shader, skirts swing. Polishing, then crowd share.

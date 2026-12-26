@@ -49,10 +49,10 @@ export function paintHasidic(pictures, prims, uvPos, { face, jointPos, wrists, C
       if (short > 0) put(t, col.map((v) => v * 0.8), short * 0.96);
       const lips = Math.hypot(x * 0.5, (y - mouthY) * 1.5, (z - MBottomLip.z) * 0.8) < 0.0125;
       if (!lips && z < LEye.z + 0.095 && y > chinY - 0.075) {
-        const cheek = ss(cheekLine(ax, eyeY, mouthY) + 0.008 + g, cheekLine(ax, eyeY, mouthY) - 0.006 + g, y);
+        const edge = cheekLine(ax, eyeY, mouthY) + g * 2.2 + (smoothNoise(x * 300, y * 300) - 0.5) * 0.008, cheek = ss(edge + 0.008, edge - 0.016, y) * (0.55 + 0.45 * ss(edge, edge - 0.03, y)) * (0.75 + 0.25 * noise((t % n) >> 1, ((t / n) | 0) >> 1));
         const mou = ss(1.3, 0.8, Math.hypot(ax / 0.032, (y + ax * ax * 8 - mouthY - 0.011) / 0.0075));
         const a = Math.max(cheek, mou);
-        if (a > 0) put(t, col, a * 0.95);
+        if (a > 0) put(t, col, a * 0.82);
       }
     }
     bleed(d, H.isl, n, painted);
@@ -81,21 +81,22 @@ export function paintHasidic(pictures, prims, uvPos, { face, jointPos, wrists, C
       // the white shirt: soft folds, a placket with small buttons
       if (C.hood && !isArm && z > jointPos[3].z + 0.015 && y > neckY - 0.12) { set(t, 16, 16, 18); continue; }
       if (isArm || z > jointPos[2].z || Math.abs(x) > 0.09) { set(t, 212, 212, 215); continue; }      // under the coat: flat
-      let k = 214 + (noise(t % n, (t / n) | 0) - 0.5) * 6 + (smoothNoise(x * 40, y * 25) - 0.5) * 16;
+      if (C.waistcoat && !isArm && z < jointPos[2].z && y < jointPos[4].y - 0.115 + Math.abs(x) * 0.9) { const v = Math.abs(x) < 0.006 && Math.abs(((y - neckY) / 0.055 % 1 + 1) % 1 - 0.5) < 0.09 ? 70 : 21 + (noise(t % n, (t / n) | 0) - 0.5) * 4; set(t, v, v, v * 1.08); continue; }
+      let k = 216 + (noise(t % n, (t / n) | 0) - 0.5) * 3 + (smoothNoise(x * 16, y * 9) - 0.5) * 7;
       if (!isArm && z < jointPos[2].z) { if (Math.abs(Math.abs(x) - 0.014) < 0.0015) k -= 30; if (Math.abs(x) < 0.005 && Math.abs(((y - neckY) / 0.07 % 1 + 1) % 1 - 0.5) < 0.06) k = 120; }
       set(t, k, k, k * 1.02);
     }
     bleed(d, B.isl, n, painted);
   }
-  pictures.tools = swatches(hair, grey);
+  pictures.tools = swatches(hair, grey, C.sparse ?? 0);
 }
 
 // ---------------------------------------------------------------- the kit's own picture: 256 x 384 in the atlas's free corner
 const TW = 256, TH = 384;
 const SW = { coat: [2, 2, 126, 150], sleeve: [130, 2, 254, 100], flap: [130, 104, 254, 150], beard: [2, 156, 254, 300], lock: [2, 306, 60, 382], dark: [64, 306, 100, 340], felt: [104, 306, 152, 354], band: [156, 306, 204, 340], frame: [208, 306, 254, 340], button: [64, 346, 100, 382], shirt: [156, 346, 204, 382] };
-function swatches(hair, grey) {
+function swatches(hair, grey, sparse) {
   const data = new Uint8Array(TW * TH * 4).fill(255);
-  const fill = (key, fn) => { const [x0, y0, x1, y1] = SW[key]; for (let y = y0 - 2; y < y1 + 2; y++) for (let x = x0 - 2; x < x1 + 2; x++) { if (x < 0 || y < 0 || x >= TW || y >= TH) continue; const c = fn(clamp((x - x0) / (x1 - x0)), clamp((y - y0) / (y1 - y0)), x, y); data.set([clamp(c[0], 0, 255), clamp(c[1], 0, 255), clamp(c[2], 0, 255), 255], (y * TW + x) * 4); } };
+  const fill = (key, fn) => { const [x0, y0, x1, y1] = SW[key]; for (let y = y0 - 2; y < y1 + 2; y++) for (let x = x0 - 2; x < x1 + 2; x++) { if (x < 0 || y < 0 || x >= TW || y >= TH) continue; const c = fn(clamp((x - x0) / (x1 - x0)), clamp((y - y0) / (y1 - y0)), x, y); data.set([clamp(c[0], 0, 255), clamp(c[1], 0, 255), clamp(c[2], 0, 255), c[3] ?? 255], (y * TW + x) * 4); } };
   const cloth = (k, x, y) => { const v = 24 * k * (1 + (noise(x, y) - 0.5) * 0.12 + (((x + y) & 3) < 2 ? 0.02 : -0.02)); return [v, v, v * 1.07]; };
   fill('coat', (u, v, x, y) => {
     const th = u * 2 * Math.PI;
@@ -116,7 +117,13 @@ function swatches(hair, grey) {
     const w = greyAt((x + wave) / 3, y / 30, grey);
     return hair.map((c) => mix(c, 178, w) * k);
   };
-  fill('beard', strands); fill('lock', strands);
+  // the beard's picture ends in strands: cut-out tips along the lower edge, a thin ragged top and sides; a sparse one is open all over
+  fill('beard', (u, v, x, y) => {
+    const tip = 0.74 + 0.2 * smoothNoise(x / 3.1, 3.7) + 0.09 * noise(x >> 1, 11);
+    const cut = v > tip || (v < 0.07 && noise(x >> 1, y >> 1) > 0.35 + v * 9) || (Math.min(u, 1 - u) < 0.035 && noise(x, y >> 2) > 0.5) || (sparse && noise(x >> 1, y >> 2) < sparse * (0.6 + v));
+    return [...strands(u, v, x, y), cut ? 0 : 255];
+  });
+  fill('lock', strands);
   fill('felt', (u, v, x, y) => { const k = 1 + (noise(x, y) - 0.5) * 0.14 + (smoothNoise(x / 9, y / 9) - 0.5) * 0.14; return [23 * k, 22 * k, 23 * k]; });
   fill('band', (u, v, x) => { const k = 1 + Math.sin(x * 2.2) * 0.14 + 0.25 * ss(0.15, 0, v); return [15 * k, 15 * k, 17 * k]; });
   fill('frame', (u, v) => { const k = 0.9 + 1.1 * ss(0.35, 0, v); return [30 * k, 24 * k, 20 * k]; });
@@ -248,7 +255,8 @@ export function hasidicKit(w, part, { face, jointPos, rect, atlas, C }) {
   for (let k = 0; k < NY; k++) {
     const y = pitY + 0.09 - k * dy;
     for (let j = 0; j < NA; j++) {
-      let r = env[k][j] + 0.017 + 0.007 * ss(shY - 0.2, hipY, y);
+      const front = Math.max(0, Math.cos((j / NA) * 2 * Math.PI)), belly = (C.belly ?? 0) * Math.pow(front, 1.5) * Math.exp(-(((y - hipY - 0.15) / 0.17) ** 2));
+      let r = env[k][j] + 0.015 + 0.007 * ss(shY - 0.2, hipY, y) + (C.girth ?? 0) * ss(shY - 0.02, shY - 0.2, y) + belly;
       if (k && y < shY - 0.2) r = Math.max(r, env[k - 1][j] + (y < hipY ? 0.0017 : -0.004));
       env[k][j] = r;
     }
@@ -267,14 +275,14 @@ export function hasidicKit(w, part, { face, jointPos, rect, atlas, C }) {
   };
   /** how far the front stands open, by height (radians from the middle) */
   // buttoned: open only in the V at the neck, where the white shirt shows; the two fronts barely part below the waist
-  const vTop = shY - 0.19;
-  const gap = (y) => (y > vTop ? mix(0.012, 0.36, ss(vTop, shY + 0.04, y)) : y > hipY ? 0.012 : mix(0.05, 0.012, ss(hem, hipY, y)));
+  const vTop = shY - (C.waistcoat ? 0.15 : 0.06);
+  const gap = (y) => (y > vTop ? mix(0.001, C.waistcoat ? 0.22 : 0.2, clamp((y - vTop) / (shY + 0.06 - vTop))) : y > hipY ? 0.001 : mix(0.028, 0.001, ss(hem, hipY, y)));
   const fold = (th, y) => Math.sin(th * 9 + Math.sin(y * 9) * 1.3) * 0.009 * ss(hipY + 0.02, hem + 0.1, y) + Math.sin(y * 95 + Math.sin(th * 3) * 2) * 0.0035 * ss(hipY - 0.02, hipY + 0.07, y) * ss(pitY - 0.03, pitY - 0.12, y);
   const atY = (th, y) => { const r = radius(th, y) + fold(th, y); return [Math.sin(th) * r, y, zc - Math.cos(th) * r]; };
 
   // ---- the shoulders: from the collar, down a slope, to the edge where the sleeve is set in
   const neckZ = S[3].z - 0.008;
-  const neckPt = (th) => { const c = Math.cos(th), r = 1 / Math.hypot(Math.sin(th) / 0.088, c / (c > 0 ? 0.082 : 0.090)); return [Math.sin(th) * r, mix(shY + 0.094, shY + 0.048, ss(-0.2, 1, c)), neckZ - c * r]; };
+  const neckPt = (th) => { const c = Math.cos(th), r = 1 / Math.hypot(Math.sin(th) / 0.088, c / (c > 0 ? 0.082 : 0.090)); return [Math.sin(th) * r, mix(shY + 0.094, shY + 0.066, ss(-0.2, 1, c)), neckZ - c * r]; };
   const edgePt = (th) => {
     const c = Math.cos(th), si = Math.sin(th), D = radius(c > 0 ? 0 : Math.PI, shY - 0.09) * 0.92, r = 1 / Math.hypot(si / 0.228, c / D);
     return [si * r, shY + 0.028 - (c > 0 ? 0.045 : 0.012) * c * c, zc - c * r];
@@ -299,7 +307,9 @@ export function hasidicKit(w, part, { face, jointPos, rect, atlas, C }) {
     const out = new Map();
     if (t < 1) for (const [j, x] of upper()) out.set(j, x * (1 - t));
     if (t > 0) {
-      const k = ss(hipY + 0.05, hipY - 0.2, y) * 0.84, left = ss(0.085, -0.085, p[0]);
+      // at the back the cloth hangs more from the hips and shares the legs widely: a narrow split pulled into a flat grey panel in a stride
+      const rear = ss(zc - 0.02, zc + 0.08, p[2]), wide = mix(0.085, 0.2, rear);
+      const k = ss(hipY + 0.05, hipY - 0.2, y) * mix(0.84, 0.58, rear), left = ss(wide, -wide, p[0]);
       // the back of the hem goes some way with the shin: the trailing leg bends at the knee and came through the cloth at the end of a stride
       const shin = 0 * ss(hem + 0.2, hem, y) * ss(zc - 0.02, zc + 0.07, p[2]);
       out.set(1, (out.get(1) ?? 0) + t * (1 - k));
@@ -481,7 +491,7 @@ export function hasidicKit(w, part, { face, jointPos, rect, atlas, C }) {
       if (!res.flat) for (const side of [1, -1]) {
         const a = (q) => (side > 0 ? q : 2 * Math.PI - q);
         const col = (k) => Array.from({ length: L + 1 }, (_, i) => {
-          const t = i / L, r = mix(R * 0.55, end, t), wide = mix(0.3, 0.02, t);
+          const t = i / L, r = mix(R * 0.55, end, t), wide = mix(0.19, 0.015, t);
           const g = gap(sample(g0, r, 0).p[1]);
           return [a(g + 0.006 + wide * k), r, k === 0 ? 0.004 : 0.008];
         });
@@ -490,7 +500,7 @@ export function hasidicKit(w, part, { face, jointPos, rect, atlas, C }) {
       // the white shirt collar: two small points at the neck
       if (!res.bare) for (const s of [1, -1]) {
         const at = (dx, dy, out) => { const y = shY + 0.035 + dy, x = s * dx; let z = zc; for (const q of samples) if (!q.head && Math.abs(q.p[0] - x) < 0.02 && Math.abs(q.p[1] - y) < 0.02) z = Math.min(z, q.p[2]); return point([x, y, z - out], bodyWeights([x, y, z])); };
-        const a = at(0.004, 0.012, 0.01), b = at(0.042, 0.008, 0.008), c = at(0.024, -0.026, 0.012);
+        const a = at(0.003, 0.012, 0.01), b = at(0.028, 0.01, 0.008), c = at(0.017, -0.012, 0.011);
         const f = s > 0 ? [a, b, c] : [a, c, b], [A, B, Cc] = f.map((i) => V[i]);
         tri(cross(sub(B, A), sub(Cc, A))[2] > 0 ? [f[0], f[2], f[1]] : f, [['shirt', 0.1, 0.2], ['shirt', 0.8, 0.3], ['shirt', 0.5, 0.95]]);
       }
@@ -501,7 +511,7 @@ export function hasidicKit(w, part, { face, jointPos, rect, atlas, C }) {
       const ring = Array.from({ length: 6 }, (_, i) => { const a = (i / 5) * 2 * Math.PI; return point(add(add(add(p, t, Math.cos(a) * r), b, Math.sin(a) * r), n, 0.0015), q.w); });
       for (let i = 0; i < 5; i++) { const f = [c, ring[i], ring[i + 1]], [x, y, z] = f.map((k) => V[k]); tri(dot(cross(sub(y, x), sub(z, x)), n) < 0 ? [c, ring[i + 1], ring[i]] : f, [['button', 0.35, 0.35], ['button', 0, 1], ['button', 1, 1]]); }
     };
-    if (res.small) for (let i = 0; i < 4; i++) { const y = mix(vTop - 0.02, hipY + 0.02, i / 3); disc(sample(0.07, rowAt(y), 0.004), 0.009); }
+    if (res.small) for (let i = 0; i < (C.double ? 3 : 4); i++) { const y = mix(vTop - 0.02, hipY + 0.02, i / (C.double ? 2 : 3)); for (const th of C.double ? [0.2, 2 * Math.PI - 0.2] : [0.07]) disc(sample(th, rowAt(y), 0.004), 0.009); }
     emit();
 
     // ---- the hat: black, a wide flat brim, a low round crown, a band
@@ -515,21 +525,22 @@ export function hasidicKit(w, part, { face, jointPos, rect, atlas, C }) {
       const tip = (p) => [p[0], p[1] + (cz - p[2]) * 0.06, p[2]];
       const at = (th, y, k, extra = 0) => [Math.sin(th) * (rx * k + extra), y, cz - Math.cos(th) * (rz * k + extra)];
       const loop = (fn) => Array.from({ length: m }, (_, j) => point(tip(fn((j / m) * 2 * Math.PI)), headW()));
-      const H = 0.098;
+      const SHAPE = { low: { H: 0.1, brim: 0.072, taper: 0, dent: 0 }, tall: { H: 0.114, brim: 0.064, taper: 0.05, dent: 0 }, wide: { H: 0.096, brim: 0.088, taper: -0.04, dent: 0.014 } }[C.hatShape ?? 'low'];
+      const H = SHAPE.H, tp = SHAPE.taper;
       const crown = [
         loop((th) => at(th, y0 - 0.006, 1, 0.007)),
-        loop((th) => at(th, y0 + H * 0.5, 1.0, 0.006)),
-        loop((th) => at(th, y0 + H * 0.84, 0.94, 0.003)),
-        loop((th) => at(th, y0 + H * 0.98, 0.74)),
-        loop((th) => at(th, y0 + H * 1.05, 0.38)),
+        loop((th) => at(th, y0 + H * 0.5, 1.0 - tp * 0.5, 0.006)),
+        loop((th) => at(th, y0 + H * 0.86, 0.96 - tp, 0.003)),
+        loop((th) => at(th, y0 + H * 1.0, 0.78 - tp)),
+        loop((th) => at(th, y0 + H * 1.05 - SHAPE.dent * 0.3, 0.4 - tp * 0.5)),
       ];
       if (res.flat) crown.splice(0, crown.length, ...(res.hat < 7 ? [crown[0], crown[3]] : [crown[0], crown[2], crown[4]]));
       const out = (p) => [p[0], (p[1] - y0 - H * 0.35) * 1.4, p[2] - cz];
       for (let r = 0; r < crown.length - 1; r++) strip(crown[r], crown[r + 1], (j) => ['felt', j / m, r / crown.length], (j) => ['felt', j / m, (r + 1) / crown.length], out, true);
-      const c0 = point(tip([0, y0 + H * 1.08, cz]), headW()), last = crown[crown.length - 1];
+      const c0 = point(tip([0, y0 + H * 1.08 - SHAPE.dent, cz]), headW()), last = crown[crown.length - 1];
       for (let j = 0; j < m; j++) { const f = [c0, last[j], last[(j + 1) % m]], [a, b, c] = f.map((i) => V[i]); tri(cross(sub(b, a), sub(c, a))[1] < 0 ? [c0, last[(j + 1) % m], last[j]] : f, [['felt', 0.5, 0.5], ['felt', 0, 0.9], ['felt', 0.3, 0.9]]); }
       const brimPt = (th, q, under) => {
-        const p = at(th, 0, 1, 0.007 + q * 0.076);
+        const p = at(th, 0, 1, 0.007 + q * SHAPE.brim);
         p[1] = y0 + q * q * 0.006 * Math.sin(th) ** 2 - under;
         return p;
       };
@@ -552,14 +563,14 @@ export function hasidicKit(w, part, { face, jointPos, rect, atlas, C }) {
 
     // ---- the beard: full and natural, one shape for every man, hanging from the face to the top of the chest
     {
-      const [NA2, NY2] = res.beard, A = 1.5, drop = C.beardLen ?? 0.085;
+      const [NA2, NY2] = res.beard, A = 1.4, drop = C.beardLen ?? 0.085;
       const rows = [];
       for (let i = 0; i <= NY2; i++) rows.push([]);
       for (let j = 0; j <= NA2; j++) {
         const a = mix(-A, A, j / NA2), s = Math.abs(a) / A;
-        const yt = mix(mouthY - 0.013, eyeY - 0.03, ss(0.1, 0.92, s));
+        const yt = mix(mouthY - 0.013, eyeY - 0.034, ss(0.1, 0.92, s)) + (res.small ? (noise(j, 9) - 0.5) * 0.008 : 0);
         const jit = res.small ? (noise(j, 5) - 0.5) * 0.016 : 0;
-        const yb = mix(chinY - drop, mouthY - 0.035, Math.pow(s, 1.7)) + jit;
+        const yb = mix(chinY - drop, mouthY - 0.035, Math.pow(s, 2.2)) + jit + drop * 0.14 * s * s;
         const chinR = surf(a, chinY + 0.012, 0.22, 0.012) || surf(a, chinY + 0.025, 0.3, 0.016) || 0.085;
         for (let i = 0; i <= NY2; i++) {
           const t = i / NY2, y = mix(yt, yb, t);
@@ -578,7 +589,7 @@ export function hasidicKit(w, part, { face, jointPos, rect, atlas, C }) {
       for (let i = 0; i < NY2; i++) strip(rows[i], rows[i + 1], (j) => ['beard', (j / NA2), (i / NY2)], (j) => ['beard', (j / NA2), ((i + 1) / NY2)], out);
       // the underside, so it is not a sheet seen from below: back to the throat
       const under = rows[NY2].map((i, j) => { const a = mix(-A, A, j / NA2), s = Math.abs(a) / A, y = V[i][1] + 0.012; return point(around(a, Math.hypot(V[i][0], V[i][2] - czH) - 0.03 * (1 - s), y), Wt[i]); });
-      strip(rows[NY2], under, (j) => ['beard', j / NA2, 0.98], (j) => ['beard', j / NA2, 0.7], () => [0, -1, 0]);
+      strip(rows[NY2], under, (j) => ['beard', 0.1 + 0.8 * j / NA2, 0.62], (j) => ['beard', 0.1 + 0.8 * j / NA2, 0.45], () => [0, -1, 0]);
       // the moustache: a soft roll over the upper lip, joining the beard at the corners of the mouth
       const NM = res.bare ? 4 : 8, M = 0.55;
       const roll = [[0.0075, -0.0005], [-0.0005, 0.0055], [-0.010, 0.001]];
@@ -591,23 +602,29 @@ export function hasidicKit(w, part, { face, jointPos, rect, atlas, C }) {
       emit();
     }
 
-    // ---- the sidelocks: a curled lock before each ear
+    // ---- the sidelocks: a thin twisted curl before each ear ('curl' tight, 'wave' loose, 'tucked' short and turned back over the ear)
     if (res.lock) {
       const [NL, NS] = res.lock;
+      const way = C.locks ?? 'curl';
+      const W = { curl: { turns: 4.5, coil: 0.0052, r: 0.0036, drop: 0.108 }, wave: { turns: 2.2, coil: 0.004, r: 0.0042, drop: 0.122 }, tucked: { turns: 2, coil: 0.0028, r: 0.0036, drop: 0.062 } }[way];
+      const fine = res.small;
       for (const s of [-1, 1]) {
-        const top = eyeY + 0.028, bot = eyeY - (C.lockLen ?? 0.135), z0 = LEye.z + 0.058;
-        const halfX = (y) => { let x = 0; for (const q of skullPts) if (Math.abs(q[1] - y) < 0.01 && Math.abs(q[2] - z0) < 0.016) x = Math.max(x, q[0] * s); return x; };
-        // one straight fall beside the face: it does not follow the ear's every bump
-        const clear = Math.max(0.072, halfX(top - 0.01), halfX(eyeY), halfX(eyeY - 0.025));
-        const rings = [];
-        for (let i = 0; i <= NL; i++) {
-          const t = i / NL, y = mix(top, bot, t);
-          const x = s * (clear + 0.008 - 0.012 * t * t + 0.0028 * Math.sin(t * 13) * ss(0.1, 0.35, t));
-          const z = z0 - 0.006 * t + 0.0028 * Math.cos(t * 13) * ss(0.1, 0.35, t);
-          const r = (i === 0 ? 0.004 : i === NL ? 0.0015 : mix(0.0085, 0.0068, t)) * (NS < 4 ? 1.15 : 1);
-          rings.push(Array.from({ length: NS }, (_, j) => { const a = (j / NS) * 2 * Math.PI + t * 2; return point([x + Math.cos(a) * r, y, z + Math.sin(a) * r], headW()); }));
+        const top = eyeY + 0.026, bot = eyeY - W.drop, z0 = LEye.z + 0.062;
+        const halfX = (y) => { let x = 0; for (const q of skullPts) if (Math.abs(q[1] - y) < 0.01 && Math.abs(q[2] - z0) < 0.014) x = Math.max(x, q[0] * s); return x; };
+        const clear = Math.max(0.068, halfX(top - 0.01), halfX(eyeY), halfX(eyeY - 0.025));
+        const path = (t) => {
+          const k = ss(0.04, 0.22, t), ang = t * W.turns * 2 * Math.PI;
+          const back = way === 'tucked' ? ss(0.35, 1, t) * 0.05 : 0;
+          return [s * (clear + 0.006 + Math.cos(ang) * W.coil * k), mix(top, bot, way === 'tucked' ? Math.sin(t * 2.2) / Math.sin(2.2) * 0.9 : t), z0 - 0.004 * t + Math.sin(ang) * W.coil * k + back];
+        };
+        const n = fine ? Math.round(W.turns * 6) : NL, rings = [];
+        for (let i = 0; i <= n; i++) {
+          const t = i / n, c = path(t), r = (i === 0 ? 0.0025 : i === n ? 0.001 : W.r * (1 - 0.25 * t)) * (fine ? 1 : 1.7);
+          const dir = unit(sub(path(Math.min(1, t + 0.02)), path(Math.max(0, t - 0.02)))), e1 = unit(cross(dir, [0, 0, 1])), e2 = cross(dir, e1);
+          rings.push(Array.from({ length: fine ? 4 : NS }, (_, j) => { const a = (j / (fine ? 4 : NS)) * 2 * Math.PI; return point(add(add(c, e1, Math.cos(a) * r), e2, Math.sin(a) * r), headW()); }));
         }
-        for (let i = 0; i < NL; i++) strip(rings[i], rings[i + 1], (j) => ['lock', j / NS, i / NL], (j) => ['lock', j / NS, (i + 1) / NL], (p) => { const c = rings[i].reduce((m, k) => add(m, V[k], 1 / NS), [0, 0, 0]); return [p[0] - c[0], 0, p[2] - c[2]]; }, true);
+        const m = rings[0].length;
+        for (let i = 0; i < n; i++) strip(rings[i], rings[i + 1], (j) => ['lock', j / m, i / n], (j) => ['lock', j / m, (i + 1) / n], (p) => { const c = rings[i].reduce((q, k) => add(q, V[k], 1 / m), [0, 0, 0]); return sub(p, c); }, true);
       }
       emit();
     }
@@ -675,6 +692,12 @@ export function hasidicKit(w, part, { face, jointPos, rect, atlas, C }) {
     const [h, k, a] = legJoints(x < 0 ? -1 : 1), c = y > k[1] ? lerp3(k, h, clamp((y - k[1]) / (h[1] - k[1]))) : lerp3(a, k, clamp((y - a[1]) / (k[1] - a[1])));
     const dz = z - c[2], r = Math.hypot(x - c[0], dz) || 1e-6, q = 1 - 0.6 * ss(-0.5, 0.4, dz / r) * ss(hem - 0.14, hem - 0.01, y);
     setP(i, [c[0] + (x - c[0]) * q, y, c[2] + dz * q]);
+  }
+  {      // and the backs of the thighs, never seen under it, are taken away: nothing left to come through at the end of a stride
+    const hidden = (i) => { const [x, y, z] = P(i); if (armW(i) > 0.2 || y > hipY + 0.02 || y < hem + 0.07) return false; const [h, k] = legJoints(x < 0 ? -1 : 1), c = lerp3(k, h, clamp((y - k[1]) / (h[1] - k[1]))); return z - c[2] > -0.01; };
+    const I = part.body, keep = [];
+    for (let t = 0; t < I.length; t += 3) if (!(hidden(I[t]) && hidden(I[t + 1]) && hidden(I[t + 2]))) keep.push(I[t], I[t + 1], I[t + 2]);
+    part.body = keep;
   }
   for (const i of used(['body'])) { const to = drawn.get(i); if (to && P(i)[1] <= hatLine) { const p = P(i), d = Math.hypot(...sub(p, to)); setP(i, lerp3(p, to, Math.min(0.3, 0.015 / (d || 1)))); } }
   return levels;

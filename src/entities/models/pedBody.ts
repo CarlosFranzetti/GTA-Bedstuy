@@ -421,13 +421,34 @@ export function setPedDayContext(hour: number, sunday = true): void { ctxHour = 
 /** last picks' crowd groups: any 20 consecutive picks always hold at least MIN_GROUPS distinct groups (a street never looks like one community) */
 const recent: string[] = [];
 const WINDOW = 20, MIN_GROUPS = 4;
-export function resetPopulation(): void { recent.length = 0; }
+export function resetPopulation(): void { recent.length = 0; lastHj = null; place = null; }
+
+/**
+ * HASIDIC2: where the next person is put (the real-street map only; +x east, +z south), or null. The neighbours live mostly north of
+ * Myrtle Avenue, towards Flushing, so their share of the street follows the place and the hour, and some blocks have more than others.
+ * They often walk two together: after one, a second of the same household is likelier.
+ */
+let place: { x: number; z: number } | null = null;
+let lastHj: 'm' | 'f' | null = null;
+export function setPedPlace(at: { x: number; z: number } | null): void { place = at; }
+export function hasidicFactor(x: number, z: number, hour: number): number {
+  const area = z < -900 ? 3.2 : z < -500 ? 2.6 : z < -150 ? 1.3 : 0.45;
+  const cell = Math.imul(Math.floor(x / 170) * 73856093 ^ Math.floor(z / 170) * 19349663, 2654435761) >>> 29;      // 0..7 by block
+  const block = cell < 2 ? 1.7 : 0.75;
+  const time = hour >= 7 && hour < 20 ? 1 : hour >= 20 && hour < 23 ? 0.6 : 0.2;
+  return area * block * time;
+}
 
 export function pickPedVariant(rng: Rng, hour = ctxHour, sunday = ctxSunday): number {
   const w: number[] = [];
   for (let i = 0; i < CIVILIAN_COUNT; i++) {
     const s = PED_SPECS[i];
     w.push(s.weight * (s.sunday ? Math.min(2.6, pedChurchBoost(hour, sunday)) : 1));
+    if (place && s.group === 'hj') {
+      w[i] *= hasidicFactor(place.x, place.z, hour);
+      // a second one of the household: another woman beside a woman; a man or a boy beside a man
+      if (lastHj) w[i] *= (lastHj === 'f' ? s.sex === 'f' : s.sex === 'm') ? 6 : 0.6;
+    }
   }
   // the groups of the last WINDOW - 1 picks; if they hold too few, this pick must come from a group not among them
   const last = recent.slice(-(WINDOW - 1)), seen = new Set(last);
@@ -437,6 +458,7 @@ export function pickPedVariant(rng: Rng, hour = ctxHour, sunday = ctxSunday): nu
   let r = rng.next() * total, pick = CIVILIAN_COUNT - 1;
   for (let i = 0; i < CIVILIAN_COUNT; i++) { if (w[i] <= 0) continue; r -= w[i]; if (r < 0) { pick = i; break; } }
   recent.push(PED_SPECS[pick].group ?? '');
+  lastHj = PED_SPECS[pick].group === 'hj' && !lastHj ? (PED_SPECS[pick].sex === 'f' ? 'f' : 'm') : null;
   if (recent.length > 200) recent.splice(0, 100);
   return pick;
 }

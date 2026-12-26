@@ -8,20 +8,38 @@ import { personFor, type Body } from '@/entities/models/rocketNamed';
 import { RocketStock, STOCK, stockOrder } from '@/entities/models/rocketStock';
 import { isDressed, type RocketEntry, type RocketTemplate } from '@/entities/models/rocketPeople';
 import { PED_SPECS } from '@/textures/painters/ped';
+import { CLOTHS, clothFor, dressMaterial } from '@/entities/models/rocketHasidicDress';
+import { MeshStandardMaterial } from 'three';
 
 const ROOT = resolve(__dirname, '../../..');
 const read = (p: string): RocketEntry[] => JSON.parse(readFileSync(`${ROOT}/public/rocket/${p}index.json`, 'utf8')) as RocketEntry[];
 const index = read(''), mine = index.filter(isDressed);
 const cast = JSON.parse(readFileSync(`${ROOT}/scripts/rocketbox-cast.json`, 'utf8')) as Record<string, { src: string; beard: string; kit?: string }>;
 
+const men = mine.filter((e) => e.sex === 'm'), women = mine.filter((e) => e.sex === 'f');
+
 describe('the Hasidic neighbours on realistic bodies', () => {
   it('are at least five men, each a different body and a beard of his own colour', () => {
-    expect(mine.length).toBeGreaterThanOrEqual(5);
-    expect(mine.every((e) => e.sex === 'm')).toBe(true);
-    const five = mine.slice(0, 5).map((e) => cast[e.name]);
+    expect(men.length).toBeGreaterThanOrEqual(5);
+    const five = men.slice(0, 5).map((e) => cast[e.name]);
     expect(new Set(five.map((c) => c.src)).size).toBe(5);
     expect(new Set(five.map((c) => c.beard)).size).toBe(5);
-    expect(new Set(mine.map((e) => (e as { build?: string }).build)).size).toBeGreaterThanOrEqual(3);
+    expect(new Set(men.map((e) => (e as { build?: string }).build)).size).toBeGreaterThanOrEqual(3);
+  });
+
+  it('are at least four women, each a different body, in one cut and many cloths', () => {
+    expect(women.length).toBeGreaterThanOrEqual(4);
+    expect(new Set(women.map((e) => cast[e.name].src)).size).toBe(women.length);
+    expect(women.every((e) => cast[e.name].kit === 'hasidic-woman')).toBe(true);
+    expect(CLOTHS.length).toBeGreaterThanOrEqual(8);
+    expect(new Set(Array.from({ length: 400 }, (_, i) => clothFor(`ped${i}`))).size).toBe(CLOTHS.length);
+    expect(clothFor('ped7')).toBe(clothFor('ped7'));
+    // one program for every cloth, one material a body and cloth, and the body's own is left as it was
+    const base = new MeshStandardMaterial(), a = dressMaterial(base, 1), b = dressMaterial(base, 2);
+    expect(a).not.toBe(base);
+    expect(dressMaterial(base, 1)).toBe(a);
+    expect(a.customProgramCacheKey()).toBe(b.customProgramCacheKey());
+    expect(base.userData.cloth).toBeUndefined();
   });
 
   it('stay inside the budgets, with whole weights and indices inside the vertices', async () => {
@@ -62,9 +80,13 @@ describe('the Hasidic neighbours on realistic bodies', () => {
     const s = new RocketStock(STOCK.low, stockOrder(index), async (e) => { got.push(e.name); return true; }, (name) => ({ entry: { name } }) as unknown as RocketTemplate, () => undefined);
     await s.fill();
     expect(got.filter((n) => n.startsWith('Hasid'))).toEqual([]);
-    for (let i = 0; i < mine.length + 2; i++) { s.wantDressed(); await new Promise((r) => setTimeout(r, 0)); }
-    expect(s.names.filter((n) => n.startsWith('Hasid')).length).toBe(Math.min(mine.length, STOCK.low.dressed));
+    await s.firstDressed();
+    expect(s.names.filter((n) => n.startsWith('Hasid_Male')).length).toBe(2);
+    expect(s.names.filter((n) => n.startsWith('Hasid_Female')).length).toBe(2);
+    for (let i = 0; i < mine.length + 2; i++) { s.wantDressed(i % 2 === 0); await new Promise((r) => setTimeout(r, 0)); }
+    const held = (): number[] => ['Hasid_Male', 'Hasid_Female'].map((p) => s.names.filter((n) => n.startsWith(p)).length);
+    expect(held()).toEqual([STOCK.low.dressed, STOCK.low.dressed]);
     for (let t = 0; t < 2000; t += 60) { s.step(t); await new Promise((r) => setTimeout(r, 0)); }
-    expect(s.names.filter((n) => n.startsWith('Hasid')).length).toBe(Math.min(mine.length, STOCK.low.dressed));
+    expect(held()).toEqual([STOCK.low.dressed, STOCK.low.dressed]);
   });
 });

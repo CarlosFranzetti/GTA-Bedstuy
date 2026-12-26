@@ -10,6 +10,7 @@
  */
 import * as THREE from 'three';
 import { loadOutfit } from './cameoOutfit';
+import { clothFor, wearCloth } from './rocketHasidicDress';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { Rng } from '@/core/Rng';
 import { PED_SPECS, type PedSpec } from '@/textures/painters/ped';
@@ -94,7 +95,7 @@ export const rocketOptions: {
   /** a named person's body is not held: fetch it and keep it */
   want?: (name: string) => void;
   /** HASIDIC: a neighbour in their own dress was dealt: fetch another of those bodies if more may be held */
-  wantDressed?: () => void;
+  wantDressed?: (female: boolean) => void;
   /** bodies kept for one person (the player, Pedro): never dealt to a stranger */
   reserved?: ReadonlySet<string>;
 } = { share: 1 };
@@ -381,7 +382,7 @@ export function rocketPick(rng: Rng, id: string): PedModel | string | null {
   const h = RngClass.hash(`${id}:rocket`) >>> 0;
   if ((h % 1000) / 1000 >= rocketOptions.share) return null;
   const spec = PED_SPECS[pickPedVariant(rng)];
-  if (spec.group === 'hj' && spec.role === 'civilian') return dressedPerson(spec, rng);
+  if (spec.group === 'hj' && spec.role === 'civilian') return dressedPerson(spec, rng, id);
   // children onto child bodies, elders onto elder bodies, grown-ups onto grown ones; teenagers keep our own (the set has none)
   const age = spec.age ?? 'adult';
   if (spec.role !== 'civilian' || age === 'teen') return null;
@@ -398,16 +399,21 @@ export function rocketPick(rng: Rng, id: string): PedModel | string | null {
   return m;
 }
 
-/** A Hasidic man in the body and dress baked for him, in turn; women, children, and men before a body has arrived keep our own dress. */
-function dressedPerson(spec: PedSpec, rng: Rng): PedModel | string {
-  if (spec.sex !== 'm' || (spec.age ?? 'adult') === 'kid' || spec.age === 'teen') return spec.id;
-  rocketOptions.wantDressed?.();
-  const pool = LOADED.map((_, i) => i).filter((i) => isDressed(LOADED[i].entry));
+/**
+ * A Hasidic man or woman in a body and dress baked for them, in turn; each woman in her own cloth. Children and teenagers, and grown-ups
+ * before a body has arrived, keep our own dress.
+ */
+function dressedPerson(spec: PedSpec, rng: Rng, id: string): PedModel | string {
+  if ((spec.age ?? 'adult') === 'kid' || spec.age === 'teen') return spec.id;
+  const female = spec.sex === 'f';
+  rocketOptions.wantDressed?.(female);
+  const pool = LOADED.map((_, i) => i).filter((i) => isDressed(LOADED[i].entry) && LOADED[i].female === female);
   if (!pool.length) return spec.id;
-  const m = buildRocketPerson(pool[(turn.hj = (turn.hj ?? -1) + 1) % pool.length], rng);
+  const key = female ? 'hjf' : 'hj', m = buildRocketPerson(pool[(turn[key] = (turn[key] ?? -1) + 1) % pool.length], rng);
   if (!m) return spec.id;
   // no dress hook: nothing of this person's clothes, hat or beard is anybody's to change
   m.spec = bare(spec); m.group.userData.pedVariant = spec.id;
+  if (female) wearCloth(m.group, clothFor(id));
   return m;
 }
 
