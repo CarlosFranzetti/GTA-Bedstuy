@@ -27,7 +27,7 @@ function stacks(bays: readonly number[], shift: number): { openings: Opening[]; 
   FLOORS.forEach((y, f) => bays.forEach((a, i) => {
     const out = (f + i + shift) % 2 === 0;
     openings.push(out ? W(a, y + 0.16, 1.7, 2.45, { fill: 'quad', sill: false }) : W(a, y + 0.8, 1.6, 1.95, { fill: 'quad' }));
-    if (out) fittings.push({ kind: 'boxBalcony', a, y: y + 0.05, w: 2.5, colour: BROWN });
+    if (out) fittings.push({ kind: 'boxBalcony', a, y: y + 0.05, w: 2.6, h: 0.065, colour: '#3c2b20' });
   }));
   return { openings, fittings };
 }
@@ -50,6 +50,11 @@ const cornerDekalb = ((): FrontSpec => {
     fittings: [
       ...s.fittings, ...pots([14.6, 19.6]), ...sheets([14.6, 16.55, 18.5, 20.45], 0), ...boards('dekalb2-corner', 'front'),
       { kind: 'art', a: 8.1, y: 0.7, w: 1.5, h: 2.5, off: -0.11, colour: 'mono' },
+      // the empty shop's frosted panes in black frames with their papers; glass doors; the florist's buckets and bench
+      ...[1.55, 2.4, 3.25].map((a): Fitting => ({ kind: 'box', a, y: 0.62, w: 0.06, h: 2.65, off: -0.12, colour: '#1b1c1e' })),
+      { kind: 'box', a: 2.4, y: 2.55, w: 3.4, h: 0.07, off: -0.12, colour: '#1b1c1e' }, { kind: 'box', a: 1.95, y: 1.35, w: 0.5, h: 0.66, off: -0.14, colour: '#e9e2cc' },
+      { kind: 'glazed', a: 5.0, y: 0.02, w: 1.1, h: 2.85 }, { kind: 'glazed', a: 10.7, y: 0.02, w: 1.2, h: 3.0 },
+      { kind: 'flowers', a: 7.3, w: 1.5 }, { kind: 'bench', a: 9.3, w: 1.3 },
       { kind: 'blade', a: 12.2, y: 3.15, w: 0.75, colour: '#141416', colour2: '#e9e6da' },
       { kind: 'shelf', a: 2.4, w: 3.0 }, { kind: 'basket', a: 13.3, off: 0.75 }, { kind: 'vent', a: 12.0, y: 0.15, w: 0.5, h: 0.35, colour: '#8c8f90' },
     ],
@@ -74,6 +79,9 @@ const cornerThroop = ((): FrontSpec => {
       ...s.fittings, ...pots([2.6, 8.4]), ...sheets([1.45, 3.4], 1), ...sheets([7.3, 9.25], 0), ...boards('dekalb2-corner', 'right'),
       { kind: 'roundpost', a: 0.25, w: 0.3, h: 4.1, off: 0.2, colour: '#eceae2' }, { kind: 'box', a: 0.25, y: 0, w: 0.36, h: 0.5, off: 0.4, colour: BROWN },
       { kind: 'slopeAwning', a: 15.6, y: 2.95, w: 9.6, h: 0.32, colour: '#c22a26' },
+      { kind: 'glazed', a: 5.3, y: 0.02, w: 1.7, h: 2.9 }, { kind: 'glazed', a: 15.6, y: 0.02, w: 1.4, h: 2.9, colour: '#8a2420' },
+      { kind: 'glazed', a: 23.2, y: 0.05, w: 3.3, h: 2.85, colour: '#2a2622' }, { kind: 'glazed', a: 28.9, y: 0.02, w: 1.0, h: 2.75 },
+      { kind: 'bench', a: 17.8, w: 1.2 }, { kind: 'flowers', a: 13.0, w: 1.2 },
       { kind: 'globe', a: 22.3, y: 2.1 }, { kind: 'globe', a: 23.2, y: 2.35 }, { kind: 'globe', a: 24.1, y: 2.0 },
       { kind: 'box', a: 21.3, y: 3.5, w: 0.25, h: 0.2, off: 0.35, colour: '#2b2c2e' }, { kind: 'pipe', a: 25.4, y: 0, h: 0.9, colour: '#6e3a30' },
       { kind: 'tag', a: 26.7, y: 0.55, w: 2.0, h: 1.6, colour: '#1f1f22' }, { kind: 'tag', a: 11.0, y: 0.6, w: 0.7, h: 0.6 },
@@ -96,14 +104,22 @@ const salmon = (a0: number, a1: number, y: number): Strip => ({ a0, a1, y0: y + 
 const fascia = (w: number): Strip => ({ a0: 0, a1: w, y0: 3.35, y1: 4.4, colour: '#33281f', out: 0.05 });
 const PANES: ReadonlyArray<[number, number]> = [[0.8, 9.4], [11.0, 22.2], [23.4, 33.6], [35.2, 44.6], [46.2, 54.2]];
 
+/** curtains behind about two panes in three of the flats' windows, another way each time */
+const drapes = (openings: readonly Opening[]): Fitting[] => openings.filter((o) => o.fill === 'quad' && o.y > 4.4).flatMap((o, i): Fitting[] => {
+  const k = (i * 5 + 2) % 7;
+  if (k > 4) return [];
+  const w = o.w * (k === 0 ? 0.92 : 0.4), side = k % 2 ? 1 : -1;
+  return [{ kind: 'drape', a: o.a + side * (o.w - w) / 2 * (k === 0 ? 0 : 0.96), y: o.y + (k === 3 ? o.h * 0.45 : 0.03), w, h: o.h * (k === 3 ? 0.53 : 0.95), colour: k === 4 ? '#b9a38c' : '#e4ded0' }];
+});
+
 const longThroop = ((): FrontSpec => {
-  const posts = [5.6, 10.5, 22.9, 28.8, 36.8, 44.8];
-  const frosted = (a: number, w: number): Opening => W(a, 0.5, w, 2.5, { fill: 'dark', colour: '#dfe3df', sill: false });
-  const shop = (a: number, w: number, frame = '#1c1d1f'): Opening => W(a, 0.45, w, 2.45, { fill: 'shop', sill: false, frame });
+  const posts = [5.6, 10.5, 22.9, 28.8, 36.8, 44.55];
+  const frosted = (a: number, w: number): Opening => W(a, 0.5, w, 2.5, { fill: 'dark', colour: '#aebdb6', sill: false });
   const door = (a: number, colour: string): Opening => W(a, 0.02, 1.15, 2.9, { fill: 'door', colour });
-  return {
+  const dim = (a: number, w: number, frame = '#1c1d1f'): Opening => W(a, 0.45, w, 2.45, { fill: 'black', sill: false, frame });
+  const spec: FrontSpec = {
     photo: 'brickDeepRed', photoBase: 'brickRedCharcoalBand', base: { h: 2.5, colour: '#5a2e28' }, plain: true, frame: '#24272a', stone: '#2a2624',
-    patches: [{ a0: 10.6, a1: 22.9, y0: 2.5, y1: 3.35, photo: 'brickRedCharcoalBand' }, { a0: 10.6, a1: 22.9, y0: 7.6, y1: 13.9, photo: 'brickRedCharcoalBand' }],
+    patches: [{ a0: 10.6, a1: 22.9, y0: 2.5, y1: 3.35, photo: 'brickRedCharcoalBand' }],
     openings: [
       ...pair(7.0, H2, 1), ...pair(14.0, H2, -1), ...pair(19.3, H2, 1), ...pair(27.0, H2, -1), ...pair(32.4, H2, 1), ...pair(41.0, H2, -1), ...pair(46.8, H2, 1), ...pair(52.2, H2, -1),
       ...pair(9.0, H3, -1), ...pair(15.0, H3, 1), ...pair(21.5, H3, -1), ...pair(26.0, H3, 1), ...pair(31.0, H3, 1), ...pair(38.0, H3, 1), ...pair(44.0, H3, -1), ...pair(49.6, H3, 1),
@@ -111,10 +127,10 @@ const longThroop = ((): FrontSpec => {
       ...[4.55, H2 + 0.15, H3 + 0.15].map((y) => W(1.9, y, 1.5, 2.3, { fill: 'quad', sill: false })),
       // from the south: the way into the parking, the laundry, the taqueria, the restaurant, the wine shop, the dispensary
       W(2.9, 0.02, 3.8, 3.0, { fill: 'garage', colour: '#7e8183' }),
-      shop(12.9, 3.4, '#e8e8e0'), door(16.6, '#1c7a48'), shop(19.9, 3.6, '#e8e8e0'),
-      door(24.0, '#7a1f18'), shop(26.5, 2.7),
-      shop(31.0, 2.8, '#3a2418'), door(33.4, '#2a1a12'), shop(35.4, 2.2, '#3a2418'),
-      shop(39.2, 3.0), door(41.8, '#1d2a1f'), shop(43.4, 1.6),
+      dim(12.9, 3.4, '#e8e8e0'), door(16.6, '#1c7a48'), dim(19.9, 3.6, '#e8e8e0'),
+      door(24.0, '#7a1f18'), dim(26.5, 2.7),
+      dim(31.0, 2.8, '#3a2418'), door(33.4, '#2a1a12'), dim(35.4, 2.2, '#3a2418'),
+      dim(39.2, 3.0), door(41.8, '#1d2a1f'), dim(43.4, 1.6),
       frosted(46.9, 2.9), door(49.6, '#e4e7e3'), frosted(52.5, 3.4),
     ],
     strips: [
@@ -129,7 +145,17 @@ const longThroop = ((): FrontSpec => {
     fittings: [
       ...PANES.map(([a0, a1]): Fitting => ({ kind: 'paneBand', a: (a0 + a1) / 2, y: 4.8, w: a1 - a0, h: 2.1, colour: '#7a6a60' })),
       ...[3.0, 13.0, 25.0, 38.0, 48.0].map((a): Fitting => ({ kind: 'vent', a, y: 3.7, w: 1.6, h: 0.4, colour: '#4d4238' })),
-      ...posts.map((a): Fitting => ({ kind: 'roundpost', a, w: 0.32, h: 3.35 })),
+      ...[16.6, 24.0, 33.4, 41.8, 49.6].map((a, i): Fitting => ({ kind: 'glazed', a, y: 0.02, w: 1.15, h: 2.9, colour: ['#1c7a48', '#7a1f18', '#2a1a12', '#1d2a1f', '#d8dbd6'][i] })),
+      ...posts.map((a): Fitting => ({ kind: 'roundpost', a, w: 0.46, h: 3.35, off: 0.36 })),
+      // behind the glass: the dispensary's green, the wine shop's bottles and little tree, the laundry's posters, the taqueria's board
+      ...[[46.9, 2.9], [52.5, 3.4]].map(([a, w]): Fitting => ({ kind: 'plants', a, y: 0.55, w: w - 0.3, h: 1.9 })),
+      { kind: 'bottles', a: 39.2, y: 0.95, w: 2.7, h: 1.5 }, { kind: 'plants', a: 43.4, y: 0.5, w: 1.2, h: 1.7 }, { kind: 'fringe', a: 39.2, y: 2.3, w: 3.15, h: 0.68, off: 0.06 },
+      { kind: 'art', a: 11.95, y: 0.55, w: 1.45, h: 1.9, off: -0.15, colour: 'wash' }, { kind: 'art', a: 13.75, y: 0.55, w: 1.45, h: 1.9, off: -0.15, colour: 'wash' },
+      { kind: 'art', a: 19.9, y: 0.75, w: 3.3, h: 1.8, off: -0.15, colour: 'services' },
+      { kind: 'box', a: 26.5, y: 0.8, w: 2.3, h: 1.5, off: -0.12, colour: '#eeeae0' },
+      ...[[25.55, 1], [27.45, -1]].flatMap(([a, d]): Fitting[] => [{ kind: 'box', a, y: 1.05, w: 0.1, h: 1.0, off: -0.1, colour: '#b3261a' }, ...[1.05, 1.95].map((y): Fitting => ({ kind: 'box', a: a + d * 0.17, y, w: 0.26, h: 0.1, off: -0.1, colour: '#b3261a' }))]),
+      ...[[1.95, 1.1], [1.7, 0.8], [1.45, 1.3], [1.2, 0.95]].map(([y, w]): Fitting => ({ kind: 'box', a: 26.5, y, w, h: 0.07, off: -0.11, colour: '#8a2a20' })),
+      { kind: 'throwup', a: 2.9, y: 0.35, w: 3.4, h: 1.7 },
       // the middle part: a projecting frame of grey panels with orange cheeks round a long balcony
       { kind: 'boxBalcony', a: 28.6, y: H3 - 0.12, w: 12.4, colour: '#76746f' }, { kind: 'box', a: 22.4, y: H3 - 0.3, w: 0.45, h: 3.5, off: 0.75, colour: '#c8742e' },
       { kind: 'box', a: 34.8, y: H3 - 0.3, w: 0.45, h: 3.5, off: 0.75, colour: '#c8742e' }, { kind: 'box', a: 28.6, y: 13.55, w: 12.85, h: 0.32, off: 0.85, colour: GREY },
@@ -142,19 +168,20 @@ const longThroop = ((): FrontSpec => {
       // the shops' things: the laundry's green awning with a blue edge and its blade, straw over the wine window, bamboo blinds
       { kind: 'slopeAwning', a: 16.7, y: 2.72, w: 11.2, h: 0.34, colour: '#1c7a48', colour2: '#2b62a8' },
       { kind: 'blade', a: 22.3, y: 3.5, w: 0.7, colour: '#1c7a48', colour2: '#eef2ee' }, { kind: 'blade', a: 36.4, y: 3.5, w: 0.7, colour: '#141416', colour2: '#b3261a' },
-      { kind: 'bamboo', a: 39.2, y: 2.55, w: 3.0, h: 0.4, off: 0.1, colour: '#c2a35e' },
-      { kind: 'bamboo', a: 31.0, y: 1.9, w: 2.7, h: 0.95, off: -0.1 }, { kind: 'bamboo', a: 35.4, y: 1.9, w: 2.1, h: 0.95, off: -0.1 },
+      { kind: 'bamboo', a: 31.0, y: 1.45, w: 2.7, h: 1.4, off: -0.1, colour: '#b9955c' }, { kind: 'bamboo', a: 35.4, y: 1.45, w: 2.1, h: 1.4, off: -0.1, colour: '#b9955c' },
       { kind: 'planter', a: 46.9, w: 2.4, colour: '#2a2b2d' }, { kind: 'planter', a: 52.4, w: 2.8, colour: '#2a2b2d' },
       { kind: 'box', a: 5.0, y: 1.5, w: 0.5, h: 0.6, off: 0.06, colour: '#e8e6dc' },
       ...boards('dekalb2-long', 'front'),
     ],
   };
+  spec.fittings!.push(...drapes(spec.openings));
+  return spec;
 })();
 
 /** the long building's DeKalb face above its shops (the shops themselves stay landmarks7's): `a` from the Throop corner */
 const longDekalb = ((): FrontSpec => {
   const bays = [3.2, 8.4, 13.6, 18.8, 23.4];
-  return {
+  const spec: FrontSpec = {
     photo: 'brickDeepRed', photoBase: 'brickRedCharcoalBand', base: { h: 2.5, colour: '#5a2e28' }, plain: true, frame: '#24272a', stone: '#2a2624',
     openings: [
       ...bays.slice(1).flatMap((a, i) => [H2, H3].flatMap((y) => pair(a - 0.5, y, i % 2 ? 1 : -1))),
@@ -172,22 +199,32 @@ const longDekalb = ((): FrontSpec => {
       { kind: 'box', a: 5.2, y: 14.15, w: 10.4, h: 0.18, off: 0.85, colour: '#3b3330' },
     ],
   };
+  spec.fittings!.push(...drapes(spec.openings));
+  return spec;
 })();
 
 // ---------------------------------------------------------------------------------------------- the pink house behind the fence
+/** its face to Throop: orange behind three stacked storeys of white decks, the doors in dark brown recesses */
+const ORANGE = '#e0802f', RECESS = '#43291d', PINK = '#cf958b';
 const pink = ((): FrontSpec => ({
   plain: true, frame: '#141516', stone: '#b98882',
-  openings: [3.5, 6.7].flatMap((y, f) => [2.2, 5.6].map((a) => W(a, y, f ? 1.1 : 1.4, 1.6, { fill: 'quad' }))).concat([W(2.0, 0.02, 1.1, 2.6, { fill: 'door', colour: '#3a2420' }), W(5.5, 0.8, 1.5, 1.5, { fill: 'quad' })]),
-  strips: [{ y0: 9.55, y1: 9.8, colour: '#17181a', out: 0.12 }],
-  flank: { left: {
-    colour: '#d97b34',
-    openings: [0.3, 3.5, 6.7].flatMap((y, i) => [W(9.6, y, 1.2, 2.3, { fill: 'door', colour: '#4a2c20' }), W(12.6 - (i === 2 ? 0.4 : 0), y + 0.7, 1.3, 1.3, { fill: 'quad' })]),
-    fittings: [
-      ...[3.3, 6.5].map((y): Fitting => ({ kind: 'boxBalcony', a: 10.8, y, w: 6.2, off: 1.1, colour: '#e9e7e0', colour2: '#efeee8' })),
-      ...[7.8, 13.8].map((a): Fitting => ({ kind: 'box', a, y: 0, w: 0.14, h: 9.7, off: 1.15, colour: '#e9e7e0' })),
-      { kind: 'box', a: 10.8, y: 9.6, w: 6.2, h: 0.18, off: 1.15, colour: '#e9e7e0' },
-    ],
-  } },
+  openings: [
+    W(5.7, 0.02, 1.25, 2.5, { fill: 'door', colour: '#2b1b14' }), W(2.5, 0.9, 1.5, 1.4, { fill: 'quad', sill: false }),
+    W(5.7, 3.44, 1.4, 2.25, { fill: 'quad', sill: false }), W(2.5, 4.2, 1.3, 1.45, { fill: 'quad', sill: false }),
+    W(5.7, 6.64, 1.4, 2.0, { fill: 'quad', sill: false }),
+  ],
+  strips: [
+    { y0: 0, y1: 6.4, a0: 0.9, a1: 7.45, colour: ORANGE, out: 0.024 },
+    { y0: 0, y1: 2.75, a0: 4.6, a1: 7.0, colour: RECESS, out: 0.045 }, { y0: 3.3, y1: 5.95, a0: 4.6, a1: 7.0, colour: RECESS, out: 0.045 },
+    { y0: 6.5, y1: 9.1, a0: 4.4, a1: 7.0, colour: RECESS, out: 0.045 },
+    { y0: 9.55, y1: 9.8, colour: '#17181a', out: 0.12 },
+  ],
+  fittings: [
+    { kind: 'wedge', a: 7.02, y: 9.12, w: 0.85, h: 0.75, off: 0.06, colour: PINK },
+    { kind: 'deck', a: 4.15, y: 3.3, w: 6.6, off: 1.15 }, { kind: 'deck', a: 4.15, y: 6.5, w: 6.6, off: 1.15 },
+    ...[0.9, 7.42].map((a): Fitting => ({ kind: 'box', a, y: 0, w: 0.11, h: 7.55, off: 1.15, colour: '#eeede6' })),
+  ],
+  flank: { left: { colour: PINK, openings: [W(5.0, 3.9, 1.0, 1.4, { fill: 'quad' }), W(5.0, 7.1, 1.0, 1.4, { fill: 'quad' })] } },
 }))();
 
 // ---------------------------------------------------------------------------------------------- the runs and their sites
@@ -207,14 +244,14 @@ export const DEKALB2_RUNS: Record<string, readonly FacadeRunEntry[]> = {
   }],
   // left to right as seen from Throop looking west: south first
   'dekalb2-long': [
-    { lot: { bbl: '3017810048', fl: 3, lf: 6.1, bd: 21.3, rf: 16.2, cls: 'C2', yr: 1899 }, setback: 3.5, yard: { paving: '#6e685c', fence: { kind: 'boards', h: 2.0, colour: '#dcdad2' } },
-      rec: { bbl: '3017810048', note: 'the house stands back behind a white board fence', width: 7.9, depth: 16, baseH: 0, storeyH: [3.3, 3.2, 3.2], parapet: 0.2, wall: { mat: 'stucco', colour: '#cd8f8b' }, front: pink } },
+    { lot: { bbl: '3017810048', fl: 3, lf: 6.1, bd: 21.3, rf: 16.2, cls: 'C2', yr: 1899 }, setback: 3.5, yard: { paving: '#6e685c', fence: { kind: 'hslats', h: 2.0, colour: '#e4e2da' }, side: 'left', tree: { a: 3.0, off: 1.7, h: 8.4 }, tag: 1.1 },
+      rec: { bbl: '3017810048', note: 'the house stands back behind a white board fence', width: 7.9, depth: 16, baseH: 0, storeyH: [3.3, 3.2, 3.2], parapet: 0.2, wall: { mat: 'stucco', colour: PINK }, front: pink } },
     { lot: { bbl: '3017810040', fl: 5, lf: 24.7, bd: 54.9, rf: 16.2, cls: 'D6', yr: 2013 },
       rec: { bbl: '3017810040', floors: 4, width: 54.8, depth: 25.6, baseH: 0, storeyH: [4.4, 3.2, 3.2, 3.2], parapet: 0.25, wall: { mat: 'brick', colour: '#6e3229' }, front: {
         ...longThroop,
         flank: {
           right: { front: longDekalb },
-          left: { colour: '#8f5a4a', openings: [16.5, 19.5, 22.5].map((a) => W(a, 5.2, 0.45, 7.2, { fill: 'quad' })) },
+          left: { colour: '#a06a57', openings: [16.5, 19.5, 22.5].map((a) => W(a, 5.2, 0.45, 7.2, { fill: 'quad' })), fittings: [{ kind: 'box', a: 6.0, y: 13.9, w: 9.0, h: 0.9, off: 0.05, colour: '#a06a57' }, { kind: 'box', a: 3.6, y: 14.8, w: 4.0, h: 0.8, off: 0.05, colour: '#a06a57' }] },
         },
       } } },
   ],

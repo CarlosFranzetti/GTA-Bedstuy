@@ -7,7 +7,7 @@ export interface SignBand {
   /** shop id (the existing ids of landmarks7.ts where the shop has one) */ id: string;
   name: string;
   /** which run and which face of it: 'front' is the run's street face, 'left' / 'right' the second street face */
-  run: 'dekalb2-corner' | 'dekalb2-long';
+  run: 'dekalb2-corner' | 'dekalb2-long' | 'dekalb3-grocery';
   face: 'front' | 'left' | 'right';
   a: number; y: number; w: number; h: number;
   bg: string; fg: string;
@@ -26,6 +26,10 @@ export const DEKALB2_SIGNS: readonly SignBand[] = [
   S('dekalb2-long', 'front', 'corks', 'Corks and Stoops', 40.8, 3.02, 4.4, 0.56, '#2a1d14', '#e9c979'),
   S('dekalb2-long', 'front', 'curtain', 'Bamboo Curtain Call', 32.8, 3.02, 4.6, 0.56, '#3a1216', '#f4e2c0'),
   S('dekalb2-long', 'front', 'tortilla', 'Tortilla Parlour', 25.7, 2.9, 3.6, 0.56, '#f1ede2', '#b3261a'),
-  S('dekalb2-long', 'front', 'rinse', 'Rinse Cycle Club Laundry', 16.7, 3.05, 7.4, 0.8, '#1c7a48', '#ffffff'),
+  S('dekalb2-long', 'front', 'rinse', 'Rinse Cycle Club Laundry', 16.7, 3.32, 7.4, 0.8, '#1c7a48', '#ffffff'),
+  // DEKALB3, the grocery corner: 'front' is Throop (a = 0 at its south end), 'right' is Kosciuszko (a = 0 at Throop). The
+  // corner SIGNS2 wanted for this name: move its board here and drop the one a door west.
+  S('dekalb3-grocery', 'front', 'newnew', 'The Fresh New New York Deli', 4.7, 3.36, 6.4, 0.64, '#17181a', '#f2efe6'),
+  S('dekalb3-grocery', 'right', 'newnew', 'The Fresh New New York Deli', 3.4, 3.36, 5.6, 0.64, '#17181a', '#f2efe6'),
 ];
 export const signsOn = (run: SignBand['run'], face: SignBand['face']): SignBand[] => DEKALB2_SIGNS.filter((s) => s.run === run && s.face === face);

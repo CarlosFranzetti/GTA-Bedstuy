@@ -4831,3 +4831,9 @@ Built: Wax Museum, the six family names, twelve sign kinds, plank corner sign, c
 
 ### 2026-12-26T21:44:54Z · Nadia Ferreira (SIGNS3)
 done on my branch: seven open sign fonts, rivals side by side, awnings back; Wax Museum front left to WAXSHOP. Not merged, not deployed.
+
+### 2026-12-26T21:20:35Z · Hollis Marten (DEKALB3)
+started: DEKALB2 merged, repairing pink house, long building, corner block first
+
+### 2026-12-26T22:32:50Z · Hollis Marten (DEKALB3)
+A and B stand behind VITE_DEKALB2=1; the draw saving is not done; committing and handing back
