@@ -87,7 +87,7 @@ export const THROOP_RUNS: Record<string, readonly FacadeRunEntry[]> = {
   /** west side, from DeKalb to Pulaski (the viewer faces west: left is DeKalb) */
   'throop-west': [
     { lot: { bbl: '3017760046', fl: 3, lf: 7, bd: 27.4, rf: 11, cls: 'C3', yr: 1931 },
-      rec: { bbl: '3017760046', note: 'corner house on its long side; the takeout on DeKalb is the DeKalb site', width: 21, depth: 6.55, baseH: 0, storeyH: [4.55, 3.15, 3.0], parapet: 0.75, wall: { mat: 'paintedBrick', colour: SLATE }, roof: ['vent', 'vent'], 
+      rec: { bbl: '3017760046', note: 'corner house on its long side; the takeout on DeKalb is the DeKalb site', width: 21, depth: 6.72, baseH: 0, storeyH: [4.55, 3.15, 3.0], parapet: 0.75, wall: { mat: 'paintedBrick', colour: SLATE }, roof: ['vent', 'vent'], 
         front: {
           stone: WHITE, base: { h: 4.25, colour: '#e3e1db' },
           openings: [
@@ -103,7 +103,13 @@ export const THROOP_RUNS: Record<string, readonly FacadeRunEntry[]> = {
             { kind: 'box', a: 8.1, y: 1.3, w: 0.42, h: 0.55, colour: '#8d9192' }, { kind: 'pipe', a: 10.6, h: 10.6, colour: '#4a545d' }, { kind: 'vent', a: 12.2, y: 2.6, w: 0.6, h: 0.4, colour: '#8c8f90' },
             { kind: 'cellar', a: 4.9, w: 1.5 }, { kind: 'skip', a: 13.6, w: 1.9, colour: '#1b1d1f' }, { kind: 'skip', a: 15.7, w: 1.7, colour: '#1b1d1f' }, { kind: 'basket', a: 0.7, off: 2.6 }, { kind: 'dirt', a: 14.6, y: 0, w: 5, h: 0.5, colour: '#bdb9ae' }, { kind: 'tag', a: 19, y: 0.9, w: 1.4, h: 0.6 },
           ],
-          flank: { right: { colour: '#77745c' } },
+          flank: {
+            left: { // the two upper floors over the takeout on DeKalb
+              openings: [1.25, 3.35, 5.45].flatMap((a, i) => [W(a, 5.35, 0.95, 1.9, { head: 'flat' }), W(a, 8.4, 0.95, 1.8, { head: 'flat', ac: i === 1 })]),
+              strips: [{ y0: 4.72, y1: 4.86, out: 0.06, colour: '#cfcdc6' }, { y0: 10.72, y1: 11.3, out: 0.1, colour: '#756a60' }], quoins: [{ end: 'right', y0: 4.95, y1: 10.7, colour: SLATE }], rail: { h: 1.05, style: 'deck', colour: '#b9bfc1' },
+            },
+            right: { colour: '#77745c', streaks: 9 },
+          },
         } } },
     { lot: { bbl: '3017760046', fl: 1, lf: 7.4, bd: 9, yr: 1931 },
       rec: { bbl: '3017760046', note: 'the low front at its north end, a fenced terrace on the roof', width: 7.4, depth: 9, baseH: 0, storeyH: [3.75], parapet: 0.25, wall: { mat: 'paintedBrick', colour: '#5a5450' },
@@ -115,23 +121,23 @@ export const THROOP_RUNS: Record<string, readonly FacadeRunEntry[]> = {
         } } },
     { lot: { bbl: '3017760044', fl: 3, lf: 8.4, bd: 21.3, rf: 12.6, cls: 'C2', yr: 1931 },
       rec: { bbl: '3017760044', width: 8.7, depth: 13.3, ...HOUSE_H, wall: { mat: 'paintedBrick', colour: BUFF }, roof: ['chimney', 'vent'],
-        front: { ...buffHouse(8.7, { cornice: '#1f7f7c', escape: '#2a8784', ac: [0, 3, 5], walk: [{ kind: 'bin', a: 1.1, colour: '#4b4d4c' }, { kind: 'bin', a: 1.8, colour: '#2f5e9e' }] }), flank: { left: { colour: '#9c8a6c' } } } } },
+        front: { ...buffHouse(8.7, { cornice: '#1f7f7c', escape: '#2a8784', ac: [0, 3, 5], walk: [{ kind: 'bin', a: 1.1, colour: '#4b4d4c' }, { kind: 'bin', a: 1.8, colour: '#2f5e9e' }] }), flank: { left: { colour: '#9c8a6c', streaks: 14 } } } } },
     { lot: { bbl: '3017760043', fl: 3, lf: 8.4, bd: 21.3, rf: 12.9, cls: 'C2', yr: 1931 },
       rec: { bbl: '3017760043', width: 8.7, depth: 13.3, ...HOUSE_H, wall: { mat: 'paintedBrick', colour: BUFF }, roof: ['vent', 'chimney'],
         front: buffHouse(8.7, { cornice: '#7a1d1e', ac: [1, 2, 4, 7], bars: 'flat', walk: [{ kind: 'bin', a: 7.4, colour: '#4b4d4c' }] }) } },
     { lot: { bbl: '3017767503', fl: 4, lf: 25.9, bd: 10.1, cls: 'R2', yr: 2017 },
       rec: { bbl: '3017767503', width: 17, depth: 13.4, baseH: 0, storeyH: [3.7, 3.1, 3.1, 3.1], parapet: 0.6, wall: { mat: 'stucco', colour: OFF }, roof: ['bulkhead', 'vent', 'vent'],
         front: {
-          stone: OFF, base: { h: 3.4, colour: '#4b3a33' },
+          stone: OFF, streaks: 16, base: { h: 3.4, colour: '#6b5044' },
           openings: [
-            ...[4.55, 7.65, 10.75].flatMap((y, f) => [1.5, 4, 6.3, 9.1, 11.4, 14.1, 15.8].map((a, i) => W(a + (f === 1 ? 0.12 : 0), y, i === 3 ? 0.95 : 0.72, 2.05, { fill: 'glass', sill: false }))),
+            ...[4.55, 7.65, 10.75].flatMap((y, f) => [1.5, 4, 6.3, 9.1, 11.4, 14.1, 15.8].map((a, i) => W(a + (f === 1 ? 0.12 : 0), y, i === 3 ? 0.95 : 0.72, 2.05, { fill: (i + f) % 3 === 0 ? 'glass' : 'black', sill: false }))),
             W(8.4, 0.05, 1.1, 2.5, { fill: 'glass', sill: false }), W(3.2, 0.9, 2.2, 1.9, { fill: 'glass', sill: false }), W(12.6, 0.9, 2.6, 1.9, { fill: 'glass', sill: false }),
           ],
-          strips: [{ y0: 3.4, y1: 3.46, out: 0.03, colour: '#2a2b2c' }, ...[6.8, 9.9].map((y) => ({ y0: y, y1: y + 0.025, out: 0.02, colour: '#bfbbb1' })), { y0: 13.48, y1: 13.6, out: 0.08, colour: '#232426' }],
+          strips: [{ y0: 3.4, y1: 3.46, out: 0.03, colour: '#2a2b2c' }, ...[4.15, 5.7, 7.25, 8.8, 10.35, 11.9].map((y) => ({ y0: y, y1: y + 0.022, out: 0.02, colour: '#bdb8ac' })), { y0: 13.48, y1: 13.6, out: 0.08, colour: '#232426' }],
           fittings: [{ kind: 'planter', a: 3.2, w: 2.6, colour: '#3a3c3d' }, { kind: 'planter', a: 12.6, w: 3, colour: '#3a3c3d' }],
           flank: { right: {
-            base: { h: 3.4, colour: '#4b3a33' },
-            openings: [2.4, 6.7, 11].flatMap((a) => [W(a, 0.9, 2, 1.9, { fill: 'glass' }), ...[3.75, 6.85, 9.95].map((y) => W(a, y, 1.7, 2.3, { fill: 'glass' }))]),
+            base: { h: 3.4, colour: '#6b5044' },
+            openings: [2.4, 6.7, 11].flatMap((a) => [W(a, 0.9, 2, 1.9, { fill: 'glass' }), ...[3.75, 6.85, 9.95].map((y, f) => W(a, y, 1.7, 2.3, { fill: (f + Math.round(a)) % 3 === 0 ? 'glass' : 'black', sill: false }))]),
             fittings: [2.4, 6.7, 11].flatMap((a): Fitting[] => [{ kind: 'planter', a, w: 2.4, colour: '#3a3c3d' }, ...[3.75, 6.85, 9.95].map((y): Fitting => ({ kind: 'balcony', a, y, w: 2.1 }))]),
           } },
         } } },
@@ -139,20 +145,20 @@ export const THROOP_RUNS: Record<string, readonly FacadeRunEntry[]> = {
   /** east side, from Pulaski to DeKalb (the viewer faces east: left is Pulaski): three blocks, two gated gaps */
   'throop-east': [
     { lot: { bbl: '3017770001', fl: 3, lf: 10.7, bd: 15.8, rf: 9.1, cls: 'C0', yr: 2005 },
-      rec: { bbl: '3017770001', width: 18.4, ...RED_H, wall: RED, gap: { side: 'right', w: 3, gate: 'boards' }, front: redBlock(18.4, { big: 8.6, meters: true, flank: { left: { openings: END(6.1) }, right: { colour: STUCCO } } }) } },
+      rec: { bbl: '3017770001', width: 18.4, ...RED_H, wall: RED, gap: { side: 'right', w: 3, gate: 'boards' }, front: redBlock(18.4, { big: 8.6, meters: true, flank: { left: { openings: END(6.1) }, right: { colour: STUCCO, streaks: 8 } } }) } },
     { lot: { bbl: '3017770072', fl: 3, lf: 10.7, bd: 19.8, rf: 9.1, cls: 'C0', yr: 2005 },
-      rec: { bbl: '3017770072', width: 19.8, ...RED_H, wall: RED, gap: { side: 'right', w: 2.7, gate: 'sheet' }, front: redBlock(19.8, { big: 8.9, flip: true, flank: { left: { colour: STUCCO }, right: { colour: STUCCO } } }) } },
+      rec: { bbl: '3017770072', width: 19.8, ...RED_H, wall: RED, gap: { side: 'right', w: 2.7, gate: 'sheet' }, front: redBlock(19.8, { big: 8.9, flip: true, flank: { left: { colour: STUCCO, streaks: 8 }, right: { colour: STUCCO, streaks: 8 } } }) } },
     { lot: { bbl: '3017770070', fl: 3, lf: 7.6, bd: 19.8, rf: 9.4, cls: 'C0', yr: 2005 },
-      rec: { bbl: '3017770070', width: 18.9, ...RED_H, wall: RED, front: redBlock(18.9, { big: 8.4, meters: true, flank: { left: { colour: STUCCO }, right: { openings: END(6.1) } } }) } },
+      rec: { bbl: '3017770070', width: 18.9, ...RED_H, wall: RED, front: redBlock(18.9, { big: 8.4, meters: true, flank: { left: { colour: STUCCO, streaks: 8 }, right: { openings: END(6.1) } } }) } },
   ],
   /** the two older houses whose lots stand behind the east side: one on DeKalb, one on Pulaski. No picture: from the records alone. */
   'throop-back-dekalb': [
     { lot: { bbl: '3017770069', fl: 5, lf: 6.7, bd: 19.8, rf: 11, cls: 'C1', yr: 1931 },
-      rec: { bbl: '3017770069', note: 'no picture; the record says 5 floors but the roof is at 11 m, so 4 are built', floors: 4, width: 10.6, depth: 17, storeyH: [3.2, 2.7, 2.6, 2.6], bays: 5, wall: { mat: 'brick', colour: '#7d4636' }, windows: { h: 1.6 }, cornice: { type: 'bracketed', colour: '#3d2c25' }, fireEscape: { fromBay: 1, toBay: 2 }, door: { bay: 4 }, side: { left: 'blank' }, gap: { side: 'left', w: 4.4, gate: 'boards' } } },
+      rec: { bbl: '3017770069', note: 'no picture; the record says 5 floors but the roof is at 11 m, so 4 are built', floors: 4, width: 10.6, depth: 17, storeyH: [3.2, 2.7, 2.6, 2.6], bays: 5, wall: { mat: 'brick', colour: '#94594a' }, windows: { h: 1.6 }, cornice: { type: 'bracketed', colour: '#3d2c25' }, fireEscape: { fromBay: 1, toBay: 2 }, door: { bay: 4 }, side: { left: 'blank' }, gap: { side: 'left', w: 4.4, gate: 'boards' } } },
   ],
   'throop-back-pulaski': [
     { lot: { bbl: '3017770003', fl: 4, lf: 9.1, bd: 26.5, rf: 15.5, cls: 'C1', yr: 1931 },
-      rec: { bbl: '3017770003', note: 'no picture', width: 9.1, depth: 17, storeyH: [3.6, 3.5, 3.5, 3.5], bays: 4, wall: { mat: 'brick', colour: '#6f3d30' }, windows: { lintel: 'stone' }, cornice: { type: 'bracketed', colour: '#33413a' }, fireEscape: { fromBay: 1, toBay: 2 }, door: { bay: 0 }, stoop: { steps: 4, railing: true }, baseH: 0.7, side: { right: 'blank' }, gap: { side: 'right', w: 2.9, gate: 'boards' } } },
+      rec: { bbl: '3017770003', note: 'no picture', width: 9.1, depth: 17, storeyH: [3.6, 3.5, 3.5, 3.5], bays: 4, wall: { mat: 'brick', colour: '#8c5546' }, windows: { lintel: 'stone' }, cornice: { type: 'bracketed', colour: '#33413a' }, fireEscape: { fromBay: 1, toBay: 2 }, door: { bay: 0 }, stoop: { steps: 4, railing: true }, baseH: 0.7, side: { right: 'blank' }, gap: { side: 'right', w: 2.9, gate: 'boards' } } },
   ],
 };
 

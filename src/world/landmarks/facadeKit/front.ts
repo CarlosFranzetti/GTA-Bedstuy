@@ -15,7 +15,7 @@ import { Fac, type Hole } from '../koscKit';
 import { signMaterial } from '../signs';
 
 export type Head = 'none' | 'flat' | 'arch' | 'hood';
-export type Fill = 'sash' | 'louvre' | 'glass' | 'door' | 'dark';
+export type Fill = 'sash' | 'louvre' | 'glass' | 'black' | 'door' | 'dark';
 export interface Opening {
   /** centre, sill (or threshold) height, width, height */ a: number; y: number; w: number; h: number;
   /** round top */ round?: boolean;
@@ -36,12 +36,13 @@ export type FitKind = 'meters' | 'pipe' | 'box' | 'vent' | 'gate' | 'scrollgate'
 export interface Fitting { kind: FitKind; a: number; y?: number; w?: number; h?: number; colour?: string; colour2?: string; /** metres in front of the wall (things on the pavement) */ off?: number }
 export interface Board { text: string; a: number; y: number; w: number; bg: string; fg: string; /** projecting board that hangs over the walk */ blade?: boolean }
 export interface FrontStoop { a: number; w: number; steps: number; rise: number; colour: string; rail?: string }
-export interface Flank { openings?: Opening[]; colour?: string; fittings?: Fitting[]; base?: { h: number; colour: string } }
+export interface Flank { openings?: Opening[]; colour?: string; fittings?: Fitting[]; base?: { h: number; colour: string }; strips?: Strip[]; quoins?: Quoins[]; rail?: RoofRail; /** rain streaks down a plain wall (medium) */ streaks?: number }
 export interface FrontSpec {
   openings: Opening[];
   strips?: Strip[]; piers?: Pier[]; diamonds?: Diamond[]; quoins?: Quoins[]; blotches?: Blotch[];
   cornice?: RichCornice; rail?: RoofRail; escapes?: Escape[]; fittings?: Fitting[]; boards?: Board[]; stoop?: FrontStoop;
   /** colour of heads, sills and hoods */ stone?: string;
+  /** rain streaks down a plain wall (medium) */ streaks?: number;
   /** a second brick colour behind the arches of a floor */ spandrel?: Blotch[];
   /** an exposed flank: openings with `a` from the viewer's left, and its plain wall colour when it differs */
   flank?: { left?: Flank; right?: Flank };
@@ -84,12 +85,15 @@ function fill(c: Ctx, o: Opening, off: number, i: number): void {
     if (detail > 1) for (let y = o.y + 0.06; y < y1 - 0.05; y += 0.13) k.quad(f.M.stucco, f.p(a0, y, off + 0.04), f.p(a1, y, off + 0.04), f.p(a1, y + 0.1, off + 0.005), f.p(a0, y + 0.1, off + 0.005), { hint: [f.outX, 0.6, f.outZ], color: 0x77797a });
     return;
   }
-  k.quad(k.m('window', kind === 'glass' ? 2 : [0, 1, 1, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0][i % 13]), f.p(a0, o.y, off), f.p(a1, o.y, off), f.p(a1, y1, off), f.p(a0, y1, off), { hint: f.out, uv: detail > 0 ? kind === 'glass' ? [0.14, 0.16, 0.86, 0.92] : [0.085, 0.13, 0.915, 0.95] : [0, 0, 1, 1] }); // the painted white frame is cut off: the iron-dark one below replaces it
+  if (kind === 'black') { // an unlit modern pane: dark glass, one soft band of sky, thin black frame
+    f.st(a0, a1, o.y, y1, off, 0x1b242b); if (detail === 0) return;
+    f.poly(f.M.stucco, [[a0 + o.w * 0.12, y1 - o.h * 0.62], [a1 - o.w * 0.1, y1 - o.h * 0.3], [a1 - o.w * 0.1, y1 - o.h * 0.08], [a0 + o.w * 0.12, y1 - o.h * 0.4]], off + 0.004, 0x34434e);
+  } else k.quad(k.m('window', kind === 'glass' ? 2 : [0, 1, 1, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0][i % 13]), f.p(a0, o.y, off), f.p(a1, o.y, off), f.p(a1, y1, off), f.p(a0, y1, off), { hint: f.out, uv: detail > 0 ? kind === 'glass' ? [0.14, 0.16, 0.86, 0.92] : [0.085, 0.13, 0.915, 0.95] : [0, 0, 1, 1] }); // the painted white frame is cut off: the iron-dark one below replaces it
   if (detail > 1) { // frame and meeting rail
     const fr = 0x1d2023, t = kind === 'glass' ? 0.085 : 0.05;
     f.sbox(a0, a0 + t, o.y, y1, off, off + 0.035, fr, 'rf'); f.sbox(a1 - t, a1, o.y, y1, off, off + 0.035, fr, 'lf'); f.sbox(a0, a1, o.y, o.y + t, off, off + 0.035, fr, 'tf');
     if (kind === 'sash') f.sbox(a0, a1, o.y + o.h * 0.5 - 0.045, o.y + o.h * 0.5 + 0.045, off, off + 0.05, fr, 'tbf');
-    else for (let a = a0 + 1.15; a < a1 - 0.5; a += 1.15) f.sbox(a - 0.03, a + 0.03, o.y, y1, off, off + 0.05, fr, 'lrf');
+    else if (kind === 'glass') for (let a = a0 + 1.15; a < a1 - 0.5; a += 1.15) f.sbox(a - 0.03, a + 0.03, o.y, y1, off, off + 0.05, fr, 'lrf');
   }
 }
 
@@ -332,7 +336,8 @@ export function buildFront(f: Fac, s: FrontSpec, o: FrontCtx): void {
   if (cut) for (const p of s.piers ?? []) f.box(o.wall, p.a - p.w / 2, p.a + p.w / 2, p.y0, p.y1, 0, p.out ?? 0.12, p.colour ? colorOf(p.colour) : o.wallColour, 'lrtf');
   if (!k.far) for (const b of s.strips ?? []) strip(c, b, W, holes);
   if (detail > 0) for (const d of s.diamonds ?? []) if (cut) brickDiamond(f, d); else f.poly(f.M.stucco, [[d.a - d.r, d.y], [d.a, d.y - d.r], [d.a + d.r, d.y], [d.a, d.y + d.r]], 0.02, colorOf(d.colour));
-  if (cut) for (const q of s.quoins ?? []) for (let y = q.y0, j = 0; y < q.y1 - 0.1; y += 0.36, j++) { const w = j % 2 ? 0.34 : 0.56, e = q.end === 'left'; f.box(rough, e ? 0 : W - w, e ? w : W, y + 0.012, Math.min(q.y1, y + 0.348), 0, 0.05, colorOf(q.colour)); }
+  if (cut) for (const q of s.quoins ?? []) quoinRun(f, q, W);
+  if (cut && s.streaks) wallStreaks(f, W, o.height, o.wallColour ?? 0xffffff, s.streaks, holes, 0.006);
   if (s.cornice) richCornice(c, 0, W, s.cornice);
   if (detail > 0) for (const e of s.escapes ?? []) fireEscape(c, e);
   (s.fittings ?? []).forEach((t, i) => fitting(c, t, i));
@@ -340,6 +345,8 @@ export function buildFront(f: Fac, s: FrontSpec, o: FrontCtx): void {
   if (!k.far) for (const b of s.boards ?? []) board(c, b);
   if (s.stoop && detail > 0) frontStoop(c, s.stoop);
 }
+
+function quoinRun(f: Fac, q: Quoins, W: number): void { for (let y = q.y0, j = 0; y < q.y1 - 0.1; y += 0.36, j++) { const w = j % 2 ? 0.34 : 0.56, e = q.end === 'left'; f.box(f.k.m('brownstone'), e ? 0 : W - w, e ? w : W, y + 0.012, Math.min(q.y1, y + 0.348), 0, 0.05, colorOf(q.colour)); } }
 
 function roofRail(c: Ctx, r: RoofRail, W: number, o: FrontCtx): void {
   const { f, detail } = c, col = colorOf(r.colour), y = o.height, a0 = r.a0 ?? 0.1, a1 = r.a1 ?? W - 0.1, ps = r.piers ?? [], circ = r.style === 'circles';
@@ -375,14 +382,32 @@ function frontStoop(c: Ctx, st: FrontStoop): void {
   }
 }
 
+/** rain and soot marks on a plain rendered wall: narrow runs from the roof edge, soft joints; keeps off the openings given */
+export function wallStreaks(f: Fac, w: number, h: number, colour: number, n: number, holes: readonly Hole[] = [], off = 0.016): void {
+  for (let i = 0; i < n; i++) {
+    const u = (i * 0.618 + 0.13) % 1, a = 0.15 + u * (w - 0.5), t = 0.06 + ((i * 0.37) % 1) * 0.16, len = h * (0.12 + ((i * 0.71) % 1) * 0.38), top = h - 0.02;
+    const lim = holes.filter((q) => q.a1 + 0.1 > a && q.a0 - 0.1 < a + t && q.y0 < top).reduce((m, q) => Math.max(m, q.y1 + 0.3), top - len);
+    if (top - lim < 0.3) continue;
+    f.st(a, a + t, lim + (top - lim) * 0.45, top, off, mul(colour, 0.9)); f.st(a + t * 0.25, a + t * 0.8, lim, lim + (top - lim) * 0.45, off, mul(colour, 0.95));
+  }
+}
+
 /** an exposed flank: a plain wall colour over the box, and its own openings (flat on every tier) */
-export function buildFlank(f: Fac, s: Flank, o: { width: number; height: number; detail: number; stone: string }): void {
+export function buildFlank(f: Fac, s: Flank, o: FrontCtx & { stone: string }): void {
   if (s.colour) f.st(0, o.width, 0, o.height, 0.012, colorOf(s.colour)); // smooth render
-  const detail = f.k.far ? 0 : o.detail, st = colorOf(o.stone);
+  const detail = f.k.far ? 0 : o.detail, st = colorOf(o.stone), c: Ctx = { f, detail };
+  if (!f.k.far) for (const b of s.strips ?? []) strip(c, b, o.width);
+  if (detail > 1) for (const q of s.quoins ?? []) quoinRun(f, q, o.width);
+  if (s.rail && detail > 0) roofRail(c, s.rail, o.width, o);
+  if (detail > 1 && s.streaks && s.colour) wallStreaks(f, o.width, o.height, colorOf(s.colour), s.streaks);
   if (s.base) f.rect(f.k.m('brickPainted'), 0, o.width, 0, s.base.h, 0.014, colorOf(s.base.colour));
   (s.fittings ?? []).forEach((t, i) => fitting({ f, detail }, t, i));
   (s.openings ?? []).forEach((q, i) => {
     fill({ f, detail }, q, 0.03, i);
-    if (detail > 0 && q.fill !== 'door' && q.fill !== 'louvre') { f.st(q.a - q.w / 2 - 0.1, q.a + q.w / 2 + 0.1, q.y - 0.12, q.y, 0.05, st); if (q.head) f.st(q.a - q.w / 2 - 0.1, q.a + q.w / 2 + 0.1, q.y + q.h, q.y + q.h + 0.2, 0.05, st); }
+    if (detail > 0 && q.fill !== 'door' && q.fill !== 'louvre') {
+      const a0 = q.a - q.w / 2, a1 = q.a + q.w / 2, y1 = q.y + q.h;
+      if (q.sill !== false) f.sbox(a0 - 0.1, a1 + 0.1, q.y - 0.12, q.y, 0, 0.1, st, detail > 1 ? 'ltrbf' : 'f');
+      if (q.head) f.sbox(a0 - 0.12, a1 + 0.12, y1, y1 + 0.22, 0, 0.08, st, detail > 1 ? 'ltrbf' : 'f');
+    }
   });
 }

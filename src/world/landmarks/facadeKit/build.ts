@@ -218,8 +218,8 @@ function buildFrontLot(k: Kit, r: ResolvedFacade, x0: number, detail: number): v
   k.solidRect(x0, 0, x1, r.depth);
   buildFront(new Fac(k, x1, 0, -1, 0, 0, -1), s, { width: r.width, height: H, detail, wall, wallColour: tint });
   const stone = s.stone ?? '#cdc4b0';
-  if (s.flank?.left) buildFlank(new Fac(k, x1, r.depth, 0, -1, 1, 0), s.flank.left, { width: r.depth, height: H, detail, stone });
-  if (s.flank?.right) buildFlank(new Fac(k, x0, 0, 0, 1, -1, 0), s.flank.right, { width: r.depth, height: H, detail, stone });
+  if (s.flank?.left) buildFlank(new Fac(k, x1, r.depth, 0, -1, 1, 0), s.flank.left, { width: r.depth, height: H, detail, stone, wall, wallColour: tint });
+  if (s.flank?.right) buildFlank(new Fac(k, x0, 0, 0, 1, -1, 0), s.flank.right, { width: r.depth, height: H, detail, stone, wall, wallColour: tint });
   if (!k.far && detail > 0) for (let i = 0; i < r.roof.length; i++) { const x = x0 + r.width * (0.2 + 0.6 * ((i * 0.618) % 1)), z = r.depth * (0.4 + 0.3 * ((i * 0.382) % 1)); if (r.roof[i] === 'vent') k.cyl(k.m('metalDark'), x, z, 0.2, r.height, H + 0.7, 6); else k.box(r.roof[i] === 'chimney' ? k.m('brickRed') : wall, x - 0.5, r.height, z - 0.5, x + 0.5, H + 1.3, z + 0.5, { color: r.roof[i] === 'chimney' ? undefined : tint }); }
 }
 const m2 = (k: Kit): THREE.Material => k.m('tarRoof', 1);
