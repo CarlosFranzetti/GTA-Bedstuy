@@ -592,24 +592,25 @@ export function paintTop(K: Look, t: Tex, c: Px, arm: boolean, leg: boolean, nec
     if (arm) { const e = FOLD_V.elbow, lo = sleeves === 'long' ? sleeveEnd : wrY, v = y > elY ? e + (1 - e) * (y - elY) / (shY + 0.02 - elY) : e * (y - lo) / (elY - lo); f = foldAt(foldMap('sleeve', K.foldSet), phi, v) * sst(shY + 0.035, shY - 0.03, y); }
     else f = foldAt(foldMap('torso', K.foldSet), (leg ? Math.atan2(x, -(t.z - K.torsoZ)) : phi) * K.foldFlip, (y - hemTop) / (shY + 0.03 - hemTop)) * sst(shY + 0.03, shY - 0.06, y);
     if (open && underC && tor && front > 0.15 && ax < 0.05) f *= 0.4;
-    f *= K.foldTop;
+    const nk = tor ? 1 - sst(0.05, 0.45, t.wh) : 1;      // none on the cloth that rides up the neck and moves with the head
+    f *= K.foldTop * nk;
     crease(c, f);
     if (f > 0) { if (K.fabric === 'leather') c.lite(0.13 * f); else if (K.fabric === 'denim') c.mix([176, 188, 206], 0.12 * f); else if (K.fabric === 'nylon' || K.fabric === 'tricot') c.lite(0.05 * f); }
     // the ring where the sleeve is set in, by place and not by bone weight; the side seam; the sleeve's own seam
     if (sleeves !== 'none' && !leg && k !== 'vest' && k !== 'apron') {
       const ring = ax - shX * 0.985 + 0.12 * Math.max(0, shY - 0.03 - y);
-      if (y > shY - 0.13) seamAt(c, ring, y + t.z, 0.17 * sst(shY - 0.13, shY - 0.09, y));
+      if (y > shY - 0.13) seamAt(c, ring, y + t.z, 0.13 * nk * sst(shY - 0.13, shY - 0.09, y));
       if (tor) seamAt(c, (Math.abs(phi) - 1.5708) * 0.17, y, 0.14 * sst(shY - 0.1, shY - 0.18, y));
     }
     // jackets and work shirts: a yoke across the chest and back, flap pockets on the chest, slanted hand pockets
     if (tor && k === 'jacket' && K.fabric !== 'wool' && K.fabric !== 'nylon') {
       const work = K.fabric === 'denim' || K.fabric === 'canvas' && sty !== 'bomber' && sty !== 'trench', yk = shY - (front > 0.5 ? 0.105 : 0.085);
-      if (work || K.fabric === 'leather') { if (front < 0.3 || work && ax > 0.05) seamAt(c, y - yk, x, 0.24); }
+      if (work || K.fabric === 'leather') { if (front < 0.3 || work && ax > 0.05) seamAt(c, y - yk, x, 0.24 * nk); }
       if (work && front > 0.4) { pocketAt(c, ax - 0.108, y - (yk - 0.052), 0.038, 0.05, 0.034, 0.3); c.mix(METAL, 0.75 * g2(Math.hypot(ax - 0.108, y - (yk - 0.024)), 0.0045)); }
       if (front > 0.3 && y < hemTop + 0.2) { const u = (ax - 0.112) + (y - (hemTop + 0.12)) * 0.42; c.mul(1 - 0.4 * ln(u, 0.0052) * band(hemTop + 0.06, hemTop + 0.18, y, 0.006)).lite(0.1 * ln(u - 0.009, 0.005) * band(hemTop + 0.06, hemTop + 0.18, y, 0.006)); }
     }
     if (tor && k === 'blouse' && (sty === 'workshirt' || K.fabric === 'canvas') && front > 0.4) pocketAt(c, ax - 0.085, y - (shY - 0.175), 0.036, 0.046, 0.032, 0.26);
-    if (tor && (k === 'blouse' || k === 'uniform') && front < 0.3) seamAt(c, y - (shY - 0.075), x, 0.18);
+    if (tor && (k === 'blouse' || k === 'uniform') && front < 0.3) seamAt(c, y - (shY - 0.075), x, 0.18 * nk);
     // sun and washing take the colour off the shoulders and the chest; cuffs and hems of tough cloth rub pale
     if (K.fabric !== 'leather' && K.fabric !== 'nylon') c.mix([190, 184, 172], 0.09 * K.grime * sst(0.35, 0.95, t.ny) * (0.5 + vn2(U * 22, y * 22, 91)));
     const tough = K.fabric === 'denim' || K.fabric === 'canvas' || K.fabric === 'leather';
