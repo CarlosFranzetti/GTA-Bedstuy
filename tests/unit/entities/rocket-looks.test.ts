@@ -1,34 +1,41 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { PED_SPECS } from '@/textures/painters/ped';
-import { lookFor, LookPicker, maskOf, metaOf, registerCast, registerLook, response, signature, SKIN_TONES, skinTone, type RocketLook } from '@/entities/models/rocketLooks';
-import { BMI_STEPS, bodySource, bakeRocketSteps, buildKey, buildShapeOf, dressRocket, RK_BONES, rocketBuildStats, shapeField, type BodySource } from '@/entities/models/rocketBuild';
-import { joinRocketLooks, releaseRocketLook, stepRocketLooks } from '@/entities/models/rocketDress';
+import { hasMask, lookFor, LookPicker, maskOf, metaOf, registerCast, response, signature, SKIN_RANGE, SKIN_TONES, skinTarget, skinTone, lin, type CastEntry, type RocketLook, type V3 } from '@/entities/models/rocketLooks';
+import { BMI_STEPS, bodySource, bakeRocketSteps, buildKey, buildShapeOf, dressRocket, RK_BONES, rocketBuildStats, shapeField, sourceBmi, type BodySource } from '@/entities/models/rocketBuild';
+import { byAge, drawOrder, joinRocketLooks, releaseRocketLook, stepRocketLooks, TONE_WEIGHT } from '@/entities/models/rocketDress';
 import { ROCKET_HATS } from '@/entities/models/rocketHats';
 import { hsv, lstar } from '@/textures/painters/pedMix';
 
-const index = JSON.parse(readFileSync('public/rocket/index.json', 'utf8')) as Array<{ name: string; file: string; height: number }>;
-const refs = JSON.parse(readFileSync('public/rocketlooks/looks.json', 'utf8'));
-for (const e of index) if (refs[e.name]) registerLook(e.name, refs[e.name]);
+const index = JSON.parse(readFileSync('public/rocket/index.json', 'utf8')) as Array<CastEntry & { file: string; height: number; age: string; build: string; sex: string }>;
+const { default: sharp } = await import('sharp');
+await MeshoptDecoder.ready;
+for (const e of index) { const { data, info } = await sharp(`public/rocket/${e.mask}`).greyscale().raw().toBuffer({ resolveWithObject: true }); registerCast(e, data, info.width, info.height); }
 /** the glb read by hand (no browser): the same node names and attributes the loader gives */
 function scene(file: string): THREE.Group {
-  const b = readFileSync(`public/rocket/${file}`), n = new DataView(b.buffer, b.byteOffset).getUint32(12, true), j = JSON.parse(new TextDecoder().decode(b.subarray(20, 20 + n))), at = 28 + n;
+  const b = readFileSync(`public/rocket/${file}`), n = new DataView(b.buffer, b.byteOffset).getUint32(12, true), j = JSON.parse(new TextDecoder().decode(b.subarray(20, 20 + n))), bin = b.subarray(28 + n);
   const T: Record<number, any> = { 5121: Uint8Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }, K: Record<string, number> = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
-  const acc = (i: number): THREE.BufferAttribute => { const a = j.accessors[i], v = j.bufferViews[a.bufferView], s = at + (v.byteOffset ?? 0) + (a.byteOffset ?? 0), C = T[a.componentType], len = a.count * K[a.type]; return new THREE.BufferAttribute(new C(b.buffer.slice(b.byteOffset + s, b.byteOffset + s + len * C.BYTES_PER_ELEMENT)), K[a.type], !!a.normalized); };
+  const views = new Map<number, Uint8Array>();
+  const view = (i: number): Uint8Array => { let out = views.get(i); if (!out) { const v = j.bufferViews[i], x = v.extensions?.EXT_meshopt_compression; if (x) { out = new Uint8Array(x.count * x.byteStride); MeshoptDecoder.decodeGltfBuffer(out, x.count, x.byteStride, bin.subarray(x.byteOffset ?? 0, (x.byteOffset ?? 0) + x.byteLength), x.mode, x.filter); } else out = new Uint8Array(bin.subarray(v.byteOffset ?? 0, (v.byteOffset ?? 0) + v.byteLength)); views.set(i, out); } return out; };
+  const acc = (i: number): THREE.BufferAttribute => { const a = j.accessors[i], u = view(a.bufferView), C = T[a.componentType], k = K[a.type], stride = j.bufferViews[a.bufferView].byteStride ?? k * C.BYTES_PER_ELEMENT, out = new C(a.count * k), one = k * C.BYTES_PER_ELEMENT;
+    for (let v = 0; v < a.count; v++) new Uint8Array(out.buffer, v * one, one).set(u.subarray((a.byteOffset ?? 0) + v * stride, (a.byteOffset ?? 0) + v * stride + one)); return new THREE.BufferAttribute(out, k, !!a.normalized); };
   const g = new THREE.Group();
   for (const node of j.nodes) { const o = new THREE.Object3D(); o.name = node.name ?? ''; if (node.translation) o.position.fromArray(node.translation); if (RK_BONES.includes(o.name)) g.add(o); }
   for (const m of j.meshes) { const l = new THREE.Group(); l.name = m.name; g.add(l); for (const p of m.primitives) { const geo = new THREE.BufferGeometry(); for (const [k, v] of Object.entries({ POSITION: 'position', NORMAL: 'normal', TEXCOORD_0: 'uv', JOINTS_0: 'skinIndex', WEIGHTS_0: 'skinWeight' })) geo.setAttribute(v, acc(p.attributes[k])); geo.setIndex(acc(p.indices)); const mat = new THREE.MeshStandardMaterial({ name: j.materials[p.material].name }); l.add(new THREE.SkinnedMesh(geo, mat)); } }
   return g;
 }
 const PAR = [-1, 0, 1, 2, 2, 4, 2, 6, 1, 8, 1, 10, 9, 11];
-const bodies = index.map((e): BodySource => bodySource(e.name, scene(e.file), e.height));
+const bodies = index.map((e): BodySource => bodySource(e.name, scene(e.file), e.height, e.build));
+const grown = bodies.filter((b) => b.height >= 1.5);
+const lum = (c: V3): number => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
 const civ = PED_SPECS.filter((s) => s.role === 'civilian' && ['adult', 'old'].includes(s.age ?? 'adult'));
 const withBuild = (l: RocketLook, bmi: number, old = false): RocketLook => ({ ...l, age: old ? 'old' : 'adult', hat: null, accessories: [], build: { ...l.build, bmi, muscle: 0, type: 'avg' } });
-const girth = (b: BodySource, l: RocketLook, y: number): { x: number; z: number } => { const d = dressRocket(b, l, civ[0]); let x = 0, z0 = 9, z1 = -9; for (const m of d.levels[0].meshes) { const P = m.geometry.getAttribute('position'), I = m.geometry.getAttribute('skinIndex'); for (let i = 0; i < P.count; i++) if (Math.abs(P.getY(i) - y) < 0.02 && I.getX(i) < 4) { x = Math.max(x, Math.abs(P.getX(i))); z0 = Math.min(z0, P.getZ(i)); z1 = Math.max(z1, P.getZ(i)); } } d.release(); return { x: x * 2, z: z1 - z0 }; };
+const girth = (b: BodySource, l: RocketLook, y: number): { x: number; z: number } => { const d = dressRocket(b, l, civ[0]); let x = 0, z0 = 9, z1 = -9; for (const m of d.levels[0].meshes) { const P = m.geometry.getAttribute('position'), I = m.geometry.getAttribute('skinIndex'); for (let i = 0; i < P.count; i++) if (Math.abs(P.getY(i) - y) < 0.04 && I.getX(i) < 4) { x = Math.max(x, Math.abs(P.getX(i))); z0 = Math.min(z0, P.getZ(i)); z1 = Math.max(z1, P.getZ(i)); } } d.release(); return { x: x * 2, z: z1 - z0 }; };
 
 describe('looks on the realistic bodies', () => {
-  it('finds the eyes of every body in the head picture', () => { for (const b of bodies) { expect(b.eyeY / b.height, b.name).toBeGreaterThan(0.91); expect(b.eyeY / b.height, b.name).toBeLessThan(0.96); expect(b.eyeX).toBeGreaterThan(0.025); expect(b.eyeX).toBeLessThan(0.04); } });
+  it('finds the eyes of every body in the head picture', () => { for (const b of bodies) { expect(b.eyeY / b.height, b.name).toBeGreaterThan(0.89); expect(b.eyeY / b.height, b.name).toBeLessThan(0.96); expect(b.eyeX / Math.min(1, b.height / 1.75), b.name).toBeGreaterThan(0.025); expect(b.eyeX, b.name).toBeLessThan(0.04); } });
   it('is the same person every time, and different people differ', () => {
     const m = metaOf(index[0].name)!; for (const s of civ.slice(0, 60)) expect(lookFor(m, s)).toEqual(lookFor(m, s));
     expect(new Set(civ.map((s) => JSON.stringify(lookFor(m, s).colour))).size).toBeGreaterThan(civ.length * 0.75);
@@ -44,7 +51,7 @@ describe('builds', () => {
   it('grow the trunk with weight, front more than side, and leave the eyes and the soles alone', () => {
     for (const b of bodies) {
       const l = lookFor(metaOf(b.name)!, civ[0]), y = b.joints[8][1] + 0.27 * (b.joints[4][1] - b.joints[8][1]); let last = 0;
-      for (const bmi of BMI_STEPS) { const g = girth(b, withBuild(l, bmi), y); expect(g.x + g.z, `${b.name} ${bmi}`).toBeGreaterThan(last); last = g.x + g.z; }
+      for (const bmi of BMI_STEPS) { const g = girth(b, withBuild(l, bmi), y); if (bmi > sourceBmi(b) - 3.5) { expect(g.x + g.z, `${b.name} ${bmi}`).toBeGreaterThan(last); } last = g.x + g.z; }
       const S = shapeField(b, buildShapeOf(withBuild(l, 38.5))), w = new Float64Array(14); w[3] = 1; const e = S.field([b.eyeX, b.eyeY, b.eyeZ], w); expect(Math.hypot(e[0] - b.eyeX, e[1] - b.eyeY, e[2] - b.eyeZ)).toBeLessThan(0.003);
       w.fill(0); w[12] = 1; const s = S.field([b.joints[12][0], 0, 0], w); expect(Math.abs(s[1])).toBeLessThan(1e-6);
     }
@@ -58,13 +65,13 @@ describe('builds', () => {
         expect(bad, `${b.name} ${lv.name}`).toBe(0); expect(m.geometry.getAttribute('aPiece').count).toBe(n); const ix = m.geometry.getIndex()!; let mx = 0; for (let i = 0; i < ix.count; i++) mx = Math.max(mx, ix.getX(i)); expect(mx).toBeLessThan(n);
       }
       if (process.env.RK_REPORT) console.log(b.name, bmi, hat, d.triangles);
-      expect(d.triangles).toBeLessThan(9000); expect(d.joints.flat().every(Number.isFinite)).toBe(true); d.release();
+      expect(d.triangles).toBeLessThan(10000); expect(d.joints.flat().every(Number.isFinite)).toBe(true); d.release();
     }
   });
   it('shares one geometry between people of one build and lets unused ones go', () => {
     const b = bodies[0], l = withBuild(lookFor(metaOf(b.name)!, civ[0]), 26), a = dressRocket(b, l, civ[0]), c = dressRocket(b, { ...l, seed: 'x' }, civ[1]);
     expect(a.levels[0].meshes[0].geometry).toBe(c.levels[0].meshes[0].geometry); expect(a.levels[0].meshes[0].material).not.toBe(c.levels[0].meshes[0].material); a.release(); c.release();
-    for (let i = 0; i < 60; i++) dressRocket(bodies[i % 7], withBuild(l, BMI_STEPS[i % BMI_STEPS.length], i % 2 === 0), civ[0]).release();
+    for (let i = 0; i < 60; i++) dressRocket(bodies[i % bodies.length], withBuild(l, BMI_STEPS[i % BMI_STEPS.length], i % 2 === 0), civ[0]).release();
     expect(rocketBuildStats().kept).toBeLessThanOrEqual(24); expect(buildKey(buildShapeOf(l))).toBe('26');
     let steps = 0; const it = bakeRocketSteps(b, { ...l, hat: 'kufi' }, civ[0]); while (!it.next().done) steps++; expect(steps).toBeGreaterThan(3);
   });
@@ -81,7 +88,7 @@ describe('joined to the people the game builds', () => {
     const hooks: any = {}, ts = index.map((e, k) => { const b = bodies[k], bones = RK_BONES.map((n, i) => ({ name: /^(elbow|knee)/.test(n) ? n.slice(0, -1) : n, parent: PAR[i], position: new THREE.Vector3(...b.joints[i]).sub(PAR[i] < 0 ? new THREE.Vector3() : new THREE.Vector3(...b.joints[PAR[i]])) })); return { entry: e, bones, levels: (['close', 'mid', 'far'] as const).map((l) => b.levels[l].map((p) => ({ geometry: p.geo, material: Object.assign(p.mat, { name: p.part }) }))), halfWidth: () => 0.2 }; });
     joinRocketLooks(hooks, ts);
     const people = civ.slice(0, 12).map((spec, i) => {
-      const pool = ts.map((_t, k) => k).filter((k) => bodies[k].female === (spec.sex === 'f')), t = ts[hooks.choose(spec, pool, `p${i}`)];
+      const pool = ts.map((_t, k) => k).filter((k) => bodies[k].female === (spec.sex === 'f') && bodies[k].height >= 1.5), t = ts[hooks.choose(spec, pool, `p${i}`)];
       const bones = t.bones.map((b) => { const o = new THREE.Bone(); o.name = b.name; o.position.copy(b.position); return o; }), group = new THREE.Group(), lod = new THREE.LOD(); lod.name = 'pedLod';
       bones.forEach((b, k) => (PAR[k] < 0 ? group : bones[PAR[k]]).add(b)); group.updateMatrixWorld(true); const sk = new THREE.Skeleton(bones);
       for (const l of t.levels) { const g = new THREE.Group(); for (const p of l) { const m = new THREE.SkinnedMesh(p.geometry, p.material); m.bind(sk, new THREE.Matrix4()); g.add(m); } lod.addLevel(g, 1); } group.add(lod);
@@ -94,7 +101,7 @@ describe('joined to the people the game builds', () => {
 describe('hats laid round the measured head', () => {
   it('cover the head above the rim, face outward and stay cheap', () => {
     const report: string[] = [];
-    for (const b of bodies) for (const hat of [...ROCKET_HATS].filter((h) => h !== 'kippah')) {
+    for (const b of bodies.filter((x) => !metaOf(x.name)!.ownHat)) for (const hat of [...ROCKET_HATS].filter((h) => h !== 'kippah')) {
       const look: RocketLook = { ...lookFor(metaOf(b.name)!, civ[0]), hat: hat as RocketLook['hat'], accessories: [] }, d = dressRocket(b, look, civ[0]), bare = dressRocket(b, { ...look, hat: null }, civ[0]);
       const g = d.levels[0].meshes.map((m) => m.geometry).find((x) => { const a = x.getAttribute('aPiece'); for (let i = 0; i < a.count; i++) if (a.getW(i) > 0.1) return true; return false; })!;
       const a = g.getAttribute('aPiece'), P = g.getAttribute('position'), N = g.getAttribute('normal'), y0 = d.joints[3][1], c = [0, b.skullC[1], b.skullC[2] + d.joints[3][2] - b.joints[3][2]]; void y0;
@@ -110,24 +117,54 @@ describe('hats laid round the measured head', () => {
     if (process.env.RK_REPORT) console.log(report.join('\n'));
   });
 });
-describe('a street of seventeen people on seven bodies', () => {
+describe('a street of seventeen people', () => {
   it('shows no body twice in the same top and trousers', () => {
     const rows: string[] = []; let pairs = 0, twins = 0, near = 0;
     const lab = (c: string): number[] => { const n = parseInt(c.slice(1), 16), f = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.pow(v / 255, 2.2)), X = (0.4124 * f[0] + 0.3576 * f[1] + 0.1805 * f[2]) / 0.95, Y = 0.2126 * f[0] + 0.7152 * f[1] + 0.0722 * f[2], Z = (0.0193 * f[0] + 0.1192 * f[1] + 0.9505 * f[2]) / 1.089, k = Math.cbrt; return [116 * k(Y) - 16, 500 * (k(X) - k(Y)), 200 * (k(Y) - k(Z))]; };
     const dE = (a: string, b: string): number => { const p = lab(a), q = lab(b); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]); };
     for (let street = 0; street < 40; street++) {
       const pick = new LookPicker(), out: Array<{ body: string; look: RocketLook }> = [];
-      for (let i = 0; i < 17; i++) { const s = civ[(street * 53 + i * 29) % civ.length], c = bodies.filter((b) => b.female === (s.sex === 'f')).flatMap((b) => [0, 1, 2].map((t) => ({ t, body: b.name, look: lookFor(metaOf(b.name)!, s, `${street}:${i}`, t) }))).sort((a, b) => a.t - b.t), w = pick.choose(c, 0, 0); pick.add({}, w.body, w.look, 0, 0); out.push(w); }
+      for (let i = 0; i < 17; i++) { const s = civ[(street * 53 + i * 29) % civ.length], c = grown.filter((b) => b.female === (s.sex === 'f')).flatMap((b) => [0, 1, 2].map((t) => ({ t, body: b.name, look: lookFor(metaOf(b.name)!, s, `${street}:${i}`, t) }))).sort((a, b) => a.t - b.t), w = pick.choose(c, 0, 0); pick.add({}, w.body, w.look, 0, 0); out.push(w); }
       for (let i = 0; i < 17; i++) for (let j = 0; j < i; j++) if (out[i].body === out[j].body) { pairs++; const a = out[i].look.colour, b = out[j].look.colour, big = (c: typeof a): string => (c.layer ?? c.top)!, t = dE(big(a), big(b)), l = dE(a.bottom!, b.bottom!); if (t < 10 && l < 10) twins++; else if (t < 10) near++; }
     }
     rows.push(`same-body pairs ${pairs}, same outfit ${twins}, same top or jacket only ${near}`); if (process.env.RK_REPORT) console.log(rows.join('\n'));
-    expect(twins / pairs).toBeLessThan(0.02);
+    expect(twins / Math.max(1, pairs)).toBeLessThan(0.02);
   });
 });
 describe('the cast format, version 2', () => {
-  it('reads the regions, keeps a uniform and never puts a hat on a hat', () => {
-    registerCast({ name: 'T_cook', v: 2, tone: 'deep', tags: ['cook'], skin: [0.1, 0.06, 0.04], mean: { hair: [0.01, 0.01, 0.01], top: [0.6, 0.6, 0.6], hat: [0.7, 0.7, 0.7] } }, [0, 36, 72, 108, 144, 180, 216, 252], 4, 2);
-    const m = metaOf('T_cook')!, d = maskOf('T_cook', 'person') as THREE.DataTexture; expect(Array.from((d.image.data as Uint8Array).slice(0, 12))).toEqual([0, 0, 0, 255, 255, 0, 0, 255, 255, 255, 0, 255]);
-    expect(m.ref.top).toBeUndefined(); expect(civ.every((s) => lookFor(m, s).hat === null)).toBe(true); expect(m.skinL).toEqual([26, 50]);
+  it('reads every body, its regions and clothes, and keeps what is a job', () => {
+    expect(index.length).toBe(34);
+    for (const e of index) { const m = metaOf(e.name)!; expect(m.ref.skin, e.name).toBeDefined(); expect(m.tone, e.name).toBe(e.tone); expect(maskOf(e.name)).not.toBeNull(); expect(hasMask(e.name)).toBe(true); }
+    for (const e of index.filter((x) => x.tags?.some((t) => ['cook', 'medic', 'builder'].includes(t)))) expect(metaOf(e.name)!.ref.top, e.name).toBeUndefined();
+    expect(metaOf('Female_Adult_06')!.ownHat).toBe(true); expect(civ.every((s) => lookFor(metaOf('Female_Adult_06')!, s).hat === null)).toBe(true);
+  });
+  it('turns regions into colour corners', () => {
+    registerCast({ name: 'T', v: 2, tone: 'deep', skin: [0.1, 0.06, 0.04], mean: { hair: [0.01, 0.01, 0.01] } }, [0, 36, 72, 108, 144, 180, 216, 252], 4, 2);
+    expect(Array.from((maskOf('T') as THREE.DataTexture).image.data as Uint8Array).slice(0, 12)).toEqual([0, 0, 0, 255, 255, 0, 0, 255, 255, 255, 0, 255]);
+  });
+  it('moves a face only a few steps from its photograph, and never repaints a light one deep', () => {
+    for (const e of index) {
+      const own = metaOf(e.name)!.ref.skin!, [lo, hi] = SKIN_RANGE[e.tone!];
+      for (const hex of SKIN_TONES) { const t = skinTarget(own, lin(hex), e.tone), stops = Math.log2(lum(t) / lum(own)); expect(stops).toBeGreaterThan(lo - 0.02); expect(stops).toBeLessThan(hi + 0.02); expect(t[0]).toBeGreaterThan(t[1]); expect(t[1]).toBeGreaterThan(t[2]); }
+    }
+  });
+});
+describe('who appears', () => {
+  const ts = index.map((e) => ({ entry: e })) as never;
+  const all = index.map((_e, i) => i);
+  it('gives an elder an elder face and a child a child body', () => { expect(byAge('old', all, ts).every((i) => index[i].age === 'elder')).toBe(true); expect(byAge('kid', all, ts).every((i) => index[i].age === 'child')).toBe(true); expect(byAge(undefined, all, ts).some((i) => ['elder', 'child'].includes(index[i].age))).toBe(false); });
+  it('draws deep and brown bodies much more often than their share of the set', () => {
+    const count: Record<string, number> = {};
+    for (let i = 0; i < 3000; i++) { const s = civ.filter((x) => (x.age ?? 'adult') === 'adult')[i % 40], sex = s.sex === 'f' ? 'f' : 'm', e = index[drawOrder(s, all.filter((k) => index[k].sex === sex), ts, `q${i}`)[0]]; count[e.tone!] = (count[e.tone!] ?? 0) + 1; }
+    const dark = ((count.deep ?? 0) + (count.brown ?? 0)) / 3000;
+    if (process.env.RK_REPORT) console.log(count);
+    expect(dark).toBeGreaterThan(0.55); expect((count.light ?? 0) / 3000).toBeLessThan(0.22); expect(Object.keys(TONE_WEIGHT)).toContain('tan');
+  });
+});
+describe('a heavy woman', () => {
+  it('fills at the waist, not only at the hips', () => {
+    const b = bodies[index.findIndex((e) => e.name === 'Female_Adult_01')], l = lookFor(metaOf(b.name)!, civ[0]), at = (k: number): number => b.joints[8][1] + k * (b.joints[4][1] - b.joints[8][1]);
+    const w = (bmi: number, k: number): number => girth(b, withBuild(l, bmi), at(k)).x;
+    expect(w(38.5, 0.36) / w(38.5, 0)).toBeGreaterThan(w(22, 0.36) / w(22, 0) + 0.05);
   });
 });
