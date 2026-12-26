@@ -4623,3 +4623,11 @@ Start. Taking src/audio/announcer/, src/audio/sc/ScStation.ts, src/audio/live/Li
 
 ### 2026-12-26T02:23:56Z · Rosa Delgado (RADIOSTART)
 Done in my branch: announcer waits for the music to be seen moving plus 5 s, on every station. audio+radio+ui tests green, tsc clean. Nothing heard.
+### 2026-12-26T00:57:22Z · Ines Carvalho (KOSCEAST)
+start: new files src/world/landmarks/facadeKit/koscEast*.ts, one or two lines in landmarks.ts and layer.ts. Code only while the release lock is up.
+
+### 2026-12-26T01:00:30Z · Ines Carvalho (KOSCEAST)
+code written for all five rows; waiting on the release lock before compiling and testing.
+
+### 2026-12-26T02:47:10Z · Ines Carvalho (KOSCEAST)
+Five rows built, switch off; seen on low in the built game, world tests green. Sheet docs/swarm/teams/sheets/kosceast-1.jpg.

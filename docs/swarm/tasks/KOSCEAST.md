@@ -31,3 +31,37 @@ sampled from one, none is a texture source. Sizes: city lot data below. Surfaces
 ## Check against what is built (fix only if clearly wrong)
 - School front: brown brick, top cornice of pale stone, cream panels with small rosettes between the upper windows, dark green multi-pane sashes, brick painted dark red up to the first sills, low black fence, stone doorway.
 - Residence front: wide segmental-arched entrance in tan stone with dark green doors, two big lanterns, green street-floor windows, striped cream parapet, low brick wall with fence, honey locusts.
+
+## Results (seat Ines Carvalho, 26 Dec)
+
+STATUS: built, tested and seen in the built game (low tier, headless, still frames). Switch left OFF.
+Sheet: `docs/swarm/teams/sheets/kosceast-1.jpg` (in order: Gothic corner, the white, peach and dark houses from the east,
+red five, takeout corner, Assembly corner, white houses and the dark new build).
+
+- Tests: `tsc` clean; `tests/unit/world` with the switch off: 67 files, 1,225 passed, 6 skipped; with it on: `kosceast`,
+  `landmarks`, `facadekit`: 285 passed. Other folders not run (only world landmarks changed).
+- Fixed after first pictures and tests: the Assembly and Arcade sites moved inside their blocks, Arcade narrowed to 31 m
+  and Five Gutters to 24.6 m deep so they stop before the neighbours' lots; paired doors were blank pale slabs; the
+  takeout block's black street floor was blank; every shutter had the same posters.
+- Triangles / draw calls, low tier, hour 15, 960 x 540, switch off -> on:
+  Gothic 462k/157 -> 435k/163; Gothic close 456k/153 -> 434k/159; north row 513k/255 -> 461k/252;
+  red five 523k/274 -> 497k/268; takeout 495k/237 -> 478k/243; Assembly 491k/190 -> 472k/197; white houses 473k/225 -> 441k/222.
+  Several views are over the 220 draw budget both before and after.
+- Weak in the pictures: walls of the pale houses are flat; windows repeat one pattern; yard cars are simple blocks; a
+  street tree hides part of the Assembly sign.
+- Not looked at: medium and high tiers, night, the far level, walking into the fences and walls, a phone. The brief's
+  checks of the school front and the residence front were not done. Painted lamp-pole bands, tactile pads and delivery
+  riders were not built.
+
+- Files: `src/world/landmarks/facadeKit/koscEast.ts` (records, five site rows), `koscEastBuild.ts` (builder), test
+  `tests/unit/world/kosceast.test.ts`, camera shots `scripts/dev/kosceast-shots.json`. Shared edits: two lines in `landmarks.ts`,
+  two in `layer.ts`. No `src/main.ts` line. Hosted and native only (the landmarks layer is real path).
+- Turn on: `FACADE_KIT_ON = true` in `facadeKit/runs.ts` (this also turns on the guessed `quillfeather-row`).
+- Rows: Tartwell Arcade (Gothic corner, lot 3016050001), Saltbox Stoops (0054 to 0046), Five Gutters Row (0144 to 0040),
+  The Stoop Assembly (3016010068 and the stoops 0067 to 0064), Auntie Pepperpot Corner (3017870036 to 38).
+- Names, checked with a web search on 26 Dec: "Auntie Pepperpot" (no restaurant of that name; places called "Pepperpot"
+  exist in Derby, Milwaukee and Jamaica); "Stoop Assembly" (no such group; "STooPS" is a real Bed-Stuy arts group and an
+  assembly member once held "stoop" talks: the lead may want another name); "Pink Pelican" (no salon found in Brooklyn);
+  "Tartwell" (nothing found); "Saltbox Stoops", "Five Gutters Row" (nothing found). A quick look, not a clearance.
+- Surfaces: only the existing sheet materials and flat paint; no new photo or texture, so nothing new for `docs/CREDITS.md`.
+- Estimates: setbacks, colours and sizes of details are by eye from the words above; nothing measured from a picture.
