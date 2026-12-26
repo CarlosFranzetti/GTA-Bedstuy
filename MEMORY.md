@@ -472,12 +472,13 @@ The full list with dates is in `docs/swarm/PRD.md` (Stage 13 onwards).
 
 ## State on 26 Dec 2026 (this section is the truth about now)
 
-- LIVE since 11:02 UTC, 26 Dec: `37959e25`, round 26, EVERYTHING FROM THE NIGHT, on the owner's word of 09:40 UTC ("merge everything go live and deploy and then we continue working after updating all Md files"; the lead read it as a yes to the
+- LIVE since 11:47 UTC, 26 Dec: `a01681ce`, round 27: Kosciuszko from the residence to Marcus Garvey rebuilt with front.ts (KOSC2, `KOSC_EAST_ON`), night windows that differ there and on Throop. Release check CLEAN: every folder, four boots (desktop real 446k triangles, 227 draws; grid 398k, 215; phone real 271k, 92; phone grid 191k, 93), single file 10,823,848 bytes. Weak: two signs behind trees, dishes like cones, few panes in the Gothic windows.
+- WAS LIVE since 11:02 UTC, 26 Dec: `37959e25`, round 26, EVERYTHING FROM THE NIGHT, on the owner's word of 09:40 UTC ("merge everything go live and deploy and then we continue working after updating all Md files"; the lead read it as a yes to the
   loading pictures and the four faces too). Release check CLEAN: every folder, four boots (desktop real 447k triangles, 221 draws; grid 454k, 215; phone real 272k, 94; phone grid 191k, 93), single file 10,823,848 bytes. All on: realistic people on low, medium and high
   (`ROCKET_DEFAULT`, Settings "People: New / Classic", `?rocket=0` off), faces of Odette, Clem, Akira, Adele, Pedro and Lana on the loading screen, six DeKalb shops, Throop as it is today (`FACADE_KIT_ON`), street life (`NPC_LIFE_ON`).
   Before it: round 25 `8a145f5b` (09:34 UTC, show music, street surfaces), round 24 `6f5de515` (07:52 UTC, the radio). Always check `git log origin/master -1`.
-- PHONE LINK sent to him: https://gta-bedstuy.vercel.app/?rocket=1&debug=mem . Working now: KOSC2 (Kosciuszko east with front.ts), LOADART5 (Lana again, then more pictures).
-- OFF ON PURPOSE: realistic people on phones until his own test (`?rocket=1&debug=mem`); Kosciuszko east (`KOSC_EAST_ON`: redo it with `front.ts` like Throop); venues; Pedro's story.
+- PHONE LINK sent to him: https://gta-bedstuy.vercel.app/?rocket=1&debug=mem . Working now: LOADART5 (Lana again, then more pictures).
+- OFF ON PURPOSE: realistic people on phones until his own test (`?rocket=1&debug=mem`); venues; Pedro's story.
 - MEASURED on 26 Dec with everything on, real map, software box: low 414k triangles, 201 draws, about 44 MB of people pictures; medium 940k, 351, 131 MB; high 1,131k, 461, 195 MB. No page errors. No real graphics card, no real phone.
 - OPEN:
   - The play script (`npcmind-play.mjs`) runs the page out of memory (5.6 GB with our OLD people too) because it holds the page for a minute at a time and the browser never collects; `scripts/dev/rocket-leak.mjs` lets it breathe: flat at 1.3 GB for 5.5 minutes with new people and street life. Not a leak. 18 game minutes played with the old people: a job done, failed, withdrawn and saved over, doors clear, no errors.
