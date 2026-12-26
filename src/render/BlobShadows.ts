@@ -168,6 +168,11 @@ export class BlobShadows {
   private on = true;
   /** CARS5: with `setEnabled(false)` (tiers that have a sun shadow map) the CAR blob stays on as a contact / ambient shadow (one draw call for all cars); pedestrians' blobs go. */
   private contact = false;
+  /**
+   * STREETREAL: on a tier with a sun shadow map, also ground people's feet (one more instanced draw call for all of them): in a
+   * building's shade the sun map gives them nothing and they float. Off until `src/main.ts` sets it.
+   */
+  pedContact = false;
 
   constructor(carCapacity = BLOB_CAR_CAPACITY, pedCapacity = BLOB_PED_CAPACITY) {
     this.group.name = 'blob-shadows';
@@ -284,7 +289,7 @@ export class BlobShadows {
   get droppedPeds(): number { return this.peds.dropped; }
   /** Draw calls the blobs add to a frame (0 when nothing is added or the set is disabled). */
   get drawCalls(): number {
-    return (this.cars.n > 0 ? 1 : 0) + (this.on && this.peds.n > 0 ? 1 : 0);
+    return (this.cars.n > 0 ? 1 : 0) + ((this.on || this.pedContact) && this.peds.n > 0 ? 1 : 0);
   }
   get enabled(): boolean { return this.on; }
 
@@ -294,7 +299,7 @@ export class BlobShadows {
     this.contact = !on;
     this.group.visible = true;
     this.applyStrength();
-    this.peds.mesh.visible = on && this.peds.n > 0;
+    this.peds.mesh.visible = (on || this.pedContact) && this.peds.n > 0;
   }
 
   /** Daylight strength 0..1 (sun shadows fade at night; the blob keeps a floor of 0.45 so cars stay grounded under street lamps). */
@@ -335,7 +340,7 @@ export class BlobShadows {
   endFrame(): void {
     for (const s of [this.cars, this.peds]) {
       s.mesh.count = s.n;
-      s.mesh.visible = s.n > 0 && (this.on || s === this.cars);
+      s.mesh.visible = s.n > 0 && (this.on || this.pedContact || s === this.cars);
       if (s.caster) { s.caster.count = s.n; s.caster.visible = s.n > 0; }
       if (s.n > 0) {
         const a = s.mesh.instanceMatrix;

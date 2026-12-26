@@ -391,7 +391,7 @@ export const concretePainter: Painter = (ctx, w, h, rng, variant, aux) => {
   }
 
   // saw-cut / contraction joints at the slab edges (tile edge and mid-line), lighter lip on the lit side
-  ctx.fillStyle = dark ? '#1f1e1c' : '#5f5d57';
+  ctx.fillStyle = dark ? '#1f1e1c' : '#73706a';
   ctx.fillRect(0, 0, w, 2 * k);
   ctx.fillRect(0, slab - k, w, 2 * k);
   ctx.fillRect(slab - k, 0, 2 * k, h);

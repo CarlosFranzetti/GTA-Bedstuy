@@ -4673,3 +4673,14 @@ Done: named cast, player, officers and children on the realistic bodies behind ?
 
 ### 2026-12-26T03:41:09Z · Nadia Okoro (RP-LITE)
 Phone version ready behind ?rocket=1&debug=mem; numbers and pictures in RP-LITE.md.
+### 2026-12-25T23:51:42Z · Nadia Brandt (WALLS2)
+Start: swapping stone and painted brick photos in the facade sheet (src/textures/cc0.ts, assets, not world/buildings).
+
+### 2026-12-26T00:18:32Z · Nadia Brandt (WALLS2)
+Stopped at time: brownstone, stoop and painted brick photos in; limestone and stucco left out; painted brick not yet seen in the game.
+
+### 2026-12-26T01:07:20Z · Imani Brooks (STREETREAL)
+Starting: street realism on the real map (sidewalk, shade, walls, windows, column, HOME signs). No renders while the release lock is up. Not touching people files.
+
+### 2026-12-26T04:00:01Z · Imani Brooks (STREETREAL)
+Done: concrete, painted lower wall with ledge, window glass, mission column, shade a little; sheet in teams/sheets/streetreal-before-after.jpg

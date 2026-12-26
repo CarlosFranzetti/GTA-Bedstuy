@@ -12,13 +12,13 @@ import { ROLLGATE_VARIANTS } from '@/textures/painters/metal';
 const HOSTED = import.meta.env.VITE_HOSTED === '1';
 
 const FILES_512 = !HOSTED
-  ? (import.meta.glob('@/assets/textures/cc0/{asphalt,brick_brownstone,brick_painted,brick_red_common,concrete_pavement,concrete_sidewalk,corrugated_metal,grime_wall,painted_metal,tar_roof,weathered_wood}/*_512.jpg', { eager: true, query: '?url', import: 'default' }) as Record<string, string>)
+  ? (import.meta.glob('@/assets/textures/cc0/{asphalt,stone_brownstone,brick_whitewashed,brick_red_common,concrete_pavement,concrete_sidewalk,corrugated_metal,grime_wall,painted_metal,tar_roof,weathered_wood}/*_512.jpg', { eager: true, query: '?url', import: 'default' }) as Record<string, string>)
   : {};
 const FILES_1K = HOSTED
-  ? (import.meta.glob('@/assets/textures/cc0/{asphalt,brick_brownstone,brick_painted,brick_red_common,concrete_pavement,concrete_sidewalk,corrugated_metal,grime_wall,painted_metal,tar_roof,weathered_wood}/*_1k.jpg', { eager: true, query: '?url', import: 'default' }) as Record<string, string>)
+  ? (import.meta.glob('@/assets/textures/cc0/{asphalt,stone_brownstone,brick_whitewashed,brick_red_common,concrete_pavement,concrete_sidewalk,corrugated_metal,grime_wall,painted_metal,tar_roof,weathered_wood}/*_1k.jpg', { eager: true, query: '?url', import: 'default' }) as Record<string, string>)
   : {};
 
-export type Cc0Set = 'asphalt' | 'brick_brownstone' | 'brick_painted' | 'brick_red_common' | 'concrete_pavement' | 'concrete_sidewalk'
+export type Cc0Set = 'asphalt' | 'stone_brownstone' | 'brick_whitewashed' | 'brick_red_common' | 'concrete_pavement' | 'concrete_sidewalk'
   | 'corrugated_metal' | 'grime_wall' | 'painted_metal' | 'tar_roof' | 'weathered_wood';
 
 export interface Cc0Urls { color: string; normal: string; rough: string }
@@ -46,17 +46,18 @@ export function cc0Entries(files?: Record<string, string>): PackEntry[] {
   };
   const out: PackEntry[] = [
     // WEAR: brick_red_common is 14 courses by 5 stretchers a tile; 3.1 repeats per 3 m is a 69 mm course and a 194 mm stretcher (modular
-    // brick is 3 courses to 8 in = 68 mm, Brick Industry Association Technical Note 10). brick_painted is 22 courses: 2 repeats is 68 mm (was 101).
+    // brick is 3 courses to 8 in = 68 mm, Brick Industry Association Technical Note 10). WALLS2: brick_whitewashed is 28 courses: 1.58 repeats is 68 mm.
+    // stone_brownstone is 5 courses: 1.5 repeats is 40 cm, near the 43 cm the shader carves.
     e('brickRed', 0, 'brick_red_common', { repeat: 3.1, normalScale: 0.9 }),
     // variant 1 (tan brick, apartment fronts) was the rubble-stone set at brick scale; it now reuses the common brick, the lot colourway tints it
     e('brickRed', 1, 'brick_red_common', { repeat: 3.1, normalScale: 0.9 }),
-    e('brickRed', 2, 'brick_painted', { repeat: 2, normalScale: 0.6, tint: '#f1e7cf' }),
-    e('brickRed', 3, 'brick_painted', { repeat: 2, normalScale: 0.6, tint: '#aab4c2' }),
-    e('brickPainted', 0, 'brick_painted', { repeat: 2, normalScale: 0.6, tint: '#f1e7cf' }),
-    e('brickPainted', 1, 'brick_painted', { repeat: 2, normalScale: 0.6, tint: '#aab4c2' }),
-    e('brownstone', 0, 'brick_brownstone', { repeat: 1.5, normalScale: 1.0 }),
-    e('brownstone', 1, 'brick_brownstone', { repeat: 1.5, normalScale: 1.0, tint: '#d9c4b4' }),
-    e('stoop', 0, 'brick_brownstone', { repeat: 1.5, normalScale: 0.8, tint: '#c9b8a8' }),
+    e('brickRed', 2, 'brick_whitewashed', { repeat: 1.58, normalScale: 0.6, tint: '#f1e7cf' }),
+    e('brickRed', 3, 'brick_whitewashed', { repeat: 1.58, normalScale: 0.6, tint: '#aab4c2' }),
+    e('brickPainted', 0, 'brick_whitewashed', { repeat: 1.58, normalScale: 0.6, tint: '#f1e7cf' }),
+    e('brickPainted', 1, 'brick_whitewashed', { repeat: 1.58, normalScale: 0.6, tint: '#aab4c2' }),
+    e('brownstone', 0, 'stone_brownstone', { repeat: 1.5, normalScale: 1.0 }),
+    e('brownstone', 1, 'stone_brownstone', { repeat: 1.5, normalScale: 1.0, tint: '#d9c4b4' }),
+    e('stoop', 0, 'stone_brownstone', { repeat: 1.5, normalScale: 0.8, tint: '#c9b8a8' }),
     e('asphalt', 0, 'asphalt', { repeat: 1, normalScale: 0.5, envMapIntensity: 0.2 }),
     e('asphalt', 1, 'asphalt', { repeat: 1, normalScale: 0.5, envMapIntensity: 0.2, tint: '#cfcfcf' }),
     e('asphaltWorn', 0, 'asphalt', { repeat: 1, normalScale: 0.5, envMapIntensity: 0.2, tint: '#cfcfcf' }),
