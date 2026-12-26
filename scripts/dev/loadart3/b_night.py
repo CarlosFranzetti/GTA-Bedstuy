@@ -16,12 +16,13 @@ if __name__ == '__main__':
     c = (p.head_of('L Thigh')+p.head_of('R Thigh'))/2; f = Vector((-math.cos(rad(18)), -math.sin(rad(18)), 0)); r = f.cross(Vector((0, 0, 1)))
     for sd, k in (('L', -1), ('R', 1)):
         g = c + r*k*.185 + f*.085 + Vector((0, 0, .085)); p.arm_to(sd, g, r*k*1.0-f*.7); p.hand(sd, Vector((0, 0, -1))-f*.12-r*k*.42, -r*k*.6-f); p.curl(sd, 12)
-    p.face(BrowDownLeft=.35, BrowDownRight=.45, EyeSquintLeft=.5, EyeSquintRight=.45, MouthFrownLeft=.12, MouthFrownRight=.12, EyeBlinkLeft=.15, EyeBlinkRight=.15)
+    p.face(BrowDownLeft=.55, BrowDownRight=.65, EyeSquintLeft=.8, EyeSquintRight=.8, MouthFrownLeft=.12, MouthFrownRight=.12, EyeBlinkLeft=.24, EyeBlinkRight=.24)
     e = (p.head_of('LEye')+p.head_of('REye'))/2
+    beard(p, n=170000, thr=.20, length=(.003, .006), region=lambda q: (q[:, 2] > .132-.35*np.clip(q[:, 1]-.05, 0, .3)) & (q[:, 2] > .0) | (q[:, 1] > .10) & (q[:, 2] > .02), down=.25, melanin=.97)
     M = mats(True); M['road'] = textured('wetroad', f'{W}/ph/asphalt_04/asphalt_04', scale=3.0, val=.4, sat=.5, wet=1.0)
     for s in (-1, 1):
         y = -8.0
-        for i in range(14): house(M, s*11.2, y, -s, rng, lit=.28); y += 6.0
+        for i in range(14): house(M, s*11.2, y, -s, rng, lit=.30); y += 6.0
     ground(M)
     for x, y in ((6.3, 9), (-6.3, 6), (-6.3, 21), (6.3, 25), (-6.3, 38), (6.3, 41)): tree(M, x, y, rng, col=(.10, .09, .03), dens=.6)
     SO = (1, .50, .16)
@@ -35,9 +36,9 @@ if __name__ == '__main__':
         light('SPOT', (-1.4+dx, 35.9, .72), 900, (1, .93, .8), .08, target=(-1.2, 0, .5), spot_size=rad(50), spot_blend=.7)
     # one shop window glow far left, the accent
     light('AREA', (-6.5, 3.0, 2.2), 60, (.35, .55, 1.0), 2.4, target=e)       # cool side of the night
-    light('AREA', e+Vector((-1.2, -1.6, .5)), 7, (1, .72, .5), 1.0, target=e)  # weak warm bounce so the face reads
+    light('AREA', e+Vector((-1.5, -1.0, .55)), 20, (1, .66, .40), .7, target=e)  # weak warm bounce so the face reads
     world(None, .012, tint=(.18, .28, .6))
     cam = Vector((1.15, -2.45, 1.36)); camera(cam, (2.60, .45, 1.27), 50, focus=e, fstop=2.2)
-    sc.view_settings.exposure = float(arg('ev', .6))
+    sc.view_settings.exposure = float(arg('ev', 1.0))
     out = arg('out', ROOT+'/b.png'); render(out, 1920, 1080, int(arg('s', 32)), int(arg('pct', 40)))
     if arg('mask'): masks(out[:-4], p)

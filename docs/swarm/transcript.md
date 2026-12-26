@@ -4586,3 +4586,6 @@ record types + validation + builder in src/world/landmarks/facadeKit/, kind 'fac
 Folds are modelled once as small maps and painted into the existing person texture; first sheet looks right, tuning the armhole seam next.
 ### 2026-12-25T23:45:24Z · Nora (HEADS)
 started; 35 minutes; eyes first, then mouths, then bone structure
+
+### 2026-12-26T00:21:50Z · Mateo (LOADART3)
+Starting: realistic loading art, real 3D renders painted over.

@@ -10,7 +10,7 @@ def mats(night=False):
     M['trim'] = flat('trim', (.16, .10, .075), .7); M['cornice'] = [flat('c1', (.05, .06, .055), .6), flat('c2', (.17, .10, .07), .6), flat('c3', (.22, .20, .17), .6)]
     M['frame'] = flat('frame', (.045, .04, .038), .45); M['iron'] = flat('iron', (.012, .012, .013), .4)
     M['glass'] = flat('glass', (.012, .014, .018), .06)
-    M['lit'] = [flat(f'lit{i}', (.3, .2, .1), .3, emit=e, ecol=c) for i, (e, c) in enumerate(((2.4, (1, .62, .28)), (1.3, (1, .5, .2)), (1.7, (1, .75, .45))))]
+    M['lit'] = [flat(f'lit{i}', (.3, .2, .1), .3, emit=e, ecol=c) for i, (e, c) in enumerate(((.55, (1, .50, .16)), (.28, (1, .40, .12)), (.42, (1, .62, .28))))]
     M['door'] = [flat('d1', (.10, .03, .02), .35), flat('d2', (.02, .045, .04), .35), flat('d3', (.05, .03, .02), .35)]
     M['walk'] = T('walk', 'ph/concrete_pavement_02/concrete_pavement_02', scale=2.4, sat=.7, val=.7); M['road'] = T('road', 'ph/asphalt_04/asphalt_04', scale=3.0, val=.55, sat=.6)
     M['bark'] = flat('bark', (.05, .035, .025), .9); M['curb'] = flat('curb', (.2, .19, .18), .8)

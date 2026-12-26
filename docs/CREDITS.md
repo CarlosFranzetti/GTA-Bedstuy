@@ -542,3 +542,20 @@ Played by the radio while a station connects or without a network (`public/recor
 | cr-montego.mp3 | Montego | Kevin MacLeod (incompetech.com) | https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100808 | CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ |
 | cr-wepa.mp3 | Wepa | Kevin MacLeod (incompetech.com) | https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1700020 | CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ |
 | cr-peppy-pepe.mp3 | Peppy Pepe | Kevin MacLeod (incompetech.com) | https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100115 | CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ |
+
+## Loading pictures, realistic samples (LOADART3, 26 Dec 2026)
+
+`docs/swarm/teams/sheets/loadart3-*.jpg`: renders made with Blender's Python wheel (`bpy` 5.3.1; the tool only, nothing of it is shipped),
+painted over by our own script. Poses, lights, street, room, turntables and paint are ours. The people stand for nobody real.
+
+| What | Source | Author | Licence |
+|---|---|---|---|
+| The three people (`Male_Adult_17`, `Male_Adult_12`, `Female_Party_02`), one printed mark painted out | https://github.com/microsoft/Microsoft-Rocketbox | Microsoft, "Copyright (c) 2020 Microsoft" | MIT (keep the notice with any copy of the models) |
+| Car "Fairheaven LT '80 - Low poly model", badges and plates removed, repainted | https://sketchfab.com/3d-models/fairheaven-lt-80-low-poly-model-e2678da920cc4be68dbc193727919ffb | DanielZhabotinsky | Creative Commons Attribution 4.0 (CC BY 4.0) |
+| Car "Conquer '89 Pickup - Low poly model", badges and plates removed, repainted | https://sketchfab.com/3d-models/conquer-89-pickup-low-poly-model-6c48c94be8974dc7a5932f697c0ba68f | DanielZhabotinsky | Creative Commons Attribution 4.0 (CC BY 4.0) |
+| Car "Sigil '07 - Low poly model", badges and plates removed, repainted | https://sketchfab.com/3d-models/sigil-07-low-poly-model-22abe5284d4c4b55920b8462eb24a8c1 | DanielZhabotinsky | Creative Commons Attribution 4.0 (CC BY 4.0) |
+| Car "Ace '11 - Low Poly model", badges and plates removed, repainted | https://sketchfab.com/3d-models/ace-11-low-poly-model-055ff8a21b8d4d279debca089e2fafcd | DanielZhabotinsky | Creative Commons Attribution 4.0 (CC BY 4.0) |
+| Car "Exterminator '00 - Low poly model", badges and plates removed, repainted | https://sketchfab.com/3d-models/exterminator-00-low-poly-model-857f048c4bbb40b4be4fb0b765a52116 | DanielZhabotinsky | Creative Commons Attribution 4.0 (CC BY 4.0) |
+| Surfaces: old_sandstone_02, red_sandstone_wall, red_brick, brick_wall_006, white_sandstone_blocks_02, concrete_pavement_02, asphalt_04 | https://polyhaven.com/a/<name> | Poly Haven authors, see each page | CC0 |
+| Surface: WoodSiding009 | https://ambientcg.com/a/WoodSiding009 | ambientCG | CC0 |
+| Sky light: venice_sunset | https://polyhaven.com/a/venice_sunset | Poly Haven, see the page | CC0 |

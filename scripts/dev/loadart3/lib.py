@@ -171,8 +171,9 @@ def world(hdr=None, strength=1.0, rot=0, sat=1, tint=(1, 1, 1), cam=None):
 
 # ---- people
 class Person:
-    def __init__(s, path, skin_bones=('Hand', 'Finger'), body_fix=None, head_fix=None, sss=.16, subdiv=2, wear=None):
-        before = set(D.objects)
+    bald_cards = False       # True: the maker's hair cards vanish (lashes stay) and `curls` alone make the hair
+    def __init__(s, path, bald_cards=False, skin_bones=('Hand', 'Finger'), body_fix=None, head_fix=None, sss=.16, subdiv=2, wear=None):
+        s.bald_cards = bald_cards; before = set(D.objects)
         fbx = glob.glob(f'{ROOT}/rb/{path}/Export/*_facial.fbx')[0]
         bpy.ops.wm.fbx_import(filepath=fbx, use_anim=False, use_custom_normals=False)
         new = [o for o in D.objects if o not in before]
@@ -196,6 +197,8 @@ class Person:
         me.materials.append(s._eye()); ei = len(me.materials)-1
         for p in me.polygons:
             if all(eye[i] > .9 for i in p.vertices): p.material_index = ei
+        update(); es = [np.array(s.head_of('LEye')), np.array(s.head_of('REye'))]; M = np.array(o.matrix_world); co = np.empty(len(me.vertices)*3); me.vertices.foreach_get('co', co); co = np.c_[co.reshape(-1, 3), np.ones(len(co)//3)] @ M.T
+        la = np.min([np.linalg.norm(co[:, :3]-e, axis=1) for e in es], axis=0) < .042; a = me.attributes.new('lash', 'FLOAT', 'POINT'); a.data.foreach_set('value', la.astype('f'))
         s.eye_verts = [i for i in range(len(eye)) if eye[i] > .9]
         for i, m in enumerate(me.materials):
             n = m.name.lower()
@@ -211,14 +214,15 @@ class Person:
     def _eye(s):
         m, nt = material('eyeball'); c = s._t(nt, 'head_color')
         col = nt.add('ShaderNodeBrightContrast', ins={'Color': c.outputs[0], 'Bright': -.02, 'Contrast': .12}).outputs[0]
+        col = nt.mix(1, col, (.50, .44, .40), 'MULTIPLY')      # real eyes sit in the shade of the lids
         nt.l.new(col, nt.p.inputs['Base Color']); p = nt.p.inputs
         p['Roughness'].default_value = .25; p['Coat Weight'].default_value = 1; p['Coat Roughness'].default_value = .02; p['Coat IOR'].default_value = 1.4
         p['Subsurface Weight'].default_value = .08; p['Subsurface Scale'].default_value = .004
         return m
     def _cards(s):
         m, nt = material('cards'); c = s._t(nt, 'opacity_color')
-        nt.l.new(c.outputs[0], nt.p.inputs['Base Color']); nt.l.new(c.outputs[1], nt.p.inputs['Alpha'])
-        nt.p.inputs['Roughness'].default_value = .55; nt.p.inputs['Sheen Weight'].default_value = .15
+        nt.l.new(nt.mix(1, c.outputs[0], (.22, .2, .2), 'MULTIPLY'), nt.p.inputs['Base Color']); la = nt.add('ShaderNodeAttribute', attribute_name='lash').outputs['Fac']; nt.l.new(nt.math('MULTIPLY', c.outputs[1], la if s.bald_cards else 1.0), nt.p.inputs['Alpha'])
+        nt.p.inputs['Roughness'].default_value = .8; nt.p.inputs['Specular IOR Level'].default_value = .15
         return m
     def _skin(s, part, sss, fix):
         m, nt = material('p_'+part); c = s._t(nt, part+'_color'); sp = s._t(nt, part+'_specular', True); no = s._t(nt, part+'_normal', True)
@@ -245,7 +249,7 @@ class Person:
         h = nt.math('ADD', nt.math('MULTIPLY', lum, 1.0), nt.math('ADD', nt.math('MULTIPLY', po, .25), nt.math('MULTIPLY', nz, .35)))
         b = nt.add('ShaderNodeBump', ins={'Height': h, 'Strength': .35, 'Distance': .0016, 'Normal': n1})
         nt.l.new(b.outputs[0], p['Normal'])
-        sheen = nt.math('MULTIPLY', nt.math('SUBTRACT', 1, sk), .18); nt.l.new(sheen, p['Sheen Weight']); p['Sheen Roughness'].default_value = .5
+        sheen = nt.math('MULTIPLY', nt.math('SUBTRACT', 1, sk), .18 if part == 'body' else .02); nt.l.new(sheen, p['Sheen Weight']); p['Sheen Roughness'].default_value = .5
         return m
     # posing, all in world space, metres
     def pb(s, n): return s.arm.pose.bones['Bip01 '+n]
@@ -335,7 +339,7 @@ def car(name, loc, rotz, paint=None, lit=None):
             t.l.new(t.mix(.12, (*paint, 1), c) if c else t.mix(0, (*paint, 1), (*paint, 1)), src)
             for a in ('Metallic', 'Roughness'):
                 for l in list(p.inputs[a].links): m.node_tree.links.remove(l)
-            p.inputs['Metallic'].default_value = .55; p.inputs['Roughness'].default_value = .36; p.inputs['Coat Weight'].default_value = 1; p.inputs['Coat Roughness'].default_value = .04
+            p.inputs['Metallic'].default_value = .15; p.inputs['Roughness'].default_value = .4; p.inputs['Coat Weight'].default_value = 1; p.inputs['Coat Roughness'].default_value = .04
         if 'light' in n and lit: p.inputs['Emission Color'].default_value = (*lit[0], 1); p.inputs['Emission Strength'].default_value = lit[1]
     print('CAR', name, [round(x, 2) for x in (hi-lo)], 'objs', [(o.name, [m.name for m in o.data.materials]) for o in new if o.type == 'MESH'][:40] if os.environ.get('VERB') else len(new))
     return r, new
@@ -372,3 +376,41 @@ def arg(k, d=None):
     for a in sys.argv:
         if a.startswith(k+'='): return a.split('=', 1)[1]
     return d
+
+# ---- real hair over the painted hair, so nothing ends in a hard edge
+def _sample(p, slot, n, seed):
+    """random points on the posed mesh faces whose material name holds `slot`: positions, normals, texture colours"""
+    r = np.random.default_rng(seed); update(); dg = bpy.context.evaluated_depsgraph_get(); o = p.meshes[0]; e = o.evaluated_get(dg); me = e.to_mesh(); me.calc_loop_triangles()
+    ids = [i for i, m in enumerate(o.data.materials) if slot in m.name]
+    k = len(me.loop_triangles); vi = np.empty(k*3, 'i'); me.loop_triangles.foreach_get('vertices', vi); li = np.empty(k*3, 'i'); me.loop_triangles.foreach_get('loops', li); mi = np.empty(k, 'i'); me.loop_triangles.foreach_get('material_index', mi)
+    v = np.empty(len(me.vertices)*3); me.vertices.foreach_get('co', v); M = np.array(o.matrix_world); v = np.c_[v.reshape(-1, 3), np.ones(len(v)//3)] @ M.T; v = v[:, :3]
+    uv = np.empty(len(me.loops)*2); me.uv_layers[0].data.foreach_get('uv', uv); uv = uv.reshape(-1, 2)
+    keep = np.isin(mi, ids); T = vi.reshape(-1, 3)[keep]; L = li.reshape(-1, 3)[keep]; a, b, c = v[T[:, 0]], v[T[:, 1]], v[T[:, 2]]
+    N = np.cross(b-a, c-a); A = np.linalg.norm(N, axis=1); i = r.choice(len(A), n, p=A/A.sum()); q = r.random((n, 2)); f = q.sum(1) > 1; q[f] = 1-q[f]; q1, q2 = q[:, :1], q[:, 1:]
+    P = a[i]+(b-a)[i]*q1+(c-a)[i]*q2; NN = N[i]/A[i][:, None]; U = uv[L[i, 0]]*(1-q1-q2)+uv[L[i, 1]]*q1+uv[L[i, 2]]*q2; return P, NN, U, r
+
+def _tex(path, U):
+    im = img(path); w, h = im.size; px = np.empty(w*h*4, 'f'); im.pixels.foreach_get(px); px = px.reshape(h, w, 4); return px[(U[:, 1] % 1*h).astype(int) % h, (U[:, 0] % 1*w).astype(int) % w]
+
+def hair_mat(name, melanin=.9, red=.35, rough=.35):
+    m = D.materials.new(name); m.use_nodes = True; nt = NT(m.node_tree); nt.n.clear(); out = nt.add('ShaderNodeOutputMaterial')
+    h = nt.add('ShaderNodeBsdfHairPrincipled'); h.parametrization = 'MELANIN'; h.inputs['Melanin'].default_value = melanin; h.inputs['Melanin Redness'].default_value = red; h.inputs['Roughness'].default_value = rough; h.inputs['Random Color'].default_value = .3
+    nt.l.new(h.outputs[0], out.inputs[0]); return m
+
+def curls(p, n=9000, seed=3, length=(.05, .10), r=(.003, .008), keepout=.085):
+    P, N, U, g = _sample(p, 'cards', n, seed); no = np.array(p.head_of('MNose')); hd = np.array((p.head_of('LEye')+p.head_of('REye'))/2)+np.array(-p.eye_fwd())*.09+np.array([0, 0, .03])
+    ok = (np.linalg.norm(P-no, axis=1) > keepout) & (_tex(f'{p.tex}_opacity_color.tga', U)[:, 3] > .4); P = P[ok]; out = P-hd; out /= np.linalg.norm(out, axis=1)[:, None]; S = []
+    for x, d in zip(P, out):
+        t = d*g.uniform(.1, .8)+g.normal(0, .55, 3)+np.array([0, 0, -.25]); t /= np.linalg.norm(t); u = np.cross(t, g.normal(0, 1, 3)); u /= np.linalg.norm(u); w = np.cross(t, u)
+        L = g.uniform(*length); R = g.uniform(*r); k = 22; s = np.linspace(0, 1, k); ph = g.uniform(0, 6.28)+s*L/(R*4.2)*6.28*.55; e = np.minimum(1, s*4)
+        S.append(x-d*.012+np.outer(s*L*.62, t)+np.outer(R*e*np.cos(ph), u)+np.outer(R*e*np.sin(ph), w)-np.outer(s*s*L*.15, [0, 0, 1]))
+    return strands(S, hair_mat('curl', .93, .4), .00016, .00005, 'curls')
+
+def beard(p, n=60000, seed=5, thr=.16, length=(.003, .007), region=None, melanin=.95, down=.8):
+    """short hairs wherever the maker's skin picture is dark inside `region(position relative to the mouth)`"""
+    P, N, U, g = _sample(p, 'head', n, seed); c = _tex(f'{p.tex}_head_color.tga', U)[:, :3].mean(1); mo = np.array(p.head_of('MUpperLip')); q = P-mo
+    ok = (c < thr) & region(q); P, N = P[ok], N[ok]; S = []; print('DBG beard hairs', len(P))
+    for x, m in zip(P, N):
+        d = m*.55+np.array([0, 0, -down])+g.normal(0, .28, 3); d /= np.linalg.norm(d); L = g.uniform(*length); s = np.linspace(0, 1, 5); b = g.normal(0, .25, 3)
+        S.append(x+np.outer(s*L, d)+np.outer(s*s*L, b))
+    return strands(S, hair_mat('beard', melanin, .3, .55), .00006, .000015, 'beard')
