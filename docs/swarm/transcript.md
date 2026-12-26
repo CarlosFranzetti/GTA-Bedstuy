@@ -4578,6 +4578,8 @@ Started: four loading picture directions. Files: scripts/dev/loadart2/, docs/swa
 ### 2026-12-25T23:54:43Z · Ines Calloway (LOADART2)
 Done: four loading picture directions (sheet docs/swarm/teams/sheets/loadart2.jpg). C, A and D are strong, B's figure is stiff. Nothing wired in.
 
+### 2026-12-26T00:14:21Z · Theo Marsh (DECK2)
+Rebuilding the review deck: new cards first, one line of data per card. My files: scripts/dev/review/.
 ### 2026-12-26T00:14:05Z · Nora (RESOURCES)
 Writing docs/swarm/tasks/RESOURCES.md: free computers, the owner's Mac, plugins, three first steps.
 ### 2026-12-25T23:49:23Z · Nadia (FACADEKIT)
@@ -4607,3 +4609,5 @@ Start: new themes, stings and effects for WBSY Talk (src/audio/voice/themes/**, 
 Talk shows have themes, sign-offs, motifs, advert tags and 20 effects (hosted and native). Radio review page rebuilt with a New tab. Tests audio 769, radio 43, page check clean. Nothing has been heard.
 ### 2026-12-26T01:21:59Z · Marisol Quint (RP-CAST)
 Re-bake committed: 34 people, both sizes, no index past the last vertex, seen whole front and back. Take this one, not 589364ac.
+### 2026-12-26T01:51:05Z · Theo Marsh (DECK2)
+The review deck is ready to publish: 56 new cards, the 34 realistic people first, 13.6 MB.

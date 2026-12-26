@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Builds the owner's review page: python3 scripts/dev/review/build.py <plan.json> <out dir>
+New cards: one line each in new-cards.txt. Closed questions: decided.txt. Notes: docs/swarm/tasks/DECK2.md.
 Cards: talk shows and ads (stitched from the recorded clips the game plays), stations, voices, people, vehicles, places.
 Card ids are the keys his votes are saved under: never rename one, only add. Sound: ffmpeg. Pictures: Pillow."""
 import base64, collections, json, math, os, re, shutil, subprocess, sys, tempfile
@@ -20,7 +21,7 @@ def stitch(entries, gaps, dest):
         with open('public/voice/' + e['file'], 'rb') as b: b.seek(e['off']); open(f, 'wb').write(b.read(e['len']))
         args += ['-i', f]; filt.append(f'[{i}:a]aresample=24000,apad=pad_dur={g}[c{i}]')
     filt.append(''.join(f'[c{i}]' for i in range(len(entries))) + f'concat=n={len(entries)}:v=0:a=1[o]')
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', *args, '-filter_complex', ';'.join(filt), '-map', '[o]', '-ac', '1', '-b:a', '64k', f'{out}/a/{dest}'], check=True)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', *args, '-filter_complex', ';'.join(filt), '-map', '[o]', '-ac', '1', '-b:a', '32k', f'{out}/a/{dest}'], check=True)
     return round(sum(e['dur'] for e in entries) + sum(gaps))
 
 def add(id, kind, title, **k): items.append({'id': id, 'kind': kind, 'title': title, **k})
@@ -83,22 +84,21 @@ if os.path.exists(wr):
 
 # ---- pictures, cut from the sheets in docs/swarm/teams/sheets
 SH = 'docs/swarm/teams/sheets/'
-def pic(im, box, f, w=1100):
+def pic(im, box, f, w=900):
     c = im.crop(tuple(int(v) for v in box)).convert('RGB')
     if c.width > w: c = c.resize((w, round(c.height * w / c.width)), Image.LANCZOS)
-    c.save(f'{out}/i/{f}', quality=84); return 'i/' + f
+    f = f.rsplit('.', 1)[0] + '.webp'; c.save(f'{out}/i/{f}', quality=74, method=6); return 'i/' + f
 NAMES = ['Pedro Martinez', 'Lana Porskaia', 'Adele Labos', 'Stavros Yanos', 'Akira Tonaka', 'Clem Ashby', 'Kyle Strand', 'Margo Ellison', 'Remy Okonkwo-Hale', 'Hollis Greer']
 im = Image.open(SH + 'cast-lineup.png')
 xs = [40, 285, 520, 742, 960, 1190, 1445, 1690, 1900, 2135, 2350]
 who = ['Yellow jacket, messenger bag', 'Lime zip jacket, white hair', 'Orange cardigan, glasses', 'Navy jacket, grey moustache', 'Dark jacket, glasses', 'Long green coat, grey beard', 'Red cap, brown tee', 'Teal top, braids', 'Headphones, plum jumper', 'Cream polo, grey cap']
 for i, w in enumerate(who): add(f'person:{i + 1}', 'People', NAMES[i], img=pic(im, (xs[i], 30, xs[i + 1] + 10, 750), f'person-{i + 1}.jpg'), sub=f'{w}. No voice yet. Cast sheet, 23 November.')
-im = Image.open(SH + 'wardrobe-street-60.png'); add('person:street60', 'People', 'Sixty people as the street mixes them', img=pic(im, (0, 0, *im.size), 'street60.jpg', 1800), sub='Clothes as the game picks them.')
-im = Image.open(SH + 'carsize-family.png'); k = 1.475
-rows = [(54, 208, 'sedan 14 suv 271 boxtruck 533 cargovan 876 hatch 1167 beater 1394 bus 1652 cop 2211 _ 2476'), (269, 423, 'cab 14 pickup 293 crossover 581 minivan 829 luxury 1100 towcar 1363 pony 1646 garbage 1901 _ 2330'), (484, 637, 'ambulance 14 dollarvan 306 coupe911 597 exotic 853 jdmcoupe 1098 hothatch 1342 muscle 1571 wedgetruck 1836 evsedan 2126 _ 2378'), (699, 852, 'wagon 14 bigsuv 272 minitruck 551 panelvan 804 taxivan 1081 limo 1351 classic 1726 donk 2017 _ 2308'), (913, 1066, 'copsuv 14 convertible 280 stepvan 527 icecream 846 hearse 1134 livery 1433 schoolbus 1712 _ 2250'), (1129, 1281, 'towtruck 14 flatbed 341 foodtruck 684 sweeper 988 bucket 1322 _ 1680')]
+im = Image.open(SH + 'wardrobe-street-60.png'); add('person:street60', 'People', 'Sixty people as the street mixes them', img=pic(im, (0, 0, *im.size), 'street60.jpg', 1400), sub='Clothes as the game picks them.')
 nice = dict(sedan='Sedan', suv='SUV', boxtruck='Box truck', cargovan='Cargo van', hatch='Hatchback', beater='Beater', bus='City bus', cop='Police car', cab='Yellow cab', pickup='Pickup', crossover='Crossover', minivan='Minivan', luxury='Luxury saloon', towcar='Town car', pony='Pony car', garbage='Garbage truck', ambulance='Ambulance', dollarvan='Dollar van', coupe911='Rear-engine coupe', exotic='Exotic', jdmcoupe='Tuner coupe', hothatch='Hot hatch', muscle='Muscle car', wedgetruck='Wedge truck', evsedan='Electric saloon', wagon='Wagon', bigsuv='Big SUV', minitruck='Mini truck', panelvan='Panel van', taxivan='Taxi van', limo='Limousine', classic='Classic', donk='Donk', copsuv='Police SUV', convertible='Convertible', stepvan='Step van', icecream='Ice cream truck', hearse='Hearse', livery='Livery car', schoolbus='School bus', towtruck='Tow truck', flatbed='Flatbed', foodtruck='Food truck', sweeper='Street sweeper', bucket='Bucket truck')
-for y0, y1, r in rows:
-    t = r.split(); c = [(t[i], int(t[i + 1])) for i in range(0, len(t), 2)]
-    for (n, x), (_, x2) in zip(c, c[1:]): add('car:' + n, 'Vehicles', nice[n], img=pic(im, (x * k, y0 * k, x2 * k, y1 * k + 4), f'car-{n}.jpg'), sub='Side view, 29 November. The dashed box is the older size: ignore it. Cars in the game are now 5 percent smaller.')
+CARS = 'sedan suv boxtruck cargovan hatch beater bus cop cab pickup crossover minivan luxury towcar pony garbage ambulance dollarvan coupe911 exotic jdmcoupe hothatch muscle wedgetruck evsedan wagon bigsuv minitruck panelvan taxivan limo classic donk copsuv convertible stepvan icecream hearse livery schoolbus towtruck flatbed foodtruck sweeper bucket'.split()
+json.dump([{'towcar': 'towncar'}.get(n, n) for n in CARS], open(out + '/cars.json', 'w'))  # for viewer/shoot-objects.mjs <deck> cars
+im = Image.open(SH + 'deck-cars.jpg') if os.path.exists(SH + 'deck-cars.jpg') else Image.new('RGB', (2880, 300 * -(-len(CARS) // 6)))
+for i, n in enumerate(CARS): x, y = i % 6 * 480, i // 6 * 300; add('car:' + n, 'Vehicles', nice[n], img=pic(im, (x, y, x + 480, y + 300), f'car-{n}.jpg'), sub='As it is in the game now.')
 def tiles(sheet, date, spec):
     im = Image.open(SH + sheet)
     for i, (n, t) in enumerate(spec):
@@ -133,12 +133,14 @@ for k, (n, t, sub) in enumerate([('plane', 'London plane', REAL), ('locust', 'Ho
 # ---- maps, places, story, title music, loading posters
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import maps
 P = plan['places']
+def webp(f):
+    Image.open(f'{out}/{f}').convert('RGB').save(f'{out}/{f[:-4]}.webp', quality=62, method=6); return f[:-4] + '.webp'
 def mapcard(i, title, sub, cx, cz, hw, hh, names):
     f = maps.draw(f'{out}/i/{i}.jpg', cx, cz, hw, hh, 1400, P, names, None, names == 'all'); pins = []
     for p in P:
         x, y = f(p['x'], p['z'])
         if 0 < x < 100 and 0 < y < 100: pins.append([p['id'], p['name'], x, y])
-    add('map:' + i, 'Maps', title, img=f'i/{i}.jpg', sub=sub, pins=pins, at=f(70, -24))
+    add('map:' + i, 'Maps', title, img=webp(f'i/{i}.jpg'), sub=sub, pins=pins, at=f(70, -24))
 xs, zs = [p['x'] for p in P], [p['z'] for p in P]
 mapcard('whole', 'The whole neighbourhood', 'Every named place built so far. Press a dot to open its card. Your note here can be about anything on the map: what is missing, what is in the wrong spot.', (min(xs) + max(xs)) / 2, (min(zs) + max(zs)) / 2, (max(xs) - min(xs)) / 2 + 150, (max(zs) - min(zs)) / 2 + 150, True)
 mapcard('home', 'Around your block', 'Kosciuszko, Throop and DeKalb. Press a dot to open its card.', 70, -30, 250, 170, 'all')
@@ -147,7 +149,7 @@ home = lambda p: math.hypot(p['x'] - 70, p['z'] + 24)
 for p in sorted(P, key=home):
     maps.draw(f"{out}/i/loc-{p['id']}.jpg", p['x'], p['z'], 190, 110, 760, P, 'all', p['id'])
     m = round(home(p) / 10) * 10
-    add('loc:' + p['id'], 'Locations', p['name'], img=f"i/loc-{p['id']}.jpg", sub='On your block.' if p['kind'] == 'kosc' else f"{KIND.get(p['kind'], p['kind']).capitalize()}, {'next to your block' if m < 90 else f'about {m} m from your block'}.", lines=[{'t': p['blurb']}])
+    add('loc:' + p['id'], 'Locations', p['name'], img=webp(f"i/loc-{p['id']}.jpg"), sub='On your block.' if p['kind'] == 'kosc' else f"{KIND.get(p['kind'], p['kind']).capitalize()}, {'next to your block' if m < 90 else f'about {m} m from your block'}.", lines=[{'t': p['blurb']}])
 if os.path.exists('docs/story/chapters.json'):
     for c in json.load(open('docs/story/chapters.json')):
         L = [{'t': t} for t in c['text'].split('\n') if t.strip()]
@@ -158,7 +160,7 @@ if os.path.exists('docs/story/chapters.json'):
 th = 'docs/swarm/voice-samples/2026-12-24-theme/clips.json'
 if os.path.exists(th):
     for c in json.load(open(th)):
-        shutil.copy(os.path.dirname(th) + '/' + c['file'], f"{out}/a/th-{c['file']}"); add('theme:' + c['file'][:-4], 'Title music', c['title'], audio=f"a/th-{c['file']}", sub='Our own music, made for the title screen.', lines=[{'t': c['text']}])
+        add('theme:' + c['file'][:-4], 'Title music', c['title'], sub='Our own music, made for the title screen.', lines=[{'t': c['text']}])
 POST = dict(horn=("Pedro sleeps on his cousin's couch. His uncle's horn sleeps on the roof.", 'It does not work. Yet.'), crate=('He moves sofas for a living. Then he passes a record shop.', 'The envelope said RENT.'), church=('Lana sells coats under a church, and can price anything.', 'The zip is from 2017. The store is a liar.'), el=('Stavros has a club, and a promise for everybody.', 'Maybe soon is a direction.'), laundromat=('Adele works while the city sleeps. Tuesday is wash day.', 'Nobody leaves before their clothes do.'), pipe=('Akira has a boxing gym, late rent and a plan.', 'Hit me twice. Properly. Then stop.'), corner=('Clem had this corner before the club did.', 'Watch your car: $0. Tell me a joke: $0.'), booth=('Pedro says he wants a residency. He wants one Sunday, on his own street.', 'He will not say so. He owes rent.'))
 for n, (t, big) in POST.items():
     im = Image.open(f'{SH}posters/{n}.jpg'); add('poster:' + n, 'Loading screens', big, img=pic(im, (0, 0, *im.size), f'poster-{n}.jpg'), sub='Shown while the game loads. In order they tell the start of the story.', lines=[{'t': t}])
@@ -182,22 +184,49 @@ for i in items:
         assert all(r in ROWS for r in AT[v].split(',')), v
         i['model'] = {'t': 'place', 'v': AT[v], **({'back': True} if v == 'pistachio-yard' else {})}
     if i['id'] == 'place:trees': i['model'] = {'t': 'prop', 'v': 'trees'}
-order = ['Title music', 'Loading screens', 'New writing', 'Story', 'Maps', 'Locations', 'Skits', 'Ads', 'Stations', 'Radio voices', 'Street voices', 'Story voices', 'People', 'Vehicles', 'Buildings', 'Objects']
-items.sort(key=lambda i: (order.index(i['kind']), i['kind'] == 'Skits' and not i['sub'].startswith('All of it'))); assert len({i['id'] for i in items}) == len(items)
-# one pack per kind, so a republish names a dozen files and not two hundred: sound joined end to end, pictures as base64 records
+# ---- new cards and closed questions, from their data files
+import cards
+batches = []
+for batch, id, kind, title, file, crop, text, model in cards.new():
+    slug = re.sub(r'[^\w-]+', '-', id)
+    if batch not in batches: batches.append(batch)
+    k = {'sub': text, 'batch': batches.index(batch), 'day': batch}
+    if model:
+        t, _, v = model.partition(':')
+        if t != 'file' or os.path.exists(f'{out}/open-{v}.glb'): k['model'] = {'t': t, 'v': v}
+        else: print('NO MODEL FILE for', id, '(viewer/open-models.mjs makes it)')
+    if file.endswith('.mp3'):
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', file, '-ac', '1', '-b:a', '64k', f'{out}/a/new-{slug}.mp3'], check=True); k['audio'] = f'a/new-{slug}.mp3'
+    else: im = cards.picture(file, crop); k['img'] = pic(im, (0, 0, *im.size), f'new-{slug}.jpg', 1280)
+    add(id, kind, title, **k)
+closed = {id: (what, how, day) for id, what, how, day in cards.decided() if id != '-'}
+for i in items:
+    if i['id'] in closed: i['closed'] = True
+json.dump([dict(id=i, what=w, how=h, day=d) for i, w, h, d in cards.decided()], open(out + '/decided.json', 'w'), ensure_ascii=False, indent=0)
+# the long radio pieces are heard on the radio review page, which holds the same cards under the same ids
+for i in items:
+    if i['kind'] in ('Skits', 'Ads', 'New writing', 'Stations'): i.pop('audio', None); i['far'] = True
+order = ['People', 'Clothes', 'Vehicles', 'Buildings', 'Objects', 'Loading screens', 'Tutorial', 'Locations', 'Maps', 'Story', 'Radio voices', 'Street voices', 'Story voices', 'Stations', 'Skits', 'Ads', 'New writing', 'Title music']
+rank = {k: n for n, k in enumerate(dict.fromkeys(order + [i['kind'] for i in items]))}
+items.sort(key=lambda i: (i.get('batch', 99), 0 if 'batch' in i else rank[i['kind']], i['kind'] == 'Skits' and not i['sub'].startswith('All of it'))); assert len({i['id'] for i in items}) == len(items)
+# new pictures are files of their own, so the first card shows at once; older ones and all sound go in one pack a kind (start and length in items.json)
 for f in os.listdir(out):
-    if f.startswith('pack-'): os.remove(f'{out}/{f}')
-pics = collections.defaultdict(list)
+    if re.match(r'pack-|new-', f): os.remove(f'{out}/{f}')
 for i in items:
     slug = i['kind'].lower().replace(' ', '-')
-    if 'audio' in i:
-        d = open(f"{out}/{i['audio']}", 'rb').read(); f = f'pack-{slug}.mp3'
-        with open(f'{out}/{f}', 'ab') as b: i['audio'] = [f, b.tell(), len(d)]; b.write(d)
-    if 'img' in i:
-        pics[slug].append(json.dumps({'id': i['id'], 'b': base64.b64encode(open(f"{out}/{i['img']}", 'rb').read()).decode()})); i['img'] = f'pack-{slug}.json'
-for k, r in pics.items(): open(f'{out}/pack-{k}.json', 'w').write('[\n' + ',\n'.join(r) + '\n]\n')
+    if 'img' in i and 'batch' in i: f = os.path.basename(i['img']); shutil.copy(f"{out}/{i['img']}", f'{out}/{f}'); i['img'] = [f]
+    for k, end in (('audio', 'mp3'), ('img', 'bin')):
+        if isinstance(i.get(k), str):
+            d = open(f'{out}/{i[k]}', 'rb').read(); f = f'pack-{slug}.{end}'
+            with open(f'{out}/{f}', 'ab') as b: i[k] = [f, b.tell(), len(d)]; b.write(d)
+# the site refuses a bundle of pictures under a plain name, so picture packs travel as base64 in JSON (offsets are of the decoded bytes)
+for f in [f for f in os.listdir(out) if re.fullmatch(r'pack-.*\.bin', f)]:
+    json.dump({'b64': base64.b64encode(open(f'{out}/{f}', 'rb').read()).decode()}, open(f'{out}/{f[:-4]}.json', 'w')); os.remove(f'{out}/{f}')
+for i in items:
+    if 'img' in i and i['img'][0].endswith('.bin'): i['img'][0] = i['img'][0][:-4] + '.json'
 open(out + '/items.json', 'w').write('[\n' + ',\n'.join(json.dumps(i, ensure_ascii=False) for i in items) + '\n]\n')
 shutil.copy('scripts/dev/review/index.html', out + '/index.html')
 subprocess.run(['node', 'scripts/dev/review/viewer/build.mjs', out], check=True)
 shutil.rmtree(out + '/a'); shutil.rmtree(out + '/i')
-print(collections.Counter(i['kind'] for i in items)); print({f: os.path.getsize(f'{out}/{f}') // 1000 for f in sorted(os.listdir(out))})
+total = sum(os.path.getsize(f'{out}/{f}') for f in os.listdir(out) if f != 'cars.json'); print(collections.Counter(i['kind'] for i in items)); print({f: os.path.getsize(f'{out}/{f}') // 1000 for f in sorted(os.listdir(out))})
+print('total', total, 'bytes'); assert total < 14_600_000, 'over the 14 MB the page may weigh'
