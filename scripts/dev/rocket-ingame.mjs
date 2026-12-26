@@ -33,6 +33,11 @@ try {
   await page.evaluate(() => { const d = window.__gtaDebug; d.stopLoop(); d.setHour(15); try { d.peopleForge?.enable?.(true); } catch { /* none */ } d.step(300); try { d.tutorial?.skip?.(); } catch { /* none */ } });
   const cap = () => page.evaluate(() => { const d = window.__gtaDebug; const r = d.renderOnce(); return { url: d.renderer.domElement.toDataURL('image/jpeg', 0.9), total: r.total, tris: r.triangles }; });
   const people = await page.evaluate(() => { const d = window.__gtaDebug, P = d.player.object3D.position; return d.traffic.peds.map((p, i) => ({ i, rocket: p.object3D.userData.rocket ?? null, state: p.state, dist: Math.hypot(p.object3D.position.x - P.x, p.object3D.position.z - P.z), y: p.object3D.position.y })); });
+  // RP-MOVE: where the opening crowd stands, seen from the player: how many within 10, 25, 60 and 240 m, and the tightest cluster (3 m)
+  console.log('crowd', JSON.stringify(await page.evaluate(() => { const d = window.__gtaDebug, P = d.player.object3D.position, q = d.traffic.peds.map((p) => p.object3D.position);
+    const within = [10, 25, 60, 240].map((r) => q.filter((v) => Math.hypot(v.x - P.x, v.z - P.z) <= r).length);
+    let knot = { n: 0 }; for (const v of q) { const n = q.filter((w) => Math.hypot(w.x - v.x, w.z - v.z) <= 3).length; if (n > knot.n) knot = { n, dist: +Math.hypot(v.x - P.x, v.z - P.z).toFixed(1) }; }
+    return { player: [+P.x.toFixed(1), +P.z.toFixed(1)], total: q.length, within, knot, near: q.map((v) => +Math.hypot(v.x - P.x, v.z - P.z).toFixed(1)).sort((a, b) => a - b).slice(0, 12) }; })));
   const rk = people.filter((p) => p.rocket).sort((a, b) => a.dist - b.dist);
   console.log('pedestrians', people.length, 'rocket', rk.length, 'states', JSON.stringify(rk.slice(0, 8).map((p) => [p.rocket, p.state, +p.dist.toFixed(0)])));
   let c = await cap(); c = await cap(); save('start', c.url); console.log('start draws', c.total, 'tris', c.tris);

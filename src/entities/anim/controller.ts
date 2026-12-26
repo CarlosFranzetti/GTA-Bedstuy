@@ -17,6 +17,7 @@ import { armSegments, torsoHalfWidthAt } from '../models/pedProportions';
 import type { PedModel } from '../models/pedBody';
 import { poseHands, reachOff } from './offHand';
 import { measureFeet } from './footShape';
+import { tidyLeg, type FootTurn } from './legTidy';
 
 export interface PoseTarget {
   hips: THREE.Object3D; torso: THREE.Object3D; head: THREE.Object3D; rig: THREE.Object3D;
@@ -42,6 +43,12 @@ export interface AnimInput {
 }
 
 interface OneShot { amp: number; clip: Clip; t: number; t0: number; end: number; rate: number; mirror: boolean; fadeIn: number; fadeOut: number }
+
+/** what every walker's legs are spread by before their own `gait.width` (rad); 0: `width` alone keeps the knees and ankles apart */
+const WALK_BASE = 0.0;
+
+/** the most a knee the foot lock bent is swung back out (rad) */
+const LOCKED_SWING = 1.3;
 
 /**
  * Hand-keyed street idles layered on the captured standing idle (the data we may use has no arms-crossed or leaning take).
@@ -558,9 +565,9 @@ export class AnimController {
     const stride = this.strideFactor();
     const hipL = boneChannel('legL'), hipR = boneChannel('legR');
     p[hipL] *= stride; p[hipR] *= stride;
-    // a base of support as wide as this person carries it (the left leg is at +x, so a positive roll takes it outward); the foot lock keeps the shoes put
-    const wide = g.width * (1 - this.idleW);
-    p[hipL + 2] += wide; p[hipR + 2] -= wide;
+    // a base of support as wide as this person carries it (the left leg is at -x, so a negative roll takes it outward); the foot lock keeps the shoes put
+    const wide = (WALK_BASE + g.width) * (1 - this.idleW);
+    p[hipL + 2] -= wide; p[hipR + 2] += wide;
     p[boneChannel('kneeL')] *= 1 + (stride - 1) * 0.5; p[boneChannel('kneeR')] *= 1 + (stride - 1) * 0.5;
     p[boneChannel('armL')] *= g.armSwing * this.armLoad[0]; p[boneChannel('armR')] *= g.armSwing * this.armLoad[1];
     p[boneChannel('elbowL')] *= 0.6 + 0.4 * g.armSwing; p[boneChannel('elbowR')] *= 0.6 + 0.4 * g.armSwing;
@@ -609,6 +616,9 @@ export class AnimController {
       const o = this.bones[b];
       if (o) o.rotation.set(p[b * 3], p[b * 3 + 1], p[b * 3 + 2]);
     }
+    // knees and feet first, so the foot lock below plants the foot as it will be drawn
+    this.tidy(true, undefined, rawSpeed > 0.3 && Math.abs(yawRate) < 0.3);
+    for (let b = 7; b < BONES.length; b++) { const o = this.bones[b]; if (o) { p[b * 3] = o.rotation.x; p[b * 3 + 1] = o.rotation.y; p[b * 3 + 2] = o.rotation.z; } }
     this.target.rig.position.set(p[RIG_CH] * sc, p[RIG_CH + 1], p[RIG_CH + 2] * sc);
     // the head rides on the torso (it is a child of the rig here): lean, duck and lie down take it along
     const th = boneChannel('torso');
@@ -629,7 +639,20 @@ export class AnimController {
       this.bones[8 + i * 2]?.quaternion.copy(lq.knee[i]);
       if (this.target.ankles) this.bones[11 + i]?.quaternion.copy(lq.ankle[i]);
     }
+    this.tidy(false, hit);
   }
+
+  /** knees and feet as a person holds them (legTidy.ts), the last thing written to the legs */
+  private tidy(feet = false, locked?: readonly boolean[], walking = false): void {
+    const t = this.target;
+    if (!t.ankles) return;
+    for (let i = 0; i < 2; i++) {
+      const turn = this.footTurn[i];
+      turn.planted = walking && this.lock.w[i] > 0.01;
+      tidyLeg(t.legs[i], t.knees[i], t.ankles[i], feet ? turn : undefined, locked?.[i] ? LOCKED_SWING : undefined);
+    }
+  }
+  private readonly footTurn: [FootTurn, FootTurn] = [{ by: 0, planted: false }, { by: 0, planted: false }];
 
   /** GAIT's run style (runStyle.ts): arms driving opposite to the legs, a forward lean and a lifting knee, faded out while an action, a vault, a jump or a carried load poses the body. */
   private runStyle(p: Float32Array, speed: number, dt: number): void {
