@@ -1,7 +1,8 @@
 # SHOPLOOK2: the other four DeKalb shops (seat "Minh Castellano", 26 Dec)
 
 Status (09:32 UTC): built and committed on the seat's branch `worktree-agent-a2a23b7b323185fab`. Not merged, not deployed.
-Sheet: `docs/swarm/teams/sheets/shoplook2-1.jpg` (before = STORES3's sheet pictures; after medium and phone).
+Sheet: `docs/swarm/teams/sheets/shoplook2-1.jpg` (before = STORES3's sheet pictures; after medium and phone; the battery
+phone pictures are from the run before the elevated-line fix).
 
 ## Built
 - `shops/retailRooms2.ts`: Hype Tax (6 x 9 m), Crease Anxiety (5.2 x 8), Wrong Size Screws (5 x 9), Two Percent Battery
@@ -19,9 +20,11 @@ Sheet: `docs/swarm/teams/sheets/shoplook2-1.jpg` (before = STORES3's sheet pictu
 | hype | 31.0k-37.5k / 35 | 9.2k-14.3k / 14 |
 | crease | 33.7k / 34 | 12.4k / 14 |
 | screws | 39.4k / 33 | 20.0k / 14 |
-| cardigan | see report json (SHOPLOOK: 31k-105k) | 18.6k-18.7k / 14 |
-| fade, battery | see report json | pictures of battery taken; numbers in report json |
+| cardigan | not re-measured (SHOPLOOK: 31k-105k) | 18.6k-18.7k / 14 |
+| fade | not re-measured | NOT measured on this code |
+| battery | not yet measured | 22.4k / 14 in the views that miss the elevated line (run before the fix) |
 Budgets 120k/40 medium, 55k/18 phone. Low (80k/30): NOT measured; medium draws 33-35 are above low's 30, so look at this.
+The phone run stopped at its 900 s limit during Screws.
 Reports: `<scratchpad>/shoplook2/shots*/report-after-{medium,phone}.json`.
 
 ## Long try-on steps (1.8 to 2.4 s at medium, three of the presses)
