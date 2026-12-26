@@ -11,7 +11,7 @@ Status: DONE as a study. Nothing shipped changes (`src/` untouched). The owner h
 | A | his head and hair on another man's clothed body | real; neck join not visible in the pictures | 7,200 to 8,500, 1 | 210 to 300 kB (about half on low) + 5 kB mask | 9.3 MB | 65 to 115 ms |
 | B | top of one, trousers or boots of another | mixed: clean with work trousers, his own jeans, women's skirt and sport bottoms; other donors' jacket or shirt hem shows as a band; ragged sawtooth edge on her shirt | 7,800 to 9,200, 1 | 210 to 530 kB | 18.7 MB (28 with shoes) as built | 80 to 310 ms (470 with shoes) |
 | C | jacket, hoodie, coat, shirt, tee made by code from his own body | weak: mostly his own jacket recoloured; collar shards; hood is a flap; coat skirt is a flat tube; shirt and tee pass at street distance only | 8,600 to 9,300, 1 | none | 18.7 MB as built | 230 to 300 ms |
-| D | CC0 garments from MakeHuman, pushed onto the body | broken on him (holes, his jacket through it, puffed shoulders); sweater on her is half way there | 15,400 to 16,200, 1 (over budget) | 1 to 2 MB as downloaded, far less baked (not measured) | 18.7 MB | 35 to 50 ms |
+| D | CC0 garments from MakeHuman, pushed onto the body | broken on him (holes, his jacket through it, puffed shoulders); sweater on her is half way there | 15,400 to 16,200, 1 (over budget) | not measured | 18.7 MB | 35 to 50 ms |
 
 - One mesh and one draw in every case. Builds: all go through the game's own build shaping and hold. Damage: blood is only drops and pools on the
   ground (`game/combat/blood.ts`), so clothes change nothing.
