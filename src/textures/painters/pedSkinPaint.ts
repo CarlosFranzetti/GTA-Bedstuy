@@ -49,7 +49,8 @@ const N = SK_ATLAS;
 const depthMap = new Float32Array(N * N), posMap = new Float32Array(N * N * 3), nrmMap = new Float32Array(N * N * 3), wMap = new Float32Array(N * N * 4), cover = new Uint8Array(N * N);
 
 /** rasterise the chart: for every covered texel the 3D position, normal and the weights of head / torso+hips / arms / legs */
-function rasterise(b: BakeInput, size: number): void {
+function* rasterise(b: BakeInput, size: number, mine: number): Generator<void, boolean, void> {
+  let since = 0; // SHOPLOOK: texels looked at since the last pause
   const n = size * size;
   cover.fill(0, 0, n); wMap.fill(0, 0, n * 4); depthMap.fill(1e9, 0, n);
   const grp = (v: number, out: Float32Array | number[]): void => {
@@ -81,6 +82,8 @@ function rasterise(b: BakeInput, size: number): void {
     const headPen = (ga[0] + gb[0] + gc[0]) / 3 > 0.5 && (b.normal[ia * 3 + 2] + b.normal[ib * 3 + 2] + b.normal[ic * 3 + 2]) / 3 > 0.15 && b.position[ia * 3 + 2] < 0.02 ? 1 : 0;
     const x0 = Math.max(0, Math.floor(Math.min(ax, bx, cx) - 1)), x1 = Math.min(size - 1, Math.ceil(Math.max(ax, bx, cx) + 1));
     const y0 = Math.max(0, Math.floor(Math.min(ay, by, cy) - 1)), y1 = Math.min(size - 1, Math.ceil(Math.max(ay, by, cy) + 1));
+    since += (x1 - x0 + 1) * (y1 - y0 + 1) + 40;
+    if (since > 16000) { since = 0; yield; if (bakeSerial !== mine) return false; } // the maps are shared: a bake that started meanwhile owns them
     for (let py = y0; py <= y1; py++) for (let px = x0; px <= x1; px++) {
       const sx = px + 0.5, sy = py + 0.5;
       const l1 = ((by - cy) * (sx - cx) + (cx - bx) * (sy - cy)) / den, l2 = ((cy - ay) * (sx - cx) + (ax - cx) * (sy - cy)) / den, l3 = 1 - l1 - l2;
@@ -99,6 +102,7 @@ function rasterise(b: BakeInput, size: number): void {
       cover[q] = 1;
     }
   }
+  return true;
 }
 
 /**
@@ -157,7 +161,7 @@ export function* bakeSkinSteps(b: BakeInput, size = SK_ATLAS, chunk = BAKE_SLICE
 }
 function* bakeSkinOnce(b: BakeInput, size: number, chunk: number, mine: number): Generator<void, HTMLCanvasElement | null, void> {
   (globalThis as { __pedBakeHook?: (b: BakeInput) => void }).__pedBakeHook?.(b);
-  rasterise(b, size);
+  if (!(yield* rasterise(b, size, mine))) return null;
   yield; if (bakeSerial !== mine) return null;
   const { K, shade } = makeShader(b), px = new Px();
   { const fb = faceBake(); K.fb = fb ? pickFace(fb, K, b.shape) : null; K.fbFront = fb && b.eyePatch ? frontMap(K, size) : null; }      // FACES6
@@ -188,6 +192,7 @@ function* bakeSkinOnce(b: BakeInput, size: number, chunk: number, mine: number):
   for (let pass = 0; pass < 9; pass++) {      // BODY7: 3 to 9: seen at a slant the top of a shoulder takes a coarse mip, and skin colour from beyond the chart glowed through the cloth beside the neck
     const add: number[] = [];
     for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+      if (x === 0 && y && y % 96 === 0) yield;
       const q = y * size + x;
       if (filled[q]) continue;
       let r = 0, g = 0, bl = 0, n = 0;
@@ -214,11 +219,12 @@ function* bakeSkinOnce(b: BakeInput, size: number, chunk: number, mine: number):
     for (let k = 0; k < todo.length; k += 2) { const q = todo[k], f = todo[k + 1]; img[q * 4] = img[f * 4]; img[q * 4 + 1] = img[f * 4 + 1]; img[q * 4 + 2] = img[f * 4 + 2]; }
     for (let k = 0; k < todo.length; k += 2) filled[todo[k]] = 1;
   };
-  for (let y = 0; y < size; y++) nearest(size, (x) => y * size + x);
+  for (let y = 0; y < size; y++) { nearest(size, (x) => y * size + x); if (y % 64 === 63) yield; }
   yield;
-  for (let x = 0; x < size; x++) nearest(size, (y) => y * size + x);
+  for (let x = 0; x < size; x++) { nearest(size, (y) => y * size + x); if (x % 64 === 63) yield; }
   yield;
-  paintSwatches(img, size, K, SK_RECTS);
+  yield* paintSwatches(img, size, K, SK_RECTS);
+  yield;
   const canvas = createCanvas(size, size) as HTMLCanvasElement, ctx = canvas.getContext('2d')!;
   ctx.putImageData(new ImageData(img, size, size), 0, 0);
   return canvas;

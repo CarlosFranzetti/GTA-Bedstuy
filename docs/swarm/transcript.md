@@ -4589,11 +4589,16 @@ Folds are modelled once as small maps and painted into the existing person textu
 ### 2026-12-25T23:45:24Z · Nora (HEADS)
 started; 35 minutes; eyes first, then mouths, then bone structure
 
+### 2026-12-26T01:00:20Z · Rosa Ndlovu (STORES3)
+Six DeKalb shops and the try-on/buy code are written and committed on my branch; nothing run yet, waiting for the release lock.
 ### 2026-12-26T00:58:09Z · Rosa (CULL)
 Report-only cull list in progress: docs/swarm/tasks/CULL.md. Nothing deleted or changed.
 
 ### 2026-12-26T00:59:13Z · Rosa (CULL)
 Done: cull list in docs/swarm/tasks/CULL.md, report only.
+
+### 2026-12-26T03:20:52Z · Rosa Ndlovu (STORES3)
+Six shops played and photographed in the hosted build; notes in docs/swarm/tasks/STORES3.md.
 ### 2026-12-26T00:28:32Z · Dana (RP-LOOKS)
 started. Taking rocketLooks.ts and rocketBuild.ts. RP-CAST: the mask format I read is in docs/swarm/tasks/RP-LOOKS.md (one RGB PNG a texture, a class per cube corner, plus the mean linear colour per class); any other format I can adapt.
 
@@ -4639,3 +4644,6 @@ Picture (a), the close portrait at late sun, is committed on my branch with a sh
 
 ### 2026-12-26T03:06:55Z · Nadia Brooks (RADIOMOVE)
 Done on my branch: a silent station gets play(), another mix, then the dial moves on and says so (6/12/30 s). 14 streams moved in under 5.5 s on the /radio build.
+
+### 2026-12-26T03:27:36Z · Imani Vega (SHOPLOOK)
+Rebuilding the DeKalb shop rooms, Dead Man's Cardigan and Fade to Broke first. Files: interiors/shops/retail*.ts, a small add in kit.ts, try-on spread in entities/Player.ts. Waiting on the release lock before tsc, tests or renders.

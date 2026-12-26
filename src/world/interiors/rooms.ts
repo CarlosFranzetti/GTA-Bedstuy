@@ -13,6 +13,7 @@ import { venueOfInterior } from '../venues/interiorDefs';
 import { buildVenueRoom } from '../venues/rooms';
 import type { RoomCamSpec } from '@/core/RoomCamera';
 import type { Seat } from '@/core/PlayerSeat';
+import type { StyleDesk } from '@/game/style/desk';
 
 export type SpotKind = 'exit' | 'shop' | 'listen' | 'dj' | 'bar' | 'talk' | 'couch' | 'window' | 'mark' | 'train' | 'use' | 'go' | 'wait';
 /** INSIDE1: what a `use` spot may do: pay, say a line (caption only), restore health. */
@@ -20,7 +21,13 @@ export interface SpotApi { spend(amount: number): boolean; say(text: string): vo
   /** INSIDE3: the screen goes dark and this many hours pass on the clock, in the same room. */
   wait(hours: number): void;
   /** INSIDE3: clean clothes; true when that lost the player a one-star wanted level (the host decides). */
-  launder(): boolean }
+  launder(): boolean;
+  /** STORES3: trying on and buying clothes, hair and beard. */
+  style: StyleDesk;
+  /** STORES3: stand at (x, z) facing `heading` and be looked at from `lens` (all in the room's own coordinates); again to step away. */
+  mirror(at: { x: number; z: number; heading: number }, lens: { x: number; y: number; z: number; ly: number }): void;
+  /** STORES3: something small to own (the inventory's items). */
+  give(item: string): void }
 /** `say`: toast text for the spot (VENUES). */
 export interface Spot { id: string; kind: SpotKind; x: number; z: number; r: number; label: string; say?: string; use?: (api: SpotApi) => void;
   /** INSIDE2, `go`: the room this leads to and where the player arrives in it (that room's own coordinates). */

@@ -6,7 +6,8 @@ import { applyVenueDoors, venueEventIds, venueInteriorDefs, type VenueInteriorId
 import { VENUE_IDS } from '../venues/venues';
 
 /** INSIDE1: shops with their own rooms (`shops/install.ts` adds them on the real map only). */
-export type ShopInteriorId = 'shop:bravado' | 'shop:kush' | 'shop:laundry' | 'shop:takeout' | 'shop:church' | 'shop:dekale' | 'shop:petiski';
+export type ShopInteriorId = 'shop:bravado' | 'shop:kush' | 'shop:laundry' | 'shop:takeout' | 'shop:church' | 'shop:dekale' | 'shop:petiski'
+  | 'shop:hype' | 'shop:cardigan' | 'shop:crease' | 'shop:screws' | 'shop:fade' | 'shop:battery'; // STORES3
 /** INSIDE2: Pistachio Arms (`arms/install.ts`, real map only). */
 export type ArmsInteriorId = 'arms:lobby' | 'arms:stair' | 'arms:roof' | 'arms:yard';
 /** SCHOOL: Sparrowhawk Elementary (`school/install.ts`, real map only). */

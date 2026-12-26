@@ -23,12 +23,14 @@ function fill(img: Uint8ClampedArray, size: number, r: PxRect, fn: Fn): void {
 const offWhite = (c: RGB): RGB => [Math.min(c[0], 232), Math.min(c[1], 230), Math.min(c[2], 224)];
 const hasHair = (h: string): boolean => h !== 'bald';
 
-export function paintSwatches(img: Uint8ClampedArray, size: number, K: Look, R: Record<'hair' | 'hat' | 'gear' | 'torso' | 'pelvis' | 'shoe', PxRect>): void {
+/** SHOPLOOK: a pause after each swatch */
+export function* paintSwatches(img: Uint8ClampedArray, size: number, K: Look, R: Record<'hair' | 'hat' | 'gear' | 'torso' | 'pelvis' | 'shoe', PxRect>): Generator<void, void, void> {
   const s = K.s, id = s.seed ?? s.id, hair = K.hairC;
   const style = s.hair;
   const curly = style === 'afro' || style === 'puff' || style === 'curly' || style === 'peyot' || style === 'afroL';
   const plaited = style === 'braids' || style === 'locs' || style === 'twists' || style === 'cornrows' || style === 'boxbraids' || style === 'locsS';
   const grey = (hair[0] + hair[1] + hair[2]) / 3 > 150;
+  yield;
   // ---------------------------------------------------------------- hair
   fill(img, size, R.hair, (u, v, o) => {
     o.set(hair);
@@ -53,6 +55,7 @@ export function paintSwatches(img: Uint8ClampedArray, size: number, K: Look, R: 
     o.mul(1 - 0.28 * sst(0.7, 1.0, v));                                // root shadow
     if (!hasHair(style) && !s.face.beard && !s.face.mustache) o.set(mixc(K.skin, hair, 0.25));   // a bald man's beard keeps the hair colour
   });
+  yield;
   // ---------------------------------------------------------------- hat
   const hat = rgb(s.hatColor), hatTrim = rgb(s.hatTrim), hk = s.hat;
   fill(img, size, R.hat, (u, v, o) => {
@@ -83,6 +86,7 @@ export function paintSwatches(img: Uint8ClampedArray, size: number, K: Look, R: 
     }
     if (hk === 'cap' || hk === 'fedora' || hk === 'church' || hk === 'cop') o.mul(1 - 0.0 * v);
   });
+  yield;
   // ---------------------------------------------------------------- bag: coated canvas, a stitched border, straps' colour; the right 16 texels are pure white
   const gear = rgb(s.gearColor);
   fill(img, size, R.gear, (u, v, o) => {
@@ -92,6 +96,7 @@ export function paintSwatches(img: Uint8ClampedArray, size: number, K: Look, R: 
     o.mul(1 - 0.18 * ln(e - 4.5, 1.6)).mix(mulc(gear, 0.55), 0.35 * ln(e - 6, 1.1) * (Math.sin(u * 128 * 1.2) > -0.2 ? 1 : 0.3));
     o.mul(1 - 0.2 * ln(v - 0.5, 0.02) * 0);
   });
+  yield;
   // ---------------------------------------------------------------- the top's fabric (hood roll, coat hem) and the trousers' (skirt)
   const topC = K.topC, botC = K.botC;
   fill(img, size, R.torso, (u, v, o) => {
@@ -102,6 +107,7 @@ export function paintSwatches(img: Uint8ClampedArray, size: number, K: Look, R: 
     o.mul(1 - 0.16 * ln(v - 0.5, 0.03) * 0 - 0.18 * ln(v - 0.46, 0.025) * (K.k === 'hoodie' || K.k === 'tracksuit' ? 1 : 0.4));                       // the seam above it
     if (v > 0.9) o.mul(1 - 0.12 * sst(0.9, 1.0, v));
   });
+  yield;
   fill(img, size, R.pelvis, (u, v, o) => {
     o.set(botC).mul(0.9 + 0.1 * (vn2(u * 18, v * 18, 141) - 0.5));
     const pl = 0.5 + 0.5 * Math.sin(u * Math.PI * 2 * 9 + 0.7 * vn2(u * 6, v * 6, 142)), dp = K.bot.kind === 'skirt';
@@ -111,6 +117,7 @@ export function paintSwatches(img: Uint8ClampedArray, size: number, K: Look, R: 
     if (cut === 'pencil' && v > 0.55) o.mul(1 - 0.28 * ln(u - 0.5, 0.006));
     if (v > 0.9) o.mul(1 - 0.18 * ln(v - 0.92, 0.02)).mul(1 - 0.1 * sst(0.9, 1.0, v));
   });
+  yield;
   // ---------------------------------------------------------------- the shoe
   shoeSwatch(img, size, K, R.shoe);
 }

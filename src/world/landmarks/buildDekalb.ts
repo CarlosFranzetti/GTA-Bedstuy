@@ -20,7 +20,7 @@ const AW = 1024, AH = 2048;
 type Rect = [number, number, number, number]; // x, y, w, h (canvas pixels, y down)
 type Uv = [number, number, number, number]; // u0, v0, u1, v1
 
-const TRADES: Trade[] = ['grocery', 'produce', 'brazil', 'dispensary', 'wine', 'diner', 'pizza', 'deli', 'salon', 'barber', 'electronics', 'dollar', 'coffee', 'catering', 'garage', 'smoke', 'laundry', 'takeout'];
+const TRADES: Trade[] = ['grocery', 'produce', 'brazil', 'dispensary', 'wine', 'diner', 'pizza', 'deli', 'salon', 'barber', 'electronics', 'dollar', 'coffee', 'catering', 'garage', 'smoke', 'laundry', 'takeout', 'streetwear', 'thrift', 'sneaker', 'hardware'];
 /** extra flat boards: id -> [text, ground, lettering] */
 const EXTRAS: Record<string, [string, string, string]> = {
   id21: ['21+ ONLY  ID AT THE DOOR', '#0b0b0b', '#ffd84a'],
@@ -50,7 +50,7 @@ function layout(): { rects: Map<string, Rect>; shops: Shop[] } {
   flush();
   for (const sh of shops) if (sh.blade) put(`b:${sh.id}`, 170, 80);
   flush();
-  for (const t of TRADES) put(`w:${t}`, 192, 120);
+  for (const t of TRADES) if (shops.some((sh) => sh.trade === t)) put(`w:${t}`, 170, 120); // STORES3: six across, and only trades a front uses
   flush();
   for (const k of Object.keys(EXTRAS)) put(`x:${k}`, 256, 44);
   flush();
@@ -112,7 +112,7 @@ function display(g: CanvasRenderingContext2D, [x, y, w, h]: Rect, t: Trade): voi
   let seed = t.length * 977 + t.charCodeAt(0);
   const rnd = (): number => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   const pick = (c: string[]): string => c[Math.floor(rnd() * c.length)];
-  const back: Record<Trade, string> = { grocery: '#d9d3bd', produce: '#cdd8b4', brazil: '#d9b44a', dispensary: '#1d1230', wine: '#3a1c1c', diner: '#b98a55', pizza: '#c9894a', deli: '#cfc4a4', salon: '#e8c7d4', barber: '#b7c3cc', electronics: '#1a222c', dollar: '#e6dcc0', coffee: '#6e4a30', catering: '#c9c9c4', garage: '#4a4a48', smoke: '#2b2440', laundry: '#cfe0e4', takeout: '#e8ddc0' };
+  const back: Record<Trade, string> = { grocery: '#d9d3bd', produce: '#cdd8b4', brazil: '#d9b44a', dispensary: '#1d1230', wine: '#3a1c1c', diner: '#b98a55', pizza: '#c9894a', deli: '#cfc4a4', salon: '#e8c7d4', barber: '#b7c3cc', electronics: '#1a222c', dollar: '#e6dcc0', coffee: '#6e4a30', catering: '#c9c9c4', garage: '#4a4a48', smoke: '#2b2440', laundry: '#cfe0e4', takeout: '#e8ddc0', streetwear: '#d9d6cf', thrift: '#c2b497', sneaker: '#dfe2e4', hardware: '#c9c4ae' };
   g.fillStyle = back[t];
   g.fillRect(x, y, w, h);
   const rect = (rx: number, ry: number, rw: number, rh: number, c: string): void => { g.fillStyle = c; g.fillRect(x + rx, y + ry, rw, rh); };
@@ -192,6 +192,22 @@ function display(g: CanvasRenderingContext2D, [x, y, w, h]: Rect, t: Trade): voi
     case 'takeout':
       for (let i = 0; i < 3; i++) { const px = 14 + i * 76; rect(px, 14, 66, 56, '#fff4d8'); rect(px, 14, 66, 12, '#a5262a'); for (let r = 0; r < 3; r++) { disc(px + 14, 35 + r * 12, 5, pick(['#c9772e', '#7a3f1d', '#3f7f2c'])); rect(px + 24, 33 + r * 12, 34, 4, '#5a2a1a'); } }
       rect(0, 108, w, 52, '#a5262a'); rect(0, 104, w, 6, '#b9bfc4'); for (let i = 0; i < 4; i++) { rect(20 + i * 54, 86, 22, 20, '#f7f3e6'); rect(22 + i * 54, 82, 18, 5, '#c8b890'); }
+      break;
+    case 'streetwear': case 'thrift': {
+      // a rail of things on hangers, shoes or hats under it
+      const cols = t === 'thrift' ? ['#8a7048', '#7a3028', '#5a7494', '#a89e88', '#4a5a48'] : ['#1c1c20', '#c4c4bc', '#4a5a48', '#8a4a32', '#243a52'];
+      rect(8, 20, w - 16, 4, '#8a8f94');
+      for (let i = 0; i < 12; i++) { const c = pick(cols); rect(14 + i * 19, 28, 16, 62 + rnd() * 14, c); rect(19 + i * 19, 23, 6, 8, c); }
+      rect(0, 118, w, 42, t === 'thrift' ? '#6a5238' : '#3a3a3e');
+      for (let i = 0; i < 6; i++) { if (t === 'thrift') { disc(24 + i * 42, 128, 10, pick(cols)); rect(10 + i * 42, 130, 28, 4, '#2a241e'); } else { rect(12 + i * 42, 130, 30, 10, pick(cols)); rect(12 + i * 42, 140, 32, 5, '#f1ede0'); } }
+      break;
+    }
+    case 'sneaker':
+      for (let r = 0; r < 3; r++) { rect(6, 52 + r * 42, w - 12, 4, '#232b3b'); for (let i = 0; i < 5; i++) { const px = 14 + i * 48, py = 30 + r * 42; rect(px, py + 14, 38, 7, '#f4f4ee'); const c = pick(['#8a3228', '#2a4a7a', '#1c1c20', '#cacac4', '#2d5a3a', '#9a8040']); rect(px + 2, py + 4, 22, 11, c); rect(px + 22, py + 9, 16, 6, c); } }
+      break;
+    case 'hardware':
+      for (let r = 0; r < 3; r++) { rect(0, 48 + r * 42, w, 4, '#6b5238'); for (let px = 8; px < w - 22; px += 24) { rect(px, 24 + r * 42, 19, 24, pick(['#c8372a', '#2b6c9e', '#e8c21a', '#4f5a44', '#aab0b4'])); rect(px + 2, 32 + r * 42, 15, 7, '#f1ead6'); } }
+      rect(20, 8, 4, 30, '#9a7448'); rect(12, 8, 20, 8, '#5a6268'); rect(60, 10, 40, 6, '#aab0b4'); rect(92, 10, 10, 18, '#8a2f1d');
       break;
     case 'smoke':
       shelves(['#e74c3c', '#ecf0f1', '#f1c40f', '#1abc9c', '#34495e'], 3, 8, 18);
