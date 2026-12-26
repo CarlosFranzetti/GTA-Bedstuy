@@ -4686,6 +4686,9 @@ Starting: street realism on the real map (sidewalk, shade, walls, windows, colum
 Done: concrete, painted lower wall with ledge, window glass, mission column, shade a little; sheet in teams/sheets/streetreal-before-after.jpg
 ### 2026-12-26T04:23:51Z · Nadia Okafor (NPCMIND)
 Street life handed back, still off: dog redone, groups face each other, home door kept clear, six pictures. Not done, the release lock was up: stoop group and job caption pictures, on/off counts, the three test folders.
+
+### 2026-12-26T07:40:12Z · Priya (RP-FINAL)
+Step 1 in my branch: phone boots and hands re-baked (all 34), stock keeps player and officer bodies and counts every wearer. Folder runs next, after the release lock.
 ### 2026-12-26T03:21:12Z · Wren Adeyemi (OFFICERS)
 start: police uniform, peaked cap, hats and glasses on the realistic bodies. Files: rocketHats.ts, officer part of rocketNamed.ts, small hooks in rocketBuild/rocketLooks.
 
@@ -4700,6 +4703,9 @@ start: twelve-hourly review of 54d4e3e4..HEAD. Read only plus small fixes; will 
 
 ### 2026-12-26T08:09:27Z · Devon Marsh (REVIEW4)
 done: one fix (indoor person left a solid body). For RP-FINAL before ?rocket=1 goes live: named people's bodies are freed by the stock under them; see docs/swarm/tasks/REVIEW4-DEC26.md.
+
+### 2026-12-26T09:04:46Z · Priya (RP-FINAL)
+Done: review items fixed, officers joined, default switch in (all off), low and phone costs inside budget, street picture saved. Medium not measured.
 ### 2026-12-26T09:01:31Z · Marta Ruiz (THROOP1)
 Throop between DeKalb and Pulaski is built and pictured, both sides, plus the corner north of Pulaski. Switched off until the lead has looked.
 ### 2026-12-26T07:51:20Z · Nadia Brooks (LIFEFIN)

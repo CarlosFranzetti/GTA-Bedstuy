@@ -8,14 +8,19 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import type { Rng } from '@/core/Rng';
-import { adoptRocket, readBakedHands, rocketCount, rocketHooks, rocketPick, rocketTemplate, rocketTemplates, unlistRocket, type RocketEntry, type RocketTemplate } from './rocketPeople';
+import { forgetNamed, pinnedBodies } from './rocketNamed';
+import { adoptRocket, readBakedHands, rocketCount, rocketHooks, rocketOptions, rocketPick, rocketWarmGroup, rocketTemplate, rocketTemplates, unlistRocket, type RocketEntry, type RocketTemplate } from './rocketPeople';
 import type { PedModel } from './pedBody';
 import type { HumanModel } from './humanModel';
 import type { Quality } from '@/render/Shadows';
 
 export interface StockTier {
-  /** bodies held at once */
+  /** bodies held at once, besides the pinned ones */
   bodies: number;
+  /** how many of the officers' three bodies are pinned */
+  officers: number;
+  /** width the pictures of the crowd's bodies are brought down to (0: as they come); the pinned bodies keep theirs */
+  picture: number;
   /** folder under the site's /rocket/ */
   dir: '' | 'low/';
   /** where the mid and far levels start, metres (on phone the close level is never shown: PedLod caps it at none) */
@@ -26,10 +31,10 @@ export interface StockTier {
   cull: boolean;
 }
 export const STOCK: Record<Quality, StockTier> = {
-  phone: { bodies: 8, dir: 'low/', mid: 1, far: 14, rotate: 45, cull: true },
-  low: { bodies: 12, dir: 'low/', mid: 10, far: 28, rotate: 30, cull: true },
-  medium: { bodies: 20, dir: '', mid: 12, far: 40, rotate: 30, cull: false },
-  high: { bodies: 99, dir: '', mid: 12, far: 40, rotate: 30, cull: false },
+  phone: { bodies: 8, officers: 3, picture: 0, dir: 'low/', mid: 1, far: 14, rotate: 45, cull: true },
+  low: { bodies: 12, officers: 3, picture: 0, dir: 'low/', mid: 10, far: 28, rotate: 30, cull: true },
+  medium: { bodies: 20, officers: 3, picture: 576, dir: '', mid: 12, far: 40, rotate: 30, cull: false },
+  high: { bodies: 99, officers: 3, picture: 0, dir: '', mid: 12, far: 40, rotate: 30, cull: false },
 };
 
 /** which part of the crowd a body serves (rocketPick matches sex and age) */
@@ -60,10 +65,13 @@ export class RocketStock {
   private readonly held: RocketEntry[] = [];
   /** off the list, still worn */
   private leaving: { entry: RocketEntry; template: RocketTemplate | null } | null = null;
-  private readonly worn: Array<{ group: THREE.Object3D; name: string; seen: boolean }> = [];
+  private readonly worn: Array<{ group: THREE.Object3D; name: string; seen: boolean; /** looks it has had since it was built */ looks: number; since: number }> = [];
+  private now = 0;
   private readonly fails = new Map<string, number>();
   private busy = 0;
   private lastSwap = 0;
+  /** RP-FINAL: the player's, officers' and named people's bodies: fetched first, held for good, on top of the tier's number */
+  private readonly pinned = new Set<string>();
   freed = 0;
   failed = 0;
 
@@ -73,16 +81,38 @@ export class RocketStock {
   }
 
   get size(): number { return this.held.length + (this.leaving ? 1 : 0); }
+  /** held bodies that may be changed for others */
+  private get loose(): number { return this.held.filter((e) => !this.pinned.has(e.name)).length + (this.leaving ? 1 : 0); }
+  /** pinned bodies are held or on their way */
+  private get pinnedHeld(): number { return this.held.filter((e) => this.pinned.has(e.name)).length; }
+  isPinned(name: string): boolean { return this.pinned.has(name); }
+  pin(names: readonly string[]): void {
+    for (const n of names) this.pinned.add(n);
+    // to the front, in the order asked
+    for (const n of [...names].reverse()) { const i = this.waiting.findIndex((e) => e.name === n); if (i > 0) this.waiting.unshift(...this.waiting.splice(i, 1)); }
+  }
+  /** somebody needs this body by name: it is pinned, and fetched as soon as nothing else is on the way */
+  want(name: string): void {
+    if (this.pinned.has(name)) return;
+    this.pin([name]);
+    if (!this.busy && this.waiting.some((e) => e.name === name)) void this.next(undefined, name);
+  }
+  /** fetches every pinned body, one at a time */
+  async fillPinned(): Promise<void> {
+    for (let e = this.missingPin(); e; e = this.missingPin()) await this.next(undefined, e.name);
+  }
+  private missingPin(): RocketEntry | undefined { return this.waiting.find((e) => this.pinned.has(e.name)); }
   get names(): string[] { return this.held.map((e) => e.name); }
   get people(): number { return this.worn.length; }
-  get target(): number { return Math.min(this.tier.bodies, this.held.length + this.waiting.length + (this.leaving ? 1 : 0)); }
+  get target(): number { return Math.min(this.tier.bodies + this.pinnedHeld, this.held.length + this.waiting.length + (this.leaving ? 1 : 0)); }
 
   /** A person built from a held body; `group` leaves the scene when the pedestrian is disposed. */
-  wore(group: THREE.Object3D): void { this.worn.push({ group, name: String(group.userData.rocket), seen: !!group.parent }); }
+  wore(group: THREE.Object3D): void { this.worn.push({ group, name: String(group.userData.rocket), seen: !!group.parent, looks: 0, since: this.now }); }
 
   /** Fetches the next waiting body; a failure puts it at the back, three failures drop it. */
-  private async next(sexLike?: RocketEntry): Promise<void> {
-    let i = sexLike ? this.waiting.findIndex((e) => group(e) === group(sexLike)) : 0;
+  private async next(sexLike?: RocketEntry, name?: string): Promise<void> {
+    let i = name ? this.waiting.findIndex((e) => e.name === name) : sexLike ? this.waiting.findIndex((e) => group(e) === group(sexLike)) : 0;
+    if (name && i < 0) return;
     if (i < 0) i = 0;
     const [e] = this.waiting.splice(i, 1);
     if (!e) return;
@@ -99,16 +129,19 @@ export class RocketStock {
 
   /** The first fill, two files at a time so that the decoding never piles up. */
   async fill(): Promise<void> {
-    const one = async (): Promise<void> => { while (this.size + this.busy < this.tier.bodies && this.waiting.length) await this.next(); };
+    const one = async (): Promise<void> => { while (this.loose + this.busy < this.tier.bodies && this.waiting.length) await this.next(); };
     await Promise.all([one(), one()]);
   }
 
   /** Every couple of seconds: forget the people who are gone, free a body nobody wears, and change one body now and then. */
   step(now: number): void {
+    this.now = now;
     for (let i = this.worn.length - 1; i >= 0; i--) {
       const w = this.worn[i];
+      w.looks++;
+      // gone when it has left the scene; also when it was never found in it at two looks running (built and dropped between two looks)
       if (w.group.parent) w.seen = true;
-      else if (w.seen) this.worn.splice(i, 1);
+      else if (w.seen || w.looks >= 2) this.worn.splice(i, 1);
     }
     const L = this.leaving;
     if (L && !this.worn.some((w) => w.name === L.entry.name)) {
@@ -117,13 +150,18 @@ export class RocketStock {
       this.waiting.push(L.entry);
     }
     if (this.busy) return;
-    if (this.size < this.tier.bodies && this.waiting.length) {
+    const pin = this.missingPin();
+    if (pin) { void this.next(undefined, pin.name); return; }
+    if (this.loose < this.tier.bodies && this.waiting.length) {
       // a gap: the freed body went to the back, so the front is one that has not been about for a while
       void this.next(L?.entry);
-    } else if (!this.leaving && this.waiting.length && this.held.length && now - this.lastSwap >= this.tier.rotate) {
+    } else if (!this.leaving && this.waiting.length && now - this.lastSwap >= this.tier.rotate) {
+      // the oldest one held that is not pinned and that nobody has had on for long (a shopkeeper would hold the change up for as long
+      // as the shop stands); its place goes to another of the same kind where there is one
+      const at = this.held.findIndex((x) => !this.pinned.has(x.name) && !this.worn.some((w) => w.name === x.name && now - w.since > this.tier.rotate * 3));
+      if (at < 0) return;
       this.lastSwap = now;
-      // the oldest one held; its place goes to another of the same kind where there is one
-      const e = this.held.shift()!;
+      const [e] = this.held.splice(at, 1);
       this.leaving = { entry: e, template: this.unlist(e.name) };
     }
   }
@@ -138,6 +176,16 @@ export function freeTemplate(t: RocketTemplate): void {
     if (map) { (map.image as { close?: () => void } | null)?.close?.(); map.dispose(); }
     m.dispose();
   }
+}
+
+/** A body's picture brought down to `width`, before it first goes to the card. The full one is closed. */
+export async function shrinkPicture(map: THREE.Texture, width: number): Promise<void> {
+  const full = map.image as (ImageBitmap & { close?: () => void }) | null;
+  if (!width || !full?.width || full.width <= width || typeof createImageBitmap !== 'function') return;
+  map.image = await createImageBitmap(full, { resizeWidth: width, resizeHeight: Math.round((full.height * width) / full.width), resizeQuality: 'high' });
+  full.close?.();
+  map.dispose();      // the card's copy, if there is one, has the old size
+  map.needsUpdate = true;
 }
 
 /** Estimate of what one body holds: pictures on the card (mipmaps counted) and geometry arrays. */
@@ -203,15 +251,22 @@ function sayLine(text: string): void {
   el.style.cssText = 'position:fixed;z-index:99998;left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom,0px));max-width:92vw;padding:8px 12px;background:rgba(0,0,0,.82);color:#fff;font:13px/1.35 system-ui,sans-serif;border-radius:6px;text-align:center';
   el.addEventListener('click', () => el.remove());
   document.body.appendChild(el);
-  setTimeout(() => el.remove(), 30_000);
+  // its time starts when the game is up: on a slow machine the loading card alone takes longer than the line is shown
+  const goWhenSeen = (): void => { if ((window as unknown as { __gtaReady?: boolean }).__gtaReady) setTimeout(() => el.remove(), 30_000); else setTimeout(goWhenSeen, 1000); };
+  goWhenSeen();
 }
 
 // ------------------------------------------------------------------ in the page
 
 /** how long the loading card waits for the first bodies; what is not there by then arrives while playing */
 const BOOT_WAIT_MS = 10_000;
+/** and how long for the pinned ones: the player is not built without their body unless the network is very bad */
+const PIN_WAIT_MS = 30_000;
 
 let running: RocketStock | null = null;
+let dressStep: ((ms: number) => number) | null = null;
+/** the next slice of a waiting person's build and hat: rocketSwitch hands this to the game loop. Returns how many still wait. */
+export const stepStock = (ms: number): number => dressStep?.(ms) ?? 0;
 export const rocketStock = (): RocketStock | null => running;
 
 /** The line `?debug=mem` shows. */
@@ -225,7 +280,7 @@ export function stockLine(s: RocketStock, built?: { kept: number; bytes: number 
  * Starts the stock and puts its pick on `ped.rocket`. Returns the bodies ready when it gave up waiting or finished; 0 and our own
  * people when the guard trips or the list cannot be fetched.
  */
-export async function startRocketStock(quality: Quality, ped: { rocket: ((rng: Rng, id: string) => HumanModel | null) | null }, base = `${import.meta.env.BASE_URL ?? '/'}rocket/`): Promise<number> {
+export async function startRocketStock(quality: Quality, ped: { rocket: ((rng: Rng, id: string) => HumanModel | null) | null }, base = `${import.meta.env.BASE_URL ?? '/'}rocket/`, scene?: THREE.Object3D): Promise<number> {
   let store: Storage | null = null;
   try { store = window.localStorage; } catch { /* storage refused: no guard */ }
   if (!armGuard(store, typeof window === 'undefined' ? null : window, typeof document === 'undefined' ? null : document)) {
@@ -242,7 +297,8 @@ export async function startRocketStock(quality: Quality, ped: { rocket: ((rng: R
   loader.setMeshoptDecoder(MeshoptDecoder);
   const renderer = (): THREE.WebGLRenderer | undefined => (window as unknown as { __gtaDebug?: { renderer?: THREE.WebGLRenderer } }).__gtaDebug?.renderer;
   let joined = false;
-  const release = (t: RocketTemplate): void => { dress?.forgetBody(t.entry.name); looks?.forgetLook(t.entry.name); freeTemplate(t); };
+  // the named path's builds first: they hold shares of the bent geometry, which is only let go when nobody holds one
+  const release = (t: RocketTemplate): void => { forgetNamed(t.entry.name); dress?.forgetBody(t.entry.name); looks?.forgetLook(t.entry.name); freeTemplate(t); };
   const stock = new RocketStock(tier, order, async (e) => {
     // colours, build and hat (RP-LOOKS): the mask first, so that the body is never on the list without it
     if (looks && !looks.metaOf(e.name)) await looks.loadCastLooks([e], dir).catch((err) => console.warn('rocket looks failed', e.name, err));
@@ -252,12 +308,12 @@ export async function startRocketStock(quality: Quality, ped: { rocket: ((rng: R
     if (!adoptRocket(e, gltf.scene, hands)) return false;
     // the picture goes to the card now, not in the frame somebody first wears it
     const map = (rocketTemplate(rocketCount() - 1)?.levels[0][0]?.material as THREE.MeshStandardMaterial | undefined)?.map;
+    if (map && !stock.isPinned(e.name)) await shrinkPicture(map, tier.picture);
     if (map) renderer()?.initTexture(map);
     if (dress && !joined && looks?.metaOf(e.name)) { dress.joinRocketLooks(rocketHooks, rocketTemplates()); joined = true; }
     return true;
   }, unlistRocket, release);
-  // the waiting builds, a slice a frame (this path's own loop: no line for main.ts)
-  if (dress && typeof requestAnimationFrame === 'function') { const frame = (): void => { dress.stepRocketLooks(1.5); requestAnimationFrame(frame); }; requestAnimationFrame(frame); }
+  dressStep = dress?.stepRocketLooks ?? null;
   running = stock;
   const builds = dress ? await import('./rocketBuild') : null;
   (window as unknown as { __gtaRocket?: () => string }).__gtaRocket = () => stockLine(stock, builds?.rocketBuildStats(), looks?.maskBytes());
@@ -267,6 +323,18 @@ export async function startRocketStock(quality: Quality, ped: { rocket: ((rng: R
     return m;
   };
   setInterval(() => stock.step(performance.now() / 1000), 2000);
-  await Promise.race([stock.fill(), new Promise((r) => setTimeout(r, BOOT_WAIT_MS))]);
+  const pins = pinnedBodies(tier.officers);
+  stock.pin(pins.all);
+  rocketOptions.reserved = new Set([pins.player, 'Male_Adult_04']);
+  rocketOptions.worn = (group) => stock.wore(group);
+  rocketOptions.want = (name) => stock.want(name);
+  const wait = (ms: number): Promise<unknown> => new Promise((r) => setTimeout(r, ms));
+  await Promise.race([stock.fillPinned(), wait(PIN_WAIT_MS)]);
+  await Promise.race([stock.fill(), wait(BOOT_WAIT_MS)]);
+  // one hidden person, so that the look shader is compiled behind the loading card and not in front of the first arrival
+  if (scene && looks && rocketCount()) {
+    rocketOptions.warmLook = (m) => looks.lookMaterial(m as THREE.MeshStandardMaterial, null);
+    scene.add(rocketWarmGroup(1));
+  }
   return rocketCount();
 }

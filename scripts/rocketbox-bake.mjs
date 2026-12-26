@@ -174,11 +174,36 @@ for (const spec of names) {
   part.head.push(...(part.helmet ?? [])); headOut.push(...(part.helmet ?? []));
   const attrs = new Float32Array(w.pos.length / 3 * 5); for (let i = 0; i < w.pos.length / 3; i++) attrs.set([w.nor[i * 3], w.nor[i * 3 + 1], w.nor[i * 3 + 2], w.uv[i * 2], w.uv[i * 2 + 1]], i * 5);
   const posF = new Float32Array(w.pos);
-  const simp = (idx, tris) => { idx = new Uint32Array(idx); if (idx.length / 3 <= tris) return idx; let r = MeshoptSimplifier.simplifyWithAttributes(idx, posF, 3, attrs, 5, [0.25, 0.25, 0.25, 1, 1], null, tris * 3, 0.08)[0]; if (r.length > tris * 3 * 1.02) r = MeshoptSimplifier.simplifyWithAttributes(idx, posF, 3, attrs, 5, [0.1, 0.1, 0.1, 2, 2], null, tris * 3, 0.5, ['Permissive', 'Prune'])[0]; if (r.length > tris * 3 * 1.02) r = MeshoptSimplifier.simplifySloppy(r, posF, 3, null, tris * 3, 0.2)[0]; return r; };
+  const simp = (idx, tris, lock = null) => { idx = new Uint32Array(idx); if (idx.length / 3 <= tris) return idx; let r = MeshoptSimplifier.simplifyWithAttributes(idx, posF, 3, attrs, 5, [0.25, 0.25, 0.25, 1, 1], lock, tris * 3, 0.08)[0]; if (r.length > tris * 3 * 1.02) r = MeshoptSimplifier.simplifyWithAttributes(idx, posF, 3, attrs, 5, [0.1, 0.1, 0.1, 2, 2], lock, tris * 3, 0.5, ['Permissive', 'Prune'])[0]; if (r.length > tris * 3 * 1.02) r = MeshoptSimplifier.simplifySloppy(r, posF, 3, lock, tris * 3, 0.2)[0]; return r; };
+  // RP-FINAL: the thin ends (forearm and hand: bones 5 and 7; foot: 12 and 13) are simplified one by one, each with its own allowance and
+  // never pruned, or the simplifier collapses a boot into a spike and a hand into nothing on the mid and far levels. The ring where an end
+  // meets its limb is locked in both halves, so no crack opens.
+  const endOf = (v) => { let best = 0; for (let c = 1; c < 4; c++) if (w.jw[v * 4 + c] > w.jw[v * 4 + best]) best = c; const b = w.ji[v * 4 + best]; return [5, 7, 9, 11, 12, 13].includes(b) ? b : 0; };
+  const endSimp = (idx, tris, lock) => {
+    idx = new Uint32Array(idx); if (idx.length / 3 <= tris) return idx;
+    let r = MeshoptSimplifier.simplifyWithAttributes(idx, posF, 3, attrs, 5, [0.1, 0.1, 0.1, 0.5, 0.5], lock, tris * 3, 0.1)[0];
+    if (r.length > tris * 3 * 1.05) r = MeshoptSimplifier.simplifyWithAttributes(idx, posF, 3, attrs, 5, [0, 0, 0, 0.2, 0.2], lock, tris * 3, 1, ['Permissive'])[0];
+    if (r.length > tris * 3 * 1.3) r = MeshoptSimplifier.simplifySloppy(r, posF, 3, lock, tris * 3, 1)[0];
+    return r;
+  };
+  const bodySimp = (idx, tris, ends) => {
+    if (!ends) return simp(idx, tris);
+    const piece = new Map(), rest = [];
+    for (let t = 0; t < idx.length; t += 3) {
+      const e = endOf(idx[t]);
+      if (e && endOf(idx[t + 1]) === e && endOf(idx[t + 2]) === e) { if (!piece.has(e)) piece.set(e, []); piece.get(e).push(idx[t], idx[t + 1], idx[t + 2]); } else rest.push(idx[t], idx[t + 1], idx[t + 2]);
+    }
+    const lock = new Uint8Array(w.pos.length / 3), inRest = new Uint8Array(w.pos.length / 3);
+    for (const v of rest) inRest[v] = 1; for (const list of piece.values()) for (const v of list) if (inRest[v]) lock[v] = 1;
+    const out = [];
+    for (const [e, list] of piece) { const want = e >= 12 ? ends.foot : e >= 9 ? ends.shin : ends.arm; if (want) out.push(...endSimp(list, want, lock)); else rest.push(...list); }
+    return [...out, ...simp(rest, Math.max(60, tris - out.length / 3), lock)];
+  };
   const someCards = (max, lashes) => { const o = []; for (const g of cards) { if (g.lash && !lashes) continue; if ((o.length + g.idx.length) / 3 <= max) o.push(...g.idx); } return o; };
-  const level = (budget, cardMax, lashes, full) => { const c = someCards(Math.round(cardMax), lashes), solid = Math.max(100, budget - c.length / 3), head = full ? part.head : headOut, tot = (part.body.length + head.length) / 3; if (solid >= tot) return [...part.body, ...head, ...c]; const hs = Math.round(solid * Math.min(0.36, head.length / 3 / tot)); return [...simp(part.body, solid - hs), ...simp(head, hs), ...c]; };
+  const level = (budget, cardMax, lashes, full, ends) => { const c = someCards(Math.round(cardMax), lashes), solid = Math.max(100, budget - c.length / 3), head = full ? part.head : headOut, tot = (part.body.length + head.length) / 3; if (solid >= tot) return [...part.body, ...head, ...c]; const hs = Math.round(solid * Math.min(budget < 800 ? 0.26 : 0.36, head.length / 3 / tot)); return [...bodySimp(part.body, solid - hs, ends), ...simp(head, hs), ...c]; };
   const chunk = () => ({ chunks: [], off: 0, views: [], accessors: [], fb: 0 });
-  const LEVELS = { '': [['close', 8500, 2200, true, true], ['mid', 2500, 600, false, false], ['far', 600, 110, false, false]], low: [['close', 4200, 900, false, false], ['mid', 1500, 300, false, false], ['far', 450, 60, false, false]] };
+  const LEVELS = { '': [['close', 8500, 2200, true, true], ['mid', 2500, 600, false, false], ['far', 645, 110, false, false]], low: [['close', 4200, 900, false, false], ['mid', 1500, 300, false, false], ['far', 498, 60, false, false]] };
+  const ENDS = { mid: { arm: 100, foot: 90, shin: 0 }, far: { arm: 36, foot: 36, shin: 0 } };      // triangles each
   const W = OURS.map((_, i) => (i === 0 ? new THREE.Vector3() : jointPos[i]));
   const nodes = OURS.map((nm, i) => { const pw = PARENT[i] < 0 ? new THREE.Vector3() : W[PARENT[i]]; const ch = OURS.map((_, j) => j).filter((j) => PARENT[j] === i); return { name: nm, translation: [W[i].x - pw.x, W[i].y - pw.y, W[i].z - pw.z], ...(ch.length ? { children: ch } : {}) }; });
   const ibm = new Float32Array(16 * OURS.length); W.forEach((p, i) => { ibm.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -p.x, -p.y, -p.z, 1], i * 16); });
@@ -196,7 +221,7 @@ for (const spec of names) {
     const imgRaw = raw(set ? paint.low : paint.full); G.views.push(imgRaw); const imgView = G.views.length - 1;
     const gmeshes = [], tris = {}; let handX = null;
     for (const [lv, budget, cardMax, lashes, full] of LEVELS[set]) {
-      let idx = new Uint32Array(level(budget, cardMax, lashes, full)); tris[lv] = idx.length / 3;
+      let idx = new Uint32Array(level(budget, cardMax, lashes, full, ENDS[lv])); tris[lv] = idx.length / 3;
       const [remap, n] = MeshoptEncoder.reorderMesh(idx, true, true);      // rewrites idx in place as well
       const back = new Uint32Array(n); remap.forEach((to, from) => { if (to < n) back[to] = from; });
       const pos = [], nor = [], uv = new Uint16Array(n * 2), ji = new Uint8Array(n * 4), jw = new Uint8Array(n * 4);

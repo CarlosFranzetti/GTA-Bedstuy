@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { armGuard, fitPerson, GUARD_KEY, RocketStock, STOCK, stockOrder } from '@/entities/models/rocketStock';
+import { armGuard, fitPerson, GUARD_KEY, RocketStock, shrinkPicture, STOCK, stockOrder } from '@/entities/models/rocketStock';
 import type { RocketEntry, RocketTemplate } from '@/entities/models/rocketPeople';
 import type { PedModel } from '@/entities/models/pedBody';
 
@@ -48,6 +48,65 @@ describe('the few bodies held at once', () => {
     expect(freed.length).toBeGreaterThan(5);
     expect(peak).toBeLessThanOrEqual(8);
     expect(s.size).toBe(8);
+  });
+});
+
+describe('bodies that must never be missing', () => {
+  it('are fetched first, held on top of the tier, and never changed for others', async () => {
+    const freed: string[] = [], got: string[] = [];
+    const s = new RocketStock(STOCK.phone, stockOrder(index), async (e) => { got.push(e.name); return true; },
+      (name) => ({ entry: { name } }) as unknown as RocketTemplate, (t) => { freed.push(t.entry.name); });
+    const pins = ['Male_Adult_12', 'Male_Adult_04', 'Male_Adult_08'];
+    s.pin(pins);
+    await s.fillPinned();
+    expect(got).toEqual(pins);
+    await s.fill();
+    expect(s.size).toBe(STOCK.phone.bodies + pins.length);
+    expect(s.target).toBe(STOCK.phone.bodies + pins.length);
+    for (let t = 100; t < 4000; t += 2) { s.step(t); await new Promise((r) => setTimeout(r, 0)); }
+    expect(freed.length).toBeGreaterThan(10);
+    for (const n of pins) { expect(s.names).toContain(n); expect(freed).not.toContain(n); }
+    expect(s.size).toBeLessThanOrEqual(STOCK.phone.bodies + pins.length);
+  });
+  it('one asked for while playing is fetched and then kept', async () => {
+    const s = new RocketStock(STOCK.phone, stockOrder(index), async () => true, (name) => ({ entry: { name } }) as unknown as RocketTemplate, () => undefined);
+    await s.fill();
+    const missing = index.find((e) => !s.names.includes(e.name))!.name;
+    s.want(missing);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(s.names).toContain(missing);
+    for (let t = 100; t < 2000; t += 2) { s.step(t); await new Promise((r) => setTimeout(r, 0)); }
+    expect(s.names).toContain(missing);
+  });
+});
+
+describe('a person who came and went between two looks', () => {
+  it('does not hold the rotation up for good', async () => {
+    const freed: string[] = [], scene = new THREE.Group();
+    const s = new RocketStock(STOCK.phone, stockOrder(index), async () => true, (name) => ({ entry: { name } }) as unknown as RocketTemplate, (t) => { freed.push(t.entry.name); });
+    await s.fill();
+    const first = s.names[0], g = person(first, scene);
+    s.wore(g);
+    scene.remove(g);      // gone before the stock ever saw them
+    for (let t = 100; t < 600; t += 2) { s.step(t); await new Promise((r) => setTimeout(r, 0)); }
+    expect(freed).toContain(first);
+    expect(freed.length).toBeGreaterThan(3);
+    expect(s.people).toBe(0);
+  });
+});
+
+describe('the crowd pictures on medium', () => {
+  it('come down to the tier width once, keep their shape, and the full one is closed', async () => {
+    let closed = 0;
+    vi.stubGlobal('createImageBitmap', async (_i: unknown, o: { resizeWidth: number; resizeHeight: number }) => ({ width: o.resizeWidth, height: o.resizeHeight }));
+    const map = new THREE.Texture({ width: 1024, height: 1792, close: () => { closed++; } } as unknown as HTMLImageElement);
+    await shrinkPicture(map, STOCK.medium.picture);
+    await shrinkPicture(map, STOCK.medium.picture);
+    expect(map.image).toMatchObject({ width: 576, height: 1008 });
+    expect(closed).toBe(1);
+    await shrinkPicture(map, STOCK.high.picture);      // 0: as it comes
+    expect(map.image).toMatchObject({ width: 576 });
+    vi.unstubAllGlobals();
   });
 });
 

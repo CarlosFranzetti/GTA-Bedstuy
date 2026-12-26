@@ -15,6 +15,7 @@
  * Settings persist to localStorage (wrapped; a blocked/absent store just means no persistence).
  * The root uses the `hidden` attribute and `data-ui-modal`, which `Input` uses to leave typing/focus keys alone.
  */
+import { loadPeopleChoice, people, savePeopleChoice, type People } from '@/entities/peopleChoice';
 import { ControlsPane } from './ControlsPane';
 import { glyphFor } from '@/core/Bindings';
 import { TOUCH_ROWS } from '@/core/ControlsHelp';
@@ -1077,6 +1078,7 @@ export class Menu {
       text: () => this.opts.hdVoices?.label?.() ?? '',
     });
     S.set('station', { id: 'station', label: 'Tuned to', kind: 'info', desc: `In a car, ${glyphFor('radioNext', { mode: 'keyboard' })} and ${glyphFor('radioPrev', { mode: 'keyboard' })} change station (d-pad on a pad).`, text: () => this.opts.info?.().station || 'Off' });
+    S.set('people', { id: 'people', label: 'People', kind: 'seg', options: () => [{ value: 'new', label: 'New' }, { value: 'classic', label: 'Classic' }], def: () => (people.running ? 'new' : 'classic'), visible: () => people.offered, desc: 'New: photographed people. Classic: the drawn ones, lighter on the machine. Changes at the next start.', get: () => loadPeopleChoice() ?? (people.running ? 'new' : 'classic'), set: ((v: People) => savePeopleChoice(v)) as RowSpec['set'] });
     S.set('keys', { id: 'keys', label: 'Keys and buttons', kind: 'action', desc: 'See and change every key and button.', press: () => { this.showTab('controls'); } });
     S.set('camstyle', { id: 'camstyle', label: 'Classic camera', kind: 'toggle', def: () => true, desc: 'On: far chase camera. Off: close over the shoulder.', get: () => loadCameraStyle() === 'classic', set: ((v: boolean) => setCameraStyle(v ? 'classic' : 'modern')) as RowSpec['set'] });
     S.set('aimview', { id: 'aimview', label: 'Aim view', kind: 'seg', options: () => [{ value: 'off', label: 'Off' }, { value: 'shoulder', label: 'Over the shoulder' }], def: () => 'off', visible: () => loadCameraStyle() === 'classic', desc: 'Classic camera: come in over the shoulder while you aim a gun on foot.', get: () => loadAimView(), set: ((v: AimView) => setAimView(v)) as RowSpec['set'] });
@@ -1134,7 +1136,7 @@ export class Menu {
     const rarely = new Set(['replay-tutorial']);
     const game = this.opts.gameRows ?? [];
     const defs: Array<[SettingsGroup, RowSpec[], RowSpec[]]> = [
-      ['game', [...game.filter((r) => !rarely.has(r.id)), S.get('credits')!, S.get('quit')!], [...game.filter((r) => rarely.has(r.id)), S.get('install')!, S.get('radiolib')!, S.get('mods')!, S.get('reset')!]],
+      ['game', [...game.filter((r) => !rarely.has(r.id)), S.get('people')!, S.get('credits')!, S.get('quit')!], [...game.filter((r) => rarely.has(r.id)), S.get('install')!, S.get('radiolib')!, S.get('mods')!, S.get('reset')!]],
       ['controls', [S.get('camstyle')!, S.get('aimview')!, S.get('invert')!, S.get('rawmouse')!, S.get('keys')!], touchRows],
       ['audio', [S.get('master')!, S.get('radiovol')!, S.get('sfxvol')!, S.get('engineon')!, S.get('enginevol')!], [S.get('voicevol')!, S.get('ambvol')!, S.get('hdvoices')!]],
       ['graphics', [S.get('quality')!], [S.get('autodetect')!, S.get('windowmode')!, ...g('fpsCap', 'resolution', 'nativeDpr', 'showFps', 'shadows', 'drawDistance', 'treeRange', 'crowd', 'traffic', 'aa', 'textures', 'ao', 'bloom', 'dof', 'vignette', 'grain', 'fov')]],

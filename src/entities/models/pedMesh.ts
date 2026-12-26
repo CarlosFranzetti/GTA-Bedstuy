@@ -1371,11 +1371,17 @@ export function* lookSteps(materials: IMaterialLibrary, variant: number, chunk?:
 }
 
 /** RP-NAMED: set by rocketNamed.ts behind `?rocket=1`: may hand back a realistic person in place of the one just built. null: nothing changes. */
-export const personSwap: { fn: ((own: PedModel, opts: PedOptions, seed: string) => PedModel) | null } = { fn: null };
+export const personSwap: {
+  fn: ((own: PedModel, opts: PedOptions, seed: string) => PedModel) | null;
+  /** RP-FINAL: asked first, so that somebody with a realistic body is not built twice. null: build ours and ask `fn`. */
+  early: ((opts: PedOptions, seed: string) => PedModel | null) | null;
+} = { fn: null, early: null };
 let swaps = 0;
 
 /** Drop-in for pedBodyHi.buildPedModel: the MakeHuman people when loaded, else PEDHI's procedural ones. */
 export function buildPerson(materials: IMaterialLibrary, rng: Rng, opts: PedOptions = {}): PedModel {
+  const real = personSwap.early?.(opts, `p${swaps}`);
+  if (real) { swaps++; return real; }
   const own = buildMhPedModel(materials, rng, opts) ?? buildProcedural(materials, rng, opts);
   return personSwap.fn ? personSwap.fn(own, opts, `p${swaps++}`) : own;
 }

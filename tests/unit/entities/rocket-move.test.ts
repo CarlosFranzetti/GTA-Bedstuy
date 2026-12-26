@@ -13,7 +13,7 @@ import { sitPose } from '@/entities/models/sitPose';
 import { handsOf } from '@/entities/models/pedHands';
 import { BakedHandShapes, CURL, findHand } from '@/entities/models/rocketHands';
 import { adoptRocket, buildRocketPerson, smoothShoulders, resetRocket, rocketCount, rocketPick, rocketStats, rocketTemplate, rocketWarmGroup, readBakedHands, type RocketEntry } from '@/entities/models/rocketPeople';
-import { rocketShare, rocketWanted } from '@/entities/rocketSwitch';
+import { ROCKET_DEFAULT, rocketShare, rocketWanted } from '@/entities/rocketSwitch';
 import type { PedModel } from '@/entities/models/pedBody';
 import { Pedestrian } from '@/entities/Pedestrian';
 import { World2D } from '@/physics/World2D';
@@ -238,6 +238,14 @@ describe('rocket people move like ours', () => {
     expect(rocketWanted('low', '?rocket=1', true)).toBe(true);
     expect(rocketWanted('phone', '?rocket=1', true)).toBe(true);
     expect(rocketWanted('medium', '', true)).toBe(false);
+    // RP-FINAL: the default is off on every tier; a player's choice or a tier's default turns it on; ?rocket=0 beats both
+    expect(Object.values(ROCKET_DEFAULT).every((v) => v === false)).toBe(true);
+    expect(rocketWanted('medium', '', true, 'new')).toBe(true);
+    expect(rocketWanted('medium', '', true, null, { medium: true })).toBe(true);
+    expect(rocketWanted('medium', '', true, 'classic', { medium: true })).toBe(false);
+    expect(rocketWanted('medium', '?rocket=0', true, 'new', { medium: true })).toBe(false);
+    expect(rocketWanted('medium', '?rocket=1', true, 'classic')).toBe(true);
+    expect(rocketWanted('medium', '', false, 'new')).toBe(false);
     expect(rocketShare('?rocket=1')).toBe(1);
     expect(rocketShare('?rocket=1&rocketshare=0.5')).toBe(0.5);
   });
