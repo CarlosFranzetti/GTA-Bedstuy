@@ -173,6 +173,8 @@ def world(hdr=None, strength=1.0, rot=0, sat=1, tint=(1, 1, 1), cam=None):
 class Person:
     card_tint = (.22, .2, .2)   # the hair cards' picture is multiplied by this
     bald_cards = False       # True: the maker's hair cards vanish (lashes stay) and `curls` alone make the hair
+    pore = .0                # extra pores on the head's skin (LOADART5)
+    shine = .0               # extra small shine on the head's skin (roughness down in patches)
     def __init__(s, path, bald_cards=False, skin_bones=('Hand', 'Finger'), body_fix=None, head_fix=None, sss=.16, subdiv=2, wear=None):
         s.bald_cards = bald_cards; before = set(D.objects)
         fbx = glob.glob(f'{ROOT}/rb/{path}/Export/*_facial.fbx')[0]
@@ -241,6 +243,9 @@ class Person:
         # skin .62 (matt) to .36 (oily where the maker's map is bright); cloth .88 to .6
         rs = nt.math('SUBTRACT', .60, nt.math('MULTIPLY', spec, .5)); rc = nt.math('SUBTRACT', .92, nt.math('MULTIPLY', spec, .5))
         r = nt.math('ADD', nt.math('MULTIPLY', sk, rs), nt.math('MULTIPLY', nt.math('SUBTRACT', 1, sk), rc), True)
+        if part == 'head' and s.shine:
+            z = nt.add('ShaderNodeTexNoise', ins={'Vector': co, 'Scale': .55, 'Detail': 3.0}).outputs[0]
+            r = nt.math('SUBTRACT', r, nt.math('MULTIPLY', sk, nt.math('MULTIPLY', nt.ramp(z, .35, .68), s.shine)), True)
         nt.l.new(r, p['Roughness']); p['Specular IOR Level'].default_value = .42
         n1 = nt.add('ShaderNodeNormalMap', ins={'Color': no.outputs[0], 'Strength': 1.0}).outputs[0]
         # pores and creases on skin, weave on cloth
@@ -249,6 +254,9 @@ class Person:
         nz = nt.add('ShaderNodeTexNoise', ins={'Vector': co, 'Scale': 7.0, 'Detail': 5.0}).outputs[0]
         h = nt.math('ADD', nt.math('MULTIPLY', lum, 1.0), nt.math('ADD', nt.math('MULTIPLY', po, .25), nt.math('MULTIPLY', nz, .35)))
         b = nt.add('ShaderNodeBump', ins={'Height': h, 'Strength': .35, 'Distance': .0016, 'Normal': n1})
+        if part == 'head' and s.pore:
+            fine = nt.add('ShaderNodeTexVoronoi', feature='F1', ins={'Vector': co, 'Scale': 6.5}).outputs[0]
+            b = nt.add('ShaderNodeBump', ins={'Height': nt.math('ADD', nt.ramp(fine, .12, .5), nt.math('MULTIPLY', po, .5)), 'Strength': nt.math('MULTIPLY', sk, s.pore), 'Distance': .0009, 'Normal': b.outputs[0]})
         nt.l.new(b.outputs[0], p['Normal'])
         sheen = nt.math('MULTIPLY', nt.math('SUBTRACT', 1, sk), .18 if part == 'body' else .02); nt.l.new(sheen, p['Sheen Weight']); p['Sheen Roughness'].default_value = .5
         return m
@@ -368,7 +376,7 @@ def masks(path, person, w=1920, h=1080, pct=50):
         a = (p.head_of('LEye')+p.head_of('REye'))/2; c = wv(sc, sc.camera, a+(p.head_of('MNose')-a)*.8); t = wv(sc, sc.camera, a+Vector((0, 0, .1)))
         out.append([c.x, 1-c.y, abs(t.y-c.y)*1.45])
     json.dump(out, open(path+'.json', 'w'))
-    keep = {o for p in ps for o in p.meshes}
+    keep = {o for p in ps for o in p.meshes} | {p.jacket for p in ps if hasattr(p, 'jacket')} | {o for o in sc.objects if o.type == 'CURVES'}
     for o in sc.objects: o.hide_render = o not in keep and o.type != 'CAMERA'
     sc.render.film_transparent = True; dof = sc.camera.data.dof.use_dof; sc.camera.data.dof.use_dof = False
     render(path+'-mask.png', w, h, 4, pct); sc.camera.data.dof.use_dof = dof

@@ -39,7 +39,9 @@ if __name__ == '__main__':
     light('AREA', e+Vector((-1.5, -.9, .75)), 26, (1, .62, .34), .5, target=e)  # the lamp across the road, on his face
     light('AREA', (4.6, 1.9, 3.4), 90, SO, .5, target=e)                       # the lamp over the car: rim on head and shoulder
     world(None, .012, tint=(.18, .28, .6))
-    cam = Vector((1.75, -2.75, 1.30)); camera(cam, (2.60, .0, 1.285), 54, focus=e, fstop=1.8)
+    PORT = bool(arg('port'))
+    cam = Vector((1.75, -2.75, 1.30)); camera(cam, (2.74, .0, 1.22) if PORT else (2.60, .0, 1.285), 54, focus=e, fstop=1.8)
     sc.view_settings.exposure = float(arg('ev', 1.0))
-    out = arg('out', ROOT+'/b.png'); render(out, 1920, 1080, int(arg('s', 32)), int(arg('pct', 40)))
-    if arg('mask'): masks(out[:-4], p)
+    out = arg('out', ROOT+'/b.png'); w, h = (1080, 1920) if PORT else (1920, 1080)
+    render(out, w, h, int(arg('s', 32)), int(arg('pct', 40)))
+    if arg('mask'): masks(out[:-4], p, w, h)
