@@ -10,6 +10,7 @@ import { trimBloomMips } from '@/render/BloomTrim';
 import { BLOOM_INPUT_CAP, HDR_CAP, HDR_SAFE_GLSL, guardBloomInput } from '@/render/HdrGuard';
 import type { Pass } from 'three/addons/postprocessing/Pass.js';
 import type { Quality } from './Shadows';
+import { SceneDepthPass, setSceneDepthTextures } from './SceneDepth';
 import { newTimeCycle, timeCycleAt, hazeAt, grainAmount } from './LightingConfig';
 import { EXPOSURE_BY_PRESET, HOUR_KEYS, buildLut, lutKeysForHour, phoneGrade } from './lut';
 import { FxPass, FX_TIERS, fxPassCosts, fadeAoBlendWithDistance, type PassCost } from './ssr';
@@ -248,7 +249,7 @@ export const GRADING_SHADER = {
 
 /**
  * Post-processing chain. Pass order:
- *  - high / medium: RenderPass, GTAOPass, FxPass (SSR trace at half res while wet + composite: contact, haze), DoF,
+ *  - high / medium: RenderPass, SceneDepthPass, GTAOPass, FxPass (SSR trace at half res while wet + composite: contact, haze), DoF,
  *                   UnrealBloomPass, grading ShaderPass (per-hour 3D LUT), SMAAPass, OutputPass
  *  - low:           RenderPass, UnrealBloomPass (quarter res), grading ShaderPass (per-hour 3D LUT), OutputPass
  *  - phone:         RenderPass, UnrealBloomPass (quarter res, ENABLED ONLY at night on a device that holds >= 45 fps, see
@@ -259,8 +260,8 @@ export const GRADING_SHADER = {
  * (ACES) + sRGB, so keep `renderer.toneMapping = ACESFilmicToneMapping` and let the pipeline,
  * not `renderer.render`, draw to the screen.
  *
- * DoF reads the depth texture of the GTAO G-buffer (a separate target), because the composer's own
- * ping-pong targets cannot be sampled while one of them is the DoF write target (feedback loop).
+ * AO, FxPass and DoF read SceneDepthPass's copy of the colour render's depth (a separate target), because the composer's
+ * own ping-pong targets cannot be sampled while one of them is the write target (feedback loop).
  */
 /** Player-facing post-processing switches (Menu > Advanced graphics). A pass the tier does not build ignores its switch. */
 export interface PostOptions { ao: boolean; bloom: boolean; dof: boolean; aa: boolean; vignette: boolean; grain: boolean }
@@ -282,6 +283,7 @@ export class RenderPipeline {
   private passes: Pass[] = [];
   private bloom: UnrealBloomPass | null = null;
   private grading: ShaderPass | null = null;
+  private sceneDepth: SceneDepthPass | null = null;
   private gtao: GTAOPass | null = null;
   /** camera near / far uniforms of the AO blend's distance fade (ssr.ts, GFXFIX) */
   private aoFade: { near: THREE.IUniform; far: THREE.IUniform } | null = null;
@@ -361,6 +363,7 @@ export class RenderPipeline {
 
   private applyPost(): void {
     const p = this.post;
+    if (this.sceneDepth) this.sceneDepth.enabled = p.ao;
     if (this.gtao) this.gtao.enabled = p.ao;
     if (this.fx) this.fx.enabled = p.ao;
     if (this.dof) this.dof.enabled = p.ao && p.dof && this.dofStrengthV > 0.001; // DoF samples the AO G-buffer depth
@@ -525,6 +528,7 @@ export class RenderPipeline {
     this.passes = [];
     this.bloom = null;
     this.grading = null;
+    this.sceneDepth = null;
     this.gtao = null;
     this.aoFade = null;
     this.dof = null;
@@ -623,9 +627,13 @@ export class RenderPipeline {
     const ew = Math.max(1, Math.round(this.w * pr));
     const eh = Math.max(1, Math.round(this.h * pr));
 
+    // HAZEBAND: the colour render's own depth feeds AO, haze and depth of field (SceneDepth.ts), so nothing drawn is missing from it
+    setSceneDepthTextures([this.composer.renderTarget1, this.composer.renderTarget2], full);
     this.add(new RenderPass(this.scene, this.camera));
 
     if (full) {
+      const depth = this.add(new SceneDepthPass(this.camera, ew, eh));
+      this.sceneDepth = depth;
       const gtao = new GTAOPass(this.scene, this.camera, ew, eh);
       gtao.output = GTAOPass.OUTPUT.Default;
       // City scale: ~1.2 m radius darkens building bases, door recesses and the ground under cars.
@@ -649,6 +657,7 @@ export class RenderPipeline {
         rings: 2,
         samples: this.q === 'high' ? 16 : 8,
       });
+      gtao.setGBuffer(depth.depthTexture, depth.normalTexture as THREE.DepthTexture); // no second render of any scene
       this.gtao = this.add(gtao);
       this.aoFade = fadeAoBlendWithDistance((gtao as unknown as { blendMaterial: THREE.ShaderMaterial }).blendMaterial, gtao.depthTexture);
 
