@@ -129,7 +129,7 @@ for (const spec of names) {
   const ibm = new Float32Array(16 * OURS.length); W.forEach((p, i) => { ibm.set([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -p.x, -p.y, -p.z, 1], i * 16); });
   const skin = { joints: OURS.map((_, i) => i), skeleton: 0, inverseBindMatrices: acc(ibm, 'MAT4', 5126) };
   gmeshes.forEach((m, i) => nodes.push({ name: m.name, mesh: i, skin: 0 }));
-  const json = { asset: { version: '2.0', generator: 'rocketbox-bake', copyright: 'Copyright (c) Microsoft Corporation. MIT License.' }, scene: 0, scenes: [{ nodes: [0, ...gmeshes.map((_, i) => OURS.length + i)] }], nodes, meshes: gmeshes, skins: [skin], materials: gmat, textures: gtex, images: gimg, accessors, bufferViews: views, buffers: [{ byteLength: off }], extras: { height, source: name } };
+  const json = { asset: { version: '2.0', generator: 'rocketbox-bake', copyright: 'Copyright (c) 2020 Microsoft. MIT License: see LICENSE.txt beside this file.' }, scene: 0, scenes: [{ nodes: [0, ...gmeshes.map((_, i) => OURS.length + i)] }], nodes, meshes: gmeshes, skins: [skin], materials: gmat, textures: gtex, images: gimg, accessors, bufferViews: views, buffers: [{ byteLength: off }], extras: { height, source: name } };
   let js = Buffer.from(JSON.stringify(json)); js = Buffer.concat([js, Buffer.alloc((4 - (js.length % 4)) % 4, 0x20)]);
   const bin = Buffer.concat(chunks), head = Buffer.alloc(12), h1 = Buffer.alloc(8), h2 = Buffer.alloc(8);
   head.writeUInt32LE(0x46546c67, 0); head.writeUInt32LE(2, 4); head.writeUInt32LE(12 + 8 + js.length + 8 + bin.length, 8);
