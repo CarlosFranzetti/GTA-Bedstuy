@@ -4831,3 +4831,6 @@ Built: Wax Museum, the six family names, twelve sign kinds, plank corner sign, c
 
 ### 2026-12-26T21:23:57Z · Nadia Okonkwo (WAXSHOP)
 Starting: The Wax Museum sign and a real record-shop room (deli.ts, its front, its atlas). Staying out of SIGNS3, DEKALB3 and LANES files.
+
+### 2026-12-26T22:42:27Z · Nadia Okonkwo (WAXSHOP)
+Done on my branch: turning record sign, board and window, record room. Not merged, not deployed.
