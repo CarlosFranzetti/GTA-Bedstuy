@@ -170,7 +170,7 @@ export class ShopKit {
     if (lod && lod.levels.length > 1) {
       // one level, chosen once: a room is small enough that distance says nothing, and the triangles are counted
       lod.autoUpdate = false;
-      // SHOPLOOK2: on a phone everyone in a clothes shop or barber is the middle level (55k triangles a view)
+      // SHOPLOOK2: on a phone everyone in a clothes shop or barber is the middle level
       const want = this.phone ? (this.name.startsWith('retail-') ? 1 : 0) : near ? 0 : 1;
       lod.levels.forEach((l, i) => { l.object.visible = i === want; });
     }
