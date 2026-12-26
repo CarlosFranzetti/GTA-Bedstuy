@@ -4793,3 +4793,9 @@ Renamed the cameo to McBibbims everywhere (files, ids, switch MCBIBBIMS_ON / VIT
 
 ### 2026-12-26T18:46:11Z · Imani Castellanos (MCBIBBIMS4)
 Done: look fixes, posters, play-through, switch proven. Committed in my branch. Pictures docs/swarm/teams/sheets/mcbibbims4-*.
+
+### 2026-12-26T18:52:34Z · Teodora Vance (MCBIBBIMS5)
+start: McBibbims two outfits. Files: rocketbox-mcbibbims.mjs, cameo/rocket, mcbibbims.ts, pedCameo.ts, a few lines in rocketNamed/rocketPeople/rocketStock/vite.config.ts. No main.ts.
+
+### 2026-12-26T19:38:53Z · Teodora Vance (MCBIBBIMS5)
+both outfits built and seen; committing on my branch. Not pushed. main.ts untouched.

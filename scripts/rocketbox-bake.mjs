@@ -124,6 +124,18 @@ for (const spec of names) {
   }
   if (C.kit === 'mcbibbims') paintMcBibbims(pictures, prims, uvPos, { face, jointPos, wrists });
   const paint = await atlasAndMask(sharp, pictures, prims, uvPos, { C, height, face, jointPos, name: S, wrists });
+  // MCBIBBIMS: a second outfit is the atlas's texels that differ, cut to their box and clear elsewhere: the game lays it over the first
+  const night = pictures.night && await (async () => {
+    const other = (await atlasAndMask(sharp, { ...pictures, ...pictures.night }, prims, uvPos, { C, height, face, jointPos, name: S, wrists })).atlas, A = paint.atlas;
+    let x0 = 1024, y0 = 1792, x1 = 0, y1 = 0;
+    const differs = (i) => Math.abs(A[i] - other[i]) + Math.abs(A[i + 1] - other[i + 1]) + Math.abs(A[i + 2] - other[i + 2]) > 2;
+    for (let y = 0; y < 1792; y++) for (let x = 0; x < 1024; x++) if (differs((y * 1024 + x) * 4)) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x + 1); y1 = Math.max(y1, y + 1); }
+    x0 &= ~1; y0 &= ~1; x1 += x1 & 1; y1 += y1 & 1;
+    const w = x1 - x0, h = y1 - y0, cut = Buffer.alloc(w * h * 4);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = ((y + y0) * 1024 + x + x0) * 4; if (differs(i)) { other.copy(cut, (y * w + x) * 4, i, i + 3); cut[(y * w + x) * 4 + 3] = 255; } }
+    const pic = () => sharp(cut, { raw: { width: w, height: h, channels: 4 } }), q = { quality: 82, alphaQuality: 100, effort: 6 };
+    return { at: [x0, y0, w, h], full: await pic().webp(q).toBuffer(), low: await pic().resize(w / 2, h / 2).webp(q).toBuffer() };
+  })();
   const HEAD_C = new THREE.Vector3((face.LEye.x + face.REye.x) / 2, face.LEye.y + 0.02, jointPos[3].z);
   // weld: one vertex list for body, head and opacity, uv in the atlas
   const RECT = { body: [0, 0, 1024, 1024], head: [0, 1024, 768, 768], ...paint.slots }, AW = 1024, AH = 1792;
@@ -280,9 +292,10 @@ for (const spec of names) {
     head.writeUInt32LE(0x46546c67, 0); head.writeUInt32LE(2, 4); head.writeUInt32LE(28 + js.length + bin.length, 8);
     h1.writeUInt32LE(js.length, 0); h1.writeUInt32LE(0x4e4f534a, 4); h2.writeUInt32LE(bin.length, 0); h2.writeUInt32LE(0x004e4942, 4);
     const low = name.toLowerCase(), dir = set ? `${out}/low` : out;
+    if (night) writeFileSync(`${dir}/${low}.night.webp`, set ? night.low : night.full);
     writeFileSync(`${dir}/${low}.glb`, Buffer.concat([head, h1, js, h2, bin])); writeFileSync(`${dir}/${low}.mask.png`, set ? paint.maskLow : paint.mask);
-    const r = { v: 2, name, ...(C.src ? { from: S } : {}), file: `${low}.glb`, mask: `${low}.mask.png`, bytes: 28 + js.length + bin.length, height, sex: /Female/.test(S) ? 'f' : 'm', age: C.age, build: C.build, tone: C.tone, tags: C.tags, tris, skin: paint.skin, mean: paint.mean };
-    (set ? reportLow : report).push(r); console.log(name, set || 'full', r.bytes, 'img', imgRaw.byteLength, 'mask', (set ? paint.maskLow : paint.mask).length, JSON.stringify(tris), 'hands', handX.n);
+    const r = { v: 2, name, ...(C.src ? { from: S } : {}), file: `${low}.glb`, mask: `${low}.mask.png`, bytes: 28 + js.length + bin.length, height, sex: /Female/.test(S) ? 'f' : 'm', age: C.age, build: C.build, tone: C.tone, tags: C.tags, tris, skin: paint.skin, mean: paint.mean, ...(night ? { night: { file: `${low}.night.webp`, at: night.at } } : {}) };
+    (set ? reportLow : report).push(r); console.log(name, set || 'full', r.bytes, 'img', imgRaw.byteLength, ...(night ? ['night', (set ? night.low : night.full).length, night.at.join(',')] : []), 'mask', (set ? paint.maskLow : paint.mask).length, JSON.stringify(tris), 'hands', handX.n);
   }
 }
 for (const [dir, rep] of [[out, report], [`${out}/low`, reportLow]]) {      // people baked now replace their rows, the rest stay

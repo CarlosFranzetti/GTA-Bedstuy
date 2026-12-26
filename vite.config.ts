@@ -100,19 +100,19 @@ function cameoPeople(): Plugin {
     configureServer(server) {
       if (!on) return;
       server.middlewares.use((req, res, next) => {
-        const m = /\/rocket\/((?:low\/)?)([a-z0-9_]+\.(?:glb|mask\.png|json))$/.exec((req.url ?? '').split('?')[0]!);
+        const m = /\/rocket\/((?:low\/)?)([a-z0-9_]+\.(?:glb|mask\.png|night\.webp|json))$/.exec((req.url ?? '').split('?')[0]!);
         if (!m || !existsSync(`${dir}/${m[1]}${m[2]}`)) return next();
         const [, set, file] = m as unknown as [string, string, string];
         const body = file === 'index.json' ? merged(set, `${pub}/${set}index.json`) : readFile(`${dir}/${set}${file}`);
-        void body.then((b) => { res.setHeader('Content-Type', file.endsWith('json') ? 'application/json' : file.endsWith('png') ? 'image/png' : 'model/gltf-binary'); res.end(b); }, next);
+        void body.then((b) => { res.setHeader('Content-Type', file.endsWith('json') ? 'application/json' : file.endsWith('png') ? 'image/png' : file.endsWith('webp') ? 'image/webp' : 'model/gltf-binary'); res.end(b); }, next);
       });
     },
     async closeBundle() {
       if (!on || !existsSync(`${out}/index.json`)) return;
       for (const set of ['', 'low/']) {
         await mkdir(`${out}/${set}`, { recursive: true });
-        for (const e of await rows(`${dir}/${set}index.json`) as { file: string; mask: string }[])
-          for (const f of [e.file, e.mask]) await copyFile(`${dir}/${set}${f}`, `${out}/${set}${f}`);
+        for (const e of await rows(`${dir}/${set}index.json`) as { file: string; mask: string; night?: { file: string } }[])
+          for (const f of [e.file, e.mask, ...(e.night ? [e.night.file] : [])]) await copyFile(`${dir}/${set}${f}`, `${out}/${set}${f}`);
         await writeFile(`${out}/${set}index.json`, await merged(set, `${out}/${set}index.json`));
       }
     },
