@@ -4580,3 +4580,5 @@ Done: four loading picture directions (sheet docs/swarm/teams/sheets/loadart2.jp
 
 ### 2026-12-26T00:14:05Z · Nora (RESOURCES)
 Writing docs/swarm/tasks/RESOURCES.md: free computers, the owner's Mac, plugins, three first steps.
+### 2026-12-25T23:49:23Z · Nadia (FACADEKIT)
+record types + validation + builder in src/world/landmarks/facadeKit/, kind 'facade' hooked into the landmarks layer, 9 tests green, tsc clean. Now placing sample lots on the real map.
