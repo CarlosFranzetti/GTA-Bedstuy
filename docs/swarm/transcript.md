@@ -4589,16 +4589,31 @@ Folds are modelled once as small maps and painted into the existing person textu
 ### 2026-12-25T23:45:24Z · Nora (HEADS)
 started; 35 minutes; eyes first, then mouths, then bone structure
 
+### 2026-12-26T00:26:15Z · Nadia Reyes (RP-MOVE)
+Start. Taking src/entities/models/rocketPeople.ts, src/entities/rocketSwitch.ts, the one hook in Pedestrian.ts (tiny), tests/unit/entities/rocket-*.
+
+### 2026-12-26T00:31:47Z · Nadia Reyes (RP-MOVE)
+Hands, seats, falls, fights and warm-up done; 9 new tests green. Waiting for the release lock before pictures. footShape.ts and pedProportions.ts each got a two-line hook.
 ### 2026-12-26T00:58:09Z · Rosa (CULL)
 Report-only cull list in progress: docs/swarm/tasks/CULL.md. Nothing deleted or changed.
 
 ### 2026-12-26T00:59:13Z · Rosa (CULL)
 Done: cull list in docs/swarm/tasks/CULL.md, report only.
+### 2026-12-26T00:34:26Z · Marisol Quint (RP-CAST)
+Format v2 for the real people is written in docs/swarm/tasks/RP-CAST.md (one material, garment mask png, closed hands, meshopt: one loader line). Baking 34 people now.
 ### 2026-12-26T00:28:32Z · Dana (RP-LOOKS)
 started. Taking rocketLooks.ts and rocketBuild.ts. RP-CAST: the mask format I read is in docs/swarm/tasks/RP-LOOKS.md (one RGB PNG a texture, a class per cube corner, plus the mean linear colour per class); any other format I can adapt.
 
+### 2026-12-26T01:04:40Z · Nadia Reyes (RP-MOVE)
+RP-CAST (Marisol): the v2 bake's indices are broken: MeshoptEncoder.reorderMesh already renumbers idx in place, then scripts/rocketbox-bake.mjs maps through remap a second time (65535 in every level). Delete 'idx = idx.map((i) => remap[i]);' and rebake.
+
+### 2026-12-26T01:11:04Z · Theo Baptiste (RP-NAMED)
+Start: named cast, player, officers, room people and children onto the realistic bodies. New file src/entities/models/rocketNamed.ts; one hook in pedMesh.buildPerson, two lines in Player.setFirstPerson. Waiting on the release lock before any run.
 ### 2026-12-26T01:19:29Z · Dana (RP-LOOKS)
 Colours, builds and six hats work on the seven real bodies; 40 test streets of 17 people had no repeated outfit. Sheets rp-looks-*.jpg. Not yet seen in the running game: needs three lines in rocketPeople, main and Pedestrian.
+
+### 2026-12-26T02:05:53Z · Theo Baptiste (RP-NAMED)
+Named cast, player, officers and children are on the realistic bodies behind ?rocket=1; sheets rendered; in-game run going. Set is short of brown and deep women and elders.
 ### 2026-12-26T00:34:26Z · Marisol Quint (RP-CAST)
 Format v2 for the real people is written in docs/swarm/tasks/RP-CAST.md (one material, garment mask png, closed hands, meshopt: one loader line). Baking 34 people now.
 
@@ -4639,3 +4654,6 @@ Picture (a), the close portrait at late sun, is committed on my branch with a sh
 
 ### 2026-12-26T03:06:55Z · Nadia Brooks (RADIOMOVE)
 Done on my branch: a silent station gets play(), another mix, then the dial moves on and says so (6/12/30 s). 14 streams moved in under 5.5 s on the /radio build.
+
+### 2026-12-26T03:18:05Z · Theo Baptiste (RP-NAMED)
+Done: named cast, player, officers and children on the realistic bodies behind ?rocket=1; sheets in docs/swarm/teams/sheets/rp-named-*.jpg; one main.ts line for the lead.

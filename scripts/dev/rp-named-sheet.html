@@ -1,0 +1,64 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>rp-named sheet</title><style>html,body{margin:0;background:#c9ced4;overflow:hidden}canvas{display:block}</style></head>
+<body><script type="module">
+// RP-NAMED: our named people, old body (top row) beside the realistic one (bottom row). ?set=cast|more&shot=front|3q|faces
+//   SHEET=rp-named-sheet SWARM_SMALL=1 scripts/swarm-render.sh node scripts/dev/grip-sheet.mjs <outDir> --views "cast~set=cast~shot=front;..."
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { Rng } from '@/core/Rng';
+import { MaterialLibrary } from '@/textures/MaterialLibrary';
+import { PED_SPECS, registerSpec } from '@/textures/painters/ped';
+import { buildPerson, loadPeople } from '@/entities/models/pedMesh';
+import { setPeopleMode } from '@/textures/painters/pedMode';
+import { AnimController } from '@/entities/anim/controller';
+import { PLAYER_GAIT } from '@/entities/anim/gait';
+import { loadRocket } from '@/entities/models/rocketPeople';
+import { buildNamed, enableRocketNamed } from '@/entities/models/rocketNamed';
+import { personSwap } from '@/entities/models/pedMesh';
+import { castVariant } from '@/game/story/cast/specs';
+
+const q = new URLSearchParams(location.search), view = q.get('shot') ?? 'front', set = q.get('set') ?? 'cast';
+await loadPeople(); setPeopleMode('skin'); await loadRocket('/rocket/'); await enableRocketNamed('/rocket/'); personSwap.fn = null;
+const id = (v) => PED_SPECS.findIndex((s) => s.id === v);
+const first = (f) => PED_SPECS.findIndex(f);
+const civ = (p) => first((s) => s.role === 'civilian' && p(s));
+const mo = registerSpec({ ...PED_SPECS[civ((s) => s.group === 'sa' && s.sex === 'm' && s.age === 'adult')], id: 'mohammed', seed: 'mohammed', weight: 0 });
+const SETS = {
+  cast: ['pedro', 'lana', 'adele', 'stavros', 'akira'].map((n) => [n, castVariant(n)]).concat([['odette', id('odette')], ['mohammed', mo]]),
+  cast2: ['clem', 'kyle', 'margo', 'remy', 'hollis'].map((n) => [n, castVariant(n)]).concat([['dj', id('dj')], ['pedro night', castVariant('pedro', 'night')]]),
+  more: [['officer 1', id('cop')], ['officer 2', id('cop')], ['officer 3', id('cop')], ['bartender', id('ba-durag')],
+    ['boy', civ((s) => s.age === 'kid' && s.sex === 'm' && s.group !== 'hj')], ['girl', registerSpec({ ...PED_SPECS[civ((s) => s.age === 'kid')], id: 'girl', seed: 'girl', sex: 'f', weight: 0 })],
+    ['elder woman', civ((s) => s.age === 'old' && s.sex === 'f')], ['elder man', civ((s) => s.age === 'old' && s.sex === 'm' && s.group !== 'hj')]],
+};
+const people = SETS[set];
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xc9ced4);
+const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.55;
+const sun = new THREE.DirectionalLight(0xfff2dc, 2.2); sun.position.set(-2, 4, -3); scene.add(sun, new THREE.HemisphereLight(0xbfd8ff, 0x6a5a48, 0.6));
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ color: 0x9a9da0, roughness: 1 })); floor.rotation.x = -Math.PI / 2; scene.add(floor);
+const materials = new MaterialLibrary(new Rng(7)); materials.carPaintDetail?.(); materials.setEnvironment?.(scene.environment);
+renderer.setPixelRatio(1); document.body.appendChild(renderer.domElement);
+const faces = view === 'faces', cw = faces ? 260 : 240, ch = faces ? 300 : 500, W = cw * people.length, H = ch * 2;
+renderer.setSize(W, H); renderer.setScissorTest(true);
+const info = [];
+for (const row of [0, 1]) people.forEach(([name, variant], i) => {
+  const spec = PED_SPECS[variant];
+  const seed = spec.role === 'cop' ? name : spec.seed ?? spec.id;
+  const m = row === 0 ? buildPerson(materials, new Rng(name), { variant, heightScale: 1 }) : buildNamed(spec, seed, variant);
+  if (!m) { info.push(`${name}: none`); return; }
+  const a = new AnimController(m, PLAYER_GAIT); for (let k = 0; k < 90; k++) a.update(1 / 60, { speed: 0 });
+  const lod = m.group.getObjectByName('pedLod'); lod.autoUpdate = false; lod.levels.forEach((l, k) => { l.object.visible = k === 0; });
+  scene.add(m.group); m.group.updateMatrixWorld(true);
+  const cam = new THREE.PerspectiveCamera(faces ? 20 : 30, cw / ch, 0.05, 50);
+  const dir = view === '3q' ? new THREE.Vector3(-0.7, 0.12, -0.72) : faces ? new THREE.Vector3(-0.18, 0.04, -1) : new THREE.Vector3(0, 0.1, -1);
+  const head = new THREE.Vector3().setFromMatrixPosition(m.head.matrixWorld);
+  const eye = faces ? new THREE.Vector3(0, head.y + 0.09 * m.group.scale.y, 0) : new THREE.Vector3(0, 0.93, 0);
+  cam.position.copy(eye).addScaledVector(dir.normalize(), faces ? 1.35 : 3.9); cam.lookAt(eye);
+  renderer.setViewport(i * cw, (1 - row) * ch, cw, ch); renderer.setScissor(i * cw, (1 - row) * ch, cw, ch);
+  renderer.render(scene, cam);
+  info.push(`${name}${row ? ':' + (m.group.userData.rocket ?? '') : ''}`);
+  scene.remove(m.group);
+});
+window.__ready = { W, H, people: info };
+</script></body></html>

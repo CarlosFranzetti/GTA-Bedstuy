@@ -1370,8 +1370,13 @@ export function* lookSteps(materials: IMaterialLibrary, variant: number, chunk?:
   for (const d of lookLevels(phone)) { yield; yield* geometryForSteps(shape, variant, d); }
 }
 
+/** RP-NAMED: set by rocketNamed.ts behind `?rocket=1`: may hand back a realistic person in place of the one just built. null: nothing changes. */
+export const personSwap: { fn: ((own: PedModel, opts: PedOptions, seed: string) => PedModel) | null } = { fn: null };
+let swaps = 0;
+
 /** Drop-in for pedBodyHi.buildPedModel: the MakeHuman people when loaded, else PEDHI's procedural ones. */
 export function buildPerson(materials: IMaterialLibrary, rng: Rng, opts: PedOptions = {}): PedModel {
-  return buildMhPedModel(materials, rng, opts) ?? buildProcedural(materials, rng, opts);
+  const own = buildMhPedModel(materials, rng, opts) ?? buildProcedural(materials, rng, opts);
+  return personSwap.fn ? personSwap.fn(own, opts, `p${swaps++}`) : own;
 }
 export type { PedDetail, HiTile };
