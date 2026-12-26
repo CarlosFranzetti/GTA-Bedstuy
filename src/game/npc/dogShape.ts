@@ -11,7 +11,7 @@ const hex = (h: string, k = 1): RGB => { const n = parseInt(h.slice(1), 16), l =
 const BUILDS = [
   { scale: 1, leg: 1, barrel: 1.12, muzzle: 0.86, flop: true, tail: 0 }, // a medium street mutt
   { scale: 0.62, leg: 0.72, barrel: 1.2, muzzle: 0.68, flop: false, tail: 1 }, // a small terrier
-  { scale: 1.14, leg: 1.06, barrel: 1.05, muzzle: 0.98, flop: false, tail: 0 }, // a big lean shepherd
+  { scale: 1.03, leg: 1.04, barrel: 1.05, muzzle: 0.98, flop: false, tail: 0 }, // a big lean shepherd
 ] as const;
 /** coat, the paler underside and muzzle, the ears and back */
 const COATS: ReadonlyArray<readonly [string, string, string]> = [['#8a6340', '#c9a878', '#5b3d27'], ['#2f2a27', '#6e5138', '#1d1a19'], ['#cbb691', '#e4d7bd', '#a48a62'], ['#8f8a84', '#c9c5bd', '#5f5b57'], ['#5f4330', '#a8835c', '#382619'], ['#b5743c', '#e0c49c', '#8a5228']];

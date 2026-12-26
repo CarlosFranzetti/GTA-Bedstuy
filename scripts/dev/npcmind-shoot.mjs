@@ -67,7 +67,7 @@ try {
       bus: () => { const m = N().filter((m) => m.obj === 'busStop' && m.ped.npcHolding); return m.length ? m : null; },
       argue: () => { const g = n.gatherings.find((g) => g.kind === 'argue' && g.members.length === 2 && g.members.every((m) => m.ped.npcHolding && m.ped.currentReaction)); return g && g.members; },
       vendor: () => { const m = N().find((m) => m.prop?.kind === 'table'); return m && [m]; },
-      group: () => { const g = n.gatherings.find((g) => g.kind !== 'argue' && g.members.filter((m) => m.ped.npcHolding).length > 2); return g && g.members.filter((m) => m.ped.npcHolding); },
+      group: () => { const g = n.gatherings.find((g) => g.kind !== 'argue' && g.members.filter((m) => m.ped.npcHolding).length > 1); return g && g.members.filter((m) => m.ped.npcHolding); },
       job: () => { const c = n.jobs?.current; if (!c || c.phase !== 'offered') return null; const m = N().find((m) => m.ped.body.pos === c.giver); return m && m.ped.npcHolding ? [m] : null; },
       dog: () => { const m = N().find((m) => m.dog && m.ped.pose === 'walk'); return m && [m]; },
       shelter: () => { const m = N().filter((m) => m.obj === 'shelter' && m.ped.npcHolding); return m.length ? m : null; },
