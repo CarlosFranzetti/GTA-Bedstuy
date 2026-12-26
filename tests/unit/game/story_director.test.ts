@@ -250,7 +250,8 @@ describe('the announcer reads story bulletins and ads', () => {
 
   it('reads a fresh bulletin shortly after it is unlocked (not after the 8 minute gap), once only', () => {
     const a = announcer({ bulletins: ['Overnight, paper appeared.'] });
-    for (let i = 0; i < 4; i++) a.update(1); // pass the tune-in ID
+    for (let i = 0; i < 8; i++) a.update(1); // pass the tune-in ID (it waits for 5 s of music alone: RADIOSTART)
+    expect(a.history.some((h) => h.text.includes('Overnight, paper appeared.'))).toBe(false);
     a.update(ANNOUNCER_NEWS_GAP_S);
     for (let i = 0; i < 10; i++) a.update(1);
     expect(a.history.some((h) => h.text.includes('Overnight, paper appeared.'))).toBe(true);
