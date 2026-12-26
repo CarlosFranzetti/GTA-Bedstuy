@@ -102,8 +102,8 @@ export function ageHead(d, age, donors) {
     fold(mul, [[910, 1190], [980, 1204], [1022, 1206]], 5, 0.08 * k);
     for (const cx of [881, 1163]) for (let y = 590; y < 660; y++) for (let x = cx - 80; x < cx + 80; x++) mul[y * N + x] *= 1 - 0.07 * k * (1 - step(0.4, 1, ell(x, y, cx, 614, 72, 24))) * open(x, y);
   }
-  for (let n = 0; n < 140 * (age.spots ?? 0); n++) {
-    const cx = 790 + rnd() * 465, cy = rnd() < 0.3 ? 390 + rnd() * 100 : 600 + rnd() * 150, r = 2.5 + rnd() * 4.5, a = 0.08 + rnd() * 0.16;
+  for (let n = 0; n < 90 * (age.spots ?? 0); n++) {
+    const cx = 790 + rnd() * 465, cy = rnd() < 0.3 ? 390 + rnd() * 100 : 600 + rnd() * 150, r = 2.5 + rnd() * 4.5, a = 0.06 + rnd() * 0.11;
     for (let y = Math.floor(cy - r); y <= cy + r; y++) for (let x = Math.floor(cx - r); x <= cx + r; x++) mul[y * N + x] *= 1 - a * (1 - step(0.3, 1, Math.hypot(x - cx, y - cy) / r)) * open(x, y);
   }
   for (let i = 0; i < N * N; i++) if (mul[i] !== 1) for (let c = 0; c < 3; c++) d[i * 4 + c] = clamp(d[i * 4 + c] * mul[i] ** (c === 0 ? 0.85 : c === 1 ? 1 : 1.08), 0, 255);
@@ -116,13 +116,14 @@ export function ageHead(d, age, donors) {
     }
   }
   if (age.grey) greyPicture(d, age.grey, (x, y, i) => {
-    const sl = 0.3 * skin[0] + 0.59 * skin[1] + 0.11 * skin[2], dark = 1 - step(0.5, 0.78, lum(d, i) / sl);
-    if (y > 1500 || (y > 1250 && (x < 690 || x > 1360))) return x > 620 ? 1 : 0;      // the hair pieces at the foot of the picture (not the mouth, teeth and eye at the left)
+    const sl = 0.3 * skin[0] + 0.59 * skin[1] + 0.11 * skin[2], l = lum(d, i), dark = (1 - step(0.45, 0.72, l / sl)) * step(3, 8, l);
+    if (!dark) return 0;
+    if (y > 1450) return x > 620 ? dark : 0;   // the hair pieces at the foot of the picture (not the mouth, teeth and eye at the left)
     const brow = 1 - step(0.7, 1.1, Math.min(ell(x, y, 878, 515, 100, 24), ell(x, y, 1166, 515, 100, 24)));
     const beard = age.beard ? 1 - step(0.8, 1.15, ell(x, y, MID, 1010, 190, 95)) : 0;
-    const face = ell(x, y, MID, 690, 305, 330), ears = Math.min(ell(x, y, 640, 690, 75, 130), ell(x, y, 1404, 690, 75, 130));
-    const scalp = step(0.88, 1.05, face) * step(0.8, 1.2, ears) * (y < 930 ? 1 : 0);
-    return Math.max(brow * dark * 0.75, beard * dark, scalp * dark);
+    const face = ell(x, y, MID, 690, y > 690 ? 430 : 320, 330), ears = Math.min(ell(x, y, 545, 800, 80, 150), ell(x, y, 1500, 800, 80, 150));
+    const scalp = step(0.9, 1.05, face) * step(0.85, 1.25, ears) * (1 - step(850, 940, y));
+    return Math.max(brow * dark * 0.5, beard * dark * 0.7, scalp * dark);
   });
   return d;
 }
@@ -133,8 +134,10 @@ export function greyPicture(d, amount, where) {
   for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) {
     const i = (y * w + x) * 4, m = where(x, y, i);
     if (m <= 0.01) continue;
-    const l = lum(d, i), h = Math.sin((x >> 2) * 12.9898 + (y >> 4) * 78.233) * 43758.5453, noise = h - Math.floor(h);
-    const g = clamp(62 + l * 1.75 + (noise - 0.5) * 42, 0, 214), a = m * clamp(amount * (0.65 + noise * 0.7));
+    const l = lum(d, i), hash = (u, v) => { const h = Math.sin(u * 12.9898 + v * 78.233) * 43758.5453; return h - Math.floor(h); };
+    const fine = hash(x >> 1, y >> 2), fx = x / 23, fy = y / 31, ix = Math.floor(fx), iy = Math.floor(fy), tx = fx - ix, ty = fy - iy;      // salt and pepper: whole locks differ
+    const patch = (hash(ix, iy) * (1 - tx) + hash(ix + 1, iy) * tx) * (1 - ty) + (hash(ix, iy + 1) * (1 - tx) + hash(ix + 1, iy + 1) * tx) * ty;
+    const g = clamp(48 + l * 1.7 + (fine - 0.5) * 26, 0, 205), a = m * clamp(amount * (0.35 + patch * 1.1));
     for (let c = 0; c < 3; c++) d[i + c] = d[i + c] + (g * (c === 0 ? 1.01 : c === 2 ? 0.985 : 1) - d[i + c]) * a;
   }
 }
