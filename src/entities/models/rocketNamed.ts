@@ -15,7 +15,7 @@ import { PedLod } from './pedBodyHi';
 import { personSwap } from './pedMesh';
 import type { PedModel } from './pedBody';
 import { buildRocketPerson, rocketCount, rocketTemplate, type RocketTemplate } from './rocketPeople';
-import { lookFor, loadCastLooks, metaOf, skinTone, type CastEntry, type RocketLook, type V3 } from './rocketLooks';
+import { lookFor, loadCastLooks, metaOf, type CastEntry, type RocketLook, type V3 } from './rocketLooks';
 import { bodyFrom, buildKey, buildShapeOf, dressRocket, RK_BONES, SOURCE_BMI, type BodySource, type LevelName, type RocketDress } from './rocketBuild';
 import { ROCKET_HATS } from './rocketHats';
 import { RocketHands, type HandShapes } from './rocketHands';
@@ -61,12 +61,6 @@ const TONE_L: Record<string, number> = { deep: 32, brown: 45, tan: 58, light: 68
 const h32 = (s: string): number => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13; return h >>> 0; };
 const roll = (s: string): number => h32(s) / 4294967296;
 
-/** flat swatches come out loud on a photographed fold: a little grey and a little darker */
-function calm(hex: string): string {
-  const n = parseInt(hex.slice(1), 16) || 0, r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255, y = 0.3 * r + 0.59 * g + 0.11 * b;
-  return `#${[r, g, b].map((v) => Math.round((y + (v - y) * 0.82) * 0.92).toString(16).padStart(2, '0')).join('')}`;
-}
-
 /** bodies kept for named people and never dealt to strangers, so nobody on the street is Pedro's double */
 const RESERVED = new Set(['Male_Adult_12', 'Female_Adult_01']);
 /** clothes that say a job or a faith: only for someone whose spec says the same */
@@ -90,17 +84,6 @@ function misfit(b: Body, s: PedSpec): number {
   return d;
 }
 
-/**
- * The tone asked of the shader stays close to the photograph (owner's look approved, lead, 26 Dec: a deep-skinned person gets a face photographed
- * deep or brown, never a light face painted dark; the darkest tone turns grey). Brown and deep faces are left as they are; a tan or light one is
- * never tinted more than one step (10 L*) below the body's own tone.
- */
-export const floorTone = (tone: string | undefined): number => TONE_L[tone ?? 'tan'] - 10;
-export function safeSkin(want: string | undefined, tone: string | undefined): string | undefined {
-  if (!want || tone === 'brown' || tone === 'deep') return undefined;
-  const floor = floorTone(tone);
-  return lstar(want) >= floor ? want : skinTone(want, [floor, 100], 'floor');
-}
 /** a spec this dark is only ever given a face photographed brown or deep */
 export const DARK_SPEC = 50;
 const darkBody = (b: Body): boolean => b.tone === 'brown' || b.tone === 'deep';
@@ -141,12 +124,12 @@ export function personFor(spec: PedSpec, seed: string, bodies: readonly Body[]):
   const meta = metaOf(body.name); if (!meta) return null;
   const own = spec.role === 'player' && !fixed ? { ...spec, id: `player-${spec.group}`, seed: `player-${spec.group}` } : spec;   // one build for the player, whatever is worn
   const look = lookFor(meta, own, own === spec ? seed : own.seed!);
-  const under = spec.top.under, layered = !!meta.cloth.layer;
+  // clothes: RP-JOIN's rules on the spec's own colours. Skin: the spec's (the shader keeps each face within a few steps of its photograph)
   const colour: RocketLook['colour'] = {
-    skin: safeSkin(fixed ? fixed.skin : look.colour.skin ?? spec.skin, body.tone), hair: fixed ? fixed.hair : kid || old ? undefined : spec.hairColor,      // tinting hair bleeds onto chins and foreheads: only where asked
-    top: calm(layered && under ? under : spec.top.color), layer: layered ? calm(spec.top.color) : undefined,
-    bottom: calm(spec.bottom.color), shoes: calm(spec.shoes.color),
+    ...look.colour, skin: fixed ? fixed.skin ?? spec.skin : spec.skin,
+    hair: fixed ? fixed.hair : kid || old ? undefined : spec.hairColor,      // tinting hair bleeds onto chins and foreheads: only where asked
   };
+  const layered = !!meta.cloth.layer;
   if (old && body.age !== 'elder' && !fixed) colour.hair = '#8a8a8e';
   let hat = hatIdFor(spec) as HatId | null, acc = look.accessories;
   if (fixed) { if (fixed.hat !== undefined) hat = fixed.hat; if (fixed.acc) acc = [...new Set([...fixed.acc, ...look.accessories])]; }

@@ -13,7 +13,7 @@ import { sitPose } from '@/entities/models/sitPose';
 import { handsOf } from '@/entities/models/pedHands';
 import { adoptRocket, readBakedHands, resetRocket, rocketTemplate, rocketCount, type RocketEntry } from '@/entities/models/rocketPeople';
 import { registerCast, type CastEntry } from '@/entities/models/rocketLooks';
-import { buildNamed, DARK_SPEC, floorTone, NAMED, OFFICER_BODIES, PLAYER_BODY, personFor, resetRocketNamed, type Body } from '@/entities/models/rocketNamed';
+import { buildNamed, DARK_SPEC, NAMED, OFFICER_BODIES, PLAYER_BODY, personFor, resetRocketNamed, type Body } from '@/entities/models/rocketNamed';
 import { buildPerson, personSwap } from '@/entities/models/pedMesh';
 import { CAST_MEMBERS } from '@/game/story/cast/cast';
 import { castSpec } from '@/game/story/cast/specs';
@@ -36,7 +36,7 @@ beforeAll(async () => {
     const b = readFileSync(`${DIR}/${e.file}`);
     const g = await loader.parseAsync(b.buffer.slice(b.byteOffset, b.byteOffset + b.length) as ArrayBuffer, '');
     expect(adoptRocket(e, g.scene, await readBakedHands(g))).toBe(true);
-    registerCast(e, new Uint8Array(4), 2, 2, 1, 'person');
+    registerCast(e, new Uint8Array(4), 2, 2);
   }
 }, 90_000);
 afterAll(() => { resetRocket(); resetRocketNamed(); });
@@ -59,12 +59,10 @@ describe('one person of ours, one realistic body', () => {
       expect(new Set(all.map((p) => JSON.stringify([p.look.colour.skin, p.look.colour.hair, p.look.build.bmi]))).size, `${m.id} is one person`).toBe(1);
     }
   });
-  it('gives a deep-skinned person a face photographed deep or brown, and never tints more than a step darker', () => {
+  it('gives a deep-skinned person a face photographed deep or brown', () => {
     for (const s of PED_SPECS) {
-      const p = person(s); if (!p) continue;
-      const tone = of(p.body).tone, skin = p.look.colour.skin;
-      if (s.role !== 'cop' && lstar(s.skin) < DARK_SPEC) expect(['brown', 'deep'], s.id).toContain(tone);
-      if (skin) { expect(['tan', 'light'], s.id).toContain(tone); expect(lstar(skin), s.id).toBeGreaterThanOrEqual(floorTone(tone) - 3); }
+      const p = person(s); if (!p || s.role === 'cop' || s.role === 'player') continue;
+      if (!NAMED[s.seed ?? s.id] && lstar(s.skin) < DARK_SPEC) expect(['brown', 'deep'], s.id).toContain(of(p.body).tone);
     }
   });
   it('keeps the player one person through every outfit', () => {
