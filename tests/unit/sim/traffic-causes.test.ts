@@ -185,3 +185,16 @@ describe('a left turn that never gets its gap', () => {
     expect(Math.abs(v.body.pos.x)).toBeLessThan(1.5);
   });
 });
+
+describe('very long vehicles at a junction', () => {
+  it('a refuse truck or a bus keeps straight on where it can: its turns end in the other lane', () => {
+    const g = straight(20, 4, 12);
+    g.nodes.w0 = { id: 'w0', pos: { x: -16, z: -62 }, heading: -Math.PI / 2, streetId: 'w' } as LaneNode;
+    g.adjacency.w0 = []; g.adjacency.n4.push(g.edges.length); g.edges.push({ from: 'n4', to: 'w0', length: 20 } as never);
+    for (const [type, turns] of [['bus', false], ['garbage', false], ['sedan', true]] as const) {
+      const { agent } = setup(g, type, 0, -30);
+      const ways = (agent as unknown as { edgesItCanTurn(n: LaneNode, a: number[]): number[] }).edgesItCanTurn(g.nodes.n4, g.adjacency.n4);
+      expect(ways.length, type).toBe(turns ? 2 : 1);
+    }
+  });
+});

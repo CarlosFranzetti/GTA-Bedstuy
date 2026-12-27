@@ -129,6 +129,8 @@ const TURN_LEN_MIN_SCALE = 0.4;
 const TURN_WHEELBASE_SHARE = 0.6;
 const TURN_RADIUS_FREE = 6;
 const TURN_RADIUS_SLACK = 1.15;
+/** longer than this (m) a vehicle turns only where there is no way straight on: aimed at one node past the box it swings wide, into parked cars or the oncoming lane */
+const STRAIGHT_ONLY_OVER = 8;
 /** left turns yield to oncoming traffic that reaches the middle of the box within this many seconds */
 const LEFT_YIELD_TTC = 3.5;
 /** ...plus this much (s) for every metre a vehicle's half length exceeds a sedan's: a bus takes far longer to get across */
@@ -1307,6 +1309,10 @@ export class TrafficAgent {
    */
   private edgesItCanTurn(from: LaneNode, adj: number[]): number[] {
     const spec = this.vehicle.spec;
+    if (spec.length > STRAIGHT_ONLY_OVER) {
+      const ahead = adj.filter((i) => { const to = this.lanes.nodes[this.lanes.edges[i].to]; return !!to && Math.abs(angleDiff(from.heading, this.turnLook(from, to).heading)) < TURN_MIN; });
+      if (ahead.length > 0) return ahead;
+    }
     const minR = (TURN_WHEELBASE_SHARE * spec.length) / Math.tan(spec.maxSteer);
     if (minR <= TURN_RADIUS_FREE) return adj;
     const ok: number[] = [];
