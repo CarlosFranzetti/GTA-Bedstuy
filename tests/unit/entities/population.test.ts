@@ -82,3 +82,15 @@ describe('player look', () => {
     expect(getPlayerLook().variant).toBe(4);      // PEOPLE6: five data-driven wardrobes (PLAYER_LOOKS), the last is index 4
   });
 });
+
+describe('the boys of the families (COMPANY2)', () => {
+  it('dark jacket over white, dark trousers, sidelocks, no bag', () => {
+    const s = PED_SPECS.find((q) => q.id === 'hj-boy')!;
+    expect(s.gear).toBe('none');
+    expect(s.hair).toBe('peyot');
+    expect(['none', 'kippah', 'cap']).toContain(s.hat);
+    expect(s.top.sleeves).toBe('long');
+    expect(s.bottom.kind).toBe('trousers');
+    for (const c of [s.top.color, s.bottom.color]) for (const k of [1, 3, 5]) expect(parseInt(c.slice(k, k + 2), 16)).toBeLessThan(0x40);
+  });
+});

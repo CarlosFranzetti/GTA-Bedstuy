@@ -5,7 +5,7 @@ import type { Vec2 } from '@/core/Math2';
 import { createNpcLife, type NpcKnowledge, type NpcLife, type NpcOptions } from './NpcLife';
 import type { CameoHost } from './mcbibbims';
 
-export interface LoadOptions extends Pick<NpcOptions, 'scene' | 'solid' | 'crosswalkIds' | 'lite'> { cameo?: CameoHost; events: EventBus; sidewalks: Graph; lots: readonly Lot[]; real: boolean; givers?: NpcKnowledge['givers'] }
+export interface LoadOptions extends Pick<NpcOptions, 'scene' | 'solid' | 'crosswalkIds' | 'crossings' | 'lite'> { cameo?: CameoHost; events: EventBus; sidewalks: Graph; lots: readonly Lot[]; real: boolean; givers?: NpcKnowledge['givers'] }
 
 /** Landmarks (invented names) with a middle point, from the real map's landmark table; the grid map has none. */
 export async function landmarkKnowledge(real: boolean): Promise<NpcKnowledge['landmarks']> {
@@ -31,7 +31,7 @@ export async function loadNpcLife(o: LoadOptions): Promise<NpcLife> {
   if (o.real) { const f = await (await import('@/world/roadnet/furnitureData')).loadRealFurniture(); if (f) for (let i = 0; i < f.busStops.length; i += 2) stops.push({ x: f.busStops[i], z: f.busStops[i + 1] }); }
   const { INTERIORS } = await import('@/world/interiors/defs');
   const keepClear = Object.values(INTERIORS).map((d) => ({ x: d.door.x, z: d.door.z }));
-  const npc = createNpcLife({ keepClear, scene: o.scene, solid: o.solid, crosswalkIds: o.crosswalkIds, lite: o.lite, stops, events: o.events, sidewalks: o.sidewalks, lots: o.lots, knowledge: { landmarks, givers: o.givers ?? [] } });
+  const npc = createNpcLife({ keepClear, scene: o.scene, solid: o.solid, crosswalkIds: o.crosswalkIds, crossings: o.crossings, lite: o.lite, stops, events: o.events, sidewalks: o.sidewalks, lots: o.lots, knowledge: { landmarks, givers: o.givers ?? [] } });
   if (MCBIBBIMS_ON && o.real && o.cameo) {
     const { McBibbimsRegular } = await import('./mcbibbims');
     npc.cameo = new McBibbimsRegular({ host: o.cameo, record: INTERIORS.deli.door, club: INTERIORS.club.door, props: npc.props, scene: o.scene });

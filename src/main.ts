@@ -569,6 +569,7 @@ overlay.addEventListener('pointerdown', (e) => { input.notifyGesture(); if (e.po
 const touchControls = isTouch ? new TouchControls(overlay, input) : null;
 
 /** Game day counter (0 = Monday; advances when the clock wraps past midnight) for the rotating trash-bag piles. */
+const camFwd = new THREE.Vector3();
 let gameDay = 0;
 let prevHour = dayNight.timeOfDay;
 
@@ -1036,7 +1037,7 @@ game.add({
     }
 
     // ai + systems
-    traffic.update(dt, away ? lastOutside : player.body.pos);
+    traffic.update(dt, away ? lastOutside : player.body.pos, away || cutscene.active ? undefined : cam.camera.getWorldDirection(camFwd)); // COMPANY2: nobody appears where the camera looks
     cops.update(dt, away ? lastOutside : player.body.pos, player.vehicle ? player.vehicle.body : player.body);
     wanted.update(dt);
     police.update(dt); // after player.control, before player.update: a held player's velocity is zeroed here

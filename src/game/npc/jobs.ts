@@ -69,6 +69,9 @@ export class StreetJobs {
   private acc = 0;
   private seq = 0;
   private lastKind: JobKind | null = null;
+  /** castings of one job that came to nothing: the same job is asked of somebody else at once, twice */
+  private again: JobKind | null = null;
+  private misses = 0;
   private readonly rng = new Rng(Rng.hash('streetjobs'));
   private player: Vec2 = { x: 0, z: 0 };
 
@@ -84,9 +87,13 @@ export class StreetJobs {
     this.acc += dt;
     if (this.acc < 0.5) return;
     this.acc = 0;
-    if (!r) { if (!blocked && this.clock >= this.next && this.npc.places.ready && !this.m.isActive && !this.m.isFailed) this.begin(this.pickKind(hour, inVehicle)); return; }
+    if (!r) { if (!blocked && this.clock >= this.next && this.npc.places.ready && !this.m.isActive && !this.m.isFailed) { const kind = this.again ?? this.pickKind(hour, inVehicle); this.again = null; this.begin(kind); } return; }
     if (r.phase === 'casting') {
-      if (this.m.isActive || r.cast.some((c) => this.npc.isLost(c.who)) || this.clock - r.since > CASTING) { this.end(null, 12); return; }
+      if (this.m.isActive || r.cast.some((c) => this.npc.isLost(c.who)) || this.clock - r.since > CASTING) {
+        const retry = !this.m.isActive && ++this.misses < 3;
+        if (retry) this.again = r.kind; else this.misses = 0;
+        this.end(null, retry ? 0 : 12); return;
+      }
       if (r.cast.every((c) => this.npc.isReady(c.who))) this.offer(r);
       return;
     }
@@ -139,7 +146,7 @@ export class StreetJobs {
     const def = this.build(r);
     if (!def || !this.m.addStreetJob(def)) { this.end(null, 8); return; }
     if (r.kind === 'eggs') this.npc.give(r.cast[0].who, 'bag');
-    r.def = def; r.phase = 'offered'; r.offeredAt = this.clock; this.lastKind = r.kind; this.tally.offered++;
+    this.misses = 0; r.def = def; r.phase = 'offered'; r.offeredAt = this.clock; this.lastKind = r.kind; this.tally.offered++;
   }
 
   private end(how: 'helped' | 'bumped' | null, wait: number): void {

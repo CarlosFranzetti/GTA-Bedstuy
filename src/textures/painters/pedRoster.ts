@@ -55,6 +55,14 @@ const NEW_OUTFITS: Record<string, Omit<PedSpec, 'id' | 'skin'>> = {
     bottom: { kind: 'trousers', color: '#121216', trim: '#0a0a0e' }, shoes: { color: '#0e0e0e', sole: '#050505', accent: '#222222' },
     gear: 'none', gearColor: '#222222', build: 'avg', weight: 1,
   },
+  // COMPANY2: the boys of these families: dark jacket over a white shirt, dark trousers, sidelocks, a skullcap, nothing carried
+  'hasidic-boy': {
+    role: 'civilian', hair: 'peyot', hairColor: '#2a1c12', hat: 'kippah', hatColor: '#101014', hatTrim: '#101014', hatLogo: '',
+    face: { eyes: 'wide', brows: 'thin', mouth: 'smile' },
+    top: { kind: 'jacket', color: '#16161c', trim: '#0e0e12', sleeves: 'long', print: 'none', printColor: '#ffffff', under: '#f4f4f4' },
+    bottom: { kind: 'trousers', color: '#16161c', trim: '#0e0e12' }, shoes: { color: '#161616', sole: '#0a0a0a', accent: '#222222' },
+    gear: 'none', gearColor: '#222222', build: 'kid', weight: 0.9,
+  },
   'hasidic-woman': {
     role: 'civilian', hair: 'long', hairColor: '#3a2418', hat: 'none', hatColor: '#222222', hatTrim: '#ffffff', hatLogo: '',
     face: { eyes: 'dot', brows: 'arched', mouth: 'smile', lips: '#9a4a52' },
@@ -237,7 +245,7 @@ const PEOPLE: Person[] = [
   { id: 'ba-flannel', outfit: 'flannel-open', group: 'ba', sex: 'f', age: 'adult', hair: 'braids', hat: 'none', face: { ...FEM_FACE } },
   { id: 'sa-masked', outfit: 'loose-hoodie', group: 'sa', sex: 'f', age: 'adult', hair: 'long', face: { ...FEM_FACE, mask: true } },
   { id: 'ea-masked', outfit: 'office-blouse', group: 'ea', sex: 'f', age: 'adult', face: { ...FEM_FACE, mask: true }, hair: 'long' },
-  { id: 'hj-boy', outfit: 'kid-backpack', group: 'hj', sex: 'm', age: 'kid', hair: 'peyot', hat: 'none', top: { color: '#e8e8ec', print: 'none' }, bottom: { kind: 'trousers', color: '#1c1c22' }, shoes: { color: '#161616', sole: '#0a0a0a' } },
+  { id: 'hj-boy', outfit: 'hasidic-boy', group: 'hj', sex: 'm', age: 'kid' },
 ];
 
 // ---------------------------------------------------------------- the player's looks
