@@ -1,12 +1,12 @@
 /**
  * Counts traffic faults over many seeds, to compare two versions: the 5 minute tests use two seeds each, and two seeds can be lucky.
  *   CMP_KIND=grid|real CMP_SEEDS=1,2,3 CMP_OUT=/tmp/out.jsonl npx vitest run tests/unit/sim/traffic-seeds.test.ts --maxWorkers=1
- * Does nothing without CMP_SEEDS. First result (27 Dec, seeds 1 to 9 and 21): cars jammed in 4 of 10 runs on the grid map, before and after REFILL.
+ * Without CMP_SEEDS it is a test on four more seeds of each map (docs/swarm/tasks/TRAFFIC3.md). First result (27 Dec, seeds 1 to 9 and 21): cars jammed in 4 of 10 runs on the grid map, before and after REFILL.
  */
 import * as THREE from 'three';
 import { appendFileSync } from 'node:fs';
 import { runReal } from './realtraffic-run';
-import { it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { EventBus } from '@/core/Events';
 import { angleDiff } from '@/core/Math2';
 import { Rng } from '@/core/Rng';
@@ -169,9 +169,29 @@ function runTraffic(seed: number): Run {
 
 
 const E = process.env, seeds = (E.CMP_SEEDS ?? '').split(',').filter(Boolean).map(Number);
-it.skipIf(seeds.length > 0)('is a tool: give it CMP_SEEDS', () => undefined);
+const hardAi = (r: Run): number => r.impacts.filter((i) => i.strength >= 3 && ['traffic', 'cop'].includes(i.aDriver!) && ['traffic', 'cop'].includes(i.bDriver!)).length;
+
+/** TRAFFIC3: four more seeds a map than the two the 5 minute tests use, held to the same marks. Each of these showed a fault before that work. */
+const GRID_SEEDS = [2, 9];
+const REAL_SEEDS = [2, 7];
+if (seeds.length === 0) {
+  describe('more seeds: the grid map', () => {
+    for (const s of GRID_SEEDS) it(`s${s}: no jam, no red run, nobody down, under 3 hard hits`, () => {
+      const r = runTraffic(s);
+      expect({ stuck: r.stuck.slice(0, 3), red: r.redViolations, down: r.knockedDown, walk: r.onSidewalk.slice(0, 3) }).toEqual({ stuck: [], red: [], down: [], walk: [] });
+      expect(hardAi(r)).toBeLessThan(3);
+    }, 900000);
+  });
+  describe('more seeds: the real map', () => {
+    for (const s of REAL_SEEDS) it(`s${s}: no jam, no red run, nobody down, no car in a building, under 3 hard hits`, () => {
+      const r = runReal(s, 300);
+      expect({ stuck: r.stuck, red: r.redViolations, down: r.knockedDown, inBuilding: r.carInBuilding }).toEqual({ stuck: [], red: [], down: [], inBuilding: 0 });
+      expect(r.hardAi).toBeLessThan(3);
+    }, 900000);
+  });
+}
 for (const s of seeds) it(`s${s}`, () => {
-  if (E.CMP_KIND === 'grid') { const r = runTraffic(s); const hard = r.impacts.filter((i) => i.strength >= 3 && ['traffic','cop'].includes(i.aDriver!) && ['traffic','cop'].includes(i.bDriver!)).length;
-    appendFileSync(E.CMP_OUT!, JSON.stringify({ kind: 'grid', s, stuckCars: new Set(r.stuck.map((x) => x.split(' ')[0])).size, red: r.redViolations.length, hard, down: r.knockedDown.length, walk: r.onSidewalk.length }) + '\n'); }
-  else { const r = runReal(s, 300) as any; appendFileSync(E.CMP_OUT!, JSON.stringify({ kind: 'real', s, stuckCars: r.stuck.length, red: r.redViolations.length, inBuilding: r.carInBuilding, down: r.knockedDown.length, pedMin: r.pedMin }) + '\n'); }
+  if (E.CMP_KIND === 'grid') { const r = runTraffic(s);
+    appendFileSync(E.CMP_OUT!, JSON.stringify({ kind: 'grid', s, stuckCars: new Set(r.stuck.map((x) => x.split(' ')[0])).size, red: r.redViolations.length, hard: hardAi(r), down: r.knockedDown.length, walk: r.onSidewalk.length }) + '\n'); }
+  else { const r = runReal(s, 300); appendFileSync(E.CMP_OUT!, JSON.stringify({ kind: 'real', s, stuckCars: r.stuck.length, red: r.redViolations.length, inBuilding: r.carInBuilding, down: r.knockedDown.length, pedMin: r.pedMin }) + '\n'); }
 }, 900000);
