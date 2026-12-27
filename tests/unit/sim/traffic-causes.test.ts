@@ -137,3 +137,18 @@ describe('wedged behind the corner of a parked car with no way to pass', () => {
     });
   }
 });
+
+describe('time spent queued at a red is not time spent stuck behind a stalled car', () => {
+  it('on the green, the car ahead that has not rolled yet is not passed', () => {
+    let phase = 'red';
+    const lights = { hasSignal: () => true, phaseFor: () => phase, phaseTimeLeft: () => 10, update: () => {} } as unknown as SignalLights;
+    const { agent } = setup(straight(16, 8, 12), 'sedan', 0, -20, lights);
+    set(agent, 'targetId', 'n3'); set(agent, 'prevId', 'n2'); set(agent, 'blockedTime', 30);
+    const b = { id: 'b', kind: 'vehicle', shape: { kind: 'obb', halfW: 0.9, halfL: 2.3 }, pos: { x: 0, z: -30 }, vel: { x: 0, z: 0 }, heading: 0, userData: { driver: 'traffic' } };
+    const tryPass = () => (agent as unknown as { tryOvertake(...a: unknown[]): void }).tryOvertake(b, 0, -1, 1, 0, agent.target);
+    tryPass(); // on the red
+    phase = 'green';
+    tryPass();
+    expect(agent.isOvertaking).toBe(false);
+  });
+});

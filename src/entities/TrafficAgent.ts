@@ -1116,7 +1116,7 @@ export class TrafficAgent {
   private tryOvertake(blocker: Body2D, fx: number, fz: number, rx: number, rz: number, node: LaneNode): void {
     if (!this.canOvertake || this.passBody || this.state !== 'driving') return;
     // a red light ahead means a queue to wait in, but a car parked in the way is no queue
-    if ((blocker.userData as { driver?: unknown } | undefined)?.driver !== null && this.lights && this.signalQueueAhead()) return;
+    if ((blocker.userData as { driver?: unknown } | undefined)?.driver !== null && this.lights && this.signalQueueAhead()) { this.blockedTime = 0; return; }
     const sp = hyp(blocker.vel.x, blocker.vel.z);
     if (sp > PASS_BLOCKER_MAX_SPEED || PASSING.has(blocker)) return;
     const parked = (blocker.userData as { driver?: unknown } | undefined)?.driver === null;
