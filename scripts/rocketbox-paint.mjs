@@ -110,6 +110,8 @@ export async function atlasAndMask(sharp, tga, prims, uvPos, ctx) {
   // atlas
   const W = 1024, HH = 1792, A = Buffer.alloc(W * HH * 4, 255), put = (img, ch, ox, oy, w, h) => { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const s = (y * w + x) * ch, d = ((y + oy) * W + x + ox) * 4; A[d] = img[s]; A[d + 1] = img[s + 1]; A[d + 2] = img[s + 2]; A[d + 3] = ch === 4 ? img[s + 3] : 255; } };
   put(body, 3, 0, 0, 1024, 1024); put(head, 3, 0, 1024, 768, 768);
+  // HASIDIC2: texels the game is to draw a pattern on carry a lower (still opaque) alpha
+  for (const [key, w, oy] of [['body', 1024, 0], ['head', 768, 1024]]) if (tga.marks?.[key]) { const m = tga.marks[key], a = await sharp(Buffer.from(m.data), { raw: { width: m.n, height: m.n, channels: 1 } }).resize(w, w, { kernel: 'nearest' }).extractChannel(0).raw().toBuffer(); for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) A[((y + oy) * W + x) * 4 + 3] = a[y * w + x]; }
   const slots = {}; let at = 0;
   for (const k of Object.keys(SLOT)) if (tga[k]) { const h = k === 'opacity' ? 768 - at : SLOT[k]; slots[k] = [768, 1024 + at, 256, h]; const img = await get(tga[k], 256, h, true);
     // a lace fringe breaks into grey speckles at the alpha cut: made solid cloth down to a straight hem ([x0, y0, x1, hem, end] in the slot)

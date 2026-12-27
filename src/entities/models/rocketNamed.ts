@@ -79,7 +79,7 @@ function calm(hex: string): string {
 const RESERVED = new Set(['Male_Adult_12', 'Female_Adult_01', 'Elder_Female_02', 'Elder_Male_02', 'East_Male_01', 'East_Female_02', ...(CAMEO_ON ? ['McBibbims_Male'] : [])]);
 /** clothes that say a job or a faith: only for someone whose spec says the same */
 const ONLY: Record<string, (s: PedSpec) => boolean> = {
-  cameo: () => false, dressed: () => false, cook: () => false, medic: (s) => s.top.kind === 'uniform' && s.role !== 'cop', hardhat: () => false, toolbelt: () => false,
+  cameo: () => false, dressed: () => false, hasidic: () => false, cook: () => false, medic: (s) => s.top.kind === 'uniform' && s.role !== 'cop', hardhat: () => false, toolbelt: () => false,
   hijab: (s) => s.hat === 'hijab', kufi: (s) => s.hat === 'kufi' || s.hat === 'skullcap' as PedSpec['hat'], party: (s) => s.bottom.kind === 'skirt' && (s.age ?? 'adult') === 'adult',
 };
 

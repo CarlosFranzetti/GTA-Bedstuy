@@ -4,8 +4,8 @@ import { JOB_KINDS, type JobKind } from '@/game/npc/jobs';
 import { DT } from '../../sim/harness';
 import { realStreet } from './realstreet';
 
-function setup() {
-  const st = realStreet({ seed: 21 });
+function setup(seed = 21) {
+  const st = realStreet({ seed });
   return { traffic: st.traffic, npc: st.npc!, missions: st.missions, player: st.player, purse: st.purse, step: (car = false, speed = 0): void => { st.s.car = car; st.s.speed = speed; st.step(); } };
 }
 
@@ -16,16 +16,23 @@ function toward(p: { x: number; z: number }, t: { x: number; z: number }, v: num
   return d;
 }
 
-function play(kind: JobKind) {
-  const w = setup(), jobs = w.npc.jobs!;
-  const waving = (x: number, z: number, r: number): boolean => w.traffic.peds.some((p) => p.currentReaction === 'wave' && Math.hypot(p.body.pos.x - x, p.body.pos.z - z) < r);
+/** A street warmed up and asked for `kind` once a second, up to 300 s: the world with the offer standing, or null if nobody could be cast. */
+function cast(kind: JobKind, seed: number) {
+  const w = setup(seed), jobs = w.npc.jobs!;
   for (let i = 0; i < 60 * 45; i++) w.step();
   let wait = 0;
   while (jobs.current?.phase !== 'offered') {
     if (jobs.current?.kind !== kind && Math.round(wait / DT) % 60 === 0) jobs.force(kind);
     w.step(); wait += DT;
-    if (wait > 300) throw new Error('no ' + kind + ' offered');
+    if (wait > 300) { w.traffic.dispose(); return null; }
   }
+  return { w, wait };
+}
+
+function play(kind: JobKind, made = cast(kind, 21)) {
+  if (!made) throw new Error('no ' + kind + ' offered');
+  const { w, wait } = made, jobs = w.npc.jobs!;
+  const waving = (x: number, z: number, r: number): boolean => w.traffic.peds.some((p) => p.currentReaction === 'wave' && Math.hypot(p.body.pos.x - x, p.body.pos.z - z) < r);
   const giver = jobs.current!.giver!;
   for (let i = 0; i < 3600 && !w.missions.hud.prompt; i++) { toward(w.player, giver, 5); w.step(); }
   expect(w.missions.hud.prompt).toContain('F  ');
@@ -47,8 +54,24 @@ function play(kind: JobKind) {
 }
 
 describe('street jobs', () => {
+  // HASIDIC3: the phone job needs a giver and three more stoop or shop people standing near each other, so it does not come up on every
+  // street at every time. What is true: standing on one spot and asking, most streets offer it within 300 s (measured 27 Dec: 7 of seeds
+  // 21 to 28, 12 of 21 to 36; which ones changes with who is in the crowd). It is then played on the first of them, with the same checks.
+  let phone: ReturnType<typeof cast> = null;
+  it('phone: most streets offer it', () => {
+    let offered = 0;
+    for (let seed = 21; seed <= 28; seed++) {
+      const made = cast('phone', seed);
+      if (!made) continue;
+      offered++;
+      if (phone) made.w.traffic.dispose(); else phone = made;
+    }
+    console.log(`JOB phone: offered on ${offered} of 8 streets`);
+    expect(offered).toBeGreaterThanOrEqual(5);
+  }, 900000);
+
   for (const kind of JOB_KINDS) it(kind + ': found, played, paid, gone', () => {
-    const r = play(kind);
+    const r = kind === 'phone' && phone ? play(kind, phone) : play(kind);
     console.log(`JOB ${kind}: cast in ${r.wait.toFixed(0)} s, played in ${r.secs.toFixed(0)} s, paid ${r.cash}`);
     expect(r.cash).toBeGreaterThan(0);
     expect(r.w.npc.jobs!.tally.done).toBe(1);

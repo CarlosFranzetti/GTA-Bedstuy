@@ -132,7 +132,7 @@ describe('rocket people move like ours', () => {
     const rng = new Rng(3), seen: string[] = [];
     let ours = 0;
     for (let i = 0; i < 400; i++) {
-      const m = rocketPick(rng, `ped${i}`);
+      const r = rocketPick(rng, `ped${i}`), m = typeof r === 'string' ? null : r;      // a string: our own, as that person (HASIDIC)
       if (!m) { ours++; continue; }
       const body = index.find((e) => e.name === m.group.userData.rocket)!.age ?? 'adult', age = m.spec.age ?? 'adult';
       expect(age).not.toBe('teen');
@@ -279,7 +279,7 @@ describe('the looks choose the body', () => {
     const rng = new Rng(17), seen = new Set<string>();
     try {
       for (let i = 0; i < 1500; i++) {
-        const m = rocketPick(rng, `look${i}`);
+        const r = rocketPick(rng, `look${i}`), m = typeof r === 'string' ? null : r;
         if (!m) continue;
         const body = index.find((e) => e.name === m.group.userData.rocket)!.age ?? 'adult', age = m.spec.age ?? 'adult';
         expect(age).not.toBe('teen');

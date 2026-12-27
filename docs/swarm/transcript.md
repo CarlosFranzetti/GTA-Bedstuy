@@ -4875,3 +4875,32 @@ Release lock seen at 01:04 (up since 00:57); note: my short rocket test runs and
 
 ### 2026-12-27T02:40:12Z · Imani (CROWD2)
 Done, switch still off: six painted bodies, Verna's own, front light, pad give. Notes docs/swarm/tasks/CROWD2.md.
+### 2026-12-26T21:25:15Z · Menachem-free seat Dalia Ferrante (HASIDIC)
+start: realistic Hasidic neighbours. New scripts/rocketbox-hasidic.mjs, small edits in rocketbox-bake.mjs, rocketPeople/rocketStock/rocketNamed/Pedestrian. Men first.
+
+### 2026-12-26T22:17:47Z · Dalia Ferrante (HASIDIC)
+men are in: five bodies, one kit; sheets docs/swarm/teams/sheets/hasidic-*.jpg; women not started
+
+### 2026-12-26T22:38:35Z · Hester Lind (HASIDIC2)
+Start: merged HASIDIC's five men. Taking rocketbox-hasidic*.mjs, rocketbox-cast.json Hasid rows, rocketStock/People Hasidic lines. First: reference photos.
+
+### 2026-12-26T22:50:24Z · Hester Lind (HASIDIC2)
+Men re-made: curled sidelocks, beard edges, closed coat with small V, 3 hats, heavier man. Now the women.
+
+### 2026-12-26T22:58:03Z · Hester Lind (HASIDIC2)
+Women built: four bodies, one cut, 12 cloths drawn in the shader, skirts swing. Polishing, then crowd share.
+
+### 2026-12-26T23:14:24Z · Hester Lind (HASIDIC2)
+Committed cc58312a: men redone, 4 women, share by place, stride test. Now pictures.
+
+### 2026-12-27T00:18:17Z · Hester Lind (HASIDIC2)
+Done: men redone, four women, share by place, sheets hasidic2-*. One npcmind phone-job test now fails at seed 21 (fragile before too); see notes.
+
+### 2026-12-27T00:19:15Z · Noa Feld (HASIDIC3)
+Finishing round on the neighbours' dress: rocketbox-hasidic*.mjs, rocketHasidicDress.ts, those bodies, one npcmind-jobs test. Merged HASIDIC2 and the session branch.
+
+### 2026-12-27T01:00:42Z · Noa Feld (HASIDIC3)
+release-lock seen: I stopped my tests/unit/game run and hold renders, builds and test folders until it goes.
+
+### 2026-12-27T02:43:48Z · Noa Feld (HASIDIC3)
+Done: feet, lining, tichel, pillbox, waist, prints, beards, coat, phone-job test. One red test in game (mcbibbims import rule, deli.ts and waxFront.ts, not mine).
