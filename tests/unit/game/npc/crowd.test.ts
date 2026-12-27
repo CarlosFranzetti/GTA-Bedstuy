@@ -199,3 +199,43 @@ describe('the switch', () => {
     st.traffic.dispose();
   }, 900000);
 });
+
+describe('REVIEW6: giving only while the game runs', () => {
+  const offering = (now: () => number, pressed: () => boolean) => {
+    const made = setup({ x: 44, z: -84 }, 9);
+    const o = (made.crowd as unknown as { o: { now?: () => number; pads?: () => unknown[] } }).o;
+    o.now = now; o.pads = () => [{ buttons: [{ pressed: false }, { pressed: pressed() }] }];
+    made.run(5);
+    const p = made.crowd.actors.get('dell')!.ped.body.pos;
+    made.inv.add(100);
+    made.st.player.x = p.x; made.st.player.z = p.z + 1.4;     // the buttons close once the player is away
+    expect(made.crowd.talk(made.st.player, 0)).toBe(true);
+    const frame = (): void => made.crowd.update(DT, { pos: made.st.player, hour: 9, day: 4 });
+    return { ...made, frame };
+  };
+
+  it('a number key does nothing while the game is stopped', () => {
+    let t = 1000;
+    const { st, crowd, inv, frame } = offering(() => t, () => false);
+    frame();
+    const before = inv.cash;
+    t += 3000; crowd.key('Digit3');            // the pause menu: no frames, the listener still hears
+    expect(inv.cash).toBe(before);
+    frame(); frame(); crowd.key('Digit2');
+    expect(inv.cash).toBe(before - 5);
+    crowd.dispose(); st.traffic.dispose();
+  }, 900000);
+
+  it('the pad press that closed a menu is not a gift; the next one is', () => {
+    let t = 1000, down = false;
+    const { st, crowd, inv, frame } = offering(() => t, () => down);
+    frame(); frame();
+    const before = inv.cash;
+    t += 3000; down = true;                     // B closed the pause menu and is still held on the first frame back
+    frame(); t += 16; down = false; frame();
+    expect(inv.cash).toBe(before);
+    t += 16; down = true; frame(); t += 16; down = false; frame();
+    expect(inv.cash).toBe(before - 1);
+    crowd.dispose(); st.traffic.dispose();
+  }, 900000);
+});

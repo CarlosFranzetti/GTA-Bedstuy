@@ -33,6 +33,8 @@ export interface CrowdOptions {
   most: number;
   /** the pad list (default `navigator.getGamepads`) */
   pads?: () => ReadonlyArray<{ buttons: ReadonlyArray<{ pressed: boolean }> } | null>;
+  /** wall clock in ms (default `performance.now`), to tell that the game has stood still */
+  now?: () => number;
 }
 
 export type Role = 'regular' | 'bar' | 'door' | 'day';
@@ -49,6 +51,8 @@ export interface Actor {
   t: number;
 }
 
+/** ms without a running frame after which the game counts as stopped (a menu, a map, a shop) */
+const STILL_MS = 400;
 const SPAWN = 85, DROP = 115, TALK_REACH = 2.6, HEAR = 11, BODY_WAIT = 10;
 const WALK = 1.15;
 /** the tier that gets no more than this outside the bar is a phone */
@@ -118,6 +122,9 @@ export class Crowd {
   private lamp: NightLampSpot | null = null;
   /** seconds the pad's B has been held with the buttons up; -1: not held */
   private padHeld = -1;
+  /** the pad's B must be seen up before it counts: the press that closes a menu is not a gift */
+  private padLatched = false;
+  private liveAt = 0;
   private dancers: Actor[] = [];
   private readonly fetched = new Set<string>();
   private dogDir = 1;
@@ -129,7 +136,7 @@ export class Crowd {
   constructor(private readonly o: CrowdOptions) {
     if (o.events) this.offs.push(o.events.on('pedHit', (e) => this.onHit(e.id)));
     if (typeof window !== 'undefined') {
-      this.onKey = (e) => { const i = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code); if (i >= 0 && this.offering) this.give(([1, 5, 20] as const)[i]); };
+      this.onKey = (e) => this.key(e.code);
       window.addEventListener('keydown', this.onKey);
     }
   }
@@ -143,6 +150,14 @@ export class Crowd {
   /** how many times the player has given this regular something (kept with the save) */
   gifts(key: string): number { return this.wallet?.itemCount(`crowd-gave:${key}`) ?? 0; }
 
+  private now(): number { return this.o.now ? this.o.now() : typeof performance !== 'undefined' ? performance.now() : 0; }
+
+  /** 1, 2, 3 give while the buttons are up, and only while the game is running: the pause menu stops the frames, not this listener. */
+  key(code: string): void {
+    const i = ['Digit1', 'Digit2', 'Digit3'].indexOf(code);
+    if (i >= 0 && this.offering && this.now() - this.liveAt < STILL_MS) this.give(([1, 5, 20] as const)[i]);
+  }
+
   // ------------------------------------------------------------------ the frame
 
   update(dt: number, s: { pos: Vec2; hour: number; day?: number; blocked?: boolean }): void {
@@ -150,6 +165,11 @@ export class Crowd {
     // the host's count of days when it sends one; else midnights seen
     if (s.day !== undefined) this.day = s.day; else if (this.lastHour >= 0 && this.hour < this.lastHour - 12) this.day++;
     this.lastHour = this.hour;
+    if (dt > 0) {
+      const t = this.now();
+      if (t - this.liveAt >= STILL_MS) { this.padHeld = -1; this.padLatched = true; }
+      this.liveAt = t;
+    }
     this.stepPad(dt);
     this.stepDance();
     if (this.reply && this.clock >= this.reply.at) { const r = this.reply; this.reply = null; if (this.actors.get(r.a.key) === r.a && r.a.state === 'there') { this.say(r.a.name, r.line); r.a.ped.react('laugh', null, 0.3); } }
@@ -207,6 +227,7 @@ export class Crowd {
       down = Array.from(pads).some((p) => !!p?.buttons?.[1]?.pressed);
       this.showPad(Array.from(pads).some((p) => !!p), down ? this.padHeld : -1);
     }
+    if (this.padLatched) { if (!down) this.padLatched = false; return; }
     if (down) { this.padHeld = this.padHeld < 0 ? 0 : this.padHeld + dt; return; }
     if (this.padHeld >= 0 && this.offering) this.give(padAmount(this.padHeld));
     this.padHeld = -1;
