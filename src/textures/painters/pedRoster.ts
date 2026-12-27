@@ -59,7 +59,7 @@ const NEW_OUTFITS: Record<string, Omit<PedSpec, 'id' | 'skin'>> = {
   'hasidic-boy': {
     role: 'civilian', hair: 'peyot', hairColor: '#2a1c12', hat: 'kippah', hatColor: '#101014', hatTrim: '#101014', hatLogo: '',
     face: { eyes: 'wide', brows: 'thin', mouth: 'smile' },
-    top: { kind: 'jacket', color: '#16161c', trim: '#0e0e12', sleeves: 'long', print: 'none', printColor: '#ffffff', under: '#f4f4f4', open: true },
+    top: { kind: 'jacket', color: '#16161c', trim: '#0e0e12', sleeves: 'long', print: 'none', printColor: '#ffffff', under: '#f4f4f4' },
     bottom: { kind: 'trousers', color: '#16161c', trim: '#0e0e12' }, shoes: { color: '#161616', sole: '#0a0a0a', accent: '#222222' },
     gear: 'none', gearColor: '#222222', build: 'kid', weight: 0.9,
   },
