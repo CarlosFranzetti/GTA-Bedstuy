@@ -42,3 +42,16 @@ describe('a lane node missed wide', () => {
     expect(Math.abs(v.body.pos.x)).toBeLessThan(1.5);
   });
 });
+
+describe('no pass is started by a car that is not lined up with its lane', () => {
+  const blocker = { id: 'b', kind: 'vehicle', shape: { kind: 'obb', halfW: 0.9, halfL: 2.3 }, pos: { x: 0, z: -40 }, vel: { x: 0, z: 0 }, heading: 0, userData: { driver: null } };
+  const attempt = (heading: number): boolean => {
+    const { v, agent } = setup(straight(40), 'sedan', 0, -30);
+    v.body.heading = heading;
+    set(agent, 'blockedTime', 5);
+    (agent as unknown as { tryOvertake(...a: unknown[]): void }).tryOvertake(blocker, Math.sin(heading), -Math.cos(heading), Math.cos(heading), Math.sin(heading), agent.target);
+    return agent.isOvertaking;
+  };
+  it('lined up: it passes the parked car', () => expect(attempt(0)).toBe(true));
+  it('mid turn (0.8 rad off the lane): it does not', () => expect(attempt(-0.8)).toBe(false));
+});

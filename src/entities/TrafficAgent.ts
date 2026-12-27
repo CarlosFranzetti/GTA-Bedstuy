@@ -106,6 +106,8 @@ const PASS_AIM_EXTRA = 0.3;
 const OFFSET_RAY_MIN = 0.3;
 /** a blocker moving faster than this is not "stalled": nobody starts a pass around it */
 const PASS_BLOCKER_MAX_SPEED = 0.3;
+/** a pass is only started by a car lined up with its lane (rad): begun mid turn, the shift to the left throws it wide of the corner */
+const PASS_ALIGN = 0.5;
 const PASS_REAR_CLEAR = 10;
 /** oncoming traffic is fast and a pass is slow: look this far down the passing lane, on three lines across the car */
 const PASS_ATTEMPT_PERIOD = 0.25;
@@ -1103,6 +1105,7 @@ export class TrafficAgent {
     // no passing right before a stop line (a queue) or while the target is one we must stop at
     const pos = this.vehicle.body.pos;
     if (node.stopLine && dist(pos, node.pos) < 24) return;
+    if (Math.abs(angleDiff(this.vehicle.body.heading, node.heading)) > PASS_ALIGN) return;
     // adjacent lane clear for a car length and a bit
     const from = { x: pos.x - rx * OVERTAKE_SHIFT, z: pos.z - rz * OVERTAKE_SHIFT };
     const dir = { x: fx, z: fz };
