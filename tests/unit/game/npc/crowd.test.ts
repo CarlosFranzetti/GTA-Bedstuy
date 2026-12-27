@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { Inventory } from '@/game/Inventory';
 import { CROWD_ON } from '@/game/npc/loader';
-import { Crowd } from '@/game/npc/crowd/crowd';
+import { Crowd, padAmount } from '@/game/npc/crowd/crowd';
 import { CROWD, COUPLES, COYOTTO, DAY_PEOPLE, DOG_COUPLE, DOORMAN, REGULARS, crowdSize, outNow } from '@/game/npc/crowd/crowdData';
 import { BAR_TALK, DAY_TALK, DOOR_LINES, DOOR_SORE, OBJECT_LINES, PASSER_LINES, REGULAR_LINES } from '@/game/npc/crowd/crowdLines';
 import { PED_SPECS } from '@/textures/painters/ped';
@@ -27,6 +27,21 @@ describe('the words', () => {
     const n = BAR_TALK.length * 2 + DAY_TALK.length * 2;
     expect(n).toBeGreaterThanOrEqual(25); expect(n).toBeLessThanOrEqual(35);
     expect(new Set(LINES).size).toBe(LINES.length);
+  });
+});
+
+describe('the clothes (CROWD2)', () => {
+  const index = JSON.parse(readFileSync('public/rocket/index.json', 'utf8')) as Array<{ name: string; bytes: number; tags: string[] }>;
+  it('gives about two in three of the bar painted or smart clothes, on bodies the index has, and Miss Verna a body of her own', () => {
+    const own = [...CROWD, ...REGULARS.map((r) => r.who)].filter((p) => p.dress).map((p) => p.dress!.body);
+    expect(new Set(own).size).toBe(own.length);
+    expect(own).toHaveLength(6);
+    for (const b of own) { const row = index.find((r) => r.name === b)!; expect(row.tags, b).toContain('dressed'); expect(row.bytes, b).toBeLessThan(260_000); }
+    expect(REGULARS.find((r) => r.key === 'verna')!.who.bodies).not.toContain('Elder_Female_02');
+    expect(REGULARS.every((r) => r.who.worn)).toBe(true);
+  });
+  it('a tap on the pad gives $1, a hold $5, a longer one $20', () => {
+    expect([0, 0.3, 0.45, 1, 1.2, 3].map(padAmount)).toEqual([1, 1, 5, 5, 20, 20]);
   });
 });
 

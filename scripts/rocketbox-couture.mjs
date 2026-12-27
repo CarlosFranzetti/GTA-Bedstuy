@@ -113,7 +113,8 @@ export function pieces(w, part, ctx) {
     const up = head.filter((p) => p[1] > eyeY + 0.045), top = Math.max(...up.map((p) => p[1])) + 0.012;
     const xs = up.map((p) => p[0]), zs = up.map((p) => p[2]), cx = (Math.min(...xs) + Math.max(...xs)) / 2, cz = (Math.min(...zs) + Math.max(...zs)) / 2, rx = (Math.max(...xs) - Math.min(...xs)) / 2 + 0.006, rz = (Math.max(...zs) - Math.min(...zs)) / 2 + 0.006;
     const y0 = eyeY + 0.058, wide = D.hat.wide ?? 0.085;
-    for (const [lv, N] of [['close', 20], ['mid', 12], ['far', 8]]) {
+    // none on the far level: from 28 m the hat is a few pixels, and its triangles are worth more to the hands
+    for (const [lv, N] of [['close', 20], ['mid', 12]]) {
       const rings = [      // [out from the crown's ellipse, height, swatch, normal up share]
         [1, wide, y0 - 0.016, 0, 1], [1, 0, y0 + 0.004, 0, 1], [1, 0, y0 + 0.004, 1, 0], [0.99, 0, y0 + 0.026, 1, 0], [0.99, 0, y0 + 0.026, 0, 0], [0.92, 0, top, 0, 0.5], [0.45, 0, top + 0.008, 0, 1], [0.02, 0, top + 0.006, 0, 1]];
       const ids = rings.map(([f, grow, y, k, ny]) => Array.from({ length: N }, (_, i) => {
