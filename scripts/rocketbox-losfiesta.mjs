@@ -29,8 +29,8 @@ export function shapeLosFiesta(prims, face, J) {
     const ear = near(ax, y, z, { x: 0.08, y: eye - 0.022, z: J[3].z }, 0.022); dx += s * 0.004 * ear;
     p.pos[i * 3] += dx * h; p.pos[i * 3 + 1] += dy * h; p.pos[i * 3 + 2] += dz * h;
   } }
-  // hair: short and messy, standing up a little, a rough fringe falling forward
-  { const p = prims.get('head'); for (let i = 0; i < P.length / 3; i++) { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], top = ss(eye + 0.062, eye + 0.1, y); if (!top) continue; const k = (soft(x * 95 + 7, z * 80) - 0.45) * 0.011 * top, l = Math.hypot(x, y - eye - 0.02, z - J[3].z) || 1; p.pos[i * 3] += (x / l) * k; p.pos[i * 3 + 1] += ((y - eye - 0.02) / l) * k + 0.011 * top; p.pos[i * 3 + 2] += ((z - J[3].z) / l) * k; } }
+  // hair: short and neat (the owner, 27 Dec: "less messy hair the first was good"), only a little lift on top
+  { const p = prims.get('head'); for (let i = 0; i < P.length / 3; i++) { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], top = ss(eye + 0.062, eye + 0.1, y); if (!top) continue; const k = (soft(x * 95 + 7, z * 80) - 0.45) * 0.006 * top, l = Math.hypot(x, y - eye - 0.02, z - J[3].z) || 1; p.pos[i * 3] += (x / l) * k; p.pos[i * 3 + 1] += ((y - eye - 0.02) / l) * k + 0.004 * top; p.pos[i * 3 + 2] += ((z - J[3].z) / l) * k; } }
   // the trouser legs (their own islands in the picture) hang wide from the knee
   const b = prims.get('body'); for (let i = 0; i < b.pos.length / 3; i++) { const u = b.uv[i * 2], v = b.uv[i * 2 + 1]; if (v > 0.47 || (u > 0.32 && u < 0.69)) continue; const x = b.pos[i * 3], y = b.pos[i * 3 + 1], z = b.pos[i * 3 + 2], L = x < 0 ? 8 : 10, A = x < 0 ? 12 : 13, t = clamp((J[L].y - y) / (J[L].y - J[A].y)), cx = mix(J[L].x, J[A].x, t), cz = mix(J[L].z, J[A].z, t), k = 1 + 0.05 * ss(0.05, 0.3, t) + 0.2 * ss(0.3, 1, t); b.pos[i * 3] = cx + (x - cx) * mix(k, 1, 0.35); b.pos[i * 3 + 2] = cz + (z - cz) * k; }
 }
@@ -45,11 +45,8 @@ export function paintLosFiesta(pictures, prims, uvPos, { face, jointPos, eyes })
     if (eyes?.width === n) for (let y = Math.round(0.84 * n); y < n; y++) for (let x = Math.round(0.2 * n); x < 0.352 * n; x++) { const i = (y * n + x) * 4; for (let c = 0; c < 3; c++) d[i + c] = eyes.data[i + c]; } // brown eyes
     for (let t = 0; t < n * n; t++) {
       if (H.isl[t] < 0) continue; const px = t % n, py = (t / n) | 0; if (H.isl[t] !== skinIsland) continue; // mouth and eyes are islands of their own
-      const x = H.P[t * 3], y = H.P[t * 3 + 1], z = H.P[t * 3 + 2], ax = Math.abs(x), i = t * 4; let lum = 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2], g = noise(px, py), g2 = soft(px / 3, py / 3), g3 = soft(px / 1.7, py / 6);
-      const redness = d[i] / (d[i + 2] + 1);
-      let hairy = ss(108, 74, lum) * Math.max(ss(eyeY + 0.026, eyeY + 0.036, y), ss(face.LEye.z + 0.035, face.LEye.z + 0.062, z)) * (1 - ss(1.2, 0.8, Math.hypot((z - face.LEye.z - 0.092) / 0.019, (y - eyeY + 0.022) / 0.034)));
-      // the fringe: strands combed forward and across, ending raggedly on the forehead
-      if (z < face.LEye.z + 0.055 && y > eyeY + 0.036) { const a = x + (y - eyeY - 0.06) * 0.45, end = eyeY + 0.069 - 0.023 * soft(a * 150 + 3, 1.5) - 0.012 * soft(a * 520 + 9, 4.5) + ax * ax * 1.5, f = ss(end - 0.0012, end + 0.0022, y); if (f > hairy) { hairy = f; lum = mix(lum, 34 + 44 * soft(a * 900, y * 60) + 14 * g, f); const base = [56, 42, 33]; for (let c = 0; c < 3; c++) d[i + c] = mix(d[i + c], base[c] * (lum / 62), f); } }
+      const x = H.P[t * 3], y = H.P[t * 3 + 1], z = H.P[t * 3 + 2], ax = Math.abs(x), i = t * 4, lum = 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2], g = noise(px, py), g2 = soft(px / 3, py / 3), g3 = soft(px / 1.7, py / 6);
+      const redness = d[i] / (d[i + 2] + 1), hairy = ss(108, 74, lum) * Math.max(ss(eyeY + 0.026, eyeY + 0.036, y), ss(face.LEye.z + 0.035, face.LEye.z + 0.062, z)) * (1 - ss(1.2, 0.8, Math.hypot((z - face.LEye.z - 0.092) / 0.019, (y - eyeY + 0.022) / 0.034)));
       for (let c = 0; c < 3; c++) d[i + c] = clamp(d[i + c] * mix(L.skin[c], 1, hairy), 0, 255);
       if (redness > 1.5 && !hairy) { d[i] *= 0.965; d[i + 1] *= 1.01; } // the source is pink; he is not
       if (hairy > 0) { // brown on top, grey coming in over the ears
@@ -102,26 +99,4 @@ export function paintLosFiesta(pictures, prims, uvPos, { face, jointPos, eyes })
     }
     bleed(d, B.isl, n, painted);
   }
-}
-
-/** locks of hair, over the picture's own: rough on top, a broken fringe down the forehead. Thin tapering strips, seen from both sides, coloured from the head picture's own hair. */
-export function losFiestaKit(w, part, { face, jointPos, atlas }) {
-  const out = { close: [], mid: [], lean: [], far: [] }, eye = face.LEye.y, c = { x: 0, y: eye + 0.03, z: jointPos[3].z }, spots = [];
-  for (const j of new Set(part.head)) { const x = w.pos[j * 3], y = w.pos[j * 3 + 1], z = w.pos[j * 3 + 2]; if (y > eye + (z < face.LEye.z + 0.045 ? 0.058 : 0.068)) spots.push([x, y, z, j]); }
-  const crown = spots.filter((p) => p[1] > eye + 0.095);
-  let q = 0; const rand = () => noise(++q, 3.7);
-  const lock = (at, dir, len, wide, bend, lists) => {
-    const [x, y, z] = at, first = w.pos.length / 3, side = [dir[2], 0.15 * (rand() - 0.5), -dir[0]], sl = Math.hypot(...side) || 1, src = crown[Math.floor(rand() * crown.length)][3], tone = [w.uv[src * 2], w.uv[src * 2 + 1]], nl = Math.hypot(x - c.x, y - c.y, z - c.z) || 1, nor = [(x - c.x) / nl, (y - c.y) / nl, (z - c.z) / nl];
-    for (let k = 0; k < 4; k++) { const t = k / 3, ww = wide * (1 - t * 0.92) * 0.5, o = -0.002 + 0.0042 * Math.sin(Math.PI * Math.min(1, t * 0.7)), p = [x + dir[0] * len * t + nor[0] * o, y + dir[1] * len * t - bend * t * t * len + nor[1] * o, z + dir[2] * len * t + nor[2] * o];
-      for (const e of [-1, 1]) { w.pos.push(p[0] + (side[0] / sl) * ww * e, p[1] + (side[1] / sl) * ww * e, p[2] + (side[2] / sl) * ww * e); w.nor.push(...nor); w.uv.push(tone[0] + (e * 5 + 3) / atlas[0], tone[1] + (t * 22 - 8) / atlas[1]); w.ji.push(3, 0, 0, 0); w.jw.push(1, 0, 0, 0); w.fi.push(null); } }
-    for (let k = 0; k < 3; k++) { const a = first + k * 2, f = [a, a + 1, a + 2, a + 1, a + 3, a + 2]; for (const l of lists) l.push(...f, ...f.slice().reverse()); }
-  };
-  spots.sort((a, b) => noise(a[0] * 900, a[2] * 700) - noise(b[0] * 900, b[2] * 700));
-  let fringe = 0, top = 0;
-  for (const s of spots) {
-    const [x, y, z] = s, frontal = z < face.LEye.z + 0.045 && y < eye + 0.1;
-    if (frontal && fringe < 90) { fringe++; lock(s, [x * 3 + 0.35 + (rand() - 0.5) * 0.8, -0.12 + rand() * 0.25, -0.42], 0.017 + rand() * 0.017, 0.005 + rand() * 0.006, 0.7 + rand() * 0.45, fringe % 4 ? [out.close] : [out.close, out.mid, out.lean]); }
-    else if (!frontal && y > eye + 0.076 && top < 80) { top++; const nl = Math.hypot(x, y - c.y, z - c.z); lock(s, [(x / nl) * 0.6 + (rand() - 0.5) * 1.1, ((y - c.y) / nl) * (0.12 + rand() * 0.25), (z - c.z) / nl * 0.5 - 0.45 + (rand() - 0.5) * 0.8], 0.016 + rand() * 0.014, 0.006 + rand() * 0.006, 0.05 + rand() * 0.2, top % 6 ? [out.close] : [out.close, out.mid]); }
-  }
-  return out;
 }

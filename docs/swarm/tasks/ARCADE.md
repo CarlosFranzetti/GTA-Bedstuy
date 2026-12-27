@@ -8,3 +8,4 @@ A page of its own, not the game: `node arcade/build.mjs <out>` writes one `index
 - Not checked: a real phone, a real graphics card, anything heard.
 - STAB by Berk Doan is a cabinet with a link (`src/stab.ts`): his 3D game stays on his site. Credits page: "Los Fiesta", "(Carlos Franzetti)" small beneath, "Original ideas, mashed-up concepts"; Berk Doan with his link (owner, 27 Dec).
 - Credits, final (owner, 27 Dec): each game with its maker; nothing for the arcade as a whole. You can be Pedro or Los Fiesta (button); Berserker Berkshire stands by STAB.
+- Everybody together: `check.mjs <dir> <out> desktop still all`. McBibbims stands in the room too.

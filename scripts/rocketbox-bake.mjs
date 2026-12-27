@@ -8,7 +8,7 @@ import { atlasAndMask, SLOT } from './rocketbox-paint.mjs';
 import { closedHands, FINGER } from './rocketbox-hands.mjs';
 import { findTga, ageHead, ageShape, greyPicture, retone, cheek } from './rocketbox-age.mjs';   // FACEHUNT: only for entries with `older`, `src`, `headFrom` or `tint`
 import { paintMcBibbims, mcbibbimsKit } from './rocketbox-mcbibbims.mjs';   // MCBIBBIMS: only for an entry with `kit`
-import { paintLosFiesta, shapeLosFiesta, losFiestaKit } from './rocketbox-losfiesta.mjs';   // LOSFIESTA: `"kit": "losfiesta"`
+import { paintLosFiesta, shapeLosFiesta } from './rocketbox-losfiesta.mjs';   // LOSFIESTA: `"kit": "losfiesta"`
 import { paintBerserker, shapeBerserker, berserkerKit } from './rocketbox-berserker.mjs';   // BERSERKER: `"kit": "berserker"`
 import { couture, pieces } from './rocketbox-couture.mjs';   // CROWD2: only for an entry with `dress`
 import { paintHasidic, hasidicKit } from './rocketbox-hasidic.mjs';   // HASIDIC: `"kit": "hasidic"`
@@ -229,7 +229,7 @@ for (const spec of names) {
   // MCBIBBIMS: coat, hat, glasses and the rest, one list of triangles a level; what they cover is taken off
   let kit = null;
   if (swatch) { const head = []; for (const k2 of ['head', 'opacity']) { const P = prims.get(k2)?.pos ?? []; for (let i = 0; i < P.length; i += 3) head.push([P[i], P[i + 1], P[i + 2]]); } kit = pieces(w, part, { D: C.dress, face, swatch, head }); }
-  const dresser = { berserker: berserkerKit, losfiesta: losFiestaKit, mcbibbims: mcbibbimsKit, hasidic: hasidicKit, 'hasidic-woman': hasidicWomanKit }[C.kit];
+  const dresser = { berserker: berserkerKit, mcbibbims: mcbibbimsKit, hasidic: hasidicKit, 'hasidic-woman': hasidicWomanKit }[C.kit];
   if (dresser) { part.headOut = headOut.slice(); kit = dresser(w, part, { face, jointPos, rect: RECT.tools, atlas: [AW, AH], C }); headOut.length = 0; headOut.push(...part.headOut); delete part.headOut; }
   const attrs = new Float32Array(w.pos.length / 3 * 5); for (let i = 0; i < w.pos.length / 3; i++) attrs.set([w.nor[i * 3], w.nor[i * 3 + 1], w.nor[i * 3 + 2], w.uv[i * 2], w.uv[i * 2 + 1]], i * 5);
   const posF = new Float32Array(w.pos);
