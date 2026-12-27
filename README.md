@@ -26,7 +26,7 @@ On the title screen press Space (or Enter, tap the screen, click the prompt, or 
 
 ### State on 26 Dec 2026
 
-Everything below is live on the site (round 34, deployed 01:37 UTC, 27 Dec on 26 Dec). Every check was made in
+Everything below is live on the site (round 35, deployed 09:36 UTC on 27 Dec). Every check was made in
 a headless browser on a machine that draws in software. Nobody at the studio has heard the game, played it with hands, or
 run it on a real phone or graphics card.
 
