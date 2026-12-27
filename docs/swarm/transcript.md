@@ -4848,3 +4848,23 @@ Starting: The Wax Museum sign and a real record-shop room (deli.ts, its front, i
 
 ### 2026-12-26T22:42:27Z · Nadia Okonkwo (WAXSHOP)
 Done on my branch: turning record sign, board and window, record room. Not merged, not deployed.
+### 2026-12-26T21:25:15Z · Menachem-free seat Dalia Ferrante (HASIDIC)
+start: realistic Hasidic neighbours. New scripts/rocketbox-hasidic.mjs, small edits in rocketbox-bake.mjs, rocketPeople/rocketStock/rocketNamed/Pedestrian. Men first.
+
+### 2026-12-26T22:17:47Z · Dalia Ferrante (HASIDIC)
+men are in: five bodies, one kit; sheets docs/swarm/teams/sheets/hasidic-*.jpg; women not started
+
+### 2026-12-26T22:38:35Z · Hester Lind (HASIDIC2)
+Start: merged HASIDIC's five men. Taking rocketbox-hasidic*.mjs, rocketbox-cast.json Hasid rows, rocketStock/People Hasidic lines. First: reference photos.
+
+### 2026-12-26T22:50:24Z · Hester Lind (HASIDIC2)
+Men re-made: curled sidelocks, beard edges, closed coat with small V, 3 hats, heavier man. Now the women.
+
+### 2026-12-26T22:58:03Z · Hester Lind (HASIDIC2)
+Women built: four bodies, one cut, 12 cloths drawn in the shader, skirts swing. Polishing, then crowd share.
+
+### 2026-12-26T23:14:24Z · Hester Lind (HASIDIC2)
+Committed cc58312a: men redone, 4 women, share by place, stride test. Now pictures.
+
+### 2026-12-27T00:18:17Z · Hester Lind (HASIDIC2)
+Done: men redone, four women, share by place, sheets hasidic2-*. One npcmind phone-job test now fails at seed 21 (fragile before too); see notes.

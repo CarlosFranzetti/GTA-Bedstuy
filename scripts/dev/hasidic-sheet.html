@@ -1,0 +1,52 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>hasidic sheet</title><style>html,body{margin:0;background:#c9ced4;overflow:hidden}</style></head>
+<body><script type="module">
+// HASIDIC: ?view=all (front) | side | back | walk | faces | profile ; &dir=low &lod=0|1|2. Run through grip-sheet.mjs with SHEET=hasidic-sheet. Same light as rp-cast-sheet.
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { AnimController } from '@/entities/anim/controller';
+import { PLAYER_GAIT } from '@/entities/anim/gait';
+import { loadRocket, buildRocketPerson, rocketCount } from '@/entities/models/rocketPeople';
+import { wearCloth, CLOTHS } from '@/entities/models/rocketHasidicDress';
+const plain = GLTFLoader.prototype.loadAsync; GLTFLoader.prototype.loadAsync = function (...a) { this.setMeshoptDecoder(MeshoptDecoder); return plain.apply(this, a); };
+const q = new URLSearchParams(location.search), view = q.get('view') ?? 'all', lodK = Number(q.get('lod') ?? 0), base = q.get('dir') === 'low' ? '/rocket/low/' : '/rocket/';
+await loadRocket(base);
+const index = await (await fetch(base + 'index.json')).json();
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xc9ced4);
+const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.55;
+const sun = new THREE.DirectionalLight(0xfff2dc, 2.2); sun.position.set(-2, 4, -3); scene.add(sun, new THREE.HemisphereLight(0xbfd8ff, 0x6a5a48, 0.6));
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshStandardMaterial({ color: 0x9a9da0, roughness: 1 })); floor.rotation.x = -Math.PI / 2; scene.add(floor);
+const set = (q.get('set') ?? 'Hasid_Male_01,Hasid_Male_02,Hasid_Male_03,Hasid_Male_04,Hasid_Male_05').split(',');
+const e_female = (e) => e.sex === 'f';
+const person = (name, speed = 0, frames = 37) => {
+  const i = index.findIndex((e) => e.name === name), m = buildRocketPerson(i), lod = m.group.getObjectByName('pedLod');
+  lod.update = () => {}; lod.levels.forEach((l, k) => { l.object.visible = k === lodK; });
+  if (e_female(index[i]) && view !== 'cloths') wearCloth(m.group, q.has('cloth') ? Number(q.get('cloth')) : cells.length + Number(q.get('from') ?? 0));
+  const anim = new AnimController(m, PLAYER_GAIT); for (let k = 0; k < frames; k++) anim.update(1 / 60, { speed });
+  scene.add(m.group); m.group.updateMatrixWorld(true); return { m, e: index[i] };
+};
+const cells = [];
+let cw = 256, ch = 640, cols = set.length, aim = () => ({ at: [0, 0.96, 0], dir: [-0.1, 0.06, -1], dist: 4.0, fov: 28 });
+if (view === 'cloths') CLOTHS.forEach((c, k) => { const p = person(set[k % set.length]); wearCloth(p.m.group, k); cells.push({ p, k }); });
+else for (const n of set) {
+  if (view === 'walk') for (const f of [22, 34, 46, 58, 70]) cells.push({ p: person(n, 1.3, 60 + f) }); else cells.push({ p: person(n) });
+}
+if (view === 'cloths') { cols = 6; cw = 260; ch = 640; }
+if (view === 'side') aim = () => ({ at: [0, 0.96, 0], dir: [-1, 0.06, 0], dist: 4.0, fov: 28 });
+if (view === 'back') aim = () => ({ at: [0, 0.96, 0], dir: [0.3, 0.06, 1], dist: 4.0, fov: 28 });
+if (view === 'walk') { cols = 5; cw = 300; ch = 560; aim = () => ({ at: [0, 0.94, 0], dir: [-1, 0.05, -0.28], dist: 4.0, fov: 28 }); }
+if (view === 'faces' || view === 'profile') { cols = 5; cw = 360; ch = 440; aim = (c) => { const h = c.p.m.group.getObjectByName('head').getWorldPosition(new THREE.Vector3()); return { at: [h.x, h.y + 0.04, h.z], dir: view === 'faces' ? [-0.22, 0.02, -1] : [-1, 0.02, -0.3], dist: 1.05, fov: 26 }; }; }
+const rows = Math.ceil(cells.length / cols), W = cw * cols, H = ch * rows;
+renderer.setPixelRatio(1); renderer.setSize(W, H); renderer.setScissorTest(true); document.body.appendChild(renderer.domElement);
+const cams = cells.map((c) => aim(c)); let calls = 0;
+cells.forEach((c, i) => {
+  cells.forEach((d) => { d.p.m.group.visible = d === c; });
+  const a = cams[i], cam = new THREE.PerspectiveCamera(a.fov, cw / ch, 0.05, 50), at = new THREE.Vector3(...a.at); cam.position.copy(new THREE.Vector3(...a.dir).normalize().multiplyScalar(a.dist).add(at)); cam.lookAt(at);
+  const x = (i % cols) * cw, y = (rows - 1 - Math.floor(i / cols)) * ch; renderer.setViewport(x, y, cw, ch); renderer.setScissor(x, y, cw, ch); renderer.render(scene, cam); calls = Math.max(calls, renderer.info.render.calls);
+});
+window.__ready = { W, H, n: rocketCount(), callsWithFloor: calls };
+</script></body></html>

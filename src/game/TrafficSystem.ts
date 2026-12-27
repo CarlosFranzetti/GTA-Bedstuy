@@ -1,5 +1,5 @@
 import { hyp } from '@/core/Math2';
-import { setPedDayContext } from '@/entities/models/pedBody';
+import { setPedDayContext, setPedPlace } from '@/entities/models/pedBody';
 import * as THREE from 'three';
 import type { EventBus } from '@/core/Events';
 import { dist, headingFromVec, perpRight, type Vec2 } from '@/core/Math2';
@@ -756,9 +756,11 @@ export class TrafficSystem {
 
   private addPed(node: GraphNode, cross: Set<string>, rng: Rng = this.rng): void {
     const id = `ped${this.pedSeq++}`;
+    if (this.grid.lanes.signalLookAheadM !== undefined) setPedPlace(node.pos);      // HASIDIC2: who lives where (the real-street map)
     const ped = this.makePed
       ? this.makePed(id, node)
       : new Pedestrian(id, node, this.grid.sidewalks, this.world, this.materials, this.events, rng.fork(id), cross);
+    setPedPlace(null);
     ped.setEnvironment(this.pedEnv);
     this.peds.push(ped);
     this.scene.add(ped.object3D);

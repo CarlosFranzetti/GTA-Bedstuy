@@ -10,7 +10,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import type { Rng } from '@/core/Rng';
 import { forgetNamed, pinnedBodies } from './rocketNamed';
 import { loadOutfit } from './cameoOutfit';
-import { adoptRocket, isCameo, readBakedHands, rocketCount, rocketHooks, rocketOptions, rocketPick, rocketWarmGroup, rocketTemplate, rocketTemplates, unlistRocket, type RocketEntry, type RocketTemplate } from './rocketPeople';
+import { adoptRocket, isApart, isDressed, readBakedHands, rocketCount, rocketHooks, rocketOptions, rocketPick, rocketWarmGroup, rocketTemplate, rocketTemplates, unlistRocket, type RocketEntry, type RocketTemplate } from './rocketPeople';
 import type { PedModel } from './pedBody';
 import type { HumanModel } from './humanModel';
 import type { Quality } from '@/render/Shadows';
@@ -18,6 +18,8 @@ import type { Quality } from '@/render/Shadows';
 export interface StockTier {
   /** bodies held at once, besides the pinned ones */
   bodies: number;
+  /** HASIDIC: how many of the neighbours' own-dress bodies of each sex may be held, on top, each fetched when one is first dealt */
+  dressed: number;
   /** how many of the officers' three bodies are pinned */
   officers: number;
   /** width the pictures of the crowd's bodies are brought down to (0: as they come); the pinned bodies keep theirs */
@@ -32,10 +34,10 @@ export interface StockTier {
   cull: boolean;
 }
 export const STOCK: Record<Quality, StockTier> = {
-  phone: { bodies: 8, officers: 3, picture: 0, dir: 'low/', mid: 1, far: 14, rotate: 45, cull: true },
-  low: { bodies: 12, officers: 3, picture: 0, dir: 'low/', mid: 10, far: 28, rotate: 30, cull: true },
-  medium: { bodies: 20, officers: 3, picture: 576, dir: '', mid: 12, far: 40, rotate: 30, cull: false },
-  high: { bodies: 24, officers: 3, picture: 768, dir: '', mid: 12, far: 40, rotate: 30, cull: false },
+  phone: { bodies: 8, dressed: 1, officers: 3, picture: 0, dir: 'low/', mid: 1, far: 14, rotate: 45, cull: true },
+  low: { bodies: 12, dressed: 3, officers: 3, picture: 0, dir: 'low/', mid: 10, far: 28, rotate: 30, cull: true },
+  medium: { bodies: 20, dressed: 4, officers: 3, picture: 576, dir: '', mid: 12, far: 40, rotate: 30, cull: false },
+  high: { bodies: 24, dressed: 5, officers: 3, picture: 768, dir: '', mid: 12, far: 40, rotate: 30, cull: false },
 };
 
 /** which part of the crowd a body serves (rocketPick matches sex and age) */
@@ -46,13 +48,14 @@ const group = (e: RocketEntry): string => `${e.sex ?? 'm'}${e.age === 'child' ||
  * after every two grown ones, so that any cut of the list serves the whole street. The girls' bodies wait: the crowd has no girl.
  */
 export function stockOrder(index: readonly RocketEntry[]): RocketEntry[] {
-  const of = (g: string): RocketEntry[] => index.filter((e) => group(e) === g);
+  const of = (g: string): RocketEntry[] => index.filter((e) => !isDressed(e) && group(e) === g);
   const turns = (a: RocketEntry[], b: RocketEntry[]): RocketEntry[] => { const out: RocketEntry[] = []; for (let i = 0; i < Math.max(a.length, b.length); i++) { if (a[i]) out.push(a[i]); if (b[i]) out.push(b[i]); } return out; };
   const grown = turns(of('mgrown'), of('fgrown')), old = of('melder'), boys = of('mchild'), olda = of('felder');
   const rest = [old.shift(), boys.shift(), olda.shift(), ...turns(turns(old, olda), boys)].filter(Boolean) as RocketEntry[];
   const out = grown.splice(0, 6);
   out.push(...rest.splice(0, 2));
   while (grown.length || rest.length) { out.push(...grown.splice(0, 2), ...rest.splice(0, 1)); }
+  out.push(...index.filter(isDressed));      // HASIDIC: at the end, asked for by name
   return out;
 }
 
@@ -83,7 +86,19 @@ export class RocketStock {
 
   get size(): number { return this.held.length + (this.leaving ? 1 : 0); }
   /** held bodies that may be changed for others */
-  private get loose(): number { return this.held.filter((e) => !this.pinned.has(e.name)).length + (this.leaving ? 1 : 0); }
+  private get loose(): number { return this.held.filter((e) => !this.pinned.has(e.name) && !isDressed(e)).length + (this.leaving ? 1 : 0); }
+  /** HASIDIC: one more of the own-dress bodies, if the tier holds more; they are kept once here */
+  wantDressed(female = false): void { if (!this.busy) void this.moreDressed(female, this.tier.dressed); }
+  private async moreDressed(female: boolean, most: number): Promise<void> {
+    const mine = (e: RocketEntry): boolean => isDressed(e) && (e.sex === 'f') === female;
+    if (this.held.filter(mine).length >= most) return;
+    const e = this.waiting.find(mine);
+    if (e) await this.next(undefined, e.name);
+  }
+  /** two men and two women of the neighbours before the opening crowd is built (one of each on a phone), so they are met from the start */
+  async firstDressed(): Promise<void> {
+    for (let n = 1; n <= Math.min(2, this.tier.dressed); n++) for (const female of [false, true]) await this.moreDressed(female, n);
+  }
   /** pinned bodies are held or on their way */
   private get pinnedHeld(): number { return this.held.filter((e) => this.pinned.has(e.name)).length; }
   isPinned(name: string): boolean { return this.pinned.has(name); }
@@ -112,9 +127,9 @@ export class RocketStock {
 
   /** Fetches the next waiting body; a failure puts it at the back, three failures drop it. */
   private async next(sexLike?: RocketEntry, name?: string): Promise<void> {
-    let i = name ? this.waiting.findIndex((e) => e.name === name) : sexLike ? this.waiting.findIndex((e) => !isCameo(e) && group(e) === group(sexLike)) : -1;
+    let i = name ? this.waiting.findIndex((e) => e.name === name) : sexLike ? this.waiting.findIndex((e) => !isApart(e) && group(e) === group(sexLike)) : -1;
     if (name && i < 0) return;
-    if (i < 0) i = this.waiting.findIndex((e) => !isCameo(e));      // a cameo's body only when asked for by name
+    if (i < 0) i = this.waiting.findIndex((e) => !isApart(e));      // a cameo's or an own-dress body only when asked for by name
     if (i < 0) return;
     const [e] = this.waiting.splice(i, 1);
     if (!e) return;
@@ -131,7 +146,7 @@ export class RocketStock {
 
   /** The first fill, two files at a time so that the decoding never piles up. */
   async fill(): Promise<void> {
-    const one = async (): Promise<void> => { while (this.loose + this.busy < this.tier.bodies && this.waiting.some((e) => !isCameo(e))) await this.next(); };
+    const one = async (): Promise<void> => { while (this.loose + this.busy < this.tier.bodies && this.waiting.some((e) => !isApart(e))) await this.next(); };
     await Promise.all([one(), one()]);
   }
 
@@ -160,7 +175,7 @@ export class RocketStock {
     } else if (!this.leaving && this.waiting.length && now - this.lastSwap >= this.tier.rotate) {
       // the oldest one held that is not pinned and that nobody has had on for long (a shopkeeper would hold the change up for as long
       // as the shop stands); its place goes to another of the same kind where there is one
-      const at = this.held.findIndex((x) => !this.pinned.has(x.name) && !this.worn.some((w) => w.name === x.name && now - w.since > this.tier.rotate * 3));
+      const at = this.held.findIndex((x) => !this.pinned.has(x.name) && !isDressed(x) && !this.worn.some((w) => w.name === x.name && now - w.since > this.tier.rotate * 3));
       if (at < 0) return;
       this.lastSwap = now;
       const [e] = this.held.splice(at, 1);
@@ -282,7 +297,7 @@ export function stockLine(s: RocketStock, built?: { kept: number; bytes: number 
  * Starts the stock and puts its pick on `ped.rocket`. Returns the bodies ready when it gave up waiting or finished; 0 and our own
  * people when the guard trips or the list cannot be fetched.
  */
-export async function startRocketStock(quality: Quality, ped: { rocket: ((rng: Rng, id: string) => HumanModel | null) | null }, base = `${import.meta.env.BASE_URL ?? '/'}rocket/`, scene?: THREE.Object3D): Promise<number> {
+export async function startRocketStock(quality: Quality, ped: { rocket: ((rng: Rng, id: string) => HumanModel | string | null) | null }, base = `${import.meta.env.BASE_URL ?? '/'}rocket/`, scene?: THREE.Object3D): Promise<number> {
   let store: Storage | null = null;
   try { store = window.localStorage; } catch { /* storage refused: no guard */ }
   if (!armGuard(store, typeof window === 'undefined' ? null : window, typeof document === 'undefined' ? null : document)) {
@@ -322,7 +337,7 @@ export async function startRocketStock(quality: Quality, ped: { rocket: ((rng: R
   (window as unknown as { __gtaRocket?: () => string }).__gtaRocket = () => stockLine(stock, builds?.rocketBuildStats(), looks?.maskBytes());
   ped.rocket = (rng, id) => {
     const m = rocketPick(rng, id);
-    if (m) { fitPerson(m, tier); stock.wore(m.group); }
+    if (m && typeof m !== 'string') { fitPerson(m, tier); stock.wore(m.group); }
     return m;
   };
   setInterval(() => stock.step(performance.now() / 1000), 2000);
@@ -331,9 +346,10 @@ export async function startRocketStock(quality: Quality, ped: { rocket: ((rng: R
   rocketOptions.reserved = new Set([pins.player, 'Male_Adult_04']);
   rocketOptions.worn = (group) => stock.wore(group);
   rocketOptions.want = (name) => stock.want(name);
+  rocketOptions.wantDressed = (female) => stock.wantDressed(female);
   const wait = (ms: number): Promise<unknown> => new Promise((r) => setTimeout(r, ms));
   await Promise.race([stock.fillPinned(), wait(PIN_WAIT_MS)]);
-  await Promise.race([stock.fill(), wait(BOOT_WAIT_MS)]);
+  await Promise.race([stock.fill().then(() => stock.firstDressed()), wait(BOOT_WAIT_MS)]);
   // one hidden person, so that the look shader is compiled behind the loading card and not in front of the first arrival
   if (scene && looks && rocketCount()) {
     rocketOptions.warmLook = (m) => looks.lookMaterial(m as THREE.MeshStandardMaterial, null);
