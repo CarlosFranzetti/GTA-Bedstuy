@@ -20,7 +20,7 @@ export function buildRoom(): Room {
   const left = plane(Z * 2, H, std({ map: texture(wall(Z * 2, (g, w, h) => scrawl(g, 'THIS MACHINE EATS', w * 0.63, h * 0.52, 26, '#1c1a24', 0.03))) })); left.position.set(-X, H / 2, 0); left.rotation.y = Math.PI / 2;
   const right = plane(Z * 2, H, std({ map: texture(wall(Z * 2)) })); right.position.set(X, H / 2, 0); right.rotation.y = -Math.PI / 2;
 
-  for (const [k, x, y, z, yaw, tilt] of [[0, -3.6, 1.72, -Z + 0.012, 0, -0.03], [2, 3.75, 1.75, -Z + 0.012, 0, 0.04], [1, X - 0.012, 1.7, -1.4, -Math.PI / 2, -0.05], [0, -X + 0.012, 1.8, 3.1, Math.PI / 2, 0.06]] as const) {
+  for (const [k, x, y, z, yaw, tilt] of [[0, -3.6, 1.72, -Z + 0.012, 0, -0.03], [2, 5.35, 1.75, -Z + 0.012, 0, 0.04], [1, X - 0.012, 1.7, -1.4, -Math.PI / 2, -0.05], [0, -X + 0.012, 1.8, 3.1, Math.PI / 2, 0.06]] as const) {
     const p = plane(0.62, 0.87, std({ map: texture(poster(k)), roughness: 0.6 })); p.position.set(x, y, z); p.rotation.set(0, yaw, tilt, 'YXZ');
   }
 
@@ -51,7 +51,7 @@ export function buildRoom(): Room {
 
   // ---- a stool with a split seat, a bucket under the leak, a cone somebody took from the street
   const stool = (x: number, z: number, fallen: boolean): void => { const s = new THREE.Group(); s.add(new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.165, 0.07, 24).translate(0, 0.66, 0), std({ color: '#8a1f24', roughness: 0.45 })), new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.62, 10).translate(0, 0.33, 0), std({ color: '#9a948a', metalness: 0.8, roughness: 0.35 })), new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.19, 0.03, 24).translate(0, 0.015, 0), std({ color: '#4a4640', metalness: 0.6, roughness: 0.5 }))); s.position.set(x, fallen ? 0.17 : 0, z); if (fallen) s.rotation.set(Math.PI / 2, 0, 0.8); s.traverse((o) => { o.castShadow = o.receiveShadow = true; }); group.add(s); if (!fallen) solids.push({ x, z, hw: 0.17, hd: 0.17, yaw: 0 }); };
-  stool(-3.35, -2.55, false); stool(4.1, -1.7, true);
+  stool(-3.35, -2.55, false); stool(5.1, -0.9, true);
   const bucket = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.12, 0.3, 20, 1, true), std({ color: '#c8b83a', side: THREE.DoubleSide })); bucket.position.set(3.35, 0.15, 2.6); bucket.castShadow = true; const water = new THREE.Mesh(new THREE.CircleGeometry(0.15, 20).rotateX(-Math.PI / 2), std({ color: '#141a18', roughness: 0.05, metalness: 0.4 })); water.position.set(3.35, 0.23, 2.6); group.add(bucket, water); solids.push({ x: 3.35, z: 2.6, hw: 0.16, hd: 0.16, yaw: 0 });
   const puddle = new THREE.Mesh(new THREE.CircleGeometry(0.62, 32).rotateX(-Math.PI / 2).scale(1.3, 1, 0.8), new THREE.MeshStandardMaterial({ color: '#0a0c0b', roughness: 0.04, metalness: 0.5, transparent: true, opacity: 0.55 })); puddle.position.set(3.1, 0.004, 2.35); group.add(puddle);
 
@@ -72,6 +72,6 @@ export function buildRoom(): Room {
 
   // ---- quarters: under things, mostly
   const quarters: THREE.Mesh[] = [], coin = new THREE.CylinderGeometry(0.05, 0.05, 0.008, 24), silver = new THREE.MeshStandardMaterial({ color: '#f2f2ea', metalness: 0.75, roughness: 0.22, emissive: '#aab4c0', emissiveIntensity: 0.35 });
-  for (const [x, z] of [[-0.45, -3.05], [-4.7, 1.95], [4.35, -2.1], [5.2, 2.35], [-3.0, 2.9], [2.2, 3.6]]) { const q = new THREE.Mesh(coin, silver); q.position.set(x, 0.01, z); group.add(q); quarters.push(q); }
+  for (const [x, z] of [[-0.45, -3.05], [-4.7, 1.95], [5.4, -2.6], [5.2, 2.35], [-3.0, 2.9], [2.2, 3.6]]) { const q = new THREE.Mesh(coin, silver); q.position.set(x, 0.01, z); group.add(q); quarters.push(q); }
   return { group, solids, tubes, quarters, neonMat };
 }

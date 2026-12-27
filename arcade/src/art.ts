@@ -155,9 +155,9 @@ export const note = (lines: string[], paper = '#efe6c8'): HTMLCanvasElement => c
 });
 export const kick = (body: string): HTMLCanvasElement => canvas(512, 640, (g, w, h) => {
   g.fillStyle = body; g.fillRect(0, 0, w, h);
-  g.fillStyle = '#23211f'; g.fillRect(w * 0.27, h * 0.16, w * 0.46, h * 0.55); g.strokeStyle = '#6d665c'; g.lineWidth = 6; g.strokeRect(w * 0.27, h * 0.16, w * 0.46, h * 0.55);
-  for (const x of [0.385, 0.615]) { g.fillStyle = '#0c0b0b'; g.fillRect(w * (x - 0.07), h * 0.22, w * 0.14, h * 0.2); g.fillStyle = '#ff3a1c'; g.shadowColor = '#ff3a1c'; g.shadowBlur = 24; g.fillRect(w * (x - 0.045), h * 0.24, w * 0.09, h * 0.1); g.shadowBlur = 0; g.fillStyle = '#ffd8a0'; g.font = '15px "Press Start 2P"'; g.textAlign = 'center'; g.fillText('25', w * x, h * 0.305); g.fillStyle = '#8d867a'; g.fillRect(w * (x - 0.01), h * 0.36, w * 0.02, h * 0.045); }
-  g.fillStyle = '#0a0909'; g.fillRect(w * 0.36, h * 0.54, w * 0.28, h * 0.11);
+  g.fillStyle = '#23211f'; g.fillRect(w * 0.27, h * 0.04, w * 0.46, h * 0.55); g.strokeStyle = '#6d665c'; g.lineWidth = 6; g.strokeRect(w * 0.27, h * 0.04, w * 0.46, h * 0.55);
+  for (const x of [0.385, 0.615]) { g.fillStyle = '#0c0b0b'; g.fillRect(w * (x - 0.07), h * 0.1, w * 0.14, h * 0.2); g.fillStyle = '#ff3a1c'; g.shadowColor = '#ff3a1c'; g.shadowBlur = 24; g.fillRect(w * (x - 0.045), h * 0.12, w * 0.09, h * 0.1); g.shadowBlur = 0; g.fillStyle = '#ffd8a0'; g.font = '15px "Press Start 2P"'; g.textAlign = 'center'; g.fillText('25', w * x, h * 0.185); g.fillStyle = '#8d867a'; g.fillRect(w * (x - 0.01), h * 0.24, w * 0.02, h * 0.045); }
+  g.fillStyle = '#0a0909'; g.fillRect(w * 0.36, h * 0.42, w * 0.28, h * 0.11);
   g.fillStyle = 'rgba(190,180,160,0.14)'; for (let i = 0; i < 14; i++) { g.save(); g.translate(range(40, w - 40), range(h * 0.76, h * 0.96)); g.rotate(range(-0.7, 0.7)); g.fillRect(-34, -11, 68, 22); g.restore(); } // shoe marks
   wear(g, w, h, 2);
 });

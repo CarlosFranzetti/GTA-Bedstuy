@@ -9,23 +9,25 @@ import { buildCabinet, type Cabinet } from './cabinet';
 import { buildRoom, ROOM, type Solid } from './room';
 import * as art from './art';
 import { phonyix } from './phonyix';
+import { stab } from './stab';
+import { PAY, Quarter } from './quarter';
 import pedroFile from 'virtual:pedro';
 
-type Mode = 'walk' | 'in' | 'phonyix' | 'aass' | 'out';
-interface Machine { id: 'phonyix' | 'aass' | 'dead'; name: string; say: string; cab: Cabinet; solid: Solid; stand: THREE.Vector3; look: THREE.Vector3; eye: THREE.Vector3 }
+type Mode = 'walk' | 'pay' | 'in' | 'phonyix' | 'aass' | 'stab' | 'out';
+interface Machine { id: 'phonyix' | 'aass' | 'stab' | 'dead'; name: string; say: string; cab: Cabinet; solid: Solid; stand: THREE.Vector3; slot: THREE.Vector3; pay: THREE.Vector3; side: THREE.Vector3; out: THREE.Vector3; look: THREE.Vector3; eye: THREE.Vector3 }
 const W = window as unknown as { __mode: Mode; __key: (e: KeyboardEvent, down: boolean) => void; Game: { pause(v: boolean): void; state: string; paused: boolean }; SFX?: { setMuted(b: boolean): void; muted: boolean } };
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v)), smooth = (k: number): number => k * k * (3 - 2 * k);
 const turn = (a: number, b: number): number => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
-async function pedro(): Promise<{ group: THREE.Object3D; anim: AnimController }> {
+async function pedro(): Promise<{ group: THREE.Object3D; anim: AnimController; quarter: Quarter }> {
   const bytes = Uint8Array.from(atob(pedroFile.glb), (c) => c.charCodeAt(0));
   const keep = window.createImageBitmap; (window as { createImageBitmap?: unknown }).createImageBitmap = undefined; // pictures through <img>: the page's rules allow that and not a fetch of a blob
   const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
   const gltf = await loader.parseAsync(bytes.buffer, ''); window.createImageBitmap = keep;
   adoptRocket(pedroFile.entry as unknown as RocketEntry, gltf.scene, await readBakedHands(gltf));
   const m = buildRocketPerson(0)!; m.group.traverse((o) => { o.castShadow = true; });
-  return { group: m.group, anim: new AnimController(m, PLAYER_GAIT) };
+  return { group: m.group, anim: new AnimController(m, PLAYER_GAIT), quarter: new Quarter(m) };
 }
 
 // ------------------------------------------------------------------ sound: a room that never quite switches off
@@ -41,58 +43,63 @@ const sound = { ctx: null as AudioContext | null, out: null as GainNode | null, 
   mute(v: boolean): void { this.muted = v; if (this.out) this.out.gain.value = v ? 0 : 0.5; } };
 
 async function main(): Promise<void> {
-  await Promise.all(['Bungee', 'Lilita One', 'Press Start 2P', 'Permanent Marker'].map((f) => document.fonts.load(`40px "${f}"`, 'PHONYIX')));
+  await Promise.all(['Bungee', 'Lilita One', 'Press Start 2P', 'Permanent Marker'].map((f) => document.fonts.load(`40px "${f}"`, 'PHONYIX')).concat(document.fonts.load('italic 800 40px "Barlow Condensed"', 'STAB')));
+  const berk = await stab();
   const touch = matchMedia('(pointer: coarse)').matches;
   const renderer = new THREE.WebGLRenderer({ canvas: $<HTMLCanvasElement>('view'), antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(touch ? 1.5 : 2, devicePixelRatio || 1)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.25;
   const scene = new THREE.Scene(); scene.background = new THREE.Color('#050405'); scene.fog = new THREE.FogExp2('#0c090c', 0.035);
   const camera = new THREE.PerspectiveCamera(58, 1, 0.05, 40), room = buildRoom(), fill = new THREE.PointLight('#ffe6c4', 3.2, 5, 1.6); scene.add(room.group, fill); // the fill keeps his back readable wherever he stands
 
-  const machines: Machine[] = [], solids = [...room.solids];
+  const machines: Machine[] = [], solids = [...room.solids]; berk.tick(0);
   const place = (id: Machine['id'], name: string, say: string, cab: Cabinet, x: number, z: number, yaw: number): void => {
     cab.group.position.set(x, 0, z); cab.group.rotation.y = yaw; scene.add(cab.group); cab.group.updateMatrixWorld(true);
     const at = (px: number, py: number, pz: number): THREE.Vector3 => new THREE.Vector3(px, py, pz).applyMatrix4(cab.group.matrixWorld), mid = at(0, 0, cab.depth / 2), solid = { x: mid.x, z: mid.z, hw: cab.width / 2, hd: cab.depth / 2, yaw };
     solids.push(solid); const c = cab.screen.getWorldPosition(new THREE.Vector3()), n = new THREE.Vector3(0, 0, 1).applyQuaternion(cab.screen.getWorldQuaternion(new THREE.Quaternion()));
-    machines.push({ id, name, say, cab, solid, stand: at(0, 0, cab.depth + 0.36), look: c, eye: c.clone().addScaledVector(n, 0.8) });
+    machines.push({ id, name, say, cab, solid, stand: at(0, 0, cab.depth + 0.36), slot: at(0.071, 0.625, 0.803), pay: at(-0.1, 0, cab.depth + 0.56), side: at(1.3, 1.24, cab.depth + 0.92), out: at(0, 0, 1).sub(at(0, 0, 0)), look: c, eye: c.clone().addScaledVector(n, 0.8) });
   };
   const tube = $<HTMLCanvasElement>('game');
   place('phonyix', 'PHONYIX', 'Play', buildCabinet({ width: 0.68, body: '#1c0a34', trim: '#ff8a1c', ball: '#ffd23c', lit: true, live: phonyix.tube, screen: { w: 0.395, h: 0.655 }, art: { side: art.phonyixSide(), marquee: art.phonyixMarquee(), bezel: art.phonyixBezel(), panel: art.phonyixPanel() } }), -1.85, -4.36, 0.2);
   place('aass', 'aasssMASTER', 'Play', buildCabinet({ width: 1.34, body: '#2a0c34', trim: '#ff5fa2', ball: '#58c8ff', lit: true, players: 2, live: tube, screen: { w: 1.14, h: 0.641 }, art: { side: art.aassSide(), marquee: art.aassMarquee(), bezel: art.aassBezel(), panel: art.aassPanel() } }), 1.15, -4.36, -0.16);
+  place('stab', 'STAB', 'Play', buildCabinet({ width: 1.34, body: '#10181e', trim: '#ff7a2b', ball: '#f3efe6', lit: true, players: 2, live: berk.tube, screen: { w: 1.14, h: 0.641 }, art: { side: berk.side, marquee: berk.marquee, bezel: berk.bezel, panel: berk.panel } }), 3.7, -4.3, -0.4);
   place('dead', 'TADPOLE DASH', 'Kick', buildCabinet({ width: 0.68, body: '#0c3428', trim: '#4ab04a', screen: { w: 0.395, h: 0.655 }, note: art.note(['FROG IS SICK', 'back soon', '- Dee']), art: { side: art.tadpoleSide(), marquee: art.tadpoleMarquee() } }), -5.86, -1.55, Math.PI / 2 - 0.08);
   place('dead', 'something from 1981', 'Kick', buildCabinet({ width: 0.7, body: '#3a2a1c', trim: '#7a5a2a', screen: { w: 0.48, h: 0.38 }, note: art.note(['OUT OF ORDER', '(since March)', '(which March)'], '#e8d8d0'), art: { side: art.oldSide('#6a4a2a'), marquee: art.oldSide('#2a2018') } }), -5.86, 0.15, Math.PI / 2 + 0.05);
-  place('dead', 'a machine with no name', 'Kick', buildCabinet({ width: 0.7, body: '#1c2a3a', trim: '#4a5a6a', screen: { w: 0.48, h: 0.38 }, art: { side: art.oldSide('#2a4a5a'), marquee: art.oldSide('#1a1c20') } }), 3.9, -4.34, -0.34);
+  place('dead', 'a machine with no name', 'Kick', buildCabinet({ width: 0.7, body: '#1c2a3a', trim: '#4a5a6a', screen: { w: 0.48, h: 0.38 }, art: { side: art.oldSide('#2a4a5a'), marquee: art.oldSide('#1a1c20') } }), -5.86, 1.85, Math.PI / 2 - 0.06);
 
-  const him = await pedro(); scene.add(him.group);
+  const him = await pedro(); scene.add(him.group, him.quarter.coin);
   const p = { x: 2.6, z: 2.3, h: Math.PI + 0.35 + Math.PI, speed: 0, vx: 0, vz: 0, stride: 0 }, look = { yaw: 0.42, pitch: 0.13, dist: 2.7, idle: 9 };
-  const keys = new Set<string>(), stick = { x: 0, y: 0 }; let mode: Mode = W.__mode = 'walk', near: Machine | null = null, k = 0, target: Machine | null = null, coins = 3, found = 0, toastT = 0, kicks = 0;
+  const keys = new Set<string>(), stick = { x: 0, y: 0 }; let mode: Mode = W.__mode = 'walk', near: Machine | null = null, k = 0, target: Machine | null = null, coins = 3, found = 0, pt = 0, clunked = false, toastT = 0, kicks = 0;
   const camFrom = new THREE.Vector3(), lookFrom = new THREE.Vector3(), lookAt = new THREE.Vector3(), eye = new THREE.Vector3(), spare = new THREE.Vector3();
 
   const say = (t: string): void => { $('toast').textContent = t; $('toast').className = 'on'; toastT = 3.2; };
   const purse = (): void => { $('coins').textContent = String(coins); };
   const set = (m: Mode): void => { mode = W.__mode = m; document.body.dataset.mode = m; };
-  const inside = (): boolean => mode === 'phonyix' || mode === 'aass';
+  const inside = (): boolean => mode === 'phonyix' || mode === 'aass' || mode === 'stab';
 
   function play(): void {
     if (mode !== 'walk' || !near) return; sound.start();
     if (near.id === 'dead') { sound.blip(60, 0.2, 0.4, 0, 'triangle'); say(['Nothing. It has been dead for years.', 'Something rattles inside. Not a quarter.', 'The machine takes it personally.', 'Dee, from upstairs: "I HEARD THAT."'][kicks++ % 4]); return; }
-    if (coins > 0) { coins--; sound.clunk(); } else { sound.blip(60, 0.2, 0.4, 0, 'triangle'); say('Out of quarters. You hit it on the side and it gives you one.'); }
+    if (coins > 0) coins--; else { sound.blip(60, 0.2, 0.4, 0, 'triangle'); say('Out of quarters. You hit it on the side and it gives you one.'); }
     purse(); if (near.id === 'phonyix' && !document.fullscreenElement) { try { void document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}); } catch { /* the game still fills the window */ } }
-    target = near; k = 0; camFrom.copy(camera.position); lookFrom.copy(lookAt); set('in');
+    target = near; pt = -1.4; k = 0; clunked = false; camFrom.copy(camera.position); lookFrom.copy(lookAt); set('pay');
   }
   function leave(): void {
-    if (!inside()) return; if (mode === 'phonyix') phonyix.close(); else { W.Game.pause(true); }
+    if (!inside()) return; if (mode === 'phonyix') phonyix.close(); else if (mode === 'aass') W.Game.pause(true);
     k = 0; set('out'); keys.clear(); try { if (document.fullscreenElement) void document.exitFullscreen(); } catch { /* fine */ }
   }
   function full(): void { try { if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => say('Full screen is off in this window. Open the page on its own.')); } catch { say('Full screen is off in this window.'); } }
 
   // ---- hands. The gate in index.html lets keys through to aasssMASTER only while it is being played
+  const credits = (on: boolean): void => { $('credits').classList.toggle('on', on); keys.clear(); if (on) $('back').focus(); };
+  $('who').onclick = () => credits(true); $('back').onclick = () => credits(false);
   W.__key = (e, down) => {
+    if ($('credits').classList.contains('on')) { e.stopImmediatePropagation(); if (down && e.code === 'Escape') credits(false); return; }
     if (down) sound.start();
     if (inside() && down && (e.code === 'Escape' || e.code === 'KeyQ')) { e.preventDefault(); e.stopImmediatePropagation(); leave(); return; }
     if (inside() && down && e.code === 'KeyF') { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) full(); return; }
     if (mode === 'aass') return;
     e.stopImmediatePropagation(); if (e.metaKey || e.ctrlKey || e.altKey) return;
-    if (mode === 'phonyix') { phonyix.key(e, down); return; }
+    if (mode === 'phonyix') { phonyix.key(e, down); return; } if (mode === 'stab') return;
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
     if (!down) { keys.delete(e.code); return; } if (e.repeat) return; keys.add(e.code);
     if (['KeyE', 'Enter', 'Space'].includes(e.code)) play(); else if (e.code === 'KeyF') full(); else if (e.code === 'KeyM') mute();
@@ -110,7 +117,7 @@ async function main(): Promise<void> {
   $('act').onclick = play; $('leave').onclick = leave; $('full').onclick = full; $('mute').onclick = mute;
   const big = $<HTMLCanvasElement>('big'), stage = $('phonyix');
   stage.addEventListener('pointerdown', (e) => { stage.setPointerCapture(e.pointerId); phonyix.pointer('down', e.clientX); }); stage.addEventListener('pointermove', (e) => phonyix.pointer('move', e.clientX)); stage.addEventListener('pointerup', (e) => phonyix.pointer('up', e.clientX)); stage.addEventListener('pointercancel', (e) => phonyix.pointer('up', e.clientX));
-  const url = (c: HTMLCanvasElement): string => `url(${c.toDataURL('image/jpeg', 0.8)})`; document.documentElement.style.setProperty('--ph', url(art.phonyixSide())); document.documentElement.style.setProperty('--aa', url(art.aassMarquee()));
+  const url = (c: HTMLCanvasElement): string => `url(${c.toDataURL('image/jpeg', 0.8)})`; document.documentElement.style.setProperty('--ph', url(art.phonyixSide())); document.documentElement.style.setProperty('--aa', url(art.aassMarquee())); document.documentElement.style.setProperty('--st', `url(${berk.url})`);
   const fit = (): void => { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.fov = camera.aspect < 1 ? 74 : 58; camera.updateProjectionMatrix(); phonyix.fit(); }; addEventListener('resize', fit); fit();
 
   function walk(dt: number): void {
@@ -132,9 +139,20 @@ async function main(): Promise<void> {
     d = Math.max(0.55, d); eye.set(lookAt.x + vx * d, clamp(lookAt.y + 0.1 + vy * d, 0.25, ROOM.h - 0.2), lookAt.z + vz * d); camera.position.lerp(eye, snap ? 1 : 1 - Math.exp(-14 * dt)); camera.lookAt(lookAt); fill.position.set(camera.position.x, Math.min(2.5, camera.position.y + 0.6), camera.position.z);
   }
 
+  /** steps up to the machine (pt below 0), then the coin (pt from 0) */
+  function pay(dt: number, m: Machine): void {
+    const dx = m.pay.x - p.x, dz = m.pay.z - p.z, d = Math.hypot(dx, dz), face = Math.atan2(m.out.x, m.out.z), before = p.h; k = Math.min(1, k + dt / 1.1);
+    if (pt < 0) { pt = Math.min(-1e-3, pt + dt); const v = d > 0.03 ? Math.min(1.25, d * 4 + 0.15) : 0; if (v) { p.x += (dx / d) * Math.min(d, v * dt); p.z += (dz / d) * Math.min(d, v * dt); }
+      const want = d > 0.3 ? Math.atan2(-dx, -dz) : face, t = turn(p.h, want); p.h += clamp(t, -6 * dt, 6 * dt); p.speed = v; if ((d <= 0.03 && Math.abs(turn(p.h, face)) < 0.04) || pt > -0.01) { p.x = m.pay.x; p.z = m.pay.z; p.h = face; p.speed = 0; pt = 0; } } else pt += dt;
+    him.anim.update(dt, { speed: p.speed, yawRate: turn(before, p.h) / dt }); him.group.position.set(p.x, 0, p.z); him.group.rotation.y = p.h; him.group.updateMatrixWorld(true);
+    if (pt >= 0) { him.quarter.pose(pt, m.slot, m.out); if (!clunked && pt >= PAY.push) { clunked = true; sound.clunk(); m.cab.marqueeMat.emissiveIntensity = 3; } } m.cab.marqueeMat.emissiveIntensity += (1.25 - m.cab.marqueeMat.emissiveIntensity) * Math.min(1, dt * 5);
+    const e = smooth(k); camera.position.lerpVectors(camFrom, m.side, e); lookAt.lerpVectors(lookFrom, spare.copy(m.slot).addScaledVector(m.out, 0.3).setY(0.93), e); camera.lookAt(lookAt); fill.position.copy(camera.position);
+    if (pt >= PAY.back + 0.1) { him.quarter.rest(); m.cab.marqueeMat.emissiveIntensity = 1.25; camFrom.copy(camera.position); lookFrom.copy(lookAt); k = 0; set('in'); }
+  }
+
   let last = performance.now(), t = 0, frame = 0; set('walk'); purse(); follow(0, true);
   const step = (dt: number): void => {
-    t += dt; frame++; phonyix.tick(dt * 1000, true);
+    t += dt; frame++; phonyix.tick(dt * 1000, true); if (!inside() && frame % 2) berk.tick(t);
     for (const m of machines) if (m.cab.screenTexture && (m.id === 'aass' || frame % 2 === 0)) m.cab.screenTexture.needsUpdate = true;
     if (inside()) return;                                    // the room rests while a game fills the window
     for (const tb of room.tubes) { const f = tb.bad ? (Math.sin(t * 1.3) > 0.55 && Math.sin(t * 47) * Math.sin(t * 31) > 0.1 ? 0.45 : 1) : 1; tb.light.intensity = tb.base * f; tb.mat.color.setScalar(0.25 + 0.75 * f); }
@@ -142,19 +160,20 @@ async function main(): Promise<void> {
     room.neonMat.opacity = Math.sin(t * 0.9) > 0.985 ? 0.35 : 1; for (const [i, q] of room.quarters.entries()) (q.material as THREE.MeshStandardMaterial).emissiveIntensity = i ? 0.3 + Math.max(0, Math.sin(t * 2.2)) * 0.7 : 0.3;
     if (mode === 'walk' || mode === 'out') walk(dt);
     if (mode === 'walk') { follow(dt); sound.room(t, near && near.id !== 'dead' ? 2 : 1); }
+    else if (mode === 'pay' && target) pay(dt, target);
     else if (target) {
-      k = Math.min(1, k + dt / (mode === 'in' ? 0.95 : 0.7)); const e = smooth(k); him.group.visible = mode === 'in' ? k < 0.42 : k > 0.5;
+      k = Math.min(1, k + dt / (mode === 'in' ? 0.95 : 0.7)); const e = smooth(k); him.group.visible = mode === 'in' ? k < 0.3 : k > 0.5; if (mode === 'in') him.anim.update(dt, { speed: 0 });
       if (mode === 'in') { camera.position.lerpVectors(camFrom, target.eye, e); lookAt.lerpVectors(lookFrom, target.look, e); camera.lookAt(lookAt); if (k >= 1) begin(target); }
-      else { spare.copy(lookAt); follow(dt, true); camFrom.copy(camera.position); lookFrom.copy(lookAt); camera.position.lerpVectors(target.eye, camFrom, e); spare.lerpVectors(target.look, lookFrom, e); camera.lookAt(spare); if (k >= 1) { set('walk'); him.group.visible = true; target = null; } }
+      else { spare.copy(lookAt); follow(dt, true); camFrom.copy(camera.position); lookFrom.copy(lookAt); camera.position.lerpVectors(target.eye, camFrom, e); spare.lerpVectors(target.look, lookFrom, e); camera.lookAt(spare); if (k >= 1) { set('walk'); him.group.visible = true; look.idle = 0; target = null; } }
     }
     const a = $('act'); a.className = mode === 'walk' && near ? 'on' : ''; if (near) a.innerHTML = `<b>${touch ? 'Tap' : 'E'}</b> `, a.append(`${near.say} ${near.name}`);
     if (toastT > 0 && (toastT -= dt) <= 0) $('toast').className = '';
     renderer.render(scene, camera);
   };
   function begin(m: Machine): void {
-    if (m.id === 'phonyix') { set('phonyix'); phonyix.open(big); } else { set('aass'); dispatchEvent(new Event('resize')); if (W.SFX) W.SFX.setMuted(sound.muted); if (W.Game.paused) W.Game.pause(false); }
+    if (m.id === 'phonyix') { set('phonyix'); phonyix.open(big); } else if (m.id === 'stab') { set('stab'); $('fly').focus({ preventScroll: true }); } else { set('aass'); dispatchEvent(new Event('resize')); if (W.SFX) W.SFX.setMuted(sound.muted); if (W.Game.paused) W.Game.pause(false); }
   }
-  const loop = (now: number): void => { requestAnimationFrame(loop); const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000)); last = now; step(dt); };
+  const loop = (now: number): void => { requestAnimationFrame(loop); const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000)); last = now; if (!(window as unknown as { __hold?: boolean }).__hold) step(dt); };
   $('load').remove(); requestAnimationFrame(loop);
   (window as unknown as { __arcade: unknown }).__arcade = { step, p, look, machines, renderer, camera, scene, play, leave, get mode() { return mode; }, get near() { return near?.name ?? null; }, keys, phonyix, snap: () => follow(0, true) };
 }
