@@ -161,8 +161,6 @@ const BOX_EXIT_LOOKAHEAD = 9;
 const PARKED_PATH_MARGIN = 0.3;
 /** a vehicle this far (m) or less off its lane line is steering back onto it, so the lane line decides which parked cars are in the way */
 const LANE_RECOVER_MAX = 2.2;
-/** ...but not when the parked car is nearer than this (m, beyond both half lengths) and lies in the way from where the car is now: no room to get back */
-const RECOVER_ROOM = 4;
 const BOX_EXIT_LATERAL = 2.6;
 const BOX_JAM_SPEED = 1;
 const BOX_JAM_MAX = 8;
@@ -879,9 +877,6 @@ export class TrafficAgent {
     if (mine > LANE_RECOVER_MAX) return false;
     const ox = o.pos.x - prev.pos.x;
     const oz = o.pos.z - prev.pos.z;
-    const myHalfL = b.shape.kind === 'obb' ? b.shape.halfL : 2.2;
-    const oHalfL = o.shape.kind === 'obb' ? o.shape.halfL : 1;
-    if (rx * lx + rz * lz < myHalfL + oHalfL + RECOVER_ROOM && Math.abs(rx * -lz + rz * lx) < myHalfW + extAcross(lx, lz)) return false;
     return Math.abs(ox * -lz + oz * lx) > myHalfW + extAcross(lx, lz) + PARKED_PATH_MARGIN;
   }
 
