@@ -28,8 +28,9 @@ export const DEKALB2_SIGNS: readonly SignBand[] = [
   S('dekalb2-long', 'front', 'tortilla', 'Tortilla Parlour', 25.7, 2.9, 3.6, 0.56, '#f1ede2', '#b3261a'),
   S('dekalb2-long', 'front', 'rinse', 'Rinse Cycle Club Laundry', 16.7, 3.32, 7.4, 0.8, '#1c7a48', '#ffffff'),
   // DEKALB3, the grocery corner: 'front' is Throop (a = 0 at its south end), 'right' is Kosciuszko (a = 0 at Throop). The
-  // corner SIGNS2 wanted for this name: move its board here and drop the one a door west.
-  S('dekalb3-grocery', 'front', 'newnew', 'The Fresh New New York Deli', 4.7, 3.36, 6.4, 0.64, '#17181a', '#f2efe6'),
-  S('dekalb3-grocery', 'right', 'newnew', 'The Fresh New New York Deli', 3.4, 3.36, 5.6, 0.64, '#17181a', '#f2efe6'),
+  // corner SIGNS2 wanted for this name: its lot (familyShops HOME_CORNER) is this building's when the switch is on. Each band is
+  // the whole plank fascia, painted by SIGNS3's plank kind.
+  S('dekalb3-grocery', 'front', 'newnew', 'The Fresh New New York Deli', 4.7, 3.18, 9.4, 1.0, '#17181a', '#f2efe6'),
+  S('dekalb3-grocery', 'right', 'newnew', 'The Fresh New New York Deli', 3.4, 3.18, 6.8, 1.0, '#17181a', '#f2efe6'),
 ];
 export const signsOn = (run: SignBand['run'], face: SignBand['face']): SignBand[] => DEKALB2_SIGNS.filter((s) => s.run === run && s.face === face);

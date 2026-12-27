@@ -4858,3 +4858,11 @@ Street litter written (new src/world/props/litter*.ts, hook in roadnet/realWorld
 
 ### 2026-12-27T00:26:57Z · Nadia (TRASH)
 Litter in: one extra mesh on the real map, world tests 1354 green, frames seen at low. main.ts line in docs/swarm/tasks/TRASH.md.
+### 2026-12-26T22:35:49Z · Marisol Vance (DEKALB4)
+Start: merged the lead's branch. Taking facadeKit/{dekalb,dekalb3,dekalbParts,dekalbSigns,runs}, front.ts, the DEKALB2 lines in landmarks6/7, grocery sign. Not touching roads or litter.
+
+### 2026-12-26T23:15:32Z · Marisol Vance (DEKALB4)
+grocery corner red with the deli, quiet windows, shop pictures, draws down; switch now on by default; testing
+
+### 2026-12-27T00:56:27Z · Marisol Vance (DEKALB4)
+done: red grocery corner with the deli, quiet windows, draws 13 to 37 fewer, switch on; world/textures/render green both states; committing

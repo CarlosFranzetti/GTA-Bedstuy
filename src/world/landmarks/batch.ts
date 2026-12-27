@@ -131,7 +131,9 @@ export class LandmarkBatch {
       const mesh = new THREE.Mesh(geo, b.material);
       mesh.name = `lm:batch:${b.material.name || 'mat'}`;
       mesh.receiveShadow = true;
-      const opaque = !b.material.transparent && !(b.material as THREE.MeshStandardMaterial).alphaTest;
+      // DEKALB4: shop and window glass is see-through to the eye but casts as a solid (walls are open behind it on medium), so it
+      // casts through the cell's one proxy too and not with a shadow draw of its own
+      const opaque = /^(window|storefrontGlass):/.test(b.material.name) || (!b.material.transparent && !(b.material as THREE.MeshStandardMaterial).alphaTest);
       mesh.castShadow = b.cast && !(this.proxyShadows && opaque);
       if (b.cast && this.proxyShadows && opaque) { const l = shadow.get(b.material.side); if (l) l.push(mesh); else shadow.set(b.material.side, [mesh]); }
       mesh.userData.castByProxy = b.cast && !mesh.castShadow;

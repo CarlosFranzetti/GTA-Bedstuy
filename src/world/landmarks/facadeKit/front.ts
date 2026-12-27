@@ -47,7 +47,7 @@ export interface Board { text: string; a: number; y: number; w: number; bg: stri
 export interface FrontStoop { a: number; w: number; steps: number; rise: number; colour: string; rail?: string }
 /** DEKALB2: part of a wall in another photo tile */
 export interface Patch { a0: number; a1: number; y0: number; y1: number; photo: PhotoKey }
-export interface Flank { openings?: Opening[]; colour?: string; fittings?: Fitting[]; base?: { h: number; colour: string }; strips?: Strip[]; quoins?: Quoins[]; rail?: RoofRail; /** rain streaks down a plain wall (medium) */ streaks?: number;
+export interface Flank { photo?: PhotoKey; tint?: string;  openings?: Opening[]; colour?: string; fittings?: Fitting[]; base?: { h: number; colour: string }; strips?: Strip[]; quoins?: Quoins[]; rail?: RoofRail; /** rain streaks down a plain wall (medium) */ streaks?: number;
   /** KOSC2: a second street face with real relief: openings cut in the wall like the front's; `a` from the viewer's left */ front?: FrontSpec }
 export interface FrontSpec {
   openings: Opening[];
@@ -65,6 +65,8 @@ export interface FrontSpec {
   /** a second brick colour behind the arches of a floor */ spandrel?: Blotch[];
   /** an exposed flank: openings with `a` from the viewer's left, and its plain wall colour when it differs */
   flank?: { left?: Flank; right?: Flank; back?: Flank };
+  /** DEKALB4: multiplies a `photo` wall (a redder or greyer brick from the same tile) */ photoTint?: string;
+  /** DEKALB4: new-house windows: white, cream and grey blinds and curtains, a colour rarely; wide upper glass is split into panes that reflect the sky */ quiet?: boolean;
   /** colour of the lowest `h` metres (a painted or rusticated base) */ base?: { h: number; colour: string };
 }
 
@@ -86,8 +88,11 @@ export interface Ctx { f: Fac; detail: number }
 export const photoMat = (k: Fac['k'], key: PhotoKey): THREE.Material => photoWall(k.lib as MaterialLibrary, key);
 const mul = (c: number, k: number): number => { const g = (s: number): number => Math.max(0, Math.min(255, Math.round(((c >> s) & 255) * k))); return (g(16) << 16) | (g(8) << 8) | g(0); };
 
+/** DEKALB4: the top byte of a pane's seed goes to the glass shader (windowShader.ts): a quiet house window, or upper glass */
+const QUIET_PANE = 254 * 2 ** 24, OFFICE_GLASS = 253 * 2 ** 24;
+
 /** a pane, door or louvre filling an opening at `off` */
-function fill(c: Ctx, o: Opening, off: number, i: number, frame = 0x1d2023, plain = false): void {
+function fill(c: Ctx, o: Opening, off: number, i: number, frame = 0x1d2023, plain = false, quiet = false): void {
   const { f, detail } = c, k = f.k, a0 = o.a - o.w / 2, a1 = o.a + o.w / 2, y1 = o.y + o.h;
   const kind = o.fill ?? 'sash', fr = o.frame ? colorOf(o.frame) : frame;
   if (kind === 'garage') { // a sectional door: one leaf, its joints up close
@@ -114,7 +119,13 @@ function fill(c: Ctx, o: Opening, off: number, i: number, frame = 0x1d2023, plai
   if (kind === 'black') { // an unlit modern pane: dark glass, one soft band of sky, thin black frame
     f.st(a0, a1, o.y, y1, off, 0x1b242b); if (detail === 0) return;
     f.poly(f.M.stucco, [[a0 + o.w * 0.12, y1 - o.h * 0.62], [a1 - o.w * 0.1, y1 - o.h * 0.3], [a1 - o.w * 0.1, y1 - o.h * 0.08], [a0 + o.w * 0.12, y1 - o.h * 0.4]], off + 0.004, 0x34434e);
-  } else k.quad(k.m('window', kind === 'shop' ? 2 : plain ? 0 : kind === 'glass' ? 2 : [0, 1, 1, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0][i % 13]), f.p(a0, o.y, off), f.p(a1, o.y, off), f.p(a1, y1, off), f.p(a0, y1, off), { seed: (kind === 'glass' || kind === 'shop') && o.y < 3.5 ? undefined : paneSeed(f, o), /* street glass is a lit shop, all of it */ hint: f.out, uv: detail > 0 ? kind === 'glass' || kind === 'shop' ? [0.14, 0.16, 0.86, 0.92] : [0.1, 0.13, 0.9, 0.93] : [0, 0, 1, 1] }); // the painted white frame is cut off: the iron-dark one below replaces it
+  } else if (quiet && kind === 'glass' && o.y >= 3.5 && detail > 0) { // DEKALB4: upper glass: a pane at a time, sky in the glass, blinds behind
+    const n = Math.max(1, Math.round(o.w / 1.15));
+    for (let j = 0; j < n; j++) {
+      const p = a0 + (o.w * j) / n, q = a0 + (o.w * (j + 1)) / n;
+      k.quad(k.m('window', 0), f.p(p, o.y, off), f.p(q, o.y, off), f.p(q, y1, off), f.p(p, y1, off), { seed: paneSeed(f, { a: (p + q) / 2, y: o.y }) + OFFICE_GLASS, hint: f.out, uv: [0.1, 0.13, 0.9, 0.93] });
+    }
+  } else k.quad(k.m('window', kind === 'shop' ? 2 : plain || quiet ? 0 : kind === 'glass' ? 2 : [0, 1, 1, 0, 1, 0, 0, 0, 1, 0, 0, 1, 0][i % 13]), f.p(a0, o.y, off), f.p(a1, o.y, off), f.p(a1, y1, off), f.p(a0, y1, off), { seed: (kind === 'glass' || kind === 'shop') && o.y < 3.5 ? undefined : paneSeed(f, o) + (quiet ? QUIET_PANE : 0), /* street glass is a lit shop, all of it */ hint: f.out, uv: detail > 0 ? kind === 'glass' || kind === 'shop' ? [0.14, 0.16, 0.86, 0.92] : [0.1, 0.13, 0.9, 0.93] : [0, 0, 1, 1] }); // the painted white frame is cut off: the iron-dark one below replaces it
   if (detail === 1 && kind !== 'black') f.st(a0 - 0.05, a1 + 0.05, o.y - 0.03, y1 + 0.05, off - 0.008, fr); // low: a dark frame is one quad behind the pane
   if (detail > 1) { // frame and meeting rail
     const t = kind === 'glass' || kind === 'shop' ? 0.085 : 0.05;
@@ -301,7 +312,7 @@ export function fitting(c: Ctx, t: Fitting, i: number): void {
       const lf = mul(col, 0.74), ym = y + h / 2; f.bar(a0 + 0.08, ym, 0.045, a1 - 0.08, ym, 0.045, 0.03, lf);
       for (let p = a0 + 0.1; p < a1 - 0.2; p += 0.2) for (const s of [-1, 1]) f.poly(S, [[p, ym], [p + 0.06, ym + s * h * 0.36], [p + 0.17, ym + s * h * 0.24]], 0.05, lf); return;
     }
-    case 'goose': if (fine) { const p = f.p(a, y, 0.55); f.bar(a, y, 0, a, y + 0.3, 0.25, 0.03, 0x1b1c1e); f.bar(a, y + 0.3, 0.25, a, y + 0.12, 0.55, 0.03, 0x1b1c1e); k.cone(S, p[0], p[2], 0.17, y - 0.02, y + 0.14, 8, { color: 0x1b1c1e }); } return;
+    case 'goose': if (!fine) { f.sbox(a - 0.14, a + 0.14, y - 0.02, y + 0.14, 0.4, 0.62, 0x1b1c1e); f.sbox(a - 0.02, a + 0.02, y + 0.1, y + 0.15, 0, 0.42, 0x1b1c1e, 'ftb'); } else { const p = f.p(a, y, 0.55); f.bar(a, y, 0, a, y + 0.3, 0.25, 0.03, 0x1b1c1e); f.bar(a, y + 0.3, 0.25, a, y + 0.12, 0.55, 0.03, 0x1b1c1e); k.cone(S, p[0], p[2], 0.17, y - 0.02, y + 0.14, 8, { color: 0x1b1c1e }); } return;
     case 'tag': { // a looping scrawl, another hand each time
       const cc = [0x2c3a52, 0x6d2f3c, 0x1f1f22, 0x57534a][(i * 7 + Math.round(a * 3)) % 4], n = 34, s1 = 3 + ((a * 1.7) % 2), pt = (j: number): [number, number] => { const u = j / n; return [a0 + w * (u * 0.86 + 0.07 * (1 + Math.sin(u * 6.28 * s1 + a))), y + h * (0.5 + 0.42 * Math.sin(u * 6.28 * s1) * (0.55 + 0.45 * Math.sin(u * 9.1 + a * 2.3)))]; };
       if (fine) { for (let j = 0; j < n; j++) { const p = pt(j), q = pt(j + 1); f.bar(p[0], p[1], 0.012, q[0], q[1], 0.012, 0.028, cc); } f.bar(a0, y - 0.02, 0.012, a1 - w * 0.15, y + 0.06, 0.012, 0.025, cc); } return;
@@ -371,7 +382,7 @@ export function buildFront(f: Fac, s: FrontSpec, o: FrontCtx): void {
   }
   s.openings.forEach((q, i) => {
     const h = holes[i], x0 = h.a0, x1 = h.a1, stony = q.head === 'arch' || q.head === 'hood';
-    fill(c, q, cut ? -RE : 0.03, i, s.frame ? colorOf(s.frame) : undefined, s.plain);
+    fill(c, q, cut ? -RE : 0.03, i, s.frame ? colorOf(s.frame) : undefined, s.plain, s.quiet);
     if (detail === 0) return;
     if (cut) f.reveal(h, RE, stony ? rough : o.wall, stony ? mul(stone, 0.85) : o.wallColour);
     if (q.sill ?? !(q.fill === 'door' || q.fill === 'dark' || q.fill === 'louvre' || q.fill === 'garage')) { if (cut) f.box(rough, x0 - 0.12, x1 + 0.12, q.y - 0.15, q.y, -0.02, 0.12, stone); else f.st(x0 - 0.1, x1 + 0.1, q.y - 0.14, q.y, 0.04, stone); }
@@ -446,7 +457,8 @@ export function wallStreaks(f: Fac, w: number, h: number, colour: number, n: num
 
 /** an exposed flank: a plain wall colour over the box, and its own openings (flat on every tier) */
 export function buildFlank(f: Fac, s: Flank, o: FrontCtx & { stone: string }): void {
-  if (s.colour) f.st(0, o.width, o.from ?? 0, o.height, 0.012, colorOf(s.colour)); // smooth render
+  if (s.photo && !f.k.far) f.rect(photoMat(f.k, s.photo), 0, o.width, o.from ?? 0, o.height, 0.012, s.tint ? colorOf(s.tint) : undefined); // DEKALB4: a brick flank
+  else if (s.colour) f.st(0, o.width, o.from ?? 0, o.height, 0.012, colorOf(s.colour)); // smooth render
   const detail = f.k.far ? 0 : o.detail, st = colorOf(o.stone), c: Ctx = { f, detail };
   if (!f.k.far) for (const b of s.strips ?? []) strip(c, b, o.width);
   if (detail > 1) for (const q of s.quoins ?? []) quoinRun(f, q, o.width);

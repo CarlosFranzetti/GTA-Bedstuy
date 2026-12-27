@@ -18,8 +18,8 @@ export const FACADE_KIT_ON: boolean = import.meta.env.VITE_FACADES !== '0';
 /** Kosciuszko from the residence to Marcus Garvey, rebuilt with front.ts like Throop (KOSC2, 26 Dec 2026). `VITE_FACADES=0` builds without it. */
 export const KOSC_EAST_ON: boolean = import.meta.env.VITE_FACADES !== '0';
 
-/** DEKALB AND THROOP from the owner's own photos of today (DEKALB2, 26 Dec 2026): off for the lead. `VITE_DEKALB2=1` shows it. */
-export const DEKALB2_ON: boolean = FACADE_KIT_ON && import.meta.env.VITE_DEKALB2 === '1';
+/** DEKALB AND THROOP from the owner's own photos of today (DEKALB2 to DEKALB4, 26 Dec 2026): on. `VITE_DEKALB2=0` builds without it. */
+export const DEKALB2_ON: boolean = FACADE_KIT_ON && import.meta.env.VITE_DEKALB2 !== '0';
 
 /** the site rows of the runs (joined to the landmarks table): frame from the placed lots (world metres) */
 export const FACADE_SITES: readonly LandmarkRow[] = [...THROOP_SITES, ...(DEKALB2_ON ? [...DEKALB2_SITES, ...DEKALB3_SITES] : [])];

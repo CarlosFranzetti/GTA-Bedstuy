@@ -29,6 +29,12 @@ vec3 wnPal( float h ) {
     : h < 5.0 ? vec3( 0.29, 0.48, 0.37 ) : h < 6.0 ? vec3( 0.69, 0.6, 0.47 ) : h < 7.0 ? vec3( 0.85, 0.82, 0.76 ) : vec3( 0.22, 0.24, 0.27 );
   return pow( c, vec3( 2.2 ) );
 }
+// DEKALB4: the cloth of a quiet window: white, cream, grey, rarely a slate blue
+vec3 wnCalm( float h ) {
+  h = fract( h );
+  vec3 c = h < 0.42 ? vec3( 0.86, 0.85, 0.8 ) : h < 0.7 ? vec3( 0.74, 0.67, 0.54 ) : h < 0.93 ? vec3( 0.56, 0.57, 0.58 ) : vec3( 0.36, 0.42, 0.5 );
+  return pow( c, vec3( 2.2 ) );
+}
 vec3 wnLampCol( float h ) {
   // amber, warm white, pale tube, television blue, green, pink
   return h < 0.34 ? vec3( 1.0, 0.7, 0.36 ) : h < 0.62 ? vec3( 1.0, 0.86, 0.62 ) : h < 0.78 ? vec3( 0.9, 0.95, 1.0 ) : h < 0.9 ? vec3( 0.42, 0.58, 1.0 ) : h < 0.95 ? vec3( 0.7, 1.0, 0.78 ) : vec3( 1.0, 0.58, 0.78 );
@@ -45,6 +51,13 @@ if ( vWinSeed.z > 0.002 ) {
   float wnD = wnHash( wnS.yx * 0.0319 + wnT * vec2( 3.3, 5.1 ) + 0.29 );
   float wnE = wnHash( wnS.xy * 0.0233 + wnT * vec2( 5.3, 2.7 ) + 0.71 );
   float wnMask = texture2D( emissiveMap, vEmissiveMapUv ).r;
+  // DEKALB4: aStyle.w 254 = a quiet new-house window, 253 = upper glass with the sky in it
+  float wnKind = floor( vWinTrade * 255.0 + 0.5 );
+  bool wnQuiet = wnKind > 252.5;
+  bool wnOffice = wnQuiet && wnKind < 253.5;
+  if ( wnOffice ) wnA *= 0.5;
+  else if ( wnQuiet && wnA >= 0.93 ) wnA = 0.3;
+  if ( wnQuiet && wnE > 0.9 ) wnE = 0.5;
   vec2 wf = fract( vMapUv );
   vec2 gp = clamp( vec2( ( wf.x - 0.09 ) / 0.82, ( wf.y - 0.17 ) / 0.74 ), 0.0, 1.0 );
   vec3 wnRefl = diffuseColor.rgb;
@@ -63,6 +76,7 @@ if ( vWinSeed.z > 0.002 ) {
     float wnIs = step( 1.0 - wnDrop, gp.y );
     float wnSl = 0.86 + 0.14 * step( 0.5, fract( gp.y * 30.0 ) );
     vec3 wnBc = wnC < 0.45 ? vec3( 0.82, 0.8, 0.74 ) : wnC < 0.7 ? vec3( 0.72, 0.64, 0.5 ) : wnC < 0.85 ? vec3( 0.5, 0.52, 0.55 ) : vec3( 0.3, 0.22, 0.17 );
+    if ( wnQuiet ) wnBc = wnC < 0.5 ? vec3( 0.82, 0.81, 0.77 ) : wnC < 0.8 ? vec3( 0.74, 0.68, 0.56 ) : vec3( 0.52, 0.53, 0.55 );
     vec3 wnBlind = pow( wnBc, vec3( 2.2 ) ) * wnSl * ( 0.85 + 0.2 * wnNoise( gp * vec2( 3.0, 40.0 ) ) );
     float wnBar = smoothstep( 0.035, 0.0, abs( gp.y - ( 1.0 - wnDrop ) ) ) * wnIs;
     wnIn = mix( wnRoom, wnBlind * ( 1.0 - 0.45 * wnBar ), wnIs );
@@ -72,7 +86,7 @@ if ( vWinSeed.z > 0.002 ) {
     float wnCx = min( gp.x, 1.0 - gp.x );
     float wnIs = 1.0 - smoothstep( wnW - 0.03, wnW, wnCx );
     float wnFold = 0.78 + 0.22 * sin( gp.x * 44.0 + wnC * 6.0 ) * sin( gp.y * 3.0 + 1.0 );
-    vec3 wnCol = wnPal( wnC ) * wnFold * ( 0.85 + 0.25 * wnNoise( gp * vec2( 20.0, 3.0 ) ) );
+    vec3 wnCol = ( wnQuiet ? wnCalm( wnC ) : wnPal( wnC ) ) * wnFold * ( 0.85 + 0.25 * wnNoise( gp * vec2( 20.0, 3.0 ) ) );
     wnIn = mix( wnRoom, wnCol, wnIs );
     wnIn = mix( wnIn, vec3( 0.02 ), smoothstep( 0.965, 0.985, gp.y ) );
     wnFabric = wnIs; wnLamp = 1.0 - wnIs; wnLitP = 0.6; wnReflK = mix( 0.4, 0.1, wnIs );
@@ -97,12 +111,13 @@ if ( vWinSeed.z > 0.002 ) {
   vec3 wnGlass = mix( wnIn, wnRefl, wnReflK * 0.4 + 0.05 );
   // STREETREAL: the glass sits back from the frame: the head throws a shadow across the top of the pane and one jamb a narrower one
   wnGlass *= ( 1.0 - 0.6 * smoothstep( 0.8, 0.97, gp.y ) ) * ( 1.0 - 0.4 * smoothstep( 0.11, 0.02, gp.x ) );
+  if ( wnOffice ) wnGlass = mix( wnGlass, mix( vec3( 0.045, 0.075, 0.12 ), vec3( 0.2, 0.29, 0.43 ), gp.y ), 0.45 + 0.2 * step( 0.6, fract( ( gp.x + gp.y ) * 0.8 + wnB ) ) );
   diffuseColor.rgb = mix( diffuseColor.rgb, wnGlass, wnMask );
   float wnLit = step( wnD, wnLitP );
   vec3 wnTone = wnLampCol( wnE );
   float wnTv = step( 0.78, wnE ) * step( wnE, 0.9 );
   float wnPool = wnLamp * ( 0.45 + 0.55 * ( 1.0 - smoothstep( 0.0, 0.9, length( ( gp - vec2( 0.3 + 0.4 * wnC, 0.82 ) ) * vec2( 1.0, 1.4 ) ) ) ) );
-  vec3 wnFab = mix( wnTone, wnTone * pow( wnPal( wnC ) * 2.2, vec3( 0.7 ) ), 0.6 ) * 0.95;
+  vec3 wnFab = mix( wnTone, wnTone * pow( ( wnQuiet ? wnCalm( wnC ) : wnPal( wnC ) ) * 2.2, vec3( 0.7 ) ), 0.6 ) * 0.95;
   vec3 wnG = wnTone * wnPool * 0.8 + wnFab * wnFabric;
   wnG *= 1.0 - wnDepth * 0.5;
   wnG *= mix( 1.0, 0.55 + 0.45 * wnNoise( gp * 5.0 + wnA * 9.0 ), wnTv );

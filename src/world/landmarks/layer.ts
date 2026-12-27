@@ -63,7 +63,9 @@ export const LANDMARK_RANGES: Record<Quality, LandmarkRanges> = {
 };
 export const LANDMARK_MARGIN = 30;
 /** ground cell (m) that shown sites are merged in: near builds, and the far silhouettes */
-const BATCH_CELL = 96, BATCH_CELL_FAR = 256;
+// DEKALB4: 96 m cells gave six or seven cells in view round DeKalb and Throop, a draw per material each; 144 m cells took 5 to 25
+// draws off those views (low). The phone keeps the smaller cell: fewer triangles off screen and a shorter merge.
+const BATCH_CELL = 144, BATCH_CELL_PHONE = 96, BATCH_CELL_FAR = 256;
 const BASE_Y = 0.15; // the sidewalk height, like the buildings
 
 export interface LandmarkLayerOptions {
@@ -121,12 +123,14 @@ export class LandmarkLayer {
   private readonly detail: number;
   private builtCount = 0;
   private readonly batch: LandmarkBatch | null;
+  private readonly cellSize: number;
   private settling = false;
 
   constructor(private readonly o: LandmarkLayerOptions) {
     this.ranges = { ...LANDMARK_RANGES[o.tier], ...(o.ranges ?? {}) };
     this.now = o.now ?? ((): number => performance.now());
     this.budgetMs = o.budgetMs ?? 3;
+    this.cellSize = o.tier === 'phone' ? BATCH_CELL_PHONE : BATCH_CELL;
     this.detail = o.tier === 'phone' ? 0 : o.tier === 'low' ? 1 : 2;
     this.seed = o.rng ? Math.floor(o.rng.next() * 0xffffffff) >>> 0 : Rng.hash('landmarks');
     this.root.name = 'landmarks';
@@ -309,9 +313,10 @@ export class LandmarkLayer {
     const items: BatchItem[] = [];
     const busy = new Set<string>();
     const cellOf = (e: Entry, size: number): string => `${Math.floor(e.cx / size)}_${Math.floor(e.cz / size)}`;
-    for (const e of this.entries) if ((!e.near || e.warming) && e.dist <= r.near) busy.add(cellOf(e, BATCH_CELL));
+    const size = this.cellSize;
+    for (const e of this.entries) if ((!e.near || e.warming) && e.dist <= r.near) busy.add(cellOf(e, size));
     for (const e of this.entries) {
-      if (e.near?.visible) { const c = cellOf(e, BATCH_CELL); items.push({ id: `${e.row.id}:near`, cell: c, meshes: e.near.children as THREE.Mesh[], settled: !busy.has(c) }); }
+      if (e.near?.visible) { const c = cellOf(e, size); items.push({ id: `${e.row.id}:near`, cell: c, meshes: e.near.children as THREE.Mesh[], settled: !busy.has(c) }); }
       else if (e.far?.visible) items.push({ id: `${e.row.id}:far`, cell: `far:${cellOf(e, BATCH_CELL_FAR)}`, meshes: [e.far], settled: true });
     }
     this.batchWaiting = this.batch!.update(items, 1, gpuWarmActive && !this.settling);

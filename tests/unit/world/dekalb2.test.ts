@@ -42,9 +42,14 @@ describe('DEKALB2', () => {
       expect(w, s.id).toBeTruthy();
       expect(s.a - s.w / 2, s.id).toBeGreaterThanOrEqual(0);
       expect(s.a + s.w / 2, s.id).toBeLessThanOrEqual(w);
-      const cell = dekalb2Cells().get(`sign:${s.id}`)!;
-      expect(cell[1] + cell[3]).toBeLessThanOrEqual(560);
+      expect(dekalb2Cells().get(`sign:${s.id}`), s.id).toBeTruthy();
     }
+    // DEKALB4: the canvas is 1024 x 1152 now (the grocery's plank fascia lies under the window sheets): every cell on it, none on another
+    const cells = [...dekalb2Cells()];
+    cells.forEach(([key, [x, y, w, h]], i) => {
+      expect(x >= 0 && y >= 0 && x + w <= 1024 && y + h <= 1152, key).toBe(true);
+      for (const [other, [x2, y2, w2, h2]] of cells.slice(0, i)) expect(x < x2 + w2 && x2 < x + w && y < y2 + h2 && y2 < y + h, `${key} on ${other}`).toBe(false);
+    });
   });
   it('the player walks both sides of Throop and is never held', () => {
     const world = new World2D();
