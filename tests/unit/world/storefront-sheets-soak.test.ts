@@ -65,6 +65,7 @@ describe('a long walk on the real map', () => {
       cam.x = x; cam.z = z - 5;
       for (let i = 0; i < 4; i++) { rw.update(1 / 60, x, z, cam, false); }
       rw.streamer!.settle(x, z, cam.y); rw.landmarks?.settle(x, z, cam.y);
+      rw.ringProps?.settle(x, z); // the outer rings' furniture is built over several frames: counted half built, it differed from lap to lap on a busy box
       await new Promise((r) => setTimeout(r, 0));
     };
     const s = rw.spawn;

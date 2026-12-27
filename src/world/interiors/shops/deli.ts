@@ -6,7 +6,7 @@
  */
 import { Rng } from '@/core/Rng';
 import { buildPerson } from '@/entities/models/pedMesh';
-import { paintFlyer } from '@/game/npc/mcbibbimsFlyer';
+import { cameoFlyer } from './afterloftFlyer';
 import type { RecordDef } from '@/game/records';
 import { sleeveSvg } from '@/ui/sleeve';
 import { INTERIORS } from '../defs';
@@ -69,7 +69,7 @@ export const DELI_ATLAS: AtlasDef = {
   name: 'waxdeli',
   panels: {
     ...Object.fromEntries([...STOCK, ...ODD_SLEEVES].map((r) => [`s:${r.id}`, cover(r)])),
-    after: art(96, 136, paintFlyer), fly1: flyer('BASEMENT', 'SOUNDS', '$5 TILL 12', '#e0447c', '#fff6ea', 1), fly2: flyer('DUB', 'ON THE ROOF', 'BRING A CHAIR', '#e9e0c4', '#1f3b2c', 2),
+    after: cameoFlyer ? art(96, 136, cameoFlyer) : flyer('ROOF', 'SLOW RECORDS', 'SUNDAY', '#3b2a5e', '#f6b45a', 4), fly1: flyer('BASEMENT', 'SOUNDS', '$5 TILL 12', '#e0447c', '#fff6ea', 1), fly2: flyer('DUB', 'ON THE ROOF', 'BRING A CHAIR', '#e9e0c4', '#1f3b2c', 2),
     fly3: flyer('DECKS', 'LESSONS', 'ASK INSIDE', '#2b6c9e', '#f4f4f0', 3), fly4: flyer('LOST CAT', 'NO, FOUND', 'HE LIVES HERE', '#e9e6da', '#22242a', 4),
     // the one thing left of the deli
     menu: art(256, 144, (g, w, h) => {

@@ -4,7 +4,7 @@
  * cards written by hand, and a glass door papered with flyers. Local frame: +z out to the street, +x to the viewer's right.
  */
 import * as THREE from 'three';
-import { paintFlyer } from '@/game/npc/mcbibbimsFlyer';
+import { cameoFlyer } from './afterloftFlyer';
 import { sleeveSvg } from '@/ui/sleeve';
 import type { DoorDef } from '../defs';
 import { handLetter, signLetter } from './handLetters';
@@ -49,14 +49,15 @@ function paintAtlas(g: CanvasRenderingContext2D): void {
   });
   card('card0', ['NEW IN', 'FRIDAY'], '#f4efdd', '#1d1a17', 3); card('card1', ['WE BUY', 'CRATES'], '#ffd23f', '#1d1a17', 5); card('card2', ['NO REQUESTS'], '#f4efdd', '#8a1f1f', 8);
   card('open', ['COME IN', 'DIG'], '#8a1f24', '#fff1d8', 9); card('vinylCard', ['USED + NEW WAX'], '#f4efdd', '#1d1a17', 12);
-  into(RECT.after, (w, h) => paintFlyer(g, w, h));
-  const fly = (key: 'f1' | 'f2' | 'f3', a: string, b: string, c: string, bg: string, fg: string, n: number): void => into(RECT[key], (w, h) => {
+  if (cameoFlyer) into(RECT.after, (w, h) => cameoFlyer!(g, w, h));
+  const fly = (key: 'f1' | 'f2' | 'f3' | 'after', a: string, b: string, c: string, bg: string, fg: string, n: number): void => into(RECT[key], (w, h) => {
     g.fillStyle = bg; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(0,0,0,0.2)';
     if (n % 2) { g.beginPath(); g.arc(w / 2, h * 0.57, w * 0.33, 0, 7); g.fill(); } else for (let i = 0; i < 5; i++) g.fillRect(8, h * 0.45 + i * 10, w - 16, 5 - i * 0.7);
     signLetter(g, a, w / 2, h * 0.17, h * 0.13, fg, bg, 'rgba(0,0,0,0.5)', w - 10);
     handLetter(g, b, w / 2, h * 0.34, h * 0.075, { color: fg, maxW: w - 10, jitter: 0.02, seed: n }); handLetter(g, c, w / 2, h * 0.9, h * 0.065, { color: fg, maxW: w - 10, jitter: 0.02, seed: n + 2 });
   });
   fly('f1', 'BASEMENT', 'SOUNDS', '$5 TILL 12', '#e0447c', '#fff6ea', 1); fly('f2', 'DUB', 'ON THE ROOF', 'BRING A CHAIR', '#e9e0c4', '#1f3b2c', 2); fly('f3', 'DECKS', 'LESSONS', 'ASK INSIDE', '#2b6c9e', '#f4f4f0', 3);
+  if (!cameoFlyer) fly('after', 'ROOF', 'SLOW RECORDS', 'SUNDAY', '#3b2a5e', '#f6b45a', 4);
 }
 
 /** both sides of the record: black, grooved, two shallow fans of shine, the label and its hole */

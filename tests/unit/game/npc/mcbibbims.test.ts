@@ -292,7 +292,9 @@ describe('the switch off', () => {
       const src = readFileSync(f, 'utf8').replace(/^import type .*$/gm, '');
       if (/(from\s+|import\()'[^']*(\/mcbibbims|\/mcbibbimsFlyer|\/pedCameo)'/.test(src)) reaching.push(f);
     }
-    expect(reaching.sort()).toEqual(['src/game/npc/loader.ts', 'src/game/npc/mcbibbims.ts']);
+    expect(reaching.sort()).toEqual(['src/game/npc/loader.ts', 'src/game/npc/mcbibbims.ts', 'src/world/interiors/shops/afterloftFlyer.ts']);
+    // the record shop hangs his flyer, through one file with the same switch in it (WAXSHOP once reached for it directly)
+    expect(readFileSync('src/world/interiors/shops/afterloftFlyer.ts', 'utf8')).toMatch(/import\.meta\.env\.VITE_HOSTED === '1' && import\.meta\.env\.VITE_MCBIBBIMS !== '0' \? paintFlyer : null/);
     const loader = readFileSync('src/game/npc/loader.ts', 'utf8');
     expect(loader).toMatch(/if \(MCBIBBIMS_ON && o\.real && o\.cameo\) \{\s*const \{ McBibbimsRegular \} = await import\('\.\/mcbibbims'\)/);
     expect(loader).not.toMatch(/^import \{[^}]*\} from '\.\/mcbibbims'/m);
