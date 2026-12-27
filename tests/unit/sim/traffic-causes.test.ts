@@ -101,3 +101,22 @@ describe('a queue is not a row of stalled cars', () => {
   it('one that has stood a very long time is passed', () => expect(queued('traffic', 14)).toBe(true));
   it('a parked or empty car is passed at once', () => expect(queued(null, 1)).toBe(true));
 });
+
+describe('a parked car beside a car that has swung off its lane', () => {
+  const parked = (x: number, z: number) => ({ id: 'p', kind: 'vehicle', shape: { kind: 'obb', halfW: 1.06, halfL: 2.85 }, pos: { x, z }, vel: { x: 0, z: 0 }, heading: Math.PI, userData: { driver: null } });
+  const clears = (myX: number, o: ReturnType<typeof parked>): boolean => {
+    const { agent } = setup(straight(16, -1, 12), 'sedan', myX, -20);
+    set(agent, 'targetId', 'n3'); set(agent, 'prevId', 'n2');
+    return (agent as unknown as { clearsPath(...a: unknown[]): boolean }).clearsPath(o, 0 - myX, -16);
+  };
+  it('on the lane line it goes past', () => expect(clears(0, parked(-2.55, -28))).toBe(true));
+  it('0.8 m over toward it, a few metres ahead: it is in the way', () => expect(clears(-0.8, parked(-2.55, -27))).toBe(false));
+  it('the same, far enough ahead to steer back first: it goes past', () => expect(clears(-0.8, parked(-2.55, -42))).toBe(true));
+  it('a parked car is passed while the light ahead is red', () => {
+    const red = { hasSignal: () => true, phaseFor: () => 'red', phaseTimeLeft: () => 10, update: () => {} } as unknown as SignalLights;
+    const { agent } = setup(straight(16, 8, 12), 'sedan', 0, -20, red);
+    set(agent, 'targetId', 'n3'); set(agent, 'prevId', 'n2'); set(agent, 'blockedTime', 2);
+    (agent as unknown as { tryOvertake(...a: unknown[]): void }).tryOvertake(parked(0, -30), 0, -1, 1, 0, agent.target);
+    expect(agent.isOvertaking).toBe(true);
+  });
+});
