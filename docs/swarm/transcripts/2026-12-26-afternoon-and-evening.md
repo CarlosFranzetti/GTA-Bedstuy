@@ -2,13 +2,12 @@
 
 This picks up where the morning retelling stops. The owner's big requests came in one message at about 21:05 UTC: a real-looking record shop, trash on the streets, people begging, an LGBTQ crowd at a bar he calls Coyotto, and Hasidic men and women dressed alike. Five releases went out, rounds 29 to 33. The last went live at 22:06 UTC with the new shop signs.
 
-Nobody on the team can hear sound or play with their hands. All checks were in software on this box. Nobody has seen the game on the owner's Mac or on a phone.
-
+Nobody on the team can hear sound or play with their hands. All checks were in software on this box.
 ## McBibbims (seats MCBIBBIMS2 to MCBIBBIMS5)
 
 McBibbims is a club promoter. He goes by that name and no other, and the team uses no other name for him. He hands out flyers for an after-hours night called the Afterloft from 9 p.m. to 4 a.m., and stands at its door from 4 to 10 a.m. He cannot be hurt, and the game makes no joke about him as a person. The owner said of the second version of the model, "He looks amazing".
 
-Four seats worked on him through the afternoon: Noor on the street life, Nadia Ferreira-Cole on his coat and hair, Imani on the posters, and Teodora Vance on the two outfits. The owner's clothing words, as MEMORY quotes them: "Yellow absolutely and at night let's go with all black except the shirt". The team read that as a light yellow coat and hat by day, all black at night, and a plaid shirt in both. The navy version does not ship. His hands have no tattoos.
+Four seats built him, from the street life to the two outfits. The owner's clothing words, as MEMORY quotes them: "Yellow absolutely and at night let's go with all black except the shirt". The team read that as a light yellow coat and hat by day, all black at night, and a plaid shirt in both. The navy version does not ship. His hands have no tattoos.
 
 The first release with him was round 32, at 20:56 UTC. MEMORY.md puts him in round 30, but the round 30 commit does not hold his files.
 
@@ -26,7 +25,7 @@ Not checked:
 
 ## Haze on near walls (HAZEBAND, Noor)
 
-The pale band across close walls came from a stand-in scene built once at boot, which missed most newer buildings. The fix reads depth from the colour render itself. Round 31, 17:57 UTC.
+The pale band came from a stand-in scene built once at boot, which missed newer buildings. The fix reads depth from the colour render itself. Round 31, 17:57 UTC.
 
 Measured, medium:
 - Wax view: 416 draws to 388, and 896k triangles to 831k.
@@ -91,7 +90,7 @@ Not checked:
 
 ## DeKalb round Throop (DEKALB2, DEKALB2-BUILD, DEKALB3)
 
-The owner sent sixty-three street pictures of DeKalb round Throop. The brief from them copies no shop name, plate or person. Nadia Ferreira built a corner block, a long brick building and a pink house. They joined the main line at 21:18 UTC behind a switch that is still off. Hollis Marten's repairs are on a separate branch.
+The owner sent sixty-three street pictures of DeKalb round Throop. Nadia Ferreira built a corner block, a long brick building and a pink house. They joined the main line at 21:18 UTC behind a switch that is still off. Hollis Marten's repairs are on a separate branch.
 
 Measured, low, ten views for DEKALB2:
 - Triangles: minus 2k to plus 17k. Draws: minus 3 to plus 5.
@@ -120,7 +119,7 @@ Not checked:
 
 ## The record shop (WAXSHOP, Nadia Okonkwo)
 
-The owner wrote: "The Wax Museum should have a cool sign maybe with a Vinyl and the inside should also look more realistic like a record shop". The seat read how record shops are laid out but looked at no pictures. It built a turning record sign, and a room with bins, sleeves, a counter and decks.
+The owner wrote: "The Wax Museum should have a cool sign maybe with a Vinyl and the inside should also look more realistic like a record shop". The seat read about record shop layouts but saw no pictures. It built a turning record sign, and a room with bins, sleeves, a counter and decks.
 
 Measured, hosted build, low: the room is 39.8k triangles and 29 draws.
 
@@ -151,7 +150,7 @@ Not checked:
 - Being built: TRASH, CROWD (begging, and the Coyotto crowd near 417 Throop) and HASIDIC, as MEMORY lists them. The lead's brief also names DEKALB4 and HASIDIC3. I found no notes for either.
 - Not checked for anything: sound, the owner's Mac, and phones.
 
-The lead reads the owner's message this way: everybody is a person first. No joke is on who anyone is, nobody is marked as a target, and the player gets no reward for hurting anyone.
+The lead reads the owner's message this way: everybody is a person first, nobody is a target, and the player gets no reward for hurting anyone.
 
 ## Waiting on the owner
 
