@@ -1129,7 +1129,11 @@ export class TrafficAgent {
     const pos = this.vehicle.body.pos;
     if (node.stopLine && dist(pos, node.pos) < 24) return;
     if (Math.abs(angleDiff(this.vehicle.body.heading, node.heading)) > PASS_ALIGN) return;
-    // adjacent lane clear for a car length and a bit
+    // adjacent lane clear for a car length and a bit. Looked along the lane, not along the nose: a car a few degrees off saw the far kerb's cars in it
+    fx = Math.sin(node.heading);
+    fz = -Math.cos(node.heading);
+    rx = -fz;
+    rz = fx;
     const from = { x: pos.x - rx * OVERTAKE_SHIFT, z: pos.z - rz * OVERTAKE_SHIFT };
     const dir = { x: fx, z: fz };
     for (let i = 0; i < PASS_LANE_LINES.length; i++) {

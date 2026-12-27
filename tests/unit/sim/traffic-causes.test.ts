@@ -120,3 +120,15 @@ describe('a parked car beside a car that has swung off its lane', () => {
     expect(agent.isOvertaking).toBe(true);
   });
 });
+
+describe('the room to pass is looked for along the lane, not along the nose', () => {
+  it('a car pointing 4 degrees left still sees that the passing lane is free of the far kerb', () => {
+    const { sim, v, agent } = setup(straight(16, -1, 12), 'sedan', 0, -20);
+    const far = makeVehicle('sedan', -6.5, -55, 0, new EventBus(), 'far'); far.driver = null; sim.add(far);
+    v.body.heading = -0.07;
+    set(agent, 'targetId', 'n3'); set(agent, 'prevId', 'n2'); set(agent, 'blockedTime', 2);
+    const b = { id: 'p', kind: 'vehicle', shape: { kind: 'obb', halfW: 0.9, halfL: 2.3 }, pos: { x: 0.3, z: -28 }, vel: { x: 0, z: 0 }, heading: 0, userData: { driver: null } };
+    (agent as unknown as { tryOvertake(...a: unknown[]): void }).tryOvertake(b, -Math.sin(0.07), -Math.cos(0.07), Math.cos(0.07), -Math.sin(0.07), agent.target);
+    expect(agent.isOvertaking).toBe(true);
+  });
+});
