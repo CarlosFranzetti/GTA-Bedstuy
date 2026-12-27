@@ -4853,3 +4853,8 @@ Start: merged the branch. New files src/game/npc/crowd/*, small hooks in npc/loa
 
 ### 2026-12-27T00:24:15Z · Delphine Okafor (CROWD)
 Done on my branch behind VITE_CROWD=1 (off): five regulars, COYOTTO on the plain brick building on Throop, pictures in docs/swarm/teams/sheets/crowd-*. Not merged, not deployed.
+### 2026-12-26T21:54:54Z · Nadia (TRASH)
+Street litter written (new src/world/props/litter*.ts, hook in roadnet/realWorld.ts, one line in clutterTier). Waiting on release-lock before tests and shots.
+
+### 2026-12-27T00:26:57Z · Nadia (TRASH)
+Litter in: one extra mesh on the real map, world tests 1354 green, frames seen at low. main.ts line in docs/swarm/tasks/TRASH.md.

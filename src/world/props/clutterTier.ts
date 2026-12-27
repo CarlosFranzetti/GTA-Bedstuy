@@ -7,6 +7,7 @@
  *   Trash bags come in three pickup groups; a group is out on two nights of the week, Sunday is clean.
  */
 import * as THREE from 'three';
+import { setLitterDay } from './litterClock';
 
 const NAME = /^props:clutter-([a-z]+)-r(\d)(?:-d(\d))?$/;
 
@@ -20,6 +21,7 @@ export function bagGroupForDay(day: number): number {
 
 /** Returns the number of clutter meshes now hidden. */
 export function applyClutterState(root: THREE.Object3D, quality: string, day = 0): number {
+  setLitterDay(day); // TRASH: the street litter's bag evenings follow the same day
   const rank = RANK[quality] ?? 2, group = bagGroupForDay(day);
   let hiddenN = 0;
   root.traverse((o) => {
