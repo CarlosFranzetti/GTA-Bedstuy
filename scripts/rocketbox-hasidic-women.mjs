@@ -10,7 +10,7 @@ const mix = (a, b, t) => a + (b - a) * t;
 const noise = (i, j) => { const s = Math.sin(i * 12.9898 + j * 78.233) * 43758.5453; return s - Math.floor(s); };
 const smoothNoise = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = x - i, v = y - j, f = (t) => t * t * (3 - 2 * t); return mix(mix(noise(i, j), noise(i + 1, j), f(u)), mix(noise(i, j + 1), noise(i + 1, j + 1), f(u)), f(v)); };
 const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-export const DRESS_GREY = 128, DRESS_ALPHA = 200;
+export const DRESS_GREY = 128, DRESS_ALPHA = 200, PLAIN_ALPHA = 170;
 /** the flat shoes' and the hem's heights */
 const hemOf = (S) => S[12].y + (S[9].y - S[12].y) * 0.5;
 
@@ -30,8 +30,9 @@ export function paintHasidicWoman(pictures, prims, uvPos, { face, jointPos, wris
       const lum = 0.3 * d[t * 4] + 0.59 * d[t * 4 + 1] + 0.11 * d[t * 4 + 2], fold = (smoothNoise(x * 30 + y * 7, y * 11) - 0.5) * 0.14 + (noise(t % n, (t / n) | 0) - 0.5) * 0.04;
       const cloth = DRESS_GREY * (1 + fold) * (0.9 + 0.1 * clamp(lum / mean, 0, 2));
       const collar = jointPos[4].y + 0.088 + 0.018 * ss(-0.03, 0.05, z - jointPos[3].z);
+      const band = (k) => [cloth * k, cloth * k, cloth * k];      // HASIDIC3: a plain collar band (alpha 170: the game keeps it the cloth's own colour, no print)
       if (key === 'head') {      // only the neck of the head's picture is dressed
-        if (y < collar && y < chinY - 0.022 && y > chinY - 0.2 && !((t % n) / n < 0.232 && ((t / n) | 0) / n > 0.6)) set(t, y > collar - 0.014 ? [cloth * 0.8, cloth * 0.8, cloth * 0.8] : [cloth, cloth, cloth], DRESS_ALPHA);
+        if (y < collar && y < chinY - 0.022 && y > chinY - 0.2 && !((t % n) / n < 0.232 && ((t / n) | 0) / n > 0.6)) set(t, y > collar - 0.03 ? band(0.82) : band(1), y > collar - 0.03 ? PLAIN_ALPHA : DRESS_ALPHA);
         continue;
       }
       if (bone === 5 || bone === 7) {
@@ -55,7 +56,7 @@ export function paintHasidicWoman(pictures, prims, uvPos, { face, jointPos, wris
       if (!arm && (Math.abs(y - (hipY + 0.115)) < 0.012 || y > collar - 0.014)) k *= 0.72;
       if (!arm && z < jointPos[2].z && ax < 0.0022 && y > hipY + 0.12) k *= 0.7;
       if (arm && bone % 2 === 1) { const w = wrists.find((e) => Math.sign(e.at.x) === Math.sign(x)), al = (x - w.at.x) * w.dir.x + (y - w.at.y) * w.dir.y + (z - w.at.z) * w.dir.z; if (al > -0.035) k *= 0.72; }
-      set(t, [k, k, k], DRESS_ALPHA);
+      set(t, [k, k, k], !arm && y > collar - 0.03 ? PLAIN_ALPHA : DRESS_ALPHA);
     }
     // spread past the islands, colour and mark together
     let edge = []; const done = Uint8Array.from(B.isl, (i) => (i >= 0 ? 1 : 0)); for (let t = 0; t < n * n; t++) if (painted[t]) edge.push(t);
@@ -66,7 +67,7 @@ export function paintHasidicWoman(pictures, prims, uvPos, { face, jointPos, wris
 }
 
 const TW = 256, TH = 384;
-const SW = { skirt: [2, 2, 254, 200], inner: [2, 206, 60, 260], cover: [64, 206, 254, 300], bag: [2, 306, 100, 382], over: [104, 306, 200, 382] };
+const SW = { skirt: [2, 2, 254, 200], inner: [2, 206, 60, 260], cover: [64, 206, 254, 300], bag: [2, 306, 100, 382], over: [104, 306, 200, 382], belt: [2, 266, 60, 300], tights: [204, 306, 254, 340], shoe: [204, 346, 254, 382] };
 function swatches(C) {
   const data = new Uint8Array(TW * TH * 4).fill(255), cover = hex(C.coverColor ?? '#1c1c20'), over = hex(C.overColor ?? '#202026'), bag = hex(C.bag ?? '#241c18');
   const fill = (key, fn, a = 255) => { const [x0, y0, x1, y1] = SW[key]; for (let y = y0 - 2; y < y1 + 2; y++) for (let x = x0 - 2; x < x1 + 2; x++) { if (x < 0 || y < 0 || x >= TW || y >= TH) continue; const c = fn(clamp((x - x0) / (x1 - x0)), clamp((y - y0) / (y1 - y0)), x, y); data.set([clamp(c[0], 0, 255), clamp(c[1], 0, 255), clamp(c[2], 0, 255), a], (y * TW + x) * 4); } };
@@ -76,7 +77,11 @@ function swatches(C) {
     if (v > 0.955) k *= 0.8; if (v < 0.035) k *= 0.72;
     const g = DRESS_GREY * k; return [g, g, g];
   }, DRESS_ALPHA);
-  fill('inner', () => [16, 15, 17]);
+  // HASIDIC3: the lining and the belt are the cloth's own dark tone (grey under the mark: the game shades the cloth's colour by it)
+  fill('inner', (u, v, x, y) => { const g = 74 * (1 + (noise(x, y) - 0.5) * 0.08); return [g, g, g]; }, PLAIN_ALPHA);
+  fill('belt', (u, v, x, y) => { const g = (v < 0.12 || v > 0.88 ? 70 : 88) * (1 + (noise(x, y) - 0.5) * 0.08); return [g, g, g]; }, PLAIN_ALPHA);
+  fill('tights', (u, v, x, y) => { const k = 27 + (noise(x, y) - 0.5) * 4; return [k * 1.05, k, k]; });
+  fill('shoe', (u, v, x, y) => { const k = 17 + (noise(x, y) - 0.5) * 3 + 14 * ss(0.3, 0.0, Math.abs(v - 0.35)); return [k, k, k * 1.04]; });
   fill('cover', (u, v, x, y) => { const k = 1 + (noise(x, y) - 0.5) * 0.12 + 0.11 * Math.sin((x + y * (C.cover === 'hat' ? 0.1 : 0.7)) / (C.cover === 'hat' ? 1.6 : 5)) + (v > 0.9 ? -0.25 : 0); return cover.map((c) => c * k); });
   fill('bag', (u, v, x, y) => { const k = 1 + (noise(x >> 1, y >> 1) - 0.5) * 0.16 - 0.25 * ss(0.04, 0, Math.abs(v - 0.34)) - 0.2 * ss(0.05, 0, Math.min(u, 1 - u, 1 - v)); return bag.map((c) => c * k); });
   fill('over', (u, v, x, y) => over.map((c) => c * (1 + (noise(x, y) - 0.5) * 0.14)));
@@ -106,10 +111,10 @@ function reach(h, cx, cz, dx, dz) {
   return best;
 }
 const RES = {
-  close: { around: 32, down: 9, cover: [20, 6], inner: true },
-  mid: { around: 16, down: 5, cover: [12, 4], inner: false },
-  lean: { around: 12, down: 4, cover: [10, 3], inner: false },
-  far: { around: 8, down: 2, cover: [6, 2], inner: false },
+  close: { around: 32, down: 9, cover: [22, 7], inner: true, foot: [9, 10] },
+  mid: { around: 16, down: 5, cover: [12, 4], inner: false, foot: [5, 7] },
+  lean: { around: 12, down: 4, cover: [10, 3], inner: false, foot: [4, 6] },
+  far: { around: 8, down: 2, cover: [6, 2], inner: false, foot: [2, 4] },
 };
 
 export function hasidicWomanKit(w, part, { face, jointPos, rect, atlas, C }) {
@@ -121,16 +126,25 @@ export function hasidicWomanKit(w, part, { face, jointPos, rect, atlas, C }) {
   const used = (keys) => [...new Set(keys.flatMap((k) => part[k] ?? []))];
   const legJoints = (s) => (s < 0 ? [S[8], S[9], S[12]] : [S[10], S[11], S[13]]).map((j) => [j.x, j.y, j.z]);
   const axis = (s, y) => { const [h, k, a] = legJoints(s); return y > k[1] ? lerp3(k, h, clamp((y - k[1]) / (h[1] - k[1]))) : lerp3(a, k, clamp((y - a[1]) / (k[1] - a[1]))); };
-  // the legs: trousers, boots and all drawn in to a stockinged calf
-  for (const i of used(['body'])) {
-    const [x, y, z] = P(i); if (armW(i) > 0.2 || y < 0.058 || y > hem + 0.14) continue;
-    if (y < 0.1 && z - axis(x < 0 ? -1 : 1, y)[2] < -0.04) continue;      // the toe of the shoe
-    const c = axis(x < 0 ? -1 : 1, y), dx = x - c[0], dz = z - c[2], r = Math.hypot(dx, dz) || 1e-6;
-    const calf = y > 0.2 ? mix(0.04, 0.056, clamp((y - 0.2) / 0.1)) : mix(0.035, 0.04, clamp((y - 0.09) / 0.11));
-    if (r > calf) { const nr = mix(r, calf + (r - calf) * 0.1, ss(0.058, 0.08, y)); setP(i, [c[0] + (dx / r) * nr, y, c[2] + (dz / r) * nr]); }
+  // HASIDIC3: the source's heels and flared trouser hems go altogether: a smooth stockinged ankle and a low flat shoe are built (below)
+  const CUT = 0.19, feet = [];
+  for (const side of [-1, 1]) {
+    const mine = used(['body']).filter((i) => armW(i) < 0.2 && Math.sign(P(i)[0]) === side && P(i)[1] < CUT + 0.04), low = mine.filter((i) => P(i)[1] < 0.07).map(P);
+    const ankle = legJoints(side)[2], xs = low.map((p) => p[0]), zs = low.map((p) => p[2]);
+    feet.push({ side, ankle, floor: Math.min(...low.map((p) => p[1])), x: (Math.min(...xs) + Math.max(...xs)) / 2, toe: Math.min(...zs), heel: Math.min(Math.max(...zs), ankle[2] + 0.06), skin: mine.map((i) => ({ p: P(i), v: i })) });
   }
-  // the flat shoe: a thin heel is made a low block
-  for (const i of used(['body'])) { const [x, y, z] = P(i), j = legJoints(x < 0 ? -1 : 1)[2]; if (y < 0.05 && armW(i) < 0.2 && z > j[2] + 0.015) setP(i, [j[0] + (x - j[0]) * 1.5, y, j[2] + (z - j[2]) * 0.96]); }
+  {
+    const I = part.body, keep = [], gone = (i) => armW(i) < 0.2 && P(i)[1] < CUT;
+    for (let t = 0; t < I.length; t += 3) if (!(gone(I[t]) || gone(I[t + 1]) || gone(I[t + 2]))) keep.push(I[t], I[t + 1], I[t + 2]);
+    part.body = keep;
+  }
+  // the legs above: trousers and boots drawn in to a stockinged calf
+  for (const i of used(['body'])) {
+    const [x, y, z] = P(i); if (armW(i) > 0.2 || y > hem + 0.14 || y < CUT - 0.05) continue;
+    const c = axis(x < 0 ? -1 : 1, y), dx = x - c[0], dz = z - c[2], r = Math.hypot(dx, dz) || 1e-6;
+    const calf = mix(0.043, 0.056, clamp((y - 0.2) / 0.1));
+    if (r > calf || y < 0.24) setP(i, [c[0] + (dx / r) * calf, y, c[2] + (dz / r) * calf]);
+  }
   // what the skirt hides goes: nothing left to come through it
   {
     const hidden = (i) => { const y = P(i)[1]; return armW(i) < 0.2 && y > hem - 0.008 && y < waist - 0.03; };
@@ -158,12 +172,15 @@ export function hasidicWomanKit(w, part, { face, jointPos, rect, atlas, C }) {
   const radius = (th, y) => {
     const j = (((th / (2 * Math.PI)) * NA) % NA + NA) % NA, j0 = Math.floor(j), f = j - j0, at = (e) => mix(e[j0], e[(j0 + 1) % NA], f);
     const rw = Math.max(at(top), oval(th, 0.1, 0.075)) + 0.004 + thick, rh = Math.max(at(hips), oval(th, 0.16, 0.115)) + 0.018;
-    if (y > hipY + 0.03) return mix(rh, rw, clamp((y - hipY - 0.03) / (waist - hipY - 0.03)));
+    if (y > hipY + 0.03) return mix(rh, rw, ss(0, 1, clamp((y - hipY - 0.03) / (waist - hipY - 0.03))));
     // below the hips it falls in a gentle A to the hem: wide enough for the calves and a short step
     return mix(rh, Math.max(rh + 0.012, oval(th, 0.21, 0.165)), Math.pow(clamp((hipY + 0.03 - y) / (hipY + 0.03 - hem)), 0.8));
   };
   const pleats = C.pleats ?? 11;
-  const skirtPt = (th, y) => { const d = clamp((waist - y) / (waist - hem)), r = radius(th, y) + Math.sin(th * pleats + Math.sin(d * 4) * 0.7) * (pleats > 14 ? 0.006 : 0.0045) * ss(0.2, 0.8, d); return [Math.sin(th) * r, y, zc - Math.cos(th) * r]; };
+  // HASIDIC3: the body's own outline at any height above the waist (where the bodice is): what the top of the skirt and its hem band hug
+  const slices = new Map(), hug = (th, y) => { const k = Math.round(y * 200); let e = slices.get(k); if (!e) slices.set(k, e = env(k / 200)); const j = (((th / (2 * Math.PI)) * NA) % NA + NA) % NA, j0 = Math.floor(j); return mix(e[j0], e[(j0 + 1) % NA], j - j0); };
+  const fitted = (th, y) => mix(radius(th, y), hug(th, y) + 0.003 + thick * 0.5, ss(waist - 0.05, waist + 0.015, y));
+  const skirtPt = (th, y) => { const d = clamp((waist - y) / (waist - hem)), r = fitted(th, y) + Math.sin(th * pleats + Math.sin(d * 4) * 0.7) * (pleats > 14 ? 0.006 : 0.0045) * ss(0.2, 0.8, d); return [Math.sin(th) * r, y, zc - Math.cos(th) * r]; };
 
   const nearest = (p, list) => { let best = list[0], bd = 1e9; for (const s of list) { const d = (s.p[0] - p[0]) ** 2 + (s.p[1] - p[1]) ** 2 + (s.p[2] - p[2]) ** 2; if (d < bd) { bd = d; best = s; } } return best.v; };
   const weightsOf = (v) => { const m = new Map(); for (let c = 0; c < 4; c++) if (w.jw[v * 4 + c] > 0) m.set(w.ji[v * 4 + c], (m.get(w.ji[v * 4 + c]) ?? 0) + w.jw[v * 4 + c]); return m; };
@@ -208,10 +225,10 @@ export function hasidicWomanKit(w, part, { face, jointPos, rect, atlas, C }) {
 
   const headSamples = samples.filter((q) => q.head), czH = LEye.z + 0.092;
   const headS = headSamples.map((q) => ({ a: Math.atan2(q.p[0], -(q.p[2] - czH)), y: q.p[1], r: Math.hypot(q.p[0], q.p[2] - czH) }));
-  // loose hair counts too: a hat sits on the wig, not in it
-  for (const i of C.cover === 'scarf' ? [] : new Set(part.opacity ?? [])) { const p = P(i); headS.push({ a: Math.atan2(p[0], -(p[2] - czH)), y: p[1], r: Math.hypot(p[0], p[2] - czH) }); }
-  const topY = Math.max(...headS.filter((q) => q.r < 0.06).map((q) => q.y));
   const surf = (a, y) => { let r = 0; for (const q of headS) { let d = Math.abs(q.a - a); if (d > Math.PI) d = 2 * Math.PI - d; if (Math.abs(q.y - y) < 0.012 && d < 0.22) r = Math.max(r, q.r); } return r; };
+  // a plain skull: half widths across and fore and aft, and the top of the head above the eyes
+  const skull = { cy: eyeY + 0.012, cz: czH, rx: 0.079, ry: 0.106, rz: 0.097, top: eyeY + 0.118 };
+  skull.r = (a, y) => { const k = Math.sqrt(Math.max(0, 1 - ((y - skull.cy) / skull.ry) ** 2)), low = Math.max(k, y < skull.cy ? 0.86 : 0); return low / Math.hypot(Math.sin(a) / skull.rx, Math.cos(a) / skull.rz); };
   const around = (a, r, y) => [Math.sin(a) * r, y, czH - Math.cos(a) * r];
 
   const build = (res) => {
@@ -224,41 +241,82 @@ export function hasidicWomanKit(w, part, { face, jointPos, rect, atlas, C }) {
     // the waist closed to the body
     const lip = rows[0].map((i) => point([V[i][0] * 0.86, V[i][1] + 0.008, zc + (V[i][2] - zc) * 0.86], Wt[i]));
     strip(lip, rows[0], () => ['skirt', 0.5, 0.01], () => ['skirt', 0.5, 0.02], () => [0, 1, 0], true);
-    // the inside of the lower part, dark, so that nothing is seen through under the hem
+    // the lining, the cloth's own dark tone, from the hips to the hem: nothing pale seen under the hem when a leg swings back
     if (res.inner) {
-      const low = rows.slice(-4).map((r) => r.map((i) => point([V[i][0] * 0.97, V[i][1], zc + (V[i][2] - zc) * 0.97], Wt[i])));
+      const low = rows.filter((r) => V[r[0]][1] < hipY + 0.04).map((r) => r.map((i) => point([V[i][0] * 0.975, V[i][1], zc + (V[i][2] - zc) * 0.975], Wt[i])));
       for (let i = 0; i < low.length - 1; i++) strip(low[i], low[i + 1], () => ['inner', 0.5, 0.5], () => ['inner', 0.5, 0.6], (p) => [-p[0], 0, zc - p[2]], true);
     }
+    // ---- HASIDIC3: the join at the waist: the cardigan's or jacket's hem lies over the top of the skirt; without one, a thin belt of the dress
+    {
+      const open = C.over === 'cardigan', key = C.over ? 'over' : 'belt', m = Math.max(n, 12);
+      const [hi, lo, out] = C.over === 'jacket' ? [waist + 0.05, waist - 0.07, 0.006] : C.over ? [waist + 0.05, waist - 0.05, 0.004] : [waist + 0.028, waist - 0.004, 0.003];
+      const bandY = [hi, (hi + lo) / 2, lo], th = Array.from({ length: m + 1 }, (_, j) => (open ? mix(0.26, 2 * Math.PI - 0.26, j / m) : (j / m) * 2 * Math.PI));
+      const bandRows = bandY.map((y, i) => th.slice(0, open ? m + 1 : m).map((a) => { const r = fitted(a, y) + (i === 0 ? 0.0015 : i === 1 ? out + 0.004 : out + 0.001); const p = [Math.sin(a) * r, y, zc - Math.cos(a) * r]; return point(p, skirtWeights(p)); }));
+      for (let i = 0; i < 2; i++) strip(bandRows[i], bandRows[i + 1], (j) => [key, j / m, i / 2], (j) => [key, j / m, (i + 1) / 2], (p) => [p[0], 0, p[2] - zc], !open);
+    }
     emit();
-    // ---- a scarf over all the hair, or a small soft hat on the wig
-    if (C.cover) {
-      const [na, ny] = res.cover, hat = C.cover === 'hat';
-      // where its edge runs, by the angle from the face: high on the forehead, down behind the ears to the nape
-      const edge = (a) => { const b = Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); return hat ? mix(eyeY + 0.056, eyeY + 0.008, ss(0.5, 2.6, b)) : b < 1.0 ? mix(eyeY + 0.048, eyeY + 0.012, ss(0.4, 1.0, b)) : mix(eyeY + 0.012, eyeY - 0.05, ss(1.0, 2.2, b)); };
-      const headW = () => new Map([[3, 1]]), puff = hat ? 0.016 : 0.008;
-      const lift = hat ? 0.022 : 0.016;
-      const ring = [];
-      // a dome: from its edge, round at every angle, up to a flat-topped crown
-      for (let i = 0; i <= ny; i++) {
-        const t = i / ny;
-        ring.push(Array.from({ length: na }, (_, j) => {
-          const a = (j / na) * 2 * Math.PI, e = edge(a), y = mix(e, topY + lift, Math.sin((t * 0.92 * Math.PI) / 2));
-          let wide = 0; for (let h = e; h < topY - 0.02; h += 0.012) wide = Math.max(wide, surf(a, h));
-          wide = Math.min(hat ? 0.11 : 0.105, wide || 0.085) + puff;
-          const under = surf(a, Math.min(y, topY - 0.012));
-          let r = Math.max(wide * Math.cos(t * t * 0.42 * Math.PI), y < topY - 0.012 ? under + puff * 0.6 : 0);
-          if (i === 0) r = (under || wide - puff) + puff * 0.4;
-          return point(around(a, r, y), headW());
-        }));
+    // ---- HASIDIC3: the ankle in dark tights, smooth into a low flat shoe
+    {
+      const [ns, na] = res.foot;
+      for (const f of feet) {
+        const weights = (p) => weightsOf(nearest(p, f.skin)), len = f.heel - f.toe;
+        const put = (p) => point(p, weights(p));
+        // the ankle: a plain tube from under the calf down into the shoe
+        const tube = (res.around > 8 ? [CUT + 0.095, CUT + 0.01, 0.125, 0.085, 0.045] : [CUT + 0.095, 0.115, 0.045]).map((y, i, all) => {
+          const r = y > CUT ? (y > CUT + 0.05 ? 0.047 : 0.045) : y > 0.1 ? 0.037 : y > 0.06 ? 0.033 : 0.031, c = axis(f.side, Math.max(y, f.ankle[1]));
+          return Array.from({ length: na }, (_, j) => { const a = (j / na) * 2 * Math.PI; return put([c[0] + Math.sin(a) * r, y, c[2] - Math.cos(a) * r * 1.08]); });
+        });
+        for (let i = 0; i < tube.length - 1; i++) strip(tube[i], tube[i + 1], () => ['tights', 0.2, 0.2], () => ['tights', 0.8, 0.8], (p) => [p[0] - f.x, 0, p[2] - f.ankle[2]], true);
+        // the shoe: flat sole, rounded toe, low vamp, a little higher round the heel; t runs heel to toe
+        const W = [[0, 0.022, 0.052], [0.1, 0.035, 0.068], [0.3, 0.038, 0.064], [0.5, 0.041, 0.048], [0.68, 0.044, 0.038], [0.85, 0.04, 0.032], [0.95, 0.029, 0.026], [1, 0.012, 0.014]];
+        const at = (t) => { let k = 0; while (k < W.length - 2 && W[k + 1][0] < t) k++; const u = clamp((t - W[k][0]) / (W[k + 1][0] - W[k][0])); return [mix(W[k][1], W[k + 1][1], u), mix(W[k][2], W[k + 1][2], u)]; };
+        const rings = Array.from({ length: ns + 1 }, (_, i) => {
+          const t = i / ns, [hw, h] = at(t), z = f.heel - len * t, x = mix(f.ankle[0], f.x, t);
+          return Array.from({ length: na }, (_, j) => { const a = (j / na) * 2 * Math.PI, s = Math.sin(a), c = Math.cos(a); return put([x + Math.sign(c) * Math.pow(Math.abs(c), 0.7) * hw, f.floor + (s > 0 ? Math.pow(s, 0.6) * h + 0.008 * (1 - s) : 0.008 * (1 + s)), z]); });
+        });
+        const mid = (i) => { const z = f.heel - len * (i / ns); return [mix(f.ankle[0], f.x, i / ns), f.floor + 0.012, z]; };
+        for (let i = 0; i < ns; i++) strip(rings[i], rings[i + 1], (j) => ['shoe', j / na, i / ns], (j) => ['shoe', j / na, (i + 1) / ns], (p) => sub(p, mid(i + 0.5)), true);
+        for (const [ring, dir, i] of [[rings[0], 1, 0], [rings[ns], -1, ns]]) {
+          const c = put(mid(i));
+          for (let j = 0; j < na; j++) { const t = [c, ring[j], ring[(j + 1) % na]], [a, b, d] = t.map((k) => V[k]); tri(cross(sub(b, a), sub(d, a))[2] * dir < 0 ? [c, t[2], t[1]] : t, [['shoe', 0.5, 0.9], ['shoe', 0.3, 0.95], ['shoe', 0.7, 0.95]]); }
+        }
       }
-      for (let i = 0; i < ny; i++) strip(ring[i], ring[i + 1], (j) => ['cover', j / na, 1 - i / ny], (j) => ['cover', j / na, 1 - (i + 1) / ny], (p) => [p[0], p[1] - eyeY, p[2] - czH], true);
-      const crown = point([0, topY + lift * 1.04, czH], headW()), last = ring[ny];
-      for (let j = 0; j < na; j++) { const f = [crown, last[j], last[(j + 1) % na]], [a, b, c] = f.map((i) => V[i]); tri(cross(sub(b, a), sub(c, a))[1] < 0 ? [crown, last[(j + 1) % na], last[j]] : f, [['cover', 0.5, 0.05], ['cover', 0.2, 0.2], ['cover', 0.8, 0.2]]); }
-      if (!hat) {      // the knot and its short ends at the nape
-        const y = edge(Math.PI) + 0.02, r = Math.min(0.1, (surf(Math.PI, y) || 0.08) + 0.012), c = around(Math.PI, r, y), m = res.cover[0] > 10 ? 6 : 4;
-        const blob = [[0.0, 0.012], [-0.018, 0.024], [-0.038, 0.016], [-0.06, 0.005]].map(([dy, rr], k) => Array.from({ length: m }, (_, j) => { const a = (j / m) * 2 * Math.PI; return point([c[0] + Math.sin(a) * rr * 1.3, c[1] + dy + 0.016, c[2] + Math.cos(a) * rr * 0.6 + k * 0.003], headW()); }));
-        for (let i = 0; i < blob.length - 1; i++) strip(blob[i], blob[i + 1], (j) => ['cover', j / m, i / 3], (j) => ['cover', j / m, (i + 1) / 3], (p) => [p[0] - c[0], 0, p[2] - c[2]], true);
+      emit();
+    }
+    // ---- HASIDIC3: a tichel close to the head, covering all the hair and tied at the nape; or a small pillbox set back on the wig
+    if (C.cover === 'scarf') {
+      const [na, ny] = res.cover, headW = () => new Map([[3, 1]]);
+      // its edge by the angle from the face: the hairline in front, over the tops of the ears, low on the nape
+      const edge = (a) => { const b = Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); return b < 0.9 ? mix(eyeY + 0.050, eyeY + 0.016, ss(0.3, 0.9, b)) : b < 1.7 ? mix(eyeY + 0.016, eyeY - 0.022, ss(0.9, 1.7, b)) : mix(eyeY - 0.022, eyeY - 0.07, ss(1.7, 2.8, b)); };
+      const rings = Array.from({ length: ny }, (_, i) => Array.from({ length: na }, (_, j) => {
+        const a = (j / na) * 2 * Math.PI, t = i / ny, e = edge(a), y = mix(e, skull.top, Math.sin((t * Math.PI) / 2));
+        const fit = skull.r(a, y), under = surf(a, y);
+        return point(around(a, Math.min(fit + 0.009, Math.max(fit, under) + (i === 0 ? 0.0025 : 0.0045)), y), headW());
+      }));
+      for (let i = 0; i < ny - 1; i++) strip(rings[i], rings[i + 1], (j) => ['cover', j / na, 1 - i / ny], (j) => ['cover', j / na, 1 - (i + 1) / ny], (p) => [p[0], p[1] - eyeY, p[2] - czH], true);
+      const crown = point([0, skull.top + 0.003, skull.cz], headW()), last = rings[ny - 1];
+      for (let j = 0; j < na; j++) { const f = [crown, last[j], last[(j + 1) % na]], [a, b, c] = f.map((i) => V[i]); tri(cross(sub(b, a), sub(c, a))[1] < 0 ? [crown, f[2], f[1]] : f, [['cover', 0.5, 0.05], ['cover', 0.2, 0.2], ['cover', 0.8, 0.2]]); }
+      // the knot at the nape and two flat ends hanging from it
+      const y = edge(Math.PI) + 0.012, c = around(Math.PI, skull.r(Math.PI, y) + 0.012, y), m = na > 10 ? 6 : 4;
+      const knot = [[0.014, 0.008], [0.004, 0.017], [-0.012, 0.013]].map(([dy, rr]) => Array.from({ length: m }, (_, j) => { const a = (j / m) * 2 * Math.PI; return point([c[0] + Math.sin(a) * rr * 1.5, c[1] + dy, c[2] + Math.cos(a) * rr * 0.75], headW()); }));
+      for (let i = 0; i < 2; i++) strip(knot[i], knot[i + 1], (j) => ['cover', j / m, i / 3], (j) => ['cover', j / m, (i + 1) / 3], (p) => [p[0] - c[0], 0, p[2] - c[2]], true);
+      for (const sx of [-1, 1]) {
+        const end = [[0.006, -0.006, 0.0], [0.016, -0.05, 0.004], [0.022, -0.085, 0.0]].map(([dx, dy, dz]) => [-0.011, 0.011].map((w2) => point([c[0] + sx * dx + w2, c[1] + dy, c[2] + dz + 0.004], headW())));
+        for (let i = 0; i < 2; i++) for (const face of [1, -1]) strip(end[i], end[i + 1], () => ['cover', 0.2, 0.3 + i * 0.3], () => ['cover', 0.6, 0.6 + i * 0.3], () => [0, 0, face]);
       }
+      emit();
+    }
+    if (C.cover === 'hat') {
+      const na = res.cover[0], headW = () => new Map([[3, 1]]);
+      // a pillbox: straight low sides, a flat top; behind the crown and tipped back
+      const cz = czH + 0.022, tip = 0.3;
+      let crownY = 0; for (const q of [...used(['head']), ...used(['opacity'])]) { const p = P(q); if (Math.hypot(p[0], p[2] - cz) < 0.035) crownY = Math.max(crownY, p[1]); }
+      const base = crownY - 0.028;
+      const at = (a, r, h) => { const x = Math.sin(a) * r, z = -Math.cos(a) * r * 1.08; return [x, base + h * Math.cos(tip) - z * Math.sin(tip), cz + z * Math.cos(tip) + h * Math.sin(tip)]; };
+      const rings = [[0.064, -0.006], [0.063, 0.022], [0.054, 0.034], [0.03, 0.037]].map(([r, h]) => Array.from({ length: na }, (_, j) => point(at((j / na) * 2 * Math.PI, r, h), headW())));
+      for (let i = 0; i < 3; i++) strip(rings[i], rings[i + 1], (j) => ['cover', j / na, 1 - i / 4], (j) => ['cover', j / na, 1 - (i + 1) / 4], (p) => [p[0], p[1] - base, p[2] - cz], true);
+      const top = point(at(0, 0, 0.037), headW()), last = rings[3];
+      for (let j = 0; j < na; j++) { const f = [top, last[j], last[(j + 1) % na]], [a, b, c] = f.map((i) => V[i]); tri(cross(sub(b, a), sub(c, a))[1] < 0 ? [top, f[2], f[1]] : f, [['cover', 0.5, 0.05], ['cover', 0.2, 0.2], ['cover', 0.8, 0.2]]); }
       emit();
     }
     // ---- a bag on a long strap, at the back of one hip
@@ -282,10 +340,13 @@ export function hasidicWomanKit(w, part, { face, jointPos, rect, atlas, C }) {
     return idx.slice();
   };
   const trunkAll = samples.filter((s) => !s.head && s.arm < 0.3);
-  // the hair under a scarf is pulled in to the head
+  // the hair under a scarf is pulled in to the skull: nothing above or behind it shows through
   if (C.cover === 'scarf') for (const i of used(['head'])) {
-    const [x, y, z] = P(i), b = Math.hypot(x, z - czH);
-    if (z > czH + 0.02 && y > eyeY - 0.09 && b > 0.084) setP(i, [x * 0.084 / b, y, czH + (z - czH) * 0.084 / b]);
+    const [x, y, z] = P(i), dz = z - czH, a = Math.atan2(x, -dz), back = Math.abs(a);
+    const covered = y > (back < 0.9 ? eyeY + 0.048 : back < 1.7 ? eyeY - 0.008 : eyeY - 0.055);
+    if (!covered) continue;
+    const ny = Math.min(y, skull.top - 0.004), r = Math.hypot(x, dz) || 1e-6, max = skull.r(a, ny) - 0.001;
+    if (r > max || ny !== y) setP(i, [x * Math.min(1, max / r), ny, czH + dz * Math.min(1, max / r)]);
   }
   const levels = { close: build(RES.close), mid: build(RES.mid), lean: build(RES.lean), far: build(RES.far) };
   if (process.env.HASIDIC_LOG) console.log('kit triangles', Object.entries(levels).map(([k, v]) => `${k} ${v.length / 3}`).join(', '));

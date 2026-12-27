@@ -76,11 +76,13 @@ export function paintHasidic(pictures, prims, uvPos, { face, jointPos, wrists, C
         const th = Math.atan2(Math.abs(x) - 0.1, -z);
         const k = 20 + (y < hipY - 0.3 ? (noise(t % n, (t / n) | 0) - 0.5) * 3 + (smoothNoise(th * 5, y * 6) - 0.5) * 6 : 0);
         set(t, k, k, k * 1.05); continue; }
-      if (y > neckY - 0.01 && !isArm && skin) continue;      // the neck
-      if (y > neckY + 0.02 && !isArm) continue;
+      // HASIDIC3: the neck by a smooth line, not by the picture's colour (which left a ragged edge under the beard)
+      const vee = z < jointPos[3].z && Math.abs(x) < 0.052;      // white only where the coat is open; dark under it, so nothing white stands out at the neck
+      if (!isArm && (y > neckY + 0.02 || (y > neckY - 0.004 && vee) || (y > neckY - 0.03 && !vee && skin))) continue;
       // the white shirt: soft folds, a placket with small buttons
       if (C.hood && !isArm && z > jointPos[3].z + 0.015 && y > neckY - 0.12) { set(t, 16, 16, 18); continue; }
-      if (isArm || z > jointPos[2].z || Math.abs(x) > 0.09) { set(t, 212, 212, 215); continue; }      // under the coat: flat
+      if (isArm) { set(t, 212, 212, 215); continue; }      // the cuffs
+      if (!vee) { set(t, 17, 17, 19); continue; }      // under the coat
       if (C.waistcoat && !isArm && z < jointPos[2].z && y < jointPos[4].y - 0.115 + Math.abs(x) * 0.9) { const v = Math.abs(x) < 0.006 && Math.abs(((y - neckY) / 0.055 % 1 + 1) % 1 - 0.5) < 0.09 ? 70 : 21 + (noise(t % n, (t / n) | 0) - 0.5) * 4; set(t, v, v, v * 1.08); continue; }
       let k = 216 + (noise(t % n, (t / n) | 0) - 0.5) * 3 + (smoothNoise(x * 16, y * 9) - 0.5) * 7;
       if (!isArm && z < jointPos[2].z) { if (Math.abs(Math.abs(x) - 0.014) < 0.0015) k -= 30; if (Math.abs(x) < 0.005 && Math.abs(((y - neckY) / 0.07 % 1 + 1) % 1 - 0.5) < 0.06) k = 120; }
@@ -119,9 +121,9 @@ function swatches(hair, grey, sparse) {
   };
   // the beard's picture ends in strands: cut-out tips along the lower edge, a thin ragged top and sides; a sparse one is open all over
   fill('beard', (u, v, x, y) => {
-    const tip = 0.74 + 0.2 * smoothNoise(x / 3.1, 3.7) + 0.09 * noise(x >> 1, 11);
+    const tip = 0.84 + 0.12 * smoothNoise(x / 4, 3.7) + 0.04 * noise(x >> 1, 11);
     const cut = v > tip || (v < 0.07 && noise(x >> 1, y >> 1) > 0.35 + v * 9) || (Math.min(u, 1 - u) < 0.035 && noise(x, y >> 2) > 0.5) || (sparse && noise(x >> 1, y >> 2) < sparse * (0.6 + v));
-    return [...strands(u, v, x, y), cut ? 0 : 255];
+    return [...strands(u, v, x, y), cut ? 90 : 255];      // HASIDIC3: under the cut but not nothing: a clear texel loses its colour in the file and leaves white specks
   });
   fill('lock', strands);
   fill('felt', (u, v, x, y) => { const k = 1 + (noise(x, y) - 0.5) * 0.14 + (smoothNoise(x / 9, y / 9) - 0.5) * 0.14; return [23 * k, 22 * k, 23 * k]; });
@@ -276,7 +278,7 @@ export function hasidicKit(w, part, { face, jointPos, rect, atlas, C }) {
   /** how far the front stands open, by height (radians from the middle) */
   // buttoned: open only in the V at the neck, where the white shirt shows; the two fronts barely part below the waist
   const vTop = shY - (C.waistcoat ? 0.15 : 0.06);
-  const gap = (y) => (y > vTop ? mix(0.001, C.waistcoat ? 0.22 : 0.2, clamp((y - vTop) / (shY + 0.06 - vTop))) : y > hipY ? 0.001 : mix(0.028, 0.001, ss(hem, hipY, y)));
+  const gap = (y) => (y > vTop ? mix(0.001, C.waistcoat ? 0.22 : 0.2, clamp((y - vTop) / (shY + 0.06 - vTop))) : 0.001);      // HASIDIC3: closed to the hem, all black
   const fold = (th, y) => Math.sin(th * 9 + Math.sin(y * 9) * 1.3) * 0.009 * ss(hipY + 0.02, hem + 0.1, y) + Math.sin(y * 95 + Math.sin(th * 3) * 2) * 0.0035 * ss(hipY - 0.02, hipY + 0.07, y) * ss(pitY - 0.03, pitY - 0.12, y);
   const atY = (th, y) => { const r = radius(th, y) + fold(th, y); return [Math.sin(th) * r, y, zc - Math.cos(th) * r]; };
 
@@ -308,8 +310,8 @@ export function hasidicKit(w, part, { face, jointPos, rect, atlas, C }) {
     if (t < 1) for (const [j, x] of upper()) out.set(j, x * (1 - t));
     if (t > 0) {
       // at the back the cloth hangs more from the hips and shares the legs widely: a narrow split pulled into a flat grey panel in a stride
-      const rear = ss(zc - 0.02, zc + 0.08, p[2]), wide = mix(0.085, 0.2, rear);
-      const k = ss(hipY + 0.05, hipY - 0.2, y) * mix(0.84, 0.58, rear), left = ss(wide, -wide, p[0]);
+      const rear = ss(zc - 0.02, zc + 0.08, p[2]), wide = mix(0.06, 0.2, rear);      // HASIDIC3: the fronts hang from the hips more: no panel sails out with one leg
+      const k = ss(hipY + 0.05, hipY - 0.2, y) * mix(0.68, 0.58, rear), left = ss(wide, -wide, p[0]);
       // the back of the hem goes some way with the shin: the trailing leg bends at the knee and came through the cloth at the end of a stride
       const shin = 0 * ss(hem + 0.2, hem, y) * ss(zc - 0.02, zc + 0.07, p[2]);
       out.set(1, (out.get(1) ?? 0) + t * (1 - k));
@@ -457,7 +459,8 @@ export function hasidicKit(w, part, { face, jointPos, rect, atlas, C }) {
     const inner = new Map(), inOf = (i) => { if (!inner.has(i)) inner.set(i, point(add(V[i], N0[i], -0.010), Wt[i])); return inner.get(i); };
     const bound = [];
     for (const { ids } of F) for (let k = 0; k < 3; k++) { const a = ids[k], b = ids[(k + 1) % 3], key = a < b ? `${a},${b}` : `${b},${a}`; if (edges.get(key) === 1) bound.push([a, b]); }
-    if (res.front > 1) for (const [a, b] of bound) {      // the edge is wound the way its triangle runs it, so this face looks out of the cloth's edge
+    if (res.front > 1) for (const [a, b] of bound) {
+      if (Math.max(V[a][1], V[b][1]) < hipY + 0.05 && Math.abs(V[a][0]) < 0.04 && V[a][2] < zc) continue;      // HASIDIC3: no turned edge down the fronts below the waist (it caught the light as a pale line)      // the edge is wound the way its triangle runs it, so this face looks out of the cloth's edge
       const a2 = inOf(a), b2 = inOf(b);
       tri([b, a, a2], [['dark', 0, 0], ['dark', 1, 0], ['dark', 1, 1]]); tri([b, a2, b2], [['dark', 0, 0], ['dark', 1, 1], ['dark', 0, 1]]);
     }
@@ -496,13 +499,6 @@ export function hasidicKit(w, part, { face, jointPos, rect, atlas, C }) {
           return [a(g + 0.006 + wide * k), r, k === 0 ? 0.004 : 0.008];
         });
         strip(lay(col(0)), lay(col(1)), (i) => ['flap', 0.1, (i / L) * 0.8], (i) => ['flap', 0.9, (i / L) * 0.8], (p) => [p[0], 0.2, p[2] - zc]);
-      }
-      // the white shirt collar: two small points at the neck
-      if (!res.bare) for (const s of [1, -1]) {
-        const at = (dx, dy, out) => { const y = shY + 0.035 + dy, x = s * dx; let z = zc; for (const q of samples) if (!q.head && Math.abs(q.p[0] - x) < 0.02 && Math.abs(q.p[1] - y) < 0.02) z = Math.min(z, q.p[2]); return point([x, y, z - out], bodyWeights([x, y, z])); };
-        const a = at(0.003, 0.012, 0.01), b = at(0.028, 0.01, 0.008), c = at(0.017, -0.012, 0.011);
-        const f = s > 0 ? [a, b, c] : [a, c, b], [A, B, Cc] = f.map((i) => V[i]);
-        tri(cross(sub(B, A), sub(Cc, A))[2] > 0 ? [f[0], f[2], f[1]] : f, [['shirt', 0.1, 0.2], ['shirt', 0.8, 0.3], ['shirt', 0.5, 0.95]]);
       }
     }
     // ---- four buttons down the closed front

@@ -12,6 +12,8 @@ const index = (JSON.parse(readFileSync(`${ROOT}/public/rocket/index.json`, 'utf8
 /** the kit's own corner of the atlas: what is drawn from it is cloth, hat or beard, everything else is the person */
 const inKit = (u: number, v: number): boolean => u > 0.75 && v > 0.571 && v < 0.787;
 
+/** HASIDIC3: the women's built ankles and shoes are kit too, but no skirt: kit below this height is not the cloth */
+const SHOE = 0.22;
 /** thigh swing (forward positive) and knee bend, radians: left, right */
 const POSES = [[0, 0, 0, 0], [0.42, 0.1, -0.32, 0.15], [-0.32, 0.15, 0.42, 0.1], [0.15, 0.2, -0.25, 0.75]];
 
@@ -23,7 +25,7 @@ describe('the neighbours in a stride', () => {
       const J = (name: string): Vector3 => new Vector3().fromArray(m.joints[name]);
       // the hem: the lowest cloth round the legs
       let hem = 9;
-      for (let i = 0; i < n; i++) if (inKit(L.uv[i * 2], L.uv[i * 2 + 1]) && L.position[i * 3 + 1] < J('hips').y) hem = Math.min(hem, L.position[i * 3 + 1]);
+      for (let i = 0; i < n; i++) if (inKit(L.uv[i * 2], L.uv[i * 2 + 1]) && L.position[i * 3 + 1] > SHOE && L.position[i * 3 + 1] < J('hips').y) hem = Math.min(hem, L.position[i * 3 + 1]);
       expect(hem, e.name).toBeLessThan(e.sex === 'f' ? 0.34 : 0.56);
       let worst = 0, tested = 0;
       for (const [tl, kl, tr, kr] of POSES) {
@@ -41,7 +43,7 @@ describe('the neighbours in a stride', () => {
           P.push(out);
         }
         const cloth: number[][] = [];
-        for (let t = 0; t < L.index.length; t += 3) { const tri = [L.index[t], L.index[t + 1], L.index[t + 2]]; if (tri.every((i) => inKit(L.uv[i * 2], L.uv[i * 2 + 1]) && L.position[i * 3 + 1] < J('hips').y + 0.2)) cloth.push(tri); }
+        for (let t = 0; t < L.index.length; t += 3) { const tri = [L.index[t], L.index[t + 1], L.index[t + 2]]; if (tri.every((i) => inKit(L.uv[i * 2], L.uv[i * 2 + 1]) && L.position[i * 3 + 1] > SHOE && L.position[i * 3 + 1] < J('hips').y + 0.2)) cloth.push(tri); }
         let through = 0;
         const ray = new Ray(), hit = new Vector3();
         for (let i = 0; i < n; i++) {
