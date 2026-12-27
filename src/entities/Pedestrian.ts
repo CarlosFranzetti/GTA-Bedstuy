@@ -1,4 +1,5 @@
 import { hyp } from '@/core/Math2';
+import { PEDS_TOGETHER } from '@/game/company';
 import { handsOf } from './models/pedHands';
 import * as THREE from 'three';
 import type { EventBus } from '@/core/Events';
@@ -174,6 +175,13 @@ export class Pedestrian implements Entity {
   private leader: Pedestrian | null = null;
   private slot = 0;
   private followers = 0;
+  /** REFILL: a company's own clock: a stop to talk or look, a nod on the way, and how long a follower walks behind instead of beside */
+  private companyIn = 12;
+  private nodIn = 4;
+  private pausing = false;
+  private fileT = 0;
+  private probeT = 0;
+  private readonly probeAt: Vec2 = { x: 0, z: 0 };
   /** bodies of this leader's followers: the head-on jam rule must not mistake one's own group for a pedestrian in the way */
   private readonly followerBodies = new Set<Body2D>();
   private movingNow = false;
@@ -301,7 +309,7 @@ export class Pedestrian implements Entity {
     if (this.state === 'chatting') return 'talk';
     if (this.state === 'sitting') return this.sitOnStoop ? 'sit' : this.phoneIdle ? 'phone' : this.gesturing && !this.movingNow ? 'talk' : 'stand';
     if (this.state === 'waiting') return this.phoneIdle ? 'phone' : 'stand';
-    return this.movingNow ? 'walk' : 'stand';
+    return this.movingNow ? 'walk' : this.leader?.pausing ? 'talk' : 'stand';
   }
 
   /** CAST: a story person stands here, facing `heading`, until `releaseHold`. The crowd systems never see them; StoryPeople.update calls this again after a knock-down or a flee. */
@@ -336,6 +344,9 @@ export class Pedestrian implements Entity {
   }
 
   get groupLeader(): Pedestrian | null { return this.leader; }
+  get followerCount(): number { return this.followers; }
+  /** REFILL: the company has stopped together */
+  get companyPausing(): boolean { return this.leader ? this.leader.pausing : this.pausing; }
   /** Walking alone (no leader, no followers): safe to remove without orphaning a group. */
   get isFree(): boolean { return this.leader === null && this.followers === 0 && this.state !== 'down' && !this.dodge && !this.regular; }
   /** True while the pedestrian is waiting at a curb for the WALK signal. */
@@ -624,6 +635,7 @@ export class Pedestrian implements Entity {
           this.state = 'walking';
           this.sitOnStoop = false;
           this.phoneIdle = false;
+          if (this.pausing) { this.pausing = false; this.gesturing = false; }
           if (this.detour) this.detour.stage = 3;
         }
         this.scanThreats(dt);
@@ -641,6 +653,7 @@ export class Pedestrian implements Entity {
           this.fleeTimer -= dt;
           if (this.fleeTimer <= 0) this.state = 'walking';
         } else this.scanThreats(dt);
+        if (this.followers > 0 && this.state === 'walking') this.leadCompany(dt);
         moving = this.leader ? this.followLeader(dt) : this.walk(dt);
       }
     }
@@ -780,7 +793,7 @@ export class Pedestrian implements Entity {
     if (this.leader) {
       this.leader.followers = Math.max(0, this.leader.followers - 1);
       this.leader.followerBodies.delete(this.body);
-      this.leader = null;
+      this.leader = null; this.fileT = 0;
       this.snapToGraph(); // a follower's own route is where it was dealt out, not where it walks now (it would cross the map in a line)
     }
   }
@@ -902,6 +915,24 @@ export class Pedestrian implements Entity {
     }
   }
 
+  /** REFILL: whoever leads a company: now and then they all stop and turn to each other; on the way, a look or a nod between them. */
+  private leadCompany(dt: number): void {
+    if (!PEDS_TOGETHER || this.detour || this.npcBusy) return;
+    this.pausing = false;
+    this.companyIn -= dt;
+    if (this.companyIn > 0) return;
+    this.companyIn = this.idleRng.range(18, 50);
+    if (this.isCrossingEdge(this.prevId, this.targetId)) return;
+    for (const id of [this.prevId, this.targetId]) {
+      const n = id ? this.sidewalks.nodes[id] : undefined;
+      if (n && this.isCrosswalk(n.id) && hyp(n.pos.x - this.body.pos.x, n.pos.z - this.body.pos.z) < 6) return;
+    }
+    this.state = 'sitting'; this.sitOnStoop = false; this.phoneIdle = false; this.gesturing = true; this.pausing = true;
+    this.sitTimer = this.idleRng.range(3.5, 8);
+    const first = this.followerBodies.values().next().value;
+    if (first) this.body.heading = Math.atan2(first.pos.x - this.body.pos.x, -(first.pos.z - this.body.pos.z));
+  }
+
   /** Group member: stay at the leader's side, wait when the leader waits. */
   private followLeader(dt: number): boolean {
     const L = this.leader!;
@@ -913,18 +944,51 @@ export class Pedestrian implements Entity {
     const fx = Math.sin(lb.heading);
     const fz = -Math.cos(lb.heading);
     const side = 0.85 * this.slot;
-    const tx = lb.pos.x + (-fz) * side - fx * 0.35;
-    const tz = lb.pos.z + fx * side - fz * 0.35;
+    const lag = PEDS_TOGETHER ? 0.05 : 0.35;
+    let tx = lb.pos.x + (-fz) * side - fx * lag;
+    let tz = lb.pos.z + fx * side - fz * lag;
+    if (PEDS_TOGETHER) {
+      // no room beside (a pole, a wall, a parked car, or simply not getting there): fall in behind until there is
+      this.fileT -= dt; this.probeT -= dt;
+      if (this.probeT <= 0) {
+        this.probeT = 0.3;
+        const solid = (this.world as IWorld2D & { overlapsSolid?: (p: Vec2, r: number) => boolean }).overlapsSolid?.bind(this.world);
+        const stuck = L.movingNow && hyp(tx - b.pos.x, tz - b.pos.z) > 1.2 && hyp(b.pos.x - this.probeAt.x, b.pos.z - this.probeAt.z) < 0.12;
+        if (stuck || solid?.({ x: tx, z: tz }, 0.3) || solid?.({ x: tx + fx * 0.8, z: tz + fz * 0.8 }, 0.3)) this.fileT = 1.4;
+        this.probeAt.x = b.pos.x; this.probeAt.z = b.pos.z;
+      }
+      if (this.fileT > 0) {
+        const back = this.slot > 0 && L.followers > 1 ? 1.7 : 0.85;
+        tx = lb.pos.x - fx * back; tz = lb.pos.z - fz * back;
+      }
+      if (!L.movingNow && L.pausing) b.heading += angleDiff(b.heading, Math.atan2(lb.pos.x - b.pos.x, -(lb.pos.z - b.pos.z))) * Math.min(1, dt * 5);
+      this.nodIn -= dt;
+      if (this.nodIn <= 0) {
+        this.nodIn = this.idleRng.range(4, 11);
+        const who = this.idleRng.next() < 0.5 ? this : L;
+        who.react(this.idleRng.next() < 0.75 ? 'nod' : 'laugh', who === this ? lb.pos : b.pos);
+      }
+    }
     const dx = tx - b.pos.x;
     const dz = tz - b.pos.z;
     const d = hyp(dx, dz);
     const leaderMoving = L.movingNow;
+    if (PEDS_TOGETHER && leaderMoving) {
+      // one pace: the leader's own step, and a little more (or less) to stay at the side
+      let vx = lb.vel.x + dx * 1.6, vz = lb.vel.z + dz * 1.6;
+      const v = hyp(vx, vz), most = WALK_SPEED * 1.6;
+      if (v > most) { vx *= most / v; vz *= most / v; }
+      b.vel.x = vx; b.vel.z = vz;
+      b.pos.x += vx * dt; b.pos.z += vz * dt;
+      b.heading += angleDiff(b.heading, v > 0.3 ? Math.atan2(vx, -vz) : lb.heading) * Math.min(1, dt * 8);
+      return true;
+    }
     if (d < 0.12 || (!leaderMoving && d < 0.5)) {
       b.vel.x = 0;
       b.vel.z = 0;
       if (!leaderMoving) {
         // idle: face the way the leader faces
-        b.heading += angleDiff(b.heading, lb.heading) * Math.min(1, dt * 4);
+        if (!L.pausing) b.heading += angleDiff(b.heading, lb.heading) * Math.min(1, dt * 4);
       }
       return false;
     }

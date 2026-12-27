@@ -8,6 +8,7 @@
  * when the time is up. Groups (a stoop, a corner, a queue) recruit friendly neighbours so they really form; everything ends by a
  * clock, and a person who is hit, frightened, grabbed by a fight or knocked down is dropped from their objective at once.
  */
+import { PEDS_TOGETHER } from '@/game/company';
 import type * as THREE from 'three';
 import type { Vec2 } from '@/core/Math2';
 import { hyp } from '@/core/Math2';
@@ -263,7 +264,7 @@ export class NpcLife {
     this.mind(n);
     if (n.phase === 'inside') { if (!n.job && this.clock >= n.until) this.comeOut(n); return; }
     // somebody walking in a pair or a threesome has a life of their own too: now and then one says goodbye and goes about it
-    if (n.phase === 'idle' && this.clock >= n.until && p.groupLeader && !p.isMinor) { if (n.rng.chance(0.35) && p.npcLeaveGroup()) { p.react('wave', p.body.pos); this.saw('said goodbye'); n.until = this.clock + 1.5; } else n.until = this.clock + n.rng.range(20, 45); return; }
+    if (n.phase === 'idle' && this.clock >= n.until && p.groupLeader && !p.isMinor) { if (n.rng.chance(PEDS_TOGETHER ? 0.08 : 0.35) && p.npcLeaveGroup()) { p.react('wave', p.body.pos); this.saw('said goodbye'); n.until = this.clock + 1.5; } else n.until = this.clock + n.rng.range(20, 45); return; }
     if (n.phase === 'idle') { if (this.clock >= n.until && this.free(p)) this.choose(n); return; }
     if (n.phase === 'going') { this.stepGoing(n); return; }
     if (n.obj === 'errand' && p.npcHolding && !n.job) { this.inside(n, true); n.phase = 'inside'; n.until = this.clock + n.rng.range(7, 18); return; }

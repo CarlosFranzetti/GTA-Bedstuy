@@ -421,7 +421,7 @@ export function setPedDayContext(hour: number, sunday = true): void { ctxHour = 
 /** last picks' crowd groups: any 20 consecutive picks always hold at least MIN_GROUPS distinct groups (a street never looks like one community) */
 const recent: string[] = [];
 const WINDOW = 20, MIN_GROUPS = 4;
-export function resetPopulation(): void { recent.length = 0; lastHj = null; place = null; }
+export function resetPopulation(): void { recent.length = 0; lastHj = null; place = null; want = null; }
 
 /**
  * HASIDIC2: where the next person is put (the real-street map only; +x east, +z south), or null. The neighbours live mostly north of
@@ -431,6 +431,11 @@ export function resetPopulation(): void { recent.length = 0; lastHj = null; plac
 let place: { x: number; z: number } | null = null;
 let lastHj: 'm' | 'f' | null = null;
 export function setPedPlace(at: { x: number; z: number } | null): void { place = at; }
+/** REFILL: while set, only people it accepts are dealt (the company of somebody already on the street), and the draw leaves no trace on the mix */
+let want: ((s: (typeof PED_SPECS)[number]) => boolean) | null = null;
+export function setPedWant(f: typeof want): void { want = f; }
+/** REFILL: that household went out as a company, so the next person is nobody's second */
+export function householdOut(): void { lastHj = null; }
 export function hasidicFactor(x: number, z: number, hour: number): number {
   const area = z < -900 ? 3.2 : z < -500 ? 2.6 : z < -150 ? 1.3 : 0.45;
   const cell = Math.imul(Math.floor(x / 170) * 73856093 ^ Math.floor(z / 170) * 19349663, 2654435761) >>> 29;      // 0..7 by block
@@ -454,6 +459,12 @@ export function pickPedVariant(rng: Rng, hour = ctxHour, sunday = ctxSunday): nu
   const last = recent.slice(-(WINDOW - 1)), seen = new Set(last);
   const mustNew = last.length >= WINDOW - 1 ? seen.size < MIN_GROUPS : seen.size + (WINDOW - 1 - last.length) < MIN_GROUPS;
   let total = 0;
+  if (want) {
+    let sum = 0;
+    for (let i = 0; i < CIVILIAN_COUNT; i++) { if (!want(PED_SPECS[i])) w[i] = 0; sum += w[i]; }
+    let r2 = rng.next() * sum;
+    for (let i = 0; i < CIVILIAN_COUNT; i++) { if (w[i] <= 0) continue; r2 -= w[i]; if (r2 < 0) return i; }
+  }
   for (let i = 0; i < CIVILIAN_COUNT; i++) { if (mustNew && seen.has(PED_SPECS[i].group ?? '')) w[i] = 0; total += w[i]; }
   let r = rng.next() * total, pick = CIVILIAN_COUNT - 1;
   for (let i = 0; i < CIVILIAN_COUNT; i++) { if (w[i] <= 0) continue; r -= w[i]; if (r < 0) { pick = i; break; } }
