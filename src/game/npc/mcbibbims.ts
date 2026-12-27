@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import type { Vec2 } from '@/core/Math2';
 import { hyp } from '@/core/Math2';
 import type { Pedestrian } from '@/entities/Pedestrian';
+import type { Body2D } from '@/world/types';
 import { NAMED } from '@/entities/models/rocketNamed';
 import { rocketCount, rocketOptions, rocketTemplate } from '@/entities/models/rocketPeople';
 import { MCBIBBIMS_NIGHT_SPEC, MCBIBBIMS_SEED, mcbibbimsVariant } from '@/textures/painters/pedCameo';
@@ -52,6 +53,8 @@ export interface CameoHost {
   cars?(): ReadonlyArray<{ body: { pos: Vec2; vel: Vec2 } }>;
   /** CROWD: the tier's people limit now, so placed people take the place of strangers instead of adding to them */
   limit?(): number;
+  /** FRIENDS1: something in the way that is not a person (the cart): its body into the world, or out of it */
+  solid?(body: Body2D, on: boolean): void;
 }
 export interface Door { x: number; z: number; outX: number; outZ: number }
 /** a flyer goes up here: where the player stands, and the face of the wall behind it */

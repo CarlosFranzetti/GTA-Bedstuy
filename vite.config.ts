@@ -84,35 +84,46 @@ const liteArtifactTextures = {
 };
 
 /**
- * A CAMEO'S FILES (docs/swarm/tasks/MCBIBBIMS4.md): they live in cameo/rocket/, not in public/, so a build without him holds nothing of
- * him. With him on (hosted, and not `VITE_MCBIBBIMS=0`: the rule the game's code reads) they are served by the dev server and copied into the
- * built `rocket/` folder, their rows added to its index.json files.
+ * CAMEOS' FILES (docs/swarm/tasks/MCBIBBIMS4.md, FRIENDS1.md): they live under cameo/, not in public/, so a build without one holds nothing
+ * of them. Each folder ships only with its switch on (hosted, and not `VITE_MCBIBBIMS=0` or `VITE_FRIENDS=0`: the rules the game's code
+ * reads, src/entities/models/cameoOn.ts); then the dev server serves its files and the build copies them into `rocket/`, adding their rows
+ * to the index.json files there.
  */
 function cameoPeople(): Plugin {
-  const dir = path.resolve(import.meta.dirname, 'cameo/rocket'), pub = path.resolve(import.meta.dirname, 'public/rocket');
-  let on = false, out = '';
+  const pub = path.resolve(import.meta.dirname, 'public/rocket');
+  let dirs: string[] = [], out = '';
   const rows = async (file: string): Promise<unknown[]> => JSON.parse(await readFile(file, 'utf8')) as unknown[];
-  const merged = async (set: string, base: string): Promise<string> => `[\n${[...await rows(base), ...await rows(`${dir}/${set}index.json`)].map((r) => JSON.stringify(r)).join(',\n')}\n]\n`;
+  const merged = async (set: string, base: string): Promise<string> => {
+    const all = await rows(base);
+    for (const d of dirs) all.push(...await rows(`${d}/${set}index.json`));
+    return `[\n${all.map((r) => JSON.stringify(r)).join(',\n')}\n]\n`;
+  };
   return {
     name: 'gta-bedstuy-cameo',
-    // the same rule as src/entities/models/cameoOn.ts
-    configResolved(c) { on = c.env.VITE_HOSTED === '1' && c.env.VITE_MCBIBBIMS !== '0'; out = path.resolve(c.root, c.build.outDir, 'rocket'); },
+    configResolved(c) {
+      const hosted = c.env.VITE_HOSTED === '1', at = (d: string): string => path.resolve(import.meta.dirname, 'cameo', d);
+      dirs = [...(hosted && c.env.VITE_MCBIBBIMS !== '0' ? [at('rocket')] : []), ...(hosted && c.env.VITE_FRIENDS !== '0' ? [at('losfiesta'), at('berserker')] : [])];
+      out = path.resolve(c.root, c.build.outDir, 'rocket');
+    },
     configureServer(server) {
-      if (!on) return;
+      if (!dirs.length) return;
       server.middlewares.use((req, res, next) => {
         const m = /\/rocket\/((?:low\/)?)([a-z0-9_]+\.(?:glb|mask\.png|night\.webp|json))$/.exec((req.url ?? '').split('?')[0]!);
-        if (!m || !existsSync(`${dir}/${m[1]}${m[2]}`)) return next();
+        if (!m) return next();
         const [, set, file] = m as unknown as [string, string, string];
+        const dir = dirs.find((d) => existsSync(`${d}/${set}${file}`));
+        if (!dir) return next();
         const body = file === 'index.json' ? merged(set, `${pub}/${set}index.json`) : readFile(`${dir}/${set}${file}`);
         void body.then((b) => { res.setHeader('Content-Type', file.endsWith('json') ? 'application/json' : file.endsWith('png') ? 'image/png' : file.endsWith('webp') ? 'image/webp' : 'model/gltf-binary'); res.end(b); }, next);
       });
     },
     async closeBundle() {
-      if (!on || !existsSync(`${out}/index.json`)) return;
+      if (!dirs.length || !existsSync(`${out}/index.json`)) return;
       for (const set of ['', 'low/']) {
         await mkdir(`${out}/${set}`, { recursive: true });
-        for (const e of await rows(`${dir}/${set}index.json`) as { file: string; mask: string; night?: { file: string } }[])
-          for (const f of [e.file, e.mask, ...(e.night ? [e.night.file] : [])]) await copyFile(`${dir}/${set}${f}`, `${out}/${set}${f}`);
+        for (const dir of dirs)
+          for (const e of await rows(`${dir}/${set}index.json`) as { file: string; mask: string; night?: { file: string } }[])
+            for (const f of [e.file, e.mask, ...(e.night ? [e.night.file] : [])]) await copyFile(`${dir}/${set}${f}`, `${out}/${set}${f}`);
         await writeFile(`${out}/${set}index.json`, await merged(set, `${out}/${set}index.json`));
       }
     },

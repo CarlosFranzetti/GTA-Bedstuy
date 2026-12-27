@@ -325,6 +325,8 @@ export class Pedestrian implements Entity {
   releaseHold(): void { if (this.isHeld) { this.state = 'walking'; this.sitTimer = 0; } }
   /** CUTSCENE (src/game/cutscene): while set, a scene moves this held person: straight to x, z at `speed`, then standing, turned to `face`. */
   script: { x: number; z: number; speed: number; face: number | null } | null = null;
+  /** FRIENDS1: the last word on the pose, once the person is placed for this frame (a hand on a cart's handle) */
+  afterPose: ((model: HumanModel) => void) | null = null;
   private scriptStep(dt: number, s: NonNullable<Pedestrian['script']>): boolean {
     const b = this.body, dx = s.x - b.pos.x, dz = s.z - b.pos.z, d = hyp(dx, dz), go = d > Math.max(0.05, s.speed * dt);
     b.vel.x = go ? (dx / d) * s.speed : 0; b.vel.z = go ? (dz / d) * s.speed : 0;
@@ -674,6 +676,7 @@ export class Pedestrian implements Entity {
     if (moving) this.phase += dt * (this.state === 'fleeing' ? 12 : 5);
     this.animate(dt, moving);
     this.applyPose();
+    if (this.afterPose && this.model) this.afterPose(this.model);
   }
 
   dispose(): void {

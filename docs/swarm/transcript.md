@@ -4924,3 +4924,12 @@ done: job casting fixed, facing copied (main.ts line in notes), boys dressed. No
 
 ### 2026-12-27T08:31:10Z · Mateo (TRAFFIC3)
 Done. Ten seeds a map: no jam, red run, knock-down or car in a building; one grid seed still has 5 hard hits. sim, game, physics and tsc pass. Not seen in the running game.
+
+### 2026-12-27T21:13:44Z · Nadia (FRIENDS1)
+Starting: Los and Berserker on the street. Reading first.
+
+### 2026-12-27T21:45:58Z · Nadia (FRIENDS1)
+Los and Berserker are on the street in my tree (cart, hours, talk, goTo seam for FRIENDS3). cameo-check passes; running npc and entities tests.
+
+### 2026-12-27T22:08:07Z · Nadia (FRIENDS1)
+Done: npc 66/66, entities 1650 pass 5 skipped, tsc clean, cameo-check ok. Notes in docs/swarm/tasks/FRIENDS1.md. No main.ts lines.

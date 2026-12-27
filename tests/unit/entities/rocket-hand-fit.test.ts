@@ -8,7 +8,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import * as THREE from 'three';
 import { adoptRocket, handFits, readBakedHands, resetRocket, type RocketEntry } from '@/entities/models/rocketPeople';
 
-const ROOT = resolve(__dirname, '../../..'), DIRS = ['public/rocket', 'public/rocket/low', 'cameo/rocket', 'cameo/rocket/low'], WRITE = process.env.WRITE_HAND_FIT === '1';
+const ROOT = resolve(__dirname, '../../..'), DIRS = ['public/rocket', 'public/rocket/low', 'cameo/rocket', 'cameo/rocket/low', 'cameo/losfiesta', 'cameo/losfiesta/low', 'cameo/berserker', 'cameo/berserker/low'], WRITE = process.env.WRITE_HAND_FIT === '1';
 const loader = new GLTFLoader();
 const rows = (d: string): RocketEntry[] => JSON.parse(readFileSync(`${ROOT}/${d}/index.json`, 'utf8')) as RocketEntry[];
 /** loads one file as the game does; `kept`: with its stored places. Returns what its hands were given and the time spent building it (ms). */

@@ -21,6 +21,11 @@ export async function landmarkKnowledge(real: boolean): Promise<NpcKnowledge['la
 // spelled out here, not imported: the bundler only drops his chunk when the test is in this file
 export const MCBIBBIMS_ON: boolean = import.meta.env.VITE_HOSTED === '1' && import.meta.env.VITE_MCBIBBIMS !== '0';
 
+/**
+ * FRIENDS1: Los Fiesta and Berserker Berkshire (friends.ts). On in hosted builds, `VITE_FRIENDS=0` leaves them out; the street life and the real map.
+ */
+export const FRIENDS_ON: boolean = import.meta.env.VITE_HOSTED === '1' && import.meta.env.VITE_FRIENDS !== '0';
+
 /** CROWD: people asking for change and the bar COYOTTO (crowd/crowd.ts). On in hosted builds on the real map; `VITE_CROWD=0` leaves it out. */
 export const CROWD_ON: boolean = import.meta.env.VITE_HOSTED === '1' && import.meta.env.VITE_CROWD !== '0';
 
@@ -35,6 +40,10 @@ export async function loadNpcLife(o: LoadOptions): Promise<NpcLife> {
   if (MCBIBBIMS_ON && o.real && o.cameo) {
     const { McBibbimsRegular } = await import('./mcbibbims');
     npc.cameo = new McBibbimsRegular({ host: o.cameo, record: INTERIORS.deli.door, club: INTERIORS.club.door, props: npc.props, scene: o.scene });
+  }
+  if (FRIENDS_ON && o.real && o.cameo) {
+    const { Friends } = await import('./friends');
+    npc.friends = new Friends({ host: o.cameo, record: INTERIORS.deli.door, scene: o.scene, lite: o.lite, sunrise: MCBIBBIMS_ON });
   }
   if (CROWD_ON && o.real && o.cameo) {
     const { Crowd } = await import('./crowd/crowd');

@@ -6,7 +6,7 @@
  * Someone the set cannot show without changing who they are keeps our body (`personFor` returns null): teenagers, the Hasidic neighbours.
  * Loaded by dynamic import behind `?rocket=1` only. Clothes are tinted pictures with no lettering; an officer is a plain dark uniform.
  */
-import { CAMEO_ON } from './cameoOn';
+import { CAMEO_ON, FRIENDS_ON } from './cameoOn';
 import { wearOutfit, type NightPicture } from './cameoOutfit';
 import * as THREE from 'three';
 import { PED_SPECS, type PedSpec } from '@/textures/painters/ped';
@@ -50,6 +50,11 @@ export const NAMED: Readonly<Record<string, Named>> = {
   mohammed: { body: 'Wood_Male_01', note: 'bodega owner, Bangladeshi-born: work shirt, his own cap' },
   // a cameo, only with CAMEO_ON (cameoOn.ts); his files are outside public/: see vite.config.ts
   ...(CAMEO_ON ? { 'cameo-mcbibbims': { body: 'McBibbims_Male', hat: null, acc: [], note: 'MCBIBBIMS: a cameo; hat, glasses and coat are part of the baked body (scripts/rocketbox-mcbibbims.mjs)' } } : {}),
+  // FRIENDS1: two more cameos, only with FRIENDS_ON; their files are in cameo/ too
+  ...(FRIENDS_ON ? {
+    'cameo-losfiesta': { body: 'LosFiesta_Male', hat: null, acc: [], note: 'a cameo; clothes are part of the baked body (scripts/rocketbox-losfiesta.mjs)' },
+    'cameo-berserker': { body: 'Berserker_Male', hat: null, acc: [], note: 'a cameo; clothes are part of the baked body (scripts/rocketbox-berserker.mjs)' },
+  } : {}),
 };
 
 /**
@@ -76,7 +81,7 @@ function calm(hex: string): string {
 }
 
 /** bodies kept for named people and never dealt to strangers, so nobody on the street is Pedro's double */
-const RESERVED = new Set(['Male_Adult_12', 'Female_Adult_01', 'Elder_Female_02', 'Elder_Male_02', 'East_Male_01', 'East_Female_02', ...(CAMEO_ON ? ['McBibbims_Male'] : [])]);
+const RESERVED = new Set(['Male_Adult_12', 'Female_Adult_01', 'Elder_Female_02', 'Elder_Male_02', 'East_Male_01', 'East_Female_02', ...(CAMEO_ON ? ['McBibbims_Male'] : []), ...(FRIENDS_ON ? ['LosFiesta_Male', 'Berserker_Male'] : [])]);
 /** clothes that say a job or a faith: only for someone whose spec says the same */
 const ONLY: Record<string, (s: PedSpec) => boolean> = {
   cameo: () => false, dressed: () => false, hasidic: () => false, cook: () => false, medic: (s) => s.top.kind === 'uniform' && s.role !== 'cop', hardhat: () => false, toolbelt: () => false,
@@ -161,7 +166,7 @@ export function personFor(spec: PedSpec, seed: string, bodies: readonly Body[]):
   if ((meta.ownHat && spec.role !== 'cop') || !hat || !ROCKET_HATS.has(hat) || kid) hat = null;
   if (kid) acc = [];                                                       // our pieces are cut for a grown head and back
   // a cameo's body is dressed at the bake: the build it was made at, no grime, nothing added
-  if (body.tags?.includes('cameo')) return { body: body.name, look: { ...look, colour: {} as RocketLook['colour'], wear: 0, hat: null, accessories: [], hatColour: look.hatColour, build: { ...look.build, bmi: SOURCE_BMI.m, muscle: 0, statureM: 1.79 / 1.015 } }, officer: false, named: true };
+  if (body.tags?.includes('cameo')) return { body: body.name, look: { ...look, colour: {} as RocketLook['colour'], wear: 0, hat: null, accessories: [], hatColour: look.hatColour, build: { ...look.build, bmi: SOURCE_BMI.m, muscle: 0, statureM: body.height / 1.015 } }, officer: false, named: true };
   // CROWD2: clothes painted at the bake stay as painted
   if (body.tags?.includes('dressed')) return { body: body.name, look: { ...look, colour: {} as RocketLook['colour'], wear: 0, hat: null, accessories: [], build: { ...look.build, bmi: sex === 'f' ? SOURCE_BMI.f : SOURCE_BMI.m, muscle: 0, statureM: body.height / 1.015 } }, officer: false, named: true };
   // a child's body is its own build: the grown-up offsets are not laid over it
