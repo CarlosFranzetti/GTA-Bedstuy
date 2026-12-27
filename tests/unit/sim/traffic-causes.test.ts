@@ -152,3 +152,15 @@ describe('time spent queued at a red is not time spent stuck behind a stalled ca
     expect(agent.isOvertaking).toBe(false);
   });
 });
+
+describe('a longer vehicle asks a longer gap before turning left', () => {
+  // a northbound stop line at z = 0; oncoming traffic comes south, 55 m beyond the middle of the box, at 12 m/s (4.6 s away)
+  const blocked = (type: VehicleType): boolean => {
+    const { sim, agent } = setup(straight(4), type, 0, 2);
+    const other = makeVehicle('sedan', -4, -62, Math.PI, new EventBus(), 'on'); other.driver = 'traffic'; other.body.vel = { x: 0, z: 12 }; sim.add(other);
+    set(agent, 'preTurn', -1.57);
+    return (agent as unknown as { oncomingConflict(n: unknown): boolean }).oncomingConflict({ id: 's', pos: { x: 0, z: 0 }, heading: 0, stopLine: true, streetId: 's' });
+  };
+  it('a sedan goes', () => expect(blocked('sedan')).toBe(false));
+  it('a bus waits', () => expect(blocked('bus')).toBe(true));
+});

@@ -98,6 +98,8 @@ const OVERTAKE_CLEAR_LEN = 60;
 const LATERAL_RATE = 2.5;
 const PED_SCAN_PERIOD = 0.1;
 const PED_LATERAL = 2.4;
+/** a vehicle whose half length exceeds a sedan's by more than this (m) waits noticeably short of a stop-line node */
+const LONG_EXTRA = 0.5;
 /** a car shifting into the passing lane creeps (m/s) until its body is this far (plus both half widths) off the blocker */
 const PASS_CREEP = 1.2;
 const PASS_CLEARANCE = 0.4;
@@ -129,6 +131,8 @@ const TURN_RADIUS_FREE = 6;
 const TURN_RADIUS_SLACK = 1.15;
 /** left turns yield to oncoming traffic that reaches the middle of the box within this many seconds */
 const LEFT_YIELD_TTC = 3.5;
+/** ...plus this much (s) for every metre a vehicle's half length exceeds a sedan's: a bus takes far longer to get across */
+const LEFT_YIELD_PER_METRE = 0.8;
 const LEFT_YIELD_WIDTH = 7;
 /** a car waiting at the same green launches at about this acceleration; only the head of the queue (within this range of the box) counts */
 const LAUNCH_ACCEL = 3;
@@ -350,7 +354,7 @@ export class TrafficAgent {
       this.state = 'driving';
       this.stuckTime = 0;
       // a long vehicle waited short of the node: it rolls up to it before the next one, or it would cut the corner
-      if (dist(pos, node.pos) < ARRIVE_RADIUS) this.pickNext(node);
+      if (dist(pos, node.pos) < ARRIVE_RADIUS || this.extraHalfL() < LONG_EXTRA) this.pickNext(node);
       else this.released = node.id;
       node = this.target ?? node;
     }
@@ -365,6 +369,8 @@ export class TrafficAgent {
       // a long vehicle stops further back, so that its nose (not its middle) is at the line and the junction stays clear
       const overhang = node.stopLine && !this.ignoreStop ? this.extraHalfL() : 0;
       if (d >= arrive + overhang && !this.missed(node)) break;
+      // held up after being let go, short of the line and the light red again: it stops for it like anyone
+      if (this.released === node.id && d >= arrive && Math.abs(v.speed) < 1 && this.signalGoverned(node) && this.lights!.phaseFor(node.intersectionId!, node.streetId) === 'red') this.released = null;
       if (node.stopLine && !this.ignoreStop && this.released !== node.id) {
         let stop = true;
         if (this.signalGoverned(node)) {
@@ -773,10 +779,11 @@ export class TrafficAgent {
     const dirz = -Math.cos(stop.heading);
     const cx = stop.pos.x + dirx * INTERSECTION_CENTER_AHEAD;
     const cz = stop.pos.z + dirz * INTERSECTION_CENTER_AHEAD;
-    this.scratch.x = cx + dirx * 18;
-    this.scratch.z = cz + dirz * 18;
-    const list = this.world.queryCircle(this.scratch, 28);
-    const need = Math.max(LEFT_YIELD_MIN_TTC, LEFT_YIELD_TTC - LEFT_YIELD_RELAX * this.turnWait);
+    const long = this.extraHalfL();
+    this.scratch.x = cx + dirx * (18 + 5 * long);
+    this.scratch.z = cz + dirz * (18 + 5 * long);
+    const list = this.world.queryCircle(this.scratch, 28 + 6 * long);
+    const need = Math.max(LEFT_YIELD_MIN_TTC, LEFT_YIELD_TTC - LEFT_YIELD_RELAX * this.turnWait) + LEFT_YIELD_PER_METRE * long;
     const signalled = this.signalGoverned(stop) && this.lights!.phaseFor(stop.intersectionId!, stop.streetId) === 'green';
     const selfId = this.vehicle.body.id;
     for (let i = 0; i < list.length; i++) {
