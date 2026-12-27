@@ -248,11 +248,11 @@ export function hasidicWomanKit(w, part, { face, jointPos, rect, atlas, C }) {
     }
     // ---- HASIDIC3: the join at the waist: the cardigan's or jacket's hem lies over the top of the skirt; without one, a thin belt of the dress
     {
-      const open = C.over === 'cardigan', key = C.over ? 'over' : 'belt', m = Math.max(n, 12);
+      const open = C.over === 'cardigan', key = C.over ? 'over' : 'belt', m = res.around > 8 ? Math.max(n, 12) : 8;
       const [hi, lo, out] = C.over === 'jacket' ? [waist + 0.05, waist - 0.07, 0.006] : C.over ? [waist + 0.05, waist - 0.05, 0.004] : [waist + 0.028, waist - 0.004, 0.003];
-      const bandY = [hi, (hi + lo) / 2, lo], th = Array.from({ length: m + 1 }, (_, j) => (open ? mix(0.26, 2 * Math.PI - 0.26, j / m) : (j / m) * 2 * Math.PI));
+      const bandY = res.around > 8 ? [hi, (hi + lo) / 2, lo] : [hi, lo], th = Array.from({ length: m + 1 }, (_, j) => (open ? mix(0.26, 2 * Math.PI - 0.26, j / m) : (j / m) * 2 * Math.PI));
       const bandRows = bandY.map((y, i) => th.slice(0, open ? m + 1 : m).map((a) => { const r = fitted(a, y) + (i === 0 ? 0.0015 : i === 1 ? out + 0.004 : out + 0.001); const p = [Math.sin(a) * r, y, zc - Math.cos(a) * r]; return point(p, skirtWeights(p)); }));
-      for (let i = 0; i < 2; i++) strip(bandRows[i], bandRows[i + 1], (j) => [key, j / m, i / 2], (j) => [key, j / m, (i + 1) / 2], (p) => [p[0], 0, p[2] - zc], !open);
+      for (let i = 0; i < bandY.length - 1; i++) strip(bandRows[i], bandRows[i + 1], (j) => [key, j / m, i / 2], (j) => [key, j / m, (i + 1) / 2], (p) => [p[0], 0, p[2] - zc], !open);
     }
     emit();
     // ---- HASIDIC3: the ankle in dark tights, smooth into a low flat shoe
@@ -262,7 +262,7 @@ export function hasidicWomanKit(w, part, { face, jointPos, rect, atlas, C }) {
         const weights = (p) => weightsOf(nearest(p, f.skin)), len = f.heel - f.toe;
         const put = (p) => point(p, weights(p));
         // the ankle: a plain tube from under the calf down into the shoe
-        const tube = (res.around > 8 ? [CUT + 0.095, CUT + 0.01, 0.125, 0.085, 0.045] : [CUT + 0.095, 0.115, 0.045]).map((y, i, all) => {
+        const tube = (res.around > 8 ? [CUT + 0.095, CUT + 0.01, 0.125, 0.085, 0.045] : [CUT + 0.095, 0.045]).map((y, i, all) => {
           const r = y > CUT ? (y > CUT + 0.05 ? 0.047 : 0.045) : y > 0.1 ? 0.037 : y > 0.06 ? 0.033 : 0.031, c = axis(f.side, Math.max(y, f.ankle[1]));
           return Array.from({ length: na }, (_, j) => { const a = (j / na) * 2 * Math.PI; return put([c[0] + Math.sin(a) * r, y, c[2] - Math.cos(a) * r * 1.08]); });
         });

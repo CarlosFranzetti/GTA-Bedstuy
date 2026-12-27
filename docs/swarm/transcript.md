@@ -4871,3 +4871,6 @@ Done: men redone, four women, share by place, sheets hasidic2-*. One npcmind pho
 
 ### 2026-12-27T00:19:15Z · Noa Feld (HASIDIC3)
 Finishing round on the neighbours' dress: rocketbox-hasidic*.mjs, rocketHasidicDress.ts, those bodies, one npcmind-jobs test. Merged HASIDIC2 and the session branch.
+
+### 2026-12-27T01:00:42Z · Noa Feld (HASIDIC3)
+release-lock seen: I stopped my tests/unit/game run and hold renders, builds and test folders until it goes.

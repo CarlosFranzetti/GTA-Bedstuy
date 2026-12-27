@@ -262,7 +262,7 @@ for (const spec of names) {
     const gmeshes = [], tris = {}; let handX = null;
     for (const [lv, budget, cardMax, lashes, full] of LEVELS[set]) {
       const worn = kit ? kit[set && lv === 'close' ? 'mid' : set && lv === 'mid' ? 'lean' : lv] : [];      // the kit is made at its own detail and never simplified
-      let idx = Uint32Array.from([...level(budget - worn.length / 3, cardMax, lashes, full, C.kit === 'hasidic-woman' && ENDS[lv] ? { ...ENDS[lv], shin: lv === 'far' ? 24 : 90 } : ENDS[lv]), ...worn]); tris[lv] = idx.length / 3;
+      let idx = Uint32Array.from([...level(budget - worn.length / 3, cardMax, lashes, full, C.kit === 'hasidic-woman' && ENDS[lv] ? { ...ENDS[lv], shin: lv === 'far' ? 24 : 90, arm: lv === 'far' ? 48 : ENDS[lv].arm } : ENDS[lv]), ...worn]); tris[lv] = idx.length / 3;
       const [remap, n] = MeshoptEncoder.reorderMesh(idx, true, true);      // rewrites idx in place as well
       const back = new Uint32Array(n); remap.forEach((to, from) => { if (to < n) back[to] = from; });
       const pos = [], nor = [], uv = new Uint16Array(n * 2), ji = new Uint8Array(n * 4), jw = new Uint8Array(n * 4);

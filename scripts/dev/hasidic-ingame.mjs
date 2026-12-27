@@ -30,26 +30,39 @@ try {
   console.log('at boot', JSON.stringify(await count()));
   // HASIDIC2: the crowd as the game deals it, north of Myrtle Avenue (the real map: -z is north). Nothing is raised or placed by hand.
   const stepOn = async (n) => { for (let i = 0; i < n; i++) { await page.evaluate(() => { window.__gtaDebug.step(300); window.__gtaRocketDress?.(50); }); await page.waitForTimeout(1500); } };
-  for (const [x, z] of [[-300, -700], [-250, -800], [-700, -800]]) {
-    await page.evaluate(([x, z]) => { const d = window.__gtaDebug, n = d.grid.nearestSidewalkNode({ x, z }), b = d.player.body.pos; b.x = n.pos.x; b.z = n.pos.z; }, [x, z]);
-    await stepOn(16); console.log(`at ${x},${z}`, JSON.stringify(await count()));
-  }
-  // the lens goes where most of them can be seen together
-  const shot = await page.evaluate(() => {
-    const d = window.__gtaDebug, P = d.traffic.peds, hj = P.filter((p) => String(p.object3D.userData.rocket).startsWith('Hasid')), at = d.player.body.pos;
-    const near = (p, r) => hj.filter((q) => Math.hypot(q.body.pos.x - p.body.pos.x, q.body.pos.z - p.body.pos.z) < r);
-    const best = hj.slice().sort((a, b) => near(b, 14).length - near(a, 14).length || Math.hypot(a.body.pos.x - at.x, a.body.pos.z - at.z) - Math.hypot(b.body.pos.x - at.x, b.body.pos.z - at.z))[0];
-    if (!best) return null;
-    const g = near(best, 14), c = g.reduce((s, q) => [s[0] + q.body.pos.x / g.length, s[1] + q.body.pos.z / g.length], [0, 0]), y = best.object3D.position.y;
-    // stand across from them, on the side the first of them faces
-    const h = best.object3D.rotation.y, f = [-Math.sin(h), -Math.cos(h)], r = [Math.cos(h), -Math.sin(h)];
-    d.player.object3D.visible = false;
-    at.x = c[0] + 25; at.z = c[1] + 25; d.step(20);      // the world is built round the player
-    const far = 3.6 + Math.max(...g.map((q) => Math.hypot(q.body.pos.x - c[0], q.body.pos.z - c[1]))) * 0.8;
-    d.setFreeCam(c[0] + f[0] * far + r[0] * far * 0.5, y + 1.7, c[1] + f[1] * far + r[1] * far * 0.5, c[0], y + 0.9, c[1]);
-    return { together: g.length, who: g.map((q) => q.object3D.userData.rocket ?? 'our old body') };
+  // HASIDIC3: stand on a block, let time pass, move on, until four or more of them are together as the game dealt them. Nobody is placed.
+  const group = () => page.evaluate(() => {
+    const d = window.__gtaDebug, hj = d.traffic.peds.filter((p) => String(p.object3D.userData.rocket).startsWith('Hasid'));
+    const near = (p) => hj.filter((q) => Math.hypot(q.body.pos.x - p.body.pos.x, q.body.pos.z - p.body.pos.z) < 9);
+    return Math.max(0, ...hj.map((p) => near(p).length));
   });
-  console.log('in the picture', JSON.stringify(shot));
-  let c = await cap(); c = await cap(); save('street', c.url); console.log('draws', c.total, 'tris', c.tris);
+  let found = 0;
+  spots: for (const [x, z] of [[-300, -700], [-250, -800], [-700, -800], [-500, -900], [-150, -650], [-600, -700], [-400, -780]]) {
+    await page.evaluate(([x, z]) => { const d = window.__gtaDebug, n = d.grid.nearestSidewalkNode({ x, z }), b = d.player.body.pos; b.x = n.pos.x; b.z = n.pos.z; }, [x, z]);
+    for (let i = 0; i < 22; i++) {
+      await stepOn(1); found = await group();
+      if (found >= (i < 14 ? 5 : 4)) break spots;
+    }
+    console.log(`at ${x},${z}`, JSON.stringify(await count()), 'together', found);
+  }
+  // the lens: across from the group, from several sides (walls and parked cars are in the way of some); nobody is moved
+  const views = await page.evaluate(() => {
+    const d = window.__gtaDebug, hj = d.traffic.peds.filter((p) => String(p.object3D.userData.rocket).startsWith('Hasid'));
+    const near = (p) => hj.filter((q) => Math.hypot(q.body.pos.x - p.body.pos.x, q.body.pos.z - p.body.pos.z) < 9);
+    const best = hj.slice().sort((a, b) => near(b).length - near(a).length)[0]; if (!best) return null;
+    const g = near(best), c = g.reduce((s, q) => [s[0] + q.body.pos.x / g.length, s[1] + q.body.pos.z / g.length], [0, 0]);
+    d.player.object3D.visible = false;
+    window.__shot = { c, y: best.object3D.position.y, h: best.object3D.rotation.y, far: 3.4 + Math.max(...g.map((q) => Math.hypot(q.body.pos.x - c[0], q.body.pos.z - c[1]))) * 0.9 };
+    const at = d.player.body.pos; at.x = c[0] + 18; at.z = c[1] + 18;
+    return { together: g.length, at: c.map(Math.round), who: g.map((q) => q.object3D.userData.rocket) };
+  });
+  console.log('in the picture', JSON.stringify(views));
+  if (views) for (const [k, turn] of [0.5, -0.5, 1.6, -1.6, 2.7, -2.7].entries()) {
+    await page.evaluate((turn) => {
+      const d = window.__gtaDebug, { c, y, h, far } = window.__shot, a = h + turn, f = [-Math.sin(a), -Math.cos(a)];
+      d.setFreeCam(c[0] + f[0] * far, y + 1.65, c[1] + f[1] * far, c[0], y + 0.95, c[1]);
+    }, turn);
+    let c = await cap(); c = await cap(); save('street' + k, c.url); console.log('view', k, 'draws', c.total, 'tris', c.tris);
+  }
 } catch (e) { errors.push('fatal ' + String(e).slice(0, 400)); code = 1; }
 console.log(JSON.stringify({ errors })); await browser.close(); srv.kill(); process.exit(errors.length ? 1 : code);
