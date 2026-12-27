@@ -22,7 +22,11 @@ if (only === 'coin') { // films the walk up, 15 pictures a second of his time: .
   console.log(n, 'frames', errors.length ? errors.join(' | ') : 'no errors'); await b.close(); srv.close(); process.exit(errors.length ? 1 : 0); }
 if (only === 'still') { // STAB for a poster: Pedro in front of it, no buttons on the picture
   await f.addStyleTag({ content: '#bar,#keys,#purse,#act,#toast{display:none!important}' }); await ev(() => { window.__hold = true; const a = window.__arcade, m = a.machines[2]; a.p.x = m.pay.x - 0.75; a.p.z = m.pay.z + 0.35; a.p.h = m.solid.yaw - 0.5; a.p.speed = 0; a.step(1 / 30); a.step(1 / 30); a.camera.position.set(5.35, 1.5, -1.35); a.camera.lookAt(3.75, 1.12, -3.9); a.renderer.render(a.scene, a.camera); });
-  await shot('still'); await b.close(); srv.close(); process.exit(errors.length ? 1 : 0); }
+  await shot('still');
+  await ev(() => { const a = window.__arcade; document.getElementById('swap').click(); const m = a.machines[1]; a.p.x = m.stand.x - 0.1; a.p.z = m.stand.z + 0.45; a.p.h = m.solid.yaw + 2.6; a.p.speed = 0; for (let k = 0; k < 40; k++) a.step(1 / 30); a.camera.position.set(0.75, 1.52, -0.75); a.camera.lookAt(0.72, 1.18, -3.4); a.renderer.render(a.scene, a.camera); }); await shot('los-1');
+  await ev(() => { const a = window.__arcade; a.p.x = -0.55; a.p.z = -2.75; a.p.h = Math.PI + 0.1; a.p.speed = 0; for (let k = 0; k < 20; k++) a.step(1 / 30); a.camera.position.set(-0.15, 1.6, -1.35); a.camera.lookAt(-0.62, 1.42, -2.9); a.renderer.render(a.scene, a.camera); }); await shot('los-2');
+  await ev(() => { const a = window.__arcade; a.p.x = 0; a.p.z = 2; for (let k = 0; k < 20; k++) a.step(1 / 30); a.camera.position.set(3.75, 1.55, -0.55); a.camera.lookAt(4.35, 1.22, -3.1); a.renderer.render(a.scene, a.camera); }); await shot('berserker');
+  await b.close(); srv.close(); process.exit(errors.length ? 1 : 0); }
 await stand(0.2, 1.4, 0.3); const from = await ev(() => ({ ...window.__arcade.p })); if (!phone) { await page.keyboard.down('KeyW'); await run(1.2); await shot('8-walking'); await page.keyboard.up('KeyW'); } const to = await ev(() => ({ ...window.__arcade.p })); console.log('walked', Math.hypot(to.x - from.x, to.z - from.z).toFixed(2), 'm');
 for (const [i, id] of only ? [] : [[0, 'phonyix'], [1, 'aass']]) {
   await ev((i) => { const a = window.__arcade, m = a.machines[i]; a.p.x = m.stand.x; a.p.z = m.stand.z; a.p.h = m.solid.yaw; a.look.yaw = m.solid.yaw + 0.35; a.snap(); }, i); await run(0.3); console.log('near', await ev(() => window.__arcade.near)); await shot(`9-${id}-prompt`);

@@ -91,7 +91,7 @@ export const phonyixBezel = (): HTMLCanvasElement => canvas(1024, 1100, (g, w, h
 export const phonyixPanel = (): HTMLCanvasElement => canvas(1024, 440, (g, w, h) => {
   fade(g, w, h, [[0, '#2a0a52'], [1, '#d8145a']]); g.strokeStyle = '#ffd23c'; g.lineWidth = 7;
   for (let i = 0; i < 5; i++) { g.globalAlpha = 0.7 - i * 0.12; g.beginPath(); g.moveTo(0, h * 0.9 - i * 20); g.lineTo(w * 0.42, h * 0.9 - i * 20); g.lineTo(w * 0.58, h * 0.2 + i * 14); g.lineTo(w, h * 0.2 + i * 14); g.stroke(); } g.globalAlpha = 1;
-  g.fillStyle = '#fff'; g.font = '22px "Press Start 2P"'; g.textAlign = 'center'; g.fillText('MOVE', w * 0.27, h * 0.93); g.fillText('FIRE', w * 0.72, h * 0.93); wear(g, w, h, 1.4);
+  g.fillStyle = '#fff'; g.font = '22px "Press Start 2P"'; g.textAlign = 'center'; g.fillText('A LOS FIESTA GAME', w * 0.5, h * 0.12); g.fillText('MOVE', w * 0.27, h * 0.93); g.fillText('FIRE', w * 0.72, h * 0.93); wear(g, w, h, 1.4);
 });
 
 // ---------------------------------------------------------------- aasssMASTER: painted from its own boss, ship and logo
@@ -122,7 +122,7 @@ export const aassPanel = (): HTMLCanvasElement => canvas(2048, 440, (g, w, h) =>
   fade(g, w, h, [[0, '#4a1466'], [1, '#ff6a5a']]); g.strokeStyle = '#7df0ff'; g.lineWidth = 9;
   for (let i = 0; i < 4; i++) { g.globalAlpha = 0.65 - i * 0.14; g.strokeRect(24 + i * 22, 24 + i * 22, w - 48 - i * 44, h - 48 - i * 44); } g.globalAlpha = 1;
   g.fillStyle = '#fff'; g.font = '22px "Press Start 2P"'; g.textAlign = 'center';
-  for (const x of [0, 0.5]) { g.fillText('FLY', w * (x + 0.12), h * 0.93); g.fillText('FIRE  BEAM  FORCE', w * (x + 0.33), h * 0.93); } wear(g, w, h, 2);
+  g.fillText('A LOS FIESTA GAME', w * 0.5, h * 0.2); for (const x of [0, 0.5]) { g.fillText('FLY', w * (x + 0.12), h * 0.93); g.fillText('FIRE  BEAM  FORCE', w * (x + 0.33), h * 0.93); } wear(g, w, h, 2);
 });
 
 // ---------------------------------------------------------------- the dead ones

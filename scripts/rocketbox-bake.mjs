@@ -8,6 +8,8 @@ import { atlasAndMask, SLOT } from './rocketbox-paint.mjs';
 import { closedHands, FINGER } from './rocketbox-hands.mjs';
 import { findTga, ageHead, ageShape, greyPicture, retone, cheek } from './rocketbox-age.mjs';   // FACEHUNT: only for entries with `older`, `src`, `headFrom` or `tint`
 import { paintMcBibbims, mcbibbimsKit } from './rocketbox-mcbibbims.mjs';   // MCBIBBIMS: only for an entry with `kit`
+import { paintLosFiesta, shapeLosFiesta, losFiestaKit } from './rocketbox-losfiesta.mjs';   // LOSFIESTA: `"kit": "losfiesta"`
+import { paintBerserker, shapeBerserker, berserkerKit } from './rocketbox-berserker.mjs';   // BERSERKER: `"kit": "berserker"`
 import { couture, pieces } from './rocketbox-couture.mjs';   // CROWD2: only for an entry with `dress`
 import { paintHasidic, hasidicKit } from './rocketbox-hasidic.mjs';   // HASIDIC: `"kit": "hasidic"`
 import { paintHasidicWoman, hasidicWomanKit } from './rocketbox-hasidic-women.mjs';   // HASIDIC2: `"kit": "hasidic-woman"`
@@ -37,10 +39,11 @@ for (const spec of names) {
   const buf = readFileSync(`${src}/${S}/Export/${S}.fbx`);
   const root = new FBXLoader().parse(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.length), '');
   root.updateMatrixWorld(true);
-  const meshes = []; root.traverse((o) => { if (o.isSkinnedMesh) meshes.push(o); });
   // gather primitives per material, in world space, weights merged onto our bones
   const prims = new Map(), jointPos = {}, fj = {}, face = {};
   const v = new THREE.Vector3(), n = new THREE.Vector3();
+  const gather = (root, prims, jointPos, fj, face) => {
+  const meshes = []; root.traverse((o) => { if (o.isSkinnedMesh) meshes.push(o); });
   for (const m of meshes) {
     const g = m.geometry, P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, SI = g.attributes.skinIndex, SW = g.attributes.skinWeight;
     const nm = new THREE.Matrix3().getNormalMatrix(m.matrixWorld), map = m.skeleton.bones.map(mapBone);
@@ -67,6 +70,15 @@ for (const spec of names) {
       }
     }
   }
+  };
+  gather(root, prims, jointPos, fj, face);
+  if (C.headMesh) {      // LOSFIESTA: another avatar's whole head, set on this body's head joint (the neck seam must sit inside a collar)
+    const b2 = readFileSync(`${src}/${C.headMesh}/Export/${C.headMesh}.fbx`), root2 = new FBXLoader().parse(b2.buffer.slice(b2.byteOffset, b2.byteOffset + b2.length), ''), P2 = new Map(), J2 = {}, F2 = {};
+    root2.updateMatrixWorld(true); gather(root2, P2, J2, {}, F2);
+    const by = jointPos[3].clone().sub(J2[3]);
+    for (const k2 of ['head', 'opacity']) { const p = P2.get(k2); if (!p) { prims.delete(k2); continue; } for (let i = 0; i < p.pos.length; i += 3) { p.pos[i] += by.x; p.pos[i + 1] += by.y; p.pos[i + 2] += by.z; } prims.set(k2, p); }
+    for (const [k2, v2] of Object.entries(F2)) face[k2] = v2.add(by);
+  }
   // world box, scale, soles to the ground, facing +z
   const box = new THREE.Box3(); for (const p of prims.values()) for (let i = 0; i < p.pos.length; i += 3) box.expandByPoint(v.set(p.pos[i], p.pos[i + 1], p.pos[i + 2]));
   const k = height / (box.max.y - box.min.y), cx = (jointPos[8].x + jointPos[10].x) / 2, cz = (jointPos[8].z + jointPos[10].z) / 2;
@@ -80,6 +92,8 @@ for (const spec of names) {
     [jointPos[a], jointPos[b]] = [jointPos[b], jointPos[a]]; if (a === 4) [jointPos.handL, jointPos.handR] = [jointPos.handR, jointPos.handL];
     for (const p of prims.values()) for (let i = 0; i < p.ji.length; i++) p.ji[i] = p.ji[i] === a ? b : p.ji[i] === b ? a : p.ji[i];
   }
+  if (C.kit === 'berserker') shapeBerserker(prims, face);
+  if (C.kit === 'losfiesta') shapeLosFiesta(prims, face, jointPos);
   if (C.older) ageShape(prims, face, C.older.shape);
   // A pose to arms down, in two turns: the upper arm about the shoulder (shoulder to elbow goes down), then the forearm about the
   // elbow (the A pose keeps the elbow bent), each by the vertex's weight on the bones below the pivot
@@ -125,6 +139,8 @@ for (const spec of names) {
     ageHead(pictures.head.data, A, donors);
     if (A.grey && pictures.opacity) greyPicture(pictures.opacity.data, A.grey, () => 1, A.white);
   }
+  if (C.kit === 'berserker') paintBerserker(pictures, prims, uvPos, { face, eyes: findTga(TGALoader, src, 'Male_Adult_10', 'head_color') });
+  if (C.kit === 'losfiesta') paintLosFiesta(pictures, prims, uvPos, { face, jointPos, wrists, eyes: findTga(TGALoader, src, S, 'head_color') });
   if (C.kit === 'mcbibbims') paintMcBibbims(pictures, prims, uvPos, { face, jointPos, wrists });
   if (C.kit === 'hasidic') paintHasidic(pictures, prims, uvPos, { face, jointPos, wrists, C });
   if (C.kit === 'hasidic-woman') paintHasidicWoman(pictures, prims, uvPos, { face, jointPos, wrists, C });
@@ -213,7 +229,7 @@ for (const spec of names) {
   // MCBIBBIMS: coat, hat, glasses and the rest, one list of triangles a level; what they cover is taken off
   let kit = null;
   if (swatch) { const head = []; for (const k2 of ['head', 'opacity']) { const P = prims.get(k2)?.pos ?? []; for (let i = 0; i < P.length; i += 3) head.push([P[i], P[i + 1], P[i + 2]]); } kit = pieces(w, part, { D: C.dress, face, swatch, head }); }
-  const dresser = { mcbibbims: mcbibbimsKit, hasidic: hasidicKit, 'hasidic-woman': hasidicWomanKit }[C.kit];
+  const dresser = { berserker: berserkerKit, losfiesta: losFiestaKit, mcbibbims: mcbibbimsKit, hasidic: hasidicKit, 'hasidic-woman': hasidicWomanKit }[C.kit];
   if (dresser) { part.headOut = headOut.slice(); kit = dresser(w, part, { face, jointPos, rect: RECT.tools, atlas: [AW, AH], C }); headOut.length = 0; headOut.push(...part.headOut); delete part.headOut; }
   const attrs = new Float32Array(w.pos.length / 3 * 5); for (let i = 0; i < w.pos.length / 3; i++) attrs.set([w.nor[i * 3], w.nor[i * 3 + 1], w.nor[i * 3 + 2], w.uv[i * 2], w.uv[i * 2 + 1]], i * 5);
   const posF = new Float32Array(w.pos);

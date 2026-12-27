@@ -12,6 +12,8 @@ import { phonyix } from './phonyix';
 import { stab } from './stab';
 import { PAY, Quarter } from './quarter';
 import pedroFile from 'virtual:pedro';
+import losFile from 'virtual:los';
+import berserkerFile from 'virtual:berserker';
 
 type Mode = 'walk' | 'pay' | 'in' | 'phonyix' | 'aass' | 'stab' | 'out';
 interface Machine { id: 'phonyix' | 'aass' | 'stab' | 'dead'; name: string; say: string; cab: Cabinet; solid: Solid; stand: THREE.Vector3; slot: THREE.Vector3; pay: THREE.Vector3; side: THREE.Vector3; out: THREE.Vector3; look: THREE.Vector3; eye: THREE.Vector3 }
@@ -20,13 +22,13 @@ const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) 
 const clamp = (v: number, a: number, b: number): number => Math.max(a, Math.min(b, v)), smooth = (k: number): number => k * k * (3 - 2 * k);
 const turn = (a: number, b: number): number => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
-async function pedro(): Promise<{ group: THREE.Object3D; anim: AnimController; quarter: Quarter }> {
-  const bytes = Uint8Array.from(atob(pedroFile.glb), (c) => c.charCodeAt(0));
+async function person(which: number): Promise<{ group: THREE.Object3D; anim: AnimController; quarter: Quarter }> {
+  const file = [pedroFile, losFile, berserkerFile][which], bytes = Uint8Array.from(atob(file.glb), (c) => c.charCodeAt(0));
   const keep = window.createImageBitmap; (window as { createImageBitmap?: unknown }).createImageBitmap = undefined; // pictures through <img>: the page's rules allow that and not a fetch of a blob
   const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
   const gltf = await loader.parseAsync(bytes.buffer, ''); window.createImageBitmap = keep;
-  adoptRocket(pedroFile.entry as unknown as RocketEntry, gltf.scene, await readBakedHands(gltf));
-  const m = buildRocketPerson(0)!; m.group.traverse((o) => { o.castShadow = true; });
+  adoptRocket(file.entry as unknown as RocketEntry, gltf.scene, await readBakedHands(gltf));
+  const m = buildRocketPerson(which)!; m.group.traverse((o) => { o.castShadow = true; });
   return { group: m.group, anim: new AnimController(m, PLAYER_GAIT), quarter: new Quarter(m) };
 }
 
@@ -66,11 +68,15 @@ async function main(): Promise<void> {
   place('dead', 'something from 1981', 'Kick', buildCabinet({ width: 0.7, body: '#3a2a1c', trim: '#7a5a2a', screen: { w: 0.48, h: 0.38 }, note: art.note(['OUT OF ORDER', '(since March)', '(which March)'], '#e8d8d0'), art: { side: art.oldSide('#6a4a2a'), marquee: art.oldSide('#2a2018') } }), -5.86, 0.15, Math.PI / 2 + 0.05);
   place('dead', 'a machine with no name', 'Kick', buildCabinet({ width: 0.7, body: '#1c2a3a', trim: '#4a5a6a', screen: { w: 0.48, h: 0.38 }, art: { side: art.oldSide('#2a4a5a'), marquee: art.oldSide('#1a1c20') } }), -5.86, 1.85, Math.PI / 2 - 0.06);
 
-  const him = await pedro(); scene.add(him.group, him.quarter.coin);
+  let him = await person(0), mate = await person(1); const berserker = await person(2); berserker.group.position.set(5.0, 0, -2.75); berserker.group.rotation.y = Math.PI - 0.75; for (let i = 0; i < 200; i++) berserker.anim.update(1 / 60, { speed: 0 }); solids.push({ x: 5.0, z: -2.75, hw: 0.15, hd: 0.15, yaw: 0 }); scene.add(berserker.group, berserker.quarter.coin); scene.add(him.group, him.quarter.coin, mate.group, mate.quarter.coin);
+  /** whoever you are not stands about by the games he made */
+  const stay = { x: -0.42, z: -2.95, yaw: 0.35, solid: { x: 0, z: 0, hw: 0.15, hd: 0.15, yaw: 0 } as Solid }; const park = (x: number, z: number, yaw: number): void => { stay.x = stay.solid.x = x; stay.z = stay.solid.z = z; stay.yaw = yaw; mate.group.position.set(x, 0, z); mate.group.rotation.y = yaw; }; solids.push(stay.solid);
   const p = { x: 2.6, z: 2.3, h: Math.PI + 0.35 + Math.PI, speed: 0, vx: 0, vz: 0, stride: 0 }, look = { yaw: 0.42, pitch: 0.13, dist: 2.7, idle: 9 };
   const keys = new Set<string>(), stick = { x: 0, y: 0 }; let mode: Mode = W.__mode = 'walk', near: Machine | null = null, k = 0, target: Machine | null = null, coins = 3, found = 0, pt = 0, clunked = false, toastT = 0, kicks = 0;
   const camFrom = new THREE.Vector3(), lookFrom = new THREE.Vector3(), lookAt = new THREE.Vector3(), eye = new THREE.Vector3(), spare = new THREE.Vector3();
 
+  const swap = (): void => { if (mode !== 'walk') return; const { x, z, yaw } = stay; [him, mate] = [mate, him]; park(p.x, p.z, p.h); p.x = x; p.z = z; p.h = yaw; p.speed = 0; los = !los; $('swap').textContent = los ? 'Be Pedro' : 'Be Los Fiesta'; say(los ? 'You are Los Fiesta. You made two of these.' : 'You are Pedro.'); look.idle = 0; };
+  let los = false; park(-0.42, -2.95, Math.PI + 0.35);
   const say = (t: string): void => { $('toast').textContent = t; $('toast').className = 'on'; toastT = 3.2; };
   const purse = (): void => { $('coins').textContent = String(coins); };
   const set = (m: Mode): void => { mode = W.__mode = m; document.body.dataset.mode = m; };
@@ -114,7 +120,7 @@ async function main(): Promise<void> {
   });
   const up = (e: PointerEvent): void => { if (drag?.id === e.pointerId) { drag = null; stick.x = stick.y = 0; $('stick').style.opacity = '0'; } if (second?.id === e.pointerId) second = null; }; view.addEventListener('pointerup', up); view.addEventListener('pointercancel', up);
   view.addEventListener('wheel', (e) => { look.dist = clamp(look.dist + e.deltaY * 0.002, 1.5, 4); e.preventDefault(); }, { passive: false });
-  $('act').onclick = play; $('leave').onclick = leave; $('full').onclick = full; $('mute').onclick = mute;
+  $('act').onclick = play; $('leave').onclick = leave; $('full').onclick = full; $('mute').onclick = mute; $('swap').onclick = swap;
   const big = $<HTMLCanvasElement>('big'), stage = $('phonyix');
   stage.addEventListener('pointerdown', (e) => { stage.setPointerCapture(e.pointerId); phonyix.pointer('down', e.clientX); }); stage.addEventListener('pointermove', (e) => phonyix.pointer('move', e.clientX)); stage.addEventListener('pointerup', (e) => phonyix.pointer('up', e.clientX)); stage.addEventListener('pointercancel', (e) => phonyix.pointer('up', e.clientX));
   const url = (c: HTMLCanvasElement): string => `url(${c.toDataURL('image/jpeg', 0.8)})`; document.documentElement.style.setProperty('--ph', url(art.phonyixSide())); document.documentElement.style.setProperty('--aa', url(art.aassMarquee())); document.documentElement.style.setProperty('--st', `url(${berk.url})`);
@@ -158,7 +164,7 @@ async function main(): Promise<void> {
     for (const tb of room.tubes) { const f = tb.bad ? (Math.sin(t * 1.3) > 0.55 && Math.sin(t * 47) * Math.sin(t * 31) > 0.1 ? 0.45 : 1) : 1; tb.light.intensity = tb.base * f; tb.mat.color.setScalar(0.25 + 0.75 * f); }
     for (const m of machines) if (m.cab.glow) { m.cab.glow.intensity = 1.5 + Math.sin(t * 7 + m.look.x) * 0.15 + Math.random() * 0.1; }
     room.neonMat.opacity = Math.sin(t * 0.9) > 0.985 ? 0.35 : 1; for (const [i, q] of room.quarters.entries()) (q.material as THREE.MeshStandardMaterial).emissiveIntensity = i ? 0.3 + Math.max(0, Math.sin(t * 2.2)) * 0.7 : 0.3;
-    if (mode === 'walk' || mode === 'out') walk(dt);
+    mate.anim.update(dt, { speed: 0 }); berserker.anim.update(dt, { speed: 0 }); if (mode === 'walk' || mode === 'out') walk(dt);
     if (mode === 'walk') { follow(dt); sound.room(t, near && near.id !== 'dead' ? 2 : 1); }
     else if (mode === 'pay' && target) pay(dt, target);
     else if (target) {

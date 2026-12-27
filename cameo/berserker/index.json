@@ -1,0 +1,3 @@
+[
+{"v":2,"name":"Berserker_Male","from":"Male_Adult_20","file":"berserker_male.glb","mask":"berserker_male.mask.png","bytes":301828,"height":1.77,"sex":"m","age":"adult","build":"average","tone":"tan","tags":["cameo"],"tris":{"close":7446,"mid":2498,"far":643},"skin":[0.3973,0.1838,0.0949],"mean":{"top":[0.116,0.0717,0.0458],"bottom":[0.0125,0.0125,0.014],"shoes":[0.1125,0.1949,0.176],"skin":[0.4386,0.2031,0.1014],"hair":[0.0424,0.0297,0.0241]}}
+]

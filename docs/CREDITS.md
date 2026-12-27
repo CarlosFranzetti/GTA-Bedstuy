@@ -641,3 +641,4 @@ Tiles: brickDeepRed, brickRedCharcoalBand, brickOldRed, brickOrange, brickSlateG
 Games PHONYIX and aasssMASTER: the owner's own, copied from his repositories unchanged (`arcade/games/`). Cabinet art and the room are painted by `arcade/src/art.ts`, the art from those games' own sprites.
 Pedro: Microsoft Rocketbox (MIT, above). Fonts, licences beside them in `arcade/fonts/`: Bungee, Lilita One, Press Start 2P (OFL 1.1), Permanent Marker (Apache 2.0).
 STAB: a game by Berk Doan, https://dubchords106.com/stab/. Its cabinet uses pictures taken from the running game, at his wish as the owner passed it on; the game itself is linked, not copied. Font: Barlow Condensed (OFL 1.1).
+Los Fiesta and Berserker Berkshire (added 27 Dec 2026): bodies and heads from Microsoft Rocketbox `Male_Adult_10`, `Male_Adult_20` and `Male_Adult_08` (MIT, above), repainted and reshaped by our code; hair, marks and the cart are our own.

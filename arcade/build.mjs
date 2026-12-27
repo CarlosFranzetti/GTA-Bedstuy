@@ -3,9 +3,10 @@ import { build } from 'vite';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 const here = import.meta.dirname, root = resolve(here, '..'), out = resolve(process.argv[2]); await mkdir(out, { recursive: true });
-const plugin = { name: 'arcade', enforce: 'pre', resolveId: (id) => (id === 'virtual:pedro' ? '\0pedro' : null),
+const plugin = { name: 'arcade', enforce: 'pre', resolveId: (id) => (id === 'virtual:pedro' ? '\0pedro' : id === 'virtual:los' ? '\0los' : id === 'virtual:berserker' ? '\0berserker' : null),
   async load(id) {
     if (id === '\0pedro') { const row = JSON.parse(await readFile(`${root}/public/rocket/index.json`, 'utf8')).find((e) => e.name === 'Male_Adult_04'); return `export default ${JSON.stringify({ entry: row, glb: (await readFile(`${root}/public/rocket/${row.file}`)).toString('base64') })}`; }
+    if (id === '\0los' || id === '\0berserker') { const dir = `${root}/cameo/${id === '\0los' ? 'losfiesta' : 'berserker'}`, row = JSON.parse(await readFile(`${dir}/index.json`, 'utf8'))[0]; return `export default ${JSON.stringify({ entry: row, glb: (await readFile(`${dir}/${row.file}`)).toString('base64') })}`; }
     if (/assets[\\/].+\.(glb|jpe?g|png|webp|mp3|bin)(\?.*)?$/.test(id)) return 'export default "";';        // the game's other people, walls and sounds are not in this room
     return null; } };
 const r = await build({ configFile: false, root: here, logLevel: 'warn', resolve: { alias: { '@': resolve(root, 'src') } }, plugins: [plugin], define: { 'process.env.NODE_ENV': '"production"' },

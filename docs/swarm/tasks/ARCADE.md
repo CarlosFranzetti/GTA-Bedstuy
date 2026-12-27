@@ -7,5 +7,4 @@ A page of its own, not the game: `node arcade/build.mjs <out>` writes one `index
 - Good next: Tadpole Dash, phoPhoenix, Notmspacman (leans on a famous character). A table machine: The Admiral's Archive. Not arcade games: lama-lunar-blast, glide-path-wizard. NEVER: outrun holds Sega ROM files (rule 1).
 - Not checked: a real phone, a real graphics card, anything heard.
 - STAB by Berk Doan is a cabinet with a link (`src/stab.ts`): his 3D game stays on his site. Credits page: "Los Fiesta", "(Carlos Franzetti)" small beneath, "Original ideas, mashed-up concepts"; Berk Doan with his link (owner, 27 Dec).
-- Owner, 27 Dec: "For the game credits it's just Berk not me": STAB names Berk Doan alone; Los Fiesta stands under "The arcade".
-- Paying: `src/quarter.ts` (crouch, reach, pinch hand, coin); film it with `check.mjs <dir> <out> desktop coin <0|1|2>`, a clean still with `desktop still`.
+- Credits, final (owner, 27 Dec): each game with its maker; nothing for the arcade as a whole. You can be Pedro or Los Fiesta (button); Berserker Berkshire stands by STAB.

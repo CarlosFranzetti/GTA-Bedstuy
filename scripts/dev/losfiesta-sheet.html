@@ -1,0 +1,14 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#c9ced4}canvas{display:block}</style></head><body><script type="module">
+// LOSFIESTA: SHEET=losfiesta-sheet SWARM_SMALL=1 scripts/swarm-render.sh node scripts/dev/grip-sheet.mjs <out> --views all
+import * as THREE from 'three'; import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { AnimController } from '@/entities/anim/controller'; import { PLAYER_GAIT } from '@/entities/anim/gait'; import { loadRocket, buildRocketPerson } from '@/entities/models/rocketPeople';
+const who = new URLSearchParams(location.search).get('who') ?? 'losfiesta'; await loadRocket(`/cameo/${who}/`);
+const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.toneMapping = THREE.ACESFilmicToneMapping; const S = new THREE.Scene(); S.background = new THREE.Color(0xc9ced4); S.environment = new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(), 0.04).texture; S.environmentIntensity = 0.55;
+const sun = new THREE.DirectionalLight(0xfff2dc, 2.2); sun.position.set(-2, 4, -3); S.add(sun, new THREE.HemisphereLight(0xbfd8ff, 0x6a5a48, 0.7)); document.body.appendChild(R.domElement); R.setSize(1800, 1300); R.setScissorTest(true);
+const m = buildRocketPerson(0), a = new AnimController(m, PLAYER_GAIT); for (let k = 0; k < 90; k++) a.update(1 / 60, { speed: 0 }); S.add(m.group); const lod = m.group.getObjectByName('pedLod'); lod.autoUpdate = false; lod.levels.forEach((l, k) => { l.object.visible = k === 0; });
+const shot = (dir, y, dist, x, yy, w, h, fov = 28) => { m.group.updateMatrixWorld(true); const c = new THREE.PerspectiveCamera(fov, w / h, 0.05, 50), e = new THREE.Vector3(0, y, 0); c.position.copy(e).addScaledVector(new THREE.Vector3(...dir).normalize(), dist); c.lookAt(e); R.setViewport(x, yy, w, h); R.setScissor(x, yy, w, h); R.render(S, c); };
+shot([0, 0.05, -1], 0.93, 4.2, 0, 0, 380, 1300); shot([-1, 0.05, -0.1], 0.93, 4.2, 380, 0, 340, 1300); shot([0.2, 0.05, 1], 0.93, 4.2, 720, 0, 360, 1300);
+shot([0, 0, -1], 1.64, 0.95, 1080, 650, 360, 650); shot([-0.65, 0.02, -0.75], 1.64, 0.95, 1440, 650, 360, 650); shot([-1, 0, -0.05], 1.64, 0.95, 1080, 0, 360, 650); for (let k = 0; k < 79; k++) a.update(1 / 60, { speed: 1.4 }); shot([-0.8, 0.06, -0.7], 0.93, 4.2, 1440, 0, 360, 650);
+if (who === 'berserker') { const c = await import('/scripts/dev/berserker-cart.ts'), cart = c.gearCart(); S.add(cart); cart.position.set(-0.27, 0, 0.3); for (let k = 0; k < 7; k++) a.update(1 / 60, { speed: 1.1 }); c.holdOn(m, 1, new THREE.Vector3(-0.12, 0.95, 0.4), new THREE.Vector3(0.6, 0, 0.8)); shot([-0.85, 0.16, -0.5], 0.85, 6, 1080, 0, 720, 650); shot([0.95, 0.12, -0.15], 0.85, 5.2, 360, 0, 720, 650); }
+window.__ready = { tris: m.triangles };
+</script></body></html>
