@@ -112,6 +112,9 @@ try {
     await shot('coyotto-crowd', [7.2, 1.75, 154.5], [10, 1.2, 144.5]);
     const c = await page.evaluate(() => { const x = [...window.__gtaDebug.traffic.npc.crowd.actors.values()].find((a) => a.role === 'bar' && a.partner); return x ? [(x.ped.body.pos.x + x.partner.ped.body.pos.x) / 2, (x.ped.body.pos.z + x.partner.ped.body.pos.z) / 2] : null; });
     if (c) await shot('hands', [c[0] - 2.3, 1.35, c[1] + 0.1], [c[0], 0.95, c[1]]);
+    const d2 = await page.evaluate(() => { const c = window.__gtaDebug.traffic.npc.crowd, x = c.dancers ?? []; return x.length === 2 ? [(x[0].ped.body.pos.x + x[1].ped.body.pos.x) / 2, (x[0].ped.body.pos.z + x[1].ped.body.pos.z) / 2] : null; });
+    console.log('dancers', JSON.stringify(d2));
+    if (d2) { await shot('dance-a', [d2[0] - 3.2, 1.5, d2[1] + 1.2], [d2[0], 1.05, d2[1]]); await page.evaluate(() => { for (let i = 0; i < 7; i++) window.__gtaDebug.step(1); }); await shot('dance-b', [d2[0] - 3.2, 1.5, d2[1] + 1.2], [d2[0], 1.05, d2[1]]); }
     console.log('frontcost', JSON.stringify(await page.evaluate(() => { const d = window.__gtaDebug, f = d.traffic.npc.crowd.front; if (!f) return null; const a = d.renderOnce(); f.group.visible = false; const b = d.renderOnce(); f.group.visible = true; return { draws: a.total - b.total, tris: a.triangles - b.triangles }; })));
   }
   if (only.includes('regulars')) {

@@ -68,7 +68,7 @@ const SPOTS: ReadonlyArray<{ group: number; u: number; d: number }> = GROUPS.fla
 const HOLD = 0.21;
 /** the three in front of the door (GROUPS): two of them dance */
 const DANCE_GROUP = 4;
-const FRONT_POWER = 0.2;
+const FRONT_POWER = 0.32;
 export const padAmount = (held: number): 1 | 5 | 20 => (held < 0.45 ? 1 : held < 1.2 ? 5 : 20);
 
 const at = new THREE.Vector3();

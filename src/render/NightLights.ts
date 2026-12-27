@@ -175,7 +175,8 @@ export class NightLights {
       for (let i = 0; i < n; i++) {
         const l = this.lampAt(i)!.pos;
         const dd = Math.hypot(l.x - playerPos.x, l.z - playerPos.z);
-        this.dist[i] = dd;
+        // a lit front's lamp is taken before a street lamp a little nearer: it is there for the faces under it
+        this.dist[i] = i >= nb + this.extra.length ? dd * 0.35 : dd;
         if (dd < CANDIDATE_RADIUS) cand.push(i);
       }
       const order = cand.sort((a, b) => this.dist[a] - this.dist[b] || a - b);
