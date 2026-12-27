@@ -124,3 +124,16 @@ describe('the room to pass is looked for along the lane, not along the nose', ()
     expect(agent.isOvertaking).toBe(true);
   });
 });
+
+describe('wedged behind the corner of a parked car with no way to pass', () => {
+  for (const type of ['sedan', 'bus'] as const) {
+    it(`${type}: backs off with the wheel turned and gets by`, () => {
+      const sim = new Sim(new World2D(12));
+      const v = makeVehicle(type, 0, -10, 0, new EventBus(), 'v'); v.driver = 'traffic'; sim.add(v);
+      const p = makeVehicle('sedan', v.spec.width / 2 + 0.6, -34, 0, new EventBus(), 'p'); p.driver = null; sim.add(p);
+      const agent = new TrafficAgent(v, straight(30, -1, 12), sim.world, new Rng(1), { cruiseSpeed: 8, overtake: false });
+      for (let i = 0; i < 60 * 45; i++) { agent.update(DT); sim.step(DT); }
+      expect(v.body.pos.z).toBeLessThan(-60);
+    });
+  }
+});

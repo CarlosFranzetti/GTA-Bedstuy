@@ -648,6 +648,11 @@ export class TrafficAgent {
       } else {
         this.beginBacking();
       }
+      // wedged on the corner of a parked car: backing straight comes back to the same line, so the wheel is turned to bring the nose away from it
+      const wedge = this.lastBlocker;
+      if (wedge && wedge.kind === 'vehicle' && (wedge.userData as { driver?: unknown } | undefined)?.driver === null) {
+        this.backSteer = (wedge.pos.x - pos.x) * rx + (wedge.pos.z - pos.z) * rz > 0 ? BACK_LOCK_MAX : -BACK_LOCK_MAX;
+      }
       this.back(dt);
       return;
     }
