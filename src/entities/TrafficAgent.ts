@@ -143,6 +143,8 @@ const LEFT_YIELD_MIN_TTC = 2.2;
 const LEFT_YIELD_RELAX = 0.2;
 const TURN_MAX_WAIT = 25;
 const TURN_PED_MAX_WAIT = 20;
+/** a left turn still without a gap after this long (s of green) is given up: straight on, so the queue behind is not held for another cycle */
+const LEFT_GIVE_UP = 8;
 const TURN_CHECK_PERIOD = 0.1;
 /** the cone toward the target node is scanned for pedestrians once the car is turning toward it */
 const TURN_SCAN_ERR = 0.3;
@@ -751,9 +753,23 @@ export class TrafficAgent {
     // oncoming traffic (left turns) and pedestrians on the exit crosswalk: wait, but not forever
     if (this.turnConflict(node, false)) {
       this.turnWait += dt;
+      if (!this.turnPed && this.turnWait > LEFT_GIVE_UP && this.goStraight(node)) return false;
       return this.turnWait >= (this.turnPed ? TURN_PED_MAX_WAIT : TURN_MAX_WAIT);
     }
     return true;
+  }
+
+  /** Swap the previewed turn for the way straight on, if this stop line has one. */
+  private goStraight(from: LaneNode): boolean {
+    for (const i of this.lanes.adjacency[from.id] ?? []) {
+      const to = this.lanes.nodes[this.lanes.edges[i].to];
+      if (!to || Math.abs(angleDiff(from.heading, this.turnLook(from, to).heading)) >= STRAIGHT_ANGLE) continue;
+      this.preEdge = i;
+      this.preTurn = 0;
+      this.turnBlocked = false;
+      return true;
+    }
+    return false;
   }
 
   /**

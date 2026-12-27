@@ -164,3 +164,24 @@ describe('a longer vehicle asks a longer gap before turning left', () => {
   it('a sedan goes', () => expect(blocked('sedan')).toBe(false));
   it('a bus waits', () => expect(blocked('bus')).toBe(true));
 });
+
+describe('a left turn that never gets its gap', () => {
+  it('after a while the car goes straight on instead of holding the queue for another cycle', () => {
+    // a stop line with two ways on: straight (n-nodes) and left (w-nodes); a stream of oncoming cars never lets up
+    const g = straight(20, 4, 12);
+    for (let i = 0; i < 6; i++) {
+      g.nodes[`w${i}`] = { id: `w${i}`, pos: { x: -12 * (i + 1), z: -56 }, heading: -Math.PI / 2, streetId: 'w' } as LaneNode;
+      g.adjacency[`w${i}`] = [];
+      g.adjacency[i ? `w${i - 1}` : 'n4'].push(g.edges.length); g.edges.push({ from: i ? `w${i - 1}` : 'n4', to: `w${i}`, length: 12 } as never);
+    }
+    const { v, agent } = setup(g, 'sedan', 0, -30);
+    set(agent, 'targetId', 'n4'); set(agent, 'prevId', 'n3');
+    const a = agent as unknown as Record<string, unknown> & { oncomingConflict: () => boolean; previewTurn(n: LaneNode): void };
+    set(a, 'preFrom', 'n4'); set(a, 'preEdge', g.adjacency.n4[1]); set(a, 'preTurn', -1.57);
+    a.oncomingConflict = () => a.preTurn as number < -0.6;
+    const sim = new Sim(new World2D(12)); sim.add(v);
+    for (let i = 0; i < 60 * 25; i++) { agent.update(DT); sim.step(DT); }
+    expect(v.body.pos.z).toBeLessThan(-90);
+    expect(Math.abs(v.body.pos.x)).toBeLessThan(1.5);
+  });
+});
