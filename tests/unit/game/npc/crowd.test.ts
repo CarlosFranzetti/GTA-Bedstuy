@@ -200,7 +200,7 @@ describe('the switch', () => {
   }, 900000);
 });
 
-describe('REVIEW6: giving only while the game runs', () => {
+describe('REVIEW6: giving only while the game runs, and job people left alone', () => {
   const offering = (now: () => number, pressed: () => boolean) => {
     const made = setup({ x: 44, z: -84 }, 9);
     const o = (made.crowd as unknown as { o: { now?: () => number; pads?: () => unknown[] } }).o;
@@ -236,6 +236,22 @@ describe('REVIEW6: giving only while the game runs', () => {
     expect(inv.cash).toBe(before);
     t += 16; down = true; frame(); t += 16; down = false; frame();
     expect(inv.cash).toBe(before - 1);
+    crowd.dispose(); st.traffic.dispose();
+  }, 900000);
+
+  it('somebody cast for a job is not taken off to make room', () => {
+    const { st, crowd } = setup({ x: -14, z: 147 }, 22);
+    const host = (crowd as unknown as { o: { host: { limit?: () => number } } }).o.host;
+    // over the limit by one, and everybody out there is wanted for a job: nobody goes; with nobody wanted, one goes
+    for (const p of st.traffic.peds) p.npcOnJob = true;
+    const before = st.traffic.peds.length;
+    host.limit = () => before - 1;
+    const room = (): void => (crowd as unknown as { makeRoom(n: number): void }).makeRoom(0);
+    room();
+    expect(st.traffic.peds.length).toBe(before);
+    for (const p of st.traffic.peds) p.npcOnJob = false;
+    room();
+    expect(st.traffic.peds.length).toBe(before - 1);
     crowd.dispose(); st.traffic.dispose();
   }, 900000);
 });

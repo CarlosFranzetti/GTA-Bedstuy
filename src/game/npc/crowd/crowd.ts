@@ -317,7 +317,8 @@ export class Crowd {
       for (const p of this.o.host.peds()) {
         const d = this.dist(p.body.pos);
         // one of a pair or a group may be taken out of it only well away; a leader is free once the others have gone
-        if (p.regular || !(p.isFree || (d > 60 && p.groupLeader && p.state === 'walking'))) continue;
+        // somebody cast for a street job is waited for: not the one to take away
+        if (p.regular || p.npcOnJob || !(p.isFree || (d > 60 && p.groupLeader && p.state === 'walking'))) continue;
         if (d > far && !this.seen(p.body.pos)) { far = d; best = p; }
       }
       if (!best) return;
