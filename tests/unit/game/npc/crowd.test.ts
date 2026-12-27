@@ -148,6 +148,22 @@ describe('the regulars', () => {
     crowd.dispose(); st.traffic.dispose();
   }, 900000);
 
+  it('gives by the pad: B held a moment and let go is $5', () => {
+    const { st, crowd, inv, run } = setup({ x: 58, z: -88 }, 9);
+    run(5);
+    inv.add(20);
+    const before = inv.cash, a = crowd.actors.get('dell')!;
+    crowd.talk({ x: a.ped.body.pos.x, z: a.ped.body.pos.z + 1.3 }, 0);
+    let down = true;
+    (crowd as unknown as { o: { pads: () => unknown[] } }).o.pads = () => [{ buttons: [{ pressed: false }, { pressed: down }] }];
+    for (let i = 0; i < 42; i++) crowd.update(1 / 60, { pos: { x: 58, z: -90.9 }, hour: 9 });
+    expect(inv.cash).toBe(before);
+    down = false;
+    crowd.update(1 / 60, { pos: { x: 58, z: -90.9 }, hour: 9 });
+    expect(inv.cash).toBe(before - 5);
+    crowd.dispose(); st.traffic.dispose();
+  }, 900000);
+
   it('is hurt like anybody: no shield, the blow lands, people object, they remember, and there is nothing to take', () => {
     const { st, crowd, inv, run } = setup({ x: 44, z: -84 }, 9);
     run(5);

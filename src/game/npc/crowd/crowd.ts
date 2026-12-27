@@ -541,6 +541,8 @@ export class Crowd {
     const face = PAIR_GROUPS.includes(s.group) ? headingTo(COYOTTO.outX, COYOTTO.outZ) : headingTo(centre.x - post.x, centre.z - post.z);
     const a = this.spawn(`bar-${who.id}`, 'bar', who, from, post, face);
     a.spot = spot;
+    // outside the bar it is always evening: no sun to throw a shadow worth a second drawing of everybody (the budget at the bar)
+    a.ped.object3D.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = false; });
     return a;
   }
 
