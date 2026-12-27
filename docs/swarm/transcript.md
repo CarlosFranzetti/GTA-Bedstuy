@@ -4910,3 +4910,6 @@ start: crowd refill fault (TrafficSystem.ts) and walking in twos and threes (Tra
 
 ### 2026-12-27T04:45:36Z · Ida Moreno (REFILL)
 done: fault fixed (63186f05), twos and threes in; one npcmind-jobs test red in file order, details in REFILL.md.
+
+### 2026-12-27T04:48:44Z · Ida Sorell (COMPANY2)
+start: merged REFILL branches; npcmind-jobs cause, hourly job rates, TrafficSystem.facing, family boys' dress. Lock seen: single files only.

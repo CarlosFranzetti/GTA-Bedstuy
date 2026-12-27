@@ -54,6 +54,8 @@ export interface NpcOptions {
   solid?: (p: Pedestrian, on: boolean) => void;
   /** ids of the sidewalk nodes at the ends of crosswalks */
   crosswalkIds?: ReadonlySet<string>;
+  /** the edges that cross a street, `${from}>${to}`: somebody cast for a job is sent no way that takes one */
+  crossings?: ReadonlyMap<string, unknown>;
   /** phones: a short range, few props, a handful of people with something to do */
   lite?: boolean;
   /** doors the player uses: nobody stands about, sells or queues in front of them */
@@ -309,7 +311,7 @@ export class NpcLife {
   }
 
   /** A reachable place for this person: within 20..100 m, an edge passes it, and a graph path to that edge exists. */
-  private findPlace(n: Npc, kinds: PlaceKind[], minD = 20, maxD = 100, nearest = false, maxLen = Infinity): { place: Place; anchor: Anchor; next: Map<string, string>; len: number } | null {
+  private findPlace(n: Npc, kinds: PlaceKind[], minD = 20, maxD = 100, nearest = false, maxLen = Infinity, direct = false): { place: Place; anchor: Anchor; next: Map<string, string>; len: number } | null {
     const p = n.ped, from = p.targetNodeId;
     if (!from) return null;
     const c = this.places.near(p.body.pos, minD, maxD, kinds);
@@ -318,17 +320,17 @@ export class NpcLife {
       const i = nearest ? c.length - 1 : Math.floor(n.rng.next() * c.length), place = c.splice(i, 1)[0];
       const anchor = this.places.anchorOf(place);
       if (!anchor || (n.obj === 'vend' && anchor.lateral < 1)) continue; // a table needs its depth clear of the walking line
-      const r = this.reach(from, anchor);
+      const r = this.reach(from, anchor, direct);
       if (r && r.len <= maxLen) return { place, ...r };
     }
     return null;
   }
 
   /** The way onto a place's stretch of pavement from whichever end is nearer (coming at it from the far end meant walking past it and back). */
-  private reach(from: string, an: Anchor): { anchor: Anchor; next: Map<string, string>; len: number } | null {
+  private reach(from: string, an: Anchor, direct = false): { anchor: Anchor; next: Map<string, string>; len: number } | null {
     let best: { anchor: Anchor; next: Map<string, string>; len: number } | null = null;
     for (const anchor of [an, { a: an.b, b: an.a, p0: an.p0, lateral: an.lateral }]) {
-      const next = this.pathTo(from, anchor.a, anchor.b);
+      const next = this.pathTo(from, anchor.a, anchor.b, direct);
       if (!next) continue;
       let len = 0, at = from;
       const N = this.o.sidewalks.nodes;
@@ -340,8 +342,9 @@ export class NpcLife {
   }
 
   /** Breadth-first path along outgoing sidewalk edges; returns next-hop by node (and the last hop a -> b); null if none within the cap. */
-  private pathTo(from: string, a: string, b: string): Map<string, string> | null {
-    const g = this.o.sidewalks;
+  private pathTo(from: string, a: string, b: string, direct = false): Map<string, string> | null {
+    const g = this.o.sidewalks, cross = direct ? this.o.crossings : undefined;
+    if (cross?.has(`${a}>${b}`)) return null;
     const adjB = g.adjacency[a];
     if (!adjB || !adjB.some((ei) => g.edges[ei].to === b)) return null;
     const prev = new Map<string, string>([[from, '']]);
@@ -352,7 +355,7 @@ export class NpcLife {
       if (!adj) continue;
       for (const ei of adj) {
         const v = g.edges[ei].to;
-        if (prev.has(v)) continue;
+        if (prev.has(v) || cross?.has(`${u}>${v}`)) continue;
         prev.set(v, u); q.push(v);
         if (v === a) { found = true; break; }
       }
@@ -464,10 +467,10 @@ export class NpcLife {
     return true;
   }
 
-  private pathFor(n: Npc, place: Place): { place: Place; anchor: Anchor; next: Map<string, string>; len: number } | null {
+  private pathFor(n: Npc, place: Place, direct = false): { place: Place; anchor: Anchor; next: Map<string, string>; len: number } | null {
     const anchor = this.places.anchorOf(place), from = n.ped.targetNodeId;
     if (!anchor || !from) return null;
-    const r = this.reach(from, anchor);
+    const r = this.reach(from, anchor, direct);
     return r ? { place, ...r } : null;
   }
 
@@ -515,7 +518,7 @@ export class NpcLife {
   /** End an objective: free the person, leave the gathering, set the next wait. */
   private drop(n: Npc, wait: number): void {
     const p = n.ped;
-    p.npcRoute = null; p.npcBusy = false; n.job = false;
+    p.npcRoute = null; p.npcBusy = false; p.npcOnJob = false; n.job = false;
     if (p.npcInside) this.inside(n, false);
     if (n.prop && n.prop.kind !== 'bag') this.letGo(n);
     if (p.npcStanding && p.state === 'sitting') p.npcRelease();
@@ -658,10 +661,11 @@ export class NpcLife {
       const n = c.splice(Math.floor(o.rng.next() * c.length), 1)[0];
       n.ped.npcLeaveGroup();
       const was = n.obj; n.obj = o.table ? 'vend' : 'job';
-      const f = o.place ? this.pathFor(n, o.place) : this.findPlace(n, o.kinds, o.minD, o.maxD, false, 60);
+      // their own side of the street: waiting for the lights there used up the whole of the time they had to arrive (COMPANY2)
+      const f = o.place ? this.pathFor(n, o.place, true) : this.findPlace(n, o.kinds, o.minD, o.maxD, false, 60, true);
       if (!f || f.len > 75) { n.obj = was; continue; }
       this.start(n, f, 420, false, o.slotK ?? 0, 75);
-      n.job = true; n.hurryTill = this.clock + 30;
+      n.job = true; n.ped.npcOnJob = true; n.hurryTill = this.clock + 30;
       return n;
     }
     return null;

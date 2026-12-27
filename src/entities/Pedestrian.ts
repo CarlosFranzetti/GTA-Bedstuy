@@ -210,6 +210,8 @@ export class Pedestrian implements Entity {
   npcRoute: ((fromId: string, prevId: string | null) => string | null) | null = null;
   /** While true the random stoop / door idles are skipped: an objective owns this person. */
   npcBusy = false;
+  /** COMPANY2: somebody is waiting for this person (a street job): no stopping to chat on the way. */
+  npcOnJob = false;
   /** Told when the player bumps this person (NpcLife wires it; null otherwise). */
   static npcEvent: ((p: Pedestrian, kind: 'bumped') => void) | null = null;
   /** Walking pace against this person's own (1 = as always): late, sheltering, slow with age. */
@@ -687,7 +689,7 @@ export class Pedestrian implements Entity {
 
   /** A free pedestrian on an ordinary pavement stretch: not in a group, not crossing or waiting at a curb, not sitting, not rattled. */
   get canSocialize(): boolean {
-    if (this.state !== 'walking' || this.leader || this.followers > 0 || this.detour || this.socialCooldown > 0) return false;
+    if (this.state !== 'walking' || this.leader || this.followers > 0 || this.detour || this.socialCooldown > 0 || this.npcOnJob) return false;
     if (this.isCrossingEdge(this.prevId, this.targetId)) return false;
     // never stop on or beside a crosswalk: a pair parked there pinned head-on walkers once
     for (const id of [this.prevId, this.targetId]) {
