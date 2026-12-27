@@ -27,6 +27,9 @@ const STEER_GAIN = 2.5;
 const PURSUIT_MIN = 4;
 const PURSUIT_SPEED_GAIN = 0.5;
 const ARRIVE_RADIUS = 3;
+/** TRAFFIC3: a node this far (m) behind the car, along the lane, and no further off than MISSED_RADIUS, was passed wide: take the next one (steering back at it circles for ever) */
+const MISSED_BEHIND = 1;
+const MISSED_RADIUS = 9;
 const STOP_WAIT = 0.8;
 const MAX_EXTRA_WAIT = 4;
 const INTERSECTION_RADIUS = 9;
@@ -87,12 +90,16 @@ const BACK_LOCK_MAX = 1;
 const OVERTAKE_SHIFT = 3.3;
 const OVERTAKE_PARKED_AFTER = 0.8;
 const OVERTAKE_STALLED_AFTER = 3;
+/** ...but a traffic car with its driver in it is in a queue, giving way or waiting for someone to cross: only a very long stop counts as stalled */
+const OVERTAKE_DRIVEN_AFTER = 12;
 /** a stopped player's car (or the player on foot) blocking the lane: go round after this long (must stay under 3 s) */
 const OVERTAKE_PLAYER_AFTER = 1.5;
 const OVERTAKE_CLEAR_LEN = 60;
 const LATERAL_RATE = 2.5;
 const PED_SCAN_PERIOD = 0.1;
 const PED_LATERAL = 2.4;
+/** a vehicle whose half length exceeds a sedan's by more than this (m) waits noticeably short of a stop-line node */
+const LONG_EXTRA = 0.5;
 /** a car shifting into the passing lane creeps (m/s) until its body is this far (plus both half widths) off the blocker */
 const PASS_CREEP = 1.2;
 const PASS_CLEARANCE = 0.4;
@@ -103,6 +110,8 @@ const PASS_AIM_EXTRA = 0.3;
 const OFFSET_RAY_MIN = 0.3;
 /** a blocker moving faster than this is not "stalled": nobody starts a pass around it */
 const PASS_BLOCKER_MAX_SPEED = 0.3;
+/** a pass is only started by a car lined up with its lane (rad): begun mid turn, the shift to the left throws it wide of the corner */
+const PASS_ALIGN = 0.5;
 const PASS_REAR_CLEAR = 10;
 /** oncoming traffic is fast and a pass is slow: look this far down the passing lane, on three lines across the car */
 const PASS_ATTEMPT_PERIOD = 0.25;
@@ -120,8 +129,12 @@ const TURN_LEN_MIN_SCALE = 0.4;
 const TURN_WHEELBASE_SHARE = 0.6;
 const TURN_RADIUS_FREE = 6;
 const TURN_RADIUS_SLACK = 1.15;
+/** longer than this (m) a vehicle turns only where there is no way straight on: aimed at one node past the box it swings wide, into parked cars or the oncoming lane */
+const STRAIGHT_ONLY_OVER = 8;
 /** left turns yield to oncoming traffic that reaches the middle of the box within this many seconds */
 const LEFT_YIELD_TTC = 3.5;
+/** ...plus this much (s) for every metre a vehicle's half length exceeds a sedan's: a bus takes far longer to get across */
+const LEFT_YIELD_PER_METRE = 0.8;
 const LEFT_YIELD_WIDTH = 7;
 /** a car waiting at the same green launches at about this acceleration; only the head of the queue (within this range of the box) counts */
 const LAUNCH_ACCEL = 3;
@@ -132,6 +145,8 @@ const LEFT_YIELD_MIN_TTC = 2.2;
 const LEFT_YIELD_RELAX = 0.2;
 const TURN_MAX_WAIT = 25;
 const TURN_PED_MAX_WAIT = 20;
+/** a left turn still without a gap after this long (s of green) is given up: straight on, so the queue behind is not held for another cycle */
+const LEFT_GIVE_UP = 8;
 const TURN_CHECK_PERIOD = 0.1;
 /** the cone toward the target node is scanned for pedestrians once the car is turning toward it */
 const TURN_SCAN_ERR = 0.3;
@@ -187,6 +202,10 @@ export class TrafficAgent {
   private blockedTime = 0;
   private blockGrace = 0;
   private lastBlocker: Body2D | null = null;
+  private standBody: Body2D | null = null;
+  private standTime = 0;
+  private standX = 0;
+  private standZ = 0;
   private stuckTime = 0;
   private stuckRetries = 0;
   private backSteer = 0;
@@ -195,6 +214,8 @@ export class TrafficAgent {
   private hornClock = 0;
   /** stop line this agent has committed to run (yellow it could not stop for) */
   private goLatch: string | null = null;
+  /** stop line this agent has been let go from: a long vehicle waits short of the node and must not stop for it twice */
+  private released: string | null = null;
   /** stop line this agent has decided to stop at (so a yellow decision does not flip as it closes in) */
   private stopLatch: string | null = null;
   // overtaking
@@ -312,6 +333,7 @@ export class TrafficAgent {
     this.extraWait = 0;
     this.goLatch = null;
     this.stopLatch = null;
+    this.released = null;
     this.stuckTime = 0;
     this.blockedTime = 0;
     this.blockGrace = 0;
@@ -339,7 +361,9 @@ export class TrafficAgent {
       if (!this.releaseFromWait(node, dt)) { this.hold(); this.noteQueued(); return; }
       this.state = 'driving';
       this.stuckTime = 0;
-      this.pickNext(node);
+      // a long vehicle waited short of the node: it rolls up to it before the next one, or it would cut the corner
+      if (dist(pos, node.pos) < ARRIVE_RADIUS || this.extraHalfL() < LONG_EXTRA) this.pickNext(node);
+      else this.released = node.id;
       node = this.target ?? node;
     }
 
@@ -349,15 +373,20 @@ export class TrafficAgent {
     const arrive = ARRIVE_RADIUS + 0.15 * Math.max(0, v.speed);
     for (let guard = 0; guard < 3; guard++) {
       node = this.target ?? node;
-      if (dist(pos, node.pos) >= arrive) break;
-      if (node.stopLine && !this.ignoreStop) {
+      const d = dist(pos, node.pos);
+      // a long vehicle stops further back, so that its nose (not its middle) is at the line and the junction stays clear
+      const overhang = node.stopLine && !this.ignoreStop ? this.extraHalfL() : 0;
+      if (d >= arrive + overhang && !this.missed(node)) break;
+      // held up after being let go, short of the line and the light red again: it stops for it like anyone
+      if (this.released === node.id && d >= arrive && Math.abs(v.speed) < 1 && this.signalGoverned(node) && this.lights!.phaseFor(node.intersectionId!, node.streetId) === 'red') this.released = null;
+      if (node.stopLine && !this.ignoreStop && this.released !== node.id) {
         let stop = true;
         if (this.signalGoverned(node)) {
           const ph = this.lights!.phaseFor(node.intersectionId!, node.streetId);
           // the yellow-light go decision only stands while the car is fast enough that it cannot stop any more: one that has slowed (behind another car) before the line stops for the red
           const committed = (this.goLatch === node.id && (ph !== 'red' || v.speed > 3)) || ph === 'green' ||
             (ph === 'yellow' && this.stopLatch !== node.id && v.speed > 2);
-          if (committed) { this.goLatch = null; stop = false; }
+          if (committed) { if (d < arrive) this.goLatch = null; stop = false; }
         }
         // green or not, a left turn waits for oncoming traffic and any turn waits for a pedestrian on the exit crosswalk
         if (!stop && (this.turnConflict(node, true) || this.exitJammed(node, true))) stop = true;
@@ -371,6 +400,7 @@ export class TrafficAgent {
           return;
         }
       }
+      if (d >= arrive && !this.missed(node)) break; // long, going through, not yet up to the node
       if (!this.pickNext(node)) break;
     }
     node = this.target ?? node;
@@ -448,8 +478,9 @@ export class TrafficAgent {
     // a long wheelbase swings wide: the longer the vehicle, the slower it takes a corner (a 12.5 m bus overshot a 14 m box onto the kerb at 6 m/s)
     const turnSpeed = (this.ignoreStop ? TURN_SPEED_FAST : TURN_SPEED) * clamp(TURN_LEN_REF / v.spec.length, TURN_LEN_MIN_SCALE, 1);
     if (node.stopLine) {
-      const room = Math.max(0, dNode - STOP_POINT);
-      if (!this.ignoreStop && (this.mustStopAt(node, dNode, speed) || (dNode < 45 && (this.turnConflict(node, false) || this.exitJammed(node, false))))) {
+      const overhang = this.ignoreStop ? 0 : this.extraHalfL();
+      const room = Math.max(0, dNode - STOP_POINT - overhang);
+      if (!this.ignoreStop && this.released !== node.id && (this.mustStopAt(node, dNode, speed) || (dNode < 45 && (this.turnConflict(node, false) || this.exitJammed(node, false))))) {
         desired = Math.min(desired, Math.sqrt(2 * v.spec.brakeDecel * COMFORT_BRAKE * room));
       }
       // slow for the turn before entering the box
@@ -568,6 +599,7 @@ export class TrafficAgent {
     if ((blocked || this.blockGrace > 0) && Math.abs(speed) < 0.6) {
       this.blockedTime += dt;
       if (blocker) this.lastBlocker = blocker;
+      if (this.lastBlocker?.pos) this.noteStanding(this.lastBlocker, dt);
       this.passTimer -= dt;
       if (this.lastBlocker && this.passTimer <= 0) {
         this.passTimer = PASS_ATTEMPT_PERIOD;
@@ -631,6 +663,11 @@ export class TrafficAgent {
       } else {
         this.beginBacking();
       }
+      // wedged on the corner of a parked car: backing straight comes back to the same line, so the wheel is turned to bring the nose away from it
+      const wedge = this.lastBlocker;
+      if (wedge && wedge.kind === 'vehicle' && (wedge.userData as { driver?: unknown } | undefined)?.driver === null) {
+        this.backSteer = (wedge.pos.x - pos.x) * rx + (wedge.pos.z - pos.z) * rz > 0 ? BACK_LOCK_MAX : -BACK_LOCK_MAX;
+      }
       this.back(dt);
       return;
     }
@@ -653,6 +690,14 @@ export class TrafficAgent {
     v.setInput(inp);
   }
 
+  /** Is this node behind the car along its lane, passed too wide to have counted as reached? Stop lines are never skipped this way. */
+  private missed(node: LaneNode): boolean {
+    if (node.stopLine) return false;
+    const p = this.vehicle.body.pos;
+    const along = (p.x - node.pos.x) * Math.sin(node.heading) - (p.z - node.pos.z) * Math.cos(node.heading);
+    return along > MISSED_BEHIND && dist(p, node.pos) < MISSED_RADIUS;
+  }
+
   // ------------------------------------------------------------------ signals
 
   /** True when this stop line is governed by a working signal (otherwise it is a stop sign). */
@@ -668,10 +713,14 @@ export class TrafficAgent {
     if (!this.signalGoverned(node)) return true;
     const ph = this.lights!.phaseFor(node.intersectionId!, node.streetId);
     if (this.stopLatch === node.id) return ph !== 'green';
-    if (this.goLatch === node.id) return false;
-    if (ph === 'green') return false;
     const room = Math.max(0, d - STOP_POINT);
     const s = Math.max(0, speed);
+    if (this.goLatch === node.id) {
+      // the "go" was decided on a yellow; a car held up since then, with the light now red and room to stop, stops
+      if (ph !== 'red' || room < (s * s) / (2 * this.vehicle.spec.brakeDecel * YELLOW_BRAKE)) return false;
+      this.goLatch = null;
+    }
+    if (ph === 'green') return false;
     const brakeDist = (s * s) / (2 * this.vehicle.spec.brakeDecel * COMFORT_BRAKE);
     if (ph === 'yellow') {
       // drive on if the line is reached before the yellow ends (or a stop is no longer possible), else stop
@@ -711,9 +760,23 @@ export class TrafficAgent {
     // oncoming traffic (left turns) and pedestrians on the exit crosswalk: wait, but not forever
     if (this.turnConflict(node, false)) {
       this.turnWait += dt;
+      if (!this.turnPed && this.turnWait > LEFT_GIVE_UP && this.goStraight(node)) return false;
       return this.turnWait >= (this.turnPed ? TURN_PED_MAX_WAIT : TURN_MAX_WAIT);
     }
     return true;
+  }
+
+  /** Swap the previewed turn for the way straight on, if this stop line has one. */
+  private goStraight(from: LaneNode): boolean {
+    for (const i of this.lanes.adjacency[from.id] ?? []) {
+      const to = this.lanes.nodes[this.lanes.edges[i].to];
+      if (!to || Math.abs(angleDiff(from.heading, this.turnLook(from, to).heading)) >= STRAIGHT_ANGLE) continue;
+      this.preEdge = i;
+      this.preTurn = 0;
+      this.turnBlocked = false;
+      return true;
+    }
+    return false;
   }
 
   /**
@@ -739,10 +802,11 @@ export class TrafficAgent {
     const dirz = -Math.cos(stop.heading);
     const cx = stop.pos.x + dirx * INTERSECTION_CENTER_AHEAD;
     const cz = stop.pos.z + dirz * INTERSECTION_CENTER_AHEAD;
-    this.scratch.x = cx + dirx * 18;
-    this.scratch.z = cz + dirz * 18;
-    const list = this.world.queryCircle(this.scratch, 28);
-    const need = Math.max(LEFT_YIELD_MIN_TTC, LEFT_YIELD_TTC - LEFT_YIELD_RELAX * this.turnWait);
+    const long = this.extraHalfL();
+    this.scratch.x = cx + dirx * (18 + 5 * long);
+    this.scratch.z = cz + dirz * (18 + 5 * long);
+    const list = this.world.queryCircle(this.scratch, 28 + 6 * long);
+    const need = Math.max(LEFT_YIELD_MIN_TTC, LEFT_YIELD_TTC - LEFT_YIELD_RELAX * this.turnWait) + LEFT_YIELD_PER_METRE * long;
     const signalled = this.signalGoverned(stop) && this.lights!.phaseFor(stop.intersectionId!, stop.streetId) === 'green';
     const selfId = this.vehicle.body.id;
     for (let i = 0; i < list.length; i++) {
@@ -1079,20 +1143,37 @@ export class TrafficAgent {
 
   // ------------------------------------------------------------------ overtaking / backing
 
+  /** How long (s) the car ahead has stood on the same spot while in our way. Our own backing up does not start it again; its moving on by a metre does. */
+  private noteStanding(b: Body2D, dt: number): void {
+    if (b === this.standBody && hyp(b.pos.x - this.standX, b.pos.z - this.standZ) < 1) { this.standTime += dt; return; }
+    this.standBody = b;
+    this.standTime = 0;
+    this.standX = b.pos.x;
+    this.standZ = b.pos.z;
+  }
+
   private tryOvertake(blocker: Body2D, fx: number, fz: number, rx: number, rz: number, node: LaneNode): void {
     if (!this.canOvertake || this.passBody || this.state !== 'driving') return;
-    if (this.lights && this.signalQueueAhead()) return;
+    // a red light ahead means a queue to wait in, but a car parked in the way is no queue
+    if ((blocker.userData as { driver?: unknown } | undefined)?.driver !== null && this.lights && this.signalQueueAhead()) { this.blockedTime = 0; this.standTime = 0; return; }
     const sp = hyp(blocker.vel.x, blocker.vel.z);
     if (sp > PASS_BLOCKER_MAX_SPEED || PASSING.has(blocker)) return;
     const parked = (blocker.userData as { driver?: unknown } | undefined)?.driver === null;
-    const player = blocker.kind === 'player' || (blocker.userData as { driver?: unknown } | undefined)?.driver === 'player';
+    const driver = (blocker.userData as { driver?: unknown } | undefined)?.driver;
+    const player = blocker.kind === 'player' || driver === 'player';
     // a stationary player is never waited on: re-plan around them well inside 3 s
-    const wait = parked ? OVERTAKE_PARKED_AFTER : player ? OVERTAKE_PLAYER_AFTER : OVERTAKE_STALLED_AFTER;
-    if (this.blockedTime < wait) return;
+    const wait = parked ? OVERTAKE_PARKED_AFTER : player ? OVERTAKE_PLAYER_AFTER : driver === 'traffic' || driver === 'cop' ? OVERTAKE_DRIVEN_AFTER : OVERTAKE_STALLED_AFTER;
+    // a stuck car backs up well before this and starts its own clock again: what counts is how long the other one has stood on its spot
+    if ((wait === OVERTAKE_DRIVEN_AFTER ? this.standTime : this.blockedTime) < wait) return;
     // no passing right before a stop line (a queue) or while the target is one we must stop at
     const pos = this.vehicle.body.pos;
     if (node.stopLine && dist(pos, node.pos) < 24) return;
-    // adjacent lane clear for a car length and a bit
+    if (Math.abs(angleDiff(this.vehicle.body.heading, node.heading)) > PASS_ALIGN) return;
+    // adjacent lane clear for a car length and a bit. Looked along the lane, not along the nose: a car a few degrees off saw the far kerb's cars in it
+    fx = Math.sin(node.heading);
+    fz = -Math.cos(node.heading);
+    rx = -fz;
+    rz = fx;
     const from = { x: pos.x - rx * OVERTAKE_SHIFT, z: pos.z - rz * OVERTAKE_SHIFT };
     const dir = { x: fx, z: fz };
     for (let i = 0; i < PASS_LANE_LINES.length; i++) {
@@ -1115,6 +1196,7 @@ export class TrafficAgent {
 
   private beginBacking(): void {
     this.state = 'backing';
+    this.released = null;
     this.goLatch = null; // the yellow/green that committed this car to the box may be over by the time it comes forward again: re-read the signal
     this.backStartX = this.vehicle.body.pos.x;
     this.backStartZ = this.vehicle.body.pos.z;
@@ -1242,6 +1324,10 @@ export class TrafficAgent {
    */
   private edgesItCanTurn(from: LaneNode, adj: number[]): number[] {
     const spec = this.vehicle.spec;
+    if (spec.length > STRAIGHT_ONLY_OVER) {
+      const ahead = adj.filter((i) => { const to = this.lanes.nodes[this.lanes.edges[i].to]; return !!to && Math.abs(angleDiff(from.heading, this.turnLook(from, to).heading)) < TURN_MIN; });
+      if (ahead.length > 0) return ahead;
+    }
     const minR = (TURN_WHEELBASE_SHARE * spec.length) / Math.tan(spec.maxSteer);
     if (minR <= TURN_RADIUS_FREE) return adj;
     const ok: number[] = [];
@@ -1269,6 +1355,7 @@ export class TrafficAgent {
     this.prevId = from.id;
     this.targetId = e.to;
     this.stopLatch = null;
+    this.released = null;
     return true;
   }
 

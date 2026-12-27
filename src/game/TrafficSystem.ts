@@ -184,6 +184,10 @@ const TRAFFIC_MIX = cumulative(false);
 const PARKED_MIX = cumulative(true);
 const PED_COUNT = 40;
 const MAX_TRAFFIC = 30;
+/** TRAFFIC3, real map: cars no longer appear inside junctions (they were about one in five of those out, past the lane caps), so more lane nodes are tried,
+ *  and the near-player cap is this share of the tier's, which keeps the street as full as it was (measured: 27 cars out on average, before and after) */
+const REAL_SPAWN_TRIES = 24;
+const REAL_NEAR_SHARE = 0.78;
 const DEFAULT_PARK_OCCUPANCY_SHARE = 0.65;
 /** most parked cars the world may hold at full density (bodies, meshes and colliders all cost); the grid map holds about 240, the real map would hold about 2,500 */
 export const PARKED_CAP = 1000;
@@ -485,16 +489,43 @@ export class TrafficSystem {
     return this.pickPedNode(ids, PED_SWAP_CLEAR, false);
   }
 
-  /** The farthest free (not grouped, not down) pedestrian and its distance from the player, or null. */
-  private farthestLoner(walkingOnly = false): { i: number; d: number } | null {
-    let best = -1, bd = -1;
-    for (let i = 0; i < this.peds.length; i++) {
-      const p = this.peds[i];
-      if (!p.isFree || (walkingOnly && p.state !== 'walking')) continue;
-      const d = dist(p.body.pos, this.playerAt);
-      if (d > bd) { bd = d; best = i; }
+  /**
+   * The farthest company (a person alone, or a group with everyone in it) that may be moved or taken off the street, and how near its
+   * NEAREST member is to the player; null if none. REFILL: groups count as one. Skipping them (as before) left a group behind for
+   * good wherever the player went, and once only groups were left the street by the player never filled again.
+   */
+  private farthestCompany(walkingOnly = false): { members: Pedestrian[]; d: number } | null {
+    let best: Pedestrian | null = null, bd = -1;
+    for (const p of this.peds) {
+      if (p.groupLeader || (walkingOnly && p.state !== 'walking') || !this.movable(p)) continue;
+      let d = dist(p.body.pos, this.playerAt), ok = true;
+      for (const q of this.peds) if (q.groupLeader === p) { ok &&= this.movable(q); d = Math.min(d, dist(q.body.pos, this.playerAt)); }
+      if (ok && d > bd) { bd = d; best = p; }
     }
-    return best < 0 ? null : { i: best, d: bd };
+    return best ? { members: [best, ...this.peds.filter((q) => q.groupLeader === best)], d: bd } : null;
+  }
+  /** Not on the ground, not the cameo and not somebody another system placed: the crowd's own, which it may move. */
+  private movable(p: Pedestrian): boolean { return p.state !== 'down' && !p.dodge && !p.regular; }
+
+  /** One person of a company off the street: a follower before the leader, so nobody is left walking after someone who has gone. */
+  private removeOneOf(members: readonly Pedestrian[]): void { this.removePedAt(this.peds.indexOf(members[members.length - 1])); }
+
+  /** REFILL: the same number of people, together as before, at one spot round the player. */
+  private addCompany(node: GraphNode, size: number, cross: Set<string>, rng: Rng): void {
+    const from = this.peds.length;
+    for (let k = 0; k < size; k++) this.addPed(node, cross, rng);
+    this.together(this.peds.slice(from), node.pos);
+  }
+
+  /** Stand `members` side by side at `at` and set the others walking with the first. */
+  private together(members: readonly Pedestrian[], at: Vec2): void {
+    const [leader, ...rest] = members;
+    for (let k = 0; k < rest.length; k++) {
+      const f = rest[k], slot = members.length === 2 ? 1 : k === 0 ? -1 : 1;
+      f.body.pos.x = at.x + slot * 0.85;
+      f.body.pos.z = at.z + 0.35;
+      f.follow(leader, slot);
+    }
   }
 
   private removePedAt(i: number): void {
@@ -505,20 +536,23 @@ export class TrafficSystem {
   }
 
   /**
-   * One scheduler tick (PedestrianSpawn.ts): adds one pedestrian in the spawn ring, removes the farthest loner (out of sight only),
-   * or relocates a loner who wandered beyond RECYCLE_DIST into the ring, so the crowd near the player holds steady.
+   * One scheduler tick (PedestrianSpawn.ts): adds one pedestrian in the spawn ring, removes one of the farthest company (out of sight
+   * only), or relocates a company that wandered beyond RECYCLE_DIST into the ring, so the crowd near the player holds steady.
    */
   private stepPeds(dt: number): void {
     const ids = this.walk().ids;
     if (ids.length === 0) return;
-    const far = this.farthestLoner(), farWalker = this.farthestLoner(true); // sitters and door loiterers are never relocated
+    const far = this.farthestCompany(), farWalker = this.farthestCompany(true); // sitters and door loiterers are never relocated
     let near = 0;
     for (const p of this.peds) if (dist(p.body.pos, this.playerAt) <= LOCAL_RADIUS) near++;
     const target = this.pedTargetF, deficit = target >= 4 && near < Math.round(target * NEAR_SHARE);
     const act = this.pedSched.tick({ dt, count: this.peds.length, target, deficit, hasFar: !!farWalker && farWalker.d > (deficit ? RECYCLE_DIST_DEFICIT : RECYCLE_DIST), rand: this.pedRng.next() });
     if (act === 'add') this.addPed(this.pickRingNode(ids), this.crosswalkNodeIds(), this.pedRng);
-    else if (act === 'remove') { if (far && far.d >= REMOVE_CLEAR) this.removePedAt(far.i); }
-    else if (act === 'recycle' && farWalker) { this.removePedAt(farWalker.i); this.addPed(this.pickRingNode(ids), this.crosswalkNodeIds(), this.pedRng); }
+    else if (act === 'remove') { if (far && far.d >= REMOVE_CLEAR) this.removeOneOf(far.members); }
+    else if (act === 'recycle' && farWalker) {
+      for (let k = farWalker.members.length - 1; k >= 0; k--) this.removePedAt(this.peds.indexOf(farWalker.members[k]));
+      this.addCompany(this.pickRingNode(ids), farWalker.members.length, this.crosswalkNodeIds(), this.pedRng);
+    }
   }
 
   /** Adds / removes pedestrians toward `pedTarget`: all at once, or one per call (far from the player first). */
@@ -528,17 +562,10 @@ export class TrafficSystem {
     const ids = this.walk().ids;
     for (let guard = 0; this.peds.length !== target && guard < 512; guard++) {
       if (this.peds.length > target) {
-        // remove the farthest loner (a group leader or follower would orphan its group)
-        let best = -1, bd = -1;
-        for (let i = 0; i < this.peds.length; i++) {
-          const p = this.peds[i];
-          if (!p.isFree) continue;
-          const d = dist(p.body.pos, this.playerAt);
-          if (d > bd) { bd = d; best = i; }
-        }
-        if (best < 0) best = this.peds.length - 1;
-        else if (!all && bd < PED_SWAP_CLEAR) break;
-        this.removePedAt(best);
+        const far = this.farthestCompany();
+        if (!far) this.removePedAt(this.peds.length - 1);
+        else if (!all && far.d < PED_SWAP_CLEAR) break;
+        else this.removeOneOf(far.members);
       } else {
         if (ids.length === 0 || !cross) break;
         this.addPed(this.pickPedNode(ids, all ? 12 : PED_SWAP_CLEAR), cross);
@@ -590,7 +617,7 @@ export class TrafficSystem {
       for (let i = 0; i < this.active.length; i++) {
         if (dist(this.active[i].vehicle.body.pos, playerPos) < NEAR_RADIUS) near++;
       }
-      if (near < this.movingCap && this.spawnTraffic(playerPos)) this.spawnOwed--;
+      if (near < this.movingCap * (this.grid.lanes.signalLookAheadM === undefined ? 1 : REAL_NEAR_SHARE) && this.spawnTraffic(playerPos)) this.spawnOwed--;
       else this.spawnOwed = 0;
     }
   }
@@ -772,14 +799,7 @@ export class TrafficSystem {
     while (i < this.peds.length - 1) {
       if (!this.rng.chance(GROUP_CHANCE)) { i++; continue; }
       const size = Math.min(this.peds.length - i, this.rng.chance(0.6) ? 2 : 3);
-      const leader = this.peds[i];
-      for (let k = 1; k < size; k++) {
-        const f = this.peds[i + k];
-        const slot = size === 2 ? 1 : k === 1 ? -1 : 1;
-        f.body.pos.x = leader.body.pos.x + slot * 0.85;
-        f.body.pos.z = leader.body.pos.z + 0.35;
-        f.follow(leader, slot);
-      }
+      this.together(this.peds.slice(i, i + size), this.peds[i].body.pos);
       i += size;
     }
   }
@@ -819,10 +839,10 @@ export class TrafficSystem {
     while (from < near.length && near[from] < start) from++;
     for (let k = 0; k < near.length; k++) {
       const n = list[near[(from + k) % near.length]];
-      if (n.stopLine) continue;
+      if (n.stopLine || n.id.startsWith('cx:')) continue; // never inside a junction: it would cross on whatever light the others have
       const d = dist(n.pos, player);
       if (d < SPAWN_MIN || d > SPAWN_MAX) continue;
-      if (++tried > 14) break;
+      if (++tried > (this.grid.lanes.signalLookAheadM === undefined ? 14 : REAL_SPAWN_TRIES)) break;
       if (!this.spawnClear(n)) continue;
       const type = this.pickType(true);
       if (!this.laneHasRoom(n, VEHICLE_SPECS[type].length)) continue;
