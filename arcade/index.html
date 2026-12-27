@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Lost Quarter arcade</title>
+<meta name="claude:search" content="A walk-around 3D arcade in a dirty basement. You steer Pedro between upright cabinets with painted side art and lit marquees, pick up quarters from the carpet, and play two full arcade shooters on them: PHONYIX, a tall bird shooter, and aasssMASTER, a widescreen side-scrolling shooter. Virtual arcade, retro game room, cabinet demo.">
+<style>/*FONTS*/
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#050405;color:#fff3dc;font:16px/1.4 "Lilita One",system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}#view:active{cursor:grabbing}
+button{white-space:nowrap;font:inherit;color:inherit;background:rgba(12,8,14,.78);border:2px solid #ff8a1c;border-radius:4px;min-height:44px;padding:6px 14px;cursor:pointer}button:focus-visible{outline:3px solid #7dffea;outline-offset:2px}
+#act{position:fixed;left:50%;bottom:max(12vh,84px);transform:translateX(-50%);font-size:21px;opacity:0;pointer-events:none;transition:opacity .15s;white-space:nowrap}#act.on{opacity:1;pointer-events:auto}#act b{background:#ff8a1c;color:#1c0a10;border-radius:3px;padding:1px 9px;margin-right:6px;font-weight:400}
+#toast{position:fixed;left:50%;top:76px;transform:translateX(-50%);max-width:min(88vw,520px);text-align:center;font-size:19px;opacity:0;transition:opacity .3s;text-shadow:0 2px 6px #000,0 0 2px #000;pointer-events:none}#toast.on{opacity:1}
+#purse{position:fixed;left:16px;top:14px;display:flex;align-items:center;gap:9px;font-size:25px;text-shadow:0 2px 5px #000;pointer-events:none}#purse i{width:27px;height:27px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#b9bcc4 55%,#70747e);display:grid;place-items:center;font:9px "Press Start 2P",monospace;color:#33363e;text-shadow:none}
+#keys{position:fixed;left:16px;bottom:14px;font-size:16px;opacity:.82;text-shadow:0 1px 4px #000;pointer-events:none}#bar{position:fixed;right:14px;top:12px;display:flex;gap:8px;z-index:9}#leave{display:none}
+#stick{position:fixed;width:108px;height:108px;margin:-54px;border:2px solid rgba(255,243,220,.4);border-radius:50%;opacity:0;pointer-events:none}#stick i{position:absolute;inset:31px;border-radius:50%;background:rgba(255,138,28,.75)}
+.stage{position:fixed;inset:0;z-index:5;visibility:hidden;opacity:0;pointer-events:none;background:#000;transition:opacity .18s;touch-action:none}
+body[data-mode=phonyix] #phonyix,body[data-mode=aass] #aass{visibility:visible;opacity:1;pointer-events:auto}body[data-mode=phonyix] #leave,body[data-mode=aass] #leave{display:block}body[data-mode=phonyix] :is(#purse,#keys,#act,#mute),body[data-mode=aass] :is(#purse,#keys,#act,#mute){display:none}
+body[data-mode=phonyix] #bar,body[data-mode=aass] #bar{opacity:.55}#bar:hover{opacity:1!important}body[data-mode=aass] #bar{top:auto;right:auto;bottom:8px;left:50%;transform:translateX(-50%)}
+#phonyix{display:flex;justify-content:center;background:#0b0620}#phonyix::before,#phonyix::after{content:"";flex:1;background:var(--ph) center/cover;filter:brightness(.42)}#phonyix::after{transform:scaleX(-1)}
+#big{height:100%;aspect-ratio:3/5;max-width:100vw;image-rendering:pixelated;box-shadow:0 0 60px #000}#phonyix i{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 2px,rgba(0,0,0,.15) 2px 4px)}
+#aass{background:#000 var(--aa) center/cover}#aass::before{content:"";position:absolute;inset:0;background:rgba(6,2,10,.82)}#wrap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}#game{width:min(100vw,177.78vh)!important;height:auto!important;aspect-ratio:16/9;image-rendering:pixelated;display:block;background:#000;box-shadow:0 0 60px #000}
+#rotate{display:none;position:absolute;inset:auto 0 12%;text-align:center;font-size:20px}@media(orientation:portrait){body[data-mode=aass] #rotate{display:block}}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#050405;font-size:24px;z-index:20;text-align:center;padding:24px}
+@media(max-width:700px){#keys{display:none}#bar button{padding:6px 10px;font-size:15px}#act{font-size:18px}}@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>
+// Pages in a sandbox may have no localStorage: both games want one for their high scores.
+try{localStorage.getItem('x')}catch(e){const m={};Object.defineProperty(window,'localStorage',{value:{getItem:k=>k in m?m[k]:null,setItem:(k,v)=>{m[k]=String(v)},removeItem:k=>{delete m[k]}}})}
+// First in line for every key: aasssMASTER listens on the window too, and must hear nothing while Pedro is walking.
+window.__mode='walk';for(const[t,d]of[['keydown',1],['keyup',0]])addEventListener(t,e=>{if(window.__key)window.__key(e,!!d);else if(window.__mode!=='aass')e.stopImmediatePropagation()},true);
+</script>
+</head>
+<body data-mode="walk">
+<canvas id="view" aria-label="The arcade. Walk with W A S D or the arrow keys."></canvas>
+<div id="purse"><i>25</i><span id="coins">3</span></div><div id="toast" role="status"></div>
+<div id="keys">W A S D walk &nbsp; Shift run &nbsp; drag to look &nbsp; E play</div><div id="stick"><i></i></div>
+<button id="act"></button>
+<div id="phonyix" class="stage"><canvas id="big"></canvas><i></i></div>
+<div id="aass" class="stage"><div id="wrap"><canvas id="game" width="384" height="216"></canvas></div><div id="rotate">Turn your phone sideways. It is a wide machine.</div></div>
+<div id="bar"><button id="mute">Sound off</button><button id="full">Full screen</button><button id="leave">Walk away</button></div>
+<div id="load">Going down the stairs...</div>
+<!-- Person: Microsoft Rocketbox avatar library, Copyright (c) Microsoft Corporation, MIT License (https://github.com/microsoft/Microsoft-Rocketbox). Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files, to deal in the Software without restriction, subject to this notice being included in all copies. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
+     Fonts: Bungee, Lilita One, Press Start 2P (SIL Open Font License 1.1); Permanent Marker (Apache License 2.0). 3D: three.js (MIT). -->
+<!--GAMES-->
+<!--APP-->
+</body>
+</html>

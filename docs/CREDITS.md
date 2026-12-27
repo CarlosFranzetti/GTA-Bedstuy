@@ -635,3 +635,8 @@ The people are our own invented cast and stand for nobody real. No lettering any
 Surface photographs by Carlos Franzetti, taken in Bedford-Stuyvesant, December 2026, used with his permission ("Yes I took them you can use them at will", 26 Dec). No photo is in the repository or any build:
 each tile is rebuilt by `scripts/dev/phototex/make.py` from small patches of plain surface (brick faces, paint, render, paving), with no person, plate, face, name, number, poster, brand or graffiti, and no metadata.
 Tiles: brickDeepRed, brickRedCharcoalBand, brickOldRed, brickOrange, brickSlateGlaze, brickPaleGlaze, brickPurpleWhiteJoint, paintRoseBrick, paintOxbloodBrick, stuccoCream, walkPlain, walkStone, asphaltOld, laneBusRed.
+
+## The arcade page (`arcade/`, 27 Dec 2026; a page of its own, not in the game's build)
+
+Games PHONYIX and aasssMASTER: the owner's own, copied from his repositories unchanged (`arcade/games/`). Cabinet art and the room are painted by `arcade/src/art.ts`, the art from those games' own sprites.
+Pedro: Microsoft Rocketbox (MIT, above). Fonts, licences beside them in `arcade/fonts/`: Bungee, Lilita One, Press Start 2P (OFL 1.1), Permanent Marker (Apache 2.0).
