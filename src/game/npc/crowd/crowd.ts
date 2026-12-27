@@ -18,7 +18,7 @@ import type { JobHost } from '../jobs';
 import type { CameoHost } from '../mcbibbims';
 import { headingTo } from '../places';
 import type { NpcProps, Prop, PropKind } from '../props';
-import { COUPLES, COYOTTO, CROWD, DAY_PEOPLE, DOG_COUPLE, DOORMAN, REGULARS, crowdSize, outNow, type Person, type Regular } from './crowdData';
+import { COUPLES, COYOTTO, CROWD, DAY_PEOPLE, DOG_COUPLE, DOORMAN, REGULARS, busyNight, crowdSize, outNow, type Person, type Regular } from './crowdData';
 import { buildFront } from './crowdFront';
 import { BAR_TALK, DAY_TALK, DOOR_LINES, DOOR_SORE, OBJECT_LINES, PASSER_LINES, REGULAR_LINES } from './crowdLines';
 
@@ -48,6 +48,8 @@ export interface Actor {
 
 const SPAWN = 85, DROP = 115, TALK_REACH = 2.6, HEAR = 11, BODY_WAIT = 10;
 const WALK = 1.15;
+/** the tier that gets no more than this outside the bar is a phone */
+const PHONE_MOST = 6;
 /** Where people stand outside the bar: [along the front from its middle, out from the wall], in threes and pairs. */
 const GROUPS: ReadonlyArray<ReadonlyArray<readonly [number, number]>> = [
   [[-2.9, 1.25], [-2.2, 1.85], [-1.6, 1.15]],
@@ -93,6 +95,7 @@ export class Crowd {
   private talkSeq = 0;
   private passSeq = 0;
   private waited = new Map<string, number>();
+  private readonly fetched = new Set<string>();
   private dogDir = 1;
   private camera: THREE.Camera | null = null;
   private readonly frustum = new THREE.Frustum();
@@ -134,6 +137,7 @@ export class Crowd {
     this.stepBar(step);
     for (const a of [...this.actors.values()]) this.stepActor(a, step);
     if (this.actors.size) this.makeRoom(0);
+    this.releaseDress();
     this.chatter();
     this.passers();
   }
@@ -182,8 +186,18 @@ export class Crowd {
     for (let i = 0; i < rocketCount(); i++) loaded.add(rocketTemplate(i)!.entry.name);
     const named = NAMED as Record<string, Named>, seed = who.spec.seed!;
     const taken = new Set([...this.actors.values()].map((a) => named[a.who.spec.seed!]?.body));
+    const as = (body: string): Named => ({ body, hat: who.spec.hat === 'fedora' ? 'fedora' : null, ...(who.worn ? { wear: 0.95 } : {}), note: 'CROWD' });
+    // CROWD2: their own clothes first, fetched when asked for; never on phones
+    const own = who.dress && this.o.most > PHONE_MOST && (!who.dress.weekend || busyNight(this.night())) && !taken.has(who.dress.body) ? who.dress.body : null;
+    if (own) {
+      if (loaded.has(own)) { named[seed] = as(own); return true; }
+      want(own); this.fetched.add(own);
+      const w = (this.waited.get(own) ?? 0) + dt;
+      this.waited.set(own, w);
+      if (w <= BODY_WAIT) return false;
+    }
     const body = who.bodies.find((b) => loaded.has(b) && !taken.has(b));
-    if (body) { named[seed] = { body, hat: who.spec.hat === 'fedora' ? 'fedora' : null, note: 'CROWD' }; return true; }
+    if (body) { named[seed] = as(body); return true; }
     delete named[seed];                               // somebody the stock can spare, drawn from what is loaded
     if (!insist) return true;
     want(who.bodies[0]);
@@ -191,6 +205,17 @@ export class Crowd {
     this.waited.set(seed, w);
     if (w <= BODY_WAIT) return false;
     return true;
+  }
+
+  /** the weekday of tonight: after midnight it is still last evening's */
+  private night(): number { return this.hour < 3 ? (this.day + 6) % 7 : this.day % 7; }
+
+  /** painted clothes are let go once nobody has them on and the bar is well behind */
+  private releaseDress(): void {
+    if (!this.fetched.size || this.dist(COYOTTO) <= DROP) return;
+    const named = NAMED as Record<string, Named>;
+    const on = new Set([...this.actors.values()].map((a) => named[a.who.spec.seed!]?.body));
+    for (const b of this.fetched) if (!on.has(b)) { rocketOptions.unwant?.(b); this.fetched.delete(b); this.waited.delete(b); }
   }
 
   private variant(who: Person): string {
@@ -418,6 +443,8 @@ export class Crowd {
       const spots = SPOTS.map((s, k) => [s, k] as const).filter(([s]) => s.group === g).map(([, k]) => k);
       if (spots.length < 2 || !spots.every((k) => this.free(k)) || this.here(CROWD[i]) || this.here(CROWD[j])) continue;
       if (!this.bodyFor(CROWD[i], false, dt)) return;
+      // both bodies settled before either is put down, so the second is not dealt while still being fetched
+      if (!this.bodyFor(CROWD[j], false, dt)) return;
       const a = this.place(CROWD[i], spots[0], watching, 0);
       this.bodyFor(CROWD[j], false, dt);
       const b = this.place(CROWD[j], spots[1], watching, 0.64);

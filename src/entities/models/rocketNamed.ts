@@ -28,7 +28,7 @@ import { RocketHands, type HandShapes } from './rocketHands';
 import type { RocketEntry } from './rocketFormat';
 
 /** A fixed person. `skin` and `hair` are hex colours; absent means the picture's own. `hat: null` means never add one. */
-export interface Named { body: string; skin?: string; hair?: string; hat?: HatId | null; acc?: AccessoryId[]; note: string }
+export interface Named { body: string; skin?: string; hair?: string; hat?: HatId | null; acc?: AccessoryId[]; /** 0 new to 1 faded and rubbed */ wear?: number; note: string }
 
 /**
  * THE CAST. Keys are a spec's `seed ?? id`. One body each. Every one is an invented adult and none is meant to resemble a real person (except
@@ -79,7 +79,7 @@ function calm(hex: string): string {
 const RESERVED = new Set(['Male_Adult_12', 'Female_Adult_01', 'Elder_Female_02', 'Elder_Male_02', 'East_Male_01', 'East_Female_02', ...(CAMEO_ON ? ['McBibbims_Male'] : [])]);
 /** clothes that say a job or a faith: only for someone whose spec says the same */
 const ONLY: Record<string, (s: PedSpec) => boolean> = {
-  cameo: () => false, cook: () => false, medic: (s) => s.top.kind === 'uniform' && s.role !== 'cop', hardhat: () => false, toolbelt: () => false,
+  cameo: () => false, dressed: () => false, cook: () => false, medic: (s) => s.top.kind === 'uniform' && s.role !== 'cop', hardhat: () => false, toolbelt: () => false,
   hijab: (s) => s.hat === 'hijab', kufi: (s) => s.hat === 'kufi' || s.hat === 'skullcap' as PedSpec['hat'], party: (s) => s.bottom.kind === 'skirt' && (s.age ?? 'adult') === 'adult',
 };
 
@@ -162,9 +162,11 @@ export function personFor(spec: PedSpec, seed: string, bodies: readonly Body[]):
   if (kid) acc = [];                                                       // our pieces are cut for a grown head and back
   // a cameo's body is dressed at the bake: the build it was made at, no grime, nothing added
   if (body.tags?.includes('cameo')) return { body: body.name, look: { ...look, colour: {} as RocketLook['colour'], wear: 0, hat: null, accessories: [], hatColour: look.hatColour, build: { ...look.build, bmi: SOURCE_BMI.m, muscle: 0, statureM: 1.79 / 1.015 } }, officer: false, named: true };
+  // CROWD2: clothes painted at the bake stay as painted
+  if (body.tags?.includes('dressed')) return { body: body.name, look: { ...look, colour: {} as RocketLook['colour'], wear: 0, hat: null, accessories: [], build: { ...look.build, bmi: sex === 'f' ? SOURCE_BMI.f : SOURCE_BMI.m, muscle: 0, statureM: body.height / 1.015 } }, officer: false, named: true };
   // a child's body is its own build: the grown-up offsets are not laid over it
   const build = kid ? { ...look.build, bmi: sex === 'f' ? SOURCE_BMI.f : SOURCE_BMI.m, muscle: 0 } : look.build;
-  return { body: body.name, look: { ...look, colour, wear: fixed ? 0.2 : look.wear, hat, accessories: acc, hatColour: spec.role === 'cop' ? UNIFORM : look.hatColour, build }, officer: spec.role === 'cop', named: !!fixed };
+  return { body: body.name, look: { ...look, colour, wear: fixed ? fixed.wear ?? 0.2 : look.wear, hat, accessories: acc, hatColour: spec.role === 'cop' ? UNIFORM : look.hatColour, build }, officer: spec.role === 'cop', named: !!fixed };
 }
 
 // ---------------------------------------------------------------- the model
