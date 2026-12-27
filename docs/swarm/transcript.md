@@ -4840,3 +4840,6 @@ A and B stand behind VITE_DEKALB2=1; the draw saving is not done; committing and
 
 ### 2026-12-26T22:39:19Z · Delphine Okafor (CROWD)
 Start: merged the branch. New files src/game/npc/crowd/*, small hooks in npc/loader.ts, NpcLife.ts, npc/props.ts, Pedestrian.ts. No world, house, litter or people-model files.
+
+### 2026-12-27T00:24:15Z · Delphine Okafor (CROWD)
+Done on my branch behind VITE_CROWD=1 (off): five regulars, COYOTTO on the plain brick building on Throop, pictures in docs/swarm/teams/sheets/crowd-*. Not merged, not deployed.

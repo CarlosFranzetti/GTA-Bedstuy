@@ -51,7 +51,7 @@ export const REGULARS: readonly Regular[] = [
     who: person('verna', 'Miss Verna', 'f', 'old', '#7a4a30', ['Business_Female_01', 'Elder_Female_02'], { top: ['cardigan', '#5c3f55'], under: '#b7ad99', bottom: ['skirt', '#3a3a44'], shoes: '#2a2422', hair: 'bun', hairColor: '#6e6a66' }) },
   { key: 'rico', place: 'the DeKalb and Throop light', at: { x: 17, z: -74.6 }, out: { x: 0, z: -1 }, stance: 'walk', reach: 5, cup: true, card: false, hours: [[8, 11], [15, 20]],
     who: person('rico', 'Rico', 'm', 'adult', '#8a5a3c', ['Sports_Male_03', 'Male_Adult_12'], { top: ['hoodie', '#8a5a34'], bottom: ['jeans', '#33404f'], shoes: '#6a6a66', hair: 'locs', build: 'slim' }) },
-  { key: 'june', place: 'the Ferrier Cross station stairs', at: { x: -499.5, z: -506.4 }, out: { x: 0, z: -1 }, stance: 'stand', cup: true, card: false, hours: [[6, 10], [16, 21]],
+  { key: 'june', place: 'the Ferrier Cross station stairs', at: { x: -498.4, z: -503.2 }, out: { x: 0, z: -1 }, stance: 'stand', cup: true, card: false, hours: [[6, 10], [16, 21]],
     who: person('june', 'June', 'f', 'adult', '#c9977a', ['Female_Adult_05', 'Female_Adult_09'], { top: ['jacket', '#6e3b32'], under: '#4a4e52', bottom: ['jeans', '#47525f'], shoes: '#54473a', hair: 'long', hairColor: '#4a3322' }) },
   { key: 'abernathy', place: 'the church on Throop', at: { x: 9.9, z: 62 }, out: { x: -1, z: 0 }, stance: 'sit', cup: true, card: false, hours: [[17, 23]],
     who: person('abernathy', 'Abernathy', 'm', 'old', '#6e4028', ['Business_Male_05', 'Elder_Male_03'], { top: ['jacket', '#3b4150'], under: '#cfc8b4', bottom: ['trousers', '#41414a'], shoes: '#2c211a', hair: 'thinning', hairColor: '#8a8a88' }) },

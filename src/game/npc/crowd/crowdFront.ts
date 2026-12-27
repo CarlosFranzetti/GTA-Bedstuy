@@ -40,18 +40,22 @@ function paint(c: CanvasRenderingContext2D, neon: boolean): void {
   };
   // left window: the coyote, sitting, nose up, howling at a mirror ball
   { pane(R_WINL); const [x, y] = R_WINL;
-    tube('#ff9a3c', 8, () => {
-      const p = (i: number, j: number): [number, number] => [x + i, y + j];
-      c.moveTo(...p(112, 338)); c.lineTo(...p(236, 338));                       // ground of him
-      c.moveTo(...p(122, 336)); c.quadraticCurveTo(...p(62, 340), ...p(48, 276)); c.quadraticCurveTo(...p(86, 316), ...p(132, 296)); // tail
-      c.moveTo(...p(132, 296)); c.quadraticCurveTo(...p(136, 220), ...p(196, 182)); // back
-      c.lineTo(...p(204, 128)); c.lineTo(...p(228, 168));                       // ear
-      c.lineTo(...p(268, 96)); c.lineTo(...p(284, 104)); c.lineTo(...p(262, 140)); // muzzle, raised
-      c.moveTo(...p(268, 132)); c.lineTo(...p(296, 120)); c.lineTo(...p(264, 162)); // open jaw
-      c.quadraticCurveTo(...p(256, 214), ...p(232, 236)); c.lineTo(...p(236, 336)); // chest and foreleg
-      c.moveTo(...p(200, 270)); c.lineTo(...p(204, 334));
-      c.moveTo(...p(150, 336)); c.quadraticCurveTo(...p(150, 280), ...p(196, 268)); // haunch
-    });
+    const m = (i: number, j: number): void => c.moveTo(x + i, y + j), l = (i: number, j: number): void => c.lineTo(x + i, y + j);
+    const q = (i: number, j: number, k: number, n: number): void => c.quadraticCurveTo(x + i, y + j, x + k, y + n);
+    const coyote = (): void => {
+      m(132, 292);
+      q(120, 214, 188, 188); q(214, 172, 214, 140);        // back and neck
+      l(186, 92); l(238, 122);                             // ear
+      q(268, 112, 312, 52); l(328, 62); l(290, 108);       // forehead, long muzzle raised
+      l(326, 104); q(312, 128, 268, 144);                  // open jaw
+      q(268, 200, 252, 238); l(256, 322); l(280, 326); l(276, 338); l(232, 338); l(228, 270); // chest, foreleg, paw
+      q(222, 286, 206, 296); q(216, 334, 204, 338); l(146, 338); l(128, 322);    // haunch
+      q(60, 352, 32, 300); q(24, 268, 56, 252); q(62, 304, 132, 292);             // bushy tail
+      c.closePath();
+    };
+    c.beginPath(); coyote(); c.fillStyle = neon ? '#3a1c08' : 'rgba(255,140,50,0.22)'; c.fill();
+    tube('#ff9a3c', 8, coyote);
+    tube('#ff9a3c', 4, () => { m(234, 134); q(244, 128, 254, 132); m(154, 334); q(140, 282, 196, 266); });
     tube('#7fd8ff', 5, () => {
       const bx = x + 392, by = y + 116, r = 62;
       c.arc(bx, by, r, 0, Math.PI * 2);
@@ -62,18 +66,20 @@ function paint(c: CanvasRenderingContext2D, neon: boolean): void {
   }
   // right window: the swing doors' shape against the light inside, and two small flags in the corner
   { pane(R_WINR); const [x, y] = R_WINR;
-    for (const [left, dir] of [[104, 1], [404, -1]] as const) {
+    for (const [left, dir] of [[92, 1], [416, -1]] as const) {
       const px = (i: number): number => x + left + dir * i;
-      c.beginPath(); c.moveTo(px(0), y + 120); c.quadraticCurveTo(px(70), y + 70, px(146), y + 112); c.lineTo(px(146), y + 280); c.quadraticCurveTo(px(70), y + 306, px(0), y + 270); c.closePath();
-      c.fillStyle = neon ? '#160c05' : '#7a4a24'; c.fill();
+      if (!neon) { c.fillStyle = '#4a2a14'; c.fillRect(px(0) - (dir > 0 ? 18 : 0), y + 20, 18, 344); }
+      c.beginPath(); c.moveTo(px(0), y + 92); c.bezierCurveTo(px(44), y + 80, px(84), y + 176, px(146), y + 140); c.lineTo(px(146), y + 262); c.bezierCurveTo(px(96), y + 232, px(52), y + 292, px(0), y + 278); c.closePath();
+      c.fillStyle = neon ? '#160c05' : '#a0662e'; c.fill();
       if (!neon) {
-        c.strokeStyle = '#b4763c'; c.lineWidth = 9; c.stroke();
-        c.strokeStyle = '#4a2a14'; c.lineWidth = 6; for (let s = 146; s <= 262; s += 26) { c.beginPath(); c.moveTo(px(18), y + s); c.lineTo(px(128), y + s - 5); c.stroke(); }
+        c.strokeStyle = '#d99a56'; c.lineWidth = 8; c.stroke();
+        c.strokeStyle = '#3c2010'; c.lineWidth = 9; for (let s = 164; s <= 232; s += 17) { c.beginPath(); c.moveTo(px(16), y + s); c.lineTo(px(130), y + s); c.stroke(); }
+        c.fillStyle = '#2a1a10'; for (const hy of [112, 250]) c.fillRect(px(0) - 8, y + hy, 16, 22);
       }
     }
     const flag = (fx: number, stripes: readonly string[]): void => stripes.forEach((s, i) => { c.fillStyle = s; c.globalAlpha = neon ? 0.45 : 1; c.fillRect(x + fx, y + 316 + i * (48 / stripes.length), 72, 48 / stripes.length + 0.5); c.globalAlpha = 1; });
-    flag(320, ['#d5302c', '#ee8424', '#f2d22e', '#2f9a48', '#2c64c0', '#7a3a9a']);
-    flag(406, ['#5bc8f0', '#f4a8b8', '#f4f4f4', '#f4a8b8', '#5bc8f0']);
+    flag(176, ['#d5302c', '#ee8424', '#f2d22e', '#2f9a48', '#2c64c0', '#7a3a9a']);
+    flag(260, ['#5bc8f0', '#f4a8b8', '#f4f4f4', '#f4a8b8', '#5bc8f0']);
   }
   // the menu on its stand: chalk, short and ordinary
   { const [x, y, w, h] = R_MENU;

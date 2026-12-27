@@ -70,16 +70,23 @@ try {
     console.log('dell', JSON.stringify(await go(9, [120, -84], [58, -92])));
     await go(9, [80, -84], [58, -92]);
     await shot('dell', [55.6, 1.6, -88.6], [58, 0.85, -92.3]);
+    // the real keys: stand by Dell, talk, press 2
+    const before = await page.evaluate(() => { const d = window.__gtaDebug, c = d.traffic.npc.crowd, x = c.actors.get('dell'); if (!x) return null; d.inventory.add(50); c.talk({ x: x.ped.body.pos.x, z: x.ped.body.pos.z + 1.3 }, 0); return { cash: d.inventory.cash, panel: !!document.querySelector('.crowd-give') }; });
+    await page.keyboard.press('Digit2');
+    console.log('give', JSON.stringify(before), JSON.stringify(await page.evaluate(() => ({ cash: window.__gtaDebug.inventory.cash, panel: !!document.querySelector('.crowd-give'), gave: window.__gtaDebug.traffic.npc.crowd.gifts('dell') }))));
     await shot('rico', [19.5, 1.7, -71.4], [16.8, 1.1, -75]);
     console.log('abernathy', JSON.stringify(await go(18, [-2, 74], [10, 62])));
     await shot('abernathy', [6.3, 1.5, 59.6], [10, 0.8, 62.2]);
+    await go(8, [-200, -500], [-500, -506]); await go(8, [-420, -500], [-500, -506]);
+    console.log('june', JSON.stringify(await go(8, [-470, -500], [-500, -506])));
+    await shot('june', [-496.8, 1.65, -510.5], [-500, 1.0, -506]);
     console.log('verna', JSON.stringify(await go(12, [132, -84], [147, -92])));
     await shot('verna', [145, 1.6, -88.4], [147, 1.0, -92.3]);
   }
   if (only.includes('day')) {
     console.log('day', JSON.stringify(await go(14, [-6, 56], [9, 60])));
     const p = await page.evaluate(() => { const x = window.__gtaDebug.traffic.npc.crowd.actors.get('day-dez'); return x ? [x.ped.body.pos.x, x.ped.body.pos.z, x.ped.body.heading] : null; });
-    if (p) { const f = [Math.sin(p[2]), -Math.cos(p[2])]; await shot('couple', [p[0] - 2.6, 1.55, p[1] + f[1] * 2.6], [p[0] + 0.1, 1.0, p[1] + f[1] * 0.4]); }
+    if (p) { const f = [Math.sin(p[2]), -Math.cos(p[2])]; await shot('couple', [p[0] - 1.2 + f[0] * 3.4, 1.5, p[1] + f[1] * 3.4], [p[0] - 0.35, 0.95, p[1]]); }
     else console.log('no couple');
   }
 } catch (e) { errors.push('fatal ' + String(e).slice(0, 600)); code = 1; }
