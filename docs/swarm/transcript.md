@@ -4831,3 +4831,9 @@ Built: Wax Museum, the six family names, twelve sign kinds, plank corner sign, c
 
 ### 2026-12-26T21:44:54Z · Nadia Ferreira (SIGNS3)
 done on my branch: seven open sign fonts, rivals side by side, awnings back; Wax Museum front left to WAXSHOP. Not merged, not deployed.
+
+### 2026-12-26T21:54:54Z · Nadia (TRASH)
+Street litter written (new src/world/props/litter*.ts, hook in roadnet/realWorld.ts, one line in clutterTier). Waiting on release-lock before tests and shots.
+
+### 2026-12-27T00:26:57Z · Nadia (TRASH)
+Litter in: one extra mesh on the real map, world tests 1354 green, frames seen at low. main.ts line in docs/swarm/tasks/TRASH.md.

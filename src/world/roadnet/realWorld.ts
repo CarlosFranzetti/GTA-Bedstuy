@@ -16,6 +16,7 @@
  * world uses them yet.
  */
 import * as THREE from 'three';
+import { noteLitterNight } from '@/world/props/litterClock';
 import type { Vec2 } from '@/core/Math2';
 import type { Rng } from '@/core/Rng';
 import type { IMaterialLibrary, LaneGraph, Lot, StaticCollider } from '@/world/types';
@@ -383,8 +384,9 @@ export async function buildRealWorld(opts: RealWorldOptions): Promise<RealWorld>
   let ownedLot: (l: Lot) => boolean = () => false;
   const held = new Map<string, StaticCollider>();
   let host: ColliderHost | undefined = opts.colliders;
+  let litter: import('./litterReal').LitterReal | null = null; // TRASH: the street litter; it learns where streamed trees and bins stand
   const proxyHost: ColliderHost = {
-    add: (cs) => { for (const c of cs) if (c.id) held.set(c.id, c); host?.add(cs); },
+    add: (cs) => { for (const c of cs) if (c.id) held.set(c.id, c); litter?.addFurniture(cs); host?.add(cs); },
     remove: (ids) => { for (const id of ids) held.delete(id); host?.remove(ids); },
   };
   try {
@@ -490,6 +492,23 @@ export async function buildRealWorld(opts: RealWorldOptions): Promise<RealWorld>
   } catch (e) { standIns.push(`props: ${(e as Error).message}`); props = null; }
   t('props', t0);
 
+  // TRASH: litter on the pavements and in the gutters, one mesh that travels with the player; the phone has none
+  if (tier !== 'phone' && !opts.forceStandIns) {
+    try {
+      const { LitterReal } = await import('./litterReal');
+      const { INTERIORS } = await import('@/world/interiors/defs');
+      const doorSpots = (): Vec2[] => {
+        const out: Vec2[] = [spawn, homeSpawn, ...Object.values(INTERIORS).map((d) => d.door)];
+        if (places) for (const id of Object.keys(places.table.pois)) { try { out.push(places.poiSpot(id)); } catch { /* a poi without a lot has no spot */ } }
+        return out;
+      };
+      let spots: Vec2[] | null = null;
+      litter = new LitterReal({ net, faces: blockFaces(net, derived), lots: () => lots as RealLot[], crosswalks: sidewalks.crosswalks, spots: () => (spots ??= doorSpots()), tier: tier ?? 'high' });
+      if (props) litter.addFurniture(props.colliders);
+      if (litter.layer.mesh) group.add(litter.layer.mesh);
+    } catch (e) { standIns.push(`litter: ${(e as Error).message}`); litter = null; }
+  }
+
   // traffic: lanes, walking graph, crossings and the signal controller in the shape TrafficSystem reads (trafficReal.ts)
   let traffic: RealTraffic | null = null;
   t0 = performance.now();
@@ -509,6 +528,7 @@ export async function buildRealWorld(opts: RealWorldOptions): Promise<RealWorld>
       streamer?.update(px, pz, cam.y, undefined, cam.x, cam.z); landmarks?.update(px, pz, cam.y);
       if (lotTiles && streamer) lotTiles.update(px, pz, streamer.ranges.far + Math.max(0, cam.y - 3) * CHUNK_RANGE_PER_M_HEIGHT + 160);
       ringProps?.update(px, pz);
+      noteLitterNight(night); litter?.layer.update(dt, px, pz);
     }
     if (ringProps) {
       // REALFIX: lamp heads of tiles that streamed in follow the night flag (main.ts sets it on its own group only)
