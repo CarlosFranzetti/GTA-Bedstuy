@@ -4852,3 +4852,6 @@ Men re-made: curled sidelocks, beard edges, closed coat with small V, 3 hats, he
 
 ### 2026-12-26T22:58:03Z · Hester Lind (HASIDIC2)
 Women built: four bodies, one cut, 12 cloths drawn in the shader, skirts swing. Polishing, then crowd share.
+
+### 2026-12-26T23:14:24Z · Hester Lind (HASIDIC2)
+Committed cc58312a: men redone, 4 women, share by place, stride test. Now pictures.
