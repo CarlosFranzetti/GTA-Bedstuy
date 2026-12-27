@@ -4913,3 +4913,6 @@ done: fault fixed (63186f05), twos and threes in; one npcmind-jobs test red in f
 
 ### 2026-12-27T04:48:44Z · Ida Sorell (COMPANY2)
 start: merged REFILL branches; npcmind-jobs cause, hourly job rates, TrafficSystem.facing, family boys' dress. Lock seen: single files only.
+
+### 2026-12-27T06:32:00Z · Ida Sorell (COMPANY2)
+done: job casting fixed, facing copied (main.ts line in notes), boys dressed. Notes docs/swarm/tasks/COMPANY2.md.
