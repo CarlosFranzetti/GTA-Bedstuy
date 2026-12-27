@@ -11,7 +11,7 @@ Bags: Monday and Thursday 6 pm to 9 am. Without the main.ts line the hour is gue
 main.ts (lead): `import { setLitterClock } from '@/world/props/litterClock';` and, after `setPedDayContext(...)`,
 `setLitterClock(gameDay, dayNight.timeOfDay);`
 
-Frames: `scripts/swarm-render.sh node scripts/dev/litter-shoot.mjs <out> --dist <hosted build> --views <views.json> --only <name>`
+Frames: `scripts/swarm-render.sh node scripts/dev/litter-shoot.mjs <out> --dist <hosted build> --views scripts/dev/litter-shots.json --only <name>`
 (one view a boot; each frame has a `-before` twin with the litter hidden).
 
 Not done: bus stops (the real map has no bus-stop data); no contact shadow under bags; kicked things pass through walls;
