@@ -837,7 +837,7 @@ export class TrafficSystem {
     while (from < near.length && near[from] < start) from++;
     for (let k = 0; k < near.length; k++) {
       const n = list[near[(from + k) % near.length]];
-      if (n.stopLine) continue;
+      if (n.stopLine || n.id.startsWith('cx:')) continue; // never inside a junction: it would cross on whatever light the others have
       const d = dist(n.pos, player);
       if (d < SPAWN_MIN || d > SPAWN_MAX) continue;
       if (++tried > 14) break;
