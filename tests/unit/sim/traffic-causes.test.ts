@@ -11,12 +11,12 @@ import type { LaneGraph, LaneNode, VehicleType } from '@/world/types';
 import { DT, Sim, makeVehicle } from './harness';
 
 /** A straight northbound (-z) lane, a node every 5 m from z = 0; `stopAt` makes that node a stop line. */
-function straight(n: number, stopAt = -1): LaneGraph {
+function straight(n: number, stopAt = -1, gap = 5): LaneGraph {
   const g = { nodes: {}, edges: [], adjacency: {} } as unknown as LaneGraph;
   for (let i = 0; i < n; i++) {
-    g.nodes[`n${i}`] = { id: `n${i}`, pos: { x: 0, z: -5 * i }, heading: 0, streetId: 's', ...(i === stopAt ? { stopLine: true, intersectionId: 'x' } : {}) } as LaneNode;
+    g.nodes[`n${i}`] = { id: `n${i}`, pos: { x: 0, z: -gap * i }, heading: 0, streetId: 's', ...(i === stopAt ? { stopLine: true, intersectionId: 'x' } : {}) } as LaneNode;
     g.adjacency[`n${i}`] = [];
-    if (i > 0) { g.adjacency[`n${i - 1}`].push(g.edges.length); g.edges.push({ from: `n${i - 1}`, to: `n${i}`, length: 5 } as never); }
+    if (i > 0) { g.adjacency[`n${i - 1}`].push(g.edges.length); g.edges.push({ from: `n${i - 1}`, to: `n${i}`, length: gap } as never); }
   }
   return g;
 }
@@ -54,4 +54,25 @@ describe('no pass is started by a car that is not lined up with its lane', () =>
   };
   it('lined up: it passes the parked car', () => expect(attempt(0)).toBe(true));
   it('mid turn (0.8 rad off the lane): it does not', () => expect(attempt(-0.8)).toBe(false));
+});
+
+describe('a long vehicle stops with its nose at the stop line', () => {
+  const red = { hasSignal: () => true, phaseFor: () => 'red', phaseTimeLeft: () => 10, walkFor: () => false, walkStateFor: () => 'dont', secondsUntilGreen: () => 10, update: () => {} } as unknown as SignalLights;
+  for (const type of ['bus', 'boxtruck', 'sedan'] as const) {
+    it(`${type}: nose no more than 2.5 m past the line, and it still stops near it`, () => {
+      const { v, agent, run } = setup(straight(16, 8, 12), type, 0, -30, red); // nodes 12 m apart as on the grid, the line at z = -96
+      set(agent, 'targetId', 'n3'); set(agent, 'prevId', 'n2');
+      run(30);
+      const nose = v.body.pos.z - v.spec.length / 2;
+      expect(Math.abs(v.speed)).toBeLessThan(0.3);
+      expect(nose).toBeGreaterThan(-98.5);
+      expect(v.body.pos.z).toBeLessThan(-82);
+    });
+  }
+  it('at a stop sign the bus waits, then goes on and passes the line', () => {
+    const { v, agent, run } = setup(straight(30, 8, 12), 'bus', 0, -30);
+    set(agent, 'targetId', 'n3'); set(agent, 'prevId', 'n2');
+    run(40);
+    expect(v.body.pos.z).toBeLessThan(-140);
+  });
 });

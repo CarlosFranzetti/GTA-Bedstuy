@@ -200,6 +200,8 @@ export class TrafficAgent {
   private hornClock = 0;
   /** stop line this agent has committed to run (yellow it could not stop for) */
   private goLatch: string | null = null;
+  /** stop line this agent has been let go from: a long vehicle waits short of the node and must not stop for it twice */
+  private released: string | null = null;
   /** stop line this agent has decided to stop at (so a yellow decision does not flip as it closes in) */
   private stopLatch: string | null = null;
   // overtaking
@@ -317,6 +319,7 @@ export class TrafficAgent {
     this.extraWait = 0;
     this.goLatch = null;
     this.stopLatch = null;
+    this.released = null;
     this.stuckTime = 0;
     this.blockedTime = 0;
     this.blockGrace = 0;
@@ -344,7 +347,9 @@ export class TrafficAgent {
       if (!this.releaseFromWait(node, dt)) { this.hold(); this.noteQueued(); return; }
       this.state = 'driving';
       this.stuckTime = 0;
-      this.pickNext(node);
+      // a long vehicle waited short of the node: it rolls up to it before the next one, or it would cut the corner
+      if (dist(pos, node.pos) < ARRIVE_RADIUS) this.pickNext(node);
+      else this.released = node.id;
       node = this.target ?? node;
     }
 
@@ -354,15 +359,18 @@ export class TrafficAgent {
     const arrive = ARRIVE_RADIUS + 0.15 * Math.max(0, v.speed);
     for (let guard = 0; guard < 3; guard++) {
       node = this.target ?? node;
-      if (dist(pos, node.pos) >= arrive && !this.missed(node)) break;
-      if (node.stopLine && !this.ignoreStop) {
+      const d = dist(pos, node.pos);
+      // a long vehicle stops further back, so that its nose (not its middle) is at the line and the junction stays clear
+      const overhang = node.stopLine && !this.ignoreStop ? this.extraHalfL() : 0;
+      if (d >= arrive + overhang && !this.missed(node)) break;
+      if (node.stopLine && !this.ignoreStop && this.released !== node.id) {
         let stop = true;
         if (this.signalGoverned(node)) {
           const ph = this.lights!.phaseFor(node.intersectionId!, node.streetId);
           // the yellow-light go decision only stands while the car is fast enough that it cannot stop any more: one that has slowed (behind another car) before the line stops for the red
           const committed = (this.goLatch === node.id && (ph !== 'red' || v.speed > 3)) || ph === 'green' ||
             (ph === 'yellow' && this.stopLatch !== node.id && v.speed > 2);
-          if (committed) { this.goLatch = null; stop = false; }
+          if (committed) { if (d < arrive) this.goLatch = null; stop = false; }
         }
         // green or not, a left turn waits for oncoming traffic and any turn waits for a pedestrian on the exit crosswalk
         if (!stop && (this.turnConflict(node, true) || this.exitJammed(node, true))) stop = true;
@@ -376,6 +384,7 @@ export class TrafficAgent {
           return;
         }
       }
+      if (d >= arrive && !this.missed(node)) break; // long, going through, not yet up to the node
       if (!this.pickNext(node)) break;
     }
     node = this.target ?? node;
@@ -453,8 +462,9 @@ export class TrafficAgent {
     // a long wheelbase swings wide: the longer the vehicle, the slower it takes a corner (a 12.5 m bus overshot a 14 m box onto the kerb at 6 m/s)
     const turnSpeed = (this.ignoreStop ? TURN_SPEED_FAST : TURN_SPEED) * clamp(TURN_LEN_REF / v.spec.length, TURN_LEN_MIN_SCALE, 1);
     if (node.stopLine) {
-      const room = Math.max(0, dNode - STOP_POINT);
-      if (!this.ignoreStop && (this.mustStopAt(node, dNode, speed) || (dNode < 45 && (this.turnConflict(node, false) || this.exitJammed(node, false))))) {
+      const overhang = this.ignoreStop ? 0 : this.extraHalfL();
+      const room = Math.max(0, dNode - STOP_POINT - overhang);
+      if (!this.ignoreStop && this.released !== node.id && (this.mustStopAt(node, dNode, speed) || (dNode < 45 && (this.turnConflict(node, false) || this.exitJammed(node, false))))) {
         desired = Math.min(desired, Math.sqrt(2 * v.spec.brakeDecel * COMFORT_BRAKE * room));
       }
       // slow for the turn before entering the box
@@ -1129,6 +1139,7 @@ export class TrafficAgent {
 
   private beginBacking(): void {
     this.state = 'backing';
+    this.released = null;
     this.goLatch = null; // the yellow/green that committed this car to the box may be over by the time it comes forward again: re-read the signal
     this.backStartX = this.vehicle.body.pos.x;
     this.backStartZ = this.vehicle.body.pos.z;
@@ -1283,6 +1294,7 @@ export class TrafficAgent {
     this.prevId = from.id;
     this.targetId = e.to;
     this.stopLatch = null;
+    this.released = null;
     return true;
   }
 
