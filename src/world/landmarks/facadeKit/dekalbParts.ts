@@ -7,22 +7,30 @@ import * as THREE from 'three';
 import type { IMaterialLibrary } from '@/world/types';
 import type { Ctx, FitKind, Fitting } from './front';
 import { DEKALB2_SIGNS } from './dekalbSigns';
+import { paintShopSign } from '@/textures/painters/signKinds';
+import { loadSignFonts } from '@/textures/painters/signFonts';
 
 export const dekalbKinds: ReadonlySet<FitKind> = new Set<FitKind>(['boxBalcony', 'paneBand', 'irongate', 'roundpost', 'potTree', 'art', 'bamboo', 'blade', 'shelf', 'penthouse', 'deck', 'wedge', 'drape', 'plants', 'fringe', 'bottles', 'throwup', 'glazed', 'flowers', 'bench', 'loggia', 'baystack']);
 
 // ------------------------------------------------------------------------------------------------ the canvas
-const AW = 1024, AH = 1024;
+const AW = 1024, AH = 1152;
 type Rect = [number, number, number, number];
 const PANELS = ['GROCERY', 'SNACKS', 'DRINKS'] as const;
 const signKey = (id: string): string => `sign:${id}`;
 const rects = new Map<string, Rect>();
 {
   let i = 0;
-  for (const s of DEKALB2_SIGNS) if (!rects.has(signKey(s.id))) { rects.set(signKey(s.id), [(i % 2) * 512, Math.floor(i / 2) * 80, 512, 80]); i++; }
+  for (const s of DEKALB2_SIGNS) if (s.id !== 'newnew' && !rects.has(signKey(s.id))) { rects.set(signKey(s.id), [(i % 2) * 512, Math.floor(i / 2) * 80, 512, 80]); i++; }
   PANELS.forEach((_, p) => rects.set(`panel${p}`, [p * 256, 560, 256, 456]));
   rects.set('mono', [768, 560, 256, 456]);
   rects.set('wash', [520, 320, 180, 236]);
   rects.set('services', [712, 320, 300, 200]);
+  // DEKALB4: the plank fascia, the pictures behind the long building's shop glass, the bulb of a goose-neck lamp
+  rects.set(signKey('newnew'), [0, 1024, 1024, 128]);
+  rects.set('diner', [0, 408, 164, 148]);
+  rects.set('wines', [168, 408, 164, 148]);
+  rects.set('taqueria', [336, 408, 164, 148]);
+  rects.set('bulb', [504, 408, 12, 12]);
 }
 export const dekalb2Cells = (): ReadonlyMap<string, Rect> => rects;
 const uvOf = (key: string): [number, number, number, number] => {
@@ -71,9 +79,57 @@ function panel(g: CanvasRenderingContext2D, [x, y, w, h]: Rect, word: string, p:
   for (let b = 16; b < h - 16; b += 18) for (const bx of [4, w - 5]) { g.beginPath(); g.arc(x + bx, y + b, 3, 0, 7); g.arc(x + bx, y + b + 7, 3, 0, 7); g.fill(); }
 }
 
+/** DEKALB4: three rooms seen from the walk: a restaurant under lamps, a wine shop's shelves, a taco counter; and a lamp bulb */
+function windows(g: CanvasRenderingContext2D): void {
+  const room = (key: string, wall: string, floor: string): Rect => {
+    const r = rects.get(key)!, [x, y, w, h] = r;
+    g.fillStyle = wall; g.fillRect(x, y, w, h); g.fillStyle = floor; g.fillRect(x, y + h * 0.72, w, h * 0.28);
+    return r;
+  };
+  const dot = (cx: number, cy: number, rad: number, c: string): void => { g.fillStyle = c; g.beginPath(); g.arc(cx, cy, rad, 0, 7); g.fill(); };
+  const box = (c: string, x: number, y: number, w: number, h: number): void => { g.fillStyle = c; g.fillRect(x, y, w, h); };
+  {
+    const [x, y, w] = room('diner', '#3b2a22', '#241a16');
+    box('#57402f', x + 8, y + 40, w - 16, 46); // the back wall's pictures
+    for (let i = 0; i < 5; i++) box(['#b98a4a', '#7a8c6a', '#a4553f'][i % 3], x + 16 + i * 29, y + 48, 17, 22);
+    for (let i = 0; i < 3; i++) { const cx = x + 30 + i * 52; box('#1b1311', cx - 1, y, 2, 22); dot(cx, y + 26, 16, 'rgba(255,205,120,0.28)'); dot(cx, y + 26, 7, '#ffd58a'); }
+    for (let i = 0; i < 2; i++) { // tables with a candle and two chair backs each
+      const cx = x + 45 + i * 76;
+      box('#1a1210', cx - 33, y + 94, 9, 34); box('#1a1210', cx + 24, y + 94, 9, 34);
+      box('#c9b79a', cx - 24, y + 102, 48, 7); box('#2a1d17', cx - 3, y + 109, 6, 26); dot(cx, y + 97, 3, '#fff0c0'); box('#8d2f2a', cx + 8, y + 93, 4, 9);
+    }
+  }
+  {
+    const [x, y, w, h] = room('wines', '#2b221c', '#1a1512');
+    for (let row = 0; row < 3; row++) {
+      const base = y + 42 + row * 36;
+      box('#7a5a3a', x + 6, base, w - 12, 4);
+      for (let i = 0; i < 14; i++) { const bx = x + 11 + i * 10.4; box(['#3f6b45', '#7a2b32', '#c9b46a', '#2f4a63', '#8a5a2a'][(i * 3 + row) % 5], bx, base - 20, 7, 20); box('#141210', bx + 2, base - 26, 3, 6); box('#e8e2d0', bx, base - 13, 7, 6); }
+    }
+    box('#57402a', x + 10, y + h - 30, w - 20, 24); box('#e9c979', x + 10, y + h - 30, w - 20, 3); dot(x + w - 30, y + h - 38, 7, '#ffd58a');
+  }
+  {
+    const [x, y, w, h] = room('taqueria', '#d9cfb8', '#4a3a30');
+    box('#1d2a20', x + 14, y + 12, w - 28, 40); // the menu board
+    for (let i = 0; i < 9; i++) box(i % 3 === 0 ? '#e9c979' : '#cfd3c8', x + 22 + (i % 3) * 42, y + 20 + Math.floor(i / 3) * 10, 30, 3);
+    for (let i = 0; i < 6; i++) box(i % 2 ? '#b3261a' : '#1f6b45', x + i * (w / 6), y + 60, w / 6, 9);
+    box('#8d9498', x + 8, y + 88, w - 16, 10); box('#b3261a', x + 8, y + 98, w - 16, h - 104);
+    for (let i = 0; i < 6; i++) dot(x + 24 + i * 23, y + 84, 6, ['#d9a13a', '#6f9a44', '#b33a2a'][i % 3]);
+    for (const cx of [x + 30, x + w - 30]) { dot(cx, y + 116, 9, '#2a1d17'); box('#2a1d17', cx - 2, y + 122, 4, 20); }
+  }
+  const [bx, by, bw, bh] = rects.get('bulb')!;
+  box('#fff0cc', bx - 2, by - 2, bw + 4, bh + 4);
+}
+
 function paint(g: CanvasRenderingContext2D): void {
   g.fillStyle = '#1b1c1e'; g.fillRect(0, 0, AW, AH);
+  {
+    const [x, y, w, h] = rects.get(signKey('newnew'))!;
+    g.save(); g.translate(x, y); paintShopSign(g, w, h, 'planks', { name: 'The Fresh New New York Deli', tag: 'Both news are intended', trade: 'deli', pal: 0 }, 86035); g.restore();
+  }
+  windows(g);
   for (const s of DEKALB2_SIGNS) {
+    if (s.id === 'newnew') continue;
     const [x, y, w, h] = rects.get(signKey(s.id))!;
     g.fillStyle = s.bg; g.fillRect(x, y, w, h);
     g.fillStyle = s.fg; g.textAlign = 'center'; g.textBaseline = 'middle'; fit(g, s.name.toUpperCase(), w - 30, 54); g.fillText(s.name.toUpperCase(), x + w / 2, y + h / 2 + 2);
@@ -125,7 +181,7 @@ export function dekalb2Material(lib: IMaterialLibrary): THREE.Material {
   mat.onBeforeRender = (): void => { mat.emissiveIntensity = (glass.emissiveIntensity ?? 0) > 0.05 ? 0.75 : 0; };
   const fonts = (document as Document & { fonts?: FontFaceSet }).fonts;
   const done = (): void => { map.onUpdate = () => { map.onUpdate = () => undefined; c.width = 1; c.height = 1; }; };
-  if (fonts?.load) void fonts.load('60px "Anton"').then(() => { paint(g); map.needsUpdate = true; done(); }).catch(done);
+  if (fonts?.load) void Promise.all([fonts.load('60px "Anton"'), loadSignFonts()]).then(() => { paint(g); map.needsUpdate = true; done(); }).catch(done);
   else done();
   cache.set(lib, mat);
   return mat;

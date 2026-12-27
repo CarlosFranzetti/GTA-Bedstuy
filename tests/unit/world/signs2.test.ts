@@ -17,6 +17,9 @@ import { DEKALB_SIGNS } from '@/world/landmarks/buildDekalb';
 import { DEKALB_BUILDINGS } from '@/world/landmarks/landmarks7';
 import type { Lot } from '@/world/types';
 import { gameRealLots } from './helpers/realLots';
+import { DEKALB2_ON } from '@/world/landmarks/facadeKit/runs';
+import { DEKALB3_SITES } from '@/world/landmarks/facadeKit/dekalb3';
+import { DEKALB2_SIGNS } from '@/world/landmarks/facadeKit/dekalbSigns';
 
 const game = await gameRealLots(); // placed as the game places them
 const real: Lot[] = game.lots;
@@ -27,6 +30,7 @@ const specOf = (l: Lot) => ('bbl' in l ? game.specOf(l as RealLot) : (l as { spe
 dressSigns(real, specOf);
 dressSigns(grid, specOf);
 
+const FIXED_DELI = 'The Fresh New New York Deli';
 const spec = (l: Lot) => resolveStorefront(l, specOf(l));
 const main = (l: Lot): string => spec(l).name.split('  ·')[0];
 const mid = (l: Lot) => ({ x: (l.frontA.x + l.frontB.x) / 2, z: (l.frontA.z + l.frontB.z) / 2 });
@@ -40,10 +44,18 @@ describe('the New Fresh Deli family', () => {
 
     it(`${map}: all six names trade, once each, on lots no landmark or place of the owner's covers`, () => {
       const names = shops.filter((l) => !(map === 'real' && OWNED_BBLS.has(l.id))).map(main);
-      for (const f of Object.values(FAMILY)) expect(names.filter((n) => n === f.name).length, f.name).toBe(1);
+      // DEKALB4: on the real map the corner deli's lot is the grocery corner's, and its name is painted on that building's two bands
+      const onFacade = map === 'real' && DEKALB2_ON;
+      if (onFacade) {
+        expect(DEKALB3_SITES.find((r) => r.id === 'dekalb3-grocery')!.lots).toContain(HOME_CORNER.real);
+        expect(DEKALB2_SIGNS.filter((b) => b.name === FIXED_DELI).map((b) => `${b.run}/${b.face}`)).toEqual(['dekalb3-grocery/front', 'dekalb3-grocery/right']);
+        expect(FAMILY.newYork.name).toBe(FIXED_DELI.toUpperCase());
+      }
+      for (const f of Object.values(FAMILY)) expect(names.filter((n) => n === f.name).length, f.name).toBe(onFacade && f === FAMILY.newYork ? 0 : 1);
       for (const id of Object.keys(FAMILY_SHOPS)) {
         const l = byId.get(id);
         if (!l) continue; // the other map's key
+        if (onFacade && id === HOME_CORNER.real) continue;
         expect(OWNED_BBLS.has(id), id).toBe(false);
         expect(l.poi, id).toBeUndefined();
         expect(spec(l).shuttered, id).toBe(false);

@@ -46,7 +46,7 @@ try {
   }
   for (const [name, px, py, pz, lx, ly, lz, hour, fov] of list) {
     await dismiss();
-    const r = await page.evaluate(({ px, py, pz, lx, ly, lz, hour, fov, stat }) => {
+    const r = await page.evaluate(({ px, py, pz, lx, ly, lz, hour, fov, stat, byName }) => {
       const d = window.__gtaDebug, rw = window.__gtaRealWorld();
       if (hour !== undefined && hour !== null) d.setHour(hour);
       if (!window.__at || Math.hypot(window.__at[0] - px, window.__at[1] - pz) > 40) { d.teleport(px, pz); d.step(4); window.__at = [px, pz]; }
@@ -56,12 +56,23 @@ try {
       if (stat) for (const a of [...d.traffic.vehicles, ...d.traffic.peds]) if (a.object3D) a.object3D.visible = false;
       // the shot tool stands the player where the camera is: his own head then hangs in the lens as a flat black oval (BUGS26)
       const me = d.player.object3D, inLens = me.visible && Math.hypot(me.position.x - px, me.position.z - pz) < 2; if (inLens) me.visible = false;
-      let info; for (let i = 0; i < 2; i++) info = d.renderOnce(1, 1 / 60); if (inLens) me.visible = true;
+      let info; for (let i = 0; i < 2; i++) info = d.renderOnce(1, 1 / 60);
+      let draws; if (byName) { // DEKALB4: what the draws of this view are made of, by object name (all passes)
+        const R = d.renderer, orig = R.renderBufferDirect; draws = {};
+        R.renderBufferDirect = function (cam, scene, geo, mat, obj, group) {
+          let o = obj, n = o.name; while (!n && o.parent && o.parent !== d.scene) { o = o.parent; n = o.name; }
+          const pass = cam.isOrthographicCamera ? (mat.isMeshDepthMaterial || mat.isMeshDistanceMaterial ? 'shadow' : 'post') : 'view';
+          const k = `${pass}|${n || '?'}${n.startsWith('lm:batch') ? '@' + (obj.parent?.name ?? '') + '{' + Object.keys(geo.attributes).join('+') + '}' : ''}|${mat.name || mat.type}`; draws[k] = (draws[k] || 0) + 1;
+          return orig.apply(this, arguments);
+        };
+        d.renderOnce(1, 1 / 60); R.renderBufferDirect = orig;
+      }
+      if (inLens) me.visible = true;
       const sites = {}; for (const row of rw.landmarks.rows) if (row.kind === 'kosc') { const g = rw.landmarks.nearOf(row.id); if (g) { let t = 0, n = 0; g.traverse((o) => { if (o.isMesh) { n++; t += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; } }); sites[row.id] = [t, n]; } }
-      return { url: d.renderer.domElement.toDataURL('image/jpeg', 0.92), info, sites };
-    }, { px, py, pz, lx, ly, lz, hour, fov, stat: process.argv.includes('--static') });
+      return { url: d.renderer.domElement.toDataURL('image/jpeg', 0.92), info, sites, draws };
+    }, { px, py, pz, lx, ly, lz, hour, fov, stat: process.argv.includes('--static'), byName: process.argv.includes('--draws') });
     writeFileSync(`${out}/${name}.jpg`, Buffer.from(r.url.split(',')[1], 'base64'));
-    report.push({ name, tris: r.info.triangles, calls: r.info.total, sites: r.sites }); console.log(name, r.info.triangles, r.info.total, JSON.stringify(r.sites));
+    report.push({ name, tris: r.info.triangles, calls: r.info.total, sites: r.sites, draws: r.draws }); console.log(name, r.info.triangles, r.info.total, JSON.stringify(r.sites));
   }
   writeFileSync(`${out}/report.json`, JSON.stringify({ report, errors }, null, 1));
 } finally { await browser.close(); preview.kill(); }

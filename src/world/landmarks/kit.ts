@@ -366,7 +366,7 @@ export class Kit {
       // KOSC2: window glass always carries the seed attribute (0 = the plain pane), so seeded and unseeded sites batch together
       if (mat.userData.nightIntensity !== undefined) {
         const st = new Uint8Array(nv * 4);
-        for (const [i, v] of r.seeds ?? []) { st[i * 4] = v & 255; st[i * 4 + 1] = (v >> 8) & 255; st[i * 4 + 2] = 1 + ((v >> 16) % 255); }
+        for (const [i, v] of r.seeds ?? []) { st[i * 4] = v & 255; st[i * 4 + 1] = (v >>> 8) & 255; st[i * 4 + 2] = 1 + (((v >>> 16) & 255) % 255); st[i * 4 + 3] = Math.floor(v / 2 ** 24); /* DEKALB4: the glass's kind */ }
         g.setAttribute('aStyle', new THREE.BufferAttribute(st, 4, true));
       }
       if (colr) g.setAttribute('color', new THREE.BufferAttribute(colr, 3));

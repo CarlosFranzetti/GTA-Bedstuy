@@ -4837,3 +4837,12 @@ started: DEKALB2 merged, repairing pink house, long building, corner block first
 
 ### 2026-12-26T22:32:50Z · Hollis Marten (DEKALB3)
 A and B stand behind VITE_DEKALB2=1; the draw saving is not done; committing and handing back
+
+### 2026-12-26T22:35:49Z · Marisol Vance (DEKALB4)
+Start: merged the lead's branch. Taking facadeKit/{dekalb,dekalb3,dekalbParts,dekalbSigns,runs}, front.ts, the DEKALB2 lines in landmarks6/7, grocery sign. Not touching roads or litter.
+
+### 2026-12-26T23:15:32Z · Marisol Vance (DEKALB4)
+grocery corner red with the deli, quiet windows, shop pictures, draws down; switch now on by default; testing
+
+### 2026-12-27T00:56:27Z · Marisol Vance (DEKALB4)
+done: red grocery corner with the deli, quiet windows, draws 13 to 37 fewer, switch on; world/textures/render green both states; committing

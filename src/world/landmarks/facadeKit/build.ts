@@ -209,7 +209,7 @@ export function buildFacadeLot(k: Kit, r: ResolvedFacade, x0: number, detail: nu
 /** THROOP1: a building whose front is written in metres (front.ts). Viewer coordinates: a = 0 is the viewer's left, i.e. local x1. */
 function buildFrontLot(k: Kit, r: ResolvedFacade, x0: number, detail: number): void {
   const x1 = x0 + r.width, H = r.height + r.parapet, s = r.front!, [key, v] = WALL_KEY[r.levels[0].mat], wall = s.photo ? photoMat(k, s.photo) : r.levels[0].mat === 'stucco' ? koscMats(k.lib).stucco : k.m(key, v), // smooth render for 'stucco' fronts
-     tint = s.photo ? undefined : shade(r.levels[0].colour, r.wear.soot);
+     tint = s.photo ? (s.photoTint ? Number.parseInt(s.photoTint.slice(1), 16) : undefined) : shade(r.levels[0].colour, r.wear.soot);
   // the viewer's right is x0: a flank with a full front (`flank.right.front`) replaces the plain wall there, `cut` takes the corner off
   const y0 = s.from ?? 0, cut = s.cut?.size ?? 0, fr = s.flank?.right?.front, fl = s.flank?.left?.front;
   if (!fr) k.wall(wall, x0, cut, x0, r.depth, y0, H, [-1, 0], { color: tint });
