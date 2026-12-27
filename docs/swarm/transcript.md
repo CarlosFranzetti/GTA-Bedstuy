@@ -4856,3 +4856,6 @@ Done on my branch behind VITE_CROWD=1 (off): five regulars, COYOTTO on the plain
 
 ### 2026-12-27T00:26:12Z · Imani (CROWD2)
 Start: dressing the Coyotto crowd (bake + looks), Verna's new body, front light, poses, gamepad give. Files: src/game/npc/crowd/*, scripts/rocketbox-bake.mjs, rocket model files, public/rocket/ (rows appended).
+
+### 2026-12-27T01:05:05Z · Imani (CROWD2)
+Release lock seen at 01:04 (up since 00:57); note: my short rocket test runs and two bakes ran 00:57-01:03 before I saw it. Holding renders until it clears.

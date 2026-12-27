@@ -34,6 +34,9 @@ try {
     for (let i = 0; i < 60 && !c(); i++) { d.step(15); await new Promise((r) => setTimeout(r, 250)); }
     if (!c()) return { none: true };
     c().day = day;
+    // the game sends its own count of days (0 Monday): the pictures ask for a Friday
+    if (!c().pinned) { const k = c(), u = k.update.bind(k); k.update = (dt, st) => u(dt, { ...st, day: k.pinned }); }
+    c().pinned = day;
     const rw = window.__gtaRealWorld?.(); await rw?.streamer?.settle(look[0], look[1], 2); await rw?.landmarks?.settle(look[0], look[1], 2);
     for (let i = 0; i < 50; i++) { d.step(20); await new Promise((r) => setTimeout(r, 120)); }
     const t = c();
@@ -57,7 +60,7 @@ try {
       const d = window.__gtaDebug; d.setHour(12); d.teleport(-9, 260, 0); for (let i = 0; i < 20; i++) { d.step(15); await new Promise((r) => setTimeout(r, 200)); }
       d.setHour(22); d.teleport(-9, 158, 0); const rw = window.__gtaRealWorld?.(); await rw?.streamer?.settle(11, 147, 2); await rw?.landmarks?.settle(11, 147, 2);
       for (let i = 0; i < 90; i++) { d.step(20); await new Promise((r) => setTimeout(r, 150)); }
-      const c = d.traffic.npc?.crowd; if (c) c.day = 4; for (let i = 0; i < 30; i++) { d.step(20); await new Promise((r) => setTimeout(r, 150)); }
+      const c = d.traffic.npc?.crowd; if (c) { const u = c.update.bind(c); c.update = (dt, st) => u(dt, { ...st, day: 4 }); } for (let i = 0; i < 30; i++) { d.step(20); await new Promise((r) => setTimeout(r, 150)); }
     });
     await shot('measure-street', [-3.5, 3.0, 147], [11, 1.8, 147]);
     await shot('measure-close', [4.6, 1.9, 141.7], [10.4, 1.35, 147.3]);
@@ -72,14 +75,14 @@ try {
       const verna = m.REGULARS.find((r) => r.key === 'verna').who, who = [...m.CROWD, m.DOORMAN, verna], out = [];
       for (let i = 0; i < who.length; i++) {
         const w = who[i], z = 134 + (i % 8) * 0.8, at = { x: 8.8, z };
-        for (let k = 0; k < 60 && !c.bodyFor(w, !!w.dress, 0.1); k++) { d.step(2); await new Promise((r) => setTimeout(r, 250)); }
+        for (let k = 0; k < 200 && !c.bodyFor(w, !!w.dress, 0.02); k++) { d.step(2); await new Promise((r) => setTimeout(r, 250)); }
         const n = c.spawn(`line-${i}`, 'day', w, at, at, -Math.PI / 2);
         out.push([w.id, n.ped.object3D.userData.rocket ?? 'ours']);
         if (i === 7) { window.__line2 = who.slice(8); break; }
       }
       return out;
     })));
-    const row = async (name) => shot(name, [2.9, 1.35, 136.8], [8.8, 0.95, 136.8]);
+    const row = async (name) => shot(name, [4.9, 1.3, 136.8], [8.8, 0.92, 136.8]);
     await page.evaluate(() => { for (let i = 0; i < 10; i++) window.__gtaDebug.step(10); });
     await row('lineup-a');
     console.log('line2', JSON.stringify(await page.evaluate(async () => {
@@ -88,7 +91,7 @@ try {
       const who = window.__line2;
       for (let i = 0; i < who.length; i++) {
         const w = who[i], at = { x: 8.8, z: 134 + i * 0.8 };
-        for (let k = 0; k < 60 && !c.bodyFor(w, !!w.dress, 0.1); k++) { d.step(2); await new Promise((r) => setTimeout(r, 250)); }
+        for (let k = 0; k < 200 && !c.bodyFor(w, !!w.dress, 0.02); k++) { d.step(2); await new Promise((r) => setTimeout(r, 250)); }
         const n = c.spawn(`line-${8 + i}`, 'day', w, at, at, -Math.PI / 2);
         out.push([w.id, n.ped.object3D.userData.rocket ?? 'ours']);
       }
