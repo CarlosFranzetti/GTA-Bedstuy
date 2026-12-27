@@ -4859,3 +4859,6 @@ Start: dressing the Coyotto crowd (bake + looks), Verna's new body, front light,
 
 ### 2026-12-27T01:05:05Z · Imani (CROWD2)
 Release lock seen at 01:04 (up since 00:57); note: my short rocket test runs and two bakes ran 00:57-01:03 before I saw it. Holding renders until it clears.
+
+### 2026-12-27T02:40:12Z · Imani (CROWD2)
+Done, switch still off: six painted bodies, Verna's own, front light, pad give. Notes docs/swarm/tasks/CROWD2.md.
