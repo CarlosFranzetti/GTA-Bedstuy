@@ -194,7 +194,7 @@ export class Pedestrian implements Entity {
   /** held people only: gesturing as one does in talk */
   gesturing = false;
   /** one arm held where the director wants it (a hand held, a cigarette up): angles of the upper arm and the elbow */
-  armPose: { side: 0 | 1; x: number; z: number; elbow: number } | null = null;
+  armPose: { side: 0 | 1; x: number; z: number; elbow: number; /** the other arm too */ other?: { x: number; z: number; elbow: number } } | null = null;
   /** held people only: down on a low seat, or looking at a phone */
   settle(sit: boolean, phone = false): void { if (this.isHeld) { this.sitOnStoop = sit; this.phoneIdle = phone; } }
   // ---- NPCLIFE hooks: inert (null / false) unless src/game/npc is on
@@ -1204,7 +1204,7 @@ export class Pedestrian implements Entity {
       this.applyIdlePose(this.model);
       this.offerPose(this.model);
       const a = this.armPose;
-      if (a && this.state !== 'down' && !this.special) { this.model.arms[a.side].rotation.set(a.x, 0, a.z); this.model.elbows[a.side].rotation.set(a.elbow, 0, 0); }
+      if (a && this.state !== 'down' && !this.special) { this.model.arms[a.side].rotation.set(a.x, 0, a.z); this.model.elbows[a.side].rotation.set(a.elbow, 0, 0); if (a.other) { const o = a.side ? 0 : 1; this.model.arms[o].rotation.set(a.other.x, 0, a.other.z); this.model.elbows[o].rotation.set(a.other.elbow, 0, 0); } }
     }
   }
 

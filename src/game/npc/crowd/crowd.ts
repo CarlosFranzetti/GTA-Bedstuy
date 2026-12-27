@@ -18,8 +18,9 @@ import type { JobHost } from '../jobs';
 import type { CameoHost } from '../mcbibbims';
 import { headingTo } from '../places';
 import type { NpcProps, Prop, PropKind } from '../props';
-import { COUPLES, COYOTTO, CROWD, DAY_PEOPLE, DOG_COUPLE, DOORMAN, REGULARS, crowdSize, outNow, type Person, type Regular } from './crowdData';
+import { COUPLES, COYOTTO, CROWD, DAY_PEOPLE, DOG_COUPLE, DOORMAN, REGULARS, busyNight, crowdSize, outNow, type Person, type Regular } from './crowdData';
 import { buildFront } from './crowdFront';
+import { frontLamps, type NightLampSpot } from '@/render/NightLights';
 import { BAR_TALK, DAY_TALK, DOOR_LINES, DOOR_SORE, OBJECT_LINES, PASSER_LINES, REGULAR_LINES } from './crowdLines';
 
 export interface Wallet { spend(n: number): boolean; giveItem(id: string): void; itemCount(id: string): number }
@@ -30,6 +31,8 @@ export interface CrowdOptions {
   props?: NpcProps | null;
   /** the most outside the bar on this tier: 14, or 6 on phones */
   most: number;
+  /** the pad list (default `navigator.getGamepads`) */
+  pads?: () => ReadonlyArray<{ buttons: ReadonlyArray<{ pressed: boolean }> } | null>;
 }
 
 export type Role = 'regular' | 'bar' | 'door' | 'day';
@@ -48,6 +51,8 @@ export interface Actor {
 
 const SPAWN = 85, DROP = 115, TALK_REACH = 2.6, HEAR = 11, BODY_WAIT = 10;
 const WALK = 1.15;
+/** the tier that gets no more than this outside the bar is a phone */
+const PHONE_MOST = 6;
 /** Where people stand outside the bar: [along the front from its middle, out from the wall], in threes and pairs. */
 const GROUPS: ReadonlyArray<ReadonlyArray<readonly [number, number]>> = [
   [[-2.9, 1.25], [-2.2, 1.85], [-1.6, 1.15]],
@@ -61,6 +66,23 @@ const GROUPS: ReadonlyArray<ReadonlyArray<readonly [number, number]>> = [
 const PAIR_GROUPS = [2, 3];
 const SPOTS: ReadonlyArray<{ group: number; u: number; d: number }> = GROUPS.flatMap((g, group) => g.map(([u, d]) => ({ group, u, d })));
 const HOLD = 0.21;
+/** the three in front of the door (GROUPS): two of them dance */
+const DANCE_GROUP = 4;
+const FRONT_POWER = 0.32;
+export const padAmount = (held: number): 1 | 5 | 20 => (held < 0.45 ? 1 : held < 1.2 ? 5 : 20);
+
+const at = new THREE.Vector3();
+function shoulder(p: Pedestrian): number {
+  const arm = p.object3D.getObjectByName('armL');
+  if (!arm) return 1.4;
+  p.object3D.updateWorldMatrix(true, true);
+  return arm.getWorldPosition(at).y - p.object3D.getWorldPosition(new THREE.Vector3()).y;
+}
+/** Hands that meet between two heights: the shorter one bends the elbow up to it, the taller one reaches that much forward. */
+function holdPose(side: 0 | 1, me: Pedestrian, other: Pedestrian): { side: 0 | 1; x: number; z: number; elbow: number } {
+  const d = Math.max(-0.12, Math.min(0.12, shoulder(other) - shoulder(me))), bend = Math.acos(1 - Math.abs(d) / 0.28);
+  return { side, x: d < 0 ? Math.asin((0.28 * Math.sin(bend)) / 0.58) : 0, z: side ? HOLD : -HOLD, elbow: d > 0 ? bend : 0.05 };
+}
 
 export class Crowd {
   readonly actors = new Map<string, Actor>();
@@ -93,6 +115,11 @@ export class Crowd {
   private talkSeq = 0;
   private passSeq = 0;
   private waited = new Map<string, number>();
+  private lamp: NightLampSpot | null = null;
+  /** seconds the pad's B has been held with the buttons up; -1: not held */
+  private padHeld = -1;
+  private dancers: Actor[] = [];
+  private readonly fetched = new Set<string>();
   private dogDir = 1;
   private camera: THREE.Camera | null = null;
   private readonly frustum = new THREE.Frustum();
@@ -123,6 +150,8 @@ export class Crowd {
     // the host's count of days when it sends one; else midnights seen
     if (s.day !== undefined) this.day = s.day; else if (this.lastHour >= 0 && this.hour < this.lastHour - 12) this.day++;
     this.lastHour = this.hour;
+    this.stepPad(dt);
+    this.stepDance();
     if (this.reply && this.clock >= this.reply.at) { const r = this.reply; this.reply = null; if (this.actors.get(r.a.key) === r.a && r.a.state === 'there') { this.say(r.a.name, r.line); r.a.ped.react('laugh', null, 0.3); } }
     if (this.offering && (this.clock > this.panelUntil || this.offering.state !== 'there' || this.dist(this.offering.ped.body.pos) > 3.8)) this.close();
     this.acc += dt;
@@ -134,6 +163,7 @@ export class Crowd {
     this.stepBar(step);
     for (const a of [...this.actors.values()]) this.stepActor(a, step);
     if (this.actors.size) this.makeRoom(0);
+    this.releaseDress();
     this.chatter();
     this.passers();
   }
@@ -164,6 +194,44 @@ export class Crowd {
     const wall = { x: C.x - C.outX * (depth - 0.04), z: C.z - C.outZ * (depth - 0.04) };
     this.front = buildFront(wall, { x: C.outX, z: C.outZ });
     this.o.scene?.add(this.front.group);
+    // the bulbs and the neon on the people in front, faces and pavement; phones keep their few lamps for the street
+    if (this.o.most > PHONE_MOST) frontLamps.push(this.lamp = { pos: this.at(0, 2.3), height: 3.3, power: FRONT_POWER });
+  }
+
+  /** B on a pad (nothing else uses it on foot): a tap gives $1, held a moment $5, held longer $20, on letting go. */
+  private stepPad(dt: number): void {
+    let down = false;
+    if (this.offering) {
+      let pads: ReturnType<NonNullable<CrowdOptions['pads']>> = [];
+      try { pads = this.o.pads ? this.o.pads() : (typeof navigator !== 'undefined' && navigator.getGamepads ? navigator.getGamepads() : []); } catch { /* no pads */ }
+      down = Array.from(pads).some((p) => !!p?.buttons?.[1]?.pressed);
+      this.showPad(Array.from(pads).some((p) => !!p), down ? this.padHeld : -1);
+    }
+    if (down) { this.padHeld = this.padHeld < 0 ? 0 : this.padHeld + dt; return; }
+    if (this.padHeld >= 0 && this.offering) this.give(padAmount(this.padHeld));
+    this.padHeld = -1;
+  }
+
+  /** the line under the buttons while a pad is there, and which amount letting go would give */
+  private showPad(connected: boolean, held: number): void {
+    const el = this.panel;
+    if (!el) return;
+    let line = el.querySelector<HTMLElement>('.crowd-pad');
+    if (!line) { line = document.createElement('span'); line.className = 'crowd-pad'; line.style.cssText = 'margin-left:6px;opacity:.85'; el.append(line); }
+    line.style.display = connected ? '' : 'none';
+    line.textContent = 'B: tap $1, hold $5, hold longer $20';
+    el.querySelectorAll('button').forEach((b, i) => { b.style.outline = held >= 0 && [1, 5, 20][i] === padAmount(held) ? '2px solid #ffd77a' : ''; });
+  }
+
+  /** the pair by the door on a busy night: a little sway and both forearms up, every frame */
+  private stepDance(): void {
+    this.dancers.forEach((a, i) => {
+      if (a.state !== 'there' || !a.ped.script || this.actors.get(a.key) !== a) return;
+      const t = this.clock * 3.4 + i * Math.PI, s = Math.sin(t);
+      a.ped.script.face = a.face + s * 0.3;
+      a.ped.armPose = { side: 0, x: 0.3 + s * 0.22, z: -0.2, elbow: 1.35 + Math.cos(t) * 0.3, other: { x: 0.3 - s * 0.22, z: 0.2, elbow: 1.35 - Math.cos(t) * 0.3 } };
+      a.ped.gesturing = false;
+    });
   }
 
   /** a point `u` along the front (to the viewer's right) and `d` out from its wall */
@@ -182,8 +250,18 @@ export class Crowd {
     for (let i = 0; i < rocketCount(); i++) loaded.add(rocketTemplate(i)!.entry.name);
     const named = NAMED as Record<string, Named>, seed = who.spec.seed!;
     const taken = new Set([...this.actors.values()].map((a) => named[a.who.spec.seed!]?.body));
+    const as = (body: string): Named => ({ body, hat: who.spec.hat === 'fedora' ? 'fedora' : null, ...(who.worn ? { wear: 0.95 } : {}), note: 'CROWD' });
+    // CROWD2: their own clothes first, fetched when asked for; never on phones
+    const own = who.dress && this.o.most > PHONE_MOST && (!who.dress.weekend || busyNight(this.night())) && !taken.has(who.dress.body) ? who.dress.body : null;
+    if (own) {
+      if (loaded.has(own)) { named[seed] = as(own); return true; }
+      want(own); this.fetched.add(own);
+      const w = (this.waited.get(own) ?? 0) + dt;
+      this.waited.set(own, w);
+      if (w <= BODY_WAIT) return false;
+    }
     const body = who.bodies.find((b) => loaded.has(b) && !taken.has(b));
-    if (body) { named[seed] = { body, hat: who.spec.hat === 'fedora' ? 'fedora' : null, note: 'CROWD' }; return true; }
+    if (body) { named[seed] = as(body); return true; }
     delete named[seed];                               // somebody the stock can spare, drawn from what is loaded
     if (!insist) return true;
     want(who.bodies[0]);
@@ -191,6 +269,17 @@ export class Crowd {
     this.waited.set(seed, w);
     if (w <= BODY_WAIT) return false;
     return true;
+  }
+
+  /** the weekday of tonight: after midnight it is still last evening's */
+  private night(): number { return this.hour < 3 ? (this.day + 6) % 7 : this.day % 7; }
+
+  /** painted clothes are let go once nobody has them on and the bar is well behind */
+  private releaseDress(): void {
+    if (!this.fetched.size || this.dist(COYOTTO) <= DROP) return;
+    const named = NAMED as Record<string, Named>;
+    const on = new Set([...this.actors.values()].map((a) => named[a.who.spec.seed!]?.body));
+    for (const b of this.fetched) if (!on.has(b)) { rocketOptions.unwant?.(b); this.fetched.delete(b); this.waited.delete(b); }
   }
 
   private variant(who: Person): string {
@@ -372,8 +461,8 @@ export class Crowd {
     sb.x = p.x - right.x * 0.64 + Math.sin(h) * 0.5; sb.z = p.z - right.z * 0.64 - Math.cos(h) * 0.5; sb.speed = 1.05; sb.face = h;
     a.post = { x: sa.x, z: sa.z }; b.post = { x: sb.x, z: sb.z };
     const together = hyp(b.ped.body.pos.x - p.x, b.ped.body.pos.z - p.z) < 0.85;
-    a.ped.armPose = together ? { side: 0, x: 0, z: -HOLD, elbow: 0.05 } : null;
-    b.ped.armPose = together ? { side: 1, x: 0, z: HOLD, elbow: 0.05 } : null;
+    a.ped.armPose = together ? holdPose(0, a.ped, b.ped) : null;
+    b.ped.armPose = together ? holdPose(1, b.ped, a.ped) : null;
   }
 
   // ------------------------------------------------------------------ outside the bar
@@ -406,7 +495,10 @@ export class Crowd {
       const bar = here.filter((a) => a.role === 'bar' && a.state === 'there');
       if (bar.length > 4) this.leave(this.rng.pick(bar));
     }
-    for (const a of here) this.stance(a);
+    // two who came on their own, side by side in the middle group, dance on a busy night
+    const pair = busyNight(this.night()) ? here.filter((a) => a.state === 'there' && a.spot !== undefined && SPOTS[a.spot].group === DANCE_GROUP).slice(0, 2) : [];
+    this.dancers = pair.length === 2 ? pair : [];
+    for (const a of here) if (!this.dancers.includes(a)) this.stance(a);
   }
 
   private free(spot: number): boolean { for (const a of this.actors.values()) if (a.spot === spot && a.state !== 'leaving' && a.state !== 'gone') return false; return true; }
@@ -418,6 +510,8 @@ export class Crowd {
       const spots = SPOTS.map((s, k) => [s, k] as const).filter(([s]) => s.group === g).map(([, k]) => k);
       if (spots.length < 2 || !spots.every((k) => this.free(k)) || this.here(CROWD[i]) || this.here(CROWD[j])) continue;
       if (!this.bodyFor(CROWD[i], false, dt)) return;
+      // both bodies settled before either is put down, so the second is not dealt while still being fetched
+      if (!this.bodyFor(CROWD[j], false, dt)) return;
       const a = this.place(CROWD[i], spots[0], watching, 0);
       this.bodyFor(CROWD[j], false, dt);
       const b = this.place(CROWD[j], spots[1], watching, 0.64);
@@ -425,7 +519,9 @@ export class Crowd {
       return;
     }
     const who = CROWD.find((p, i) => !this.here(p) && !COUPLES.some((c) => c.includes(i)));
-    const spot = SPOTS.findIndex((s, k) => !PAIR_GROUPS.includes(s.group) && this.free(k));
+    // on a busy night the two places in front of the door are taken first: that is where the dancing is
+    const door = busyNight(this.night()) && SPOTS.filter((s, k) => s.group === DANCE_GROUP && !this.free(k)).length < 2 ? SPOTS.findIndex((s, k) => s.group === DANCE_GROUP && this.free(k)) : -1;
+    const spot = door >= 0 ? door : SPOTS.findIndex((s, k) => !PAIR_GROUPS.includes(s.group) && this.free(k));
     if (!who || spot < 0 || !this.bodyFor(who, false, dt)) return;
     this.place(who, spot, watching, 0);
   }
@@ -445,6 +541,8 @@ export class Crowd {
     const face = PAIR_GROUPS.includes(s.group) ? headingTo(COYOTTO.outX, COYOTTO.outZ) : headingTo(centre.x - post.x, centre.z - post.z);
     const a = this.spawn(`bar-${who.id}`, 'bar', who, from, post, face);
     a.spot = spot;
+    // outside the bar it is always evening: no sun to throw a shadow worth a second drawing of everybody (the budget at the bar)
+    a.ped.object3D.traverse((o) => { if ((o as THREE.Mesh).isMesh) o.castShadow = false; });
     return a;
   }
 
@@ -456,7 +554,7 @@ export class Crowd {
     if (q && q.state === 'there') {
       const right = { x: Math.cos(a.face), z: Math.sin(a.face) };
       const side = (q.post.x - a.post.x) * right.x + (q.post.z - a.post.z) * right.z > 0 ? 1 : 0;
-      p.armPose = { side, x: 0, z: side ? HOLD : -HOLD, elbow: 0.05 };
+      p.armPose = holdPose(side, p, q.ped);
       p.gesturing = false;
       return;
     }
@@ -576,6 +674,8 @@ export class Crowd {
     if (this.onKey) window.removeEventListener('keydown', this.onKey);
     for (const a of [...this.actors.values()]) this.remove(a);
     this.close();
+    if (this.lamp) frontLamps.splice(frontLamps.indexOf(this.lamp), 1);
+    this.lamp = null;
     this.front?.dispose(); this.front = null;
   }
 }

@@ -144,7 +144,7 @@ describe('rocket people move like ours', () => {
     expect(seen.length).toBeGreaterThan(80);
     expect(ours).toBeGreaterThan(0);
     // the wardrobe has no girl among its passers-by (PED_SPECS), so the two girls' bodies wait for one
-    expect(new Set(seen).size).toBe(index.length - index.filter((e) => e.age === 'child' && e.sex === 'f').length);
+    expect(new Set(seen).size).toBe(index.length - index.filter((e) => (e.age === 'child' && e.sex === 'f') || e.tags?.includes('dressed')).length);      // CROWD2: painted clothes are worn by name only
     buildRocketPerson(0);
     const t0 = performance.now();
     for (let i = 0; i < 100; i++) buildRocketPerson(i);

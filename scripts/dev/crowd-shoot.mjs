@@ -12,7 +12,7 @@ const out = resolve(a[0]); mkdirSync(out, { recursive: true });
 if (existsSync('/tmp/claude-0/s/790617274491/scratchpad/release-lock')) { console.log('release-lock: holding'); process.exit(75); }
 const port = Number(arg('port', 4593)), q = arg('q', 'low'), only = arg('only', 'bar,regulars,day').split(',');
 const viteBin = createRequire(import.meta.url).resolve('vite/package.json').replace('package.json', 'bin/vite.js');
-const srv = spawn('node', [viteBin, '--port', String(port), '--strictPort'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, VITE_HOSTED: '1', VITE_CROWD: '1' } });
+const srv = spawn('node', [viteBin, '--port', String(port), '--strictPort'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, VITE_HOSTED: '1', VITE_CROWD: a.includes('--off') ? '' : '1' } });
 for (let i = 0; i < 120; i++) { try { if ((await fetch(`http://localhost:${port}/`)).ok) break; } catch { /* wait */ } await new Promise((r) => setTimeout(r, 250)); }
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const errors = []; let code = 0;
@@ -34,6 +34,9 @@ try {
     for (let i = 0; i < 60 && !c(); i++) { d.step(15); await new Promise((r) => setTimeout(r, 250)); }
     if (!c()) return { none: true };
     c().day = day;
+    // the game sends its own count of days (0 Monday): the pictures ask for a Friday
+    if (!c().pinned) { const k = c(), u = k.update.bind(k); k.update = (dt, st) => u(dt, { ...st, day: k.pinned }); }
+    c().pinned = day;
     const rw = window.__gtaRealWorld?.(); await rw?.streamer?.settle(look[0], look[1], 2); await rw?.landmarks?.settle(look[0], look[1], 2);
     for (let i = 0; i < 50; i++) { d.step(20); await new Promise((r) => setTimeout(r, 120)); }
     const t = c();
@@ -51,6 +54,52 @@ try {
     writeFileSync(`${out}/${name}.jpg`, Buffer.from(r.url.split(',')[1], 'base64')); console.log(name, 'draws', r.total, 'tris', r.tris);
   };
 
+  // CROWD2: the same two views at the bar with the switch on or off (--off), for draws and triangles
+  if (only.includes('measure')) {
+    await page.evaluate(async () => {
+      const d = window.__gtaDebug; d.setHour(12); d.teleport(-9, 260, 0); for (let i = 0; i < 20; i++) { d.step(15); await new Promise((r) => setTimeout(r, 200)); }
+      d.setHour(22); d.teleport(-9, 158, 0); const rw = window.__gtaRealWorld?.(); await rw?.streamer?.settle(11, 147, 2); await rw?.landmarks?.settle(11, 147, 2);
+      for (let i = 0; i < 90; i++) { d.step(20); await new Promise((r) => setTimeout(r, 150)); }
+      const c = d.traffic.npc?.crowd; if (c) { const u = c.update.bind(c); c.update = (dt, st) => u(dt, { ...st, day: 4 }); } for (let i = 0; i < 30; i++) { d.step(20); await new Promise((r) => setTimeout(r, 150)); }
+    });
+    await shot('measure-street', [-3.5, 3.0, 147], [11, 1.8, 147]);
+    await shot('measure-close', [4.6, 1.9, 141.7], [10.4, 1.35, 147.3]);
+    console.log('out', JSON.stringify(await page.evaluate(() => { const d = window.__gtaDebug, c = d.traffic.npc?.crowd; return { crowd: c ? [...c.actors.values()].filter((x) => x.role === 'bar' || x.role === 'door').length : 0, peds: d.traffic.peds.length }; })));
+  }
+  // CROWD2: everybody of the bar and Miss Verna in a row on the east pavement at noon, eight to a picture
+  if (only.includes('lineup')) {
+    await go(12, [-6, 138], [9, 138]);
+    console.log('line', JSON.stringify(await page.evaluate(async () => {
+      const d = window.__gtaDebug, c = d.traffic.npc.crowd, m = await import('/src/game/npc/crowd/crowdData.ts');
+      c.day = 4; c.hour = 12;
+      const verna = m.REGULARS.find((r) => r.key === 'verna').who, who = [...m.CROWD, m.DOORMAN, verna], out = [];
+      for (let i = 0; i < who.length; i++) {
+        const w = who[i], z = 134 + (i % 8) * 0.8, at = { x: 8.8, z };
+        for (let k = 0; k < 200 && !c.bodyFor(w, !!w.dress, 0.02); k++) { d.step(2); await new Promise((r) => setTimeout(r, 250)); }
+        const n = c.spawn(`line-${i}`, 'day', w, at, at, -Math.PI / 2);
+        out.push([w.id, n.ped.object3D.userData.rocket ?? 'ours']);
+        if (i === 7) { window.__line2 = who.slice(8); break; }
+      }
+      return out;
+    })));
+    const row = async (name) => shot(name, [4.9, 1.3, 136.8], [8.8, 0.92, 136.8]);
+    await page.evaluate(() => { for (let i = 0; i < 10; i++) window.__gtaDebug.step(10); });
+    await row('lineup-a');
+    console.log('line2', JSON.stringify(await page.evaluate(async () => {
+      const d = window.__gtaDebug, c = d.traffic.npc.crowd, out = [];
+      for (const a of [...c.actors.values()]) if (a.key.startsWith('line-')) c.remove(a);
+      const who = window.__line2;
+      for (let i = 0; i < who.length; i++) {
+        const w = who[i], at = { x: 8.8, z: 134 + i * 0.8 };
+        for (let k = 0; k < 200 && !c.bodyFor(w, !!w.dress, 0.02); k++) { d.step(2); await new Promise((r) => setTimeout(r, 250)); }
+        const n = c.spawn(`line-${8 + i}`, 'day', w, at, at, -Math.PI / 2);
+        out.push([w.id, n.ped.object3D.userData.rocket ?? 'ours']);
+      }
+      for (let i = 0; i < 10; i++) d.step(10);
+      return out;
+    })));
+    await row('lineup-b');
+  }
   if (only.includes('probe')) {      // pictures of Throop's east side, to choose a front
     for (const z of [42, 90, 128, 146, 175, 215]) { await go(13, [-12, z], [11, z]); await shot(`probe-${z}`, [-7, 3.2, z], [11, 2.6, z]); }
   }
@@ -63,6 +112,9 @@ try {
     await shot('coyotto-crowd', [7.2, 1.75, 154.5], [10, 1.2, 144.5]);
     const c = await page.evaluate(() => { const x = [...window.__gtaDebug.traffic.npc.crowd.actors.values()].find((a) => a.role === 'bar' && a.partner); return x ? [(x.ped.body.pos.x + x.partner.ped.body.pos.x) / 2, (x.ped.body.pos.z + x.partner.ped.body.pos.z) / 2] : null; });
     if (c) await shot('hands', [c[0] - 2.3, 1.35, c[1] + 0.1], [c[0], 0.95, c[1]]);
+    const d2 = await page.evaluate(() => { const c = window.__gtaDebug.traffic.npc.crowd, x = c.dancers ?? []; return x.length === 2 ? [(x[0].ped.body.pos.x + x[1].ped.body.pos.x) / 2, (x[0].ped.body.pos.z + x[1].ped.body.pos.z) / 2] : null; });
+    console.log('dancers', JSON.stringify(d2));
+    if (d2) { await shot('dance-a', [d2[0] - 3.2, 1.5, d2[1] + 1.2], [d2[0], 1.05, d2[1]]); await page.evaluate(() => { for (let i = 0; i < 7; i++) window.__gtaDebug.step(1); }); await shot('dance-b', [d2[0] - 3.2, 1.5, d2[1] + 1.2], [d2[0], 1.05, d2[1]]); }
     console.log('frontcost', JSON.stringify(await page.evaluate(() => { const d = window.__gtaDebug, f = d.traffic.npc.crowd.front; if (!f) return null; const a = d.renderOnce(); f.group.visible = false; const b = d.renderOnce(); f.group.visible = true; return { draws: a.total - b.total, tris: a.triangles - b.triangles }; })));
   }
   if (only.includes('regulars')) {
@@ -82,6 +134,7 @@ try {
     await shot('june', [-496.8, 1.65, -510.5], [-500, 1.0, -506]);
     console.log('verna', JSON.stringify(await go(12, [132, -84], [147, -92])));
     await shot('verna', [145, 1.6, -88.4], [147, 1.0, -92.3]);
+    await shot('verna-near', [146.6, 1.55, -90.4], [147, 1.2, -92.2]);
   }
   if (only.includes('day')) {
     console.log('day', JSON.stringify(await go(14, [-6, 56], [9, 60])));

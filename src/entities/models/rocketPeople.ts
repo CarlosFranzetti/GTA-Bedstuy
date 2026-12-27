@@ -36,6 +36,8 @@ export interface RocketEntry {
 export const handFits = new Map<string, Array<HandFit | null>>();
 /** a body made for one real cameo (MCBIBBIMS): built by name only, never dealt to the crowd */
 export const isCameo = (e: { tags?: string[] }): boolean => !!e.tags?.includes('cameo');
+/** a cameo, or clothes painted for one of CROWD's people (CROWD2): fetched and worn by name only */
+export const byNameOnly = (e: { tags?: string[] }): boolean => isCameo(e) || !!e.tags?.includes('dressed');
 const LEVELS = [['close', 0], ['mid', MID_DIST], ['far', FAR_DIST]] as const;
 /** the bones every person needs, by the names our code uses (the glb calls all elbows and knees by side) */
 const NEED = ['rig', 'hips', 'torso', 'head', 'armL', 'elbowL', 'armR', 'elbowR', 'legL', 'kneeL', 'legR', 'kneeR', 'ankleL', 'ankleR'] as const;
@@ -89,6 +91,8 @@ export const rocketOptions: {
   worn?: (group: THREE.Object3D) => void;
   /** a named person's body is not held: fetch it and keep it */
   want?: (name: string) => void;
+  /** and one it has finished with (by-name bodies only) */
+  unwant?: (name: string) => void;
   /** bodies kept for one person (the player, Pedro): never dealt to a stranger */
   reserved?: ReadonlySet<string>;
 } = { share: 1 };
@@ -380,7 +384,7 @@ export function rocketPick(rng: Rng, id: string): PedModel | null {
   // the rule that never bends: a child's body for a child and nobody else. Elders and grown-ups are told apart by the looks' `choose`
   // (which may give an old man a grown body it greys and lines); without it, here.
   const female = spec.sex === 'f', kid = age === 'kid';
-  const pool = LOADED.map((_, i) => i).filter((i) => LOADED[i].female === female && !isCameo(LOADED[i].entry) && (LOADED[i].entry.age === 'child') === kid && !rocketOptions.reserved?.has(LOADED[i].entry.name) && (rocketHooks.choose || kid || (LOADED[i].entry.age === 'elder') === (age === 'old')));
+  const pool = LOADED.map((_, i) => i).filter((i) => LOADED[i].female === female && !byNameOnly(LOADED[i].entry) && (LOADED[i].entry.age === 'child') === kid && !rocketOptions.reserved?.has(LOADED[i].entry.name) && (rocketHooks.choose || kid || (LOADED[i].entry.age === 'elder') === (age === 'old')));
   if (!pool.length) return null;
   const which = rocketHooks.choose ? rocketHooks.choose(spec, pool, id) : pool[(turn[`${female ? 'f' : 'm'}${age}`] = (turn[`${female ? 'f' : 'm'}${age}`] ?? -1) + 1) % pool.length];
   const m = buildRocketPerson(which, rng);

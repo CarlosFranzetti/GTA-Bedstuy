@@ -10,7 +10,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import type { Rng } from '@/core/Rng';
 import { forgetNamed, pinnedBodies } from './rocketNamed';
 import { loadOutfit } from './cameoOutfit';
-import { adoptRocket, isCameo, readBakedHands, rocketCount, rocketHooks, rocketOptions, rocketPick, rocketWarmGroup, rocketTemplate, rocketTemplates, unlistRocket, type RocketEntry, type RocketTemplate } from './rocketPeople';
+import { adoptRocket, byNameOnly, readBakedHands, rocketCount, rocketHooks, rocketOptions, rocketPick, rocketWarmGroup, rocketTemplate, rocketTemplates, unlistRocket, type RocketEntry, type RocketTemplate } from './rocketPeople';
 import type { PedModel } from './pedBody';
 import type { HumanModel } from './humanModel';
 import type { Quality } from '@/render/Shadows';
@@ -83,7 +83,7 @@ export class RocketStock {
 
   get size(): number { return this.held.length + (this.leaving ? 1 : 0); }
   /** held bodies that may be changed for others */
-  private get loose(): number { return this.held.filter((e) => !this.pinned.has(e.name)).length + (this.leaving ? 1 : 0); }
+  private get loose(): number { return this.held.filter((e) => !this.pinned.has(e.name) && !byNameOnly(e)).length + (this.leaving ? 1 : 0); }
   /** pinned bodies are held or on their way */
   private get pinnedHeld(): number { return this.held.filter((e) => this.pinned.has(e.name)).length; }
   isPinned(name: string): boolean { return this.pinned.has(name); }
@@ -97,6 +97,11 @@ export class RocketStock {
     if (this.pinned.has(name)) return;
     this.pin([name]);
     if (!this.busy && this.waiting.some((e) => e.name === name)) void this.next(undefined, name);
+  }
+  /** a by-name body is no longer needed: it is let go once nobody wears it */
+  unwant(name: string): void {
+    const e = this.waiting.find((x) => x.name === name) ?? this.held.find((x) => x.name === name);
+    if (e && byNameOnly(e)) this.pinned.delete(name);
   }
   /** fetches every pinned body, one at a time */
   async fillPinned(): Promise<void> {
@@ -112,9 +117,9 @@ export class RocketStock {
 
   /** Fetches the next waiting body; a failure puts it at the back, three failures drop it. */
   private async next(sexLike?: RocketEntry, name?: string): Promise<void> {
-    let i = name ? this.waiting.findIndex((e) => e.name === name) : sexLike ? this.waiting.findIndex((e) => !isCameo(e) && group(e) === group(sexLike)) : -1;
+    let i = name ? this.waiting.findIndex((e) => e.name === name) : sexLike ? this.waiting.findIndex((e) => !byNameOnly(e) && group(e) === group(sexLike)) : -1;
     if (name && i < 0) return;
-    if (i < 0) i = this.waiting.findIndex((e) => !isCameo(e));      // a cameo's body only when asked for by name
+    if (i < 0) i = this.waiting.findIndex((e) => !byNameOnly(e));      // a cameo's or dressed body only when asked for by name
     if (i < 0) return;
     const [e] = this.waiting.splice(i, 1);
     if (!e) return;
@@ -131,7 +136,7 @@ export class RocketStock {
 
   /** The first fill, two files at a time so that the decoding never piles up. */
   async fill(): Promise<void> {
-    const one = async (): Promise<void> => { while (this.loose + this.busy < this.tier.bodies && this.waiting.some((e) => !isCameo(e))) await this.next(); };
+    const one = async (): Promise<void> => { while (this.loose + this.busy < this.tier.bodies && this.waiting.some((e) => !byNameOnly(e))) await this.next(); };
     await Promise.all([one(), one()]);
   }
 
@@ -151,6 +156,8 @@ export class RocketStock {
       if (L.template) this.free(L.template);
       this.waiting.push(L.entry);
     }
+    const spare = this.leaving ? -1 : this.held.findIndex((x) => byNameOnly(x) && !this.pinned.has(x.name));
+    if (spare >= 0) { const [e] = this.held.splice(spare, 1); this.leaving = { entry: e, template: this.unlist(e.name) }; }
     if (this.busy) return;
     const pin = this.missingPin();
     if (pin) { void this.next(undefined, pin.name); return; }
@@ -331,6 +338,7 @@ export async function startRocketStock(quality: Quality, ped: { rocket: ((rng: R
   rocketOptions.reserved = new Set([pins.player, 'Male_Adult_04']);
   rocketOptions.worn = (group) => stock.wore(group);
   rocketOptions.want = (name) => stock.want(name);
+  rocketOptions.unwant = (name) => stock.unwant(name);
   const wait = (ms: number): Promise<unknown> => new Promise((r) => setTimeout(r, ms));
   await Promise.race([stock.fillPinned(), wait(PIN_WAIT_MS)]);
   await Promise.race([stock.fill(), wait(BOOT_WAIT_MS)]);

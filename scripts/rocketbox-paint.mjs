@@ -132,7 +132,7 @@ export async function atlasAndMask(sharp, tga, prims, uvPos, ctx) {
   const M = Buffer.alloc(512 * 896); for (let y = 0; y < 896; y++) for (let x = 0; x < 512; x++) M[y * 512 + x] = 36 * (y < 512 ? rb[y * 512 + x] : x < 384 ? rh[(y - 512) * 384 + x] : slotReg((y - 512) * 2));
   if (C.keepAll) for (let i = 0; i < M.length; i++) if (M[i] === 72 || M[i] === 252) M[i] = 0;      // a dressed cameo (MCBIBBIMS): no hair or hat tint; the game asks no colour of the rest
   const m1 = () => sharp(M, { raw: { width: 512, height: 896, channels: 1 } }), png = { compressionLevel: 9, palette: false };
-  return { atlas: A, full: await src().webp(q).toBuffer(), low: await src().resize(512, 896).webp({ ...q, quality: 74 }).toBuffer(), mask: await m1().toColourspace('b-w').png(png).toBuffer(), maskLow: await m1().resize(256, 448, { kernel: 'nearest' }).toColourspace('b-w').png(png).toBuffer(), skin, mean, slots };
+  return { atlas: A, full: await src().webp(q).toBuffer(), low: await src().resize(512, 896).webp({ ...q, quality: 74 }).toBuffer(), mask: await m1().toColourspace('b-w').png(png).toBuffer(), maskLow: await m1().resize(256, 448, { kernel: 'nearest' }).toColourspace('b-w').png(png).toBuffer(), skin, mean, slots, raw: { rb, rh, B, H } };
 }
 
 async function preview(sharp, prims, uvPos, im, height, file) {

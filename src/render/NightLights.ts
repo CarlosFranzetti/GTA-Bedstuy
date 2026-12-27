@@ -33,7 +33,13 @@ const HEADLIGHT_X = 0.7;
 const HEADLIGHT_Y = 0.7;
 const DEFAULT_CAR_LENGTH = 4.4;
 
-export interface NightLampSpot { pos: Vec2; height: number; }
+export interface NightLampSpot { pos: Vec2; height: number; /** share of a street lamp's strength (1) */ power?: number; }
+
+/**
+ * CROWD2: low lights a lit front hangs over the people at its door (push when it goes up, take out when it goes). They are lit from the
+ * same pool as the street lamps, so the light count never changes; empty unless something asks.
+ */
+export const frontLamps: NightLampSpot[] = [];
 
 export interface NightLightsOptions {
   /** Number of pooled PointLights (default 12). The light count never changes at runtime. */
@@ -122,7 +128,7 @@ export class NightLights {
 
   private lampAt(i: number): NightLampSpot | undefined {
     const nb = this.lamps.length;
-    return i < nb ? this.lamps[i] : this.extra[i - nb];
+    return i < nb ? this.lamps[i] : i - nb < this.extra.length ? this.extra[i - nb] : frontLamps[i - nb - this.extra.length];
   }
 
   /**
@@ -157,7 +163,7 @@ export class NightLights {
 
     // 1. Which lamps should be lit: the poolSize nearest (night only). Only lamps within CANDIDATE_RADIUS are sorted.
     const nb = this.lamps.length;
-    const n = nb + this.extra.length;
+    const n = nb + this.extra.length + frontLamps.length;
     const k = this.slots.length;
     const desired = this.desired;
     desired.clear();
@@ -167,9 +173,10 @@ export class NightLights {
       const cand = this.cand;
       cand.length = 0;
       for (let i = 0; i < n; i++) {
-        const l = (i < nb ? this.lamps[i] : this.extra[i - nb]).pos;
+        const l = this.lampAt(i)!.pos;
         const dd = Math.hypot(l.x - playerPos.x, l.z - playerPos.z);
-        this.dist[i] = dd;
+        // a lit front's lamp is taken before a street lamp a little nearer: it is there for the faces under it
+        this.dist[i] = i >= nb + this.extra.length ? dd * 0.35 : dd;
         if (dd < CANDIDATE_RADIUS) cand.push(i);
       }
       const order = cand.sort((a, b) => this.dist[a] - this.dist[b] || a - b);
@@ -194,7 +201,7 @@ export class NightLights {
 
     // 3. Fade intensities toward their targets.
     for (const s of this.slots) {
-      const target = s.lamp >= 0 && !s.releasing ? LAMP_INTENSITY : 0;
+      const target = s.lamp >= 0 && !s.releasing ? LAMP_INTENSITY * (s.ref?.power ?? 1) : 0;
       const cur = s.light.intensity;
       s.light.intensity = cur < target ? Math.min(target, cur + rate) : Math.max(target, cur - rate);
       if (s.releasing && s.light.intensity <= 0) {

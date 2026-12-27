@@ -8,6 +8,7 @@ import { atlasAndMask, SLOT } from './rocketbox-paint.mjs';
 import { closedHands, FINGER } from './rocketbox-hands.mjs';
 import { findTga, ageHead, ageShape, greyPicture, retone, cheek } from './rocketbox-age.mjs';   // FACEHUNT: only for entries with `older`, `src`, `headFrom` or `tint`
 import { paintMcBibbims, mcbibbimsKit } from './rocketbox-mcbibbims.mjs';   // MCBIBBIMS: only for an entry with `kit`
+import { couture, pieces } from './rocketbox-couture.mjs';   // CROWD2: only for an entry with `dress`
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 globalThis.self = globalThis.window = globalThis;
@@ -112,7 +113,7 @@ for (const spec of names) {
   if (C.headFrom) {      // another face of the library in the same picture layout; the hands and neck follow its colour
     const was = cheek(pictures.head.data); pictures.head = findTga(TGALoader, src, C.headFrom, 'head_color');
     retone(pictures.body.data, was, cheek(pictures.head.data));
-    if (C.opacityFrom) pictures.opacity = findTga(TGALoader, src, C.headFrom, 'opacity_color');
+    if (C.opacityFrom) pictures.opacity = findTga(TGALoader, src, C.headFrom, 'opacity_color') ?? pictures.opacity;
   }
   if (C.tint) { const was = cheek(pictures.head.data), to = was.map((x, i) => x * C.tint[i]); retone(pictures.head.data, was, to); retone(pictures.body.data, was, to); }
   if (C.older) {
@@ -124,6 +125,7 @@ for (const spec of names) {
   }
   if (C.kit === 'mcbibbims') paintMcBibbims(pictures, prims, uvPos, { face, jointPos, wrists });
   const paint = await atlasAndMask(sharp, pictures, prims, uvPos, { C, height, face, jointPos, name: S, wrists });
+  const swatch = C.dress ? await couture(sharp, paint, { C, height, wrists }) : null;
   // MCBIBBIMS: a second outfit is the atlas's texels that differ, cut to their box and clear elsewhere: the game lays it over the first
   const night = pictures.night && await (async () => {
     const other = (await atlasAndMask(sharp, { ...pictures, ...pictures.night }, prims, uvPos, { C, height, face, jointPos, name: S, wrists })).atlas, A = paint.atlas;
@@ -205,6 +207,7 @@ for (const spec of names) {
   part.head.push(...(part.helmet ?? [])); headOut.push(...(part.helmet ?? []));
   // MCBIBBIMS: coat, hat, glasses and the rest, one list of triangles a level; what they cover is taken off
   let kit = null;
+  if (swatch) { const head = []; for (const k2 of ['head', 'opacity']) { const P = prims.get(k2)?.pos ?? []; for (let i = 0; i < P.length; i += 3) head.push([P[i], P[i + 1], P[i + 2]]); } kit = pieces(w, part, { D: C.dress, face, swatch, head }); }
   if (C.kit === 'mcbibbims') { part.headOut = headOut.slice(); kit = mcbibbimsKit(w, part, { face, jointPos, rect: RECT.tools, atlas: [AW, AH] }); headOut.length = 0; headOut.push(...part.headOut); delete part.headOut; }
   const attrs = new Float32Array(w.pos.length / 3 * 5); for (let i = 0; i < w.pos.length / 3; i++) attrs.set([w.nor[i * 3], w.nor[i * 3 + 1], w.nor[i * 3 + 2], w.uv[i * 2], w.uv[i * 2 + 1]], i * 5);
   const posF = new Float32Array(w.pos);
@@ -236,7 +239,7 @@ for (const spec of names) {
   const someCards = (max, lashes) => { const o = []; for (const g of cards) { if (g.lash && !lashes) continue; if ((o.length + g.idx.length) / 3 <= max) o.push(...g.idx); } return o; };
   const level = (budget, cardMax, lashes, full, ends) => { const c = someCards(Math.round(cardMax), lashes), solid = Math.max(100, budget - c.length / 3), head = full ? part.head : headOut, tot = (part.body.length + head.length) / 3; if (solid >= tot) return [...part.body, ...head, ...c]; const hs = Math.round(solid * Math.min(budget < 800 ? 0.26 : 0.36, head.length / 3 / tot)); return [...bodySimp(part.body, solid - hs, ends), ...simp(head, hs), ...c]; };
   const chunk = () => ({ chunks: [], off: 0, views: [], accessors: [], fb: 0 });
-  const LEVELS = { '': [['close', 8500, 2200, true, true], ['mid', 2500, 600, false, false], ['far', 645, 110, false, false]], low: [['close', 4200, 900, false, false], ['mid', 1500, 300, false, false], ['far', 498, 60, false, false]] };
+  const LEVELS = { '': [['close', C.dress ? 6800 : 8500, 2200, true, true], ['mid', 2500, 600, false, false], ['far', 645, 110, false, false]], low: [['close', 4200, 900, false, false], ['mid', 1500, 300, false, false], ['far', 498, 60, false, false]] };
   const ENDS = { mid: { arm: 100, foot: 90, shin: 0 }, far: { arm: 36, foot: 36, shin: 0 } };      // triangles each
   const W = OURS.map((_, i) => (i === 0 ? new THREE.Vector3() : jointPos[i]));
   const nodes = OURS.map((nm, i) => { const pw = PARENT[i] < 0 ? new THREE.Vector3() : W[PARENT[i]]; const ch = OURS.map((_, j) => j).filter((j) => PARENT[j] === i); return { name: nm, translation: [W[i].x - pw.x, W[i].y - pw.y, W[i].z - pw.z], ...(ch.length ? { children: ch } : {}) }; });
@@ -256,7 +259,7 @@ for (const spec of names) {
     const gmeshes = [], tris = {}; let handX = null;
     for (const [lv, budget, cardMax, lashes, full] of LEVELS[set]) {
       const worn = kit ? kit[set && lv === 'close' ? 'mid' : set && lv === 'mid' ? 'lean' : lv] : [];      // the kit is made at its own detail and never simplified
-      let idx = Uint32Array.from([...level(budget - worn.length / 3, cardMax, lashes, full, ENDS[lv]), ...worn]); tris[lv] = idx.length / 3;
+      let idx = Uint32Array.from([...level(budget - worn.length / 3, cardMax, lashes, full, lv === 'far' && C.dress?.farArm ? { ...ENDS.far, arm: C.dress.farArm } : ENDS[lv]), ...worn]); tris[lv] = idx.length / 3;
       const [remap, n] = MeshoptEncoder.reorderMesh(idx, true, true);      // rewrites idx in place as well
       const back = new Uint32Array(n); remap.forEach((to, from) => { if (to < n) back[to] = from; });
       const pos = [], nor = [], uv = new Uint16Array(n * 2), ji = new Uint8Array(n * 4), jw = new Uint8Array(n * 4);
