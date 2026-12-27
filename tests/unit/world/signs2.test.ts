@@ -201,3 +201,13 @@ describe('sign lettering', () => {
     for (const [f, text] of Object.entries(files)) expect(/wax[ -]deli|<b>WAX<\/b><b>DELI/i.test(text.replace(/'wax-deli'|"wax-deli"/g, '')), f).toBe(false);
   });
 });
+
+describe('the huge word belongs to the trade', () => {
+  it('no landmark shop is given the word of another trade: a tyre shop once read DELI', async () => {
+    const { BIG_WORD } = await import('@/textures/painters/signKinds');
+    const deli = new Set(['bodega', 'deli']);
+    expect(DEKALB_BUILDINGS.flatMap(([, row]) => row.flatMap((b) => b.shops ?? [])).length).toBeGreaterThan(10);
+    for (const [, row] of DEKALB_BUILDINGS) for (const b of row) for (const s of b.shops ?? []) if (!deli.has(s.trade)) expect(BIG_WORD[s.trade] ?? '', `${s.name} (${s.trade})`).not.toBe('DELI');
+    expect(BIG_WORD.garage).toBe('BRAKES');
+  });
+});

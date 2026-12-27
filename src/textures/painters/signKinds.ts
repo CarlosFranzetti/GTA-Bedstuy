@@ -90,10 +90,10 @@ export function layoutOf(kind: SignKind, name: string, ratio: number): Layout {
 export const PHONES: readonly string[] = ['CALL: ASK YOUR COUSIN', 'TEL. YOU KNOW THE ONE', 'PHONE BROKEN, KNOCK', 'CALL US. WE WONT PICK UP', 'TEL. THE OLD ONE', 'TEXT SAL, NOT AFTER NINE'];
 
 /** the one huge word over a small name */
-const BIG_WORD: Record<string, string> = {
+export const BIG_WORD: Record<string, string> = {
   bodega: 'DELI', deli: 'DELI', grocery: 'GROCERY', pizzeria: 'PIZZA', chinese: 'WOK', chicken: 'WINGS', halal: 'HALAL', caribbean: 'JERK',
   bakery: 'BREAD', coffee: 'COFFE', liquor: 'WINE', bar: 'BAR', dollar: 'BARGAINS', pharmacy: 'DRUGS', laundromat: 'WASH', barber: 'CUTS',
-  braiding: 'BRAIDS', beauty: 'BEAUTY', nails: 'NAILS', phoneRepair: 'FIXED', cashing: 'CHECKS', hardware: 'KEYS', autoRepair: 'BRAKES',
+  braiding: 'BRAIDS', beauty: 'BEAUTY', nails: 'NAILS', phoneRepair: 'FIXED', cashing: 'CHECKS', hardware: 'KEYS', autoRepair: 'BRAKES', garage: 'BRAKES',
 };
 
 type G = CanvasRenderingContext2D;
@@ -234,11 +234,9 @@ function nameIn(g: G, a: SignArt, kind: SignKind, l: Lettering, box: Box, ink: I
     rows([[top, 0.57], [rest, 0.43]]);
     return;
   }
-  if (layout === 'under') {
-    const big = BIG_WORD[a.trade ?? 'bodega'] ?? 'DELI';
-    rows([[big, 0.66], [name, 0.34]]);
-    return;
-  }
+  // a trade without a word of its own gets none (a tyre shop once read DELI): it falls through to the plain layouts
+  const big = layout === 'under' ? BIG_WORD[a.trade ?? 'bodega'] : undefined;
+  if (big) { rows([[big, 0.66], [name, 0.34]]); return; }
   // one line, unless that leaves the letters small
   const one = layRun(g, FACES[l].caps ? name : titleCase(name), l, w, h * 0.9).px;
   if (name.includes(' ') && (layout === 'two' || one < h * 0.42)) { rows(halve(name).map((t) => [t, 0.5] as const)); return; }

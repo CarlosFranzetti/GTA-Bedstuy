@@ -82,6 +82,7 @@ import { RadioUi } from '@/ui/RadioUi';
 import { GamepadInput } from '@/core/Gamepad';
 import { startAnalytics } from '@/core/Analytics';
 import { chooseMap } from '@/world/mapChoice';
+import { setLitterClock } from '@/world/props/litterClock';
 import { SaveManager, SaveStore, poseOnMap, formatClock } from '@/ui/GameSave';
 import { MapScreen, navPlaces, placesFromLots } from '@/ui/MapScreen';
 import { getPlayerLook, setPlayerLook, type PlayerLook as RosterLook } from '@/textures/painters/pedRoster';
@@ -1086,6 +1087,7 @@ game.add({
     if (interiors.state !== 'inside') dayNight.update(dt); // the clock stops while the player is in a room, so a DJ set cannot run the club past closing
     if (dayNight.timeOfDay < prevHour - 12) { gameDay++; applyClutterState(world.group, quality, gameDay); }
     setPedDayContext(dayNight.timeOfDay, gameDay % 7 === 6); // Sunday-only church clothes
+    setLitterClock(gameDay, dayNight.timeOfDay); // TRASH: bags go out on two evenings a week
     prevHour = dayNight.timeOfDay;
     setStorefrontHour(dayNight.timeOfDay);
     traffic.setHour(dayNight.timeOfDay);
