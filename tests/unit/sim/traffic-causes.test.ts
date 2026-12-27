@@ -93,7 +93,7 @@ describe('a queue is not a row of stalled cars', () => {
   const queued = (driver: 'traffic' | 'player' | null, waited: number): boolean => {
     const { agent } = setup(straight(40), 'sedan', 0, -30);
     const blocker = { id: 'b', kind: 'vehicle', shape: { kind: 'obb', halfW: 0.9, halfL: 2.3 }, pos: { x: 0, z: -40 }, vel: { x: 0, z: 0 }, heading: 0, userData: { driver } };
-    set(agent, 'blockedTime', waited);
+    set(agent, 'blockedTime', waited); set(agent, 'standTime', waited);
     (agent as unknown as { tryOvertake(...a: unknown[]): void }).tryOvertake(blocker, 0, -1, 1, 0, agent.target);
     return agent.isOvertaking;
   };

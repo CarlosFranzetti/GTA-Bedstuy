@@ -608,12 +608,13 @@ describe('TrafficAgent driving behaviour', () => {
     expect(v.body.pos.x).toBeLessThan(40);
   });
 
-  it('only passes a broken-down traffic car after waiting about 3 s (parked ones after under 1 s)', () => {
+  // TRAFFIC3: 3 s until 27 Dec; a car with its driver in it is mostly a queue, and passing queues jammed the crossings. An empty one is still passed at once.
+  it('only passes a standing car with its driver in it after waiting about 12 s (parked ones after under 1 s)', () => {
     const run = (driver: IVehicle['driver']) => {
       const { w } = blockerWorld(40, driver);
       const v = fakeVehicle('v', 33, 0, Math.PI / 2);
       const agent = new TrafficAgent(v, straight(), w, new Rng(1), { startNodeId: 'n0', cruiseSpeed: 9 });
-      for (let t = 0; t < 12; t += 1 / 30) {
+      for (let t = 0; t < 25; t += 1 / 30) {
         stepCar(v, agent, 1 / 30);
         if (agent.isOvertaking) return t;
       }
@@ -622,8 +623,8 @@ describe('TrafficAgent driving behaviour', () => {
     const parked = run(null);
     const stalled = run('traffic');
     expect(parked).toBeLessThan(3);
-    expect(stalled).toBeGreaterThan(2.5);
-    expect(stalled).toBeLessThan(8);
+    expect(stalled).toBeGreaterThan(11.5);
+    expect(stalled).toBeLessThan(17);
   });
 
   it('honks after being blocked for 3 s, in pulses, and not before', () => {

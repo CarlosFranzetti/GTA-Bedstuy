@@ -202,6 +202,10 @@ export class TrafficAgent {
   private blockedTime = 0;
   private blockGrace = 0;
   private lastBlocker: Body2D | null = null;
+  private standBody: Body2D | null = null;
+  private standTime = 0;
+  private standX = 0;
+  private standZ = 0;
   private stuckTime = 0;
   private stuckRetries = 0;
   private backSteer = 0;
@@ -595,6 +599,7 @@ export class TrafficAgent {
     if ((blocked || this.blockGrace > 0) && Math.abs(speed) < 0.6) {
       this.blockedTime += dt;
       if (blocker) this.lastBlocker = blocker;
+      if (this.lastBlocker?.pos) this.noteStanding(this.lastBlocker, dt);
       this.passTimer -= dt;
       if (this.lastBlocker && this.passTimer <= 0) {
         this.passTimer = PASS_ATTEMPT_PERIOD;
@@ -1138,10 +1143,19 @@ export class TrafficAgent {
 
   // ------------------------------------------------------------------ overtaking / backing
 
+  /** How long (s) the car ahead has stood on the same spot while in our way. Our own backing up does not start it again; its moving on by a metre does. */
+  private noteStanding(b: Body2D, dt: number): void {
+    if (b === this.standBody && hyp(b.pos.x - this.standX, b.pos.z - this.standZ) < 1) { this.standTime += dt; return; }
+    this.standBody = b;
+    this.standTime = 0;
+    this.standX = b.pos.x;
+    this.standZ = b.pos.z;
+  }
+
   private tryOvertake(blocker: Body2D, fx: number, fz: number, rx: number, rz: number, node: LaneNode): void {
     if (!this.canOvertake || this.passBody || this.state !== 'driving') return;
     // a red light ahead means a queue to wait in, but a car parked in the way is no queue
-    if ((blocker.userData as { driver?: unknown } | undefined)?.driver !== null && this.lights && this.signalQueueAhead()) { this.blockedTime = 0; return; }
+    if ((blocker.userData as { driver?: unknown } | undefined)?.driver !== null && this.lights && this.signalQueueAhead()) { this.blockedTime = 0; this.standTime = 0; return; }
     const sp = hyp(blocker.vel.x, blocker.vel.z);
     if (sp > PASS_BLOCKER_MAX_SPEED || PASSING.has(blocker)) return;
     const parked = (blocker.userData as { driver?: unknown } | undefined)?.driver === null;
@@ -1149,7 +1163,8 @@ export class TrafficAgent {
     const player = blocker.kind === 'player' || driver === 'player';
     // a stationary player is never waited on: re-plan around them well inside 3 s
     const wait = parked ? OVERTAKE_PARKED_AFTER : player ? OVERTAKE_PLAYER_AFTER : driver === 'traffic' || driver === 'cop' ? OVERTAKE_DRIVEN_AFTER : OVERTAKE_STALLED_AFTER;
-    if (this.blockedTime < wait) return;
+    // a stuck car backs up well before this and starts its own clock again: what counts is how long the other one has stood on its spot
+    if ((wait === OVERTAKE_DRIVEN_AFTER ? this.standTime : this.blockedTime) < wait) return;
     // no passing right before a stop line (a queue) or while the target is one we must stop at
     const pos = this.vehicle.body.pos;
     if (node.stopLine && dist(pos, node.pos) < 24) return;

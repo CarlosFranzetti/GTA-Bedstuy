@@ -48,3 +48,8 @@ Person knocked down (real, baseline seeds 1 and 6 on the merged code): 0 in ten 
 ## Tests
 tests/unit/sim/traffic-causes.test.ts (one per cause), traffic-spawn-box.test.ts, traffic-seeds.test.ts now also runs seeds 2 and 9 (grid)
 and 2 and 7 (real) when CMP_SEEDS is not set.
+
+## After the hand-back (lead, 27 Dec)
+The release check failed `entities/traffic.test.ts`: a car never passed another with a driver in it, not even after 25 s. A stuck car backs up after 8 s and that starts `blockedTime` again,
+so the 12 s were never reached: behind a dead car the street would have been shut for good. The wait is now `standTime`: how long the other car has stood on its spot. It passes after about 16 s in the test.
+The seat had not run `tests/unit/entities`, and its own test set the clock by hand, which hid it.
