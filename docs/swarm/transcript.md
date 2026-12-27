@@ -4904,3 +4904,15 @@ release-lock seen: I stopped my tests/unit/game run and hold renders, builds and
 
 ### 2026-12-27T02:43:48Z · Noa Feld (HASIDIC3)
 Done: feet, lining, tichel, pillbox, waist, prints, beards, coat, phone-job test. One red test in game (mcbibbims import rule, deli.ts and waxFront.ts, not mine).
+
+### 2026-12-27T03:26:33Z · Ida Moreno (REFILL)
+start: crowd refill fault (TrafficSystem.ts) and walking in twos and threes (TrafficSystem, Pedestrian, pedBody pick filter).
+
+### 2026-12-27T04:45:36Z · Ida Moreno (REFILL)
+done: fault fixed (63186f05), twos and threes in; one npcmind-jobs test red in file order, details in REFILL.md.
+
+### 2026-12-27T04:48:44Z · Ida Sorell (COMPANY2)
+start: merged REFILL branches; npcmind-jobs cause, hourly job rates, TrafficSystem.facing, family boys' dress. Lock seen: single files only.
+
+### 2026-12-27T06:32:00Z · Ida Sorell (COMPANY2)
+done: job casting fixed, facing copied (main.ts line in notes), boys dressed. Notes docs/swarm/tasks/COMPANY2.md.
