@@ -27,6 +27,9 @@ const STEER_GAIN = 2.5;
 const PURSUIT_MIN = 4;
 const PURSUIT_SPEED_GAIN = 0.5;
 const ARRIVE_RADIUS = 3;
+/** TRAFFIC3: a node this far (m) behind the car, along the lane, and no further off than MISSED_RADIUS, was passed wide: take the next one (steering back at it circles for ever) */
+const MISSED_BEHIND = 1;
+const MISSED_RADIUS = 9;
 const STOP_WAIT = 0.8;
 const MAX_EXTRA_WAIT = 4;
 const INTERSECTION_RADIUS = 9;
@@ -349,7 +352,7 @@ export class TrafficAgent {
     const arrive = ARRIVE_RADIUS + 0.15 * Math.max(0, v.speed);
     for (let guard = 0; guard < 3; guard++) {
       node = this.target ?? node;
-      if (dist(pos, node.pos) >= arrive) break;
+      if (dist(pos, node.pos) >= arrive && !this.missed(node)) break;
       if (node.stopLine && !this.ignoreStop) {
         let stop = true;
         if (this.signalGoverned(node)) {
@@ -651,6 +654,14 @@ export class TrafficAgent {
       inp.brake = false;
     }
     v.setInput(inp);
+  }
+
+  /** Is this node behind the car along its lane, passed too wide to have counted as reached? Stop lines are never skipped this way. */
+  private missed(node: LaneNode): boolean {
+    if (node.stopLine) return false;
+    const p = this.vehicle.body.pos;
+    const along = (p.x - node.pos.x) * Math.sin(node.heading) - (p.z - node.pos.z) * Math.cos(node.heading);
+    return along > MISSED_BEHIND && dist(p, node.pos) < MISSED_RADIUS;
   }
 
   // ------------------------------------------------------------------ signals
