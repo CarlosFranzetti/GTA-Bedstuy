@@ -4855,3 +4855,6 @@ Women built: four bodies, one cut, 12 cloths drawn in the shader, skirts swing. 
 
 ### 2026-12-26T23:14:24Z · Hester Lind (HASIDIC2)
 Committed cc58312a: men redone, 4 women, share by place, stride test. Now pictures.
+
+### 2026-12-27T00:18:17Z · Hester Lind (HASIDIC2)
+Done: men redone, four women, share by place, sheets hasidic2-*. One npcmind phone-job test now fails at seed 21 (fragile before too); see notes.
