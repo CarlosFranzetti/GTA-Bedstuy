@@ -1,0 +1,177 @@
+/**
+ * Counts traffic faults over many seeds, to compare two versions: the 5 minute tests use two seeds each, and two seeds can be lucky.
+ *   CMP_KIND=grid|real CMP_SEEDS=1,2,3 CMP_OUT=/tmp/out.jsonl npx vitest run tests/unit/sim/traffic-seeds.test.ts --maxWorkers=1
+ * Does nothing without CMP_SEEDS. First result (27 Dec, seeds 1 to 9 and 21): cars jammed in 4 of 10 runs on the grid map, before and after REFILL.
+ */
+import * as THREE from 'three';
+import { appendFileSync } from 'node:fs';
+import { runReal } from './realtraffic-run';
+import { it } from 'vitest';
+import { EventBus } from '@/core/Events';
+import { angleDiff } from '@/core/Math2';
+import { Rng } from '@/core/Rng';
+import { CopSystem } from '@/game/CopSystem';
+import { TrafficSystem } from '@/game/TrafficSystem';
+import { WantedSystem } from '@/game/WantedSystem';
+import { Vehicle, VEHICLE_SPECS } from '@/entities/Vehicle';
+import type { IVehicle, VehicleType } from '@/world/types';
+import { DT, proxyMaterials, realPhysics, stubMaterials } from './harness';
+
+const SIM_SECONDS = 300;
+const WINDOW = 60;
+const PLAYER = { x: 0, z: 50 }; // a central, stationary player: traffic spawns 90-150 m around it
+
+interface Impact { t: number; a: string; b: string; strength: number; x: number; z: number; aDriver?: string; bDriver?: string; aType?: string; bType?: string }
+interface Run {
+  seed: number;
+  agentsSeen: number;
+  windows: number;
+  stuck: string[];
+  worstNet: number;
+  redViolations: string[];
+  stopPasses: number;
+  impacts: Impact[];
+  knockedDown: { t: number; id: string }[];
+  pedWindows: number;
+  pedStill: number;
+  maxSpeedRatio: number;
+  nonFinite: string[];
+  outOfBounds: string[];
+  maxAgents: number;
+  maxPatrols: number;
+  /** AI traffic car centres sampled off the roadway (on a sidewalk or building line) */
+  onSidewalk: string[];
+}
+
+function runTraffic(seed: number): Run {
+  const { physics, world } = realPhysics();
+  const grid = world.grid;
+  const events = new EventBus();
+  const scene = new THREE.Scene();
+  let seq = 0;
+  const makeVehicle = (type: VehicleType, pos: { x: number; z: number }, heading: number, color: string): IVehicle =>
+    new Vehicle(`veh${seq++}`, { ...VEHICLE_SPECS[type], color }, pos, heading, stubMaterials, events);
+  const traffic = new TrafficSystem(grid, physics, events, new Rng(seed), scene, proxyMaterials(), makeVehicle, undefined, undefined, world.lots);
+  const wanted = new WantedSystem(events);
+  const cops = new CopSystem(grid, physics, events, new Rng(seed + 1000), scene, makeVehicle, wanted, { lights: traffic.lights, patrolCount: 2 });
+
+  const run: Run = {
+    seed, agentsSeen: 0, windows: 0, stuck: [], worstNet: Infinity, redViolations: [], stopPasses: 0, impacts: [], knockedDown: [],
+    pedWindows: 0, pedStill: 0, maxSpeedRatio: 0, nonFinite: [], outOfBounds: [], maxAgents: 0, maxPatrols: 0, onSidewalk: [],
+  };
+  let t = 0;
+  const entities = new Map<string, { onContact?: (c: never, o: never) => void; update(dt: number): void }>();
+  const driverOf = new Map<string, string | null>();
+  const typeOf = new Map<string, string>();
+  events.on('impact', (e) => {
+    driverOf.get(e.a);
+    run.impacts.push({ t, a: e.a, b: e.b, strength: e.strength, x: e.pos.x, z: e.pos.z, aDriver: String(driverOf.get(e.a)), bDriver: String(driverOf.get(e.b)), aType: typeOf.get(e.a), bType: typeOf.get(e.b) });
+  });
+  events.on('pedKnockedDown', (e) => run.knockedDown.push({ t, id: e.id }));
+
+  // trajectories sampled once a second: id -> [{t,x,z}]
+  const trail = new Map<string, { t: number; x: number; z: number }[]>();
+  const pedTrail = new Map<string, { t: number; x: number; z: number }[]>();
+  // red-light tracking
+  const stops = Object.values(grid.lanes.nodes).filter((n) => n.stopLine && n.intersectionId);
+  const pairs = new Map<string, { i: string; s: string }>();
+  for (const n of stops) pairs.set(`${n.intersectionId}|${n.streetId}`, { i: n.intersectionId!, s: n.streetId });
+  const redSince = new Map<string, number>();
+  const counted = new Set<string>(); // `${vehicleId}@${nodeId}` while the car is still near the node
+  const b = grid.bounds;
+
+  const total = Math.round(SIM_SECONDS / DT);
+  for (let step = 0; step < total; step++) {
+    t = step * DT;
+    traffic.update(DT, PLAYER);
+    cops.update(DT, PLAYER);
+    wanted.update(DT);
+    entities.clear();
+    driverOf.clear();
+    const movers: IVehicle[] = [];
+    for (const v of traffic.vehicles) { v.update(DT); entities.set(v.body.id, v as never); driverOf.set(v.body.id, v.driver); typeOf.set(v.body.id, String((v as { spec?: { type?: string } }).spec?.type)); if (v.driver === 'traffic') movers.push(v); }
+    for (const v of cops.cops) { v.update(DT); entities.set(v.body.id, v as never); driverOf.set(v.body.id, v.driver); if (v.driver === 'cop') movers.push(v); }
+    for (const p of traffic.peds) { p.update(DT); entities.set(p.body.id, p as never); driverOf.set(p.body.id, 'ped'); }
+    const contacts = physics.step(DT);
+    for (const c of contacts) {
+      entities.get(c.a.id)?.onContact?.(c as never, c.b as never);
+      entities.get(c.b.id)?.onContact?.(c as never, c.a as never);
+    }
+
+    // signal bookkeeping
+    for (const [key, { i, s }] of pairs) {
+      if (traffic.lights.phaseFor(i, s) === 'red') { if (!redSince.has(key)) redSince.set(key, t); } else redSince.delete(key);
+    }
+
+    run.maxAgents = Math.max(run.maxAgents, movers.length);
+    run.maxPatrols = Math.max(run.maxPatrols, cops.cops.filter((c) => c.driver === 'cop').length);
+
+    if (step % 3 === 0) {
+      for (const v of movers) {
+        const p = v.body.pos;
+        if (!Number.isFinite(p.x) || !Number.isFinite(p.z) || !Number.isFinite(v.body.heading)) run.nonFinite.push(`${v.id}@${t.toFixed(1)}`);
+        else if (p.x < b.minX - 40 || p.x > b.maxX + 40 || p.z < b.minZ - 40 || p.z > b.maxZ + 40) run.outOfBounds.push(`${v.id}@${t.toFixed(0)} ${p.x.toFixed(0)},${p.z.toFixed(0)}`);
+        if (v.driver === 'traffic' && !grid.isOnRoad(p) && t > 1) run.onSidewalk.push(`${v.id}@${t.toFixed(0)}s ${p.x.toFixed(0)},${p.z.toFixed(0)}`);
+        run.maxSpeedRatio = Math.max(run.maxSpeedRatio, Math.hypot(v.body.vel.x, v.body.vel.z) / v.spec.maxSpeed);
+        for (const n of stops) {
+          const dx = n.pos.x - p.x, dz = n.pos.z - p.z;
+          if (dx * dx + dz * dz > 36) { counted.delete(`${v.id}@${n.id}`); continue; }
+          if (dx * dx + dz * dz > 2.25) continue;
+          const key = `${v.id}@${n.id}`;
+          if (counted.has(key)) continue;
+          if (Math.abs(angleDiff(v.body.heading, n.heading)) > 0.8 || v.speed < 1) continue;
+          counted.add(key);
+          run.stopPasses++;
+          const since = redSince.get(`${n.intersectionId}|${n.streetId}`);
+          // a car that is already past the point of no return may legitimately finish the yellow: allow 0.5 s of red
+          if (since !== undefined && t - since > 0.5) run.redViolations.push(`${v.id}@${t.toFixed(1)}s ${n.id} red for ${(t - since).toFixed(1)}s at ${v.speed.toFixed(1)} m/s`);
+        }
+      }
+      for (const p of traffic.peds) {
+        if (!Number.isFinite(p.body.pos.x) || !Number.isFinite(p.body.pos.z)) run.nonFinite.push(`${p.id}@${t.toFixed(1)}`);
+      }
+    }
+    if (step % 60 === 0) {
+      for (const v of movers) {
+        let h = trail.get(v.id); if (!h) trail.set(v.id, h = []);
+        h.push({ t: Math.round(t), x: v.body.pos.x, z: v.body.pos.z });
+      }
+      for (const p of traffic.peds) {
+        let h = pedTrail.get(p.id); if (!h) pedTrail.set(p.id, h = []);
+        h.push({ t: Math.round(t), x: p.body.pos.x, z: p.body.pos.z });
+      }
+    }
+  }
+
+  run.agentsSeen = trail.size;
+  // vehicles: every contiguous 60 s window must show >= 10 m net displacement
+  for (const [id, h] of trail) {
+    // split into contiguous runs (an id can only be absent when despawned, ids are never reused)
+    for (let i = 0; i + WINDOW < h.length; i++) {
+      const a = h[i], z = h[i + WINDOW];
+      if (z.t - a.t !== WINDOW) continue;
+      run.windows++;
+      const d = Math.hypot(z.x - a.x, z.z - a.z);
+      run.worstNet = Math.min(run.worstNet, d);
+      if (d < 10) run.stuck.push(`${id} t=${a.t}-${z.t}s moved ${d.toFixed(1)} m at ${a.x.toFixed(0)},${a.z.toFixed(0)}`);
+    }
+  }
+  for (const [, h] of pedTrail) {
+    for (let i = 0; i + WINDOW < h.length; i += 10) {
+      const a = h[i], z = h[i + WINDOW];
+      if (!z || z.t - a.t !== WINDOW) continue;
+      run.pedWindows++;
+      if (Math.hypot(z.x - a.x, z.z - a.z) < 10) run.pedStill++;
+    }
+  }
+  return run;
+}
+
+
+const E = process.env, seeds = (E.CMP_SEEDS ?? '').split(',').filter(Boolean).map(Number);
+it.skipIf(seeds.length > 0)('is a tool: give it CMP_SEEDS', () => undefined);
+for (const s of seeds) it(`s${s}`, () => {
+  if (E.CMP_KIND === 'grid') { const r = runTraffic(s); const hard = r.impacts.filter((i) => i.strength >= 3 && ['traffic','cop'].includes(i.aDriver!) && ['traffic','cop'].includes(i.bDriver!)).length;
+    appendFileSync(E.CMP_OUT!, JSON.stringify({ kind: 'grid', s, stuckCars: new Set(r.stuck.map((x) => x.split(' ')[0])).size, red: r.redViolations.length, hard, down: r.knockedDown.length, walk: r.onSidewalk.length }) + '\n'); }
+  else { const r = runReal(s, 300) as any; appendFileSync(E.CMP_OUT!, JSON.stringify({ kind: 'real', s, stuckCars: r.stuck.length, red: r.redViolations.length, inBuilding: r.carInBuilding, down: r.knockedDown.length, pedMin: r.pedMin }) + '\n'); }
+}, 900000);
