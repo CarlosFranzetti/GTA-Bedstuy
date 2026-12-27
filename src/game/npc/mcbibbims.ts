@@ -50,6 +50,8 @@ export interface CameoHost {
   seen?(at: Vec2): boolean;
   /** what is on the road, so he can be out of its way before it arrives */
   cars?(): ReadonlyArray<{ body: { pos: Vec2; vel: Vec2 } }>;
+  /** CROWD: the tier's people limit now, so placed people take the place of strangers instead of adding to them */
+  limit?(): number;
 }
 export interface Door { x: number; z: number; outX: number; outZ: number }
 /** a flyer goes up here: where the player stands, and the face of the wall behind it */

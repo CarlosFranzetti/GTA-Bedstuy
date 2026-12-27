@@ -9,13 +9,13 @@ import { collarOf, dogShape, PHASES } from './dogShape';
 import { handsOf, type HandPose } from '@/entities/models/pedHands';
 
 /** HANDS2: the shape the right hand takes for each thing held in it */
-export const PROP_HAND: Partial<Record<PropKind, HandPose>> = { bag: 'grip', dog: 'grip', phone: 'phone', flyers: 'pinch' };
+export const PROP_HAND: Partial<Record<PropKind, HandPose>> = { bag: 'grip', dog: 'grip', phone: 'phone', flyers: 'pinch', cup: 'grip', cig: 'pinch' };
 /** where a pinched thing stands in the hand: the flyer's lower edge a centimetre under the pinch, the phone held a third up */
-const PINCHED: Partial<Record<PropKind, number>> = { flyers: 0, phone: 0 };
+const PINCHED: Partial<Record<PropKind, number>> = { flyers: 0, phone: 0, cig: 0 };
 const PHONE_UP = 0.048;
 type Framed = { frame?: (pose: HandPose, side: 0 | 1) => { at: THREE.Vector3; palm: THREE.Vector3; thumb: THREE.Vector3 } | null };
 
-export type PropKind = 'bag' | 'dog' | 'phone' | 'table' | 'hat' | 'stop' | 'flyers';
+export type PropKind = 'bag' | 'dog' | 'phone' | 'table' | 'hat' | 'stop' | 'flyers' | 'cup' | 'cig' | 'crate' | 'card';
 export interface Prop {
   kind: PropKind; ped: Pedestrian | null; seed: number;
   /** a prop with no owner, or a table: where it stands, and its spin (a table: the way its front faces) */
@@ -39,6 +39,12 @@ function boxes(kind: PropKind, seed: number): Part[] {
     case 'phone': return [[0.072, 0.146, 0.009, 0, 0.048, 0, '#1b1d20']];
     case 'hat': return [[0.34, 0.025, 0.32, 0, 0.02, 0, '#6d2f2a'], [0.21, 0.13, 0.2, 0, 0.09, 0, '#7a352e'], [0.215, 0.03, 0.205, 0, 0.045, 0, '#22201f']];
     case 'dog': return []; // dogShape.ts
+    // CROWD: a paper cup, a cigarette, a milk crate to sit on, and a piece of card with strokes on it that read as nothing
+    case 'cup': return [{ r0: 0.045, r1: 0.032, h: 0.11, sides: 8, x: 0, y: 0.0, z: 0, color: '#d9d2c2' }, { r0: 0.046, r1: 0.044, h: 0.018, sides: 8, x: 0, y: 0.052, z: 0, color: '#4a6a7a' }];
+    case 'cig': return [[0.009, 0.075, 0.009, 0, 0.038, 0, '#eee9de'], [0.01, 0.014, 0.01, 0, 0.082, 0, '#e8702a']];
+    case 'crate': return [[0.4, 0.04, 0.34, 0, 0.4, 0, '#2f5f8a'], [0.4, 0.05, 0.34, 0, 0.21, 0, '#2f5f8a', 0.85], [0.4, 0.05, 0.34, 0, 0.025, 0, '#2f5f8a', 0.7],
+      [0.04, 0.4, 0.04, -0.18, 0.2, -0.15, '#2f5f8a'], [0.04, 0.4, 0.04, 0.18, 0.2, -0.15, '#2f5f8a'], [0.04, 0.4, 0.04, -0.18, 0.2, 0.15, '#2f5f8a'], [0.04, 0.4, 0.04, 0.18, 0.2, 0.15, '#2f5f8a']];
+    case 'card': return [[0.42, 0.3, 0.012, 0, 0.16, 0, '#a5825a', 1, 0.22], [0.3, 0.022, 0.012, -0.02, 0.235, 0.006, '#2a2420', 1, 0.22], [0.24, 0.018, 0.012, 0.03, 0.175, -0.008, '#2a2420', 1, 0.22], [0.14, 0.018, 0.012, -0.05, 0.12, -0.02, '#2a2420', 1, 0.22]];
     case 'table': return tableParts(seed);
     case 'stop': return stopParts();
     // held by the lower edge: the sheet stands up from the pinch (y 0), a centimetre of it below
@@ -268,6 +274,7 @@ export class NpcProps {
     if (!ped) {
       if (!p.at || Math.hypot(p.at.x - player.x, p.at.z - player.z) > DRAW_RANGE) return false;
       if (p.kind === 'stop') this.m.makeRotationFromEuler(e.set(0, -p.at.spin, 0)).setPosition(p.at.x, p.at.y, p.at.z);
+      else if (p.kind === 'crate' || p.kind === 'card') this.m.makeRotationFromEuler(e.set(0, -p.at.spin, 0)).setPosition(p.at.x, p.at.y, p.at.z);
       else this.m.makeRotationFromEuler(e.set(p.at.spin * 0.7, p.at.spin * 0.4, 0)).setPosition(p.at.x, p.at.y, p.at.z);
       return true;
     }

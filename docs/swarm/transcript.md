@@ -4848,3 +4848,8 @@ Starting: The Wax Museum sign and a real record-shop room (deli.ts, its front, i
 
 ### 2026-12-26T22:42:27Z · Nadia Okonkwo (WAXSHOP)
 Done on my branch: turning record sign, board and window, record room. Not merged, not deployed.
+### 2026-12-26T22:39:19Z · Delphine Okafor (CROWD)
+Start: merged the branch. New files src/game/npc/crowd/*, small hooks in npc/loader.ts, NpcLife.ts, npc/props.ts, Pedestrian.ts. No world, house, litter or people-model files.
+
+### 2026-12-27T00:24:15Z · Delphine Okafor (CROWD)
+Done on my branch behind VITE_CROWD=1 (off): five regulars, COYOTTO on the plain brick building on Throop, pictures in docs/swarm/teams/sheets/crowd-*. Not merged, not deployed.
