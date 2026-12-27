@@ -15,8 +15,6 @@ import type { Derived } from './derive';
 import type { RoadNet } from './RoadNet';
 import type { IMaterialLibrary, StaticCollider } from '@/world/types';
 
-export const LANES_ON: boolean = import.meta.env.VITE_LANES !== '0';
-
 /** across the road, metres from the north edge */
 export const LANE_Q = {
   bus: [0.22, 3.45], busLine: [3.45, 3.57], buffer: [7.93, 9.85], bike: [9.95, 11.75], yellow: [11.82, 11.95],
