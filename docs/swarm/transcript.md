@@ -4907,3 +4907,6 @@ Done: feet, lining, tichel, pillbox, waist, prints, beards, coat, phone-job test
 
 ### 2026-12-27T05:19:22Z · Mateo (TRAFFIC3)
 Merged the two branches. Reading the driving code and the ten-seed data.
+
+### 2026-12-27T06:25:40Z · Mateo (TRAFFIC3)
+9 causes fixed and committed. Running ten seeds per map now.
