@@ -8,7 +8,7 @@ import { Rng } from '@/core/Rng';
 import type {
   GraphNode, GridModel, IMaterialLibrary, IVehicle, IWorld2D, LaneNode, Lot, VehicleType,
 } from '@/world/types';
-import { PedSpawnScheduler, LOCAL_RADIUS, NEAR_SHARE, RECYCLE_DIST, RECYCLE_DIST_DEFICIT, REMOVE_CLEAR, SPAWN_RING_MIN, SPAWN_RING_MAX, spawnAllowed } from '@/entities/PedestrianSpawn';
+import { PedSpawnScheduler, LOCAL_RADIUS, NEAR_SHARE, RECYCLE_DIST, RECYCLE_DIST_DEFICIT, REMOVE_CLEAR, SPAWN_RING_MIN, SPAWN_RING_MAX, spawnAllowed, inViewCone } from '@/entities/PedestrianSpawn';
 import { PedSocial } from '@/game/PedSocial';
 import { Pedestrian, type PedCrossing, type PedEnvironment, type StoopSpot } from '@/entities/Pedestrian';
 import { TrafficAgent } from '@/entities/TrafficAgent';
@@ -227,6 +227,8 @@ const STRANGERS_APART = 0.9;
 /** real-street map: the opening crowd stands within this distance (m) of the start point (the grid map spreads it over the whole map) */
 const OPENING_CROWD_RADIUS = 240;
 const PED_TICK = 0.25;
+/** m walked before the player's heading is taken again (the same at any frame rate) */
+const FACING_STEP = 0.4;
 /** most new pedestrians appear within this range of the player (m) */
 const PED_NEAR = 110;
 const PED_NEAR_SHARE = 0.75;
@@ -321,7 +323,7 @@ export class TrafficSystem {
   private readonly pedRng = new Rng(Rng.hash('pedsched'));
   /** REFILL: who is with whom, on a stream of its own */
   private readonly companyRng = new Rng(Rng.hash('company'));
-  private playerAt: Vec2;
+  private readonly playerAt: Vec2;
 
   constructor(
     private readonly grid: GridModel,
@@ -445,8 +447,16 @@ export class TrafficSystem {
     return this.walkCache;
   }
 
-  /** Unit vector the player is moving along (the chase camera looks that way); null until they have moved. */
+  /** Unit vector the player is moving along; null until they have moved (or just after a jump). Measured every FACING_STEP m. */
   private facing: Vec2 | null = null;
+  private walkedFrom: Vec2 | null = null;
+  /** Unit vector the camera looks along, as the host gave it this step (it can look back or round); null without one. */
+  private view: Vec2 | null = null;
+
+  /** COMPANY2: out of the camera's sight AND behind the way the player is going; never without the camera's direction. */
+  private hiddenAt(p: Vec2): boolean { return !!this.view && !inViewCone(this.playerAt, this.view, p) && !inViewCone(this.playerAt, this.facing, p); }
+  /** Where a person may appear: the far ring, or nearer only where nothing shows them (`hiddenAt`, or behind a building). */
+  private mayAppear(p: Vec2): boolean { return spawnAllowed(this.playerAt, this.hiddenAt(p) ? this.facing : null, p, () => this.lineBlocked(p)); }
 
   /** A pedestrian must not appear on a crosswalk or beside a moving / stopped car (it would stop traffic or be hit). */
   private pedSpawnUnsafe(node: GraphNode, vehicles: readonly IVehicle[] = this.vehicles): boolean {
@@ -468,7 +478,7 @@ export class TrafficSystem {
     const nodes = this.grid.sidewalks.nodes;
     let node = nodes[this.pedRng.pick(ids)];
     for (let k = 0; k < 64; k++) {
-      if (spawnAllowed(this.playerAt, this.facing, node.pos, () => this.lineBlocked(node.pos)) && !this.pedSpawnUnsafe(node)) return node;
+      if (this.mayAppear(node.pos) && !this.pedSpawnUnsafe(node)) return node;
       node = nodes[this.pedRng.pick(ids)];
     }
     // On a big map a random node almost never lands in the ring (the real-street map is 15 km2: about one pick in 500), so the
@@ -481,7 +491,7 @@ export class TrafficSystem {
       const cars = this.vehicles.filter((v) => dist(v.body.pos, this.playerAt) < SPAWN_RING_MAX + 15);
       for (const i of cells.near(this.playerAt.x, this.playerAt.z, SPAWN_RING_MAX + 1)) {
         const n = list[i];
-        if (spawnAllowed(this.playerAt, this.facing, n.pos, () => this.lineBlocked(n.pos)) && !this.pedSpawnUnsafe(n, cars)) ring.push(n);
+        if (this.mayAppear(n.pos) && !this.pedSpawnUnsafe(n, cars)) ring.push(n);
       }
     }
     if (ring.length > 0) return ring[Math.min(ring.length - 1, Math.floor(this.pedRng.next() * ring.length))];
@@ -646,10 +656,15 @@ export class TrafficSystem {
   /** Number of vehicles currently driven by a traffic AI. */
   get agentCount(): number { return this.active.length; }
 
-  update(dt: number, playerPos: Vec2): void {
+  /** `view`: the camera's forward on the ground plane (any length). Without it nobody appears nearer than the far ring except behind a building. */
+  update(dt: number, playerPos: Vec2, view?: Vec2): void {
     this.lights.update(dt);
-    { const mx = playerPos.x - this.playerAt.x, mz = playerPos.z - this.playerAt.z, m = hyp(mx, mz); if (m > 0.02 && m < 20) this.facing = { x: mx / m, z: mz / m }; }
-    this.playerAt = playerPos;
+    { const from = (this.walkedFrom ??= { x: this.playerAt.x, z: this.playerAt.z }), mx = playerPos.x - from.x, mz = playerPos.z - from.z, m = hyp(mx, mz);
+      if (m >= FACING_STEP) { this.facing = m < 20 ? { x: mx / m, z: mz / m } : null; from.x = playerPos.x; from.z = playerPos.z; } }
+    // a copy: the game hands in the player's own live position, and a kept reference never differed from it
+    this.playerAt.x = playerPos.x; this.playerAt.z = playerPos.z;
+    const vl = view ? hyp(view.x, view.z) : 0;
+    this.view = view && vl > 1e-3 ? { x: view.x / vl, z: view.z / vl } : null;
     this.parkedBuilder?.update(this.vehicles, playerPos.x, playerPos.z); // PARKED: one slice of one parked car's model a step
     if (this.movingShells.length) this.buildMovingShell();
     this.social.update(dt, this.peds, playerPos);
