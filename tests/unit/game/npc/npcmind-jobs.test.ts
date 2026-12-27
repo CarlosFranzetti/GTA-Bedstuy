@@ -21,7 +21,8 @@ function cast(kind: JobKind, seed: number) {
   const w = setup(seed), jobs = w.npc.jobs!;
   for (let i = 0; i < 60 * 45; i++) w.step();
   let wait = 0;
-  while (jobs.current?.phase !== 'offered') {
+  // (an offer of another kind may already be standing: it is withdrawn by `force`, not played in this one's name)
+  while (jobs.current?.phase !== 'offered' || jobs.current.kind !== kind) {
     if (jobs.current?.kind !== kind && Math.round(wait / DT) % 60 === 0) jobs.force(kind);
     w.step(); wait += DT;
     if (wait > 300) { w.traffic.dispose(); return null; }
@@ -32,6 +33,7 @@ function cast(kind: JobKind, seed: number) {
 function play(kind: JobKind, made = cast(kind, 21)) {
   if (!made) throw new Error('no ' + kind + ' offered');
   const { w, wait } = made, jobs = w.npc.jobs!;
+  expect(jobs.current!.kind).toBe(kind);
   const waving = (x: number, z: number, r: number): boolean => w.traffic.peds.some((p) => p.currentReaction === 'wave' && Math.hypot(p.body.pos.x - x, p.body.pos.z - z) < r);
   const giver = jobs.current!.giver!;
   for (let i = 0; i < 3600 && !w.missions.hud.prompt; i++) { toward(w.player, giver, 5); w.step(); }
