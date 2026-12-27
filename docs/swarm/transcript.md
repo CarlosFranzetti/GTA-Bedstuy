@@ -4874,3 +4874,6 @@ Finishing round on the neighbours' dress: rocketbox-hasidic*.mjs, rocketHasidicD
 
 ### 2026-12-27T01:00:42Z · Noa Feld (HASIDIC3)
 release-lock seen: I stopped my tests/unit/game run and hold renders, builds and test folders until it goes.
+
+### 2026-12-27T02:43:48Z · Noa Feld (HASIDIC3)
+Done: feet, lining, tichel, pillbox, waist, prints, beards, coat, phone-job test. One red test in game (mcbibbims import rule, deli.ts and waxFront.ts, not mine).
