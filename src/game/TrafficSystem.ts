@@ -184,6 +184,10 @@ const TRAFFIC_MIX = cumulative(false);
 const PARKED_MIX = cumulative(true);
 const PED_COUNT = 40;
 const MAX_TRAFFIC = 30;
+/** TRAFFIC3, real map: cars no longer appear inside junctions (they were about one in five of those out, past the lane caps), so more lane nodes are tried,
+ *  and the near-player cap is this share of the tier's, which keeps the street as full as it was (measured: 27 cars out on average, before and after) */
+const REAL_SPAWN_TRIES = 24;
+const REAL_NEAR_SHARE = 0.78;
 const DEFAULT_PARK_OCCUPANCY_SHARE = 0.65;
 /** most parked cars the world may hold at full density (bodies, meshes and colliders all cost); the grid map holds about 240, the real map would hold about 2,500 */
 export const PARKED_CAP = 1000;
@@ -613,7 +617,7 @@ export class TrafficSystem {
       for (let i = 0; i < this.active.length; i++) {
         if (dist(this.active[i].vehicle.body.pos, playerPos) < NEAR_RADIUS) near++;
       }
-      if (near < this.movingCap && this.spawnTraffic(playerPos)) this.spawnOwed--;
+      if (near < this.movingCap * (this.grid.lanes.signalLookAheadM === undefined ? 1 : REAL_NEAR_SHARE) && this.spawnTraffic(playerPos)) this.spawnOwed--;
       else this.spawnOwed = 0;
     }
   }
@@ -840,7 +844,7 @@ export class TrafficSystem {
       if (n.stopLine || n.id.startsWith('cx:')) continue; // never inside a junction: it would cross on whatever light the others have
       const d = dist(n.pos, player);
       if (d < SPAWN_MIN || d > SPAWN_MAX) continue;
-      if (++tried > 14) break;
+      if (++tried > (this.grid.lanes.signalLookAheadM === undefined ? 14 : REAL_SPAWN_TRIES)) break;
       if (!this.spawnClear(n)) continue;
       const type = this.pickType(true);
       if (!this.laneHasRoom(n, VEHICLE_SPECS[type].length)) continue;
