@@ -4921,3 +4921,6 @@ start: merged REFILL branches; npcmind-jobs cause, hourly job rates, TrafficSyst
 
 ### 2026-12-27T06:32:00Z · Ida Sorell (COMPANY2)
 done: job casting fixed, facing copied (main.ts line in notes), boys dressed. Notes docs/swarm/tasks/COMPANY2.md.
+
+### 2026-12-27T08:31:10Z · Mateo (TRAFFIC3)
+Done. Ten seeds a map: no jam, red run, knock-down or car in a building; one grid seed still has 5 hard hits. sim, game, physics and tsc pass. Not seen in the running game.
