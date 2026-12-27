@@ -76,3 +76,15 @@ describe('a long vehicle stops with its nose at the stop line', () => {
     expect(v.body.pos.z).toBeLessThan(-140);
   });
 });
+
+describe('a yellow that was given up on', () => {
+  it('a car that latched "go" but can still stop when the light is red stops', () => {
+    let phase: 'yellow' | 'red' = 'red';
+    const lights = { hasSignal: () => true, phaseFor: () => phase, phaseTimeLeft: () => 1, walkFor: () => false, walkStateFor: () => 'dont', secondsUntilGreen: () => 10, update: () => {} } as unknown as SignalLights;
+    const { v, agent, run } = setup(straight(40, 20), 'sedan', 0, -60, lights); // 40 m short of the line
+    set(agent, 'targetId', 'n13'); set(agent, 'prevId', 'n12'); set(agent, 'goLatch', 'n20');
+    v.body.vel = { x: 0, z: -9 };
+    run(20);
+    expect(v.body.pos.z).toBeGreaterThan(-101);
+  });
+});

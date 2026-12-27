@@ -691,10 +691,14 @@ export class TrafficAgent {
     if (!this.signalGoverned(node)) return true;
     const ph = this.lights!.phaseFor(node.intersectionId!, node.streetId);
     if (this.stopLatch === node.id) return ph !== 'green';
-    if (this.goLatch === node.id) return false;
-    if (ph === 'green') return false;
     const room = Math.max(0, d - STOP_POINT);
     const s = Math.max(0, speed);
+    if (this.goLatch === node.id) {
+      // the "go" was decided on a yellow; a car held up since then, with the light now red and room to stop, stops
+      if (ph !== 'red' || room < (s * s) / (2 * this.vehicle.spec.brakeDecel * YELLOW_BRAKE)) return false;
+      this.goLatch = null;
+    }
+    if (ph === 'green') return false;
     const brakeDist = (s * s) / (2 * this.vehicle.spec.brakeDecel * COMFORT_BRAKE);
     if (ph === 'yellow') {
       // drive on if the line is reached before the yellow ends (or a stop is no longer possible), else stop
