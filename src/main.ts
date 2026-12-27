@@ -1044,7 +1044,7 @@ game.add({
     {
       const pv = player.vehicle; const mb = (pv ?? player).body;
       if (!cutscene.active) missions.update(uiOpen() ? 0 : dt, mb.pos, player.inVehicle, wanted.stars, pv ? Math.abs(pv.speed) : Math.hypot(mb.vel.x, mb.vel.z), dayNight.timeOfDay, pv?.spec.type ?? '');
-      if (!cutscene.active) traffic.npc?.host(uiOpen() ? 0 : dt, { pos: mb.pos, inVehicle: player.inVehicle, hour: dayNight.timeOfDay, stars: wanted.stars, raining: weather.rain > 0.2, blocked: away }); // NPCMIND
+      if (!cutscene.active) traffic.npc?.host(uiOpen() ? 0 : dt, { pos: mb.pos, inVehicle: player.inVehicle, hour: dayNight.timeOfDay, day: gameDay, stars: wanted.stars, raining: weather.rain > 0.2, blocked: away }); // NPCMIND
       storyNotices.sync(missions.story);
       if (input.consume('KeyR')) missions.retry(dayNight.timeOfDay);
       if (input.consume('KeyX')) missions.abandon();
