@@ -88,3 +88,16 @@ describe('a yellow that was given up on', () => {
     expect(v.body.pos.z).toBeGreaterThan(-101);
   });
 });
+
+describe('a queue is not a row of stalled cars', () => {
+  const queued = (driver: 'traffic' | 'player' | null, waited: number): boolean => {
+    const { agent } = setup(straight(40), 'sedan', 0, -30);
+    const blocker = { id: 'b', kind: 'vehicle', shape: { kind: 'obb', halfW: 0.9, halfL: 2.3 }, pos: { x: 0, z: -40 }, vel: { x: 0, z: 0 }, heading: 0, userData: { driver } };
+    set(agent, 'blockedTime', waited);
+    (agent as unknown as { tryOvertake(...a: unknown[]): void }).tryOvertake(blocker, 0, -1, 1, 0, agent.target);
+    return agent.isOvertaking;
+  };
+  it('a car with a driver that has stood 4 s is waited for', () => expect(queued('traffic', 4)).toBe(false));
+  it('one that has stood a very long time is passed', () => expect(queued('traffic', 14)).toBe(true));
+  it('a parked or empty car is passed at once', () => expect(queued(null, 1)).toBe(true));
+});
