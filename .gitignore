@@ -31,3 +31,6 @@ playtests/*/playtest.mp4
 
 # working copies of the seats: never part of the repository
 .claude/worktrees/
+
+# python leftovers
+__pycache__/
