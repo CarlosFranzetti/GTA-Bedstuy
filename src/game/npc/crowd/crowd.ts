@@ -519,7 +519,9 @@ export class Crowd {
       return;
     }
     const who = CROWD.find((p, i) => !this.here(p) && !COUPLES.some((c) => c.includes(i)));
-    const spot = SPOTS.findIndex((s, k) => !PAIR_GROUPS.includes(s.group) && this.free(k));
+    // on a busy night the two places in front of the door are taken first: that is where the dancing is
+    const door = busyNight(this.night()) && SPOTS.filter((s, k) => s.group === DANCE_GROUP && !this.free(k)).length < 2 ? SPOTS.findIndex((s, k) => s.group === DANCE_GROUP && this.free(k)) : -1;
+    const spot = door >= 0 ? door : SPOTS.findIndex((s, k) => !PAIR_GROUPS.includes(s.group) && this.free(k));
     if (!who || spot < 0 || !this.bodyFor(who, false, dt)) return;
     this.place(who, spot, watching, 0);
   }
