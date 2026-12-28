@@ -1,7 +1,7 @@
 import { defineConfig, type Plugin } from 'vite';
 import { viteSingleFile } from 'vite-plugin-singlefile';
 import path from 'node:path';
-import { readFile, writeFile, mkdir, copyFile } from 'node:fs/promises';
+import { readdir, readFile, writeFile, mkdir, copyFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { PAINTED } from './src/ui/paintedList.ts';
 
@@ -87,7 +87,7 @@ const liteArtifactTextures = {
  * CAMEOS' FILES (docs/swarm/tasks/MCBIBBIMS4.md, FRIENDS1.md): they live under cameo/, not in public/, so a build without one holds nothing
  * of them. Each folder ships only with its switch on (hosted, and not `VITE_MCBIBBIMS=0` or `VITE_FRIENDS=0`: the rules the game's code
  * reads, src/entities/models/cameoOn.ts); then the dev server serves its files and the build copies them into `rocket/`, adding their rows
- * to the index.json files there.
+ * to the index.json files there. A folder's `painted/` holds that person's loading pictures: they go into `art/painted/` (src/ui/paintedCameos.ts).
  */
 function cameoPeople(): Plugin {
   const pub = path.resolve(import.meta.dirname, 'public/rocket');
@@ -108,6 +108,8 @@ function cameoPeople(): Plugin {
     configureServer(server) {
       if (!dirs.length) return;
       server.middlewares.use((req, res, next) => {
+        const pic = /\/art\/painted\/([a-z-]+\.webp)$/.exec((req.url ?? '').split('?')[0]!), from = pic && dirs.find((d) => existsSync(`${d}/painted/${pic[1]}`));
+        if (pic && from) { void readFile(`${from}/painted/${pic[1]}`).then((b) => { res.setHeader('Content-Type', 'image/webp'); res.end(b); }, next); return; }
         const m = /\/rocket\/((?:low\/)?)([a-z0-9_]+\.(?:glb|mask\.png|night\.webp|json))$/.exec((req.url ?? '').split('?')[0]!);
         if (!m) return next();
         const [, set, file] = m as unknown as [string, string, string];
@@ -119,6 +121,8 @@ function cameoPeople(): Plugin {
     },
     async closeBundle() {
       if (!dirs.length || !existsSync(`${out}/index.json`)) return;
+      const art = path.resolve(out, '../art/painted'); await mkdir(art, { recursive: true });
+      for (const dir of dirs) if (existsSync(`${dir}/painted`)) for (const f of await readdir(`${dir}/painted`)) await copyFile(`${dir}/painted/${f}`, `${art}/${f}`);
       for (const set of ['', 'low/']) {
         await mkdir(`${out}/${set}`, { recursive: true });
         for (const dir of dirs)

@@ -92,6 +92,7 @@ for (const spec of names) {
     [jointPos[a], jointPos[b]] = [jointPos[b], jointPos[a]]; if (a === 4) [jointPos.handL, jointPos.handR] = [jointPos.handR, jointPos.handL];
     for (const p of prims.values()) for (let i = 0; i < p.ji.length; i++) p.ji[i] = p.ji[i] === a ? b : p.ji[i] === b ? a : p.ji[i];
   }
+  const orig = process.env.DUMP && Object.fromEntries([...prims].map(([k2, p]) => [k2, p.pos.slice()]));      // LOADART6: the shape before our changes
   if (C.kit === 'berserker') shapeBerserker(prims, face);
   if (C.kit === 'losfiesta') shapeLosFiesta(prims, face, jointPos);
   if (C.older) ageShape(prims, face, C.older.shape);
@@ -144,6 +145,13 @@ for (const spec of names) {
   if (C.kit === 'mcbibbims') paintMcBibbims(pictures, prims, uvPos, { face, jointPos, wrists });
   if (C.kit === 'hasidic') paintHasidic(pictures, prims, uvPos, { face, jointPos, wrists, C });
   if (C.kit === 'hasidic-woman') paintHasidicWoman(pictures, prims, uvPos, { face, jointPos, wrists, C });
+  // LOADART6 (scripts/dev/loadart3/cameo.py): DUMP=<dir> writes what the loading pictures need at the source's own size: the painted
+  // pictures, our change of shape (before and after, arms as the source has them), and after the weld the added pieces
+  if (process.env.DUMP) {
+    mkdirSync(process.env.DUMP, { recursive: true });
+    for (const [part2, t] of Object.entries(pictures)) if (t?.data && t.width) await sharp(Buffer.from(t.data), { raw: { width: t.width, height: t.height, channels: 4 } }).png().toFile(`${process.env.DUMP}/${name}-${part2}.png`);
+    writeFileSync(`${process.env.DUMP}/${name}.json`, JSON.stringify({ k, face, joints: jointPos, orig: Object.fromEntries(Object.entries(orig).map(([k2, a2]) => [k2, Array.from(a2)])), shaped: Object.fromEntries(Object.keys(orig).map((k2) => [k2, Array.from(uvPos[k2])])) }));
+  }
   const paint = await atlasAndMask(sharp, pictures, prims, uvPos, { C, height, face, jointPos, name: S, wrists });
   const swatch = C.dress ? await couture(sharp, paint, { C, height, wrists }) : null;
   // MCBIBBIMS: a second outfit is the atlas's texels that differ, cut to their box and clear elsewhere: the game lays it over the first
@@ -231,6 +239,7 @@ for (const spec of names) {
   if (swatch) { const head = []; for (const k2 of ['head', 'opacity']) { const P = prims.get(k2)?.pos ?? []; for (let i = 0; i < P.length; i += 3) head.push([P[i], P[i + 1], P[i + 2]]); } kit = pieces(w, part, { D: C.dress, face, swatch, head }); }
   const dresser = { berserker: berserkerKit, mcbibbims: mcbibbimsKit, hasidic: hasidicKit, 'hasidic-woman': hasidicWomanKit }[C.kit];
   if (dresser) { part.headOut = headOut.slice(); kit = dresser(w, part, { face, jointPos, rect: RECT.tools, atlas: [AW, AH], C }); headOut.length = 0; headOut.push(...part.headOut); delete part.headOut; }
+  if (process.env.DUMP && kit) writeFileSync(`${process.env.DUMP}/${name}-kit.json`, JSON.stringify({ pos: w.pos, uv: w.uv, ji: w.ji, jw: w.jw, tris: kit.close, joints: jointPos, rect: RECT.tools, atlas: [AW, AH] }));
   const attrs = new Float32Array(w.pos.length / 3 * 5); for (let i = 0; i < w.pos.length / 3; i++) attrs.set([w.nor[i * 3], w.nor[i * 3 + 1], w.nor[i * 3 + 2], w.uv[i * 2], w.uv[i * 2 + 1]], i * 5);
   const posF = new Float32Array(w.pos);
   const simp = (idx, tris, lock = null) => { idx = new Uint32Array(idx); if (idx.length / 3 <= tris) return idx; let r = MeshoptSimplifier.simplifyWithAttributes(idx, posF, 3, attrs, 5, [0.25, 0.25, 0.25, 1, 1], lock, tris * 3, 0.08)[0]; if (r.length > tris * 3 * 1.02) r = MeshoptSimplifier.simplifyWithAttributes(idx, posF, 3, attrs, 5, [0.1, 0.1, 0.1, 2, 2], lock, tris * 3, 0.5, ['Permissive', 'Prune'])[0]; if (r.length > tris * 3 * 1.02) r = MeshoptSimplifier.simplifySloppy(r, posF, 3, lock, tris * 3, 0.2)[0]; return r; };

@@ -19,16 +19,27 @@ import type { JobHost } from './jobs';
 import type { CameoHost, Door } from './mcbibbims';
 import { headingTo } from './places';
 import { Cart, HANDLE_Y } from './friendsCart';
+import { ShootJob, type ShootHost } from './friendsShoot';
+import type { Bag } from './mcbibbims';
+import { FriendsInside } from './friendsInside';
+import { roomGuests } from '@/world/interiors/guests';
 
 // ---------------------------------------------------------------- who is where, when
 
-/** A place a friend can be at. The next seat adds 'club' (at the decks) and 'shop' here and answers them from `losWhere`. */
-export type Where = 'walk' | 'coyotto' | 'door' | 'cart' | 'led';
+/** A place a friend can be at. 'club' (at the decks) and 'shop' (at a crate) are rooms: friendsInside.ts draws him there. */
+export type Where = 'walk' | 'coyotto' | 'door' | 'cart' | 'led' | 'club' | 'shop';
 const clock24 = (hour: number): number => ((hour % 24) + 24) % 24;
-/** Los: the door at Afterloft 5 to 8, about the neighbourhood 8 to 20, outside COYOTTO 20 to 2, nowhere 2 to 5. */
-export function losWhere(hour: number): Where | null {
+/** his nights at the decks, by the day they start on: Monday (so a new game has one), Friday, Saturday */
+export const clubNight = (day: number): boolean => [0, 4, 5].includes(((Math.floor(day) % 7) + 7) % 7);
+/**
+ * Los: the door at Afterloft 5 to 8, about the neighbourhood 8 to 20 (in the record shop 13 to 15), outside COYOTTO 20 to 2, nowhere
+ * 2 to 5. On his club nights he is at the decks from 22 to 2 instead. `day` is the day of that hour (0 Monday).
+ */
+export function losWhere(hour: number, day = 0): Where | null {
   const h = clock24(hour);
-  return h >= 20 || h < 2 ? 'coyotto' : h < 5 ? null : h < 8 ? 'door' : 'walk';
+  if (h >= 22 || h < 2) return clubNight(h < 2 ? day - 1 : day) ? 'club' : 'coyotto';
+  if (h >= 20) return 'coyotto';
+  return h < 5 ? null : h < 8 ? 'door' : h >= 13 && h < 15 ? 'shop' : 'walk';
 }
 /** the days the cart comes out, by the game's count of days (0 Monday, the first day): Monday, Wednesday, Saturday */
 export const cartDay = (day: number): boolean => [0, 2, 5].includes(((Math.floor(day) % 7) + 7) % 7);
@@ -78,10 +89,14 @@ export const WALK_ROUND: ReadonlyArray<readonly [number, number]> = [[9.3, 66], 
 export const CART_ROUND = { x0: 8.5, x1: 9.9, z0: 16, z1: 62 } as const;
 /** where the round crosses Kosciuszko: they wait at the kerb while a car is coming */
 const CROSSING = { x: 9.3, z0: -8, z1: 8 } as const;
+/** FRIENDS3: the job takes him over the next cross street south too */
+const CROSSINGS = [CROSSING, { x: 9.3, z0: 75.5, z1: 89.5 }] as const;
 /** outside COYOTTO's front (crowd/crowdData.ts `COYOTTO`), a step out from the groups of its crowd and clear of its doorman, turned to each other */
 export const COYOTTO_POSTS = { los: { x: 8.4, z: 143.3 }, berserker: { x: 8.3, z: 142.2 } } as const;
 /** by the Afterloft door, metres along the street from the record shop's door and out from it (McBibbims stands at 5.95) */
 const SUNRISE = { along: 8.3, out: 1.6 } as const;
+/** a place that is a room: nothing of his is put on the street for it */
+const indoors = (w: Where | null): boolean => w === 'club' || w === 'shop';
 const SPAWN = 90, DROP = 120, TALK = 2.6, STEP = 0.5;
 /** the cart's two bodies stay at least this far from him: past touching (0.6) and past people's personal space (0.75) */
 const KEEP = 0.8;
@@ -121,6 +136,7 @@ export function cartCorners(): Array<readonly [number, number]> {
 
 const S = new THREE.Vector3(), E = new THREE.Vector3(), H = new THREE.Vector3(), A = new THREE.Vector3(), B = new THREE.Vector3(), P = new THREE.Vector3(), EL = new THREE.Vector3();
 const goal = new THREE.Vector3(), bend = new THREE.Vector3(), PQ = new THREE.Quaternion(), IQ = new THREE.Quaternion(), DQ = new THREE.Quaternion();
+const BARE_HAND = new THREE.Vector3(0, -0.28, 0);
 /** turns `o` so that the direction `from` becomes `to` (both in the world; both are used up) */
 function aim(o: THREE.Object3D, from: THREE.Vector3, to: THREE.Vector3): void {
   DQ.setFromUnitVectors(from.normalize(), to.normalize());
@@ -128,10 +144,11 @@ function aim(o: THREE.Object3D, from: THREE.Vector3, to: THREE.Vector3): void {
   o.quaternion.premultiply(IQ.copy(PQ).invert().multiply(DQ).multiply(PQ));
   o.updateMatrixWorld(true);
 }
-/** puts the right hand on a point of the world, the elbow pointing `way`; false when this body has no hand to measure */
-export function holdRight(m: HumanModel, at: THREE.Vector3, way: THREE.Vector3): boolean {
-  const hand = (m.group.userData.hands as { holdR?: THREE.Vector3 } | undefined)?.holdR, arm = m.arms[1], el = m.elbows[1];
-  if (!hand) return false;
+/** puts a hand (1 the right) on a point of the world, the elbow pointing `way` */
+export function holdHand(m: HumanModel, side: 0 | 1, at: THREE.Vector3, way: THREE.Vector3): void {
+  const hands = m.group.userData.hands as { holdL?: THREE.Vector3; holdR?: THREE.Vector3 } | undefined;
+  // a figure with no skinned hands: the end of its forearm
+  const hand = (side ? hands?.holdR : hands?.holdL) ?? BARE_HAND, arm = m.arms[side], el = m.elbows[side];
   arm.updateWorldMatrix(true, true);
   arm.getWorldPosition(S); el.getWorldPosition(E); el.localToWorld(H.copy(hand));
   const u = S.distanceTo(E), f = E.distanceTo(H), d = Math.min(S.distanceTo(at), (u + f) * 0.99);
@@ -143,7 +160,6 @@ export function holdRight(m: HumanModel, at: THREE.Vector3, way: THREE.Vector3):
   aim(arm, E.sub(S), B);
   el.getWorldPosition(E); el.localToWorld(H.copy(hand));
   aim(el, H.sub(E), A.copy(at).sub(EL));
-  return true;
 }
 
 // ---------------------------------------------------------------- the two
@@ -170,6 +186,8 @@ export class Friend {
   arrived = false;
   /** wanted with the cart whatever the hour or day */
   booked = false;
+  /** how fast he goes while led */
+  pace = CART_SPEED;
   readonly from: Vec2 = { x: 0, z: 0 };
   constructor(readonly key: Name, readonly who: string, readonly spec: PedSpec, readonly lead: number) {}
 }
@@ -187,27 +205,42 @@ export class Friends {
   private day = 0;
   private lastHour = -1;
   private player: Vec2 = { x: 0, z: 0 };
-  private camera: THREE.PerspectiveCamera | null = null;
+  camera: THREE.PerspectiveCamera | null = null;
+  /** the game's renderer, seen as the street is drawn: for the job's one picture */
+  renderer: THREE.WebGLRenderer | null = null;
+  /** FRIENDS3: "Golden Hour" (friendsShoot.ts), once the host hands over missions that can run it */
+  shoot: ShootJob | null = null;
   private readonly frustum = new THREE.Frustum();
   private readonly sphere = new THREE.Sphere(new THREE.Vector3(), 1.4);
   private readonly proj = new THREE.Matrix4();
   private unhook: (() => void) | null = null;
   private readonly tmp: Vec2 = { x: 0, z: 0 };
+  private readonly inside: FriendsInside;
 
   constructor(private readonly o: FriendsOptions) {
+    this.inside = new FriendsInside(this, (b, on) => o.host.solid?.(b, on));
+    roomGuests.current = this.inside;
     // the camera that draws the street: nobody is put down or taken away in front of it
     const scene = o.scene as THREE.Scene | undefined;
     if (scene?.isScene) {
       const before = scene.onBeforeRender;
-      const mine: THREE.Scene['onBeforeRender'] = (...a) => { before.apply(scene, a); const c = a[2] as THREE.PerspectiveCamera; if (c.isPerspectiveCamera) this.camera = c; };
+      const mine: THREE.Scene['onBeforeRender'] = (...a) => { before.apply(scene, a); const c = a[2] as THREE.PerspectiveCamera; if (c.isPerspectiveCamera && !(a[3] as unknown as { texture?: { isPhoto?: boolean } } | null)?.texture?.isPhoto) { this.camera = c; this.renderer = a[0]; } };
       scene.onBeforeRender = mine;
       this.unhook = () => { if (scene.onBeforeRender === mine) scene.onBeforeRender = before; };
     }
   }
 
-  connect(missions: JobHost): void { this.missions = missions; }
+  connect(missions: JobHost, bag?: Bag): void {
+    this.missions = missions;
+    this.shoot?.dispose();
+    this.shoot = typeof (missions as Partial<ShootHost>).start === 'function' && !this.o.lite ? new ShootJob(this, missions as ShootHost, bag ?? null) : null;
+  }
+  get host(): CameoHost { return this.o.host; }
+  get scene(): THREE.Object3D | undefined { return this.o.scene; }
 
   get all(): readonly Friend[] { return [this.los, this.berserker]; }
+  /** where the player is (a room's own world coordinates when in one) */
+  get playerPos(): Vec2 { return this.player; }
 
   // ---- for a job that takes Berserker and the cart somewhere (FRIENDS3). Not on the phone tier: there is no cart there.
 
@@ -229,7 +262,7 @@ export class Friends {
   /** back to his own day: he goes, or changes, when nobody is looking */
   release(): void {
     const f = this.berserker;
-    f.booked = false; f.halted = false; f.arrived = false;
+    f.booked = false; f.halted = false; f.arrived = false; f.pace = CART_SPEED;
     if (f.doing === 'led' && f.ped) this.join(f, 'cart');      // round the block with it until the hour says otherwise
   }
 
@@ -238,12 +271,13 @@ export class Friends {
     this.clock += dt; this.player = s.pos; this.hour = clock24(s.hour);
     if (s.day !== undefined) this.day = s.day; else if (this.lastHour >= 0 && this.hour < this.lastHour - 12) this.day++;
     this.lastHour = this.hour;
-    const los = losWhere(this.hour);
+    const los = losWhere(this.hour, this.day);
     this.los.want = los === 'door' && this.o.sunrise === false ? null : los;
     let b = berserkerWhere(this.hour, this.day);
     if (b === 'cart' && this.o.lite) b = 'walk';
     this.berserker.want = this.berserker.booked && !this.o.lite ? 'cart' : b;
     this.lookOut();
+    this.shoot?.update(dt, s, this.day);
     for (const f of this.all) if (f.ped) this.move(f, dt);
     this.towCart();
     this.acc += dt;
@@ -253,7 +287,7 @@ export class Friends {
   }
 
   /** Is that spot somewhere the player could see: inside the camera's view and near enough to make out. Walls are not asked about. */
-  private seen(at: Vec2): boolean {
+  seen(at: Vec2): boolean {
     if (this.o.host.seen) return this.o.host.seen(at);
     const cam = this.camera;
     if (!cam || hyp(at.x - this.player.x, at.z - this.player.z) > 80) return false;
@@ -285,7 +319,11 @@ export class Friends {
   private keep(f: Friend, dt: number): void {
     if (f.ped && !this.o.host.peds().includes(f.ped)) this.gone(f);
     const p = f.ped;
-    if (!p) { if (f.want) this.arrive(f, f.want, dt); return; }
+    if (!p) {
+      if (indoors(f.want)) this.inside.preload(this.player);
+      else if (f.want) this.arrive(f, f.want, dt);
+      return;
+    }
     const d = this.dist(p.body.pos);
     if (f.doing === 'led') return;      // the job has him: it lets him go
     if (d > DROP) { this.remove(f); return; }
@@ -294,6 +332,7 @@ export class Friends {
     if (!this.seen(p.body.pos) && !(f.doing === 'cart' && this.cart && this.seen(this.cart.axle))) { this.remove(f); return; }
     if (f.doing === 'cart') return;      // the cart goes on until it is out of sight
     if (f.want === 'walk') { this.join(f, 'walk'); return; }      // from a door: he just sets off
+    if (indoors(f.want)) return;      // due in a room: he carries on until nobody is looking
     if (f.doing !== 'walk' && f.want) { f.doing = 'walk'; this.join(f, 'walk'); }      // standing and wanted elsewhere: a stroll until unseen
   }
 
@@ -307,7 +346,7 @@ export class Friends {
   }
 
   /** The realistic body is fetched by name before he is put down, and waited for as long as it takes; on phones and "Classic" there is nothing to wait for. */
-  private bodyReady(f: Friend): boolean {
+  bodyReady(f: Friend): boolean {
     const want = rocketOptions.want, name = NAMED[f.spec.seed!]?.body;
     if (!want || !name) return true;
     for (let i = 0; i < rocketCount(); i++) if (rocketTemplate(i)?.entry.name === name) return true;
@@ -378,7 +417,7 @@ export class Friends {
       const h = p.body.heading, c = Math.cos(h), s = Math.sin(h);
       goal.set(this.cart!.handle.x, groundAt(p.body.pos.x, p.body.pos.z) + HANDLE_Y, this.cart!.handle.z);
       bend.set(c * 0.6 - s * 0.8, 0, s * 0.6 + c * 0.8);      // the elbow out to the right and back
-      holdRight(m, goal, bend);
+      holdHand(m, 1, goal, bend);
     };
   }
 
@@ -423,8 +462,9 @@ export class Friends {
       const to = f.path[f.next];
       if (f.next === f.path.length - 1 && hyp(to.x - pos.x, to.z - pos.z) < 0.3) f.arrived = true;
       const stop = f.arrived || f.halted || this.inTheWay(f, to) || this.mustWait(pos, to);
-      sc.x = stop ? pos.x : to.x; sc.z = stop ? pos.z : to.z; sc.speed = CART_SPEED;
-      sc.face = stop ? (dp < 4.5 ? headingTo(this.player.x - pos.x, this.player.z - pos.z) : sc.face) : headingTo(to.x - pos.x, to.z - pos.z);
+      sc.x = stop ? pos.x : to.x; sc.z = stop ? pos.z : to.z; sc.speed = f.pace;
+      // standing, he does not turn about: the cart hangs from his hand, and its screens would swing round with him
+      sc.face = stop ? sc.face : headingTo(to.x - pos.x, to.z - pos.z);
       return;
     }
     if (f.doing === 'walk' || f.doing === 'cart') {
@@ -454,13 +494,15 @@ export class Friends {
     return (f.doing === 'cart' || f.doing === 'led') && !!this.cart && hyp(this.player.x - (this.cart.handle.x + this.cart.axle.x) / 2, this.player.z - (this.cart.handle.z + this.cart.axle.z) / 2) < 1.0;
   }
 
-  /** at the kerb of the cross street, while a car is on its way */
+  /** at the kerb of a cross street, while a car is on its way */
   private mustWait(pos: Vec2, to: Vec2): boolean {
-    const atKerb = (pos.z >= CROSSING.z1 - 0.5 && pos.z < CROSSING.z1 + 1.5 && to.z < pos.z) || (pos.z <= CROSSING.z0 + 0.5 && pos.z > CROSSING.z0 - 1.5 && to.z > pos.z);
-    if (!atKerb || Math.abs(pos.x - CROSSING.x) > 3) return false;
-    for (const v of this.o.host.cars?.() ?? []) {
-      const { pos: c, vel } = v.body, dx = CROSSING.x - c.x, dz = -c.z;
-      if (vel.x * vel.x + vel.z * vel.z > 2 && hyp(dx, dz) < 18 && dx * vel.x + dz * vel.z > 0) return true;
+    for (const c0 of CROSSINGS) {
+      const atKerb = (pos.z >= c0.z1 - 0.5 && pos.z < c0.z1 + 1.5 && to.z < pos.z) || (pos.z <= c0.z0 + 0.5 && pos.z > c0.z0 - 1.5 && to.z > pos.z);
+      if (!atKerb || Math.abs(pos.x - c0.x) > 3) continue;
+      for (const v of this.o.host.cars?.() ?? []) {
+        const { pos: c, vel } = v.body, dx = c0.x - c.x, dz = (c0.z0 + c0.z1) / 2 - c.z;
+        if (vel.x * vel.x + vel.z * vel.z > 2 && hyp(dx, dz) < 18 && dx * vel.x + dz * vel.z > 0) return true;
+      }
     }
     return false;
   }
@@ -510,6 +552,7 @@ export class Friends {
 
   /** The action key near one of them: he has a word. */
   talk(pos: Vec2, heading: number): boolean {
+    if (this.shoot?.talkStranger(pos)) return true;
     for (const f of this.all) {
       const p = f.ped;
       if (!p) continue;
@@ -521,6 +564,7 @@ export class Friends {
       // a word stops him for a moment
       if (this.clock >= f.asideUntil) { f.aside.x = p.body.pos.x; f.aside.z = p.body.pos.z; }
       f.asideUntil = this.clock + 3;
+      if (f.key === 'berserker' && this.shoot?.talk()) return true;
       const lines = FRIEND_LINES[f.key];
       this.say(f.who, lines[f.seq++ % lines.length]);
       return true;
@@ -529,6 +573,9 @@ export class Friends {
   }
 
   dispose(): void {
+    this.shoot?.dispose(); this.shoot = null;
+    this.inside.leave();
+    if (roomGuests.current === this.inside) roomGuests.current = null;
     for (const f of this.all) this.remove(f);
     this.dropCart();
     this.unhook?.(); this.unhook = null;

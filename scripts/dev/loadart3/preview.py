@@ -11,7 +11,12 @@ def pv(*a, **k):
         e = o.evaluated_get(dg); me = e.to_mesh(); me.calc_loop_triangles(); n = len(me.loop_triangles)
         if not n: continue
         v = np.empty(len(me.vertices)*3); me.vertices.foreach_get('co', v); v = np.c_[v.reshape(-1, 3), np.ones(len(v)//3)] @ np.array(o.matrix_world).T @ C.T
-        t = np.empty(n*3, 'i'); me.loop_triangles.foreach_get('vertices', t); t = t.reshape(-1, 3); a, b, c = v[t[:, 0], :3], v[t[:, 1], :3], v[t[:, 2], :3]
+        t = np.empty(n*3, 'i'); me.loop_triangles.foreach_get('vertices', t); t = t.reshape(-1, 3)
+        gone = [i for i, m in enumerate(me.materials) if m and m.name == 'gone']      # LOADART6: polygons a cameo does not draw
+        if gone:
+            mi = np.empty(n, 'i'); me.loop_triangles.foreach_get('material_index', mi); t = t[~np.isin(mi, gone)]; n = len(t)
+            if not n: continue
+        a, b, c = v[t[:, 0], :3], v[t[:, 1], :3], v[t[:, 2], :3]
         nn = np.cross(b-a, c-a); ar = np.linalg.norm(nn, axis=1)/2; nn /= ar[:, None]*2+1e-12; d = np.maximum(-(a+b+c)[:, 2]/3, .2)
         m = np.clip(ar*(f/d)**2*2.5, 1, 40000).astype(int); m[(a[:, 2] > 0) & (b[:, 2] > 0)] = 0
         i = np.repeat(np.arange(n), m)

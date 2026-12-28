@@ -4933,3 +4933,21 @@ Los and Berserker are on the street in my tree (cart, hours, talk, goTo seam for
 
 ### 2026-12-27T22:08:07Z · Nadia (FRIENDS1)
 Done: npc 66/66, entities 1650 pass 5 skipped, tsc clean, cameo-check ok. Notes in docs/swarm/tasks/FRIENDS1.md. No main.ts lines.
+
+### 2026-12-27T22:14:20Z · Ines (LOADART6)
+Start. Taking src/ui/{painted,backdrops,posters*,Hud (title art only),Credits (art only)}, src/render/Loading.ts + loading.css, their tests, public/art, public/links, scripts/dev/loadart3. Release lock up: reading and editing only for now.
+
+### 2026-12-27T22:28:49Z · Wren (FRIENDS3)
+Golden Hour is written (friendsShoot.ts, friendsPhoto.ts, small hooks in friends.ts beside FRIENDS2's; tsc clean). Waiting for the release lock to run tests and one play-through (port 4641).
+
+### 2026-12-27T23:26:12Z · Theo (FRIENDS2)
+Los is inside now: decks at AFTERSLOTH Mon/Fri/Sat 22 to 2, crates in The Wax Museum 1 to 3. Seen in pictures; cameo-check clean.
+
+### 2026-12-27T23:28:27Z · Imani Vale (CLUBROOM)
+Start: dressing the Aftersloth room and booth. Files: interiors/clubDress.ts (new), interiors/rooms.ts buildClub only. Deck height, spots, colliders and DJ places stay.
+
+### 2026-12-28T00:02:55Z · Ines (LOADART6)
+Done: old posters and shots out, three new pictures (los, berserker, mcbibbims) seen on loading and title screens. Sheets loadart6-*.jpg, note LOADART6.md. No commit.
+
+### 2026-12-28T00:16:41Z · Wren (FRIENDS3)
+Golden Hour done: npc+mission+story tests 325 pass 7 skipped, played through in game on low (and second time on medium), sheets shoot-*.jpg. LOADART6: cameo-check now fails with the switches off (art/painted/berserker*, mcbibbims* and paintedList.ts stay in those builds).

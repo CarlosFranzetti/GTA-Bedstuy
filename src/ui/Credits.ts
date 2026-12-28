@@ -1,7 +1,7 @@
 import './credits.css';
 import { AI_NOTE, DIRECTORS, DISCLAIMER, OWNER, STUDIO_LEAD, TEAMS, THANKS, type CreditPerson } from './creditsData';
 import { badge } from './creditsBadges';
-import { BACKDROPS, backdropUrl } from './backdrops';
+import { PAINTED, paintedUrl } from './painted';
 import type { NavDir } from '@/core/Gamepad';
 
 export interface CreditsOptions {
@@ -215,13 +215,12 @@ export class Credits {
     const root = this.root;
     const art = this.el('div', 'cr-art', undefined, root);
     art.setAttribute('aria-hidden', 'true');
-    const img = this.doc.createElement('img'); // the last backdrop shot, very dark; absent in the single-file build
+    const img = this.doc.createElement('img'); // the last painted picture, very dark; absent in the single-file build
     img.alt = '';
     img.addEventListener('load', () => img.classList.add('on'));
     img.addEventListener('error', () => img.remove());
-    const shot = BACKDROPS[BACKDROPS.length - 1];
-    const url = shot ? backdropUrl(this.doc, shot.file) : null;
-    if (shot && url) { img.style.objectPosition = shot.pos; img.src = url; art.appendChild(img); }
+    const shot = PAINTED[PAINTED.length - 1];
+    if (shot) { img.style.objectPosition = shot.pos; img.src = paintedUrl(this.doc, shot.id, ''); art.appendChild(img); }
     this.el('div', 'cr-shade', undefined, root);
     const x = this.el('button', 'cr-x', '✕', root);
     x.type = 'button';

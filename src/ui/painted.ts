@@ -1,12 +1,19 @@
 /**
  * Painted loading pictures (LOADART4, 26 Dec 2026): our cast rendered from open 3D people and painted over (scripts/dev/loadart3).
  * Each picture is three files under public/art/painted: <id>.webp (1920x1080), <id>-p.webp (upright phone) and <id>-w.webp
- * (wide phone, 1600x740). Hosted and native builds only (POSTERS_ON). The flat story posters stay on the title screen.
+ * (wide phone, 1600x740). Hosted and native builds only (PAINTED_ON): the loading screen, the title screen and the credits.
  */
 import './painted.css';
-import { PAINTED, type PaintedPicture } from './paintedList';
+import { PAINTED as EVERYBODY, type PaintedPicture } from './paintedList';
+import { PAINTED_CAMEO, PAINTED_FRIENDS } from './paintedCameos';
 
-export { PAINTED, type PaintedPicture };
+export type { PaintedPicture };
+
+/** the first picture is the one the page itself carries (vite.config.ts); the cameos come in between the others */
+export const PAINTED: readonly PaintedPicture[] = [EVERYBODY[0]!, ...PAINTED_FRIENDS.slice(0, 1), EVERYBODY[1]!, ...PAINTED_FRIENDS.slice(1), EVERYBODY[2]!, ...PAINTED_CAMEO, ...EVERYBODY.slice(3)];
+
+/** True in the hosted and native builds, where public/art exists. */
+export const PAINTED_ON: boolean = (() => { try { return import.meta.env?.VITE_HOSTED === '1'; } catch { return false; } })();
 
 /** Milliseconds a picture stays up; the cross-fade (1.4 s) is inside it. */
 export const PAINTED_MS = 8000;

@@ -1,16 +1,14 @@
 /**
- * Boot loading screen. Hosted and native builds: painted story pictures (src/ui/painted.ts), full bleed, one story line or tip, a thin progress line. Otherwise, as before: full-bleed in-engine shots of our own world (src/ui/backdrops.ts) cycling slowly with a crossfade and a
- * gentle drift; the logo lockup; one tip; a load bar with a human stage label and a percentage that never moves back and never
- * reads 100 % until loading is done; the fan-tribute disclaimer. With no art files (the single-file build) it shows the graded
- * dark backdrop and looks the same otherwise. Safe to use before the game exists.
+ * Boot loading screen. Hosted and native builds: painted story pictures (src/ui/painted.ts), full bleed, one story line a picture and
+ * a thin progress line. The single-file build has no picture files: graffiti panels drawn in code (src/ui/loadart), or the graded dark
+ * backdrop where there is no 2D canvas; the logo lockup, tips, a load bar with a human stage label and a percentage that never moves
+ * back and never reads 100 % until loading is done; the fan-tribute disclaimer. Safe to use before the game exists.
  * Hooks (constructor options): onShow when it appears, onFirstGesture on the first click/tap/key while it is up (the
  * moment browsers allow audio, so the loading tune can start), onHide when it starts to fade.
  */
 import './loading.css';
-import { LOADING_ART, artPool, backdropUrl, isPoster, type Backdrop } from '@/ui/backdrops';
 import { LoadArt, sprayBarImage } from '@/ui/loadart';
-import { POSTERS_ON } from '@/ui/posters';
-import { PaintedStage, type PaintedPicture } from '@/ui/painted';
+import { PaintedStage, PAINTED_ON, type PaintedPicture } from '@/ui/painted';
 
 export type StepState = 'pending' | 'active' | 'done' | 'skipped';
 
@@ -51,7 +49,7 @@ export function nextPaint(): Promise<void> {
   });
 }
 
-/** Milliseconds each shot stays up (the crossfade is inside this), and each tip. */
+/** Milliseconds each drawn panel stays up (the crossfade is inside this), and each tip. */
 export const PANEL_MS = 8000;
 export const TIP_MS = 6500;
 
@@ -73,10 +71,9 @@ export interface LoadingHooks {
   onFirstGesture?: () => void;
   /** Fires once, when the screen starts to fade out. */
   onHide?: () => void;
-  /** Painted story pictures instead of the panels and shots. Default: on in the hosted and native builds, which ship the files. */
-  posters?: boolean;
+  /** Painted story pictures instead of the drawn panels. Default: on in the hosted and native builds, which ship the files. */
+  painted?: boolean;
 }
-
 
 export class LoadingScreen {
   readonly root: HTMLElement;
@@ -88,19 +85,17 @@ export class LoadingScreen {
   private readonly chip: HTMLButtonElement;
   /** Two stacked pictures; the one in front fades out while the other fades in. */
   private readonly layers: [HTMLImageElement, HTMLImageElement];
-  /** Indexes into BACKDROPS whose file loaded, in list order. */
-  private readonly ready: number[] = [];
   private front: 0 | 1 = 0;
   private current = -1;
   private readonly labels = new Map<string, string>();
   private readonly weights = new Map<string, number>();
   private readonly states = new Map<string, StepState>();
   private shown = 0;
-  /** Graffiti panels drawn in code (src/ui/loadart); null when there is no 2D canvas, then the shots above are used. */
+  /** Graffiti panels drawn in code (src/ui/loadart); null when there is no 2D canvas, then the dark backdrop shows. */
   private art: LoadArt | null = null;
   private artAt = 0;
   /** Painted pictures (hosted and native builds); null where their files do not ship. */
-  private posters: PaintedStage | null = null;
+  private painted: PaintedStage | null = null;
   private readonly marks: HTMLElement[] = [];
   private swaps = 0;
   private tip = 0;
@@ -159,10 +154,10 @@ export class LoadingScreen {
     parent.appendChild(root);
     this.tipEl.textContent = LOADING_TIPS[0] ?? '';
     this.refresh();
-    if (this.hooks.posters ?? POSTERS_ON) this.startPosters();
-    else if (!this.startArt()) this.probe();
+    if (this.hooks.painted ?? PAINTED_ON) this.startPainted();
+    else this.startArt();
 
-    // rotation: the next loaded shot crossfades in every PANEL_MS
+    // rotation: the next drawn panel crossfades in every PANEL_MS (the painted pictures have their own clock)
     this.timers.push(setInterval(() => this.swap(), PANEL_MS));
     this.timers.push(setInterval(() => this.nextTip(), TIP_MS));
     for (const ev of LoadingScreen.GESTURES) d.addEventListener(ev, this.onGesture, true);
@@ -181,10 +176,8 @@ export class LoadingScreen {
   /** Whole percent on the bar: monotonic, and 100 only once every stage is done or skipped. */
   get percent(): number { return this.shown; }
   stateOf(id: string): StepState | undefined { return this.states.get(id); }
-  /** Index (into BACKDROPS) of the shot on screen, or -1 while none has loaded (the dark backdrop shows). */
+  /** Index of the drawn panel on screen, or -1 while there is none. */
   get shotIndex(): number { return this.current; }
-  /** How many shot files have loaded so far. */
-  get loadedShots(): number { return this.ready.length; }
   get stageLabel(): string { return this.stageEl.textContent ?? ''; }
   get tipText(): string { return this.tipEl.textContent ?? ''; }
   /** True once a user gesture was seen (the "Click for sound" chip is gone). */
@@ -210,42 +203,41 @@ export class LoadingScreen {
   }
 
   /** Painted pictures: the first one is preloaded by the page itself (vite.config.ts), so it is up as soon as the script runs. */
-  private startPosters(): void {
-    this.root.classList.add('ld-posters', 'ld-painted');
+  private startPainted(): void {
+    this.root.classList.add('ld-painted');
     const stage = this.layers[0].parentElement ?? this.root;
-    this.posters = new PaintedStage(this.doc, stage, { onShow: (p) => this.onPoster(p) });
+    this.painted = new PaintedStage(this.doc, stage, { onShow: (p) => this.onPicture(p) });
   }
 
   /** Each picture brings its own lead (small, above) and line (large). */
-  private onPoster(p: PaintedPicture): void {
+  private onPicture(p: PaintedPicture): void {
     this.doc.getElementById('ld-boot')?.remove(); // the page's own copy of the first picture, shown while the script loaded
     this.tipEl.textContent = p.line;
     this.tipEl.dataset.lead = p.lead;
     this.tipEl.classList.add('ld-story');
-    this.root.dataset.poster = p.id;
+    this.root.dataset.picture = p.id;
   }
 
-  /** Graffiti panels: each is drawn once, shown as an image, and its canvas freed at once (src/ui/loadart). False: no canvas, use the shots. */
-  private startArt(): boolean {
+  /** Graffiti panels: each is drawn once, shown as an image, and its canvas freed at once (src/ui/loadart). Without a canvas the dark backdrop stays. */
+  private startArt(): void {
     const win = this.doc.defaultView;
-    if (!win) return false;
+    if (!win) return;
     let phone = win.innerWidth <= 820;
     try { phone = phone || (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches); } catch { /* keep */ }
     const art = LoadArt.create(this.doc, ((Date.now() ^ ((Math.random() * 2147483647) | 0)) >>> 0), phone);
-    if (!art) return false;
+    if (!art) return;
     this.art = art;
     this.root.classList.add('ld-spray');
     const bar = sprayBarImage(this.doc, 7);
     if (bar) this.root.style.setProperty('--ld-bar', `url(${bar})`);
     void art.next().then((u) => { if (u && !this.hidden && this.current < 0) this.showUrl(u); });
-    return true;
   }
 
-  /** Shows a panel image on the front layer (same crossfade and push-in as the shots). */
+  /** Shows a panel image on the front layer (crossfade and a gentle push-in). */
   private showUrl(url: string): void {
     const next = (this.current < 0 ? this.front : 1 - this.front) as 0 | 1;
     const img = this.layers[next], old = this.layers[this.front];
-    img.src = url; img.style.objectPosition = '50% 50%';
+    img.src = url;
     img.classList.remove('on'); void img.offsetWidth; img.classList.add('on');
     if (old !== img) old.classList.remove('on');
     this.front = next;
@@ -261,54 +253,12 @@ export class LoadingScreen {
     if (list.length > 1) this.showUrl(list[(this.artAt + 1) % list.length]!);
   }
 
-  /** Starts loading every shot; each one that arrives joins the rotation, and the first to arrive is shown at once. */
-  private probe(): void {
-    const Img = this.doc.defaultView?.Image;
-    if (!Img) return;
-    LOADING_ART.forEach((b, i) => {
-      const url = backdropUrl(this.doc, b.file);
-      if (!url) return;
-      const im = new Img();
-      im.onload = (): void => {
-        if (this.hidden) return;
-        this.ready.push(i);
-        this.ready.sort((x, y) => x - y);
-        // the first picture to arrive is shown at once; a poster replaces an in-engine shot as soon as it arrives
-        if (this.current < 0 || (isPoster(i) && !isPoster(this.current))) this.show(i);
-      };
-      im.onerror = (): void => { /* no art in this build: the dark backdrop stays */ };
-      im.src = url;
-    });
-  }
-
-  /** Brings shot `i` to the front over the other layer. */
-  private show(i: number): void {
-    const b: Backdrop | undefined = LOADING_ART[i];
-    const url = b ? backdropUrl(this.doc, b.file) : null;
-    if (!b || !url) return;
-    const next = (this.current < 0 ? this.front : 1 - this.front) as 0 | 1;
-    const img = this.layers[next];
-    const old = this.layers[this.front];
-    img.src = url;
-    img.style.objectPosition = b.pos;
-    // restart the drift animation on the incoming layer
-    img.classList.remove('on'); void img.offsetWidth; img.classList.add('on');
-    if (old !== img) old.classList.remove('on');
-    this.front = next;
-    this.current = i;
-  }
-
   private swap(): void {
-    if (this.posters) return; // the stage has its own clock
-    if (this.art) { this.swapArt(); return; }
-    const pool = artPool(this.ready);
-    if (this.hidden || pool.length < 2) return;
-    const at = pool.indexOf(this.current);
-    this.show(pool[(at + 1) % pool.length]!);
+    if (this.art) this.swapArt();
   }
 
   private nextTip(): void {
-    if (this.posters?.picture) return; // the pictures tell the opening of the story: no tips in between
+    if (this.painted?.picture) return; // the pictures tell the opening of the story: no tips in between
     this.tip = (this.tip + 1) % LOADING_TIPS.length;
     this.tipEl.textContent = LOADING_TIPS[this.tip] ?? '';
   }
@@ -340,7 +290,7 @@ export class LoadingScreen {
         this.root.remove();
         for (const l of this.layers) l.removeAttribute('src');
         this.doc.getElementById('ld-boot')?.remove();
-        this.posters?.release(); this.posters = null;
+        this.painted?.release(); this.painted = null;
         this.art?.release(); this.art = null; // panel images and their memory go back once the screen is gone
         resolve();
       }, fadeMs);

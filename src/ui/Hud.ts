@@ -4,8 +4,7 @@ import type { InputMode } from '@/core/Input';
 import { GAME_BINDINGS, glyphFor } from '@/core/Bindings';
 import { controlsLines } from '@/core/ControlsHelp';
 import { DISCLAIMER } from './creditsData';
-import { BACKDROPS, backdropUrl } from './backdrops';
-import { POSTERS_ON, PosterStage } from './posters';
+import { PAINTED_ON, PaintedStage } from './painted';
 import { HAND_ICONS } from '@/game/combat/icons';
 import type { HandsHudState } from '@/game/combat/items';
 
@@ -56,9 +55,6 @@ const SPEED_BAR_MAX = 140;
 
 const FADE_MS = 400;
 const MAX_STARS = 3;
-/** Title backdrops: the in-engine shots (src/ui/backdrops.ts), one at a time, changing every TITLE_ART_MS. Missing in the single-file build, which keeps the graded dark backdrop. */
-const TITLE_ART = BACKDROPS;
-export const TITLE_ART_MS = 9000;
 
 /**
  * Prompt prefixes the game may send (a key name, a touch caption or a pad button): they stand for the "enter / exit" action and
@@ -146,7 +142,9 @@ export class Hud {
   private hitMarkAt = -1e9;
   private lastShots = 0;
 
-  constructor(root: HTMLElement) {
+  /** `opts.painted`: show the title pictures (default: on in the builds that ship the files). */
+  constructor(root: HTMLElement, opts: { painted?: boolean } = {}) {
+    this.paintedTitle = opts.painted ?? PAINTED_ON;
     this.doc = root.ownerDocument;
     this.rootEl = root;
     root.classList.add('hud-root');
@@ -233,7 +231,7 @@ export class Hud {
     this.splashEl = this.make('div', 'hud-splash');
     const art = this.make('div', 'hud-art');
     art.setAttribute('aria-hidden', 'true');
-    this.loadArt(art);
+    this.artHost = art;
     const shade = this.make('div', 'hud-shade');
     const barT = this.make('div', 'hud-bar top'), barB = this.make('div', 'hud-bar bot');
     const by = this.make('p', 'hud-by');
@@ -555,57 +553,28 @@ export class Hud {
     }
   }
 
-  /** Title illustration (public/art, hosted and native builds). Missing files (the single-file artifact) leave the graded dark backdrop. */
-  private loadArt(host: HTMLElement): void {
-    this.artHost = host;
-    if (this.storyPosters) return; // the story posters are built when the title screen opens (showSplash) and let go when it closes
-    for (const shot of TITLE_ART) {
-      const img = this.doc.createElement('img');
-      img.alt = '';
-      img.style.objectPosition = shot.pos;
-      img.decoding = 'async';
-      // the first picture to arrive shows at once; the others join the rotation (see cycleArt)
-      img.addEventListener('load', () => { this.artReady.push(img); if (this.artReady.length === 1) img.classList.add('on'); });
-      img.addEventListener('error', () => img.remove());
-      const url = backdropUrl(this.doc, shot.file);
-      if (!url) continue;
-      img.src = url;
-      host.appendChild(img);
-    }
-  }
-
-  /** Hosted and native builds: the title screen shows the story posters (src/ui/posters.ts), not the in-engine shots. */
-  private readonly storyPosters: boolean = POSTERS_ON;
+  /**
+   * Title pictures: the painted ones (src/ui/painted.ts), hosted and native builds only. They are built when the title screen opens and
+   * let go when it closes. The single-file artifact has no picture files and keeps the graded dark backdrop.
+   */
+  private readonly paintedTitle: boolean;
   private artHost: HTMLElement | null = null;
-  private posters: PosterStage | null = null;
-  /** Title pictures that have loaded, and which one is up. */
-  private readonly artReady: HTMLImageElement[] = [];
-  private artAt = 0;
-  private artTimer: ReturnType<typeof setInterval> | null = null;
-  /** Brings the next loaded title picture up (the CSS cross-fades `.on`). */
-  private cycleArt(): void {
-    if (this.artReady.length < 2) return;
-    this.artReady[this.artAt % this.artReady.length]?.classList.remove('on');
-    this.artAt = (this.artAt + 1) % this.artReady.length;
-    this.artReady[this.artAt]?.classList.add('on');
-  }
+  private pictures: PaintedStage | null = null;
 
   showSplash(): void {
     this.clearFadeTimer();
     this.splashEl.classList.remove('fading');
     this.splashEl.style.display = '';
-    if (this.storyPosters) { if (this.artHost && !this.posters) this.posters = new PosterStage(this.doc, this.artHost, { bleed: true }); }
-    else if (this.artTimer === null) this.artTimer = setInterval(() => this.cycleArt(), TITLE_ART_MS);
+    if (this.paintedTitle && this.artHost && !this.pictures) this.pictures = new PaintedStage(this.doc, this.artHost);
     this.onSplash?.(true);
   }
 
   hideSplash(): void {
     this.clearFadeTimer();
-    if (this.artTimer !== null) { clearInterval(this.artTimer); this.artTimer = null; }
     this.splashEl.classList.add('fading');
     this.fadeTimer = setTimeout(() => {
       this.fadeTimer = null;
-      this.posters?.release(); this.posters = null;
+      this.pictures?.release(); this.pictures = null;
       this.splashEl.style.display = 'none';
     }, FADE_MS);
     this.onSplash?.(false);

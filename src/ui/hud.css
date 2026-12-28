@@ -355,8 +355,8 @@ body.ui-panel-open .hud-card { display: none !important; }
   .hud-station { top: calc(max(12px, env(safe-area-inset-top, 0px)) + 4px); width: calc(100% - 32px); }
 }
 
-/* ---- title screen: a clean in-engine shot of our own street (public/art/shot-*.webp, hosted and native only; the single-file
-   artifact has no art and shows the graded dark backdrop), slow drift, a soft dark gradient under the type, thin letterbox,
+/* ---- title screen: the painted pictures (src/ui/painted.ts, hosted and native only; the single-file artifact has none and shows
+   the graded dark backdrop), a soft dark gradient under the type, thin letterbox,
    condensed logo lockup low left, small tidy type. */
 .hud-splash {
   --ink: #0a0910; --gold: #f2c230;
@@ -376,12 +376,8 @@ body.ui-panel-open .hud-card { display: none !important; }
 .hud-splash.fading { opacity: 0; pointer-events: none; }
 
 .hud-art { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-.hud-art > img {
-  position: absolute; inset: -3%; width: 106%; height: 106%; object-fit: cover; opacity: 0;
-  transition: opacity 1400ms ease; animation: hud-drift 30s ease-in-out infinite alternate;
-}
-.hud-art > img.on { opacity: 1; }
-@keyframes hud-drift { from { transform: scale(1) translate3d(0, 0, 0); } to { transform: scale(1.045) translate3d(-1.2%, -0.6%, 0); } }
+/* the stage's own shade is for the loading screen's words: here .hud-shade does that job, under the lockup */
+.hud-art .pa-stage::after { content: none; }
 .hud-shade {
   position: absolute; inset: 0; pointer-events: none;
   background:
@@ -451,7 +447,6 @@ body.ui-panel-open .hud-card { display: none !important; }
   }
 
   .hud-start,
-  .hud-art > img,
   .hud-stars.pulse,
   .hud-card.in,
   .hud-toast {

@@ -146,7 +146,7 @@ export class NpcLife {
   /** FRIENDS1: two more named regulars, only in a build with `FRIENDS_ON` (loader.ts). */
   friends: Friends | null = null;
   /** Lines become captions in the mission subtitle bar, and people start asking for favours. */
-  connect(missions: JobHost, bag?: Bag): void { this.onLine = (who, text) => { if (!missions.isActive) missions.say(who, text); }; this.jobs = new StreetJobs(this, missions); this.cameo?.connect(missions, bag); this.crowd?.connect(missions, bag); this.friends?.connect(missions); }
+  connect(missions: JobHost, bag?: Bag): void { this.onLine = (who, text) => { if (!missions.isActive) missions.say(who, text); }; this.jobs = new StreetJobs(this, missions); this.cameo?.connect(missions, bag); this.crowd?.connect(missions, bag); this.friends?.connect(missions, bag); }
   /** Once a frame after the missions: what the street has to know about the player and the weather. */
   host(dt: number, s: { pos: Vec2; inVehicle: boolean; hour: number; stars: number; raining: boolean; blocked: boolean; day?: number }): void {
     this.setStars(s.stars); if (s.raining !== this.raining) this.setRain(s.raining);

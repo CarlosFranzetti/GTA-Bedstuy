@@ -453,18 +453,6 @@ built by `scripts/anim/build-clips.mjs` from the trials listed in `scripts/anim/
   Bandai Namco Research Motion Dataset (CC BY-NC 4.0 per its README https://github.com/BandaiNamcoResearchInc/Bandai-Namco-Research-Motiondataset, ND on part of it per press coverage: non-commercial, ruled out);
   100STYLE (CC BY 4.0 per its Zenodo record https://zenodo.org/records/8127870; not needed, CMU covered the list). Mixamo is excluded (its licence does not allow passing the files on).
 
-## Title and loading pictures (SHOTS2; added 21 Nov)
-
-`public/art/shot-*.webp` (five files) are screenshots taken from the game's own renderer with a free camera, then graded. They contain nothing from outside the project. The six illustrated loading posters described in `docs/swarm/art/loading-prompts.md` were never made, so no generated image is in the repository.
-
-### Story posters (SCREENS, added 24 Dec 2026; hosted and native builds)
-
-`public/art/posters/*.webp` (24 files: a cut-out figure, a landscape and a portrait background for each of eight pictures) are original
-to this project. The figures are the game's own cast models, posed and rendered by `scripts/dev/posters/figure.html`; five backgrounds
-are pictures of the game's own streets (four of them the title pictures `public/art/shot-*.webp`) and three are small sets built in `scripts/dev/posters/props.js`; all are turned into ink and flat
-colour by our own filters (`ink.py`, `place.py`). No picture generator was used, and nothing was traced or sampled from any other
-picture. What the models and streets are themselves made of is credited in the sections above.
-
 ## Title track (THEME, 24 Dec 2026)
 
 `public/theme/title-*.mp3` (hosted and native builds; one file ships) and the three versions in `docs/swarm/theme/2026-12-24/` and `docs/swarm/voice-samples/2026-12-24-theme/`: original instrumental music
@@ -630,6 +618,12 @@ The people are our own invented cast and stand for nobody real. No lettering any
 | People `Male_Adult_04` (Pedro) and `Female_Adult_01` (Lana), clothes re-coloured, maker's print painted out | https://github.com/microsoft/Microsoft-Rocketbox | Microsoft, "Copyright (c) 2020 Microsoft" | MIT (notice carried in the in-game credits) |
 | Cars (the DanielZhabotinsky models listed in the LOADART3 table above), badges and plates removed, repainted | as above | DanielZhabotinsky | CC BY 4.0 (attribution in the in-game credits) |
 | Surfaces: old_sandstone_02, red_sandstone_wall, red_brick, brick_wall_006, white_sandstone_blocks_02, concrete_pavement_02, asphalt_04; sky light venice_sunset | https://polyhaven.com/a/<name> | Poly Haven authors, see each page | CC0 |
+
+Added 27 Dec 2026 (LOADART6): `los`, `berserker` and `mcbibbims`, the same way (`p3_los.py`, `p4_berserker.py`, `p5_mcbibbims.py`, `cameo.py`).
+People: Microsoft Rocketbox, MIT, "Copyright (c) 2020 Microsoft" (`Male_Adult_08`, `Male_Adult_10`, `Male_Adult_20`, `Delivery_Male_01`), repainted and
+reshaped by our cameo bake code. The cart, the neon coyote (the game's own drawing), the record sleeves, the coat and hat, the signs and the flyer are
+our own. Surfaces and one sky: Poly Haven, CC0 (as above); one car: DanielZhabotinsky, CC BY 4.0, badges and plates removed. Sign lettering: Anton
+(SIL OFL, already in `public/fonts/`). No photo of any person is in any of them.
 
 ## Surface photographs (PHOTOTEX, 26 Dec 2026; `src/assets/textures/photo/`, hosted and native builds only)
 

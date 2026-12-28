@@ -1,4 +1,13 @@
-# FRIENDS3: "Golden Hour", Berserker Berkshire's side job (brief by the lead, 27 Dec 2026; not started)
+# FRIENDS3: "Golden Hour", Berserker Berkshire's side job (brief by the lead, 27 Dec 2026)
+
+## Status (seat FRIENDS3, "Wren", 27 Dec ~23:30 UTC): built, tested, played through in the running game. Not committed by this seat, not heard, not played by hand. No `main.ts` line.
+- Files: `src/game/npc/friendsShoot.ts` (the job), `friendsPhoto.ts` (the one frame, the print); small hooks in `friends.ts` (`pace`, `shoot`, `renderer`, `talk`, the Lafayette kerb, no turning while he stands with the cart); `NpcLife.connect` passes the bag. Goes with `FRIENDS_ON`; no job on phones.
+- Flow: talk (pitch), talk again (taken). Battery at The Fresh New New York Deli's Throop door. Pull south past bags and a barrier (walk into them) and a person (talk) to the plain red brick north of COYOTTO (cross z 139.5, one crossing). Tape cross, hold still 3 s, flash, the screens show the frame, $120, `golden-print` item, "Mission passed".
+- Second time (story flag `golden.shot`): no errand, bags only, the red brick past The Wax Museum (cross z 11.4), $80.
+- The parked car was left out (reliable beats clever). Sunset 19:30 fails it, no retry. A load, Reset or New game drops it.
+- Pictures: `docs/swarm/teams/sheets/shoot-{offer,pull,cross,screens}.jpg` (`scripts/dev/shoot-play.mjs <out> [--again] [--q medium]`, port 4641).
+- Weak: the print has no viewer (a card for 8 s; a small copy in localStorage `gta-bedstuy.golden-print`); the sitting tape strips are simple boxes; with Los beside him a talk may go to Los; after 19:00 the turn is at the edge of COYOTTO's crowd (not seen).
+- Look first if wrong: `WALLS` (way, cross, lens) in friendsShoot.ts is hand-placed against today's fronts.
 
 Owner, 27 Dec: "He's in it make a side quest where he has to take the cart somewhere for a photo shoot". (So his friend has said yes.)
 Needs FRIENDS1 (him, the cart, `goTo` for the pair) in the tree.

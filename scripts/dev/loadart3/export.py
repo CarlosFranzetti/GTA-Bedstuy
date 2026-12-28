@@ -3,6 +3,8 @@ public/art/painted/<id>.webp (1920x1080, 150 to 250 kB), <id>-p.webp (upright, a
 import sys, os, io
 from PIL import Image
 O = os.path.dirname(os.path.abspath(__file__))+'/../../../public/art/painted'; os.makedirs(O, exist_ok=True)
+HOME = dict(los='losfiesta', berserker='berserker', mcbibbims='rocket')  # the cameos' pictures live beside their bodies
+if sys.argv[1] in HOME: O = os.path.dirname(os.path.abspath(__file__))+'/../../../cameo/'+HOME[sys.argv[1]]+'/painted'
 def save(im, name, most):
     for q in range(84, 30, -3):
         b = io.BytesIO(); im.save(b, 'WEBP', quality=q, method=6)

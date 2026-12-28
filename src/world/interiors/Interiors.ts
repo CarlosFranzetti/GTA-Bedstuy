@@ -26,6 +26,7 @@ import { playerSeat, type Seat } from '@/core/PlayerSeat';
 import { playerStyle } from '@/core/PlayerStyle';
 import { StyleDesk } from '@/game/style/desk';
 import { hideTrains, offMap } from './outdoorTrains';
+import { roomGuests } from './guests';
 
 export const FADE_SECONDS = 0.28;
 export const DRINK_PRICE = 6;
@@ -230,6 +231,7 @@ export class Interiors {
           return true;
         }
         if (interior === 'club' && !this.d.inventory.hasFlag(CLUB_SLOT_FLAG)) { this.d.onMessage?.('DJ Sloth waves you off: "Slots are for regulars. Earn one."'); return true; }
+        if (interior === 'club') roomGuests.current?.booth();
         this.d.onAction?.({ kind: 'dj', interior, venue: interior === 'club' ? 'aftersloth' : 'home' });
         return true;
       }
@@ -314,6 +316,7 @@ export class Interiors {
       this.lastPhase = phase;
       const b: Beat = { phase, bpm, level: beat ? beat.level : 0.7, index: this.beatIndex, dark: this.dark };
       room.update(this.clock, b);
+      roomGuests.current?.update(step, this.clock, b);
     }
   }
 
@@ -329,10 +332,12 @@ export class Interiors {
     this.showTrains?.();
     this.showTrains = room && this.cur && offMap(INTERIORS[this.cur]) ? hideTrains(this.d.scene) : null;
     this.active?.leave?.();
+    if (this.active) roomGuests.current?.leave();
     this.active = room;
     roomCam.mirror = null;
     this.style.dropTrial(); // STORES3: what was not paid for stays in the shop
     room?.enter?.();
+    if (room) roomGuests.current?.enter(room.id, room, this.d.materials);
   }
 
   private begin(target: InteriorId | null, at?: Spot['at']): void {

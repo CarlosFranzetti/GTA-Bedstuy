@@ -43,7 +43,7 @@ try {
     await page.close();
     // pause menu, every tab (settings also scrolled to Audio)
     page = await mk(`bg=1${mobile ? '&touch=1' : ''}`);
-    if (!noArt) await page.evaluate(() => { for (const e of [document.documentElement, document.body]) { e.style.background = 'url(/art/shot-stoop.webp) center/cover'; } });
+    if (!noArt) await page.evaluate(() => { for (const e of [document.documentElement, document.body]) { e.style.background = 'url(/art/painted/pedro.webp) center/cover'; } });
     await page.evaluate(() => window.__gui.menu.open());
     await page.waitForTimeout(500);
     const tabs = await page.$$eval('.menu-tab', (b) => b.filter((x) => !x.hidden).map((x) => x.dataset.tab));
