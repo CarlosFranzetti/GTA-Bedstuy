@@ -80,7 +80,7 @@ function idle(model: HumanModel, t: number, seed: number): void {
   model.head.rotation.y = Math.sin(t * 0.5 + seed * 2) * 0.25;
 }
 
-/** Dance: knees bend on the beat, arms pump, torso twists. */
+/** Dance: knees bend on the beat, arms pump (a positive turn at the shoulder is forward), torso twists. */
 export function danceFigure(model: HumanModel, t: number, phase: number, level: number, seed: number): void {
   const bob = Math.sin(phase * Math.PI * 2 + seed);
   const k = 0.18 + 0.5 * level;
@@ -88,8 +88,8 @@ export function danceFigure(model: HumanModel, t: number, phase: number, level: 
   model.knees[0].rotation.x = -Math.max(0, bob) * k; model.knees[1].rotation.x = -Math.max(0, -bob) * k;
   model.legs[0].rotation.x = Math.max(0, bob) * k * 0.5; model.legs[1].rotation.x = Math.max(0, -bob) * k * 0.5;
   const up = seed % 3 < 1 ? 1 : 0;
-  model.arms[0].rotation.x = -(up ? 2.4 : 0.4) * (0.4 + 0.6 * Math.max(0, bob)) * (0.5 + level);
-  model.arms[1].rotation.x = -(up ? 2.0 : 0.3) * (0.4 + 0.6 * Math.max(0, -bob)) * (0.5 + level);
+  model.arms[0].rotation.x = (up ? 2.4 : 0.4) * (0.4 + 0.6 * Math.max(0, bob)) * (0.5 + level);
+  model.arms[1].rotation.x = (up ? 2.0 : 0.3) * (0.4 + 0.6 * Math.max(0, -bob)) * (0.5 + level);
   model.elbows[0].rotation.x = 0.5 + 0.4 * bob; model.elbows[1].rotation.x = 0.5 - 0.4 * bob;
   model.torso.rotation.y = Math.sin(phase * Math.PI + seed) * 0.25 * (0.5 + level);
   model.hips.rotation.y = -model.torso.rotation.y * 0.8;
@@ -175,7 +175,9 @@ export function buildClub(deps: RoomDeps): Room {
   };
   if (!folk) for (let i = 0; i < count + wall.length; i++) stand(figure(deps.materials, rng.fork(`dancer${i}`), { variant: nightOut(i) }), i);
   const dj = figure(deps.materials, new Rng('dj-sloth'), { variant: 'dj' });
-  place(dj, bx, bz - 0.15, Math.PI); g.add(dj.group);
+  /** on the stage behind the decks, where Los Fiesta stands too (friendsInside.ts), or aside on it */
+  const djAt = (on: boolean): void => { place(dj, on ? bx + 2.3 : bx, on ? bz - 0.15 : -6.05, Math.PI); dj.group.position.y = 0.35; };
+  djAt(false); g.add(dj.group);
   const bartender = figure(deps.materials, new Rng('bartender'), { variant: 'ba-durag' });
   place(bartender, w / 2 - 0.52, 1.4, -Math.PI / 2); g.add(bartender.group);      // behind the counter
   // realistic people are put in one a frame (the first ones under the black of the door), and taken out again on leaving
@@ -202,7 +204,7 @@ export function buildClub(deps: RoomDeps): Room {
       enter() { empty(); came = -1; folk.ask(); for (let i = 0; i < count + wall.length; i++) queue.push(i); },
       leave() { empty(); folk.done(); },
     } : {}),
-    makeWay(on) { aside = on; place(dj, on ? bx + 2.3 : bx, bz - 0.15, Math.PI); },
+    makeWay(on) { aside = on; djAt(on); },
     spots: [
       EXIT_SPOT(d, 'Leave Aftersloth'),
       { id: 'booth', kind: 'dj', x: bx, z: bz + 1.4, r: 1.7, label: 'Take the decks' },
@@ -215,7 +217,7 @@ export function buildClub(deps: RoomDeps): Room {
       arrive(t);
       dancers.forEach((dn) => clubDance(dn.m, t, beat.index + beat.phase, lvl, dn.seed));
       danceFigure(dj, t, beat.index + beat.phase, 0.4, 0.3);
-      if (!aside) { dj.arms[0].rotation.x = -1.1; dj.arms[1].rotation.x = -1.2 + Math.sin(t * 6) * 0.15; }
+      if (!aside) for (let k = 0; k < 2; k++) { dj.arms[k].rotation.x = 0.4 + (k ? Math.sin(t * 6) * 0.06 : 0); dj.arms[k].rotation.z = (k ? 1 : -1) * 0.24; dj.elbows[k].rotation.x = 0.92 - (k ? Math.sin(t * 6) * 0.05 : 0); }      // hands over the decks
       idle(bartender, t, 5); guests.forEach((m, i) => idle(m, t, 7 + i));
     },
   };

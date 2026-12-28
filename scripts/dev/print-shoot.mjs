@@ -28,7 +28,7 @@ try {
   await page.evaluate(() => { window.__gtaDebug.renderer.domElement.style.visibility = 'hidden'; });
   await page.waitForTimeout(2000); await page.keyboard.press('Space'); await page.waitForTimeout(1500);
   console.log('print', await page.evaluate(async () => {
-    const d = window.__gtaDebug; d.setHour(16); d.tutorial?.cancel?.();
+    const d = window.__gtaDebug; d.stopLoop(); d.setHour(16); d.tutorial?.cancel?.();
     for (let i = 0; i < 80 && !d.traffic.npc?.friends?.shoot; i++) { d.step(10); await new Promise((r) => setTimeout(r, 250)); }
     const job = d.traffic.npc.friends.shoot;
     d.teleport(10, 139.5, 0); for (let i = 0; i < 20; i++) { d.step(10); await new Promise((r) => setTimeout(r, 250)); }
@@ -37,8 +37,6 @@ try {
     const c = job.picture({ lens: { x: 8.05, z: 139.5 } });
     if (!c) console.log('photo null: renderer ' + !!job.f.renderer + ' scene ' + !!job.f.scene + ' lost ' + job.f.renderer?.getContext().isContextLost());
     d.inventory.giveItem('golden-print');
-    // the loop stays on for the pad; drawing the street in software under it kills the page, so nothing is drawn from here
-    d.renderer.render = () => {}; if (d.pipeline) d.pipeline.render = () => {};
     return { drawn: !!c, stored: (localStorage.getItem('gta-bedstuy.golden-print') ?? '').length };
   }));
   const state = () => page.evaluate(() => ({ card: !!document.querySelector('.golden-card'), row: !!document.body.textContent?.includes('Golden Hour print') }));
@@ -54,13 +52,13 @@ try {
   await page.keyboard.press('Enter'); await page.waitForTimeout(700); console.log('Enter opens', JSON.stringify(await state()));
   await page.keyboard.press('KeyQ'); await page.waitForTimeout(500); console.log('any key closes', JSON.stringify(await state()), await rowBtn.isVisible());
   await take(); await page.mouse.click(40, 40); await page.waitForTimeout(500); console.log('tap closes', JSON.stringify(await state()), await rowBtn.isVisible());
-  // the pad: the loop must run for the game to read it
+  // the pad, the card's own reading of it (the game's loop is stopped here; the menu taking nothing meanwhile is a unit test)
   await page.evaluate(() => { window.__padOn = true; window.__gtaDebug.startLoop?.(); });
   for (const b of [0, 1, 9, 3]) {
     await take();
-    await page.evaluate((b) => { window.__pad.down = b; }, b); await page.waitForTimeout(5000);
+    await page.evaluate((b) => { window.__pad.down = b; }, b); await page.waitForTimeout(1500);
     const held = await state();
-    await page.evaluate(() => { window.__pad.down = false; }); await page.waitForTimeout(5000);
+    await page.evaluate(() => { window.__pad.down = false; }); await page.waitForTimeout(1500);
     console.log('pad button', b, 'held', held.card, 'released', JSON.stringify(await state()), 'menu', await rowBtn.isVisible());
   }
   await page.evaluate(() => localStorage.removeItem('gta-bedstuy.golden-print'));

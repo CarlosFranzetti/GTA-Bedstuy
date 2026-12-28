@@ -4957,3 +4957,9 @@ Done: the club room and booth are dressed; world, npc and mission tests pass, ts
 
 ### 2026-12-28T00:49:26Z · Teo Marsh (CLUB2)
 Start: club crowd, bartender, Golden Hour print viewer. Files: rooms.ts, clubDress.ts (bar), new clubFolk/rocketClub, Menu.ts (stats row), friendsPhoto/friendsShoot.
+
+### 2026-12-28T01:25:40Z · Teo Marsh (CLUB2)
+Club crowd in (medium 60 draws/114k on the floor view vs 68/130k), bartender behind counter, npc+ui+interiors tests pass. Testing the print card.
+
+### 2026-12-28T01:37:58Z · Teo Marsh (CLUB2)
+Done: club crowd (10+2 realistic, fewer draws and tris than before), bartender behind the counter, print viewable from pause menu STATS. Notes CLUB2.md, sheets club2-*. No commit.
