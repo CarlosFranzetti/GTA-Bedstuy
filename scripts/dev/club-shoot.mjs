@@ -25,6 +25,7 @@ try {
   await page.evaluate(() => { window.__gtaDebug.renderer.domElement.style.visibility = 'hidden'; });
   await page.waitForTimeout(2000); await page.keyboard.press('Space'); await page.waitForTimeout(1500);
   await page.evaluate(() => { const d = window.__gtaDebug; d.stopLoop(); d.setHour(12); d.step(5); d.tutorial?.cancel?.(); d.inventory.setFlag('aftersloth.unlocked'); });
+  page.on('console', (m) => { if (m.text().startsWith('people ')) console.log(m.text()); });
   console.log('friends', await page.evaluate(async () => { const d = window.__gtaDebug; for (let i = 0; i < 80 && !d.traffic.npc?.friends; i++) { d.step(10); await new Promise((r) => setTimeout(r, 250)); } return !!d.traffic.npc?.friends; }));
 
   /** into a room at an hour, by its own door */
@@ -36,7 +37,12 @@ try {
     // near the door for a while, so his body is asked for and arrives
     for (let i = 0; i < 60; i++) { d.step(10); await new Promise((r) => setTimeout(r, 200)); }
     d.interiors.tryEnter({ x: w.x, z: w.z });
-    for (let i = 0; i < 40; i++) { d.interiors.update(1 / 20); d.step(1); }
+    // CLUB2: the longest single room frame on the way in, and who is in the room after it
+    let worst = 0, n = 0; const long = []; const frame = () => { const a = performance.now(); d.interiors.update(1 / 20); const ms = performance.now() - a; worst = Math.max(worst, ms); if (ms > 40) long.push(n + ':' + ms.toFixed(0)); n++; };
+    for (let i = 0; i < 40; i++) { frame(); d.step(1); }
+    for (let i = 0; i < 60; i++) { frame(); d.step(1); await new Promise((r) => setTimeout(r, 200)); }
+    const room = d.interiors.rooms.get(id), folk = room?.group.children.filter((c) => c.name === 'human').map((c) => c.userData.rocket ?? 'own');
+    if (folk) console.log('people ' + folk.length + ' worst room frame ms ' + worst.toFixed(0) + ' long ' + long.join(',') + ' ' + folk.join(' '));
     const inside = d.traffic.npc.friends.inside;
     for (let i = 0; i < 100 && !inside.model; i++) { inside.friends.o.host.seen = () => false; d.interiors.update(1 / 20); await new Promise((r) => setTimeout(r, 200)); }
     inside.friends.o.host.seen = undefined;

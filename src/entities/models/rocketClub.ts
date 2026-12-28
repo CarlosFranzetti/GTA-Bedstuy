@@ -67,9 +67,11 @@ export function enableClubFolk(stock: Pick<RocketStock, 'isPinned'>): void {
       (NAMED as Record<string, Named>)[`club-${i}`] = { body, hat: null, acc: [], note: 'CLUB2' };
       const m = buildNamed(spec(i, l), `club-${i}`, 0);
       if (!m) return null;
-      // the close skin only within a few steps of the lens: ten close ones would be four times the triangles of the old room
+      // the close skin only right by the lens (ten close ones are four times the triangles of the old room), and no shadow pass:
+      // the room is lit into its own colours and nobody's shadow is drawn on it
       const lod = m.group.getObjectByName('pedLod') as PedLod;
-      if (lod.levels[1]) lod.levels[1].distance = 3.2;
+      lod.traverse((o) => { o.castShadow = false; });
+      if (lod.levels[1]) lod.levels[1].distance = 2.2;
       if (lod.levels[2]) lod.levels[2].distance = 30;
       return m;
     },

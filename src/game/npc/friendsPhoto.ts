@@ -132,7 +132,7 @@ export function holdUpPrint(key: string): void {
   veil.appendChild(card);
   const keys = new Set<string>();
   const onDown = (e: KeyboardEvent): void => { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) keys.add(e.code); };
-  const onUp = (e: KeyboardEvent): void => { e.preventDefault(); e.stopImmediatePropagation(); if (keys.has(e.code)) close(); };
+  const onUp = (e: KeyboardEvent): void => { e.preventDefault(); e.stopImmediatePropagation(); if (keys.has(e.code) || e.code === 'Escape') close(); };      // Esc's press is taken by the panels before it gets here
   const pressed = (): Set<string> => {
     const out = new Set<string>();
     for (const p of navigator.getGamepads?.() ?? []) p?.buttons.forEach((b, i) => { if (b.pressed) out.add(`${p.index}:${i}`); });
