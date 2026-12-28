@@ -5,4 +5,4 @@
 - The mark on the track suit is our own zigzag, not the maker's.
 - Berserker's cart: `scripts/dev/berserker-cart.ts` (built in code, no maker's mark; screens to its right side) and `holdOn`, the arm that pulls it.
 - Pictures: `scripts/swarm-render.sh node scripts/dev/losfiesta-shoot.mjs <out> --q medium [--only coyotto,cart,afterloft]`; sheets `SHEET=losfiesta-sheet ... grip-sheet.mjs <out> [--query who=berserker] --views all`.
-- TO DO once the owner says yes: into `cameo/rocket` and `rocketNamed.ts` as McBibbims is; Los at the club decks, at Coyotto, in the record shop and walking; Berserker walking, some days with the cart (wheels must turn, cart must not cut corners or block doors); never hurt.
+- DONE 27 and 28 Dec (FRIENDS1 to 3; the owner: "put the two of us into the game", "He's in it"). Was: into `cameo/rocket` and `rocketNamed.ts` as McBibbims is; Los at the club decks, at Coyotto, in the record shop and walking; Berserker walking, some days with the cart (wheels must turn, cart must not cut corners or block doors); never hurt.
