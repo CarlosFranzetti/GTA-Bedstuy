@@ -4966,3 +4966,6 @@ Done: club crowd (10+2 realistic, fewer draws and tris than before), bartender b
 
 ### 2026-12-28T02:13:38Z · Nadia Okafor (REVIEW7)
 Start: reviewing 997cb191..HEAD (friends*, club room, painted pictures, menu). Running one headless club job for the program growth.
+
+### 2026-12-28T02:41:04Z · Nadia Okafor (REVIEW7)
+Done: 4 small faults fixed, dead picture scripts removed; npc 84 tests, cameo-check clean. Notes in docs/swarm/tasks/REVIEW7.md.
