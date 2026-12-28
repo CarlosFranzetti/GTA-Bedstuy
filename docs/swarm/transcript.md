@@ -4951,3 +4951,6 @@ Done: old posters and shots out, three new pictures (los, berserker, mcbibbims) 
 
 ### 2026-12-28T00:16:41Z · Wren (FRIENDS3)
 Golden Hour done: npc+mission+story tests 325 pass 7 skipped, played through in game on low (and second time on medium), sheets shoot-*.jpg. LOADART6: cameo-check now fails with the switches off (art/painted/berserker*, mcbibbims* and paintedList.ts stay in those builds).
+
+### 2026-12-28T00:21:46Z · Imani Vale (CLUBROOM)
+Done: the club room and booth are dressed; world, npc and mission tests pass, tsc clean. Pictures: teams/sheets/club-1..4 and club-low. Not committed.
