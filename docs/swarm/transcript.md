@@ -4963,3 +4963,6 @@ Club crowd in (medium 60 draws/114k on the floor view vs 68/130k), bartender beh
 
 ### 2026-12-28T01:37:58Z · Teo Marsh (CLUB2)
 Done: club crowd (10+2 realistic, fewer draws and tris than before), bartender behind the counter, print viewable from pause menu STATS. Notes CLUB2.md, sheets club2-*. No commit.
+
+### 2026-12-28T02:13:38Z · Nadia Okafor (REVIEW7)
+Start: reviewing 997cb191..HEAD (friends*, club room, painted pictures, menu). Running one headless club job for the program growth.

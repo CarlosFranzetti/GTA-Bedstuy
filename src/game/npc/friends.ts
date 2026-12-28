@@ -553,12 +553,18 @@ export class Friends {
   /** The action key near one of them: he has a word. */
   talk(pos: Vec2, heading: number): boolean {
     if (this.shoot?.talkStranger(pos)) return true;
+    // both can be in reach (their posts are a metre apart): the nearer one answers
+    let near: Friend | null = null, best = TALK;
     for (const f of this.all) {
       const p = f.ped;
       if (!p) continue;
       const dx = p.body.pos.x - pos.x, dz = p.body.pos.z - pos.z, d = hyp(dx, dz);
       const ang = Math.abs(((headingTo(dx, dz) - heading + Math.PI * 3) % (Math.PI * 2)) - Math.PI);
-      if (d > TALK || (d > 0.8 && ang > 1.25)) continue;
+      if (d > best || (d > 0.8 && ang > 1.25)) continue;
+      near = f; best = d;
+    }
+    const f = near, p = f?.ped;
+    if (f && p) {
       this.tally.talked++;
       p.react('nod', pos);
       // a word stops him for a moment

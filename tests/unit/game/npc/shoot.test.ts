@@ -185,6 +185,28 @@ describe('the job', () => {
     }
   }, 900000);
 
+  it('REVIEW7: a save from before the shoot, loaded the same day, gets the offer back', () => {
+    const r = setup(14), { friends, st, run } = r, shoot = friends.shoot!;
+    r.take();
+    r.to(DELI.x, DELI.z); run(0.5);
+    r.to(START.x - 2, START.z); run(0.5);
+    pull(r, 'first');
+    finishUp(r, 'first');
+    expect(shoot.tally.done).toBe(1);
+    st.missions.restore({ v: 1, completed: [], cash: 0 });
+    r.to(-30, 150); run(1);      // well clear: he goes back to his round
+    run(150, () => friends.berserker.doing === 'cart');
+    r.beside(); run(0.1);
+    expect(r.talk()).toBe(true);
+    expect(st.missions.hud.subText).toBe(SHOOT_LINES.pitch);
+    run(2); r.beside(); r.talk(); run(2);
+    expect(st.missions.isActive).toBe(true);
+    expect(friends.berserker.doing, 'the old hand-back does not take him off the new job').toBe('led');
+    run(50);
+    expect(friends.berserker.doing).toBe('led');
+    r.close();
+  }, 900000);
+
   it('is not offered on foot without the cart, out of hours, or on a phone', () => {
     const late = setup(17.5, 0);
     late.run(5);

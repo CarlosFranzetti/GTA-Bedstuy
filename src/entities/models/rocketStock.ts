@@ -113,9 +113,11 @@ export class RocketStock {
     this.pin([name]);
     if (!this.busy && this.waiting.some((e) => e.name === name)) void this.next(undefined, name);
   }
+  /** bodies whose files are on their way: neither `waiting` nor `held` */
+  private readonly coming = new Map<string, RocketEntry>();
   /** a by-name body is no longer needed: it is let go once nobody wears it */
   unwant(name: string): void {
-    const e = this.waiting.find((x) => x.name === name) ?? this.held.find((x) => x.name === name);
+    const e = this.waiting.find((x) => x.name === name) ?? this.held.find((x) => x.name === name) ?? this.coming.get(name);
     if (e && byNameOnly(e)) this.pinned.delete(name);
   }
   /** fetches every pinned body, one at a time */
@@ -139,9 +141,11 @@ export class RocketStock {
     const [e] = this.waiting.splice(i, 1);
     if (!e) return;
     this.busy++;
+    this.coming.set(e.name, e);
     let ok = false;
     try { ok = await this.fetch1(e); } catch (err) { console.warn('rocket person failed', e.name, err); }
     this.busy--;
+    this.coming.delete(e.name);
     if (ok) { this.held.push(e); return; }
     this.failed++;
     const n = (this.fails.get(e.name) ?? 0) + 1;

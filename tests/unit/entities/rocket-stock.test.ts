@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { armGuard, fitPerson, GUARD_KEY, RocketStock, shrinkPicture, STOCK, stockOrder } from '@/entities/models/rocketStock';
-import type { RocketEntry, RocketTemplate } from '@/entities/models/rocketPeople';
+import { byNameOnly, type RocketEntry, type RocketTemplate } from '@/entities/models/rocketPeople';
 import type { PedModel } from '@/entities/models/pedBody';
 
 const index = JSON.parse(readFileSync('public/rocket/low/index.json', 'utf8')) as RocketEntry[];
@@ -77,6 +77,22 @@ describe('bodies that must never be missing', () => {
     expect(s.names).toContain(missing);
     for (let t = 100; t < 2000; t += 2) { s.step(t); await new Promise((r) => setTimeout(r, 0)); }
     expect(s.names).toContain(missing);
+  });
+});
+
+describe('REVIEW7: a by-name body asked for and let go while it is still on the way', () => {
+  it('is not kept for the session', async () => {
+    let arrive: (ok: boolean) => void = () => undefined;
+    const painted = index.find((e) => byNameOnly(e))!.name;
+    const s = new RocketStock(STOCK.phone, stockOrder(index), (e) => (e.name === painted ? new Promise<boolean>((r) => { arrive = r; }) : Promise.resolve(true)),
+      (name) => ({ entry: { name } }) as unknown as RocketTemplate, () => undefined);
+    await s.fill();
+    s.want(painted);
+    s.unwant(painted);      // the player left the club before the file came
+    expect(s.isPinned(painted)).toBe(false);
+    arrive(true);
+    for (let t = 100; t < 120; t += 2) { await new Promise((r) => setTimeout(r, 0)); s.step(t); }
+    expect(s.names).not.toContain(painted);
   });
 });
 

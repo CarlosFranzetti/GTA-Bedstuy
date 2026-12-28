@@ -7,6 +7,7 @@ import { berserkerWhere, cartDay, cartCorners, CART_ROUND, COYOTTO_POSTS, FRIEND
 import { rocketOptions } from '@/entities/models/rocketPeople';
 import { LOS_SPEC } from '@/textures/painters/pedFriends';
 import { Cart, TOW } from '@/game/npc/friendsCart';
+import { headingTo } from '@/game/npc/places';
 import { DT } from '../../sim/harness';
 import { realStreet, type Street } from './realstreet';
 
@@ -190,6 +191,19 @@ describe('on the street', () => {
     expect(st.npc!.talk(at, Math.PI / 2)).toBe(true);
     expect(st.missions.hud.subWho).toBe('Los');
     expect(FRIEND_LINES.los).toContain(st.missions.hud.subText);
+    st.traffic.dispose(); friends.dispose();
+  }, 900000);
+
+  it('REVIEW7: with both in reach, the nearer one has the word', () => {
+    const { st, friends } = setup(21);
+    st.player.x = -9; st.player.z = 130;
+    run(st, friends, 0, 8);
+    const b = friends.berserker.ped!.body.pos, l = friends.los.ped!.body.pos;
+    // stood by Berserker, facing him, with Los a step behind him
+    const k = 0.9 / Math.hypot(l.x - b.x, l.z - b.z), at = { x: b.x - (l.x - b.x) * k, z: b.z - (l.z - b.z) * k };
+    expect(Math.hypot(l.x - at.x, l.z - at.z)).toBeLessThan(2.6);
+    expect(st.npc!.talk(at, headingTo(l.x - b.x, l.z - b.z))).toBe(true);
+    expect(FRIEND_LINES.berserker).toContain(st.missions.hud.subText);
     st.traffic.dispose(); friends.dispose();
   }, 900000);
 

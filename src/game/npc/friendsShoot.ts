@@ -134,7 +134,7 @@ export class ShootJob {
   talk(): boolean {
     const f = this.f.berserker;
     if (this.run) { this.m.say(SHOOT_WHO, SHOOT_LINES.chat[this.seq++ % 2]); return true; }
-    if (f.doing !== 'cart' || !this.f.cart || !offerOpen(this.hour) || this.shotDay === this.day || this.m.isActive || this.m.isFailed) return false;
+    if (f.doing !== 'cart' || !this.f.cart || !offerOpen(this.hour) || (this.shotDay === this.day && this.again) || this.m.isActive || this.m.isFailed) return false;
     if (this.clock - this.pitchedAt > 15) {
       this.pitchedAt = this.clock; this.tally.pitched++;
       this.m.say(SHOOT_WHO, this.again ? SHOOT_LINES.pitchAgain : SHOOT_LINES.pitch);
@@ -149,7 +149,7 @@ export class ShootJob {
     if (!this.m.addStreetJob(def)) return false;
     if (!this.m.start(def.id)) { this.m.removeStreetJob(def.id); return false; }
     this.clearScreen(); this.clearStage(true);
-    this.pitchedAt = -99; this.tally.taken++;
+    this.pitchedAt = -99; this.tally.taken++; this.releaseAt = 0;      // no hand-back left over from the last one
     this.run = { id: def.id, again, phase: 'active', step: -1, t: 0, obstacles: [], arrivedSent: false, waiting: false };
     this.f.book();
     if (!again) { this.f.goTo(START); this.f.berserker.pace = PULL_SPEED; }
@@ -182,7 +182,7 @@ export class ShootJob {
 
   update(dt: number, s: { pos: Vec2; hour: number }, day: number): void {
     this.clock += dt; this.player = s.pos; this.hour = s.hour; this.day = day;
-    if (this.screen && !this.f.cart) this.clearScreen();
+    if (this.screen && this.screen.mat !== this.f.cart?.screen) this.clearScreen();      // that cart is gone, or it is another one
     if (this.releaseAt && (this.clock > this.releaseAt || this.far(20))) { this.releaseAt = 0; this.f.release(); }
     for (const o of this.run?.obstacles ?? []) this.slide(o, dt);
     this.tidy();
