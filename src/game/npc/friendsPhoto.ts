@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import type { Vec2 } from '@/core/Math2';
 import { headingTo } from './places';
 import { groundAt } from '@/world/Ground';
+import { bagView } from '@/ui/bagItems';
 
 export const PHOTO_W = 512, PHOTO_H = 320, PHOTO_FOV = 52, LENS_Y = 1.3;
 
@@ -102,4 +103,59 @@ export function showPrint(picture: HTMLCanvasElement | null, seconds = 8): () =>
     last = setTimeout(() => box?.remove(), seconds * 1000 + 700);
   }
   return () => { clearTimeout(fade); clearTimeout(gone); if (later) clearTimeout(later); if (last) clearTimeout(last); flash.remove(); box?.remove(); };
+}
+
+/**
+ * CLUB2: the print taken out of the bag, over the pause menu: the stored small copy on a full card. A key, a tap or a pad button puts
+ * it back (on release, so that the menu underneath, which takes nothing meanwhile, never gets the same press).
+ */
+export function holdUpPrint(key: string): void {
+  if (typeof document === 'undefined' || bagView.close) return;
+  let src: string | null = null;
+  try { src = localStorage.getItem(key); } catch { /* storage refused */ }
+  const veil = document.createElement('div');
+  veil.className = 'golden-card';
+  veil.setAttribute('role', 'dialog');
+  veil.style.cssText = 'position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;background:rgba(8,6,5,.86);pointer-events:auto;cursor:pointer';
+  const card = document.createElement('div');
+  card.style.cssText = 'background:#f4f0e6;color:#26211b;padding:14px 14px 12px;width:min(88vw,118vh,760px);box-sizing:border-box;box-shadow:0 14px 48px rgba(0,0,0,.6);text-align:center;font:600 22px/1.3 "Barlow Condensed",sans-serif';
+  const line = (text: string, css = ''): void => { const d = document.createElement('div'); d.textContent = text; d.style.cssText = css; card.appendChild(d); };
+  const lost = (): void => line('The print is here, but the picture on it is gone: this browser kept no copy.', 'padding:48px 16px');
+  if (src?.startsWith('data:image/')) {
+    const img = document.createElement('img');
+    img.alt = 'Golden Hour: you, against the brick wall'; img.style.cssText = 'display:block;width:100%;aspect-ratio:8/5;background:#1a1612';
+    img.onerror = () => { img.remove(); lost(); };
+    img.src = src; card.appendChild(img);
+    line('Golden Hour', 'margin-top:10px');
+  } else lost();
+  line('Any key, tap or button to put it back', 'font-size:15px;opacity:.6;margin-top:4px');
+  veil.appendChild(card);
+  const keys = new Set<string>();
+  const onDown = (e: KeyboardEvent): void => { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) keys.add(e.code); };
+  const onUp = (e: KeyboardEvent): void => { e.preventDefault(); e.stopImmediatePropagation(); if (keys.has(e.code)) close(); };
+  const pressed = (): Set<string> => {
+    const out = new Set<string>();
+    for (const p of navigator.getGamepads?.() ?? []) p?.buttons.forEach((b, i) => { if (b.pressed) out.add(`${p.index}:${i}`); });
+    return out;
+  };
+  const held = pressed(), fresh = new Set<string>();      // what was down when it was taken out does not count
+  let raf = 0;
+  const poll = (): void => {
+    const now = pressed();
+    for (const b of held) if (!now.has(b)) held.delete(b);
+    for (const b of now) if (!held.has(b)) fresh.add(b);
+    for (const b of fresh) if (!now.has(b)) { close(); return; }
+    raf = requestAnimationFrame(poll);
+  };
+  const close = (): void => {
+    bagView.close = null;
+    cancelAnimationFrame(raf);
+    window.removeEventListener('keydown', onDown, true); window.removeEventListener('keyup', onUp, true);
+    veil.remove();
+  };
+  veil.addEventListener('click', (e) => { e.stopPropagation(); close(); });
+  window.addEventListener('keydown', onDown, true); window.addEventListener('keyup', onUp, true);
+  bagView.close = close;
+  document.body.appendChild(veil);
+  if (typeof requestAnimationFrame === 'function') raf = requestAnimationFrame(poll);
 }

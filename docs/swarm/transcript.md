@@ -4954,3 +4954,6 @@ Golden Hour done: npc+mission+story tests 325 pass 7 skipped, played through in 
 
 ### 2026-12-28T00:21:46Z · Imani Vale (CLUBROOM)
 Done: the club room and booth are dressed; world, npc and mission tests pass, tsc clean. Pictures: teams/sheets/club-1..4 and club-low. Not committed.
+
+### 2026-12-28T00:49:26Z · Teo Marsh (CLUB2)
+Start: club crowd, bartender, Golden Hour print viewer. Files: rooms.ts, clubDress.ts (bar), new clubFolk/rocketClub, Menu.ts (stats row), friendsPhoto/friendsShoot.

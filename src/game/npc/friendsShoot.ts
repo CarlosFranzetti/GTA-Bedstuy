@@ -16,7 +16,8 @@ import type { Friends } from './friends';
 import type { JobHost } from './jobs';
 import type { Bag } from './mcbibbims';
 import { headingTo } from './places';
-import { showPrint, takePicture, type Shot } from './friendsPhoto';
+import { holdUpPrint, showPrint, takePicture, type Shot } from './friendsPhoto';
+import { bagItems } from '@/ui/bagItems';
 
 export const SHOOT_WHO = 'Berserker';
 export const SUNSET = 19.5;
@@ -118,7 +119,10 @@ export class ShootJob {
   /** what the job put down and has finished with: taken away once the player is well clear */
   private left: THREE.Mesh[] = [];
 
-  constructor(private readonly f: Friends, private readonly m: ShootHost, private readonly bag: Bag | null) {}
+  constructor(private readonly f: Friends, private readonly m: ShootHost, private readonly bag: Bag | null) {
+    bagItems.set(PRINT_ITEM, { label: 'Golden Hour print', desc: 'The print from the shoot, in your bag. Take it out and look at it.',
+      has: () => (bag?.itemCount(PRINT_ITEM) ?? 0) > 0, open: () => holdUpPrint(PRINT_KEY) });
+  }
 
   get active(): boolean { return this.run !== null; }
   /** the second time on: another wall, no errand */
@@ -333,8 +337,8 @@ export class ShootJob {
   /** a small copy for the bag; a full or blocked storage just means no copy */
   private keepPrint(c: HTMLCanvasElement): void {
     try {
-      const small = document.createElement('canvas'); small.width = 160; small.height = 100;
-      small.getContext('2d')?.drawImage(c, 0, 0, 160, 100);
+      const small = document.createElement('canvas'); small.width = 384; small.height = 240;
+      small.getContext('2d')?.drawImage(c, 0, 0, 384, 240);
       localStorage.setItem(PRINT_KEY, small.toDataURL('image/jpeg', 0.82));
     } catch { /* quota, blocked, or no canvas */ }
   }
@@ -380,6 +384,7 @@ export class ShootJob {
   }
 
   dispose(): void {
+    bagItems.delete(PRINT_ITEM);
     this.end();
     this.clearStage(true); this.clearScreen();
     for (const p of this.strangers) this.removeStranger(p);

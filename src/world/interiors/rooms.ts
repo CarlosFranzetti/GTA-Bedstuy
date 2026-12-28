@@ -7,6 +7,8 @@ import { buildPerson as buildPedModel } from '@/entities/models/pedMesh';
 import type { IMaterialLibrary, IWorld2D } from '../types';
 import { INTERIORS, type InteriorId } from './defs';
 import { dressClub } from './clubDress';
+import { clubFolk } from './clubFolk';
+import { registerSpec, type PedSpec } from '@/textures/painters/ped';
 import { buildDeli } from './shops/deli';
 import { buildHome } from './shops/home';
 import { venueOfInterior } from '../venues/interiorDefs';
@@ -99,6 +101,49 @@ function figure(materials: IMaterialLibrary, rng: Rng, opts: PedOptions = {}): H
   return buildPedModel(materials, rng, opts);
 }
 
+/**
+ * CLUB2: a night-out dance for one figure: a bounce with the feet planted, a turn of the shoulders, arms in front of the body.
+ * A positive turn at shoulder, elbow and hip is forward; `at` is the beat counted from the start.
+ */
+export function clubDance(model: HumanModel, t: number, at: number, level: number, seed: number): void {
+  const u = model.group.userData, splay = (u.splay as number | undefined) ?? 0.03, rest = (u.armRest as number | undefined) ?? 0;
+  const down = Math.abs(Math.sin(at * Math.PI + seed * 0.15)), side = Math.sin(at * Math.PI + seed);
+  const bend = 0.06 + (0.08 + 0.16 * level) * down;
+  for (let i = 0; i < 2; i++) { model.legs[i].rotation.x = bend; model.knees[i].rotation.x = -2 * bend; if (model.ankles) model.ankles[i].rotation.x = bend; }
+  model.rig.position.y = -0.86 * (1 - Math.cos(bend));
+  model.torso.rotation.y = side * (0.1 + 0.12 * level); model.torso.rotation.z = Math.cos(at * Math.PI * 0.5 + seed) * 0.06;
+  model.hips.rotation.y = -model.torso.rotation.y * 0.4;
+  model.head.rotation.x = 0.09 * down; model.head.rotation.y = Math.sin(t * 0.7 + seed) * 0.22;
+  const style = Math.floor(seed * 1.3) % 4, s = [side, -side];
+  for (let i = 0; i < 2; i++) {
+    let x: number, elbow: number, out = 0.08;
+    if (style === 0) { x = 0.28 + 0.22 * s[i]; elbow = 1.3 + 0.25 * down; }                                  // forearms up, pumping
+    else if (style === 1 && i === 1) { x = 2.35 + 0.18 * side; elbow = 0.45 + 0.2 * down; out = 0.16; }       // one hand in the air
+    else if (style === 2) { x = 0.12 + 0.34 * s[i]; elbow = 0.65 + 0.2 * s[i]; out = 0.14; }                  // loose swing
+    else { x = 0.16 + 0.14 * s[i]; elbow = 0.95 + 0.3 * down; }                                               // easy, low
+    model.arms[i].rotation.x = x; model.elbows[i].rotation.x = elbow;
+    model.arms[i].rotation.z = (i ? 1 : -1) * (splay - rest + out);
+  }
+}
+
+/** CLUB2: phones and Classic keep our own bodies on the floor: twelve outfits of their own, so no two are dressed alike. */
+function nightOut(i: number): number {
+  const n = i % 12, f = n % 2 === 1;
+  const top = ['#c0392b', '#0e7a5c', '#d9a520', '#c2407a', '#6a3f9a', '#e8e2d2', '#1f7a7a', '#d9662b', '#2e5fb0', '#17141c', '#2f6b3a', '#b9803e'][n];
+  const low = ['#1c1c22', '#2b3140', '#dcc99e', '#17141c', '#3a3f4a', '#23232b', '#4a3a2c', '#6b2338', '#1d2233', '#5a5560', '#2a2420', '#33404f'][n];
+  const kind: PedSpec['top']['kind'] = (['tee', f ? 'dress' : 'jacket', 'hoodie', f ? 'dress' : 'tee', 'tee', f ? 'cardigan' : 'jacket'] as const)[n % 6];
+  const spec: PedSpec = {
+    id: `club-own-${n}`, seed: `club-own-${n}`, role: 'shopkeeper', group: 'mx', sex: f ? 'f' : 'm', age: 'adult',
+    skin: ['#8a5a3c', '#c9977a', '#4f321f', '#a06a48', '#e0b090', '#6e4028'][(n * 5 + Math.floor(n / 6)) % 6],
+    hair: (f ? ['afro', 'long', 'bun', 'bob', 'locs', 'long'] : ['fade', 'short', 'locs', 'bald', 'afro', 'short'])[Math.floor(n / 2)] as PedSpec['hair'], hairColor: n % 5 === 3 ? '#8a2438' : '#1b1612',
+    hat: 'none', hatColor: '#222222', hatTrim: '#111111', hatLogo: '', face: { eyes: 'dot', brows: 'thick', mouth: 'smile' },
+    top: { kind, color: top, trim: '#1a1a1c', sleeves: n % 3 === 0 ? 'short' : 'long', print: 'none', printColor: '#ffffff' },
+    bottom: { kind: kind === 'dress' ? 'skirt' : 'jeans', color: kind === 'dress' ? top : low, trim: '#15151a' },
+    shoes: { color: n % 4 === 0 ? '#e8e2d2' : '#1c1a1a', sole: '#141414', accent: top }, gear: 'none', gearColor: '#334455', build: (['avg', 'slim', 'avg', 'stocky'] as const)[n % 4], weight: 0,
+  };
+  return registerSpec(spec);
+}
+
 // ---------------------------------------------------------------- AFTERSLOTH
 
 export function buildClub(deps: RoomDeps): Room {
@@ -109,27 +154,54 @@ export function buildClub(deps: RoomDeps): Room {
   const TILES_X = 6, TILES_Z = 4, tw = 1.5; // the dance floor the crowd keeps to
   const bx = 0, bz = -d / 2 + 1.0;
 
-  // people
+  // people. CLUB2: on the realistic bodies when they run (clubFolk, filled once the player is in), else our own
   const rng = new Rng('aftersloth');
-  const count = Math.max(12, Math.min(20, deps.dancerCount ?? 16));
+  const folk = clubFolk.current;
+  const count = folk ? folk.floor : Math.max(12, Math.min(20, deps.dancerCount ?? 16));
+  // a loose grid with a jitter, so that nobody stands inside anybody
+  const cols = Math.ceil(Math.sqrt(count * 1.6)), rows = Math.ceil(count / cols), cw = (TILES_X * tw - 1.4) / cols, ch = (TILES_Z * tw - 1.6) / rows;
+  const places = Array.from({ length: count }, (_, i) => ({
+    x: -(cols * cw) / 2 + (i % cols + 0.5 + (Math.floor(i / cols) % 2 ? 0.22 : -0.22) + (rng.next() - 0.5) * 0.3) * cw,
+    z: -0.8 - (rows * ch) / 2 + (Math.floor(i / cols) + 0.5 + (rng.next() - 0.5) * 0.3) * ch,
+    heading: rng.range(-1, 1) + (rng.next() < 0.7 ? 0 : Math.PI), seed: i * 1.7 + rng.next() * 3,
+  }));
+  const WALL_X = -w / 2 + 1.5, wall = [{ x: WALL_X, z: -0.5 }, { x: WALL_X, z: 2.3 }];
   const dancers: Array<{ m: HumanModel; seed: number }> = [];
-  for (let i = 0; i < count; i++) {
-    const m = figure(deps.materials, rng.fork(`dancer${i}`));
-    const px = (rng.next() - 0.5) * (TILES_X * tw - 1.2), pz = -0.8 + (rng.next() - 0.5) * (TILES_Z * tw - 1.2);
-    place(m, px, pz, rng.range(-Math.PI, Math.PI));
-    g.add(m.group); dancers.push({ m, seed: i * 1.7 + rng.next() * 3 });
-  }
+  const guests: HumanModel[] = [];
+  const stand = (m: HumanModel, i: number): void => {
+    if (i < count) { const p = places[i]; place(m, p.x, p.z, p.heading); dancers.push({ m, seed: p.seed }); }
+    else { const p = wall[i - count]; place(m, p.x, p.z, Math.PI / 2); guests.push(m); }
+    g.add(m.group);
+  };
+  if (!folk) for (let i = 0; i < count + wall.length; i++) stand(figure(deps.materials, rng.fork(`dancer${i}`), { variant: nightOut(i) }), i);
   const dj = figure(deps.materials, new Rng('dj-sloth'), { variant: 'dj' });
   place(dj, bx, bz - 0.15, Math.PI); g.add(dj.group);
   const bartender = figure(deps.materials, new Rng('bartender'), { variant: 'ba-durag' });
-  place(bartender, w / 2 - 1.5, 1.4, -Math.PI / 2); g.add(bartender.group);
-  const guests = [figure(deps.materials, new Rng('guest1')), figure(deps.materials, new Rng('guest2'))];
-  place(guests[0], -w / 2 + 1.5, -0.5, Math.PI / 2); place(guests[1], -w / 2 + 1.5, 2.3, Math.PI / 2);
-  guests.forEach((m) => g.add(m.group));
+  place(bartender, w / 2 - 0.52, 1.4, -Math.PI / 2); g.add(bartender.group);      // behind the counter
+  // realistic people are put in one a frame (the first ones under the black of the door), and taken out again on leaving
+  let came = -1;
+  const queue: number[] = [];
+  const arrive = (t: number): void => {
+    if (!queue.length) return;
+    if (came < 0) came = t;
+    const taken = new Set(g.children.map((c) => c.userData.rocket as string | undefined).filter((n): n is string => !!n));
+    for (let k = 0; k < queue.length; k++) {
+      const m = folk!.make(queue[k], t - came, taken);
+      if (m) { stand(m, queue[k]); queue.splice(k, 1); return; }
+    }
+  };
+  const empty = (): void => {
+    for (const m of [...dancers.map((d) => d.m), ...guests]) { g.remove(m.group); m.group.traverse((o) => (o as THREE.SkinnedMesh).skeleton?.dispose()); }
+    dancers.length = 0; guests.length = 0; queue.length = 0;
+  };
 
   let aside = false;
   return {
     id: 'club', group: g, spawn: SPAWN(d), dancers: count,
+    ...(folk ? {
+      enter() { empty(); came = -1; folk.ask(); for (let i = 0; i < count + wall.length; i++) queue.push(i); },
+      leave() { empty(); folk.done(); },
+    } : {}),
     makeWay(on) { aside = on; place(dj, on ? bx + 2.3 : bx, bz - 0.15, Math.PI); },
     spots: [
       EXIT_SPOT(d, 'Leave Aftersloth'),
@@ -140,7 +212,8 @@ export function buildClub(deps: RoomDeps): Room {
     update(t, beat) {
       const lvl = beat.dark ? 0 : Math.max(0.15, beat.level);
       dress.update(t, beat);
-      dancers.forEach((dn) => danceFigure(dn.m, t, beat.index + beat.phase, lvl, dn.seed));
+      arrive(t);
+      dancers.forEach((dn) => clubDance(dn.m, t, beat.index + beat.phase, lvl, dn.seed));
       danceFigure(dj, t, beat.index + beat.phase, 0.4, 0.3);
       if (!aside) { dj.arms[0].rotation.x = -1.1; dj.arms[1].rotation.x = -1.2 + Math.sin(t * 6) * 0.15; }
       idle(bartender, t, 5); guests.forEach((m, i) => idle(m, t, 7 + i));

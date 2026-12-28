@@ -49,3 +49,36 @@ describe('the club room', () => {
     expect(count()).toBe(before);
   });
 });
+
+describe('the club crowd (CLUB2)', () => {
+  const x = (o: THREE.Object3D) => o.position.x;
+  it('has a different look for everybody who is our own, and the bartender behind the counter', () => {
+    const room = buildRoom('club', { world: new World2D(), materials });
+    const people = room.group.children.filter((c) => c.name === 'human');
+    expect(people.length).toBe(16 + 2 + 2);
+    const bar = people.find((p) => x(p) > 8)!;
+    expect(bar.position.z).toBeCloseTo(1.4);
+    expect(x(bar)).toBeLessThan(9 - 0.3);
+  });
+  it('takes the floor from the realistic hook one a frame, and leaves nobody behind', async () => {
+    const { clubFolk } = await import('@/world/interiors/clubFolk');
+    const { buildPerson } = await import('@/entities/models/pedMesh');
+    const { Rng } = await import('@/core/Rng');
+    let let_go = 0;
+    clubFolk.current = { floor: 10, wall: 2, ask: () => undefined, done: () => { let_go++; }, make: (i) => buildPerson(materials, new Rng(`f${i}`)) };
+    try {
+      const room = buildRoom('club', { world: new World2D(), materials });
+      const count = () => room.group.children.filter((c) => c.name === 'human').length;
+      expect(count()).toBe(2);      // the DJ and the bartender
+      room.enter!();
+      for (let i = 0; i < 3; i++) room.update(i / 30, beat(i));
+      expect(count()).toBe(5);
+      for (let i = 3; i < 20; i++) room.update(i / 30, beat(i));
+      expect(count()).toBe(14);
+      room.leave!();
+      expect(count()).toBe(2); expect(let_go).toBe(1);
+      room.enter!(); for (let i = 0; i < 20; i++) room.update(i / 30, beat(i));
+      expect(count()).toBe(14);
+    } finally { clubFolk.current = null; }
+  });
+});

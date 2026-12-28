@@ -15,6 +15,7 @@
  * Settings persist to localStorage (wrapped; a blocked/absent store just means no persistence).
  * The root uses the `hidden` attribute and `data-ui-modal`, which `Input` uses to leave typing/focus keys alone.
  */
+import { bagItems, bagView } from './bagItems';
 import { loadPeopleChoice, people, savePeopleChoice, type People } from '@/entities/peopleChoice';
 import { ControlsPane } from './ControlsPane';
 import { glyphFor } from '@/core/Bindings';
@@ -574,6 +575,7 @@ export class Menu {
 
   close(): void {
     if (!this.opened) return;
+    bagView.close?.();
     this.leaveMap();
     this.opened = false;
     this.pausedMs += this.now() - this.openedAt;
@@ -590,7 +592,7 @@ export class Menu {
     this.cb.onPause?.(false);
   }
 
-  toggle(): void { if (this.opened) this.close(); else this.open(); }
+  toggle(): void { if (bagView.close) return; if (this.opened) this.close(); else this.open(); }
 
   /** Selects a tab (the SAVE and MAP tabs exist only with `saves` / `map`). */
   showTab(id: MenuTab, force = false): void {
@@ -639,6 +641,7 @@ export class Menu {
 
   /** Next / previous tab (Q / E, LB / RB), skipping tabs that are not shown. */
   tab(delta: -1 | 1): void {
+    if (bagView.close) return;
     const ids = MENU_TABS.map((t) => t.id).filter((id) => !this.tabBtns.get(id)?.hidden);
     const at = ids.indexOf(this.tabId);
     this.showTab(ids[(at + delta + ids.length) % ids.length]);
@@ -656,7 +659,7 @@ export class Menu {
 
   /** Gamepad / programmatic navigation. No-op while closed. */
   navigate(dir: NavDir): void {
-    if (!this.opened) return;
+    if (!this.opened || bagView.close) return;
     if (this.tabId === 'controls') {
       const c = this.controlsPane;
       if (c.capturing) { c.cancel(); return; }
@@ -783,6 +786,7 @@ export class Menu {
    * Resume buttons all come here, so the same thing happens whichever the player uses.
    */
   back(): void {
+    if (bagView.close) return;
     if (this.tabId === 'controls' && this.controlsPane.capturing) { this.controlsPane.cancel(); return; }
     if (this.asking) { this.disarmAll(); this.statusEl.textContent = 'Cancelled'; return; }
     this.close();
@@ -929,7 +933,8 @@ export class Menu {
       ['Time played', formatPlayed(played)],
       ['Times paused', String(this.pauses)],
     ];
-    this.statList.setRows(rows.map(([k, v]) => ({ id: `s:${k}`, label: k, kind: 'info' as const, desc: `${k}: ${v}`, text: () => v })), keep);
+    const bag: RowSpec[] = [...bagItems].filter(([, b]) => b.has()).map(([id, b]) => ({ id: `bag:${id}`, label: b.label, kind: 'action' as const, desc: b.desc, text: () => 'Look ›', press: () => b.open() }));
+    this.statList.setRows([...bag, ...rows.map(([k, v]) => ({ id: `s:${k}`, label: k, kind: 'info' as const, desc: `${k}: ${v}`, text: () => v }))], keep);
     this.syncLists();
   }
 

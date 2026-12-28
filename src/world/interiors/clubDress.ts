@@ -222,7 +222,8 @@ function couch(k: ShopKit, rng: Rng, x: number, z: number): void {
 }
 
 function barCounter(k: ShopKit, rng: Rng, W: number): void {
-  const x = W / 2 - 0.8, z = 1.4;
+  // CLUB2: out from the wall far enough for somebody to work behind it
+  const x = W / 2 - 1.2, z = 1.4;
   k.box(x, 0, z, 0.7, 1.02, 6, '#2a1b16');
   for (let i = 0; i < 30; i++) k.box(x - 0.36, 0.1, z - 2.9 + i * 0.2, 0.02, 0.86, 0.185, rng.pick(['#6d4a2d', '#5c3d26', '#7a5434']));
   k.box(x - 0.04, 1.02, z, 0.9, 0.055, 6.12, '#a5713f'); k.box(x - 0.47, 1.028, z, 0.03, 0.04, 6.12, '#d9b25a');
@@ -396,7 +397,7 @@ export function dressClub(deps: RoomDeps): ClubDress {
   k.box(1.9, 1.3, hz - 0.08, 0.42, 0.56, 0.12, '#6a6e76'); rod(k, [1.9, 1.86, hz - 0.06], [1.9, H - 0.3, hz - 0.06], 0.045, '#55585e');
 
   // ---- the bar, its board, couches and a low table
-  barCounter(k, rng, W); solid(hx - 0.8, 1.4, 0.8, 6, 1.1);
+  barCounter(k, rng, W); solid(hx - 0.85, 1.4, 1.7, 6, 1.1);
   k.label('drinks', hx - 0.03, 2.05, -2.55, 1.15, 0.86, 'w', 1.1);
   for (const z of [-0.5, 2.3]) { couch(k, rng, -hx + 0.8, z); solid(-hx + 0.8, z, 0.9, 2.0, 0.9); }
   k.cyl(-hx + 1.0, 0.9, 0.28, 0.4, 0.45, '#5c3d26', 12); k.cyl(-hx + 1.0, 0.9, 0.04, 0, 0.4, '#3a3d42', 8); k.cyl(-hx + 0.95, 0.85, 0.035, 0.45, 0.56, '#c9e0e4', 8); k.cyl(-hx + 1.1, 1.0, 0.033, 0.45, 0.57, '#d9a441', 8);

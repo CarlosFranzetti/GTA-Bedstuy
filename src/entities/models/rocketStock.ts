@@ -340,6 +340,8 @@ export async function startRocketStock(quality: Quality, ped: { rocket: ((rng: R
   }, unlistRocket, release);
   dressStep = dress?.stepRocketLooks ?? null;
   running = stock;
+  // CLUB2: the club's floor on these bodies too, except on a phone
+  if (quality !== 'phone' && looks) (await import('./rocketClub').catch(() => null))?.enableClubFolk(stock);
   const builds = dress ? await import('./rocketBuild') : null;
   (window as unknown as { __gtaRocket?: () => string }).__gtaRocket = () => stockLine(stock, builds?.rocketBuildStats(), looks?.maskBytes());
   ped.rocket = (rng, id) => {
