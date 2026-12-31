@@ -728,8 +728,8 @@ export class TrafficSystem {
     return Promise.resolve(null);
   }
   /** What the people system needs from this one: where its props are drawn, how to take a body off the street, the crosswalk ends, and whether to stay small. */
-  npcHost(): { scene: THREE.Scene; solid: (p: Pedestrian, on: boolean) => void; crosswalkIds: ReadonlySet<string>; crossings?: ReadonlyMap<string, unknown>; lite: boolean; cameo: CameoHost } {
-    return { scene: this.scene, solid: (p, on) => { if (on) this.world.addBody(p.body); else this.world.removeBody(p.body.id); }, crosswalkIds: this.crosswalkNodeIds(), crossings: this.pedEnv.crossings, lite: this.density.peds < 16, cameo: this.cameoHost() };
+  npcHost(): { scene: THREE.Scene; solid: (p: Pedestrian, on: boolean) => void; crosswalkIds: ReadonlySet<string>; crossings?: ReadonlyMap<string, unknown>; lite: boolean; cameo: CameoHost; streetAt: (p: Vec2) => string; lights?: SignalLights } {
+    return { scene: this.scene, solid: (p, on) => { if (on) this.world.addBody(p.body); else this.world.removeBody(p.body.id); }, crosswalkIds: this.crosswalkNodeIds(), crossings: this.pedEnv.crossings, lite: this.density.peds < 16, cameo: this.cameoHost(), streetAt: (p) => this.grid.nearestStreet(p).signName, lights: this.pedEnv.lights }; // streetAt, lights: SIDEJOBS
   }
   /** MCBIBBIMS: a person put on the street by name, outside the crowd's spawn and recycle rules (never drawn from its random stream). */
   private cameoHost(): CameoHost {

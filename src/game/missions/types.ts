@@ -229,6 +229,8 @@ export interface MissionMarker {
   /** CSS colour for the cylinder and the minimap blip. */
   color: string;
   label: string;
+  /** SIDEJOBS: a side job's mark: the goal arrow points at it before anything else */
+  side?: boolean;
 }
 
 /** What the HUD reads every frame (one object, mutated in place). */

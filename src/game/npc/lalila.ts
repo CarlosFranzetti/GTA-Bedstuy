@@ -7,7 +7,7 @@
  */
 import * as THREE from 'three';
 import type { RoomDeps, Spot } from '@/world/interiors/rooms';
-import { DOG2_HOME, LALILA_HOME, secondDogIn } from '@/world/interiors/coyotto/config';
+import { DOG2_HOME, LALILA_HOME, keepOff, secondDogIn } from '@/world/interiors/coyotto/config';
 import { DOG2_LINES, DOG2_NAME, LALILA_LINES, LALILA_NAME } from './coyottoInLines';
 
 type V = [number, number, number];
@@ -248,6 +248,9 @@ export class BarDogs {
     d.head.rotation.z = this.wag > 0 ? Math.sin(t * 3) * 0.08 : near ? Math.sin(t * 0.7) * 0.12 : 0;
     d.tail.rotation.y = Math.sin(t * (this.wag > 0 ? 17 : near ? 9 : 3)) * (this.wag > 0 ? 0.75 : near ? 0.4 : 0.08);
     this.petSpot.x = this.at.x; this.petSpot.z = this.at.z;
+    // REVIEW9: not walked through where they rest; while she follows you she gives way instead
+    if (this.state === 'home') keepOff(this.deps.world, LALILA_HOME, 0.52);
+    if (this.other && this.otherSpot.r > 0) keepOff(this.deps.world, DOG2_HOME, 0.52);
     if (this.other && this.otherSpot.r > 0) {
       this.otherWag = Math.max(0, this.otherWag - dt);
       const close = player ? Math.hypot(player.x - DOG2_HOME.x, player.z - DOG2_HOME.z) < 1.6 : false;

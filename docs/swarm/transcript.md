@@ -5107,3 +5107,12 @@ Done: ITALO on the open Eighties sedan, parks by Coyotto, Wax Museum, club; driv
 
 ### 2026-12-31T19:26:34Z · Ilse (FRIENDS4)
 Done for now: Los Fiesta's days (moustache or clean, black outfit, grey cap, heavier days later), loitering, buying a record, karate poses; Berserker's shout and the drop-off job. Seen in the running game on low; notes and what is not verified in docs/swarm/tasks/FRIENDS4.md. A slip of mine in vite.config.ts (cameo files not copied by builds) is fixed and checked.
+
+### 2026-12-31T20:22:48Z · Tobias (REVIEW9)
+Start: reviewing rounds 43 and 44. I will touch ITALO save, cameo-check, Coyotto collision, posters pad; leaving sidejobs and the church alone.
+
+### 2026-12-31T20:24:52Z · Theo Marsh (SIDEJOBS)
+Starting: src/game/sidejobs/ (new), small edits in MissionSystem, MissionHud, combat/vitals, Pedestrian, npc/loader, NpcLife, TrafficSystem.npcHost. No main.ts.
+
+### 2026-12-31T20:25:36Z · Ines Barragan (THROOP2)
+Starting: church first (replaces St. Osric's on Gates Ave), then Throop houses. My files: buildPeelingChurch.ts, throop2Flag.ts, small edits in landmarks.ts, layer.ts, streetPosters.ts.

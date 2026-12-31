@@ -19,10 +19,29 @@ export const COYOTTO_SHUT_TEXT = 'Coyotto opens 3 PM to 4 AM';
 export const RA_NYC_URL = 'https://ra-nyc.vercel.app';
 export const DISCOGS_STREAM_URL = 'https://discogs-stream.vercel.app';
 
+/** false when the browser would refuse a new tab: a tab only opens from a key, click or tap (a gamepad button is none of those) */
+const pressGrants = (): boolean => (typeof navigator === 'undefined' ? true : navigator.userActivation?.isActive !== false);
+
 /** Opens one of the two addresses above (and nothing else) in a new tab; false where there is no window or the browser refuses. */
 export function openApp(url: typeof RA_NYC_URL | typeof DISCOGS_STREAM_URL): boolean {
   if (typeof window === 'undefined' || (url !== RA_NYC_URL && url !== DISCOGS_STREAM_URL)) return false;
+  if (!pressGrants()) return false; // REVIEW9: a gamepad button: the browser would swallow the tab, so do not say it opened
   try { const w = window.open(url, '_blank', 'noopener,noreferrer'); if (w) w.opener = null; return true; } catch { return false; }
+}
+
+/**
+ * REVIEW9: you do not walk through somebody. The player is eased out to `min` metres from `at` (room frame). Not a physics body, so
+ * there is still nothing to hit; the walls and boxes have the last word on the next physics step.
+ */
+export function keepOff(world: { bodies(): Iterable<{ kind: string; pos: { x: number; z: number } }> }, at: { x: number; z: number }, min: number): void {
+  for (const b of world.bodies()) {
+    if (b.kind !== 'player') continue;
+    const dx = b.pos.x - ROOM.origin.x - at.x, dz = b.pos.z - ROOM.origin.z - at.z, d = Math.hypot(dx, dz);
+    if (d >= min) return;
+    const ux = d > 1e-3 ? dx / d : -1, uz = d > 1e-3 ? dz / d : 0; // dead centre: out to the aisle side
+    b.pos.x = ROOM.origin.x + at.x + ux * min; b.pos.z = ROOM.origin.z + at.z + uz * min;
+    return;
+  }
 }
 
 // ---------------------------------------------------------------- the floor plan

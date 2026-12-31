@@ -9,6 +9,9 @@ import type { Vec2 } from '@/core/Math2';
 import type { PrecinctRow } from '@/game/police/precincts';
 
 export const PLAYER_HEALTH = 100;
+/** SIDEJOBS: lasting extra health earned (finishing the fifth paramedic level). */
+export const playerPerks = { health: 0 };
+const maxHealth = (): number => PLAYER_HEALTH + playerPerks.health;
 /** Seconds without a hit before health starts to come back, and how fast (per second). */
 export const REGEN_DELAY = 10;
 export const REGEN_RATE = 2.2;
@@ -36,7 +39,7 @@ export class PlayerVitals {
   /** blows taken since the last reset (tests, stats) */
   hits = 0;
 
-  get fraction(): number { return this.health / PLAYER_HEALTH; }
+  get fraction(): number { return this.health / maxHealth(); }
   get down(): boolean { return this.downT > 0; }
   /** the player cannot move or act */
   get stunned(): boolean { return this.stun > 0 || this.downT > 0 || this.out; }
@@ -59,15 +62,15 @@ export class PlayerVitals {
     this.since += dt;
     if (this.stun > 0) this.stun = Math.max(0, this.stun - dt);
     if (this.downT > 0 && !this.out) this.downT = Math.max(0, this.downT - dt);
-    if (!this.out && this.since > REGEN_DELAY && this.health < PLAYER_HEALTH) this.health = Math.min(PLAYER_HEALTH, this.health + REGEN_RATE * dt);
+    if (!this.out && this.since > REGEN_DELAY && this.health < maxHealth()) this.health = Math.min(maxHealth(), this.health + REGEN_RATE * dt);
   }
 
   /** Food and drink (INSIDE1): health back, never over full, never while out. */
-  heal(amount: number): void { if (!this.out && amount > 0) this.health = Math.min(PLAYER_HEALTH, this.health + amount); }
+  heal(amount: number): void { if (!this.out && amount > 0) this.health = Math.min(maxHealth(), this.health + amount); }
 
   /** Back on his feet after the hospital: most of the health, nothing stunned. */
-  wake(): void { this.out = false; this.stun = 0; this.downT = 0; this.health = Math.round(PLAYER_HEALTH * 0.7); this.since = 0; }
-  reset(): void { this.out = false; this.stun = 0; this.downT = 0; this.health = PLAYER_HEALTH; this.since = 99; this.hits = 0; }
+  wake(): void { this.out = false; this.stun = 0; this.downT = 0; this.health = Math.round(maxHealth() * 0.7); this.since = 0; }
+  reset(): void { this.out = false; this.stun = 0; this.downT = 0; this.health = maxHealth(); this.since = 99; this.hits = 0; }
 }
 
 // ---------------------------------------------------------------------------------------------------- the hospital

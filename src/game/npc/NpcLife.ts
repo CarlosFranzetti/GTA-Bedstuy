@@ -32,6 +32,7 @@ import type { Friends } from './friends';
 import type { TacoTruck, TacoWallet } from './tacoTruck';
 import type { Ambulance } from './ambulance';
 import type { Asker } from './asker';
+import type { SideJobs, Wallet } from '@/game/sidejobs/system';
 
 export const TICK = 0.25;
 /** only people within this range of the player are run */
@@ -151,12 +152,15 @@ export class NpcLife {
   taco: TacoTruck | null = null;
   ambulance: Ambulance | null = null;
   asker: Asker | null = null;
+  /** SIDEJOBS: the ambulance and taxi jobs, only in a build with `SIDEJOBS_ON` (loader.ts). */
+  sideJobs: SideJobs | null = null;
   /** Lines become captions in the mission subtitle bar, and people start asking for favours. */
-  connect(missions: JobHost, bag?: Bag): void { this.onLine = (who, text) => { if (!missions.isActive) missions.say(who, text); }; this.jobs = new StreetJobs(this, missions); this.cameo?.connect(missions, bag); this.crowd?.connect(missions, bag); this.asker?.connect(missions, bag); this.friends?.connect(missions, bag); if (this.ambulance) this.ambulance.onSay = (who, text) => { if (!missions.isActive) missions.say(who, text); }; if (this.taco) { const w = bag as Partial<TacoWallet> | undefined; this.taco.wallet = w?.spend ? (w as TacoWallet) : null; this.taco.onSay = (who, text) => { if (!missions.isActive) missions.say(who, text); }; } }
+  connect(missions: JobHost, bag?: Bag): void { this.sideJobs?.connect(missions as unknown as Parameters<SideJobs['connect']>[0], (bag as unknown as Wallet) ?? null); this.onLine = (who, text) => { if (!missions.isActive) missions.say(who, text); }; this.jobs = new StreetJobs(this, missions); this.cameo?.connect(missions, bag); this.crowd?.connect(missions, bag); this.asker?.connect(missions, bag); this.friends?.connect(missions, bag); if (this.ambulance) this.ambulance.onSay = (who, text) => { if (!missions.isActive) missions.say(who, text); }; if (this.taco) { const w = bag as Partial<TacoWallet> | undefined; this.taco.wallet = w?.spend ? (w as TacoWallet) : null; this.taco.onSay = (who, text) => { if (!missions.isActive) missions.say(who, text); }; } }
   /** Once a frame after the missions: what the street has to know about the player and the weather. */
   host(dt: number, s: { pos: Vec2; inVehicle: boolean; hour: number; stars: number; raining: boolean; blocked: boolean; day?: number }): void {
     this.setStars(s.stars); if (s.raining !== this.raining) this.setRain(s.raining);
-    this.jobs?.update(dt, s.pos, s.inVehicle, s.hour, s.blocked);
+    this.jobs?.update(dt, s.pos, s.inVehicle, s.hour, s.blocked || !!this.sideJobs?.active);
+    this.sideJobs?.update(dt, s);
     this.cameo?.update(dt, s);
     this.crowd?.update(dt, s);
     this.friends?.update(dt, s);
@@ -183,6 +187,7 @@ export class NpcLife {
     this.taco?.dispose(); this.taco = null;
     this.ambulance?.dispose(); this.ambulance = null;
     this.asker?.dispose(); this.asker = null;
+    this.sideJobs?.dispose(); this.sideJobs = null;
     this.jobs?.dispose(); this.jobs = null;
     for (const o of this.offs) o();
     this.offs.length = 0;

@@ -42,11 +42,12 @@ import { buildFoldedChurch, buildModernCorner, buildPodiumTower, buildThroopCorn
 import { buildGothicGable, buildGothicSchool, buildMoorish } from './buildCivic3';
 import { buildFacadeRun } from './facadeKit/build';
 import { buildAmbulanceHall } from './ambulanceHall';
+import { buildPeelingChurch } from './buildPeelingChurch';
 
 /** the builder of a kind of site */
 const BUILDERS: Partial<Record<LandmarkRow['kind'], (c: BuildCtx) => Generator<void>>> = {
   park: buildPark, pool: buildPool, playground: buildPlayground, garden: buildGarden, housing: (c) => (c.row.look.plan === 'podium' ? buildPodiumTower(c) : c.row.look.plan === 'modern' ? buildModernCorner(c) : c.row.look.plan === 'moorish' ? buildMoorish(c) : buildHousing(c)),
-  church: (c) => (c.row.look.plan === 'folded' ? buildFoldedChurch(c) : c.row.look.plan === 'gothicgable' ? buildGothicGable(c) : c.row.look.plan === 'twin' ? buildTwinChurch(c) : c.row.look.plan === 'romanesque' ? buildRomanesqueChurch(c) : buildChurch(c)),
+  church: (c) => (c.row.look.plan === 'peeling' ? buildPeelingChurch(c) : c.row.look.plan === 'folded' ? buildFoldedChurch(c) : c.row.look.plan === 'gothicgable' ? buildGothicGable(c) : c.row.look.plan === 'twin' ? buildTwinChurch(c) : c.row.look.plan === 'romanesque' ? buildRomanesqueChurch(c) : buildChurch(c)),
   theatre: buildTheatre, brewery: buildBrewery, market: buildMarket, rowhouses: (c) => (c.row.look.plan === 'corner' ? buildThroopCorner(c) : buildRowhouses(c)), eatery: buildEatery, mural: buildMuralWalls, avenue: (c) => (c.row.look.style === 'dekalb' ? buildDekalb(c) : buildShopRun(c)), elstation: buildElStation, kosc: buildKosc,
   armory: buildArmory, school: (c) => (c.row.look.plan === 'yard' ? buildYardSchool(c) : c.row.look.plan === 'gothic' ? buildGothicSchool(c) : buildSchool(c)), hospital: (c) => (c.row.look.style === 'corner' ? buildClinicCorner(c) : buildHospital(c)), library: (c) => (c.row.look.style === 'post' ? buildPostOffice(c) : buildLibrary(c)), stationhouse: buildStationHouse,
   firehouse: buildFirehouse, depot: buildDepot, subway: buildSubway, facade: buildFacadeRun, corps: buildAmbulanceHall,

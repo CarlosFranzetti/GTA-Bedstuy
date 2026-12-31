@@ -13,7 +13,7 @@ import { NAMED, type Named } from '@/entities/models/rocketNamed';
 import { rocketCount, rocketOptions, rocketTemplate } from '@/entities/models/rocketPeople';
 import { registerSpec, type PedSpec } from '@/textures/painters/ped';
 import type { RoomDeps, Spot } from '@/world/interiors/rooms';
-import { BARTENDER_HOME, BAR, BOOTH, SPIN_BACK, SPIN_FRONT, STOOL, STOOLS, boothSeat, insideCount } from '@/world/interiors/coyotto/config';
+import { BARTENDER_HOME, BAR, BOOTH, SPIN_BACK, SPIN_FRONT, STOOL, STOOLS, boothSeat, insideCount, keepOff } from '@/world/interiors/coyotto/config';
 import { WC_PLACES } from '@/world/interiors/coyotto/wc';
 import { CROWD, type Person } from './crowd/crowdData';
 import { BARTENDER_LINES, INSIDE_LINES, WC_LINES } from './coyottoInLines';
@@ -219,6 +219,7 @@ export class BarFolk {
           m.elbows[0].rotation.x += 0.3 + Math.max(0, beat) * 0.25; m.elbows[1].rotation.x += 0.3 + Math.max(0, -beat) * 0.25;
           m.head.rotation.y += Math.sin(t * 0.6) * 0.3;
         } else { put(f, p.x, p.z, p.heading); m.arms[1].rotation.x += 0.75; m.elbows[1].rotation.x += 1.05; m.head.rotation.y += Math.sin(t * 0.4 + 1) * 0.3; }
+        keepOff(this.deps.world, m.group.position, 0.58);
         return;
       }
       m.torso.rotation.y += Math.sin(t * 0.3 + f.seed) * 0.05;
@@ -226,6 +227,7 @@ export class BarFolk {
       m.head.rotation.x += Math.sin(t * 2.2 + f.seed) * 0.03 * (Math.sin(t * 0.21 + f.seed) > 0.2 ? 1 : 0); // nodding along, now and then
       if (p.kind === 'stool') { const a = i % 2; m.arms[a].rotation.x += 0.55; m.elbows[a].rotation.x += 0.5 + Math.sin(t * 0.8 + f.seed) * 0.1; }
       else if (p.kind === 'stand') { const a = i % 2; m.arms[a].rotation.x += 0.35 + Math.sin(t * 2.6 + f.seed) * 0.12 * (Math.sin(t * 0.33 + f.seed) > 0 ? 1 : 0); m.elbows[a].rotation.x += 1.2; }
+      if (p.kind === 'stand') keepOff(this.deps.world, p, 0.58); // the seated are inside the booths' and stools' own boxes
       if (player && Math.hypot(player.x - p.x, player.z - p.z) < 1.9) look(f, player.x, player.z, p.heading, 0.8);
     });
 

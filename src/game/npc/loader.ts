@@ -5,7 +5,7 @@ import type { Vec2 } from '@/core/Math2';
 import { createNpcLife, type NpcKnowledge, type NpcLife, type NpcOptions } from './NpcLife';
 import type { CameoHost } from './mcbibbims';
 
-export interface LoadOptions extends Pick<NpcOptions, 'scene' | 'solid' | 'crosswalkIds' | 'crossings' | 'lite'> { cameo?: CameoHost; events: EventBus; sidewalks: Graph; lots: readonly Lot[]; real: boolean; givers?: NpcKnowledge['givers'] }
+export interface LoadOptions extends Pick<NpcOptions, 'scene' | 'solid' | 'crosswalkIds' | 'crossings' | 'lite'> { cameo?: CameoHost; streetAt?: (p: Vec2) => string; lights?: import('@/game/sidejobs/world').Lights; events: EventBus; sidewalks: Graph; lots: readonly Lot[]; real: boolean; givers?: NpcKnowledge['givers'] }
 
 /** Landmarks (invented names) with a middle point, from the real map's landmark table; the grid map has none. */
 export async function landmarkKnowledge(real: boolean): Promise<NpcKnowledge['landmarks']> {
@@ -34,6 +34,9 @@ export const TACO_ON: boolean = import.meta.env.VITE_HOSTED === '1' && import.me
 
 /** AMBULANCE: the volunteer corps's ambulance at Marcus Garvey and Greene (ambulance.ts). On in hosted builds on the real map; `VITE_AMBULANCE=0` leaves it out. */
 export const AMBULANCE_ON: boolean = import.meta.env.VITE_HOSTED === '1' && import.meta.env.VITE_AMBULANCE !== '0';
+
+/** SIDEJOBS: the ambulance and taxi jobs (game/sidejobs). On in hosted builds, both maps; `VITE_SIDEJOBS=0` leaves them out. */
+export const SIDEJOBS_ON: boolean = import.meta.env.VITE_HOSTED === '1' && import.meta.env.VITE_SIDEJOBS !== '0';
 
 export async function loadNpcLife(o: LoadOptions): Promise<NpcLife> {
   const landmarks = await landmarkKnowledge(o.real);
@@ -66,6 +69,13 @@ export async function loadNpcLife(o: LoadOptions): Promise<NpcLife> {
   if (TACO_ON && CROWD_ON && o.real && o.cameo) {   // STREET2: the man who says sorry to bother you, outside the truck and the bar
     const { Asker } = await import('./asker');
     npc.asker = new Asker({ host: o.cameo, events: o.events, hush: (s) => npc.crowd?.hush(s) });
+  }
+  if (SIDEJOBS_ON && o.cameo) {
+    const { SideJobs } = await import('@/game/sidejobs/system');
+    const { sideJobPlaces } = await import('@/game/sidejobs/places');
+    const p = await sideJobPlaces(o.real, o.lots, landmarks);
+    npc.sideJobs = new SideJobs({ host: o.cameo, events: o.events, graph: o.sidewalks, crosswalks: o.crosswalkIds, crossings: o.crossings, lights: o.lights,
+      streetAt: o.streetAt ?? (() => 'the next street'), places: p.places, clinics: p.clinics });
   }
   return npc;
 }

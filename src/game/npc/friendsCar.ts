@@ -76,8 +76,19 @@ export class ItaloCar {
     this.put(want, day);
   }
 
-  private put(place: ItaloPlace, day: number): void {
-    const s = ITALO_SPOTS[place];
+  /** REVIEW9: a save made at the wheel is loaded: the car goes to where it was saved (the caller then gets in). False when it cannot be made yet. */
+  bring(x: number, z: number, heading: number, day: number): boolean {
+    const host = this.o.host;
+    if (!host.addCar) return false;
+    if (!italoReady()) { void loadItaloMesh(); return false; }
+    if (this.car?.driver === 'player') return false;
+    if (this.car && host.cars?.().includes(this.car)) host.removeCar?.(this.car);
+    this.put(this.place, day, { x, z, h: heading });
+    this.taken = true;                                                   // it is not at a spot of its own: home the next day
+    return true;
+  }
+
+  private put(place: ItaloPlace, day: number, s: { x: number; z: number; h: number } = ITALO_SPOTS[place]): void {
     // make room at the kerb: a parked stranger there goes (nobody sees: the caller asked)
     for (const c of [...(this.o.host.cars?.() ?? [])] as IVehicle[]) {
       if (c.driver !== null) continue;

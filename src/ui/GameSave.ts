@@ -36,7 +36,7 @@ export const MANUAL_SLOTS: readonly SlotId[] = ['slot1', 'slot2', 'slot3'];
 export interface PlayerLook { seed: number; ethnicity?: string; [k: string]: unknown }
 
 /** `map` says which map the pose is on (`?map=real` is the real Brooklyn net); absent means the grid (every save before it existed). */
-export interface SavePose { x: number; z: number; heading: number; inCar: boolean; vehicleType?: string; map?: 'grid' | 'real' }
+export interface SavePose { x: number; z: number; heading: number; inCar: boolean; vehicleType?: string; map?: 'grid' | 'real'; /** REVIEW9: the one-off car at the wheel (`VehicleSpec.body`, e.g. 'italo') */ car?: string }
 
 /**
  * The pose to apply on map `here`: a pose saved on the other map goes home on foot (its metres mean nothing here); otherwise the
@@ -177,6 +177,7 @@ export function migrateSave(raw: unknown, now: number = Date.now()): SaveData | 
       hour: ((raw.hour % 24) + 24) % 24,
     };
     if (typeof p.vehicleType === 'string') out.pose.vehicleType = p.vehicleType;
+    if (typeof p.car === 'string') out.pose.car = p.car.slice(0, 20);
     if (p.map === 'grid' || p.map === 'real') out.pose.map = p.map;
     if (finite(raw.day) && raw.day >= 0) out.day = Math.floor(raw.day);
     if (finite(raw.cash) && raw.cash >= 0) out.cash = Math.round(raw.cash);

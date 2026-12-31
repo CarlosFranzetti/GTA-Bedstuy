@@ -258,7 +258,10 @@ export class MissionHud {
     const active = this.lastStatus === 'active';
     const wp = this.lastStatus !== 'failed' ? getWaypoint() : null;
     const nav = !wp && !active && this.lastStatus === 'idle' ? getNavTarget() : null;
-    if (wp) {
+    const side = markers.find((m) => m.side);   // SIDEJOBS
+    if (side) {
+      best = side; bestD = Math.hypot(side.x - playerPos.x, side.z - playerPos.z);
+    } else if (wp) {
       best = { id: 'waypoint', kind: 'giver', x: wp.x, z: wp.z, radius: WAYPOINT_REACHED_M, color: '#38bdf8', label: wp.label };
       bestD = Math.hypot(wp.x - playerPos.x, wp.z - playerPos.z);
       if (bestD < WAYPOINT_REACHED_M && !this.inside) { setWaypoint(null); this.showToast('Waypoint reached', 'good'); }
@@ -281,7 +284,7 @@ export class MissionHud {
     this.pointerEl.hidden = false;
     this.pointerEl.dataset.dist = bestD.toFixed(1); // exact metres to the target, for the playtest state and tests
     this.pointerEl.dataset.kind = best.kind;
-    const prefix = wp ? 'Pin' : active ? 'Goal' : nav ? 'Nav' : 'Offer';
+    const prefix = side ? 'Goal' : wp ? 'Pin' : active ? 'Goal' : nav ? 'Nav' : 'Offer';
     // Interiors are built 3 km off the map, so the straight distance to a street marker is meaningless in there.
     // "inside" is a where-it-is hint; for an objective that is to leave, it would contradict itself ("Head back outside  inside").
     const leaving = /\b(outside|leave|exit)\b/i.test(best.label);

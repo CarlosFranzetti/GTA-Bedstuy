@@ -28,7 +28,7 @@ const art = (w: number, h: number, paint: (g: CanvasRenderingContext2D, w: numbe
 const COVER = 96;
 const cover = (r: RecordDef): Panel => art(COVER, COVER, (g, w, h) => {
   g.fillStyle = r.colors[1]; g.fillRect(0, 0, w, h);
-  if ('nodsTo' in r) paintParodySleeve(g, w, h, r as ParodySleeve); else paintSvg(g, sleeveSvg(r), w, h);
+  if ('art' in r) paintParodySleeve(g, w, h, r as ParodySleeve); else paintSvg(g, sleeveSvg(r), w, h);
   g.strokeStyle = 'rgba(255,255,255,0.16)'; g.lineWidth = 1.5; g.beginPath(); g.arc(w * 0.54, h * 0.52, w * 0.43, 0, 7); g.stroke(); // the ring a record wears through
   g.strokeStyle = 'rgba(0,0,0,0.3)'; g.lineWidth = 2; g.strokeRect(1, 1, w - 2, h - 2);
 });

@@ -12,6 +12,7 @@
  * Generated from the real-map lot data by the lane's site script; tests/unit/world/landmarks.test.ts checks every site against
  * the live lot and block data.
  */
+import { THROOP2_ON } from './throop2Flag';
 import type { LandmarkRow } from './types';
 import { LANDMARKS2 } from './landmarks2';
 import { LANDMARKS3 } from './landmarks3';
@@ -184,10 +185,10 @@ const LANDMARKS_1: readonly LandmarkRow[] = [
   },
   {
     id: "st-osric-church", name: "St. Osric's Church", kind: "church", district: "St. Osric's Church",
-    blurb: "Red brick church with stone trim and a corner tower.",
+    blurb: THROOP2_ON ? "A great brick church whose cream paint has given up, behind a green plywood fence." : "Red brick church with stone trim and a corner tower.",
     lots: ["3018130041"],
     site: { ax: -536.9, az: 504.2, fx: 1, fz: 0, nx: -0.0007, nz: 1, w: 44.3, d: 30, block: 526 },
-    look: {"family":"brick","tower":"square","spire":1,"cruciform":1,"wall":"#8c4636"},
+    look: THROOP2_ON ? { plan: 'peeling', family: 'brick', wall: '#9a5440', pale: '#d6c9a6', trim: '#c3b393' } : {"family":"brick","tower":"square","spire":1,"cruciform":1,"wall":"#8c4636"},
     sources: [
       {
         "what": "MapPLUTO tax lot facts (class, floors, year)",

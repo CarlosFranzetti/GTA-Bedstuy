@@ -1,37 +1,38 @@
 /**
  * POSTERS: twenty parody records for The Wax Museum's crates and wall. Invented artists, titles and labels; each name nods to
- * a real one by sound or pun. `nodsTo` is a note for the owner (the artists are from the record catalogue of his own game
- * re:parteé): it is never drawn or shown. No audio, never sold. The covers are our own shapes and type (`paintParodySleeve`).
+ * a real one by sound or pun. The "nods to" comments are a note for the owner (the artists are from the record catalogue of his own
+ * game re:parteé). They are comments on purpose: a real name must not be in anything a player can read, the built code included
+ * (REVIEW9). No audio, never sold. The covers are our own shapes and type (`paintParodySleeve`).
  */
 import type { RecordDef } from '@/game/records';
 
 export type SleeveArt = 'rings' | 'stripes' | 'blocks' | 'grid' | 'stencil' | 'wave' | 'sun' | 'sticker' | 'bolt' | 'dots';
-export interface ParodySleeve extends RecordDef { nodsTo: string; art: SleeveArt }
+export interface ParodySleeve extends RecordDef { art: SleeveArt }
 
-const s = (n: number, artist: string, title: string, nodsTo: string, art: SleeveArt, a: string, b: string, label: string, year: number): ParodySleeve =>
-  ({ id: `par-${n}`, artist, title, nodsTo, art, colors: [a, b], label, year, cat: `${label.split(' ')[0]} ${n}`, genre: 'odd', price: 0, bpm: 120, kind: 'procedural', sleeve: 'art' });
+const s = (n: number, artist: string, title: string, art: SleeveArt, a: string, b: string, label: string, year: number): ParodySleeve =>
+  ({ id: `par-${n}`, artist, title, art, colors: [a, b], label, year, cat: `${label.split(' ')[0]} ${n}`, genre: 'odd', price: 0, bpm: 120, kind: 'procedural', sleeve: 'art' });
 
 export const PARODY_SLEEVES: readonly ParodySleeve[] = [
-  s(1, 'Carry Candlelight', 'Hammond at Dawn', 'Kerri Chandler', 'rings', '#e8b23a', '#1c1712', 'Mad House Plants', 1992),
-  s(2, 'Geoff Windmills', 'The Belt Sander', 'Jeff Mills', 'stencil', '#d8d8d4', '#111111', 'Axle Grease', 1996),
-  s(3, 'Algorithm Is Algorithm', 'Strings of Wi-Fi', 'Rhythim Is Rhythim', 'grid', '#63d6ff', '#0b1330', 'Bathmat', 1987),
-  s(4, 'Sedan 400', 'No Parking On Mars', 'Model 500', 'stripes', '#e8402c', '#e9e4d6', 'Metroplop', 1985),
-  s(5, 'Cybertoaster', 'Clear Crumbs', 'Cybotron', 'bolt', '#b8f23a', '#20242a', 'Phantasmal', 1983),
-  s(6, 'Basic Cable', 'Channel Nine', 'Basic Channel', 'dots', '#8a9a92', '#16201c', 'Low Signal', 1994),
-  s(7, 'Basement Reluctance', 'Riot Act, Politely', 'Underground Resistance', 'stencil', '#c23a2a', '#0d0d0f', 'Submerged', 1991),
-  s(8, 'Drenchiya', 'Wet Socks Of Atlantis', 'Drexciya', 'wave', '#2fc4b6', '#05253a', 'Tidal Basement', 1997),
-  s(9, 'Apex Sibling', 'Window Licker? No', 'Aphex Twin', 'blocks', '#f0e8d0', '#7a2a5a', 'Refill', 1999),
-  s(10, 'Craftfair', 'Trans-Bodega Express', 'Kraftwerk', 'stripes', '#111111', '#e8552c', 'Klang Klub', 1981),
-  s(11, 'The Bulb', 'Little Fluffy Bills', 'The Orb', 'sun', '#ffb347', '#3a2a6a', 'Big Lamp', 1990),
-  s(12, 'Mr. Thumbs', 'Can You Feel The Yam', 'Mr. Fingers', 'sticker', '#3f7a4a', '#f2f0dc', 'Tracts', 1986),
-  s(13, 'Interns At Lunch', 'Deep Inside The Fridge', 'Masters At Work', 'blocks', '#1f4f9e', '#ffd23f', 'Loosely Rhythm', 1993),
-  s(14, 'Dawna Autumn', 'I Feel Damp', 'Donna Summer', 'sun', '#ff5f8f', '#2a0f3a', 'Cassa Blanket', 1977),
-  s(15, 'Sheek', 'Good Grief', 'Chic', 'rings', '#e9e2cd', '#8a1f3d', 'Atlantish', 1979),
-  s(16, 'Frankie Elbows', 'Your Love (Returned)', 'Frankie Knuckles', 'dots', '#f6b45a', '#2b1d3a', 'Trousers', 1987),
-  s(17, 'Sheriff Jeffers', 'Move Your Sofa', 'Marshall Jefferson', 'bolt', '#ffd21f', '#2a1a10', 'Tracts', 1986),
-  s(18, 'Nothing But The Laundry', 'Missing (A Sock)', 'Everything But The Girl', 'wave', '#cfe1ff', '#31456b', 'Blanco Rinse', 1995),
-  s(19, 'XL Warm J', 'Mama Said Soup', 'LL Cool J', 'sticker', '#b3261a', '#f4efdd', 'Def Jar', 1990),
-  s(20, 'Robin Hoodie', 'Minimal Effort', 'Robert Hood', 'grid', '#e6e6e2', '#c8502a', 'M-Plain', 1994),
+  s(1, 'Carry Candlelight', 'Hammond at Dawn', 'rings', '#e8b23a', '#1c1712', 'Mad House Plants', 1992), // nods to Kerri Chandler
+  s(2, 'Geoff Windmills', 'The Belt Sander', 'stencil', '#d8d8d4', '#111111', 'Axle Grease', 1996), // nods to Jeff Mills
+  s(3, 'Algorithm Is Algorithm', 'Strings of Wi-Fi', 'grid', '#63d6ff', '#0b1330', 'Bathmat', 1987), // nods to Rhythim Is Rhythim
+  s(4, 'Sedan 400', 'No Parking On Mars', 'stripes', '#e8402c', '#e9e4d6', 'Metroplop', 1985), // nods to Model 500
+  s(5, 'Cybertoaster', 'Clear Crumbs', 'bolt', '#b8f23a', '#20242a', 'Phantasmal', 1983), // nods to Cybotron
+  s(6, 'Basic Cable', 'Channel Nine', 'dots', '#8a9a92', '#16201c', 'Low Signal', 1994), // nods to Basic Channel
+  s(7, 'Basement Reluctance', 'Riot Act, Politely', 'stencil', '#c23a2a', '#0d0d0f', 'Submerged', 1991), // nods to Underground Resistance
+  s(8, 'Drenchiya', 'Wet Socks Of Atlantis', 'wave', '#2fc4b6', '#05253a', 'Tidal Basement', 1997), // nods to Drexciya
+  s(9, 'Apex Sibling', 'Window Licker? No', 'blocks', '#f0e8d0', '#7a2a5a', 'Refill', 1999), // nods to Aphex Twin
+  s(10, 'Craftfair', 'Trans-Bodega Express', 'stripes', '#111111', '#e8552c', 'Klang Klub', 1981), // nods to Kraftwerk
+  s(11, 'The Bulb', 'Little Fluffy Bills', 'sun', '#ffb347', '#3a2a6a', 'Big Lamp', 1990), // nods to The Orb
+  s(12, 'Mr. Thumbs', 'Can You Feel The Yam', 'sticker', '#3f7a4a', '#f2f0dc', 'Tracts', 1986), // nods to Mr. Fingers
+  s(13, 'Interns At Lunch', 'Deep Inside The Fridge', 'blocks', '#1f4f9e', '#ffd23f', 'Loosely Rhythm', 1993), // nods to Masters At Work
+  s(14, 'Dawna Autumn', 'I Feel Damp', 'sun', '#ff5f8f', '#2a0f3a', 'Cassa Blanket', 1977), // nods to Donna Summer
+  s(15, 'Sheek', 'Good Grief', 'rings', '#e9e2cd', '#8a1f3d', 'Atlantish', 1979), // nods to Chic
+  s(16, 'Frankie Elbows', 'Your Love (Returned)', 'dots', '#f6b45a', '#2b1d3a', 'Trousers', 1987), // nods to Frankie Knuckles
+  s(17, 'Sheriff Jeffers', 'Move Your Sofa', 'bolt', '#ffd21f', '#2a1a10', 'Tracts', 1986), // nods to Marshall Jefferson
+  s(18, 'Nothing But The Laundry', 'Missing (A Sock)', 'wave', '#cfe1ff', '#31456b', 'Blanco Rinse', 1995), // nods to Everything But The Girl
+  s(19, 'XL Warm J', 'Mama Said Soup', 'sticker', '#b3261a', '#f4efdd', 'Def Jar', 1990), // nods to LL Cool J
+  s(20, 'Robin Hoodie', 'Minimal Effort', 'grid', '#e6e6e2', '#c8502a', 'M-Plain', 1994), // nods to Robert Hood
 ];
 
 const ANTON = 'Anton, Impact, "Arial Narrow", sans-serif';

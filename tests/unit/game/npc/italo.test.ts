@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import { ItaloCar, ITALO_LINE, ITALO_SPEC, ITALO_SPOTS, italoPlace } from '@/game/npc/friendsCar';
 import type { CameoHost } from '@/game/npc/mcbibbims';
+import { migrateSave } from '@/ui/GameSave';
 import { Vehicle, VEHICLE_SPECS } from '@/entities/Vehicle';
 import { EventBus } from '@/core/Events';
 import { buildCarModel } from '@/entities/models/carModel';
@@ -32,6 +33,24 @@ describe('where it waits', () => {
     expect(italoPlace('shop')).toBe('wax');
     expect(italoPlace('club')).toBe('club');
     for (const w of ['coyotto', 'walk', 'door', null] as const) expect(italoPlace(w)).toBe('coyotto');
+  });
+});
+
+describe('a save made at the wheel (REVIEW9)', () => {
+  it('brings the one car to where it was saved, and keeps the body in the save', () => {
+    const r = rig();
+    r.run('walk', 0);
+    expect(r.italo.bring(200, 40, 1, 3)).toBe(true);
+    expect(r.cars.length).toBe(1);
+    expect(at(r.italo.car!)).toEqual([200, 40]);
+    expect(r.italo.car!.spec.body).toBe('italo');
+    r.run('walk', 3);                                                    // not taken home the same day
+    expect(at(r.italo.car!)).toEqual([200, 40]);
+    r.run('walk', 4);
+    expect(at(r.italo.car!)).toEqual([ITALO_SPOTS.coyotto.x, ITALO_SPOTS.coyotto.z]);
+    const s = migrateSave({ v: 2, hour: 9, pose: { x: 1, z: 2, heading: 0, inCar: true, vehicleType: 'beater', car: 'italo' } });
+    expect(s?.pose.car).toBe('italo');
+    expect(migrateSave({ v: 2, hour: 9, pose: { x: 1, z: 2, heading: 0, inCar: true, car: 7 } })?.pose.car).toBeUndefined();
   });
 });
 

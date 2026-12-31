@@ -323,6 +323,11 @@ export class Pedestrian implements Entity {
   /** CAST: true while held by `holdAt` (standing at a station, not walking off) */
   get isHeld(): boolean { return this.state === 'sitting' && this.sitTimer > 1e8; }
   releaseHold(): void { if (this.isHeld) { this.state = 'walking'; this.sitTimer = 0; } }
+  /** SIDEJOBS: lie where you are until told otherwise (a patient waiting for the ambulance): no blow, nothing lost, cars pass over */
+  lie(on: boolean): void {
+    if (on) { this.dropChat(false); this.detach(); this.state = 'down'; this.downTimer = 1e9; this.body.vel.x = 0; this.body.vel.z = 0; this.body.vehiclePass = true; this.detour = null; this.waitCrossing = null; }
+    else if (this.state === 'down') { this.state = 'walking'; this.downTimer = 0; this.body.vehiclePass = false; }
+  }
   /** CUTSCENE (src/game/cutscene): while set, a scene moves this held person: straight to x, z at `speed`, then standing, turned to `face`. */
   script: { x: number; z: number; speed: number; face: number | null } | null = null;
   /** FRIENDS1: the last word on the pose, once the person is placed for this frame (a hand on a cart's handle) */

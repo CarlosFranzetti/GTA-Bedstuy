@@ -11,11 +11,15 @@ import { FAN } from '@/textures/painters/ownerPosters';
 
 afterEach(() => { appLinks.clear(); vi.unstubAllGlobals(); });
 
+/** who each sleeve nods to (the comments in parodySleeves.ts) */
+const NODS = ['Kerri Chandler', 'Jeff Mills', 'Rhythim Is Rhythim', 'Model 500', 'Cybotron', 'Basic Channel', 'Underground Resistance', 'Drexciya', 'Aphex Twin', 'Kraftwerk', 'The Orb', 'Mr. Fingers', 'Masters At Work', 'Donna Summer', 'Chic', 'Frankie Knuckles', 'Marshall Jefferson', 'Everything But The Girl', 'LL Cool J', 'Robert Hood'];
+
 describe('POSTERS parody sleeves', () => {
   it('are 16 to 24, each its own artist and title, none naming the artist it nods to', () => {
     expect(PARODY_SLEEVES.length).toBeGreaterThanOrEqual(16); expect(PARODY_SLEEVES.length).toBeLessThanOrEqual(24);
     expect(new Set(PARODY_SLEEVES.map((r) => r.artist)).size).toBe(PARODY_SLEEVES.length);
-    const real = PARODY_SLEEVES.map((r) => r.nodsTo.toLowerCase());
+    const real = NODS.map((n) => n.toLowerCase());
+    expect(PARODY_SLEEVES.some((r) => 'nodsTo' in r)).toBe(false); // the real names are not in the shipped records
     for (const t of [...PARODY_SLEEVES.flatMap((r) => [r.artist, r.title, r.label ?? '']), ...FAN.flatMap(([a, b]) => [a, b])]) for (const n of real) expect(t.toLowerCase().includes(n), `${t} / ${n}`).toBe(false);
   });
   it('all stand in the shop (bins or wall) and every sleeve fits the sheet', () => {
@@ -31,6 +35,18 @@ describe('POSTERS parody sleeves', () => {
 describe('POSTERS street and links', () => {
   it('hang clear of one another on each wall', () => {
     for (const a of HUNG) for (const b of HUNG) if (a !== b && a.wall === b.wall) expect(Math.abs(a.u - b.u), `${a.wall} ${a.u} ${b.u}`).toBeGreaterThanOrEqual((a.w + b.w) / 2);
+  });
+  it('a gamepad press, which no browser lets open a tab, opens nothing and says so on the line', () => {
+    let t = 50000, opened = 0; vi.stubGlobal('performance', { now: () => t });
+    vi.stubGlobal('window', { open: () => { opened++; return null; }, addEventListener: () => undefined });
+    vi.stubGlobal('navigator', { userActivation: { isActive: false } });
+    appLinks.add('a', { app: 'discogs', x: 0, z: 0, r: 1 });
+    appLinks.prompt({ x: 0, z: 0 });
+    expect(appLinks.use()).toBe(true);
+    expect(opened).toBe(0);
+    expect(appLinks.prompt({ x: 0, z: 0 })).toContain('keyboard');
+    t += 5000;
+    expect(appLinks.prompt({ x: 0, z: 0 })).toContain('(new tab)');
   });
   it('open the app only on a press while the prompt is up', () => {
     const opened: string[] = [];

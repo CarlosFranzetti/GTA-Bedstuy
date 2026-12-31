@@ -86,6 +86,12 @@ export class MissionSystem {
   /** Bumps whenever `markers` was rebuilt. */
   markersVersion = 0;
   readonly markers: MissionMarker[] = [];
+  /** SIDEJOBS: marks of a side job, and whether one is running (no mission offer is taken up meanwhile) */
+  private sideMarkers: readonly MissionMarker[] = [];
+  private sideBusy = false;
+  setSideMarkers(markers: readonly MissionMarker[], busy: boolean): void { this.sideMarkers = markers; this.sideBusy = busy; this.rebuildMarkers(); }
+  /** SIDEJOBS: the toast, for a side job's own news */
+  announce(text: string, kind: 'info' | 'good' | 'bad'): void { this.toast(text, kind); }
   /** HUD feed, mutated in place. */
   readonly hud: MissionHudState = {
     status: 'idle', title: '', objective: '', step: 0, steps: 0, timeLeft: -1, progress: -1, carrying: '',
@@ -508,6 +514,7 @@ export class MissionSystem {
     this.giverT += dt;
     const key = this.openKey(hour);
     if (key !== this.giverKey || this.giverT >= GIVER_REFRESH_S) { this.giverKey = key; this.giverT = 0; this.rebuildMarkers(); }
+    if (this.sideBusy) return;
     let inAny = -1;
     for (let i = 0; i < this.defs.length; i++) {
       if (this.status[i] === 'complete' || !this.requiresMet(i)) continue;
@@ -1050,7 +1057,8 @@ export class MissionSystem {
 
   private rebuildMarkers(): void {
     this.markers.length = 0;
-    if (this.cur < 0) {
+    if (this.sideBusy) this.markers.push(...this.sideMarkers);
+    else if (this.cur < 0) {
       const open: number[] = [];
       for (let i = 0; i < this.defs.length; i++) if (this.offered(i, this.lastHour) && !this.deadZone(i)) open.push(i);
       if (open.length > MAX_GIVER_MARKERS) {

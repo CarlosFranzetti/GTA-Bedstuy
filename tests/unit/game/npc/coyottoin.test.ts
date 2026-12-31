@@ -36,6 +36,22 @@ describe('the words inside Coyotto', () => {
   it('is off without a hosted build', () => { expect(COYOTTOIN_ON).toBe(false); });
 });
 
+describe('not walked through (REVIEW9)', () => {
+  it('eases the player off a dog at rest and off somebody standing, without making a body of either', () => {
+    const t = make(ROOM.origin, { x: LALILA_HOME.x + 0.1, z: LALILA_HOME.z });
+    const folk = new BarFolk(t.deps, t.group, t.spots), dogs = new BarDogs(t.deps, t.group, t.spots);
+    folk.enter(); dogs.enter();
+    for (let c = 0; c < 2; c += 0.05) { folk.update(c, 0.05, t.here()); dogs.update(c, 0.05, t.here()); }
+    expect(Math.hypot(t.here().x - LALILA_HOME.x, t.here().z - LALILA_HOME.z)).toBeGreaterThan(0.5);
+    const p = BAR_PLACES.find((q, i) => i > 0 && q.kind === 'stand')!;
+    t.player.pos.x = ROOM.origin.x + p.x + 0.05; t.player.pos.z = ROOM.origin.z + p.z;
+    folk.update(2, 0.05, t.here());
+    expect(Math.hypot(t.here().x - p.x, t.here().z - p.z)).toBeGreaterThan(0.55);
+    expect([...t.deps.world.bodies()].filter((b) => b.kind !== 'player')).toHaveLength(0);
+    folk.leave(); dogs.leave();
+  });
+});
+
 describe('the crowd inside', () => {
   it('is the street crowd, each of them once, the sitters in trousers', () => {
     const who = [...BAR_PLACES.map((p) => p.who), ...WC_WHO];
