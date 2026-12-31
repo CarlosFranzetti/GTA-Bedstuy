@@ -1,0 +1,12 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;background:#9aa0a6}canvas{display:block}</style></head><body><script type="module">
+// LOSFIESTA face close-ups: SHEET=losfiesta-face SWARM_SMALL=1 scripts/swarm-render.sh node scripts/dev/grip-sheet.mjs <out> --views all [--query dir=/cameo/losfiesta/]
+import * as THREE from 'three'; import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { AnimController } from '@/entities/anim/controller'; import { PLAYER_GAIT } from '@/entities/anim/gait'; import { loadRocket, buildRocketPerson } from '@/entities/models/rocketPeople';
+await loadRocket(new URLSearchParams(location.search).get('dir') ?? '/cameo/losfiesta/');
+const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.toneMapping = THREE.ACESFilmicToneMapping; const S = new THREE.Scene(); S.background = new THREE.Color(0x9aa0a6); S.environment = new THREE.PMREMGenerator(R).fromScene(new RoomEnvironment(), 0.04).texture; S.environmentIntensity = 0.55;
+const sun = new THREE.DirectionalLight(0xfff2dc, 2.0); sun.position.set(-1.5, 3, -4); S.add(sun, new THREE.HemisphereLight(0xbfd8ff, 0x6a5a48, 0.6)); document.body.appendChild(R.domElement); R.setSize(2000, 640); R.setScissorTest(true);
+const m = buildRocketPerson(0), a = new AnimController(m, PLAYER_GAIT); for (let k = 0; k < 90; k++) a.update(1 / 60, { speed: 0 }); S.add(m.group); const lod = m.group.getObjectByName('pedLod'); lod.autoUpdate = false; lod.levels.forEach((l, i) => { l.object.visible = i === 0; });
+m.group.updateMatrixWorld(true); const head = new THREE.Vector3().setFromMatrixPosition(m.head.matrixWorld), y = head.y + 0.075, dirs = [[0, 0.05, -1], [-0.6, 0.04, -0.8], [-1, 0, -0.05], [0.7, -0.25, -0.75], [0.5, 0.5, 1]];
+dirs.forEach((d, i) => { const e = new THREE.Vector3(head.x, y, head.z - 0.02), c = new THREE.PerspectiveCamera(20, 400 / 640, 0.05, 50); c.position.copy(e).addScaledVector(new THREE.Vector3(...d).normalize(), 1.25); c.lookAt(e); R.setViewport(i * 400, 0, 400, 640); R.setScissor(i * 400, 0, 400, 640); R.render(S, c); });
+window.__ready = { tris: m.triangles };
+</script></body></html>
