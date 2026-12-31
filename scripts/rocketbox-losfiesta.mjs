@@ -23,7 +23,7 @@ export function shapeLosFiesta(prims, face, J) {
     const x = p.pos[i * 3], y = p.pos[i * 3 + 1], z = p.pos[i * 3 + 2], s = Math.sign(x) || 1, ax = Math.abs(x); let dx = 0, dy = 0, dz = 0;
     dx -= x * 0.012; dy -= (eye - y) * 0.085 * ss(eye, eye - 0.06, y) * ss(eye - 0.16, eye - 0.12, y);
     const cheek = near(ax, y, z, { x: 0.052, y: M.y + 0.012, z: M.z + 0.04 }, 0.026); dx -= s * 0.003 * cheek; dz += 0.001 * cheek; const round = near(ax, y, z, { x: 0.058, y: M.y + 0.03, z: M.z + 0.05 }, 0.034); dx += s * 0.0042 * round;
-    const bone = near(ax, y, z, { x: 0.05, y: eye - 0.032, z: M.z + 0.032 }, 0.016); dx += s * 0.002 * bone; dz -= 0.001 * bone;
+    const bone = near(ax, y, z, { x: 0.05, y: eye - 0.032, z: M.z + 0.032 }, 0.016); dx += s * 0.0042 * bone; dz -= 0.003 * bone;
     const jaw = near(ax, y, z, { x: 0.055, y: M.y - 0.03, z: M.z + 0.06 }, 0.032); dx += s * 0.0012 * jaw;
     const nose = ss(0.017, 0.006, ax) * ss(eye + 0.012, eye - 0.008, y) * ss(N.y - 0.016, N.y - 0.004, y) * ss(N.z + 0.045, N.z + 0.02, z); dz -= 0.0055 * nose * (0.75 + 0.25 * ss(eye - 0.01, N.y, y));
     const tip = near(x, y, z, N, 0.013); dy -= 0.0062 * tip; dx -= x * 0.1 * tip; const len = ss(N.y + 0.03, N.y + 0.004, y) * ss(0.02, 0.008, ax) * ss(N.z + 0.04, N.z + 0.015, z); dy -= 0.0016 * len;
@@ -49,6 +49,8 @@ export function paintLosFiesta(pictures, prims, uvPos, { face, jointPos, eyes })
     const sizes = new Map(); for (const v of H.isl) if (v >= 0) sizes.set(v, (sizes.get(v) ?? 0) + 1); const skinIsland = [...sizes].sort((p, q) => q[1] - p[1])[0][0]; // the face and scalp: the biggest piece of the picture
     if (eyes?.width === n) for (let y = Math.round(0.84 * n); y < n; y++) for (let x = Math.round(0.2 * n); x < 0.352 * n; x++) { const i = (y * n + x) * 4; const r0 = eyes.data[i], g0 = eyes.data[i + 1], b0 = eyes.data[i + 2], iris = ss(1.35, 1.9, r0 / (b0 + 1)) * ss(40, 80, r0) * ss(215, 150, r0);      // the brown of the iris, not the white or the pupil
       d[i] = mix(r0, r0 * 0.93, iris); d[i + 1] = mix(g0, Math.min(255, g0 * 1.1 + 5), iris); d[i + 2] = mix(b0, b0 * 0.95 + 6, iris); } // hazel eyes: the source's brown turned toward green
+    const fore0 = [0, 0, 0, 0]; for (let t = 0; t < n * n; t += 5) { if (H.isl[t] !== skinIsland) continue; const y = H.P[t * 3 + 1], ax = Math.abs(H.P[t * 3]), i = t * 4; if (ax < 0.03 && y > eyeY + 0.034 && y < eyeY + 0.046 && 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2] > 125) { fore0[0] += d[i]; fore0[1] += d[i + 1]; fore0[2] += d[i + 2]; fore0[3]++; } }
+    for (let c = 0; c < 3; c++) fore0[c] /= fore0[3] || 1;
     const cheek0 = [0, 0, 0, 0]; for (let t = 0; t < n * n; t += 5) { if (H.isl[t] !== skinIsland) continue; const y = H.P[t * 3 + 1], ax = Math.abs(H.P[t * 3]), z = H.P[t * 3 + 2], i = t * 4; if (ax > 0.03 && ax < 0.045 && y > mouthY + 0.02 && y < mouthY + 0.04 && z < face.MBottomLip.z + 0.05) { cheek0[0] += d[i]; cheek0[1] += d[i + 1]; cheek0[2] += d[i + 2]; cheek0[3]++; } }
     for (let c = 0; c < 3; c++) cheek0[c] /= cheek0[3] || 1;
     for (let t = 0; t < n * n; t++) {
@@ -70,12 +72,15 @@ export function paintLosFiesta(pictures, prims, uvPos, { face, jointPos, eyes })
         // three days of stubble, greyer on the chin
         const lipless = ss(0.7, 1.15, Math.hypot(x / 0.03, (y - mouthY) / 0.0095)), st = Math.max(ss(eyeY - 0.055, eyeY - 0.085, y), lipTop * 0.8) * ss(mouthY - 0.115, mouthY - 0.06, y) * lipless * (1 - mou), chin = Math.exp(-((ax / 0.024) ** 2) - (((y - mouthY + 0.03) / 0.014) ** 2));
         const dot = ss(0.5, 0.85, noise(px >> 1, py >> 1)) * (0.36 + 0.3 * chin) + 0.1 + 0.1 * chin; if (st > 0) { const col = g2 > 0.6 ? [128, 118, 110] : [74, 60, 52]; for (let c = 0; c < 3; c++) d[i + c] = mix(d[i + c], col[c], st * dot * edge); }
-        // brows: bushy and dark, a little raised, rising gently outward; the last fifth turns down by twenty degrees
-        const bx = (ax - 0.012) / 0.046, by = eyeY + 0.0206 + (bx < 0.8 ? bx * 0.0028 : 0.8 * 0.0028 - (bx - 0.8) * 0.046 * 0.36), thick = mix(0.0042, 0.0022, ss(0.45, 1, bx)) * (1 + 0.6 * (g2 - 0.5));
-        const brow = ss(-0.08, 0.04, bx) * ss(1.06, 0.94, bx) * ss(1.15, 0.6, Math.abs(y - by) / thick + (g3 - 0.5) * 0.5); if (brow > 0) for (let c = 0; c < 3; c++) d[i + c] = mix(d[i + c], [58, 45, 37][c] * (0.7 + 0.6 * g), brow * (0.5 + 0.35 * g3));
+        // brows (the owner, 31 Dec 17:20: "higher up and bushier and its an angle not a double brow"): the source's own are painted out with the forehead's colour,
+        // then ONE brow a side, higher: it climbs to a corner four fifths of the way out and turns down from there by twenty degrees
+        { const old = ss(0.006, 0.012, ax) * ss(0.064, 0.056, ax) * ss(eyeY + 0.0085, eyeY + 0.013, y) * ss(eyeY + 0.034, eyeY + 0.027, y) * ss(150, 105, lum); if (old > 0) { const sh = 0.9 + 0.08 * g2 - 0.1 * ss(eyeY + 0.02, eyeY + 0.01, y); for (let c = 0; c < 3; c++) d[i + c] = mix(d[i + c], fore0[c] * sh, old); } }
+        const bx = (ax - 0.011) / 0.047, by = eyeY + 0.0236 + (bx < 0.8 ? bx * 0.0056 : 0.8 * 0.0056 - (bx - 0.8) * 0.047 * 0.36), thick = mix(0.0047, 0.0026, ss(0.5, 1, bx)) * (1 + 0.7 * (g2 - 0.5));
+        const brow = ss(-0.08, 0.05, bx) * ss(1.06, 0.94, bx) * ss(1.2, 0.55, Math.abs(y - by) / thick + (g3 - 0.5) * 0.6); if (brow > 0) for (let c = 0; c < 3; c++) d[i + c] = mix(d[i + c], [52, 40, 33][c] * (0.7 + 0.6 * g), brow * (0.62 + 0.3 * g3));
         // tired eyes, hollow cheeks
         const bag = Math.exp(-(((ax - Math.abs(face.LEye.x)) / 0.017) ** 2) - (((y - eyeY + 0.0125) / 0.006) ** 2)) * 0.26, hollow = Math.exp(-(((ax - 0.05) / 0.013) ** 2) - (((y - mouthY - 0.012) / 0.022) ** 2)) * 0.24, sh = 1 - (bag + hollow) * edge; d[i] *= mix(sh, 1, 0.15); d[i + 1] *= sh; d[i + 2] *= sh;
       }
+      { const hi = Math.exp(-(((ax - 0.05) / 0.012) ** 2) - (((y - eyeY + 0.03) / 0.007) ** 2)) * edge, lo = Math.exp(-(((ax - 0.052) / 0.012) ** 2) - (((y - eyeY + 0.05) / 0.009) ** 2)) * edge, k = 1 + 0.07 * hi - 0.1 * lo; for (let c = 0; c < 3; c++) d[i + c] = clamp(d[i + c] * k, 0, 255); }
       { const lowLip = Math.exp(-((x / 0.021) ** 2) - (((y - mouthY + 0.0115) / 0.0052) ** 2)) * edge; if (lowLip > 0.05) { d[i] = clamp(d[i] * (1 + 0.1 * lowLip), 0, 255); d[i + 1] *= 1 - 0.16 * lowLip; d[i + 2] *= 1 - 0.13 * lowLip; } }
       { // sideburns: a little longer, fading out toward the jaw
         const sb = Math.exp(-(((z - face.LEye.z - 0.062) / 0.011) ** 2)) * ss(eyeY - 0.062, eyeY - 0.02, y) * ss(eyeY + 0.01, eyeY - 0.004, y) * (1 - hairy) * ss(0.055, 0.066, ax);
