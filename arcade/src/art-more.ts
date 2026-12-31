@@ -58,8 +58,10 @@ function disc(g: Ctx, x: number, y: number, r: number): void {
   const c = g.createConicGradient(0.6, x, y); ['#cfd6e0', '#ff9ad0', '#cfd6e0', '#7df0ff', '#e8f0c0', '#cfd6e0', '#b89aff', '#cfd6e0'].forEach((k, i, a) => c.addColorStop(i / (a.length - 1), k));
   g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.fillStyle = '#2a1a3a'; g.beginPath(); g.arc(x, y, r * 0.3, 0, 7); g.fill(); g.fillStyle = '#0b0710'; g.beginPath(); g.arc(x, y, r * 0.09, 0, 7); g.fill();
 }
-export function laserArt(no: 'ONE' | 'TWO'): { side: HTMLCanvasElement; marquee: HTMLCanvasElement; bezel: HTMLCanvasElement; panel: HTMLCanvasElement; screen: HTMLCanvasElement } {
-  const [deep, hot]: [string, string] = no === 'ONE' ? ['#101a4a', '#38c0c8'] : ['#3a0c1c', '#e8a72c'];
+export type DiscNo = 'ONE' | 'TWO' | 'THREE' | 'FOUR';
+const DISC_COLOURS: Record<DiscNo, [string, string]> = { ONE: ['#101a4a', '#38c0c8'], TWO: ['#3a0c1c', '#e8a72c'], THREE: ['#0c2e16', '#6ad05a'], FOUR: ['#24103e', '#b07cff'] };
+export function laserArt(no: DiscNo): { side: HTMLCanvasElement; marquee: HTMLCanvasElement; bezel: HTMLCanvasElement; panel: HTMLCanvasElement; screen: HTMLCanvasElement } {
+  const [deep, hot] = DISC_COLOURS[no];
   const face: Array<[number, string]> = [[0, '#ffffff'], [1, hot]];
   return {
     side: canvas(768, 1624, (g, w, h) => {

@@ -9,7 +9,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Rng } from '@/core/Rng';
 import { textureTier } from '@/textures/texTier';
 import { CABINETS, ROOM_D, ROOM_H, ROOM_W, cabinetPoint } from './layout';
-import { BOOTH } from './booth';
+import { BOOTH, PRIZES_X } from './booth';
 
 export interface Dressing { group: THREE.Group; update(t: number): void }
 
@@ -90,7 +90,7 @@ export function buildDressing(): Dressing {
   for (let i = 0; i < 3; i++) box(0.05, 0.05, 0.13, '#8a8678', x0 + 0.95 + i * 0.07, 1.11, z0 - 0.04);
 
   // ---------------------------------------------------------------- the prize shelf, south wall: nobody has ever won enough
-  const SX = -2.3, SZ = z1 - 0.16;
+  const SX = PRIZES_X, SZ = z1 - 0.16;
   for (const y of [0.85, 1.3, 1.75]) box(1.7, 0.05, 0.3, '#6a4a2a', SX, y, SZ);
   for (const s of [-0.86, 0.86]) box(0.05, 1.3, 0.3, '#6a4a2a', SX + s, 1.3, SZ);
   // a bear with one eye, a duck, a single shoe, a kazoo, a plunger, a goldfish bowl with a note instead of a fish, spider rings
@@ -121,18 +121,21 @@ export function buildDressing(): Dressing {
 
   // ---------------------------------------------------------------- gaffer tape over the leads, and one new lead to the booth
   const tape = tex([768, 80, 128, 32], (_, w, h) => { g.fillStyle = '#4a4a52'; g.fillRect(0, 0, w, h); g.fillStyle = '#6a6a72'; for (let x = 4; x < w; x += 7) g.fillRect(x, 0, 2, h); grime(w, h, 20); });
-  for (const [x, z, yaw] of [[-0.9, -4.15, 0.3], [0.1, -4.33, -1.1], [2.1, -4.22, 1.3], [-5.62, -3.1, 0.2], [-5.2, -3.85, 0.9], [-3.6, -4.28, 1.5], [-4.6, 2.35, 0.1], [-4.6, 0.9, -0.15]] as const) flat(solid, 0.34, 0.09, tape, x, 0.026, z, yaw);
-  for (const [z, l] of [[1.6, 2.4]] as const) box(0.024, 0.018, l, '#1a161c', -4.6, 0.014, z);
+  for (const [x, z, yaw] of [[-0.9, -4.15, 0.3], [0.1, -4.33, -1.1], [2.1, -4.22, 1.3], [-5.62, -3.1, 0.2], [-5.2, -3.85, 0.9], [-3.6, -4.28, 1.5], [-6.1, 0.15, 0.1], [-6.9, -0.9, -0.5], [-1.0, 0.95, 0.2]] as const) flat(solid, 0.34, 0.09, tape, x, 0.026, z, yaw);
+  // one new lead, run out to the two machines standing on the floor
+  for (const [x, z, l, yaw] of [[-6.95, -0.62, 2.75, 0.82], [-6.65, 0.42, 1.55, Math.PI / 2], [0.35, 0.85, 2.5, Math.PI / 2 + 0.08]] as const) box(0.024, 0.018, l, '#1a161c', x, 0.014, z, yaw);
 
   // ---------------------------------------------------------------- the way people walk, worn into the carpet
   const worn = tex([0, 456, 512, 384], (_, w, h) => {
-    // the sheet is the floor seen from above: x -6..6, z -4.5..4.5
-    const at = (x: number, z: number): [number, number] => [((x + 6) / 12) * w, ((z + 4.5) / 9) * h];
+    // the sheet is the floor seen from above, the whole room; the paths run from the door to each machine
+    const at = (x: number, z: number): [number, number] => [((x + ROOM_W / 2) / ROOM_W) * w, ((z + ROOM_D / 2) / ROOM_D) * h];
     const path = (pts: ReadonlyArray<readonly [number, number]>, r: number): void => {
       for (let i = 0; i + 1 < pts.length; i++) for (let k = 0; k < 1; k += 0.07) { const [x, y] = at(pts[i][0] + (pts[i + 1][0] - pts[i][0]) * k + rng.range(-0.15, 0.15), pts[i][1] + (pts[i + 1][1] - pts[i][1]) * k + rng.range(-0.15, 0.15)); soft(x, y, r * rng.range(0.8, 1.2), 'rgba(150,128,104,.11)'); }
     };
-    path([[3.9, 4.3], [3.2, 1.6], [1.4, -0.6], [1.0, -3.0]], 30); path([[1.4, -0.6], [-1.6, -2.9]], 24); path([[1.4, -0.6], [3.3, -2.9]], 22); path([[1.4, -0.6], [-4.4, -1.4]], 22); path([[-4.4, -1.4], [-4.4, 1.9]], 20); path([[3.2, 1.6], [5.1, 1.6]], 20);
-    for (let i = 0; i < 60; i++) { const [x, y] = at(rng.range(-5, 5), rng.range(-3.5, 4)); disc(x, y, rng.range(1, 3), 'rgba(10,8,10,.55)'); }
+    path([[3.9, 4.3], [3.2, 1.6], [1.2, -0.8]], 24);
+    for (const c of CABINETS) { const p = cabinetPoint(c, 0, 1.35); path(c.x < -5 && c.z < -1 ? [[1.2, -0.8], [-3.6, -1.4], [p.x, p.z]] : c.id === 'tadpole' ? [[1.2, -0.8], [-1.8, -0.7], [p.x, p.z]] : [[1.2, -0.8], [p.x, p.z]], 18); }
+    path([[3.2, 1.6], [ROOM_W / 2 - 0.9, 1.6]], 16);
+    for (let i = 0; i < 60; i++) { const [x, y] = at(rng.range(-ROOM_W / 2 + 1, ROOM_W / 2 - 1), rng.range(-3.5, 4)); disc(x, y, rng.range(1, 3), 'rgba(10,8,10,.55)'); }
   });
   flat(clear, ROOM_W, ROOM_D, worn, 0, 0.012, 0);
 
@@ -141,16 +144,17 @@ export function buildDressing(): Dressing {
   flat(solid, 0.62, 0.62, hole, -0.9, ROOM_H - 0.006, 0.2, 0, true);
   solid.push(paint(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(-1.05, ROOM_H, 0.1), new THREE.Vector3(-0.95, ROOM_H - 0.3, 0.2), new THREE.Vector3(-0.78, ROOM_H - 0.36, 0.3), new THREE.Vector3(-0.72, ROOM_H - 0.24, 0.32)]), 14, 0.009, 4), '#b02a24'));
   const stain = tex([896, 0, 128, 128], () => { soft(64, 64, 62, 'rgba(90,56,20,.75)'); soft(48, 70, 34, 'rgba(60,34,12,.7)'); });
-  for (const [x, z, r] of [[1.2, -1.4, 0.9], [-3.4, 1.4, 0.6], [4.2, 2.6, 0.7]] as const) flat(clear, r, r, stain, x, ROOM_H - 0.008, z, x, true);
+  for (const [x, z, r] of [[1.2, -1.4, 0.9], [-4.5, 1.4, 0.6], [5.6, 2.6, 0.7]] as const) flat(clear, r, r, stain, x, ROOM_H - 0.008, z, x, true);
   // one tile hanging on by a corner
   box(0.6, 0.025, 0.6, '#8a8678', 2.05, ROOM_H - 0.04, -1.5, 0.1);
-  box(0.34, 0.26, ROOM_D - 0.1, '#5a5862', -4.55, ROOM_H - 0.14, 0);
-  for (let z = -3.6; z < 4; z += 1.5) box(0.38, 0.3, 0.05, '#8a8678', -4.55, ROOM_H - 0.14, z);
+  const DUCT = -ROOM_W / 2 + 1.45;
+  box(0.34, 0.26, ROOM_D - 0.1, '#5a5862', DUCT, ROOM_H - 0.14, 0);
+  for (let z = -3.6; z < 4; z += 1.5) box(0.38, 0.3, 0.05, '#8a8678', DUCT, ROOM_H - 0.14, z);
 
   // ---------------------------------------------------------------- notices
   const notice = (r: Rect, ground: string, lines: ReadonlyArray<readonly [string, number, string]>): Rect => tex(r, (_, w, h) => { g.fillStyle = ground; g.fillRect(0, 0, w, h); let y = 12; for (const [t, size, c] of lines) { y += size + 8; words(t, w / 2, y, size, c, rng.range(-0.02, 0.02), w - 14); } grime(w, h, 30); });
   const smoking = notice([512, 456, 256, 160], '#e8e0c8', [['NO SMOKING', 34, '#8a1c1c'], ['(indoors)', 20, '#1c1612'], ['(this is outdoors', 18, '#1c1612'], ['if you believe)', 18, '#1c1612']]);
-  sheetAt(solid, 0.56, 0.35, smoking, -5.985, 1.78, 3.55, Math.PI / 2);
+  sheetAt(solid, 0.56, 0.35, smoking, -ROOM_W / 2 + 0.015, 1.78, 3.55, Math.PI / 2);
   const tilt = notice([768, 256, 256, 200], '#d8a83a', [['TILTING', 36, '#1c1612'], ['a machine', 24, '#1c1612'], ['= $2', 40, '#8a1c1c'], ['kicking it is free', 22, '#1c1612']]);
   sheetAt(solid, 0.5, 0.4, tilt, ROOM_W / 2 - 0.015, 1.72, -0.2, -Math.PI / 2);
   const hi = notice([512, 624, 256, 224], '#1a1a2a', [['HALL OF FAME', 26, '#ffd23c'], ['DEE  999999', 24, '#9ae8ff'], ['DEE  999998', 24, '#9ae8ff'], ['DEE  999997', 24, '#9ae8ff'], ['(self reported)', 18, '#ff9ab8']]);
@@ -216,8 +220,8 @@ export function buildDressing(): Dressing {
     const puff = new THREE.CanvasTexture(c);
     const layers: THREE.BufferGeometry[] = [];
     // flat drifts under the lamps, and thin upright ones round them so that it is seen from the door too
-    for (const [x, y, z, w, d] of [[-2.4, 2.56, 0.6, 3.6, 2.6], [2.6, 2.5, 0.9, 3.4, 2.8], [0.2, 2.38, -1.4, 4.6, 2.4], [-3.6, 2.44, -1.0, 2.8, 2.6], [1.8, 2.62, -2.8, 3.6, 2.0], [-0.6, 2.66, 2.2, 3.8, 2.4]] as const) layers.push(new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2).rotateY(rng.range(-0.6, 0.6)).translate(x, y, z));
-    for (const [x, y, z, w, h] of [[-2.4, 2.35, 0.2, 2.8, 0.9], [2.6, 2.3, 0.4, 3.0, 1.0], [0.4, 2.3, -2.2, 4.2, 0.9], [-3.5, 2.2, -2.4, 2.4, 0.9]] as const) layers.push(new THREE.PlaneGeometry(w, h).translate(x, y, z));
+    for (const [x, y, z, w, d] of [[-2.4, 2.56, 0.6, 3.6, 2.6], [2.6, 2.5, 0.9, 3.4, 2.8], [0.2, 2.38, -1.4, 4.6, 2.4], [-3.6, 2.44, -1.0, 2.8, 2.6], [1.8, 2.62, -2.8, 3.6, 2.0], [-0.6, 2.66, 2.2, 3.8, 2.4]] as const) layers.push(new THREE.PlaneGeometry(w * 1.2, d).rotateX(-Math.PI / 2).rotateY(rng.range(-0.6, 0.6)).translate((x * ROOM_W) / 12, y, z));
+    for (const [x, y, z, w, h] of [[-2.4, 2.35, 0.2, 2.8, 0.9], [2.6, 2.3, 0.4, 3.0, 1.0], [0.4, 2.3, -2.2, 4.2, 0.9], [-3.5, 2.2, -2.4, 2.4, 0.9]] as const) layers.push(new THREE.PlaneGeometry(w * 1.2, h).translate((x * ROOM_W) / 12, y, z));
     const geo = mergeGeometries(layers)!;
     for (const l of layers) l.dispose();
     haze = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: puff, color: '#b9b4ae', transparent: true, opacity: 0.34, depthWrite: false, side: THREE.DoubleSide }));

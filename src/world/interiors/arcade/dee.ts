@@ -13,8 +13,8 @@ import { rocketCount, rocketOptions, rocketTemplate } from '@/entities/models/ro
 import { registerSpec, type PedSpec } from '@/textures/painters/ped';
 import { arcadeOpenAt } from '@/game/arcade/config';
 import type { RoomDeps, Spot } from '../rooms';
-import { DRESS_SOLIDS } from './booth';
-import { ORIGIN, PROPS } from './layout';
+import { BOOTH, DRESS_SOLIDS } from './booth';
+import { CABINETS, ORIGIN, PROPS, cabinetBoxes } from './layout';
 
 export const DEE_NAME = 'Lil Dee';
 export const DEE_LINES: readonly string[] = [
@@ -63,10 +63,12 @@ export const BOOTH_LINES: readonly string[] = [
 ];
 
 /** where Dee leans when he has nobody to bother, the floor he keeps to, and the booth's occupant */
-export const DEE_HOME = { x: 4.3, z: -0.1 } as const;
-const FLOOR = { x0: -4.2, x1: 4.9, z0: -2.7, z1: 3.3 } as const;
-const BOOTH_AT = { x: -4.7, z: 3.55, face: 0, talk: { x: -4.6, z: 2.4, r: 0.8 } } as const;
-const SOLIDS = [...PROPS, ...DRESS_SOLIDS];
+export const DEE_HOME = { x: 5.9, z: -0.1 } as const;
+const FLOOR = { x0: -6.3, x1: 6.5, z0: -2.7, z1: 3.3 } as const;
+const BOOTH_AT = { x: BOOTH.x0 + 1.28, z: 3.55, face: 0, talk: { x: BOOTH.x0 + 1.38, z: 2.4, r: 0.8 } } as const;
+const SOLIDS = [...PROPS, ...DRESS_SOLIDS, ...CABINETS.flatMap(cabinetBoxes)];
+/** is a body's middle inside something solid (a little fat on it) */
+const blocked = (x: number, z: number): boolean => SOLIDS.some(([sx, sz, w, d]) => Math.abs(x - sx) < w / 2 + 0.22 && Math.abs(z - sz) < d / 2 + 0.22);
 const BODIES = { dee: 'Male_Adult_17', booth: 'Female_Adult_03' } as const;
 const WAIT_FOR_BODY = 10;
 
@@ -188,8 +190,14 @@ export class Regulars {
     const dx = goal.x - this.at.x, dz = goal.z - this.at.z, d = Math.hypot(dx, dz);
     if (d < 0.12) return true;
     const s = Math.min(d, speed * dt);
-    this.at.x += (dx / d) * s; this.at.z += (dz / d) * s;
-    this.face = Math.atan2(dx, -dz); this.stride += s * 5.2; this.walked += s;
+    // ARCADE4: machines stand out on the floor now: turn aside from one rather than walk through it
+    let ux = dx / d, uz = dz / d;
+    for (const turn of [0, 0.8, -0.8, 1.6, -1.6]) {
+      const c = Math.cos(turn), n = Math.sin(turn), vx = (dx / d) * c - (dz / d) * n, vz = (dx / d) * n + (dz / d) * c;
+      if (!blocked(this.at.x + vx * 0.25, this.at.z + vz * 0.25)) { ux = vx; uz = vz; break; }
+    }
+    this.at.x += ux * s; this.at.z += uz * s;
+    this.face = Math.atan2(ux, -uz); this.stride += s * 5.2; this.walked += s;
     return false;
   }
 

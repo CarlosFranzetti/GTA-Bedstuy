@@ -12,7 +12,8 @@ export type ShopInteriorId = 'shop:bravado' | 'shop:kush' | 'shop:laundry' | 'sh
 export type ArmsInteriorId = 'arms:lobby' | 'arms:stair' | 'arms:roof' | 'arms:yard';
 /** SCHOOL: Sparrowhawk Elementary (`school/install.ts`, real map only). */
 export type SchoolInteriorId = 'school:lobby' | 'school:gym';
-export type InteriorId = 'deli' | 'club' | 'home' | 'arcade' | VenueInteriorId | ShopInteriorId | ArmsInteriorId | SchoolInteriorId; // VENUES: the seven story places join as `venue:<id>`
+export type InteriorId = 'deli' | 'club' | 'home' | 'arcade' | 'club:wc' | // CLUB4: the restroom (clubRestroom.ts adds it when the club is built)
+ VenueInteriorId | ShopInteriorId | ArmsInteriorId | SchoolInteriorId; // VENUES: the seven story places join as `venue:<id>`
 
 /**
  * LEAD, 26 Nov: the venues seat was cut off by the usage limit with the seven places half built (no lots on the real map yet).

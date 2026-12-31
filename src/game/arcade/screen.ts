@@ -26,7 +26,7 @@ export const STAB_URL = 'https://dubchords106.com/stab/';
 export const CREDIT: Record<MachineId, readonly string[]> = {
   phonyix: OURS, aass: OURS, tadpole: OURS, terry: OURS,
   stab: ['STAB, a game by Berk Doan'],
-  ld1: DISC_CREDIT, ld2: DISC_CREDIT,
+  ld1: DISC_CREDIT, ld2: DISC_CREDIT, ld3: DISC_CREDIT, ld4: DISC_CREDIT,
 };
 
 const CSS = `html,body{margin:0;height:100%;overflow:hidden;background:#05030a;color:#fff3dc;font:16px/1.35 system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
@@ -96,7 +96,7 @@ export const arcadeScreen = {
     if (disc) {
       root.className = 'disc';
       const style = document.createElement('style'); style.textContent = DISC_CSS; root.prepend(style);
-      const line = document.createElement('div'); line.textContent = `${DISCS[id].cabinet}. Played by YouTube. Esc walks away.`; root.appendChild(line);
+      const line = document.createElement('div'); const d = DISCS[id]; line.textContent = `${d.cabinet}. "${d.title}", from the channel ${d.channel}, played by YouTube. Esc walks away.`; root.appendChild(line);
     }
     document.body.appendChild(root);
     // the host's panel manager watches the body's class: it shuts the city's input and frees the pointer (the frees-it-ourselves

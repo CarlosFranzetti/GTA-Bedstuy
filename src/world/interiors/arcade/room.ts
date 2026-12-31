@@ -10,7 +10,7 @@ import { DESKTOP_DISC_LINE, isDisc } from '@/game/arcade/laserdisc';
 import { isNativeApp } from '@/native/NativeBridge';
 import type { MachineId } from '@/game/arcade/screen';
 import { DRESS_SOLIDS } from './booth';
-import { CABINETS, CABINET_DEPTH, ORIGIN, PROPS, ROOM_D, ROOM_H, ROOM_W, cabinetPoint, type Slot } from './layout';
+import { CABINETS, CABINET_DEPTH, ORIGIN, PROPS, ROOM_D, ROOM_H, ROOM_W, cabinetBoxes, cabinetPoint, type Slot } from './layout';
 
 const COIN_SECONDS = 0.6;
 
@@ -24,8 +24,8 @@ export function buildArcadeRoom(deps: RoomDeps): Room {
     const pts = [[-c.w / 2, 0], [c.w / 2, 0], [-c.w / 2, CABINET_DEPTH], [c.w / 2, CABINET_DEPTH]].map(([px, pz]) => cabinetPoint(c, px, pz));
     const x0 = Math.min(...pts.map((p) => p.x)), x1 = Math.max(...pts.map((p) => p.x)), z0 = Math.min(...pts.map((p) => p.z)), z1 = Math.max(...pts.map((p) => p.z));
     const b = { x: (x0 + x1) / 2, z: (z0 + z1) / 2, w: x1 - x0, d: z1 - z0, top: 2.05 };
-    col.solid(b.x, b.z, b.w, b.d);
     blockers.push(b);
+    for (const [x, z, w, d] of cabinetBoxes(c)) col.solid(x, z, w, d);
   }
   for (const [x, z, w, d] of [...PROPS, ...DRESS_SOLIDS]) col.solid(x, z, w, d);
 
@@ -65,7 +65,7 @@ export function buildArcadeRoom(deps: RoomDeps): Room {
       spots.push({ id, kind: 'use', x: at.x, z: at.z, r: 0.75, label: `Watch ${c.name}`, use: (api) => { if (isNativeApp()) { api.say(DESKTOP_DISC_LINE); return; } busy = true; show(id); } });
     }
   }
-  spots.push({ id: 'change', kind: 'use', x: 5.05, z: 1.6, r: 0.8, label: 'Change a dollar', use: (api) => { if (api.spend(1)) { api.give('quarter', 4); api.say('$1 in, 4 quarters out. It is having a good day.'); } else api.say('The machine wants a dollar.'); } });
+  spots.push({ id: 'change', kind: 'use', x: ROOM_W / 2 - 0.95, z: 1.6, r: 0.8, label: 'Change a dollar', use: (api) => { if (api.spend(1)) { api.give('quarter', 4); api.say('$1 in, 4 quarters out. It is having a good day.'); } else api.say('The machine wants a dollar.'); } });
 
   return {
     id: 'arcade', group, dancers: 0,

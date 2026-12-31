@@ -6,6 +6,7 @@ import type { InteriorId } from './defs';
 const TRACK: Partial<Record<InteriorId, { id: string; cutoff: number; level: number }>> = {
   deli: { id: 'wax-01', cutoff: 3200, level: 0.45 },
   club: { id: 'wax-12', cutoff: 18000, level: 0.8 },
+  'club:wc': { id: 'wax-12', cutoff: 420, level: 0.6 }, // CLUB4: the floor through the wall
 };
 
 export class WebAmbient {

@@ -6,7 +6,9 @@ import type { PedOptions } from '@/entities/models/pedBody';
 import { buildPerson as buildPedModel } from '@/entities/models/pedMesh';
 import type { IMaterialLibrary, IWorld2D } from '../types';
 import { INTERIORS, type InteriorId } from './defs';
-import { CLUB_SEATS, dressClub } from './clubDress';
+import { CLUB_SEATS, WC_DOOR, dressClub } from './clubDress';
+import { createClubLife, EXTRAS } from './clubLife';
+import { installClubWc, WC_ID, WC_ARRIVE } from './clubRestroom';
 import { startSpeakerDaze } from './speakerDaze';
 import { sitPose } from '@/entities/models/sitPose';
 import { clubFolk } from './clubFolk';
@@ -177,10 +179,12 @@ export function buildClub(deps: RoomDeps): Room {
   }));
   // CLUB3: the two by the couches sit on them now
   const wall = CLUB_SEATS.guests, drops: number[] = [];
-  const dancers: Array<{ m: HumanModel; seed: number }> = [];
+  const dancers: Array<{ m: HumanModel; seed: number; reels?: { x: number; z: number } }> = [];
+  // CLUB4: the one on the floor nearest the door has had too much
+  const reeler = places.reduce((best, p, i) => (p.z > places[best].z ? i : best), 0);
   const guests: HumanModel[] = [];
   const stand = (m: HumanModel, i: number): void => {
-    if (i < count) { const p = places[i]; place(m, p.x, p.z, p.heading); dancers.push({ m, seed: p.seed }); }
+    if (i < count) { const p = places[i]; place(m, p.x, p.z, p.heading); dancers.push({ m, seed: p.seed, reels: i === reeler ? p : undefined }); }
     else {
       const p = wall[i - count]; place(m, p.x, p.z, p.heading); guests.push(m);
       drops[guests.length - 1] = sitPose(m, p.y);
@@ -195,21 +199,34 @@ export function buildClub(deps: RoomDeps): Room {
   djAt(false); g.add(dj.group);
   const bartender = figure(deps.materials, new Rng('bartender'), { variant: 'ba-durag' });
   place(bartender, w / 2 - 0.52, 1.4, -Math.PI / 2); g.add(bartender.group);      // behind the counter
+  // CLUB4: the patrons, the drunk ones and the couple (clubLife.ts); they come one a frame once the player is in
+  installClubWc();
+  const life = createClubLife({
+    group: g, say: deps.fx?.say,
+    make: (k) => folk
+      ? folk.make(count + wall.length + k, came < 0 ? 0 : Infinity, new Set(g.children.map((c) => c.userData.rocket as string | undefined).filter((n): n is string => !!n)))
+      : figure(deps.materials, rng.fork(`extra${k}`), { variant: nightOut(k + 5) }),
+  });
+  for (const p of EXTRAS) if (!p.seat) dress.kit.col.solid(p.x, p.z, 0.36, 0.36);
+  let inside = false;
   // realistic people are put in one a frame (the first ones under the black of the door), and taken out again on leaving
   let came = -1;
   const queue: number[] = [];
   const arrive = (t: number): void => {
-    if (!queue.length) return;
+    if (!inside) return;
     if (came < 0) came = t;
+    if (!queue.length) { life.arrive(); return; }
     const taken = new Set(g.children.map((c) => c.userData.rocket as string | undefined).filter((n): n is string => !!n));
     for (let k = 0; k < queue.length; k++) {
       const m = folk!.make(queue[k], t - came, taken);
       if (m) { stand(m, queue[k]); queue.splice(k, 1); return; }
     }
+    life.arrive();
   };
   const empty = (): void => {
     for (const m of [...dancers.map((d) => d.m), ...guests]) { g.remove(m.group); m.group.traverse((o) => (o as THREE.SkinnedMesh).skeleton?.dispose()); }
     dancers.length = 0; guests.length = 0; queue.length = 0;
+    life.empty();
   };
 
   let aside = false;
@@ -220,22 +237,28 @@ export function buildClub(deps: RoomDeps): Room {
     id: 'club', group: g, spawn: SPAWN(d), dancers: count,
     enter() {
       stopDaze(); daze = startSpeakerDaze(def.origin, CLUB_SEATS.wake, deps.fx, () => !quiet);
+      inside = true;
       if (folk) { empty(); came = -1; folk.ask(); for (let i = 0; i < count + wall.length; i++) queue.push(i); }
     },
-    leave() { stopDaze(); if (folk) { empty(); folk.done(); } },
+    leave() { inside = false; stopDaze(); if (folk) { empty(); folk.done(); } },
     busy: () => daze?.daze.stage === 'down',
     makeWay(on) { aside = on; djAt(on); },
     spots: [
       EXIT_SPOT(d, 'Leave Aftersloth'),
       { id: 'booth', kind: 'dj', x: bx, z: bz + 1.4, r: 1.7, label: 'Take the decks' },
       { id: 'bar', kind: 'bar', x: w / 2 - 2.0, z: 1.4, r: 1.8, label: 'Order a drink ($6)' },
+      { id: 'wc-door', kind: 'go', x: WC_DOOR.x, z: d / 2 - 0.75, r: 1.0, label: 'Go to the restroom', to: WC_ID, at: WC_ARRIVE },
     ],
     camera: dress.camera,
     update(t, beat) {
       const lvl = beat.dark ? 0 : Math.max(0.15, beat.level);
       dress.update(t, beat);
       arrive(t);
-      dancers.forEach((dn) => clubDance(dn.m, t, beat.index + beat.phase, lvl, dn.seed));
+      dancers.forEach((dn) => {
+        if (!dn.reels) { clubDance(dn.m, t, beat.index + beat.phase, lvl, dn.seed); return; }
+        clubDance(dn.m, t, (beat.index + beat.phase) * 0.63 + 0.5, lvl, dn.seed); life.stumble(dn.m, t, dn.reels);
+      });
+      life.update(t, beat, daze?.where() ?? null);
       danceFigure(dj, t, beat.index + beat.phase, 0.4, 0.3);
       if (!aside) for (let k = 0; k < 2; k++) { dj.arms[k].rotation.x = 0.4 + (k ? Math.sin(t * 6) * 0.06 : 0); dj.arms[k].rotation.z = (k ? 1 : -1) * 0.24; dj.elbows[k].rotation.x = 0.92 - (k ? Math.sin(t * 6) * 0.05 : 0); }      // hands over the decks
       idle(bartender, t, 5); guests.forEach((m, i) => { idle(m, t, 7 + i); m.rig.position.y += drops[i]; });

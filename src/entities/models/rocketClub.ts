@@ -27,6 +27,21 @@ const LOOKS: readonly Look[] = [
   { sex: 'm', skin: '#8a5a3c', top: ['hoodie', '#2f6b3a'], bottom: '#1d2233' },
 ];
 const WALL = 2;
+/** CLUB4: the patrons, the drunk ones, the couple and one in the restroom (places 12 on), in our own plain colours */
+const EXTRA: readonly Look[] = [
+  { sex: 'f', skin: '#8a5a3c', top: ['jacket', '#8a2438'], bottom: '#22222a' },
+  { sex: 'm', skin: '#a06a48', top: ['hoodie', '#2b4f7a'], bottom: '#2a2a30' },
+  { sex: 'm', skin: '#6e4028', top: ['jacket', '#5a5f3a'], bottom: '#1c1c22' },
+  { sex: 'm', skin: '#e0b090', top: ['jacket', '#3a3f4a'], bottom: '#2b3140' },
+  { sex: 'f', skin: '#c9977a', top: ['jacket', '#d9662b'], bottom: '#1d2233' },
+  { sex: 'f', skin: '#4f321f', top: ['jacket', '#1f7a7a'], bottom: '#4a2b3c' },
+  { sex: 'm', skin: '#cc9c7e', top: ['hoodie', '#7a2f2f'], bottom: '#3a3d46' },
+  { sex: 'f', skin: '#7a4a30', top: ['jacket', '#6a3f9a'], bottom: '#23232b' },
+  { sex: 'm', skin: '#8a5a3c', top: ['jacket', '#b08a3c'], bottom: '#1a1a20' },
+  { sex: 'm', skin: '#4f321f', top: ['jacket', '#c2407a'], bottom: '#202028' },
+  { sex: 'f', skin: '#a06a48', top: ['hoodie', '#e8e2d2'], bottom: '#33404f' },
+  { sex: 'f', skin: '#e0b090', top: ['jacket', '#2f6b3a'], bottom: '#17141c' },
+];
 /** seconds a painted body is waited for before somebody from the crowd stands in */
 export const DRESS_WAIT = 6;
 /** clothes that say a job or a faith are not dealt out for a night out */
@@ -52,14 +67,17 @@ export function enableClubFolk(stock: Pick<RocketStock, 'isPinned'>): void {
       for (const n of dress) if (!stock.isPinned(n)) { mine.add(n); rocketOptions.want?.(n); }
     },
     make(i, waited, taken) {
-      const l = LOOKS[i];
+      const extra = i >= LOOKS.length, l = extra ? EXTRA[(i - LOOKS.length) % EXTRA.length] : LOOKS[i];
       if (!l) return null;
       const all = loaded();
       let body = l.dress && !taken.has(l.dress) && all.some((e) => e.name === l.dress) ? l.dress : undefined;
       if (!body) {
         if (l.dress && waited < DRESS_WAIT) return null;
-        const free = all.filter((e) => !isApart(e) && !byNameOnly(e) && !taken.has(e.name) && !rocketOptions.reserved?.has(e.name)
-          && (e.age === 'adult' || e.age === 'young') && !e.tags?.some((t) => NOT.includes(t)));
+        // CLUB4: the extras are grown adults only (some of them drink, two of them kiss), and may share a body
+        const fit = all.filter((e) => !isApart(e) && !byNameOnly(e) && !rocketOptions.reserved?.has(e.name)
+          && (e.age === 'adult' || (!extra && e.age === 'young')) && !e.tags?.some((t) => NOT.includes(t)));
+        let free = fit.filter((e) => !taken.has(e.name));
+        if (extra && !free.some((e) => (e.sex ?? 'm') === l.sex)) free = fit;
         const same = free.filter((e) => (e.sex ?? 'm') === l.sex), pool = same.length ? same : free;
         body = pool[(i * 5) % Math.max(1, pool.length)]?.name;
       }

@@ -1,15 +1,18 @@
 /**
- * ARCADE2: the two laserdisc machines. They only STREAM: YouTube's own embedded player (youtube-nocookie.com), made when the player
- * asks and destroyed when they walk away. Nothing is fetched before that, downloaded, kept or re-hosted, and the player is left as
- * YouTube draws it (its title, channel and adverts). Picked from LaserCade's list (data/videos.json, "verified and embeddable").
- * Neither uploader is the rights holder as far as that list shows; their right to upload is NOT confirmed.
+ * ARCADE2, ARCADE4: the four laserdisc machines. They only STREAM: YouTube's own embedded player (youtube-nocookie.com), made when
+ * the player asks and destroyed when they walk away. Nothing is fetched before that, downloaded, kept or re-hosted, and the player is
+ * left as YouTube draws it (its title, channel and adverts). Picked from LaserCade's list (data/videos.json, 1 Dec, "verified and
+ * embeddable", complete runs); title and channel are copied from it. That list has no rights holder's own channel for any of these:
+ * no uploader's right to upload is confirmed.
  */
-export type DiscId = 'ld1' | 'ld2';
-export const DISCS: Record<DiscId, { cabinet: string; youtubeId: string }> = {
-  ld1: { cabinet: 'LASERDISC ONE', youtubeId: 'vgEJREf8PZU' }, // Dragon's Lair, uploaded by "Hillside Games NC"
-  ld2: { cabinet: 'LASERDISC TWO', youtubeId: 'rlQrjjHW8Iw' }, // Space Ace, uploaded by "DoctorBadvibes"
+export type DiscId = 'ld1' | 'ld2' | 'ld3' | 'ld4';
+export const DISCS: Record<DiscId, { cabinet: string; youtubeId: string; title: string; channel: string }> = {
+  ld1: { cabinet: 'LASERDISC ONE', youtubeId: 'vgEJREf8PZU', title: "Dragon's Lair Full Playthrough / Entire Game / Animation / Laserdisc Arcade / 1983", channel: 'Hillside Games NC' },
+  ld2: { cabinet: 'LASERDISC TWO', youtubeId: 'rlQrjjHW8Iw', title: 'Space Ace - Full Playthrough', channel: 'DoctorBadvibes' },
+  ld3: { cabinet: 'LASERDISC THREE', youtubeId: 'ciMTAcqdh4o', title: 'Road Blaster longplay (arcade game, 1985)', channel: 'laffer35' },
+  ld4: { cabinet: 'LASERDISC FOUR', youtubeId: '0j9xL5NxkYg', title: 'Cobra Command [Arcade Longplay] (1984) Data East {M.A.C.H. 3 hardware}', channel: 'hirudov' },
 };
-export const isDisc = (id: string): id is DiscId => id === 'ld1' || id === 'ld2';
+export const isDisc = (id: string): id is DiscId => Object.prototype.hasOwnProperty.call(DISCS, id);
 export const PLAYER_ORIGIN = 'https://www.youtube-nocookie.com';
 
 /** `origin` is this page's: the player posts its errors back to it */

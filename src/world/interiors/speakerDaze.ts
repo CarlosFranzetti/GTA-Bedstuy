@@ -147,6 +147,8 @@ export function startSpeakerDaze(origin: Vec2, wake: WakeAt, fx: DazeFx | undefi
   };
   return {
     daze,
+    /** where the player was last seen, in the room's own coordinates */
+    where: (): { x: number; z: number } => at,
     /** once a beat: the kick in the chest, stronger the nearer */
     beat(): void { if (loud()) synth.thump(0.28 * Math.max(0, 1 - speakerDistance(at.x, at.z) / 4.5)); },
     stop(): void {

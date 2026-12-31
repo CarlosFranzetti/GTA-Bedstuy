@@ -13,6 +13,7 @@ export interface ClubFolk {
   /**
    * The person for place `i`, or null: their body is still on its way (try again). `waited` is seconds since the player came in;
    * after a while somebody from the loaded crowd stands in. `taken` is who is in the room already.
+   * CLUB4: places from `floor + wall` on are the patrons and the rest: any loaded adult, a body twice over if it comes to that.
    */
   make(i: number, waited: number, taken: ReadonlySet<string>): HumanModel | null;
   /** the player has gone: what `ask` asked for is let go */

@@ -181,6 +181,11 @@ export const CLUB_ATLAS: AtlasDef = {
       for (const [i, l] of ['TONIGHT', '1 LOW TIDE', '2 WET SOCKS', '3 THE KETTLE', '4 SLOW BUS', '5 ??', '6 LOW TIDE!'].entries()) handLetter(g, l, w / 2, 16 + i * 19, i ? 9 : 13, { color: '#20242c', maxW: w - 12, jitter: 0.07, seed: 80 + i });
       g.strokeStyle = '#b3261a'; g.lineWidth = 2; g.beginPath(); g.moveTo(10, 75); g.lineTo(84, 70); g.stroke();
     }),
+    wcsign: art(192, 64, (g, w, h) => {
+      g.fillStyle = '#0f1a1d'; g.fillRect(0, 0, w, h); g.strokeStyle = '#59e6ff'; g.lineWidth = 3; g.strokeRect(3, 3, w - 6, h - 6);
+      handLetter(g, 'THE PUDDLE ROOM', w / 2, 24, 19, { color: '#59e6ff', maxW: w - 18, jitter: 0.02, weight: 0.15, seed: 91 });
+      handLetter(g, 'WC · WIPE YOUR FEET', w / 2, 48, 11, { color: '#ff5cb0', maxW: w - 24, jitter: 0.03, seed: 92 });
+    }),
     banner: art(384, 96, (g, w, h) => {
       g.clearRect(0, 0, w, h);
       const rnd = seeded(88);
@@ -341,6 +346,8 @@ export const CLUB_SEATS = {
   guests: [{ x: -8.14, z: -1.05, heading: Math.PI / 2, y: 0.45 }, { x: -8.16, z: 3.0, heading: Math.PI / 2, y: 0.45 }],
   wake: { body: { x: -7.35, z: -3.0 }, heading: Math.PI / 2, seat: { x: -8.12, z: -3.05, heading: Math.PI / 2, y: 0.45 } },
 };
+/** CLUB4: the restroom door, in the south wall */
+export const WC_DOOR = { x: 6.2 } as const;
 /** CLUB3: nothing to sit on: a plate, a post, a round top with what was left on it */
 export const TABLES: ReadonlyArray<readonly [number, number]> = [[-5.3, 1.2], [5.0, -2.2], [3.6, 3.9], [-2.7, 4.7]];
 function tallTable(k: ShopKit, rng: Rng, x: number, z: number): void {
@@ -613,6 +620,16 @@ export function dressClub(deps: RoomDeps): ClubDress {
   k.box(-1.0, 2.35, hz - 0.07, 0.12, 0.05, 0.1, '#2a2c30'); k.ball(-1.0, 2.27, hz - 0.13, 0.085, '#ff2a1a'); k.box(-1.0, 2.25, hz - 0.13, 0.07, 0.07, 0.07, '#ff4a36', true);
   k.box(1.1, 0.35, hz - 0.12, 0.17, 0.5, 0.17, '#b3261a'); k.box(1.1, 0.85, hz - 0.12, 0.06, 0.09, 0.06, '#1b1b1f');
   k.box(1.9, 1.3, hz - 0.08, 0.42, 0.56, 0.12, '#6a6e76'); rod(k, [1.9, 1.86, hz - 0.06], [1.9, H - 0.3, hz - 0.06], 0.045, '#55585e');
+
+  // ---- CLUB4: the restroom door in the same wall, its lit sign, wet prints coming out of it
+  { const x = WC_DOOR.x;
+    k.box(x, 0, hz - 0.06, 1.16, 2.24, 0.1, '#20262a'); k.box(x, 0, hz - 0.125, 0.94, 2.12, 0.03, '#2f5258');
+    k.box(x - 0.32, 1.0, hz - 0.16, 0.05, 0.22, 0.05, '#c9ccd0'); k.box(x, 0.16, hz - 0.145, 0.8, 0.22, 0.008, '#8d9294');
+    k.label('s6', x + 0.1, 1.5, hz - 0.142, 0.3, 0.15, 'n');
+    k.box(x, 2.3, hz - 0.11, 1.04, 0.36, 0.12, '#14181a'); k.label('wcsign', x, 2.48, hz - 0.172, 0.98, 0.32, 'n', 2);
+    k.box(x, 0.02, hz - 0.142, 0.9, 0.012, 0.004, '#c9f4ff', true);
+    for (let i = 0; i < 7; i++) k.flat(x - 0.1 + (i % 2) * 0.2 - i * 0.04, 0.018, hz - 0.45 - i * 0.3, 0.09, 0.19, '#1b2226');
+  }
 
   // ---- the bar, its board, couches and a low table
   barCounter(k, rng, W); solid(hx - 0.85, 1.4, 1.7, 6, 1.1);

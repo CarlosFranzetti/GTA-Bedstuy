@@ -9,8 +9,9 @@ export interface Room { group: THREE.Group; solids: Solid[]; tubes: Array<{ ligh
 const std = (o: THREE.MeshStandardMaterialParameters): THREE.MeshStandardMaterial => new THREE.MeshStandardMaterial({ roughness: 0.85, ...o });
 const box = (w: number, h: number, d: number, m: THREE.Material | THREE.Material[], x: number, y: number, z: number, yaw = 0): THREE.Mesh => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.rotation.y = yaw; b.castShadow = b.receiveShadow = true; return b; };
 
-export function buildRoom(name = 'LOST QUARTER'): Room {
-  const group = new THREE.Group(), solids: Solid[] = [], { x: X, z: Z, h: H } = ROOM;
+/** `half` is half the room's width: the game's room is wider than this page's (ARCADE4) */
+export function buildRoom(name = 'LOST QUARTER', half = ROOM.x): Room {
+  const group = new THREE.Group(), solids: Solid[] = [], X = half, { z: Z, h: H } = ROOM;
   const plane = (w: number, h: number, m: THREE.Material): THREE.Mesh => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); p.receiveShadow = true; group.add(p); return p; };
 
   const floor = plane(X * 2, Z * 2, std({ map: texture(carpet()), roughness: 0.96 })); floor.rotation.x = -Math.PI / 2;
@@ -26,7 +27,7 @@ export function buildRoom(name = 'LOST QUARTER'): Room {
 
   // ---- light: two tired tubes, one of them dying
   const tubes: Room['tubes'] = [];
-  for (const [x, z, bad] of [[-2.4, 0.6, false], [2.6, 0.9, true]] as const) {
+  for (const [x, z, bad] of [[-2.4 * X / ROOM.x, 0.6, false], [2.6 * X / ROOM.x, 0.9, true]] as const) {
     const mat = new THREE.MeshBasicMaterial({ color: '#e9ffdf' });
     group.add(box(1.5, 0.07, 0.3, std({ color: '#8b8672' }), x, H - 0.04, z)); for (const s of [-0.07, 0.07]) { const t = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 1.36, 8).rotateZ(Math.PI / 2), mat); t.position.set(x, H - 0.095, z + s); group.add(t); }
     const light = new THREE.PointLight('#e2f0c4', 17, 12, 1.5); light.position.set(x, H - 0.3, z); group.add(light); tubes.push({ light, mat, base: 17, bad });

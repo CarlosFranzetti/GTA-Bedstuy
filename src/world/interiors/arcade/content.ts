@@ -18,7 +18,7 @@ import barlow from '../../../../arcade/fonts/barlow-condensed-800i.woff2?url';
 import { ARCADE_NAME } from '@/game/arcade/config';
 import { loadScript } from '@/game/arcade/load';
 import { CREDIT } from '@/game/arcade/screen';
-import { CABINETS, cabinetPoint } from './layout';
+import { CABINETS, ROOM_W, cabinetPoint } from './layout';
 import { mergeStill } from './merge';
 
 async function fonts(): Promise<void> {
@@ -57,7 +57,7 @@ function plaque(lines: readonly string[]): THREE.Mesh {
 export async function dressArcade(into: THREE.Group): Promise<{ update(t: number, dt: number): void }> {
   if (!(window as unknown as { Sprites?: unknown }).Sprites) await loadScript(document, spritesUrl);
   await fonts();
-  const room = buildRoom(ARCADE_NAME);
+  const room = buildRoom(ARCADE_NAME, ROOM_W / 2);
   for (const q of room.quarters) q.removeFromParent();
   // the game already lights rooms from outside (sun, sky): the page's own lamps are turned down, and none casts a shadow
   room.group.traverse((o) => {
@@ -69,7 +69,7 @@ export async function dressArcade(into: THREE.Group): Promise<{ update(t: number
   const still = new THREE.Group(); // everything that never moves, to be baked together
   still.add(room.group);
 
-  const disc = (no: 'ONE' | 'TWO', trim: string): CabinetOptions => {
+  const disc = (no: more.DiscNo, trim: string): CabinetOptions => {
     const a = more.laserArt(no);
     return { width: 0.7, body: '#14101c', trim, ball: trim, lit: true, live: a.screen, screen: { w: 0.48, h: 0.36 }, art: { side: half(a.side), marquee: half(a.marquee), bezel: half(a.bezel), panel: half(a.panel) } };
   };
@@ -84,6 +84,8 @@ export async function dressArcade(into: THREE.Group): Promise<{ update(t: number
     terry: () => ({ width: 0.7, body: '#2a1030', trim: '#ff4b57', ball: '#ffd93d', lit: true, live: more.terryScreen(), screen: { w: 0.395, h: 0.655 }, art: { side: half(more.terrySide()), marquee: half(more.terryMarquee()), bezel: half(more.terryBezel()), panel: half(more.terryPanel()) } }),
     ld1: () => disc('ONE', '#38c0c8'),
     ld2: () => disc('TWO', '#e8a72c'),
+    ld3: () => disc('THREE', '#6ad05a'),
+    ld4: () => disc('FOUR', '#b07cff'),
   };
   const lives: Array<{ tex: THREE.CanvasTexture; glow: THREE.PointLight | null }> = [];
   for (const c of CABINETS) {

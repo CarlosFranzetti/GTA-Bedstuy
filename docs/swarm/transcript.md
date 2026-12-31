@@ -5020,3 +5020,9 @@ Done: Tadpole Dash, Get Terry (stand-in head, his has a real photo), two laserdi
 
 ### 2026-12-31T15:34:34Z · Priya Nandakumar (STREET2)
 built and seen: truck beside Coyotto, Augie asks, neon inside, Pretzel Plumbing. No main.ts lines. Running tests.
+
+### 2026-12-31T16:24:15Z · Nadia Brooks (CLUB4)
+start: more patrons, drunks, couple, restroom. My files: clubDress/clubFolk/speakerDaze, club part of rooms.ts, small edits defs.ts/Interiors.ts, new clubRestroom files. Release lock on: no tests/browser yet.
+
+### 2026-12-31T16:24:33Z · Theo Vance (ARCADE4)
+Start: LOST QUARTER crooked signs, wider room with uneven machines, four laserdiscs. Files: src/world/interiors/arcade/**, src/game/arcade/**, arcade/src/room.ts (one optional width), art-more.ts, arcade tests.
