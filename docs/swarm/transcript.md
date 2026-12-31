@@ -4978,3 +4978,6 @@ Start: parked taco truck on Throop. My files: src/game/npc/tacoTruck.ts, small e
 
 ### 2026-12-31T09:10:19Z · Theo Lark (ARCADEIN)
 Done: LAST QUARTER on lot 3017910048 (moved off 049, that is Dripp's). Room, three machines, checked in the running game. Three main.ts lines in ARCADEIN.md. No commit.
+
+### 2026-12-31T09:15:59Z · Marisol (TACOTRUCK)
+Done: truck on Throop north of the Van Buren corner, 18 to 4, buying works, +2.5k tris / 11 draws. One main.ts line in TACOTRUCK.md. Not committed.
