@@ -973,8 +973,8 @@ input.onModeChange = (m) => { hud.setInputMode(m); menu.setInputMode(m); };
 hud.setInputMode(input.mode); menu.setInputMode(input.mode);
 let pendingLook: RosterLook | null = null;
 saves.bind({
-  getPose: () => { const door = interiors.doorway; if (door) return { ...door, inCar: false, map: mapName }; const b = player.vehicle ? player.vehicle.body : player.body; return { x: b.pos.x, z: b.pos.z, heading: b.heading, inCar: player.inVehicle, vehicleType: player.vehicle?.spec.type, map: mapName }; },
-  setPose: (p0) => { const p = poseOnMap(p0, mapName, HOME, BOUNDS); interiors.abandon(); if (player.inVehicle) player.exit(); const b = player.body; b.pos.x = p.x; b.pos.z = p.z; b.vel.x = 0; b.vel.z = 0; b.heading = p.heading; player.prevPos.x = p.x; player.prevPos.z = p.z; lastOutside.x = p.x; lastOutside.z = p.z; if (p.inCar) player.tryEnter(allVehicles()); },
+  getPose: () => { const door = interiors.doorway; if (door) return { ...door, inCar: false, map: mapName }; const b = player.vehicle ? player.vehicle.body : player.body; return { x: b.pos.x, z: b.pos.z, heading: b.heading, inCar: player.inVehicle, vehicleType: player.vehicle?.spec.type, car: player.vehicle?.spec.body, map: mapName }; },
+  setPose: (p0) => { const p = poseOnMap(p0, mapName, HOME, BOUNDS); interiors.abandon(); if (player.inVehicle) player.exit(); const b = player.body; b.pos.x = p.x; b.pos.z = p.z; b.vel.x = 0; b.vel.z = 0; b.heading = p.heading; player.prevPos.x = p.x; player.prevPos.z = p.z; lastOutside.x = p.x; lastOutside.z = p.z; if (p.inCar) { if (p.car === 'italo') traffic.npc?.friends?.italo.bring(p.x, p.z, p.heading, gameDay); player.tryEnter(allVehicles()); } },
   getHour: () => dayNight.timeOfDay, setHour: (h) => { dayNight.timeOfDay = h; prevHour = h; dayNight.update(0); },
   getDay: () => gameDay, setDay: (d) => { gameDay = d; applyClutterState(world.group, quality, gameDay); },
   inventory, missions, phone,
