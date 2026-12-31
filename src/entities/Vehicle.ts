@@ -1179,10 +1179,10 @@ export class Vehicle implements IVehicle, ShellCar {
     if (bar) {
       const a = bar.red.material as THREE.MeshStandardMaterial;
       const b = bar.blue.material as THREE.MeshStandardMaterial;
-      const ems = this.spec.type === 'ambulance' && (this.driver !== null || Math.abs(this.speed) > 0.5); // the parody ambulance runs red/white lights while it is driven
+      const ems = this.spec.type === 'ambulance' && !this.spec.body && (this.driver !== null || Math.abs(this.speed) > 0.5); // the parody ambulance runs red/white lights while it is driven
       if (this.siren || ems) {
         const phase = Math.floor(this.time * SIREN_FLIPS_PER_SEC) % 2 === 0;
-        const c2 = ems && !this.siren ? WHITE : BLUE;
+        const c2 = this.spec.type === 'ambulance' ? WHITE : BLUE; // AMBULANCE: an ambulance's siren flashes red and white
         a.emissive.setHex(phase ? RED : c2);
         b.emissive.setHex(phase ? c2 : RED);
         a.emissiveIntensity = b.emissiveIntensity = 2 * this.glare;

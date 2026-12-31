@@ -151,6 +151,15 @@ export function buildDressing(): Dressing {
   box(0.34, 0.26, ROOM_D - 0.1, '#5a5862', DUCT, ROOM_H - 0.14, 0);
   for (let z = -3.6; z < 4; z += 1.5) box(0.38, 0.3, 0.05, '#8a8678', DUCT, ROOM_H - 0.14, z);
 
+  // ---------------------------------------------------------------- the two out on the floor show their backs: people write on them
+  const back = tex([384, 200, 256, 248], (_, w, h) => {
+    g.fillStyle = '#1a161c'; g.fillRect(0, 0, w, h); for (let y = 30; y < 90; y += 12) { g.fillStyle = '#04030a'; g.fillRect(50, y, 156, 5); }
+    g.save(); g.translate(128, 150); g.rotate(-0.06); g.fillStyle = '#e8e0c8'; g.fillRect(-92, -40, 184, 82); words('DO NOT', 0, -6, 30, '#8a1c1c'); words('UNPLUG (Dee)', 0, 28, 24, '#1c1612', 0, 170); g.restore();
+    words('MOOSE 2', 70, 222, 26, '#9ae8ff', -0.2); words('wuz here', 180, 232, 22, '#ff9ab8', 0.12);
+    grime(w, h, 90);
+  });
+  for (const id of ['tadpole', 'ld4']) { const c = CABINETS.find((k) => k.id === id)!, p = cabinetPoint(c, 0, -0.012); sheetAt(solid, c.w - 0.07, 0.66, back, p.x, 1.2, p.z, c.yaw + Math.PI); }
+
   // ---------------------------------------------------------------- notices
   const notice = (r: Rect, ground: string, lines: ReadonlyArray<readonly [string, number, string]>): Rect => tex(r, (_, w, h) => { g.fillStyle = ground; g.fillRect(0, 0, w, h); let y = 12; for (const [t, size, c] of lines) { y += size + 8; words(t, w / 2, y, size, c, rng.range(-0.02, 0.02), w - 14); } grime(w, h, 30); });
   const smoking = notice([512, 456, 256, 160], '#e8e0c8', [['NO SMOKING', 34, '#8a1c1c'], ['(indoors)', 20, '#1c1612'], ['(this is outdoors', 18, '#1c1612'], ['if you believe)', 18, '#1c1612']]);

@@ -14,6 +14,8 @@ import type { BuildCtx } from './buildPark';
 import type { V3 } from './kit';
 import { Kit, colorOf } from './kit';
 import { band, windowBand } from './parts';
+import { buildFacadeRun } from './facadeKit/build';
+import { DEKALB_TODAY_ON } from './facadeKit/runs';
 import { BIG_FRONTS as BIG, DEKALB_BUILDINGS, doorSpan, type Building, type Shop, type Trade } from './landmarks7';
 
 // ----------------------------------------------------------------------------------------------- the atlas
@@ -37,7 +39,7 @@ const EXTRAS: Record<string, [string, string, string]> = {
 
 /** SIGNS2: the kind each front wears (no two side by side the same) and, where the place is described, its own colours */
 export const DEKALB_SIGNS: Record<string, readonly [SignKind, string?]> = {
-  dekale: ['painted', '#f2c230'], petiski: ['neon', '#ffffff'], hearty: ['letters'],
+  dekale: DEKALB_TODAY_ON ? ['channel', '#ffffff'] : ['painted', '#f2c230'], petiski: ['neon', '#ffffff'], hearty: ['letters'],
   brake: ['painted', '#c2412c'], swill: ['gold'], tenmin: ['lightbox', '#f2c230'], kush: ['neon', '#c58bff'],
   cornerm: ['banner', '#f2d94a'], troop: ['lightbox', '#f2b62e'], bravado: ['channel', '#ffd23f'],
   bros: ['led'], cardigan: ['painted', '#8a2f1d'], rocko: ['neon', '#ff5a5a'],
@@ -415,7 +417,8 @@ function front(c: BuildCtx, atlas: THREE.Material, sh: Shop, x0: number, x1: num
   // door glass shows the lit interior of the shared shop glass; a thin frame, a mid rail and a handle
   k.quad(glass, [dx, 0.05, -0.07], [dx + dw, 0.05, -0.07], [dx + dw, dh, -0.07], [dx, dh, -0.07], { hint: OUT, ru: 0.45, rv: 1 });
   for (const [a0, a1, b0, b1] of [[dx - 0.07, dx, 0, dh + 0.07], [dx + dw, dx + dw + 0.07, 0, dh + 0.07], [dx, dx + dw, dh, dh + 0.07], [dx, dx + dw, 0.98, 1.04], [dx + dw / 2 - 0.035, dx + dw / 2 + 0.035, 0, dh]])
-    k.quad(dark, [a0, b0, -0.085], [a1, b0, -0.085], [a1, b1, -0.085], [a0, b1, -0.085], { hint: OUT });
+    if (sh.id === 'dekale' && DEKALB_TODAY_ON) k.quad(k.flatM, [a0, b0, -0.085], [a1, b0, -0.085], [a1, b1, -0.085], [a0, b1, -0.085], { hint: OUT, color: 0x1f6b45 }); // DEKALB3: green doors
+    else k.quad(dark, [a0, b0, -0.085], [a1, b0, -0.085], [a1, b1, -0.085], [a0, b1, -0.085], { hint: OUT });
   // window displays on either side of the door
   const spans: Array<[number, number]> = big ? [[sx0, dx - 0.15], [dx + dw + 0.15, sx1]] : [[sx0, dx - 0.15]];
   for (const [a, b] of spans) {
@@ -623,6 +626,7 @@ function upper(c: BuildCtx, b: Building, H: number, GH: number, FH: number): voi
 
 export function* buildDekalb(c: BuildCtx): Generator<void> {
   const { k, row, detail, rng } = c;
+  if (row.look.run) { yield* buildFacadeRun(c); return; } // DEKALB3: Petiski and the grey house
   const buildings = DEKALB_BUILDINGS.get(row.id) ?? [];
   const atlas = k.far ? k.flatM : dekalbMaterial(k.lib, detail === 0);
   const brick = k.m('brickRed', 0), painted = k.m('brickPainted', 0), roof = k.m('tarRoof', 1);

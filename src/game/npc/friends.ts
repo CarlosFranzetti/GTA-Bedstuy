@@ -22,6 +22,7 @@ import { Cart, HANDLE_Y } from './friendsCart';
 import { ShootJob, type ShootHost } from './friendsShoot';
 import type { Bag } from './mcbibbims';
 import { FriendsInside } from './friendsInside';
+import { ItaloCar } from './friendsCar';
 import { roomGuests } from '@/world/interiors/guests';
 
 // ---------------------------------------------------------------- who is where, when
@@ -216,9 +217,12 @@ export class Friends {
   private unhook: (() => void) | null = null;
   private readonly tmp: Vec2 = { x: 0, z: 0 };
   private readonly inside: FriendsInside;
+  /** ITALOCAR: Los's car (friendsCar.ts) */
+  readonly italo: ItaloCar;
 
   constructor(private readonly o: FriendsOptions) {
     this.inside = new FriendsInside(this, (b, on) => o.host.solid?.(b, on));
+    this.italo = new ItaloCar({ host: o.host, seen: (at) => this.seen(at), say: (who, line) => { const can = !!this.missions && !this.missions.isActive; if (can) this.say(who, line); return can; } });
     roomGuests.current = this.inside;
     // the camera that draws the street: nobody is put down or taken away in front of it
     const scene = o.scene as THREE.Scene | undefined;
@@ -276,6 +280,7 @@ export class Friends {
     let b = berserkerWhere(this.hour, this.day);
     if (b === 'cart' && this.o.lite) b = 'walk';
     this.berserker.want = this.berserker.booked && !this.o.lite ? 'cart' : b;
+    this.italo.update(dt, los, this.day);
     this.lookOut();
     this.shoot?.update(dt, s, this.day);
     for (const f of this.all) if (f.ped) this.move(f, dt);
@@ -581,6 +586,7 @@ export class Friends {
   dispose(): void {
     this.shoot?.dispose(); this.shoot = null;
     this.inside.leave();
+    this.italo.dispose();
     if (roomGuests.current === this.inside) roomGuests.current = null;
     for (const f of this.all) this.remove(f);
     this.dropCart();

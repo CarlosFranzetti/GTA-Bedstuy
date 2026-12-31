@@ -12,7 +12,9 @@ export const LANE_U = {
   red: [0.004, 0.296], green: [0.324, 0.476], white: [0.51, 0.55], yellow: [0.59, 0.63], cells: [0.664, 0.996],
 } as const;
 /** v ranges of the cells (v = 1 is the top row of the canvas) */
-export const LANE_CELL = { bike: [0.752, 0.998], only: [0.502, 0.748], bus: [0.252, 0.498] } as const;
+export const LANE_CELL = { bike: [0.752, 0.998], only: [0.502, 0.748], bus: [0.252, 0.498], arrow: [0.002, 0.248] } as const;
+/** DEKALB3 (31 Dec, the owner's photos): a worn terracotta bus lane, a blue-green bike lane, arrows. `VITE_DEKALB3=0` = before. */
+const TODAY = import.meta.env.VITE_DEKALB3 !== '0';
 
 /** Stroke letters in a unit box: x 0..1 across, y 0..1 from top to bottom. Polylines. */
 export const STROKES: Readonly<Record<string, ReadonlyArray<ReadonlyArray<readonly [number, number]>>>> = {
@@ -25,6 +27,9 @@ export const STROKES: Readonly<Record<string, ReadonlyArray<ReadonlyArray<readon
   Y: [[[0, 0], [0.5, 0.48], [1, 0]], [[0.5, 0.48], [0.5, 1]]],
   K: [[[0, 0], [0, 1]], [[1, 0], [0, 0.55], [1, 1]]],
   7: [[[0, 0], [1, 0], [0.3, 1]]],
+  A: [[[0, 1], [0.5, 0], [1, 1]], [[0.22, 0.62], [0.78, 0.62]]],
+  E: [[[1, 0], [0, 0], [0, 1], [1, 1]], [[0, 0.5], [0.72, 0.5]]],
+  V: [[[0, 0], [0.5, 1], [1, 0]]],
 };
 
 type Ctx = CanvasRenderingContext2D;
@@ -104,10 +109,10 @@ export const lanePaintPainter: Painter = (ctx, w, h, rng) => {
     }
   };
   // red (the mean of the owner's bus-lane tile), green sRGB 86,142,108, white and yellow thermoplastic
-  col(LANE_U.red, 'rgb(150,70,58)');
-  speck(LANE_U.red, ['rgb(172,86,68)', 'rgb(122,58,50)', 'rgb(160,92,78)', 'rgb(96,62,58)'], 2600);
-  col(LANE_U.green, 'rgb(86,142,108)');
-  speck(LANE_U.green, ['rgb(104,160,124)', 'rgb(70,118,90)', 'rgb(92,120,104)'], 900);
+  col(LANE_U.red, TODAY ? 'rgb(158,76,58)' : 'rgb(150,70,58)');
+  speck(LANE_U.red, TODAY ? ['rgb(176,90,68)', 'rgb(132,62,50)', 'rgb(164,94,76)', 'rgb(108,66,58)'] : ['rgb(172,86,68)', 'rgb(122,58,50)', 'rgb(160,92,78)', 'rgb(96,62,58)'], 2600);
+  col(LANE_U.green, TODAY ? 'rgb(56,140,116)' : 'rgb(86,142,108)');
+  speck(LANE_U.green, TODAY ? ['rgb(74,158,132)', 'rgb(46,118,100)', 'rgb(80,124,110)'] : ['rgb(104,160,124)', 'rgb(70,118,90)', 'rgb(92,120,104)'], 900);
   col(LANE_U.white, 'rgb(222,220,212)');
   speck(LANE_U.white, ['rgb(190,188,182)', 'rgb(236,234,228)'], 160);
   col(LANE_U.yellow, 'rgb(214,166,40)');
@@ -148,4 +153,12 @@ export const lanePaintPainter: Painter = (ctx, w, h, rng) => {
   ctx.lineTo(x0 + cw * 0.39, by + ch * 0.36);
   ctx.stroke();
   wearColumn(ctx, x0, x0 + cw, h, rng, 36, []); // lighter: the words must stay readable (the street shader chips them too)
+  if (TODAY) { // a straight-ahead arrow (top = ahead), drawn after the wear so the older paint keeps its own pattern
+    const ay = top(LANE_CELL.arrow);
+    ctx.fillStyle = 'rgb(226,224,216)';
+    ctx.beginPath();
+    ([[0.5, 0.04], [0.72, 0.4], [0.57, 0.4], [0.57, 0.96], [0.43, 0.96], [0.43, 0.4], [0.28, 0.4]] as const).forEach(([u, v], k) => { if (k === 0) ctx.moveTo(x0 + cw * u, ay + ch * v); else ctx.lineTo(x0 + cw * u, ay + ch * v); });
+    ctx.closePath();
+    ctx.fill();
+  }
 };

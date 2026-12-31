@@ -44,13 +44,29 @@ function attract(): HTMLCanvasElement {
   });
 }
 
+/** ARCADE4: things painted alike share one material, so the bake makes one mesh of them (nine machines, the draws of seven) */
+function shareMaterials(root: THREE.Object3D): void {
+  const seen = new Map<string, THREE.Material>();
+  const one = (m: THREE.Material): THREE.Material => {
+    const s = m as THREE.MeshStandardMaterial;
+    if (!s.isMeshStandardMaterial || !s.map) return m;
+    const key = [s.map.source.uuid, s.color.getHexString(), s.emissive.getHexString(), s.emissiveIntensity, s.roughness, s.metalness, !!s.emissiveMap, s.side].join();
+    const had = seen.get(key);
+    if (!had) seen.set(key, s);
+    return had ?? s;
+  };
+  root.traverse((o) => { const mesh = o as THREE.Mesh; if (mesh.isMesh) mesh.material = Array.isArray(mesh.material) ? mesh.material.map(one) : one(mesh.material); });
+}
+
 /** a small card stuck on the front of a machine: who made it */
+const cards = new Map<string, HTMLCanvasElement>();
 function plaque(lines: readonly string[]): THREE.Mesh {
-  const c = art.canvas(384, 200, (g, w, h) => {
+  let c = cards.get(lines.join());
+  if (!c) cards.set(lines.join(), c = art.canvas(384, 200, (g, w, h) => {
     g.fillStyle = '#e8e0c8'; g.fillRect(0, 0, w, h); g.fillStyle = '#1c1612'; g.textAlign = 'center';
     g.font = '40px "Permanent Marker"'; g.fillText(lines[0], w / 2, lines.length > 1 ? 66 : 112, w - 20);
     if (lines.length > 1) { g.font = '24px "Permanent Marker"'; g.fillText(lines[1], w / 2, 104, w - 20); g.font = '22px "Permanent Marker"'; g.fillText(lines[2], w / 2, 160, w - 20); }
-  });
+  }));
   return new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.156), new THREE.MeshStandardMaterial({ map: art.texture(c), roughness: 0.9, emissive: '#ffffff', emissiveMap: art.texture(c), emissiveIntensity: 0.12 }));
 }
 
@@ -69,9 +85,11 @@ export async function dressArcade(into: THREE.Group): Promise<{ update(t: number
   const still = new THREE.Group(); // everything that never moves, to be baked together
   still.add(room.group);
 
+  // the four players have the same glass and panel; only the sides, marquee and card on the tube tell them apart
+  let glass: HTMLCanvasElement | null = null, deck: HTMLCanvasElement | null = null;
   const disc = (no: more.DiscNo, trim: string): CabinetOptions => {
     const a = more.laserArt(no);
-    return { width: 0.7, body: '#14101c', trim, ball: trim, lit: true, live: a.screen, screen: { w: 0.48, h: 0.36 }, art: { side: half(a.side), marquee: half(a.marquee), bezel: half(a.bezel), panel: half(a.panel) } };
+    return { width: 0.7, body: '#14101c', trim, ball: '#e8e0c8', lit: true, live: a.screen, screen: { w: 0.48, h: 0.36 }, art: { side: half(a.side), marquee: half(a.marquee), bezel: (glass ??= half(a.bezel)), panel: (deck ??= half(a.panel)) } };
   };
   const berk = await stab();
   berk.tick(0);
@@ -89,7 +107,7 @@ export async function dressArcade(into: THREE.Group): Promise<{ update(t: number
   };
   const lives: Array<{ tex: THREE.CanvasTexture; glow: THREE.PointLight | null }> = [];
   for (const c of CABINETS) {
-    const cab = buildCabinet(specs[c.id]());
+    const cab = buildCabinet({ ...specs[c.id](), lean: true });
     cab.group.position.set(c.x, 0, c.z); cab.group.rotation.y = c.yaw;
     // two lights a cabinet is more than the game's rooms can carry: one glow each, no marquee lamp
     if (cab.marqueeLight) cab.group.remove(cab.marqueeLight);
@@ -103,6 +121,7 @@ export async function dressArcade(into: THREE.Group): Promise<{ update(t: number
       still.add(p);
     }
   }
+  shareMaterials(still);
   mergeStill(still, new Set<THREE.Material>([room.neonMat, ...room.tubes.map((t) => t.mat)]));
   into.add(still);
   let frame = 0;

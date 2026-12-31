@@ -12,7 +12,7 @@
  * `ax`; the south side faces north, its local x runs EAST. The building lines are the block rings' (z = -93.1 and -71.8).
  */
 import type { LandmarkRow } from './types';
-import { DEKALB2_ON, FACADE_KIT_ON } from './facadeKit/runs';
+import { DEKALB_TODAY_ON, DEKALB2_ON, FACADE_KIT_ON } from './facadeKit/runs';
 
 /** what a shop sells: picks the window display painted in the atlas */
 export type Trade = 'grocery' | 'produce' | 'brazil' | 'dispensary' | 'wine' | 'diner' | 'pizza' | 'deli' | 'salon' | 'barber' | 'electronics' | 'dollar' | 'coffee' | 'catering' | 'garage' | 'smoke' | 'laundry' | 'takeout' | 'streetwear' | 'thrift' | 'sneaker' | 'hardware';
@@ -66,7 +66,7 @@ const SRC = [
 
 const s = (id: string, name: string, tag: string, trade: Trade, bg: string, fg: string, o: Partial<Shop> = {}): Shop => ({ id, name, tag, trade, bg, fg, awning: true, ...o });
 
-interface Def { id: string; name: string; blurb: string; side: 'n' | 's'; west: number; east: number; d: number; block: number; b: Array<Omit<Building, 'x0' | 'x1'> & { w: number; e: number }> }
+interface Def { /** DEKALB3: drawn by this facade run instead of the shop builder */ run?: string; id: string; name: string; blurb: string; side: 'n' | 's'; west: number; east: number; d: number; block: number; b: Array<Omit<Building, 'x0' | 'x1'> & { w: number; e: number }> }
 
 /** the two long fronts: a 1024 px board and a door in the middle */
 export const BIG_FRONTS: ReadonlySet<string> = new Set(['bravado', 'dekale']);
@@ -203,7 +203,14 @@ const DEFS: Def[] = [
 export const DEKALB_NORTH_Z = -93.1;
 export const DEKALB_SOUTH_Z = -71.8;
 
-const LAID = DEKALB2_ON ? dekalb2(DEFS) : DEFS;
+/** DEKALB3 (31 Dec): the market's black band with white letters; Petiski and the grey house are a facade run (dekalbToday.ts),
+ *  so their row ends where the Throop brick starts. Their shops stay listed: the Petiski door is found through them. */
+function today(defs: Def[]): Def[] {
+  return defs.map((d) => d.id === 'dekale-market' ? { ...d, b: d.b.map((b) => ({ ...b, shops: b.shops.map((h) => ({ ...h, bg: '#101113', fg: '#f4f2ea' })) })) }
+    : d.id === 'petiski-brasiski' ? { ...d, east: -10.95, run: 'dekalb-petiski', blurb: 'A Brazilian lunch counter whose shutter is always down, and a dark grey house next door.' } : d);
+}
+
+const LAID: Def[] = DEKALB_TODAY_ON ? today(dekalb2(DEFS)) : DEKALB2_ON ? dekalb2(DEFS) : DEFS;
 
 export const DEKALB_BUILDINGS: ReadonlyMap<string, readonly Building[]> = new Map(LAID.map((def) => {
   const ax = def.side === 'n' ? def.east : def.west;
@@ -217,6 +224,6 @@ export const LANDMARKS7: readonly LandmarkRow[] = LAID.map((def): LandmarkRow =>
   site: def.side === 'n'
     ? { ax: def.east, az: DEKALB_NORTH_Z, fx: -1, fz: 0, nx: 0, nz: -1, w: def.east - def.west, d: def.d, block: def.block }
     : { ax: def.west, az: DEKALB_SOUTH_Z, fx: 1, fz: 0, nx: 0, nz: 1, w: def.east - def.west, d: def.d, block: def.block },
-  look: { style: 'dekalb', wall: def.b[0].tint },
+  look: { style: 'dekalb', wall: def.b[0].tint, ...(def.run ? { run: def.run } : {}) },
   sources: SRC,
 }));

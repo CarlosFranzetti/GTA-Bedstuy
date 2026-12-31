@@ -12,7 +12,9 @@ export type LandmarkKind =
   // HERO: the hand-built side of the Kosciuszko block (look.plan)
   | 'kosc'
   // FACADEKIT: a run of ordinary lots drawn from facade records (look.run -> facadeKit/runs.ts)
-  | 'facade';
+  | 'facade'
+  // AMBULANCE: a volunteer ambulance station (ambulanceHall.ts)
+  | 'corps';
 
 /** A frame in world metres (x east, z south). Local x runs from (ax, az) along (fx, fz); local z runs INTO the site along (nx, nz). */
 export interface Site {

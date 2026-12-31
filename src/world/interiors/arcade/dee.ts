@@ -63,7 +63,7 @@ export const BOOTH_LINES: readonly string[] = [
 ];
 
 /** where Dee leans when he has nobody to bother, the floor he keeps to, and the booth's occupant */
-export const DEE_HOME = { x: 5.9, z: -0.1 } as const;
+export const DEE_HOME = { x: 4.3, z: -0.1 } as const;
 const FLOOR = { x0: -6.3, x1: 6.5, z0: -2.7, z1: 3.3 } as const;
 const BOOTH_AT = { x: BOOTH.x0 + 1.28, z: 3.55, face: 0, talk: { x: BOOTH.x0 + 1.38, z: 2.4, r: 0.8 } } as const;
 const SOLIDS = [...PROPS, ...DRESS_SOLIDS, ...CABINETS.flatMap(cabinetBoxes)];

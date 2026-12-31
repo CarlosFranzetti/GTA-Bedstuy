@@ -27,3 +27,14 @@ Sheet: `docs/swarm/teams/sheets/dekalb3-1.jpg` (today left, switch on right, low
 - Tower: curtain colours in its windows are louder than a real new block; no orange-red neighbour (Petiski's lot keeps its own front); no bus shelter or blade signs.
 - Long block: restaurant and wine windows read as flat tan panels on low; no sandwich board, stepped top only as two blocks on the south flank.
 - Pink house is mostly in shade in the afternoon, and the wide tree is plain dark twigs.
+
+---
+
+# DEKALB3, second use of the name (31 Dec, seat: Nadia Ferreira): the owner's new photos
+
+Switch: `VITE_DEKALB3=0` builds without all of it. Words: MEMORY.md, 31 Dec 17:20, "DEKALB AT THROOP".
+
+## Plan (in this order)
+1 lane colours, arrows, shelter end panel, tree fence | 2 Petiski house (shutter, `petiskiLogo()`) and the grey house | 3 market block | 4 opposite.
+
+## Log

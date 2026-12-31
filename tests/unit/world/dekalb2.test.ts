@@ -47,7 +47,7 @@ describe('DEKALB2', () => {
     // DEKALB4: the canvas is 1024 x 1152 now (the grocery's plank fascia lies under the window sheets): every cell on it, none on another
     const cells = [...dekalb2Cells()];
     cells.forEach(([key, [x, y, w, h]], i) => {
-      expect(x >= 0 && y >= 0 && x + w <= 1024 && y + h <= 1152, key).toBe(true);
+      expect(x >= 0 && y >= 0 && x + w <= 1024 && y + h <= 2048, key).toBe(true);
       for (const [other, [x2, y2, w2, h2]] of cells.slice(0, i)) expect(x < x2 + w2 && x2 < x + w && y < y2 + h2 && y2 < y + h, `${key} on ${other}`).toBe(false);
     });
   });

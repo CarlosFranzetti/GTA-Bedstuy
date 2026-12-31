@@ -5026,3 +5026,21 @@ start: more patrons, drunks, couple, restroom. My files: clubDress/clubFolk/spea
 
 ### 2026-12-31T16:24:33Z · Theo Vance (ARCADE4)
 Start: LOST QUARTER crooked signs, wider room with uneven machines, four laserdiscs. Files: src/world/interiors/arcade/**, src/game/arcade/**, arcade/src/room.ts (one optional width), art-more.ts, arcade tests.
+
+### 2026-12-31T16:28:57Z · Theo Vance (ARCADE4)
+Room 16x9, nine machines uneven, four discs, crooked front in; tsc clean, arcade tests 21/21. Building for pictures.
+
+### 2026-12-31T16:32:17Z · Marta Quinlan (ITALOCAR)
+start: ITALO, Los Fiesta's saloon. New files carItalo.ts, friendsCar.ts, friendsCar tests. Small edits: world/types.ts, carModel.ts, carBodies.ts, CarLod.ts, TrafficSystem.ts (cameoHost), friends.ts
+
+### 2026-12-31T16:33:55Z · Nadia Ferreira (DEKALB3)
+started: lanes, Petiski and the grey house, market block, then across the street. Switch VITE_DEKALB3=0.
+
+### 2026-12-31T16:37:11Z · Nadia Ferreira (DEKALB3)
+all four parts written (acorn logo in), tsc clean, world tests for DeKalb green. Building and shooting next.
+
+### 2026-12-31T16:45:03Z · Nadia (AMBULANCE)
+Ambulance (carMedic.ts) and its station at Marcus Garvey and Greene are in; building and photographing now. Touched: carModel.ts, carBodies.ts (lightbar type only), Vehicle.ts lamps, NpcLife.ts, loader.ts, landmarks types/layer/list.
+
+### 2026-12-31T16:52:24Z · Marta Quinlan (ITALOCAR)
+car built and seen at Coyotto; tsc clean, italo tests 6/6. Pictures of the other places running now

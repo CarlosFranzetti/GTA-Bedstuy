@@ -410,6 +410,7 @@ export async function buildRealWorld(opts: RealWorldOptions): Promise<RealWorld>
       if (opts.forceStandIns) throw new Error('forced');
       const { RealPlaces, applyRealDoors } = await import('./placesReal');
       const { installShops } = await import('@/world/interiors/shops/install'); // INSIDE1: the DeKalb shops you can walk into
+      const { shutPetiskiStreetDoor } = await import('@/world/interiors/shops/petiski');
       const table = (await import('@/world/data/places-real-r4.json')).default as unknown as PlacesTable;
       const { installArms } = await import('@/world/interiors/arms/install'); // INSIDE2: Pistachio Arms, lobby to roof
       const { installSchool } = await import('@/world/interiors/school/install'); // SCHOOL: Sparrowhawk's lobby and gym
@@ -420,7 +421,7 @@ export async function buildRealWorld(opts: RealWorldOptions): Promise<RealWorld>
       if (![hs.x, hs.z, hs.heading].every(Number.isFinite)) throw new Error('home spawn not finite');
       // ARCADEIN: LOST QUARTER across from Coyotto; hosted and desktop builds only, `VITE_ARCADE=0` leaves it out
       const arcade = import.meta.env.VITE_HOSTED === '1' && import.meta.env.VITE_ARCADE !== '0' ? (await import('@/world/interiors/arcade/install')).installArcade : null;
-      applyDoors = () => { applyRealDoors(pl); installShops(); installArms(); installSchool(); arcade?.(); };
+      applyDoors = () => { applyRealDoors(pl); installShops(); shutPetiskiStreetDoor(); installArms(); installSchool(); arcade?.(); };
       places = pl; lots = withPois; homeSpawn = hs; spawn = { x: hs.x, z: hs.z }; heading = hs.heading;
     } catch (e) { standIns.push(`places: ${(e as Error).message}`); }
     let looks: ((bbl: string) => never) | undefined;

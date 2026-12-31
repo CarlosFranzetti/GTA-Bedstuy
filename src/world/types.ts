@@ -321,6 +321,8 @@ export interface VehicleSpec {
   torqueBias?: number;
   /** extra chase-camera pull-back and lift (m) for big bodies, added to the camera's own length/height scaling (Camera.ts reads these) */
   camDist?: number; camHeight?: number;
+  /** ITALOCAR: a one-off body registered in carModel.ts `customCars`, drawn instead of the type's own */
+  body?: string;
 }
 
 export interface IVehicle extends Entity {

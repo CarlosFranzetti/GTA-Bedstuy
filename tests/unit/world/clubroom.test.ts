@@ -28,9 +28,9 @@ describe('the club room', () => {
     expect(tris).toBeLessThan(40_000);
     for (const m of meshes) for (const v of m.geometry.getAttribute('position').array) if (!Number.isFinite(v)) throw new Error(`${m.name}: ${v}`);
   });
-  it('keeps the deck height the hands were fitted to, and its three spots', () => {
+  it('keeps the deck height the hands were fitted to, and its spots', () => {
     expect(DECK_TOP_Y).toBe(DECK_TOP);
-    expect(room.spots.map((s) => s.id)).toEqual(['exit', 'booth', 'bar']);
+    expect(room.spots.map((s) => s.id)).toEqual(['exit', 'booth', 'bar', 'wc-door']);
     expect(room.spots.find((s) => s.id === 'booth')).toMatchObject({ x: 0, z: -INTERIORS.club.d / 2 + 2.4, r: 1.7 });
   });
   it('turns the records and lights the people, and a power cut stops both without adding anything', () => {
@@ -73,12 +73,12 @@ describe('the club crowd (CLUB2)', () => {
       room.enter!();
       for (let i = 0; i < 3; i++) room.update(i / 30, beat(i));
       expect(count()).toBe(5);
-      for (let i = 3; i < 20; i++) room.update(i / 30, beat(i));
-      expect(count()).toBe(14);
+      for (let i = 3; i < 30; i++) room.update(i / 30, beat(i));
+      expect(count()).toBe(25);      // CLUB4: and the eleven patrons and others after them
       room.leave!();
       expect(count()).toBe(2); expect(let_go).toBe(1);
-      room.enter!(); for (let i = 0; i < 20; i++) room.update(i / 30, beat(i));
-      expect(count()).toBe(14);
+      room.enter!(); for (let i = 0; i < 30; i++) room.update(i / 30, beat(i));
+      expect(count()).toBe(25);
     } finally { clubFolk.current = null; }
   });
 });

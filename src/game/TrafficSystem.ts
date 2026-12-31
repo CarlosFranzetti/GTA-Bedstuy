@@ -746,6 +746,8 @@ export class TrafficSystem {
       cars: () => this.vehicles,
       limit: () => this.pedTarget,
       solid: (body, on) => { if (on) this.world.addBody(body); else this.world.removeBody(body.id); },
+      addCar: (id, spec, at, heading) => { const v = new Vehicle(id, spec, at, heading, this.materials, this.events); this.register(v); return v; }, // ITALOCAR
+      removeCar: (v) => this.removeVehicle(v),
       solidAt: (p, r) => !!(this.world as IWorld2D & { overlapsSolid?: (p: Vec2, r: number) => boolean }).overlapsSolid?.(p, r),
     };
   }

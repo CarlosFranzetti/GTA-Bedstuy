@@ -30,6 +30,7 @@ import type { Bag, McBibbimsRegular } from './mcbibbims';
 import type { Crowd } from './crowd/crowd';
 import type { Friends } from './friends';
 import type { TacoTruck, TacoWallet } from './tacoTruck';
+import type { Ambulance } from './ambulance';
 import type { Asker } from './asker';
 
 export const TICK = 0.25;
@@ -148,9 +149,10 @@ export class NpcLife {
   /** FRIENDS1: two more named regulars, only in a build with `FRIENDS_ON` (loader.ts). */
   friends: Friends | null = null;
   taco: TacoTruck | null = null;
+  ambulance: Ambulance | null = null;
   asker: Asker | null = null;
   /** Lines become captions in the mission subtitle bar, and people start asking for favours. */
-  connect(missions: JobHost, bag?: Bag): void { this.onLine = (who, text) => { if (!missions.isActive) missions.say(who, text); }; this.jobs = new StreetJobs(this, missions); this.cameo?.connect(missions, bag); this.crowd?.connect(missions, bag); this.asker?.connect(missions, bag); this.friends?.connect(missions, bag); if (this.taco) { const w = bag as Partial<TacoWallet> | undefined; this.taco.wallet = w?.spend ? (w as TacoWallet) : null; this.taco.onSay = (who, text) => { if (!missions.isActive) missions.say(who, text); }; } }
+  connect(missions: JobHost, bag?: Bag): void { this.onLine = (who, text) => { if (!missions.isActive) missions.say(who, text); }; this.jobs = new StreetJobs(this, missions); this.cameo?.connect(missions, bag); this.crowd?.connect(missions, bag); this.asker?.connect(missions, bag); this.friends?.connect(missions, bag); if (this.ambulance) this.ambulance.onSay = (who, text) => { if (!missions.isActive) missions.say(who, text); }; if (this.taco) { const w = bag as Partial<TacoWallet> | undefined; this.taco.wallet = w?.spend ? (w as TacoWallet) : null; this.taco.onSay = (who, text) => { if (!missions.isActive) missions.say(who, text); }; } }
   /** Once a frame after the missions: what the street has to know about the player and the weather. */
   host(dt: number, s: { pos: Vec2; inVehicle: boolean; hour: number; stars: number; raining: boolean; blocked: boolean; day?: number }): void {
     this.setStars(s.stars); if (s.raining !== this.raining) this.setRain(s.raining);
@@ -159,6 +161,7 @@ export class NpcLife {
     this.crowd?.update(dt, s);
     this.friends?.update(dt, s);
     this.taco?.update(dt, s);
+    this.ambulance?.update(dt, s.day ?? 0);
     this.asker?.update(dt, s);
   }
   /** The action key on foot with nothing else to do: talk to whoever stands in front. True when somebody answered (their lines go to the captions). */
@@ -178,6 +181,7 @@ export class NpcLife {
     this.crowd?.dispose(); this.crowd = null;
     this.friends?.dispose(); this.friends = null;
     this.taco?.dispose(); this.taco = null;
+    this.ambulance?.dispose(); this.ambulance = null;
     this.asker?.dispose(); this.asker = null;
     this.jobs?.dispose(); this.jobs = null;
     for (const o of this.offs) o();

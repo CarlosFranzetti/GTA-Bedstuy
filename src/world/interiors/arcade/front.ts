@@ -171,7 +171,7 @@ export function buildArcadeFront(door: DoorDef): ArcadeFront {
   const tube = (g: G, ch: string, x: number, color: string, on: boolean): void => {
     g.save(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `108px ${TUBE}`; g.lineJoin = 'round';
     if (on) { g.shadowColor = color; g.shadowBlur = 26; }
-    g.strokeStyle = color; g.lineWidth = 9; g.strokeText(ch, x, 100, PITCH - 8);
+    g.strokeStyle = on ? color : '#4a3a40'; g.lineWidth = 9; g.strokeText(ch, x, 100, PITCH - 8);
     g.shadowBlur = 0; g.strokeStyle = on ? '#fff6e0' : '#4a2a3a'; g.lineWidth = 3; g.strokeText(ch, x, 100, PITCH - 8);
     g.restore();
   };
@@ -184,7 +184,7 @@ export function buildArcadeFront(door: DoorDef): ArcadeFront {
     faded(g, 8, 8, 700, 174);
     for (const x of [30, 380, 900, 1250]) rust(g, x, 12, 7, 70);
     g.strokeStyle = 'rgba(225,215,195,.65)'; g.lineWidth = 3; g.beginPath(); g.moveTo(1272, 40); g.lineTo(1200, 70); g.lineTo(1214, 104); g.lineTo(1150, 182); g.stroke();
-    patch(g, 1212, 84, 120, 22, -0.7, 'rgba(150,148,140,.92)'); patch(g, 1196, 112, 90, 20, 0.35, 'rgba(160,158,150,.85)');
+    patch(g, 1240, 74, 90, 20, -0.7, 'rgba(150,148,140,.92)'); patch(g, 1228, 146, 84, 18, 0.35, 'rgba(160,158,150,.85)');
     patch(g, 92, 166, 120, 34, 0.08, '#cfc6ac'); words(g, 'WE BUY GO', 90, 172, 17, '#6a3a30', 0.08, 110);
     grime(g, 1280, 190, 200);
   })).translate(0, SIGN_Y, 0.14)));
@@ -210,7 +210,7 @@ export function buildArcadeFront(door: DoorDef): ArcadeFront {
     g.strokeStyle = 'rgba(20,12,10,.9)'; g.lineWidth = 4; g.beginPath(); g.moveTo(232, 40); g.lineTo(176, 108); g.lineTo(188, 140); g.lineTo(96, 214); g.lineTo(70, 262); g.moveTo(176, 108); g.lineTo(120, 92); g.moveTo(96, 214); g.lineTo(150, 250); g.stroke();
     g.strokeStyle = 'rgba(240,240,255,.6)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(229, 40); g.lineTo(173, 108); g.lineTo(185, 140); g.lineTo(93, 214); g.stroke();
     patch(g, 182, 116, 96, 24, 0.7, 'rgba(176,170,150,.88)'); patch(g, 100, 214, 84, 22, 0.55, 'rgba(176,170,150,.82)');
-    patch(g, 62, 292, 70, 52, -0.16, '#d8cfb4'); words(g, 'YARD', 60, 288, 15, '#3a2a22', -0.16, 60); words(g, 'SALE', 63, 306, 15, '#3a2a22', -0.16, 60); patch(g, 62, 266, 26, 9, -0.16, 'rgba(230,220,170,.8)');
+    patch(g, 206, 268, 58, 44, 0.18, '#d8cfb4'); words(g, 'YARD', 206, 264, 14, '#3a2a22', 0.18, 50); words(g, 'SALE', 204, 281, 14, '#3a2a22', 0.18, 50); patch(g, 208, 245, 24, 9, 0.18, 'rgba(230,220,170,.8)');
     for (const x of [24, 232]) rust(g, x, 20, 6, 90);
     grime(g, 256, 512, 130);
   });

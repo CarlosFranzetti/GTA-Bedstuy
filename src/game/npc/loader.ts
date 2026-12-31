@@ -32,6 +32,9 @@ export const CROWD_ON: boolean = import.meta.env.VITE_HOSTED === '1' && import.m
 /** TACOTRUCK: the parked truck on Throop (tacoTruck.ts). On in hosted builds on the real map; `VITE_TACO=0` leaves it out. */
 export const TACO_ON: boolean = import.meta.env.VITE_HOSTED === '1' && import.meta.env.VITE_TACO !== '0';
 
+/** AMBULANCE: the volunteer corps's ambulance at Marcus Garvey and Greene (ambulance.ts). On in hosted builds on the real map; `VITE_AMBULANCE=0` leaves it out. */
+export const AMBULANCE_ON: boolean = import.meta.env.VITE_HOSTED === '1' && import.meta.env.VITE_AMBULANCE !== '0';
+
 export async function loadNpcLife(o: LoadOptions): Promise<NpcLife> {
   const landmarks = await landmarkKnowledge(o.real);
   // the city's own bus stops (the furniture file is already fetched for the street props: one promise per page)
@@ -55,6 +58,10 @@ export async function loadNpcLife(o: LoadOptions): Promise<NpcLife> {
   if (TACO_ON && o.real && o.cameo) {
     const { TacoTruck } = await import('./tacoTruck');
     npc.taco = new TacoTruck({ host: o.cameo, scene: o.scene, lite: o.lite });
+  }
+  if (AMBULANCE_ON && o.real && o.cameo) {
+    const { Ambulance } = await import('./ambulance');
+    npc.ambulance = new Ambulance({ host: o.cameo, events: o.events, scene: o.scene });
   }
   if (TACO_ON && CROWD_ON && o.real && o.cameo) {   // STREET2: the man who says sorry to bother you, outside the truck and the bar
     const { Asker } = await import('./asker');

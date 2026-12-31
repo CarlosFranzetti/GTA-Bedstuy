@@ -46,6 +46,18 @@ export type CarStyle = 'sedan' | 'coupe' | 'suv' | 'van' | 'cab' | 'cop' | 'carg
   | 'wagon' | 'bigsuv' | 'minitruck' | 'panelvan' | 'limo' | 'classic' | 'donk' | 'copsuv' | 'convertible' | 'stepvan' | 'icecream'
   | 'hearse' | 'livery' | 'schoolbus' | 'towtruck' | 'flatbed' | 'foodtruck' | 'sweeper' | 'bucket';
 
+/** ITALOCAR: a one-off car (`VehicleSpec.body`), registered by its own file when that file is loaded; its style name is its key. */
+export interface CustomCar {
+  parts(spec: VehicleSpec, refine: 1 | 2): CarParts;
+  paint(materials: IMaterialLibrary): THREE.Material;
+  plate(): THREE.Material;
+  kit: CabinKit;
+  look: CarLook;
+  /** AMBULANCE: its own dressing of the game's wheel geometry (chrome studs) */
+  wheels?(w: { right: THREE.BufferGeometry; left: THREE.BufferGeometry }): { right: THREE.BufferGeometry; left: THREE.BufferGeometry };
+}
+export const customCars: Partial<Record<string, CustomCar>> = {};
+
 export interface CarModel {
   group: THREE.Group;
   /** every wheel's roll pivot (rotate .x to spin). Front ones sit inside `steerPivots`. */
@@ -480,7 +492,7 @@ function partsFor(style: CarStyle, spec: VehicleSpec, lv: CarLevel = 'full'): Ca
   const key = layoutKey(style, spec, lv);
   let p = partsCache.get(key);
   if (!p) {
-    p = style === 'van' ? buildTruckParts(spec) : style === 'garbage' ? buildTruckParts(spec, 'garbage') : style in CARS4_TRUCKS ? buildTruckParts(spec, CARS4_TRUCKS[style]) : style === 'bus' ? buildBusParts(spec) : style === 'schoolbus' ? buildBusParts(spec, true) : buildPassengerParts(style as PassengerStyle | 'unmarked', spec, lv === 'full' ? 2 : 1);
+    p = customCars[style] ? customCars[style]!.parts(spec, lv === 'full' ? 2 : 1) : style === 'van' ? buildTruckParts(spec) : style === 'garbage' ? buildTruckParts(spec, 'garbage') : style in CARS4_TRUCKS ? buildTruckParts(spec, CARS4_TRUCKS[style]) : style === 'bus' ? buildBusParts(spec) : style === 'schoolbus' ? buildBusParts(spec, true) : buildPassengerParts(style as PassengerStyle | 'unmarked', spec, lv === 'full' ? 2 : 1);
     if (SKINNED.has(style)) {
       // second UV set for the skin atlas (the regular uv stays untouched: dirt-map fallback, far-car proxies)
       const box = paintBox(p.paint);
@@ -585,8 +597,8 @@ function detailsGeo(parts: CarParts, lv: CarLevel = 'full', look?: CarLook, styl
   prep(parts.lampHead, KIND_HEAD, 0xaab4be); // lens glass: grey-clear when dark, lit by the emissive mask at night
   prep(parts.lampTail, KIND_TAIL, 0x7a1010);
   if (parts.lightbar) {
-    prep(parts.lightbar.lens, KIND_BAR_A, 0x202020, parts.lightbar.a);
-    prep(parts.lightbar.lens, KIND_BAR_B, 0x202020, parts.lightbar.b);
+    prep(parts.lightbar.lens, KIND_BAR_A, parts.lightbar.off ?? 0x202020, parts.lightbar.a);
+    prep(parts.lightbar.lensB ?? parts.lightbar.lens, KIND_BAR_B, parts.lightbar.off ?? 0x202020, parts.lightbar.b);
   }
   const merged = mergeGeometries(list, false);
   for (const g of list) g.dispose();
@@ -674,6 +686,7 @@ const NEUTRAL_LOOK: CarLook = { wheel: 'steel', lowered: 0, tint: 0, roof: 'none
 
 /** The paint of a car (shared and cached by `carSkin.ts`): split out of `buildCarModel` so PARKED can make it a slice ahead. */
 function paintFor(type: VehicleType, spec: VehicleSpec, materials: IMaterialLibrary, st: CarStyle, lv: CarLevel, look: CarLook | undefined, seed: number): THREE.Material {
+  if (customCars[st]) return customCars[st]!.paint(materials);
   const lkey = layoutKey(st, spec, lv);
   const layout = layoutCache.get(lkey);
   const box = boxCache.get(lkey);
@@ -729,7 +742,9 @@ export function warmCarCaches(type: VehicleType, spec: VehicleSpec, materials: I
  * `style` overrides the automatic choice (the far-car proxies use it to rebuild the exact style).
  */
 export function buildCarModel(type: VehicleType, spec: VehicleSpec, materials: IMaterialLibrary, variant = 0, style?: CarStyle, split = false, look?: CarLook, seed = 0): CarModel {
-  const st = style ?? styleFor(type, spec.color, variant, look?.unmarked);
+  const st = style ?? (spec.body && customCars[spec.body] ? (spec.body as CarStyle) : styleFor(type, spec.color, variant, look?.unmarked));
+  const custom = customCars[st];
+  if (custom) look = custom.look; // ITALOCAR: no random wear, stickers or roof gear on somebody's own car
   const lv: CarLevel = split ? 'far' : carNearLevel();
   const parts = partsFor(st, spec, lv);
   const group = new THREE.Group();
@@ -806,11 +821,12 @@ export function buildCarModel(type: VehicleType, spec: VehicleSpec, materials: I
   }
 
   // licence plates (both in one mesh)
-  mesh(parts.plate, materials.get('plate', variant), 'plate');
+  mesh(parts.plate, custom ? custom.plate() : materials.get('plate', variant), 'plate');
 
   // wheels: steer pivot (front only) -> roll pivot -> (split) tyre + hubcap; the rear pair is one mesh under the left roll pivot
   const wkind: WheelKind = look?.wheel ?? (st === 'cab' || st === 'cop' || st === 'unmarked' || st === 'beater' || st === 'cargo' || st === 'van' || st === 'bus' || st === 'schoolbus' || st === 'garbage' || st === 'ambulance' || st === 'dollar' || st in CARS4_TRUCKS ? 'steel' : 'alloy6'); // hubcap steelies on the taxi, cruiser, beater and the work vehicles
-  const wg = wheelGeos(parts.wheelR, parts.wheelW, wkind, lv);
+  let wg = wheelGeos(parts.wheelR, parts.wheelW, wkind, lv);
+  if (custom?.wheels) wg = custom.wheels(wg);
   const wheels: THREE.Object3D[] = [];
   const steerPivots: THREE.Object3D[] = [];
   const rigs: { steer: THREE.Object3D; roll: THREE.Object3D; left: boolean; dx?: number }[] = [];
@@ -839,14 +855,14 @@ export function buildCarModel(type: VehicleType, spec: VehicleSpec, materials: I
   let lightbar: CarModel['lightbar'];
   if (parts.lightbar) {
     const mk = () => {
-      const m = new THREE.MeshStandardMaterial({ color: 0x202020, emissive: 0x000000, emissiveIntensity: 0, roughness: 0.3 });
+      const m = new THREE.MeshStandardMaterial({ color: parts.lightbar!.off ?? 0x202020, emissive: 0x000000, emissiveIntensity: 0, roughness: 0.3 });
       own.push(m);
       return m;
     };
     if (split) {
       const a = mesh(parts.lightbar.lens, mk(), 'lightbarA');
       a.position.copy(parts.lightbar.a);
-      const b = mesh(parts.lightbar.lens, mk(), 'lightbarB');
+      const b = mesh(parts.lightbar.lensB ?? parts.lightbar.lens, mk(), 'lightbarB');
       b.position.copy(parts.lightbar.b);
       lightbar = { red: a, blue: b };
     } else {
@@ -860,7 +876,7 @@ export function buildCarModel(type: VehicleType, spec: VehicleSpec, materials: I
     const u: LampUniforms = { uHead: { value: new THREE.Color(0, 0, 0) }, uTail: { value: new THREE.Color(0, 0, 0) }, uBarA: { value: new THREE.Color(0, 0, 0) }, uBarB: { value: new THREE.Color(0, 0, 0) } };
     const dm = detailsMaterial(u);
     own.push(dm);
-    const details = mesh(detailsGeo(parts, lv, look, st, cabinKitFor(type === 'taxivan' ? 'taxivan' : st, seed)), dm, 'trim');
+    const details = mesh(detailsGeo(parts, lv, look, st, custom?.kit ?? cabinKitFor(type === 'taxivan' ? 'taxivan' : st, seed)), dm, 'trim');
     const detailsGone = detailsUse(details.geometry);
     release = () => { detailsGone(); paintGone(); };
     const barA = lightbar ? (lightbar.red.material as THREE.MeshStandardMaterial) : null;

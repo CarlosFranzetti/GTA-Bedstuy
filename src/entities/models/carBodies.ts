@@ -599,7 +599,7 @@ export interface CarParts {
   wheelW: number;
   /** rear axle runs dual tyres (an inner tyre per side, same mesh instances) */
   dualRear?: boolean;
-  lightbar?: { lens: THREE.BufferGeometry; a: THREE.Vector3; b: THREE.Vector3 };
+  lightbar?: { lens: THREE.BufferGeometry; a: THREE.Vector3; b: THREE.Vector3; /** AMBULANCE: the second set's own lamps, and the colour of an unlit lens */ lensB?: THREE.BufferGeometry; off?: number };
   /** number of cross-sections of the main hull */
   sections: number;
   /** where per-car extras (roof gear, stickers, decals) attach, car space (carExtras.ts) */
@@ -772,6 +772,8 @@ export interface Style {
   tuck?: number;
   /** CARS6: [u, belt height] of the lowered bed rail of a pickup is simply its `secs` belt; this draws the cab / bed gap line and the cab back panel */
   cabGap?: boolean;
+  /** ITALOCAR: draw the door gaps as ribbons (an unskinned body in its own style) */
+  seamRibbons?: boolean;
 }
 
 export type PassengerStyle = 'sedan' | 'coupe' | 'suv' | 'cop' | 'cab' | 'cargo' | 'hatch' | 'beater' | 'pickup' | 'crossover' | 'minivan' | 'luxury' | 'towncar' | 'pony' | 'ambulance' | 'dollar'
@@ -2113,10 +2115,10 @@ function wrapLamp(kind: string, front: boolean, tipU: number, plan: (d: number) 
   return { lens: spec.lens.map((l) => build(l, 0.02)), housing: [build(spec.housing, 0.012)], rim: [build(spec.housing, 0.005, 0.01)] };
 }
 
-export function buildPassengerParts(typeIn: PassengerStyle | 'unmarked', spec: VehicleSpec, refine: 1 | 2 = 2): CarParts {
+export function buildPassengerParts(typeIn: PassengerStyle | 'unmarked', spec: VehicleSpec, refine: 1 | 2 = 2, own?: Style): CarParts {
   const unmarked = typeIn === 'unmarked';
   const type: PassengerStyle = typeIn === 'unmarked' ? 'cop' : typeIn;
-  const st = STYLES[type === 'cab' ? 'crown' : type === 'cop' ? 'charger' : type === 'ambulance' ? 'cargo' : type];
+  const st = own ?? STYLES[type === 'cab' ? 'crown' : type === 'cop' ? 'charger' : type === 'ambulance' ? 'cargo' : type];
   const copish = type === 'cop' || type === 'copsuv';
   const hatchy = st.rails || !!st.hatchback; // tailgate bodies: no boot lid, no rear bench
   const planAt = monotone(st.plan.map((p) => p[0]), st.plan.map((p) => p[1]));
@@ -2252,7 +2254,7 @@ export function buildPassengerParts(typeIn: PassengerStyle | 'unmarked', spec: V
 
   // ---- chrome window surrounds + belt moulding, door seams
   // skinned bodies (sedan, coupe, SUV) carry their door gaps in the baked skin + normal map; ribbons would double the lines
-  cabinTrim(hull, chrome, trim, { ws, doors, rg, seams: type === 'cab' || type === 'cop' ? seams : [], topSlot: st.glassTop !== undefined ? 4 : undefined });
+  cabinTrim(hull, chrome, trim, { ws, doors, rg, seams: type === 'cab' || type === 'cop' || st.seamRibbons ? seams : [], topSlot: st.glassTop !== undefined ? 4 : undefined });
   for (const hu of handles) {
     const yH = fyBelt(hu) - 0.075;
     chrome.addBoth(bx(0.012, 0.022, 0.13, sideX(hu, yH) + 0.008, yH, -hu));

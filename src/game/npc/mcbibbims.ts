@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import type { Vec2 } from '@/core/Math2';
 import { hyp } from '@/core/Math2';
 import type { Pedestrian } from '@/entities/Pedestrian';
-import type { Body2D } from '@/world/types';
+import type { Body2D, IVehicle, VehicleSpec } from '@/world/types';
 import { NAMED } from '@/entities/models/rocketNamed';
 import { rocketCount, rocketOptions, rocketTemplate } from '@/entities/models/rocketPeople';
 import { MCBIBBIMS_NIGHT_SPEC, MCBIBBIMS_SEED, mcbibbimsVariant } from '@/textures/painters/pedCameo';
@@ -55,6 +55,9 @@ export interface CameoHost {
   limit?(): number;
   /** FRIENDS1: something in the way that is not a person (the cart): its body into the world, or out of it */
   solid?(body: Body2D, on: boolean): void;
+  /** ITALOCAR: a car of somebody's own, put at a kerb or taken away (never one the crowd's traffic drives) */
+  addCar?(id: string, spec: VehicleSpec, at: Vec2, heading: number): IVehicle;
+  removeCar?(v: IVehicle): void;
 }
 export interface Door { x: number; z: number; outX: number; outZ: number }
 /** a flyer goes up here: where the player stands, and the face of the wall behind it */

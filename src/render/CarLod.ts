@@ -17,7 +17,7 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import type { CarModel } from '@/entities/models/carModel';
+import { customCars, type CarModel } from '@/entities/models/carModel';
 import type { IMaterialLibrary } from '@/world/types';
 import { CAR_CLOSE_DIST, tierConfig } from '@/render/QualityTier';
 import { carPaintConfigured, carPaintTier } from '@/render/CarPaintFx';
@@ -326,7 +326,7 @@ export class CarLod {
       const style = o.userData?.carStyle as string | undefined;
       const build = o.userData?.buildLodModel as (() => CarModel) | undefined;
       if (!style || !build || info.buildStyled) return;
-      if (style === 'coupe' || style === 'cab') { info.key = `${type}:${style}`; info.buildStyled = build; }
+      if (style === 'coupe' || style === 'cab' || customCars[style]) { info.key = `${type}:${style}`; info.buildStyled = build; }
     });
   }
 

@@ -7,13 +7,14 @@ import * as THREE from 'three';
 import type { IMaterialLibrary } from '@/world/types';
 import type { Ctx, FitKind, Fitting } from './front';
 import { DEKALB2_SIGNS } from './dekalbSigns';
+import { paintToday, TODAY_AH, TODAY_CELLS } from './dekalbTodayArt';
 import { paintShopSign } from '@/textures/painters/signKinds';
 import { loadSignFonts } from '@/textures/painters/signFonts';
 
 export const dekalbKinds: ReadonlySet<FitKind> = new Set<FitKind>(['boxBalcony', 'paneBand', 'irongate', 'roundpost', 'potTree', 'art', 'bamboo', 'blade', 'shelf', 'penthouse', 'deck', 'wedge', 'drape', 'plants', 'fringe', 'bottles', 'throwup', 'glazed', 'flowers', 'bench', 'loggia', 'baystack']);
 
 // ------------------------------------------------------------------------------------------------ the canvas
-const AW = 1024, AH = 1152;
+const AW = 1024, AH = TODAY_AH; // DEKALB3's cells are under DEKALB2's own 1152 rows
 type Rect = [number, number, number, number];
 const PANELS = ['GROCERY', 'SNACKS', 'DRINKS'] as const;
 const signKey = (id: string): string => `sign:${id}`;
@@ -31,6 +32,7 @@ const rects = new Map<string, Rect>();
   rects.set('wines', [168, 408, 164, 148]);
   rects.set('taqueria', [336, 408, 164, 148]);
   rects.set('bulb', [504, 408, 12, 12]);
+  for (const [k, r] of TODAY_CELLS) rects.set(k, r);
 }
 export const dekalb2Cells = (): ReadonlyMap<string, Rect> => rects;
 const uvOf = (key: string): [number, number, number, number] => {
@@ -128,6 +130,7 @@ function paint(g: CanvasRenderingContext2D): void {
     g.save(); g.translate(x, y); paintShopSign(g, w, h, 'planks', { name: 'The Fresh New New York Deli', tag: 'Both news are intended', trade: 'deli', pal: 0 }, 86035); g.restore();
   }
   windows(g);
+  paintToday(g);
   for (const s of DEKALB2_SIGNS) {
     if (s.id === 'newnew') continue;
     const [x, y, w, h] = rects.get(signKey(s.id))!;

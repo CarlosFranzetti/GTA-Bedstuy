@@ -53,7 +53,7 @@ export function buildArcadeRoom(deps: RoomDeps): Room {
   };
   const spots: Spot[] = [{ id: 'exit', kind: 'exit', x: 3.9, z: ROOM_D / 2 - 0.55, r: 1.1, label: 'Leave' }];
   for (const c of CABINETS) {
-    const at = cabinetPoint(c, 0, CABINET_DEPTH + 0.36);
+    const at = cabinetPoint(c, 0, CABINET_DEPTH + (Math.abs(Math.sin(2 * c.yaw)) > 0.3 ? 0.46 : 0.36)); // askew: its boxes stand a little proud
     if (c.id === 'phonyix' || c.id === 'aass' || c.id === 'tadpole' || c.id === 'terry') {
       const id = c.id;
       spots.push({ id: c.id, kind: 'use', x: at.x, z: at.z, r: 0.85, label: `Play ${c.name} (25c)`, use: (api: SpotApi) => { if (payQuarter(api)) { busy = true; paying = { c, id, t: 0 }; } } });

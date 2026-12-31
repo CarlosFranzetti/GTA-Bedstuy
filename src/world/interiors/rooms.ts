@@ -200,7 +200,9 @@ export function buildClub(deps: RoomDeps): Room {
   const bartender = figure(deps.materials, new Rng('bartender'), { variant: 'ba-durag' });
   place(bartender, w / 2 - 0.52, 1.4, -Math.PI / 2); g.add(bartender.group);      // behind the counter
   // CLUB4: the patrons, the drunk ones and the couple (clubLife.ts); they come one a frame once the player is in
-  installClubWc();
+  installClubWc(() => clubFolk.current
+    ? clubFolk.current.make(clubFolk.current.floor + clubFolk.current.wall + EXTRAS.length, Infinity, new Set())
+    : figure(deps.materials, new Rng('wc-patron'), { variant: nightOut(9) }));
   const life = createClubLife({
     group: g, say: deps.fx?.say,
     make: (k) => folk
@@ -240,7 +242,7 @@ export function buildClub(deps: RoomDeps): Room {
       inside = true;
       if (folk) { empty(); came = -1; folk.ask(); for (let i = 0; i < count + wall.length; i++) queue.push(i); }
     },
-    leave() { inside = false; stopDaze(); if (folk) { empty(); folk.done(); } },
+    leave() { inside = false; stopDaze(); life.empty(); if (folk) { empty(); folk.done(); } },
     busy: () => daze?.daze.stage === 'down',
     makeWay(on) { aside = on; djAt(on); },
     spots: [

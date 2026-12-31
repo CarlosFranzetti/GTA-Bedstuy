@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { Rng } from '@/core/Rng';
 import { basic } from '../parts';
+import { INTERIORS } from '../defs';
 import type { Room, RoomDeps, Spot } from '../rooms';
 import { ShopKit } from './kit';
 import { shopShell } from './shell';
@@ -203,4 +204,13 @@ export function buildPetiski(deps: RoomDeps): Room {
       ball.position.set(tx + Math.sin(t * 0.9) * 0.42 + Math.sin(t * 2.3) * 0.08, ty - 0.08 + Math.sin(t * 1.7) * 0.2, -hz + 0.236);
     },
   };
+}
+
+/**
+ * DEKALB3 (31 Dec): the owner's Petiski has its shutter down, always. The door stays on the list (the room and its tests stand)
+ * but the street never opens it. The real map calls this after installing the shops; `VITE_DEKALB3=0` leaves the door as it was.
+ */
+export function shutPetiskiStreetDoor(): void {
+  const def = INTERIORS['shop:petiski'];
+  if (def && import.meta.env.VITE_DEKALB3 !== '0' && import.meta.env.VITE_DEKALB2 !== '0') { def.hours = () => false; def.shut = 'The shutter is down. It is always down.'; }
 }

@@ -27,6 +27,12 @@ const UP = [0, 1, 0] as const;
 
 type RGBA = readonly [number, number, number, number];
 const WHITE: RGBA = [1, 1, 1, 1];
+/** DEKALB3: arrows after the bike marks, a blue end panel on the shelter, a small tree in a low iron fence */
+const TODAY = import.meta.env.VITE_DEKALB3 !== '0';
+/** the invented stop name on the shelter's end panel */
+export const STOP_NAME = 'KALE AVE';
+/** where the young tree in its low fence stands, before the market */
+export const TREE_X = -43.5;
 
 export interface LaneBlock {
   /** ribbon ends of one block, travel is from east (large x) to west */
@@ -138,7 +144,7 @@ export function lanePaintGeometry(blocks: ReadonlyArray<LaneBlock>, seed = 'deka
     cell(stop + 6.6, 3.2, bus, LANE_CELL.bus, 0.97);
     // bike marks: after the crossing the rider comes from, and mid block
     const bike: readonly [number, number] = [LANE_Q.bike[0] + 0.25, LANE_Q.bike[1] - 0.25];
-    for (const x of [east - 12, (west + east) / 2, west + 14]) cell(x, 2.4, bike, LANE_CELL.bike, 0.92);
+    for (const x of [east - 12, (west + east) / 2, west + 14]) { cell(x, 2.4, bike, LANE_CELL.bike, 0.92); if (TODAY) cell(x - 3.1, 2.2, bike, LANE_CELL.arrow, 0.9); }
     const bars = (xa: number, xb: number): void => {
       const k = Math.floor((xb - xa + 0.6) / 1.2);
       for (let i = 0; i < k; i++) {
@@ -221,9 +227,37 @@ function busStop(z0: number, x = BUS_STOP_X): { geometry: THREE.BufferGeometry; 
   box(3.4, 0.05, 0.05, x, 0.5, back, '#3a3e44');
   box(2.0, 0.07, 0.34, x, 0.62, back + 0.27, '#6e5138');
   for (const sx of [-0.85, 0.85]) box(0.06, 0.45, 0.3, x + sx, 0.38, back + 0.27, '#3a3e44');
+  const posts: Array<[number, number, number]> = [[poleX, poleZ, 0.12], [x - hx, back, 0.12], [x - hx, front, 0.12], [x, back, 0.3], [x + hx, back, 0.12], [x + hx, front, 0.12]];
+  if (TODAY) {
+    // the blue end panel (east end, toward the oncoming bus) with the stop's name down it in two words
+    const px = x + hx + 0.06, mid = (back + front) / 2;
+    box(0.05, 1.85, 1.1, px, 1.35, mid, '#1c4f9c');
+    box(0.06, 0.08, 1.1, px, 2.32, mid, '#e8e6de');
+    for (const side of [1, -1]) STOP_NAME.split(' ').forEach((word, row) => {
+      const lw = 0.14, lh = 0.24, gap = 0.06, total = word.length * (lw + gap) - gap;
+      [...word].forEach((ch, i) => {
+        for (const line of STROKES[ch] ?? []) for (let k = 0; k + 1 < line.length; k++) {
+          const at = (q: readonly [number, number]): [number, number] => [-total / 2 + i * (lw + gap) + q[0] * lw, 1.95 - row * 0.38 - q[1] * lh];
+          const [ax, ay] = at(line[k]), [bx, by] = at(line[k + 1]);
+          paint(new THREE.BoxGeometry(0.008, 0.032, Math.hypot(bx - ax, by - ay) + 0.03).rotateX(Math.atan2(by - ay, bx - ax) * side).translate(px + side * 0.03, (ay + by) / 2, mid - side * (ax + bx) / 2), '#f4f2ea');
+        }
+      });
+    });
+    // a young bare tree inside a low iron fence, and two bins (blue and grey)
+    const tx = TREE_X, tz = kerb - 0.75;
+    paint(new THREE.CylinderGeometry(0.05, 0.08, 2.6, 6).translate(tx, 1.45, tz), '#4a3d33');
+    for (const [dx, dy, lean, len] of [[-0.3, 2.75, 0.7, 0.9], [0.32, 2.9, -0.65, 1.0], [-0.12, 3.25, 0.3, 0.9], [0.14, 3.4, -0.25, 0.8]] as const) paint(new THREE.CylinderGeometry(0.012, 0.03, len, 4).rotateZ(lean).translate(tx + dx, dy, tz), '#4a3d33');
+    box(1.2, 0.04, 0.9, tx, 0.17, tz, '#3b3128');
+    for (const s of [-1, 1]) {
+      for (const y of [0.4, 0.62]) { box(1.3, 0.03, 0.03, tx, y, tz + s * 0.5, '#17181a'); box(0.03, 0.03, 1.0, tx + s * 0.65, y, tz, '#17181a'); }
+      for (let i = 0; i <= 8; i++) box(0.025, 0.55, 0.025, tx - 0.65 + i * 0.1625, 0.42, tz + s * 0.5, '#17181a');
+      for (let i = 1; i < 6; i++) box(0.025, 0.55, 0.025, tx + s * 0.65, 0.42, tz - 0.5 + i * (1 / 6), '#17181a');
+    }
+    for (const [bx, colour] of [[tx - 1.3, '#2457a8'], [tx - 1.92, '#7b7f82']] as const) { box(0.5, 0.8, 0.55, bx, 0.55, tz, colour); box(0.56, 0.08, 0.6, bx, 0.99, tz, '#3a3d41'); }
+    posts.push([tx - 0.35, tz, 0.45], [tx + 0.35, tz, 0.45], [tx - 1.3, tz, 0.36], [tx - 1.92, tz, 0.36]);
+  }
   const geometry = mergeAll(parts);
-  const colliders: StaticCollider[] = [[poleX, poleZ], [x - hx, back], [x - hx, front], [x, back], [x + hx, back], [x + hx, front]]
-    .map(([cx, cz], i) => ({ shape: { kind: 'circle', r: cz === back && cx === x ? 0.3 : 0.12 }, pos: { x: cx, z: cz }, id: `lanes-stop-${i}` }));
+  const colliders: StaticCollider[] = posts.map(([cx, cz, r], i) => ({ shape: { kind: 'circle', r }, pos: { x: cx, z: cz }, id: `lanes-stop-${i}` }));
   return { geometry, colliders };
 }
 

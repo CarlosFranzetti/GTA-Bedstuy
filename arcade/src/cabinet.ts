@@ -3,7 +3,9 @@ import * as THREE from 'three';
 import { texture, kick } from './art';
 
 export interface CabinetArt { side: HTMLCanvasElement; marquee: HTMLCanvasElement; bezel?: HTMLCanvasElement; panel?: HTMLCanvasElement }
-export interface CabinetOptions { width: number; art: CabinetArt; body: string; trim: string; screen: { w: number; h: number }; live?: HTMLCanvasElement; lit?: boolean; players?: 1 | 2; ball?: string; note?: HTMLCanvasElement }
+export interface CabinetOptions { width: number; art: CabinetArt; body: string; trim: string; screen: { w: number; h: number }; live?: HTMLCanvasElement; lit?: boolean; players?: 1 | 2; ball?: string; note?: HTMLCanvasElement;
+  /** ARCADE4, for the game's room: square rubber edges, a coarser tube and one kick plate a colour, to spare triangles and draws */
+  lean?: boolean }
 export interface Cabinet { group: THREE.Group; width: number; depth: number; screen: THREE.Mesh; screenTexture: THREE.CanvasTexture | null; glow: THREE.PointLight | null; marqueeLight: THREE.PointLight | null; marqueeMat: THREE.MeshStandardMaterial }
 
 const T = 0.026, DEPTH = 0.97, TOP = 2.05;
@@ -13,6 +15,8 @@ const SIDE: ReadonlyArray<readonly [number, number]> = [[0, 0], [0.82, 0], [0.82
 const FRONT: ReadonlyArray<readonly [number, number]> = [[0.8, 0], [0.8, 0.84], [0.93, 0.92], [0.93, 0.97], [0.63, 1.05], [0.46, 1.71], [0.7, 1.77], [0.72, 2.03], [0, 2.03]];
 
 const plastic = (color: string, rough = 0.5): THREE.MeshStandardMaterial => new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0.05 });
+
+const kicks = new Map<string, HTMLCanvasElement>();
 
 /** a strip of the front from point `i` to the next one up, facing out */
 function strip(i: number, w: number, mat: THREE.Material, inset = 0): THREE.Mesh {
@@ -38,10 +42,17 @@ export function buildCabinet(o: CabinetOptions): Cabinet {
     // the coloured rubber edge
     const path = new THREE.CurvePath<THREE.Vector3>(), x = s * (W / 2 + 0.001 - T / 2);
     for (let i = 1; i < SIDE.length - 1; i++) path.add(new THREE.LineCurve3(new THREE.Vector3(x, SIDE[i][1], SIDE[i][0]), new THREE.Vector3(x, SIDE[i + 1][1], SIDE[i + 1][0])));
-    group.add(new THREE.Mesh(new THREE.TubeGeometry(path as unknown as THREE.Curve<THREE.Vector3>, 160, 0.0155, 6), new THREE.MeshStandardMaterial({ color: o.trim, roughness: 0.35, emissive: o.trim, emissiveIntensity: lit ? 0.32 : 0.02 })));
+    const rubber = new THREE.MeshStandardMaterial({ color: o.trim, roughness: 0.35, emissive: o.trim, emissiveIntensity: lit ? 0.32 : 0.02 });
+    if (!o.lean) group.add(new THREE.Mesh(new THREE.TubeGeometry(path as unknown as THREE.Curve<THREE.Vector3>, 160, 0.0155, 6), rubber));
+    else for (let i = 1; i < SIDE.length - 1; i++) {
+      const dz = SIDE[i + 1][0] - SIDE[i][0], dy = SIDE[i + 1][1] - SIDE[i][1];
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.029, 0.029, Math.hypot(dy, dz) + 0.02), rubber);
+      bar.position.set(x, SIDE[i][1] + dy / 2, SIDE[i][0] + dz / 2); bar.rotation.x = -Math.atan2(dy, dz); group.add(bar);
+    }
   }
   const back = new THREE.Mesh(new THREE.PlaneGeometry(inner, TOP - 0.02).rotateY(Math.PI).translate(0, TOP / 2, 0.012), dark); group.add(back);
-  const kickTex = texture(kick(o.body)); kickTex.wrapS = THREE.ClampToEdgeWrapping;
+  let plate = o.lean ? kicks.get(o.body) : undefined; if (!plate) { plate = kick(o.body); if (o.lean) kicks.set(o.body, plate); }
+  const kickTex = texture(plate); kickTex.wrapS = THREE.ClampToEdgeWrapping;
   const door = strip(0, Math.min(inner, 0.62), new THREE.MeshStandardMaterial({ map: kickTex, roughness: 0.55, emissiveMap: kickTex, emissive: '#ffffff', emissiveIntensity: lit ? 0.16 : 0 }));
   door.position.z = 0.002; group.add(strip(0, inner, new THREE.MeshStandardMaterial({ color: o.body, roughness: 0.55, emissive: o.body, emissiveIntensity: lit ? 0.5 : 0.1 })), door, strip(1, inner, dark), strip(2, inner, plastic(o.trim, 0.4)));
   group.add(strip(3, inner, o.art.panel ? new THREE.MeshStandardMaterial({ map: texture(o.art.panel), roughness: 0.35 }) : plastic('#26222a')));
@@ -53,7 +64,7 @@ export function buildCabinet(o: CabinetOptions): Cabinet {
   group.add(strip(6, inner, marqueeMat));
 
   // ---- the tube: a little proud and a little round
-  const sg = new THREE.PlaneGeometry(o.screen.w, o.screen.h, 16, 16), sp = sg.getAttribute('position');
+  const sg = new THREE.PlaneGeometry(o.screen.w, o.screen.h, o.lean ? 8 : 16, o.lean ? 8 : 16), sp = sg.getAttribute('position');
   for (let i = 0; i < sp.count; i++) { const x = (sp.getX(i) / o.screen.w) * 2, y = (sp.getY(i) / o.screen.h) * 2; sp.setZ(i, 0.014 * (1 - x * x) + 0.012 * (1 - y * y)); }
   const screenTexture = o.live ? texture(o.live) : null; if (screenTexture) { screenTexture.generateMipmaps = false; screenTexture.minFilter = THREE.LinearFilter; }
   const screen = new THREE.Mesh(sg, screenTexture ? new THREE.MeshBasicMaterial({ map: screenTexture, toneMapped: false }) : new THREE.MeshStandardMaterial({ color: '#0c1110', roughness: 0.12, metalness: 0.3 }));
