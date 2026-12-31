@@ -234,7 +234,7 @@ export class SideJobs {
       const c = this.clinic();
       this.target = c;
       this.medic.toHospital(this.distTo(c));
-      this.say(L.PARTNER, `${this.pick(L.PARTNER_PICKUP)} ${c.name}.`);
+      this.say(L.PARTNER, `${this.pick(L.PARTNER_PICKUP)} Head for ${c.name}.`);
       return;
     }
     if (e.type === 'delivered') {

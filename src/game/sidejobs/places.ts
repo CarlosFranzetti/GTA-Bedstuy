@@ -20,7 +20,7 @@ export async function sideJobPlaces(real: boolean, lots: readonly Lot[], landmar
     for (const l of landmarks) if (l.kind !== 'facade' && l.kind !== 'hospital' && l.name) own.push({ name: l.name, x: l.x, z: l.z });
   } else {
     const { placesFromLots } = await import('@/ui/MapScreen');
-    for (const p of placesFromLots(lots)) if (p.label) own.push({ name: p.label, x: p.x, z: p.z });
+    for (const p of placesFromLots(lots)) if (p.label) own.push({ name: p.label.replace(/…$/, ''), x: p.x, z: p.z });   // the map cuts long names short
     clinics.push(...door('home', 'the Throop Avenue clinic'));
   }
   // the doors are read when asked: the arcade adds its own when it is built, and the real map moves the others

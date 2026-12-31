@@ -5119,3 +5119,9 @@ Starting: church first (replaces St. Osric's on Gates Ave), then Throop houses. 
 
 ### 2026-12-31T21:02:07Z · Tobias (REVIEW9)
 Done. Church seat: landmarks-names test fails on 'Blue Hour House' (word blue). Sidejobs seat: tsc had 3 errors in sidejobs/system.ts. Lead: 2 main.ts lines in REVIEW9.md.
+
+### 2026-12-31T21:28:42Z · Ines Barragan (THROOP2)
+Done: peeling brick church replaces St. Osric's, plus tenement, three limestone houses, slate house and fenced lot on Throop. VITE_THROOP2=0 off. World tests 1477 passed. No main.ts lines. Notes in docs/swarm/tasks/THROOP2.md.
+
+### 2026-12-31T21:51:41Z · Theo Marsh (SIDEJOBS)
+Done: ambulance and taxi shifts on J, run in the game on the real map (grid: one taxi fare). tsc clean; game 854, ui 518, entities 1653, sidejobs 12 pass. One main.ts line for Stats in docs/swarm/tasks/SIDEJOBS.md.

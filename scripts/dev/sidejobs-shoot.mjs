@@ -1,5 +1,5 @@
 // SIDEJOBS: one paramedic run and one taxi fare in the running game (canvas hidden, stepped by hand, software drawing), photographed with the HUD.
-//   scripts/swarm-render.sh node scripts/dev/sidejobs-shoot.mjs <outDir> --dist <hosted build> [--port 4697] [--map real|grid] [--q low] [--part medic|taxi]
+//   scripts/swarm-render.sh node scripts/dev/sidejobs-shoot.mjs <outDir> --dist <hosted build> [--port 4697] [--map real|grid] [--q low] [--part medic|taxi] [--noframes]
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -10,6 +10,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const a = process.argv.slice(2), arg = (k, d) => { const i = a.indexOf('--' + k); return i >= 0 ? a[i + 1] : d; };
 const out = resolve(a[0]); mkdirSync(out, { recursive: true });
 const part = arg('part', 'all');
+const noframes = a.includes('--noframes');
 const port = Number(arg('port', 4697)), map = arg('map', 'real'), dist = arg('dist', null);
 const viteBin = createRequire(import.meta.url).resolve('vite/package.json').replace('package.json', 'bin/vite.js');
 const srv = spawn('node', [viteBin, ...(dist ? ['preview', '--outDir', dist, '--bypass-lock'] : []), '--port', String(port), '--strictPort'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, VITE_HOSTED: '1' } });
@@ -17,7 +18,7 @@ for (let i = 0; i < 120; i++) { try { if ((await fetch(`http://localhost:${port}
 const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const errors = []; let code = 0;
 try {
-  const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+  const page = await browser.newPage({ viewport: { width: 1120, height: 630 } });
   await page.route('**/*', (r) => { const h = new URL(r.request().url()).hostname; return h === 'localhost' || h === '127.0.0.1' ? r.continue() : r.abort(); });
   page.on('console', (m) => { if (m.type() === 'error') console.log('console', m.text().slice(0, 300)); });
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 300)));
@@ -52,10 +53,11 @@ try {
     await step(30);
   };
   const shot = async (name) => {
+    if (noframes) return;
     const url = await page.evaluate(async () => {
       const d = window.__gtaDebug;
       d.settle?.(30);
-      for (let i = 0; i < 16; i++) { await new Promise((r) => setTimeout(r, 120)); window.__pump(); }
+      for (let i = 0; i < 5; i++) { await new Promise((r) => setTimeout(r, 250)); window.__pump(); }
       d.renderOnce();
       const url = d.renderer.domElement.toDataURL('image/jpeg', 0.9), cv = d.renderer.domElement;
       let img = document.getElementById('sj-still');

@@ -961,7 +961,7 @@ const menu = new Menu(overlay, {
   mixer: audio.mixer, graphics: graphicsStore, getQuality: () => quality, auto: !params.has('q') && params.get('perf') !== '0', map,
   info: () => ({ cash: inventory.cash, hour: dayNight.timeOfDay, day: gameDay, street: streetName, station: audio.stationName, stats: [
     ['Missions done', `${missions.missions.filter((m) => missions.isCompleted(m.id)).length} / ${missions.missions.length}`],
-    ['Records owned', String(inventory.records.length)], ['Wanted level', String(wanted.stars)]] }),
+    ['Records owned', String(inventory.records.length)], ['Wanted level', String(wanted.stars)], ...(traffic.npc?.sideJobs?.statRows() ?? [])] }),
   missionLog: () => missionLogOf(missions),
   hdVoices: { get: () => audio.hdVoices, set: (v) => audio.setHdVoices(v), label: () => audio.hdLabel },
   gameRows: [...tutorialRows(tutorial, () => menu.close()), ...cutsceneRows(), { id: 'blood', label: 'Blood', kind: 'toggle', def: () => true, desc: 'Blood on or off: a few dark drops on a hard hit, a pool under someone knocked out, marks on the pavement that fade. Off removes all of it.', get: () => bloodOn(), set: ((v: boolean) => setBlood(v)) as RowSpec['set'] }],
