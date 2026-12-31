@@ -4,6 +4,7 @@
  * in the window running its attract screen, hand-painted glass, a sandwich board, a gumball machine, a coin ride of our own (the
  * Turbo Snail), bills and stickers, light on the pavement, and a painted shutter for the closed hours.
  * Local axes: x along the wall, y up, z out toward the pavement. All our own drawing and words.
+ * ARCADE4: nothing hangs straight any more: the name has dropped at one end, the coin leans, a letter is dead, bulbs are gone.
  * One painted sheet, four draws at most: still things, lit things, moving lights, and the light on the ground (the shutter instead
  * of it when shut).
  */
@@ -68,7 +69,7 @@ export function buildArcadeFront(door: DoorDef): ArcadeFront {
   const disc = (g: G, x: number, y: number, r: number, color: string): void => { g.fillStyle = color; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
 
   // plain colours for the things that have a shape of their own: a row of little squares
-  const COLORS = ['#2a1f2e', '#ffffff', '#b02a24', '#d8a83a', '#2f8a58', '#1a161c', '#b9b3a4', '#e8e0c8', '#c2407a', '#3a8ac8', '#6a4a2a', '#9ac83a'] as const;
+  const COLORS = ['#2a1f2e', '#ffffff', '#b02a24', '#d8a83a', '#2f8a58', '#1a161c', '#b9b3a4', '#e8e0c8', '#c2407a', '#3a8ac8', '#6a4a2a', '#9ac83a', '#8a4a22'] as const;
   tex([1110, 196, 160, 96], (g) => { COLORS.forEach((c, i) => { g.fillStyle = c; g.fillRect((i % 5) * 32, Math.floor(i / 5) * 32, 32, 32); }); });
   const solid = (g: THREE.BufferGeometry, color: (typeof COLORS)[number]): THREE.BufferGeometry => {
     const i = COLORS.indexOf(color), x = 1110 + (i % 5) * 32 + 16, y = 196 + Math.floor(i / 5) * 32 + 16;
@@ -81,6 +82,17 @@ export function buildArcadeFront(door: DoorDef): ArcadeFront {
 
   const dark: THREE.BufferGeometry[] = [], lit: THREE.BufferGeometry[] = [], shut: THREE.BufferGeometry[] = [];
   const plane = (to: THREE.BufferGeometry[], w: number, h: number, r: Rect, x: number, y: number, z: number): void => { to.push(into(new THREE.PlaneGeometry(w, h), r).translate(x, y, z)); };
+
+  // ---- ARCADE4: how far things have slipped. The name hangs from its left end; the coin leans out of true on its top arm
+  const SIGN_Y = 2.86, SIGN_TILT = -0.049, BLADE_TILT = 0.1;
+  const BX = 3.05, BZ = 0.78, BY = 3.58;
+  /** a thing made level (at the sign's own height and place) swung onto the crooked sign */
+  const hung = <T extends THREE.BufferGeometry>(g: T): T => g.translate(0, -SIGN_Y, 0).rotateZ(SIGN_TILT).translate(0, SIGN_Y, 0) as T;
+  const lean = <T extends THREE.BufferGeometry>(g: T): T => g.translate(0, -BY - 0.9, -0.3).rotateX(BLADE_TILT).translate(0, BY + 0.9, 0.3) as T;
+  /** tape, rust and old paper on the sheet */
+  const patch = (g: G, x: number, y: number, w: number, h: number, a: number, color: string): void => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = color; g.fillRect(-w / 2, -h / 2, w, h); g.restore(); };
+  const rust = (g: G, x: number, y: number, n: number, len: number): void => { for (let i = 0; i < n; i++) { g.globalAlpha = rng.range(0.25, 0.6); g.fillStyle = rng.chance(0.5) ? '#8a4a22' : '#5a2a10'; g.fillRect(x + rng.range(-12, 12), y, rng.range(2, 6), rng.range(8, len)); disc(g, x + rng.range(-16, 16), y + rng.range(-4, 6), rng.range(3, 8), g.fillStyle as string); } g.globalAlpha = 1; };
+  const faded = (g: G, x: number, y: number, w: number, h: number): void => { const f = g.createLinearGradient(x, y, x + w, y + h); f.addColorStop(0, 'rgba(214,200,170,.34)'); f.addColorStop(0.55, 'rgba(214,200,170,.12)'); f.addColorStop(1, 'rgba(214,200,170,0)'); g.fillStyle = f; g.fillRect(x, y, w, h); };
 
   // ---- the painted-over ground floor, its brickwork and what people stuck on it
   dark.push(solid(new THREE.BoxGeometry(FRONT_W, FRONT_H, 0.16), '#2a1f2e').translate(0, FRONT_H / 2, 0.02));
@@ -96,6 +108,9 @@ export function buildArcadeFront(door: DoorDef): ArcadeFront {
       g.save(); g.translate(x, y); g.rotate(rng.range(-0.14, 0.14)); g.fillStyle = c; g.fillRect(-32, -22, 64, 46); words(g, a, 0, -2, 13, '#1c1612', 0, 60); words(g, b, 0, 15, 11, '#8a1c1c', 0, 60); g.restore();
     }
     for (let i = 0; i < 34; i++) { const x = rng.range(10, 630), y = rng.range(200, 292); g.save(); g.translate(x, y); g.rotate(rng.range(-0.5, 0.5)); g.fillStyle = COLORS[2 + rng.int(0, 9)]; if (i % 3) g.fillRect(-9, -5, 18, 10); else disc(g, 0, 0, 7, g.fillStyle as string); g.restore(); }
+    // paint coming off in sheets, the old brick under it, and rust run down from the sign's screws
+    for (const [x, y, n] of [[18, 60, 9], [600, 36, 12], [470, 270, 8], [130, 266, 7]] as const) for (let i = 0; i < n; i++) patch(g, x + rng.range(-20, 20), y + rng.range(-14, 14), rng.range(8, 30), rng.range(5, 16), rng.range(-0.5, 0.5), i % 3 ? '#7a4a38' : '#8a7a68');
+    for (const x of [36, 600]) rust(g, x, 74, 10, 110);
     grime(g, 640, 330, 520);
   }), 0, FRONT_H / 2, 0.101);
 
@@ -134,14 +149,22 @@ export function buildArcadeFront(door: DoorDef): ArcadeFront {
   }), 0, 1.18, 0.114);
 
   // ---- a board of old flyers, our own words
-  plane(dark, 1.5, 1.24, tex([228, 528, 340, 280], (g) => {
+  dark.push(into(new THREE.PlaneGeometry(1.5, 1.24), tex([228, 528, 340, 280], (g) => {
     g.fillStyle = '#5a4632'; g.fillRect(0, 0, 340, 280);
     const paper = (x: number, y: number, a: number, w: number, h: number, c: string, lines: string[]): void => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = c; g.fillRect(-w / 2, -h / 2, w, h); lines.forEach((l, i) => words(g, l, 0, -h / 2 + 30 + i * 26, 20, '#1c1612', 0, w - 8)); g.restore(); };
     paper(90, 90, -0.08, 140, 130, '#e8e0c8', ['HIGH SCORE', 'NIGHT', 'FRIDAYS', '(some)']);
     paper(245, 100, 0.06, 150, 150, '#d8f04a', ['NO GUM IN', 'THE SLOTS', 'WE MEAN IT', '- Dee']);
     paper(140, 215, 0.03, 200, 80, '#ff9ab8', ['LOST: ONE JOYSTICK', 'ASK INSIDE']);
+    patch(g, 40, 30, 60, 16, -0.7, 'rgba(200,190,150,.85)'); patch(g, 306, 160, 44, 70, 0.3, '#b8ae94'); // half a flyer, torn
+    faded(g, 0, 0, 340, 280);
     grime(g, 340, 280, 90);
-  }), 1.75, 1.55, 0.112);
+  })).rotateZ(0.045).translate(1.75, 1.52, 0.112));
+  // a crack across the window glass, held with brown tape
+  plane(lit, 0.7, 0.36, tex([1284, 752, 256, 140], (g) => {
+    g.fillStyle = '#140c1a'; g.fillRect(0, 0, 256, 140);
+    g.strokeStyle = 'rgba(220,230,255,.8)'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, 130); g.lineTo(70, 92); g.lineTo(96, 100); g.lineTo(180, 44); g.lineTo(256, 8); g.moveTo(96, 100); g.lineTo(140, 138); g.moveTo(180, 44); g.lineTo(166, 4); g.stroke();
+    patch(g, 92, 96, 130, 30, 0.5, '#a88a5a'); patch(g, 184, 46, 110, 26, -0.9, '#98794c'); words(g, 'DONT LEAN', 130, 82, 24, '#2a1a10', -0.56, 150);
+  }), WIN_X + 0.76, WIN_Y - 0.6, 0.119);
 
   // ---- the name, in neon tubes: fixed places for the letters, so one of them can be tired on its own
   const PITCH = 92, FIRST = 640 - (ARCADE_NAME.length * PITCH) / 2 + PITCH / 2, TIRED = Math.max(0, ARCADE_NAME.indexOf('Q'));
@@ -152,24 +175,49 @@ export function buildArcadeFront(door: DoorDef): ArcadeFront {
     g.shadowBlur = 0; g.strokeStyle = on ? '#fff6e0' : '#4a2a3a'; g.lineWidth = 3; g.strokeText(ch, x, 100, PITCH - 8);
     g.restore();
   };
-  plane(lit, 5.6, 0.83, tex([0, 0, 1280, 190], (g) => {
+  const DEAD = 2; // the S of LOST has not lit since spring
+  lit.push(hung(into(new THREE.PlaneGeometry(5.6, 0.83), tex([0, 0, 1280, 190], (g) => {
     g.fillStyle = '#140c1a'; g.fillRect(0, 0, 1280, 190); g.strokeStyle = '#6a4a2a'; g.lineWidth = 8; g.strokeRect(4, 4, 1272, 182);
-    [...ARCADE_NAME].forEach((ch, i) => tube(g, ch, FIRST + i * PITCH, i < 4 ? '#ffb02c' : '#ff4a8a', i !== TIRED));
+    [...ARCADE_NAME].forEach((ch, i) => tube(g, ch, FIRST + i * PITCH, i < 4 ? '#ffb02c' : '#ff4a8a', i !== TIRED && i !== DEAD));
     for (const [x, s] of [[46, 1], [1234, -1]] as const) { disc(g, x, 95, 30, '#ffb02c'); words(g, '25', x, 108, 32, '#3a1c00', 0.1 * s, 50, TUBE); }
-  }), 0, 2.82, 0.14);
+    // years of it: sun on the left half, rust under the screws, a split corner taped, a bill half scraped off
+    faded(g, 8, 8, 700, 174);
+    for (const x of [30, 380, 900, 1250]) rust(g, x, 12, 7, 70);
+    g.strokeStyle = 'rgba(225,215,195,.65)'; g.lineWidth = 3; g.beginPath(); g.moveTo(1272, 40); g.lineTo(1200, 70); g.lineTo(1214, 104); g.lineTo(1150, 182); g.stroke();
+    patch(g, 1212, 84, 120, 22, -0.7, 'rgba(150,148,140,.92)'); patch(g, 1196, 112, 90, 20, 0.35, 'rgba(160,158,150,.85)');
+    patch(g, 92, 166, 120, 34, 0.08, '#cfc6ac'); words(g, 'WE BUY GO', 90, 172, 17, '#6a3a30', 0.08, 110);
+    grime(g, 1280, 190, 200);
+  })).translate(0, SIGN_Y, 0.14)));
+  // its ironwork: a rusted bracket still holding at the left, the right one torn loose and swinging under its end
+  dark.push(hung(solid(new THREE.BoxGeometry(0.09, 0.34, 0.06), '#8a4a22').translate(-2.72, SIGN_Y + 0.46, 0.12)));
+  dark.push(hung(solid(new THREE.BoxGeometry(0.34, 0.05, 0.05), '#8a4a22').translate(-2.86, SIGN_Y + 0.6, 0.11)));
+  dark.push(solid(new THREE.BoxGeometry(0.07, 0.38, 0.05), '#8a4a22').rotateZ(0.5).translate(2.72, SIGN_Y - 0.62, 0.13));
+  // the cable that should be inside, sagging from the name to the coin, held up with a white zip tie
+  const cable = (pts: ReadonlyArray<readonly [number, number, number]>): void => { dark.push(solid(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(([x, y, z]) => new THREE.Vector3(x, y, z))), 16, 0.014, 4), '#1a161c')); };
+  cable([[2.6, SIGN_Y + 0.28, 0.16], [2.78, SIGN_Y - 0.22, 0.2], [2.98, SIGN_Y + 0.02, 0.24], [3.0, BY - 0.62, 0.27]]);
+  dark.push(solid(new THREE.TorusGeometry(0.045, 0.008, 4, 10), '#e8e0c8').rotateY(Math.PI / 2).translate(2.99, SIGN_Y + 0.05, 0.245));
+  dark.push(solid(new THREE.BoxGeometry(0.012, 0.11, 0.012), '#e8e0c8').rotateZ(-0.7).translate(3.03, SIGN_Y + 0.13, 0.255));
 
   // ---- the blade sign: a giant coin on a board that sticks out, readable from down the block
-  const BX = 3.05, BZ = 0.78, BY = 3.58;
   const blade = tex([1284, 0, 256, 512], (g) => {
     g.fillStyle = '#1a0f24'; g.fillRect(0, 0, 256, 512); g.strokeStyle = '#ff4a8a'; g.lineWidth = 8; g.strokeRect(14, 14, 228, 484);
     disc(g, 128, 144, 108, '#a86a10'); disc(g, 128, 140, 104, '#ffc23a'); disc(g, 128, 140, 82, '#e89a1c'); disc(g, 128, 140, 76, '#ffcc4a');
     words(g, '25', 128, 170, 86, '#7a3c00', 0, 140, TUBE); words(g, 'CENTS', 128, 196, 20, '#7a3c00', 0, 100, TUBE);
     [...'ARCADE'].forEach((ch, i) => words(g, ch, i < 3 ? 70 + i * 58 : 70 + (i - 3) * 58, i < 3 ? 350 : 420, 62, '#9ae8ff', 0, 52, TUBE));
     words(g, 'still a quarter', 128, 472, 30, '#ffe9a8', -0.04, 200);
+    faded(g, 14, 14, 228, 484);
+    // the face is cracked across and somebody has taped it
+    g.strokeStyle = 'rgba(20,12,10,.9)'; g.lineWidth = 4; g.beginPath(); g.moveTo(232, 40); g.lineTo(176, 108); g.lineTo(188, 140); g.lineTo(96, 214); g.lineTo(70, 262); g.moveTo(176, 108); g.lineTo(120, 92); g.moveTo(96, 214); g.lineTo(150, 250); g.stroke();
+    g.strokeStyle = 'rgba(240,240,255,.6)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(229, 40); g.lineTo(173, 108); g.lineTo(185, 140); g.lineTo(93, 214); g.stroke();
+    patch(g, 182, 116, 96, 24, 0.7, 'rgba(176,170,150,.88)'); patch(g, 100, 214, 84, 22, 0.55, 'rgba(176,170,150,.82)');
+    patch(g, 62, 292, 70, 52, -0.16, '#d8cfb4'); words(g, 'YARD', 60, 288, 15, '#3a2a22', -0.16, 60); words(g, 'SALE', 63, 306, 15, '#3a2a22', -0.16, 60); patch(g, 62, 266, 26, 9, -0.16, 'rgba(230,220,170,.8)');
+    for (const x of [24, 232]) rust(g, x, 20, 6, 90);
+    grime(g, 256, 512, 130);
   });
-  dark.push(solid(new THREE.BoxGeometry(0.12, 2.0, 1.02), '#1a161c').translate(BX, BY, BZ));
-  for (const dy of [-0.8, 0.8]) dark.push(solid(new THREE.BoxGeometry(0.05, 0.05, 0.3), '#b9b3a4').translate(BX, BY + dy, 0.2));
-  for (const s of [-1, 1]) lit.push(into(new THREE.PlaneGeometry(0.98, 1.96), blade).rotateY((s * Math.PI) / 2).translate(BX + s * 0.062, BY, BZ));
+  dark.push(lean(solid(new THREE.BoxGeometry(0.12, 2.0, 1.02), '#1a161c').translate(BX, BY, BZ)));
+  dark.push(solid(new THREE.BoxGeometry(0.06, 0.06, 0.42), '#8a4a22').translate(BX, BY + 0.86, 0.24)); // the one arm it still hangs from
+  dark.push(solid(new THREE.BoxGeometry(0.05, 0.05, 0.24), '#8a4a22').rotateX(0.7).translate(BX, BY - 0.9, 0.13)); // and the one that let go
+  for (const s of [-1, 1]) lit.push(lean(into(new THREE.PlaneGeometry(0.98, 1.96), blade).rotateY((s * Math.PI) / 2).translate(BX + s * 0.062, BY, BZ)));
 
   // ---- on the pavement, close to the wall so the way stays clear: the Turbo Snail (ours), a gumball machine, a sandwich board
   const ball = (r: number, sx: number, sy: number, sz: number): THREE.BufferGeometry => new THREE.SphereGeometry(r, 10, 7).scale(sx, sy, sz);
@@ -196,7 +244,7 @@ export function buildArcadeFront(door: DoorDef): ArcadeFront {
   });
   const AX = 1.9, AZ = 0.55;
   for (const s of [1, -1]) {
-    dark.push(into(new THREE.PlaneGeometry(0.56, 0.78), board).rotateX(-0.24).rotateY(s > 0 ? 0 : Math.PI).translate(AX, 0.39, AZ + s * 0.095));
+    dark.push(into(new THREE.PlaneGeometry(0.56, 0.78), board).rotateX(-0.24).rotateY(s > 0 ? 0.09 : Math.PI + 0.09).rotateZ(-0.03).translate(AX, 0.4, AZ + s * 0.095));
   }
 
   // ---- the shutter, down outside the hours, with our own mural on it
@@ -227,11 +275,12 @@ export function buildArcadeFront(door: DoorDef): ArcadeFront {
   const bits: THREE.BufferGeometry[] = [], bulbStart: number[] = [], bulbDead: boolean[] = [];
   let verts = 0;
   const add = (g: THREE.BufferGeometry): number => { const at = verts; if (!g.index) withIndex(g); bits.push(g); verts += g.getAttribute('position').count; return at; };
-  const bulb = (x: number, y: number, z: number): void => {
+  const bulb = (x: number, y: number, z: number, swing: <T extends THREE.BufferGeometry>(g: T) => T): void => {
+    if (rng.chance(0.14)) return; // gone: broken or borrowed
     const g = new THREE.OctahedronGeometry(0.035);
     const uv = g.getAttribute('uv') as THREE.BufferAttribute;
     for (let i = 0; i < uv.count; i++) uv.setXY(i, WHITE[0] / AW, 1 - WHITE[1] / AH);
-    bulbStart.push(add(g.translate(x, y, z))); bulbDead.push(rng.chance(0.13));
+    bulbStart.push(add(swing(g.translate(x, y, z)))); bulbDead.push(rng.chance(0.15));
   };
   const loop = (w: number, h: number, gap: number, at: (u: number, v: number) => void): void => {
     const nx = Math.round(w / gap), ny = Math.round(h / gap);
@@ -240,10 +289,10 @@ export function buildArcadeFront(door: DoorDef): ArcadeFront {
     for (let i = 0; i < nx; i++) at(w / 2 - (i * w) / nx, -h / 2);
     for (let i = 0; i < ny; i++) at(-w / 2, -h / 2 + (i * h) / ny);
   };
-  loop(5.72, 0.95, 0.19, (u, v) => bulb(u, 2.82 + v, 0.16));
-  for (const s of [-1, 1]) loop(1.0, 2.0, 0.17, (u, v) => bulb(BX + s * 0.085, BY + v, BZ + u * s));
+  loop(5.72, 0.95, 0.19, (u, v) => bulb(u, SIGN_Y + v, 0.16, hung));
+  for (const s of [-1, 1]) loop(1.0, 2.0, 0.17, (u, v) => bulb(BX + s * 0.085, BY + v, BZ + u * s, lean));
   const bulbsEnd = verts;
-  const letterAt = add(into(new THREE.PlaneGeometry((120 / 1280) * 5.6, 0.83), tired).translate((FIRST + TIRED * PITCH - 640) / 1280 * 5.6, 2.82, 0.146));
+  const letterAt = add(hung(into(new THREE.PlaneGeometry((120 / 1280) * 5.6, 0.83), tired).translate((FIRST + TIRED * PITCH - 640) / 1280 * 5.6, SIGN_Y, 0.146)));
   const screen = new THREE.PlaneGeometry((124 / 460) * 2.3, (128 / 324) * 1.62);
   const screenAt = add(into(screen, screens[0]).translate(WIN_X, WIN_Y + (162 - 186) / 324 * 1.62, 0.118));
 
