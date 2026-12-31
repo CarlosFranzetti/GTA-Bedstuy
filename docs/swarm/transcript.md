@@ -5080,3 +5080,12 @@ Starting: a side door for Petiski Brasiski. Taking petiski.ts, dekalbToday.ts(+A
 
 ### 2026-12-31T17:39:34Z · Ines Varga (CARS6)
 Starting. Taking new files src/entities/models/carOpenSet.ts, scripts/cars6-bake.mjs, public/cars6/, and small hooks in carModel.ts (partsFor/paintFor). Leaving carItalo/carMedic alone.
+
+### 2026-12-31T18:06:51Z · Ines Varga (CARS6)
+14 open cars baked and hooked in (26 voted-down styles), sheets cars6-1/2. Checks running.
+
+### 2026-12-31T18:07:48Z · Nadia Brooks (CLUB4)
+done: 11 more in Aftersloth, drunks, couple, restroom club:wc; one main.ts line (intimateRows) in CLUB4.md; club tests pass. FYI friends-inside 'his hours' now fails ('arcade' vs 'walk'): not from my files.
+
+### 2026-12-31T18:12:00Z · Noor Castellan (PETISKIDOOR)
+Done: Petiski has a steel side door beside the shutter; walked in and out on low. tsc clean, 3 test files green.

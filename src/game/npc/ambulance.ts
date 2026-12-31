@@ -19,7 +19,7 @@ import { AMBULANCE_SPOT } from './ambulanceSpot';
 export { AMBULANCE_SPOT };
 
 export const AMBULANCE_SPEC: VehicleSpec = {
-  ...VEHICLE_SPECS.ambulance, name: 'STUY HEIGHTS AMBULANCE', body: 'medic', color: MEDIC_PAINT,
+  ...VEHICLE_SPECS.ambulance, name: 'STOOPSIDE AMBULANCE', body: 'medic', color: MEDIC_PAINT,
   length: MEDIC_DIMS.L, width: MEDIC_DIMS.W, height: MEDIC_DIMS.H,
   maxSpeed: 29, accel: 5.4, brakeDecel: 12, mass: 4200, maxSteer: 0.58, steerRate: 0.85, enginePitch: 0.8, camDist: 2.8, camHeight: 1.1,
 };

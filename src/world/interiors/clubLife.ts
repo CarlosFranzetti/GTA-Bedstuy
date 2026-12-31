@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import type { HumanModel } from '@/entities/models/humanModel';
 import { sitPose } from '@/entities/models/sitPose';
 import { intimateOn } from '@/ui/story/storySettings';
+import { textureTier } from '@/textures/texTier';
 import type { Beat } from './rooms';
 
 export type Role = 'kissWest' | 'kissEast' | 'sleep' | 'lean' | 'sway' | 'table' | 'bar' | 'talk';
@@ -21,7 +22,7 @@ export const EXTRAS: readonly Place[] = [
   { role: 'kissWest', x: COUPLE.x - COUPLE.close, z: COUPLE.z, heading: N, seat: 0.45 },
   { role: 'kissEast', x: COUPLE.x + COUPLE.close, z: COUPLE.z, heading: N, seat: 0.45 },
   { role: 'sleep', x: -8.14, z: 0.05, heading: E, seat: 0.45 },
-  { role: 'lean', x: 8.4, z: -4.5, heading: Math.PI },
+  { role: 'lean', x: 8.4, z: -4.05, heading: Math.PI },
   { role: 'sway', x: 2.5, z: 3.0, heading: -0.7, cup: true },
   { role: 'table', x: 5.0, z: -1.62, heading: N, cup: true },
   { role: 'table', x: -3.3, z: 4.7, heading: E, cup: true },
@@ -205,7 +206,9 @@ export function createClubLife(deps: ClubLifeDeps): ClubLife {
   return {
     people,
     arrive() {
-      const i = people.findIndex((p) => !p);
+      // the low and phone settings go without the two talking by the door: they would be a fifth over the room's draws
+      const tier = textureTier(), few = tier === 'low' || tier === 'phone';
+      const i = people.findIndex((p, n) => !p && !(few && EXTRAS[n].role === 'talk'));
       if (i < 0) return false;
       const m = deps.make(i);
       if (!m) return false;

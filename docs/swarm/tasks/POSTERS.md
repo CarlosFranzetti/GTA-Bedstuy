@@ -1,11 +1,29 @@
 # POSTERS (seat Dana Whitlock, 31 Dec): street posters and record sleeves
 
-Status: IN PROGRESS. Not committed by this seat, not deployed.
+Status: built, not committed by this seat, not deployed. NEEDS THREE LINES IN `src/main.ts` (below) before a poster can be opened.
 
-## Plan
-1. App posters (Repartee, Discogs Stream, RA-NYC), drawn by us: `src/textures/painters/ownerPosters.ts`; placed by
-   `src/world/posters/`; F opens the app (`src/game/appLinks.ts`). Addresses from the READMEs of his repositories:
-   repartee-umber.vercel.app, discogs-stream.vercel.app, ra-nyc.vercel.app.
-2. His two night posters redrawn (film one, comic one) with the limits in MEMORY.md, 31 Dec.
-3. 20 parody sleeves for The Wax Museum (`shops/parodySleeves.ts`), nodding to artists in Repartee's record catalogue.
-Switch: `VITE_POSTERS=0`. Posters on hosted and native builds only.
+## main.ts (lead)
+    import { appLinks } from '@/game/appLinks';
+    // after the TACOTRUCK prompt line (`const tp = traffic.npc?.taco?.prompt(pos)`), inside the same slow tick:
+    { const ap = appLinks.prompt(pos, isTouch ? PROMPT_KEY : 'F', uiOpen() || player.inVehicle || !!prompt); if (ap) prompt = ap; } // POSTERS
+    // in the KeyF chain, right after `else if (missions.interact(fpos)) { ... }`:
+    else if (!player.inVehicle && appLinks.use()) { /* POSTERS: his app, in a new tab */ }
+
+## What is in
+- Five posters drawn in code (`src/textures/painters/ownerPosters.ts`): re:parteé, Discogs Stream, RA NYC, the redrawn film
+  poster, the redrawn comic cover. No screenshot, photo, logo or traced art. The film one has no director or actors; the comic
+  one has invented figures, parody names on the sleeves and no number on the jumpsuit. Its table keeps the drinks, ashtray,
+  buds, cigars and two small white lines, as the lead described: say if the lines should go.
+- Street: 13 sheets, one merged mesh, one draw (`src/world/posters/streetPosters.ts`): Aftersloth's door (3), beside The Wax
+  Museum (2), Coyotto's blank wall (3), the plumbing shutters (3), beside HOME (2). Construction fences: none, the real map's
+  fences are chain-link round empty blocks far from anywhere.
+- Inside: Discogs Stream on The Wax Museum's east wall; the comic cover on the arcade's back wall behind AASSSMASTER.
+- Links (`src/game/appLinks.ts`): action key with the prompt up, new tab, noopener,noreferrer. Addresses from the READMEs:
+  https://repartee-umber.vercel.app, https://discogs-stream.vercel.app, https://ra-nyc.vercel.app. A gamepad button cannot
+  open a tab (browsers do not count it); touch goes through the main.ts line, not tried on a phone.
+- 20 parody sleeves (`shops/parodySleeves.ts`), `nodsTo` never drawn (the strings are in the shipped script). Room sleeves
+  went from 112 to 96 px so 68 fit on the shop's sheet.
+- `VITE_POSTERS=0` leaves the posters out; the single-file build never has them (the sleeves it does have).
+
+## Pictures
+`docs/swarm/teams/sheets/posters-flat.jpg`, `sleeves-flat.jpg`, `posters-street.jpg`.

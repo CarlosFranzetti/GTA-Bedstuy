@@ -1,5 +1,5 @@
 // ITALOCAR: the car in the running game (canvas hidden, stepped by hand, software drawing): each place it waits, four sides, night, driven.
-//   scripts/swarm-render.sh node scripts/dev/italo-shoot.mjs <outDir> --dist <build> [--q medium] [--port 4671] [--only spots,sides,night,drive]
+//   scripts/swarm-render.sh node scripts/dev/italo-shoot.mjs <outDir> --dist <build> [--q medium] [--port 4683] [--only spots,sides,night,drive]
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -9,7 +9,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const a = process.argv.slice(2), arg = (k, d) => { const i = a.indexOf('--' + k); return i >= 0 ? a[i + 1] : d; };
 const out = resolve(a[0]); mkdirSync(out, { recursive: true });
-const port = Number(arg('port', 4671)), q = arg('q', 'medium'), only = arg('only', 'spots,sides,night,drive').split(',');
+const port = Number(arg('port', 4683)), q = arg('q', 'medium'), only = arg('only', 'spots,sides,night,drive').split(',');
 const viteBin = createRequire(import.meta.url).resolve('vite/package.json').replace('package.json', 'bin/vite.js');
 const dist = resolve(arg('dist', ''));   // a hosted build: `VITE_HOSTED=1 npx vite build --outDir <dir>` (a dev server reloads the page when anyone edits)
 const srv = spawn('node', [viteBin, 'preview', '--outDir', dist, '--port', String(port), '--strictPort', '--bypass-lock'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'] });
@@ -66,10 +66,6 @@ try {
     await shot('italo-front', car, [-2.4, 1.4, 4.2]);
     await shot('italo-side', car, [-5.4, 1.2, 0]);
     await shot('italo-inside', car, [-1.5, 1.45, -0.1], [0, 0.85, 0.55]);
-    const door = (open) => page.evaluate((open) => { const d = window.__gtaDebug, c = d.traffic.npc.friends.italo.car; c.setDoor(-1, open, true); c.update(1 / 60); }, open);
-    await door(0.9);
-    await shot('italo-door', car, [-3.6, 1.7, -1.6], [-0.6, 0.7, 0.1]);
-    await door(0);
   }
   if (only.includes('spots')) {
     if (car) await shot('italo-street', car, [3.6, 2.2, -8.5], [0, 0.8, 0]);
@@ -82,6 +78,10 @@ try {
     if (only.includes('night') && car) { await shot('italo-night', car, [-2.3, 1.5, -4.2]); await shot('italo-night-front', car, [-2.4, 1.4, 4.2]); }
   }
   if (only.includes('drive') && car) {
+    const door = (open) => page.evaluate((open) => { const d = window.__gtaDebug, c = d.traffic.npc.friends.italo.car; c.setDoor(-1, open, true); c.update(1 / 60); }, open);
+    await door(0.9);
+    await shot('italo-door', car, [-3.6, 1.7, -1.6], [-0.6, 0.7, 0.1]);
+    await door(0);
     const r = await page.evaluate(async () => {
       const d = window.__gtaDebug, k = d.traffic.npc.friends, c = k.italo.car;
       d.setHour(11); d.clearFreeCam();

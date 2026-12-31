@@ -31,7 +31,7 @@ const people = (g: THREE.Object3D): number => g.children.filter((c) => c.name ==
 describe('his hours', () => {
   it('the decks on Monday, Friday and Saturday nights from ten to two, the record shop one to three every day', () => {
     expect([0, 1, 2, 3, 4, 5, 6].filter(clubNight)).toEqual([0, 4, 5]);
-    for (const [h, day, w] of [[22, 0, 'club'], [1.9, 1, 'club'], [22, 4, 'club'], [0.5, 5, 'club'], [23, 5, 'club'], [1, 6, 'club'], [21.9, 4, 'coyotto'], [22, 1, 'coyotto'], [1, 0, 'coyotto'], [23, 6, 'coyotto'], [2, 1, null], [13, 3, 'shop'], [14.9, 0, 'shop'], [15, 0, 'walk'], [12.9, 0, 'walk']] as const)
+    for (const [h, day, w] of [[22, 0, 'club'], [1.9, 1, 'club'], [22, 4, 'club'], [0.5, 5, 'club'], [23, 5, 'club'], [1, 6, 'club'], [21.9, 4, 'coyotto'], [22, 1, 'coyotto'], [1, 0, 'coyotto'], [23, 6, 'coyotto'], [2, 1, null], [13, 3, 'shop'], [14.9, 0, 'shop'], [15, 0, 'arcade'], [16, 0, 'walk'], [12.9, 0, 'walk']] as const)
       expect(losWhere(h, day), `day ${day} hour ${h}`).toBe(w);
   });
   it('has five or six lines a place, short', () => {

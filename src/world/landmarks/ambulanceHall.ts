@@ -13,9 +13,9 @@ import type { LandmarkRow } from './types';
 
 export const AMBULANCE_HALL_ON: boolean = import.meta.env.VITE_AMBULANCE !== '0';
 
-export const HALL_NAME = 'Stuy Heights Ambulance Crew';
+export const HALL_NAME = 'Stoopside Ambulance Crew';
 export const HALL_SIGN = 'STOOP SIDE FIRST AID SCHOOL';
-export const HALL_SMALL = 'CPR AND FIRST AID · SATURDAYS · STUY HEIGHTS VOLUNTEER AMBULANCE CREW';
+export const HALL_SMALL = 'CPR AND FIRST AID · SATURDAYS · STOOPSIDE VOLUNTEER AMBULANCE CREW';
 
 export const AMBULANCE_SITES: LandmarkRow[] = !AMBULANCE_HALL_ON ? [] : [{
   id: 'ambulance-hall', name: HALL_NAME, kind: 'corps', district: HALL_NAME,

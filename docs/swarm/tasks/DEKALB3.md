@@ -60,3 +60,13 @@ Switch: `VITE_DEKALB3=0` builds without all of it. Words: MEMORY.md, 31 Dec 17:2
 - The "new red-brick block with peach panels and a corner shop" was taken to be the long building at Throop, built by DEKALB2.
 - The market has no DeKale walk-in change; goose lamps read as black boxes on low; the shutter's tags are neat loops; the grey house's brick shows.
 - No walk in the running game, no medium or high pictures, no real graphics card or phone.
+
+## The side door (31 Dec, seat PETISKIDOOR, Noor Castellan). The owner: "Add a side door"
+- The door is the one at the RIGHT end of the shopfront, beside the shutter (where the black house door was drawn): now plain steel,
+  with a hand-painted board ("PETISKI: USE SIDE DOOR. YES, THIS ONE."; capitals because the brush font has no lower case), a lamp and a
+  bell push. Chosen because it is on the street front, already a real house entrance, and needs no alley the lot does not have.
+- `shutPetiskiStreetDoor()` (petiski.ts, same name, realWorld.ts untouched) now moves `shop:petiski`'s door there; open at all hours as
+  before; the room's Leave puts the player back at it. This answers the question to the lead above. The shutter stays down.
+- The prompt's usual band (1.6 m each side) also reaches the right end of the shutter.
+- Seen on low, hour 14 (`docs/swarm/teams/sheets/petiski-door.jpg`): prompt, walk up, room, Leave, back at the door; no page errors.
+  Not seen: night (lamp glass and board light with the shop glass), medium/high (the door is recessed there), phone.

@@ -19,11 +19,11 @@ import type { CarLook } from './carLook';
 /** A real Type I ambulance's size (m). Kept at real size like the game's other heavy trucks (box truck 7 x 2.44 x 3.3). */
 export const MEDIC_DIMS = { L: 7.3, W: 2.4, H: 2.8 } as const;
 export const MEDIC_PAINT = '#f3f3f0';
-export const MEDIC_NAME = 'STUY HEIGHTS';
-export const MEDIC_UNIT = 'SHV-5';
-export const MEDIC_PLATE = 'SHV 0005';
+export const MEDIC_NAME = 'STOOPSIDE';
+export const MEDIC_UNIT = 'STS-5';
+export const MEDIC_PLATE = 'STS 0005';
 export const MEDIC_SINCE = 'Since 1989';
-export const MEDIC_SERVES = 'STUY HEIGHTS · SUMNER FLATS · EL SIDE · TOMPKINS END';
+export const MEDIC_SERVES = 'THE STOOPS · BUTTERNUT FLATS · EL SIDE · PICKLE END';
 
 const R = 0.44, WW = 0.26;
 const Z_FRONT = -2.65, Z_REAR = 1.75;

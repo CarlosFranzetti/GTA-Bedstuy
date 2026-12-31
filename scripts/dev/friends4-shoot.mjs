@@ -19,6 +19,8 @@ try {
   const page = await browser.newPage({ viewport: { width: 640, height: 720 } });
   await page.route('**/*', (r) => { const h = new URL(r.request().url()).hostname; return h === 'localhost' || h === '127.0.0.1' ? r.continue() : r.abort(); });
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 300)));
+  // other seats edit files while this runs: the dev server's client would reload the page under us, so it gets a client that never does
+  await page.route('**/@vite/client', (r) => r.fulfill({ contentType: 'text/javascript', body: "export const createHotContext = () => ({ accept() {}, acceptExports() {}, dispose() {}, prune() {}, invalidate() {}, on() {}, off() {}, send() {}, data: {} }); export const updateStyle = (id, css) => { let s = document.querySelector(`style[data-vite-dev-id=\"${id}\"]`); if (!s) { s = document.createElement('style'); s.setAttribute('data-vite-dev-id', id); document.head.appendChild(s); } s.textContent = css; }; export const removeStyle = () => {}; export const injectQuery = (u) => u; export class ErrorOverlay {}" }));
   await page.goto(`http://localhost:${port}/?perf=0&q=${q}&map=real`, { waitUntil: 'commit', timeout: 300_000 });
   await page.waitForFunction(() => window.__gtaReady === true, null, { timeout: 15 * 60_000 });
   await page.evaluate(() => { window.__gtaDebug.renderer.domElement.style.visibility = 'hidden'; });

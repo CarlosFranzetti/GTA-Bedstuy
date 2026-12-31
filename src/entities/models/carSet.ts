@@ -38,7 +38,7 @@ let loading: Promise<void> | null = null;
 
 export const carSetWanted = (): boolean => !!import.meta.env.VITE_HOSTED && import.meta.env.VITE_CARS6 !== '0';
 
-/** Fetch the builder and every car (about 2.9 MB). Safe to call twice; a car whose file fails stays ours. */
+/** Fetch the builder and every car (about 2.9 MB). main.ts awaits it on medium and high so the first block's cars have their bodies. Safe to call twice; a car whose file fails stays ours. */
 export function preloadCarSet(): Promise<void> {
   if (!import.meta.env.VITE_HOSTED || !carSetWanted()) return Promise.resolve();
   loading ??= import('./carSetBuild')
@@ -61,6 +61,3 @@ export function openSetFor(style: string): OpenSetEntry | null {
 
 /** Tests and sheets: hand in a car read some other way (null takes it away). */
 export function setCarSetEntry(key: string, e: OpenSetEntry | null): void { if (e) loaded.set(key, e); else loaded.delete(key); }
-
-// start early on desktop, so the parked cars of the first block already have their bodies
-if (import.meta.env.VITE_HOSTED && typeof window !== 'undefined' && !window.matchMedia?.('(pointer: coarse)').matches) void preloadCarSet();

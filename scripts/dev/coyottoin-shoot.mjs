@@ -46,7 +46,9 @@ try {
   console.log('door', JSON.stringify(door));
   if (!door) throw new Error('the door never went on the list');
 
+  const only = arg('only', '');
   const frame = async (name, origin, cam, to, o = {}) => {
+    if (only === 'photo') return;
     const r = await page.evaluate(async ({ origin, cam, to, o }) => {
       const d = window.__gtaDebug; d.player.object3D.visible = !!o.player;
       d.setFreeCam(origin.x + cam[0], cam[1], origin.z + cam[2], origin.x + to[0], to[1], origin.z + to[2]);
@@ -134,7 +136,7 @@ try {
     d.renderOnce();
     const prompt = d.interiors.prompt(d.player.body.pos), used = d.interiors.interact(d.player.body.pos);
     const busy = []; let mid = null;
-    for (let i = 0; i < 100; i++) { d.interiors.update(1 / 20); d.step(1); d.renderOnce(); if (i === 30) { busy.push(d.interiors.locked); mid = d.renderer.domElement.toDataURL('image/jpeg', 0.85); } await new Promise((r) => setTimeout(r, 30)); }
+    for (let i = 0; i < 100; i++) { d.interiors.update(1 / 20); d.step(1); if (i % 10 === 0) d.renderOnce(); if (i === 30) { busy.push(d.interiors.locked); mid = d.renderer.domElement.toDataURL('image/jpeg', 0.85); } await new Promise((r) => setTimeout(r, 30)); }
     const strip = document.querySelector('.coyotto-strip canvas');
     const url = strip ? strip.toDataURL('image/jpeg', 0.92) : null;
     const p = d.player.body.pos;
@@ -147,6 +149,7 @@ try {
   if (photo.url) writeFileSync(`${out}/strip.jpg`, Buffer.from(photo.url.split(',')[1], 'base64'));
   if (photo.mid) writeFileSync(`${out}/booth-lens.jpg`, Buffer.from(photo.mid.split(',')[1], 'base64'));
 
+  if (only === 'photo') { console.log('mem', JSON.stringify(await page.evaluate(() => { const i = window.__gtaDebug.renderer.info; return { geometries: i.memory.geometries, textures: i.memory.textures, heapMB: Math.round((performance.memory?.usedJSHeapSize ?? 0) / 1e6) }; }))); console.log(JSON.stringify({ errors })); await browser.close(); srv.kill(); process.exit(errors.length ? 1 : 0); }
   // the two apps: the action key at the banner and at the poster
   const links = await page.evaluate(async () => {
     const d = window.__gtaDebug, O = { x: 4020, z: 3000 }, got = [];

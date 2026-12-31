@@ -12,6 +12,7 @@ import { installClubWc, WC_ID, WC_ARRIVE } from './clubRestroom';
 import { startSpeakerDaze } from './speakerDaze';
 import { sitPose } from '@/entities/models/sitPose';
 import { clubFolk } from './clubFolk';
+import { textureTier } from '@/textures/texTier';
 import { registerSpec, type PedSpec } from '@/textures/painters/ped';
 import { buildDeli } from './shops/deli';
 import { buildHome } from './shops/home';
@@ -210,7 +211,8 @@ export function buildClub(deps: RoomDeps): Room {
       : figure(deps.materials, rng.fork(`extra${k}`), { variant: nightOut(k + 5) }),
   });
   g.userData.life = life.people; // by place (clubLife's EXTRAS): for a later mission
-  for (const p of EXTRAS) if (!p.seat) dress.kit.col.solid(p.x, p.z, 0.36, 0.36);
+  const bare = textureTier() === 'low' || textureTier() === 'phone';
+  for (const p of EXTRAS) if (!p.seat && !(bare && p.role === 'talk')) dress.kit.col.solid(p.x, p.z, 0.36, 0.36);
   let inside = false;
   // realistic people are put in one a frame (the first ones under the black of the door), and taken out again on leaving
   let came = -1;

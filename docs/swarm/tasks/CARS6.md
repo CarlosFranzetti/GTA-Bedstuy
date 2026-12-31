@@ -91,3 +91,16 @@ All proposals: Daniel Zhabotinsky, https://sketchfab.com/DanielZhabotinsky , lic
 | Rear-engine coupe, Convertible, Wedge truck, Limousine, Hearse, Tow truck, Street sweeper, Bucket truck | none found | | |
 
 Budget (the one the 26 Dec car kept): close about 12.3k triangles, middle about 4k, one file about 240 kB, fetched; medium and high only.
+
+## Built (31 Dec, ~18:00 UTC)
+- Status: 14 files in `public/cars6/` (2.9 MB in all, 184 to 226 kB each); 26 voted-down styles replaced. Code: `src/entities/models/carSet.ts`
+  (gate and list), `carSetBuild.ts` (makes the game's own `CarParts`, so paint, traffic colours, dents, doors, lamps, light bar, wheels and far
+  proxies are the usual ones), two hooks in `carModel.ts`. Bake: `scripts/cars6-bake.mjs`. Test: `tests/unit/entities/cars6.test.ts`.
+  Sheets: `docs/swarm/teams/sheets/cars6-1.jpg`, `cars6-2.jpg` (tool `scripts/dev/cars6-sheet.mjs`, rows `type` or `type:style`).
+- Switch: on in hosted builds, medium and high; `VITE_CARS6=0` off. Phones, low and the single file keep the lofted cars.
+- Also replaced though not on his list: `coupe` (every fourth plain sedan) and `unmarked` police. `copsuv` uses the SUV with a police livery.
+- Not replaced (9): city bus, rear-engine coupe, convertible, wedge truck, limousine, hearse, tow truck, street sweeper, bucket truck.
+- Weak: a car made before its file arrives stays lofted (main.ts needs `await preloadCarSet()` on medium and high before the first cars are built); hatch and kiri10 doors cut
+  with a ragged edge when open; no hood that lifts on a crash; van, dollar van lettering is gone (plain paint); vans stand in for minivans;
+  trucks and vans have no body dirt or stickers; taxi roof sign is small; hatch and tuner tail lamps are plain boxes of ours.
+  Several shapes follow real production cars (Checker, Mustang-like muscle car, AE86-like coupe, Mini-like none used): the owner's 24 Nov call.
