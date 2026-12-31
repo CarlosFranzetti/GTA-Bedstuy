@@ -1,3 +1,3 @@
 [
-{"v":2,"name":"LosFiesta_Male","from":"Male_Adult_10","file":"losfiesta_male.glb","mask":"losfiesta_male.mask.png","bytes":126840,"height":1.8,"sex":"m","age":"adult","build":"slim","tone":"light","tags":["cameo"],"tris":{"close":4200,"mid":1500,"far":498},"skin":[0.4339,0.2096,0.1348],"mean":{"bottom":[0.1005,0.0655,0.044],"top":[0.091,0.058,0.039],"shoes":[0.1605,0.144,0.1275],"skin":[0.3815,0.1913,0.1341],"hair":[0.0436,0.0303,0.024]}}
+{"v":2,"name":"LosFiesta_Male","from":"Male_Adult_10","file":"losfiesta_male.glb","mask":"losfiesta_male.mask.png","bytes":125020,"height":1.8,"sex":"m","age":"adult","build":"slim","tone":"light","tags":["cameo"],"tris":{"close":4199,"mid":1500,"far":498},"skin":[0.4362,0.2129,0.1358],"mean":{"bottom":[0.1005,0.0655,0.044],"top":[0.091,0.058,0.039],"shoes":[0.1605,0.144,0.1275],"skin":[0.3822,0.1917,0.1343],"hair":[0.0313,0.02,0.015]}}
 ]

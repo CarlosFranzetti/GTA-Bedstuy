@@ -1,11 +1,6 @@
 // LOSFIESTA: the owner himself, at his own wish (27 Dec 2026): "Los Fiesta", a DJ and rave kid. Painted by this code from what his photos show; no photo of him is here or in any picture.
-// LOSFIESTA3 (the owner, 31 Dec): the face of 27 Dec stays ("go back to the one before"): no receding hairline, no beard. Changed on his word: no moustache, a little more grey,
-// a few loose hairs, and the stronger nose of the rejected version kept but straighter ("less of an angle in reality").
-// LOSFIESTA4 (the owner, 31 Dec 16:30): the first nose, a little longer; a wider mouth and chin; a rounder face; a fuller, redder bottom lip; hazel eyes; bushier brows, a little
-// raised, their last fifth turned down; more hair, salt and pepper but not too grey; sideburns a little longer, fading out.
-// LOSFIESTA6 (the owner, 31 Dec 18:20): brows 35 percent thicker, turning down at 73 percent of their length; the nose of the second version (one line, no break); a bit more
-// hair and grey; 35 percent less chin; eyes 14 percent bigger.
-// LOSFIESTA7 (the owner, 31 Dec 19:00): the nose 8 percent longer and bigger; brows 11 percent thicker again, darker, smoother ("not as wiry"), their angle sharper.
+// LOSFIESTA8 (the owner, 31 Dec 19:40): the face of 27 Dec again ("lets go back to the ones above"), with four small changes only: brows 20 percent thicker and a little higher,
+// the nose 5 percent longer, a little more hair all round, a bit more grey. LOS_STACHE=0 bakes it without the moustache (he asked for that on 31 Dec 14:00; he chooses).
 // Look 1: a brown ribbed track suit with cream striping down the arms and legs, a small stitched zigzag, a sage tee, wide trousers, white trainers; brown hair going grey at the sides, moustache, stubble.
 import { raster } from './rocketbox-paint.mjs';
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
@@ -15,6 +10,7 @@ const soft = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = x - i, 
 export { clamp, ss, mix, noise, soft, bleed };
 
 /** each look is one row: change the colours, bake again */
+const STACHE = process.env.LOS_STACHE !== '0';
 export const LOOK = { cloth: [80, 56, 42], stripe: [222, 205, 178], tee: [106, 117, 104], hair: [56, 42, 33], skin: [1.0, 0.985, 0.93] };
 
 /** his build and face: longer and narrower, hollow under the cheekbones, a long straight nose, thin lips; trousers cut wide */
@@ -24,22 +20,20 @@ export function shapeLosFiesta(prims, face, J) {
   for (const key of ['head', 'opacity']) { const p = prims.get(key); if (!p) continue; for (let i = 0; i < p.pos.length / 3; i++) {
     let h = 0; for (let c = 0; c < 4; c++) if (p.ji[i * 4 + c] === 3) h += p.jw[i * 4 + c]; if (h <= 0) continue;
     const x = p.pos[i * 3], y = p.pos[i * 3 + 1], z = p.pos[i * 3 + 2], s = Math.sign(x) || 1, ax = Math.abs(x); let dx = 0, dy = 0, dz = 0;
-    dx -= x * 0.012; dy -= (eye - y) * 0.055 * ss(eye, eye - 0.06, y) * ss(eye - 0.16, eye - 0.12, y);
-    const cheek = near(ax, y, z, { x: 0.052, y: M.y + 0.012, z: M.z + 0.04 }, 0.026); dx -= s * 0.003 * cheek; dz += 0.001 * cheek; const round = near(ax, y, z, { x: 0.058, y: M.y + 0.03, z: M.z + 0.05 }, 0.034); dx += s * 0.0042 * round;
-    const bone = near(ax, y, z, { x: 0.05, y: eye - 0.032, z: M.z + 0.032 }, 0.016); dx += s * 0.0042 * bone; dz -= 0.003 * bone;
-    const jaw = near(ax, y, z, { x: 0.055, y: M.y - 0.03, z: M.z + 0.06 }, 0.032); dx += s * 0.0012 * jaw;
-    const nose = ss(0.017, 0.006, ax) * ss(eye + 0.012, eye - 0.008, y) * ss(N.y - 0.016, N.y - 0.004, y) * ss(N.z + 0.045, N.z + 0.02, z); dz -= 0.0096 * nose * (0.7 + 0.3 * ss(eye - 0.01, N.y, y));
-    const tip = near(x, y, z, N, 0.0148); dy -= 0.0064 * tip; dz -= 0.0044 * tip; dx += x * 0.12 * tip; const wing = near(ax, y, z, { x: 0.016, y: N.y + 0.004, z: N.z + 0.018 }, 0.009); dx += s * 0.0022 * wing; dy -= 0.0024 * wing;
-    const chin = near(x, y, z, { x: 0, y: M.y - 0.036, z: M.z + 0.004 }, 0.018); dz += 0.0034 * chin; dy += 0.0058 * chin; dx -= x * 0.12 * chin;
-    const mouthW = Math.exp(-(((y - M.y) / 0.012) ** 2)) * ss(0.05, 0.02, ax) * ss(M.z + 0.05, M.z + 0.02, z); dx += x * 0.13 * mouthW;
-    const low = near(x * 0.5, y, z, { x: 0, y: M.y - 0.0075, z: M.z }, 0.0095); dy -= 0.0022 * low; dz -= 0.0016 * low;
+    dx -= x * 0.075; dy -= (eye - y) * 0.085 * ss(eye, eye - 0.06, y) * ss(eye - 0.16, eye - 0.12, y);
+    const cheek = near(ax, y, z, { x: 0.052, y: M.y + 0.012, z: M.z + 0.04 }, 0.026); dx -= s * 0.0072 * cheek; dz += 0.0022 * cheek;
+    const bone = near(ax, y, z, { x: 0.05, y: eye - 0.032, z: M.z + 0.032 }, 0.016); dx += s * 0.002 * bone; dz -= 0.001 * bone;
+    const jaw = near(ax, y, z, { x: 0.055, y: M.y - 0.03, z: M.z + 0.06 }, 0.032); dx -= s * 0.0045 * jaw;
+    const nose = ss(0.017, 0.006, ax) * ss(eye + 0.012, eye - 0.008, y) * ss(N.y - 0.016, N.y - 0.004, y) * ss(N.z + 0.045, N.z + 0.02, z); dz -= 0.0055 * nose * (0.75 + 0.25 * ss(eye - 0.01, N.y, y));
+    const tip = near(x, y, z, N, 0.013); dy -= 0.0058 * tip; dx -= x * 0.1 * tip;
+    const chin = near(x, y, z, { x: 0, y: M.y - 0.036, z: M.z + 0.004 }, 0.018); dz -= 0.002 * chin; dy -= 0.0015 * chin;
+    const lip = near(x * 0.55, y, z, M, 0.012); dy += (M.y - y) * 0.3 * lip;
     const brow = near(ax, y, z, { x: 0.028, y: eye + 0.017, z: face.LEye.z - 0.012 }, 0.014); dz -= 0.0026 * brow; dy -= 0.0024 * brow; const lid = near(ax, y, z, { x: Math.abs(face.LEye.x), y: eye + 0.0075, z: face.LEye.z - 0.011 }, 0.0085); dy -= 0.0033 * lid;
-    for (const E of [face.LEye, face.REye]) { const w = Math.exp(-(((x - E.x) ** 2 + (y - E.y) ** 2) / (0.017 * 0.017))) * ss(E.z + 0.03, E.z + 0.012, z); if (w > 0.01) { dx += (x - E.x) * 0.14 * w; dy += (y - E.y) * 0.14 * w; } }
     const ear = near(ax, y, z, { x: 0.08, y: eye - 0.022, z: J[3].z }, 0.022); dx += s * 0.004 * ear;
     p.pos[i * 3] += dx * h; p.pos[i * 3 + 1] += dy * h; p.pos[i * 3 + 2] += dz * h;
   } }
   // hair: short and neat (the owner, 27 Dec: "less messy hair the first was good"), only a little lift on top
-  { const p = prims.get('head'); for (let i = 0; i < P.length / 3; i++) { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], top = ss(eye + 0.062, eye + 0.1, y); if (!top) continue; const k = ((soft(x * 95 + 7, z * 80) - 0.45) * 0.005 + 0.0085) * top, l = Math.hypot(x, y - eye - 0.02, z - J[3].z) || 1; p.pos[i * 3] += (x / l) * k; p.pos[i * 3 + 1] += ((y - eye - 0.02) / l) * k + 0.004 * top; p.pos[i * 3 + 2] += ((z - J[3].z) / l) * k; } }
+  { const p = prims.get('head'); for (let i = 0; i < P.length / 3; i++) { const x = P[i * 3], y = P[i * 3 + 1], z = P[i * 3 + 2], top = ss(eye + 0.062, eye + 0.1, y); if (!top) continue; const k = (soft(x * 95 + 7, z * 80) - 0.45) * 0.006 * top + 0.003 * top, l = Math.hypot(x, y - eye - 0.02, z - J[3].z) || 1; p.pos[i * 3] += (x / l) * k; p.pos[i * 3 + 1] += ((y - eye - 0.02) / l) * k + 0.0055 * top; p.pos[i * 3 + 2] += ((z - J[3].z) / l) * k; } }
   // the trouser legs (their own islands in the picture) hang wide from the knee
   const b = prims.get('body'); for (let i = 0; i < b.pos.length / 3; i++) { const u = b.uv[i * 2], v = b.uv[i * 2 + 1]; if (v > 0.47 || (u > 0.32 && u < 0.69)) continue; const x = b.pos[i * 3], y = b.pos[i * 3 + 1], z = b.pos[i * 3 + 2], L = x < 0 ? 8 : 10, A = x < 0 ? 12 : 13, t = clamp((J[L].y - y) / (J[L].y - J[A].y)), cx = mix(J[L].x, J[A].x, t), cz = mix(J[L].z, J[A].z, t), k = 1 + 0.05 * ss(0.05, 0.3, t) + 0.2 * ss(0.3, 1, t); b.pos[i * 3] = cx + (x - cx) * mix(k, 1, 0.35); b.pos[i * 3 + 2] = cz + (z - cz) * k; }
 }
@@ -51,10 +45,7 @@ export function paintLosFiesta(pictures, prims, uvPos, { face, jointPos, eyes })
   { // ---- head
     const n = pictures.head.width, d = pictures.head.data, H = raster(prims.get('head'), uvPos.head, n), painted = new Uint8Array(n * n);
     const sizes = new Map(); for (const v of H.isl) if (v >= 0) sizes.set(v, (sizes.get(v) ?? 0) + 1); const skinIsland = [...sizes].sort((p, q) => q[1] - p[1])[0][0]; // the face and scalp: the biggest piece of the picture
-    if (eyes?.width === n) for (let y = Math.round(0.84 * n); y < n; y++) for (let x = Math.round(0.2 * n); x < 0.352 * n; x++) { const i = (y * n + x) * 4; const r0 = eyes.data[i], g0 = eyes.data[i + 1], b0 = eyes.data[i + 2], iris = ss(1.35, 1.9, r0 / (b0 + 1)) * ss(40, 80, r0) * ss(215, 150, r0);      // the brown of the iris, not the white or the pupil
-      d[i] = mix(r0, r0 * 0.93, iris); d[i + 1] = mix(g0, Math.min(255, g0 * 1.1 + 5), iris); d[i + 2] = mix(b0, b0 * 0.95 + 6, iris); } // hazel eyes: the source's brown turned toward green
-    const fore0 = [0, 0, 0, 0]; for (let t = 0; t < n * n; t += 5) { if (H.isl[t] !== skinIsland) continue; const y = H.P[t * 3 + 1], ax = Math.abs(H.P[t * 3]), i = t * 4; if (ax < 0.03 && y > eyeY + 0.034 && y < eyeY + 0.046 && 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2] > 125) { fore0[0] += d[i]; fore0[1] += d[i + 1]; fore0[2] += d[i + 2]; fore0[3]++; } }
-    for (let c = 0; c < 3; c++) fore0[c] /= fore0[3] || 1;
+    if (eyes?.width === n) for (let y = Math.round(0.84 * n); y < n; y++) for (let x = Math.round(0.2 * n); x < 0.352 * n; x++) { const i = (y * n + x) * 4; for (let c = 0; c < 3; c++) d[i + c] = eyes.data[i + c]; } // brown eyes
     const cheek0 = [0, 0, 0, 0]; for (let t = 0; t < n * n; t += 5) { if (H.isl[t] !== skinIsland) continue; const y = H.P[t * 3 + 1], ax = Math.abs(H.P[t * 3]), z = H.P[t * 3 + 2], i = t * 4; if (ax > 0.03 && ax < 0.045 && y > mouthY + 0.02 && y < mouthY + 0.04 && z < face.MBottomLip.z + 0.05) { cheek0[0] += d[i]; cheek0[1] += d[i + 1]; cheek0[2] += d[i + 2]; cheek0[3]++; } }
     for (let c = 0; c < 3; c++) cheek0[c] /= cheek0[3] || 1;
     for (let t = 0; t < n * n; t++) {
@@ -64,31 +55,23 @@ export function paintLosFiesta(pictures, prims, uvPos, { face, jointPos, eyes })
       for (let c = 0; c < 3; c++) d[i + c] = clamp(d[i + c] * mix(L.skin[c], 1, hairy), 0, 255);
       if (redness > 1.5 && !hairy) { d[i] *= 0.965; d[i + 1] *= 1.01; } // the source is pink; he is not
       if (hairy > 0) { // brown on top, grey coming in over the ears
-        const grey = ss(eyeY + 0.09, eyeY + 0.0, y) * 0.56 + 0.13, k = 0.3 + (lum / 62) * 0.5, sil = g3 > 0.56 ? grey : grey * 0.4;
-        const fleck = g3 > 0.56 ? ss(0.25, 0.5, grey) * 0.48 : 0;      // the silver hairs catch the light
-        for (let c = 0; c < 3; c++) d[i + c] = clamp(mix(d[i + c], mix(L.hair[c], [168, 164, 158][c], sil) * mix(k, 0.95, fleck), hairy * 0.85), 0, 255);
+        const grey = ss(eyeY + 0.078, eyeY + 0.0, y) * 0.5 + 0.085, k = 0.3 + (lum / 62) * 0.5, sil = g3 > 0.56 ? grey : grey * 0.4;
+        for (let c = 0; c < 3; c++) d[i + c] = clamp(mix(d[i + c], mix(L.hair[c], [150, 146, 140][c], sil) * k, hairy * 0.85), 0, 255);
       }
       const edge = ss(face.MBottomLip.z + 0.085, face.MBottomLip.z + 0.045, z), front = edge > 0;
       if (front && hairy < 0.5) {
-        // no moustache (the owner, 31 Dec): the source's own is painted out with the colour of the cheek beside it
-        const my = y + ax * ax * 11 - mouthY - 0.0125, mou = 0, lipTop = ss(1.45, 0.8, Math.hypot(ax / 0.036, my / 0.0085)) * ss(mouthY + 0.0035, mouthY + 0.0075, y);
-        if (lipTop > 0) { const sh = 0.94 + 0.06 * g2 - 0.05 * Math.exp(-((ax / 0.006) ** 2)); for (let c = 0; c < 3; c++) d[i + c] = mix(d[i + c], cheek0[c] * sh, lipTop * ss(170, 120, lum) ); }
+        // moustache: full, a little ragged, turned down past the corners of the mouth; bare under the nose's middle
+        const my = y + ax * ax * 11 - mouthY - 0.0125, mou = ss(1.2, 0.72, Math.hypot(ax / 0.031, my / 0.0056) + (g2 - 0.5) * 0.55) * (1 - 0.35 * ss(0.0035, 0.001, ax));
+        const drop = ss(1.2, 0.7, Math.hypot((ax - 0.0285) / 0.0042, (y - mouthY + 0.002) / 0.012) + (g2 - 0.5) * 0.4) * 0.7;
+        const m = STACHE ? Math.max(mou, drop) * (0.72 + 0.28 * g3) : 0; if (!STACHE) { const lipTop = ss(1.45, 0.8, Math.hypot(ax / 0.036, my / 0.0085)) * ss(mouthY + 0.0035, mouthY + 0.0075, y) * ss(170, 120, lum); if (lipTop > 0) for (let c = 0; c < 3; c++) d[i + c] = mix(d[i + c], cheek0[c] * (0.94 + 0.06 * g2), lipTop); } if (m > 0) { const k = 0.75 + 0.5 * g; for (let c = 0; c < 3; c++) d[i + c] = mix(d[i + c], [62, 47, 38][c] * k, m * 0.82); }
         // three days of stubble, greyer on the chin
-        const lipless = ss(0.7, 1.15, Math.hypot(x / 0.03, (y - mouthY) / 0.0095)), st = Math.max(ss(eyeY - 0.055, eyeY - 0.085, y), lipTop * 0.8) * ss(mouthY - 0.115, mouthY - 0.06, y) * lipless * (1 - mou), chin = Math.exp(-((ax / 0.024) ** 2) - (((y - mouthY + 0.03) / 0.014) ** 2));
+        const lipless = ss(0.7, 1.15, Math.hypot(x / 0.03, (y - mouthY) / 0.0095)), st = ss(eyeY - 0.055, eyeY - 0.085, y) * ss(mouthY - 0.115, mouthY - 0.06, y) * lipless * (1 - mou), chin = Math.exp(-((ax / 0.024) ** 2) - (((y - mouthY + 0.03) / 0.014) ** 2));
         const dot = ss(0.5, 0.85, noise(px >> 1, py >> 1)) * (0.36 + 0.3 * chin) + 0.1 + 0.1 * chin; if (st > 0) { const col = g2 > 0.6 ? [128, 118, 110] : [74, 60, 52]; for (let c = 0; c < 3; c++) d[i + c] = mix(d[i + c], col[c], st * dot * edge); }
-        // brows (the owner, 31 Dec 17:20: "higher up and bushier and its an angle not a double brow"): the source's own are painted out with the forehead's colour,
-        // then ONE brow a side, higher: it climbs to a corner four fifths of the way out and turns down from there by twenty degrees
-        { const old = ss(0.006, 0.012, ax) * ss(0.064, 0.056, ax) * ss(eyeY + 0.0085, eyeY + 0.013, y) * ss(eyeY + 0.038, eyeY + 0.03, y) * ss(150, 105, lum); if (old > 0) { const sh = 0.9 + 0.08 * g2 - 0.1 * ss(eyeY + 0.02, eyeY + 0.01, y); for (let c = 0; c < 3; c++) d[i + c] = mix(d[i + c], fore0[c] * sh, old); } }
-        const bx = (ax - 0.011) / 0.047, by = eyeY + 0.0238 + (bx < 0.73 ? bx * 0.0092 : 0.73 * 0.0092 - (bx - 0.73) * 0.047 * 0.62), thick = mix(0.007, 0.004, ss(0.55, 1, bx)) * (1 + 0.2 * (g2 - 0.5));
-        const brow = ss(-0.08, 0.05, bx) * ss(1.06, 0.94, bx) * ss(1.3, 0.45, Math.abs(y - by) / thick + (g3 - 0.5) * 0.22); if (brow > 0) for (let c = 0; c < 3; c++) d[i + c] = mix(d[i + c], [42, 32, 27][c] * (0.82 + 0.36 * g), brow * (0.74 + 0.14 * g2));
+        // brows: dark, straight, heavier toward the nose
+        const ex = Math.abs(ax - face.REye.x * Math.sign(face.REye.x)), brow = ss(1.15, 0.7, Math.hypot((ax - 0.034) / 0.0225, (y - eyeY - 0.0205 + Math.abs(ax - 0.028) * 0.14) / 0.0043) + (g2 - 0.5) * 0.4); if (brow > 0) for (let c = 0; c < 3; c++) d[i + c] = mix(d[i + c], [70, 56, 47][c] * (0.8 + 0.4 * g), brow * 0.6);
         // tired eyes, hollow cheeks
         const bag = Math.exp(-(((ax - Math.abs(face.LEye.x)) / 0.017) ** 2) - (((y - eyeY + 0.0125) / 0.006) ** 2)) * 0.26, hollow = Math.exp(-(((ax - 0.05) / 0.013) ** 2) - (((y - mouthY - 0.012) / 0.022) ** 2)) * 0.24, sh = 1 - (bag + hollow) * edge; d[i] *= mix(sh, 1, 0.15); d[i + 1] *= sh; d[i + 2] *= sh;
       }
-      { const hi = Math.exp(-(((ax - 0.05) / 0.012) ** 2) - (((y - eyeY + 0.03) / 0.007) ** 2)) * edge, lo = Math.exp(-(((ax - 0.052) / 0.012) ** 2) - (((y - eyeY + 0.05) / 0.009) ** 2)) * edge, k = 1 + 0.07 * hi - 0.1 * lo; for (let c = 0; c < 3; c++) d[i + c] = clamp(d[i + c] * k, 0, 255); }
-      { const lowLip = Math.exp(-((x / 0.021) ** 2) - (((y - mouthY + 0.0115) / 0.0052) ** 2)) * edge; if (lowLip > 0.05) { d[i] = clamp(d[i] * (1 + 0.1 * lowLip), 0, 255); d[i + 1] *= 1 - 0.16 * lowLip; d[i + 2] *= 1 - 0.13 * lowLip; } }
-      { // sideburns: a little longer, fading out toward the jaw
-        const sb = Math.exp(-(((z - face.LEye.z - 0.062) / 0.011) ** 2)) * ss(eyeY - 0.062, eyeY - 0.02, y) * ss(eyeY + 0.01, eyeY - 0.004, y) * (1 - hairy) * ss(0.055, 0.066, ax);
-        if (sb > 0.03) { const dots = 0.35 + 0.65 * ss(0.35, 0.8, noise(px >> 1, py >> 1)), col = g3 > 0.66 ? [140, 134, 126] : L.hair; for (let c = 0; c < 3; c++) d[i + c] = mix(d[i + c], col[c] * 1.1, sb * dots * 0.75); } }
       painted[t] = 1;
     }
     bleed(d, H.isl, n, painted);
