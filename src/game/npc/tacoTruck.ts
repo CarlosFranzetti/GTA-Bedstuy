@@ -22,12 +22,13 @@ export const SODA_NAME = 'SODA TROMPO';
 export const TACO_PRICE = 4;
 export const TACO_HEAL = 20;
 
-/** the east kerb of Throop, the corner over the crosswalk from Coyotto's block; the nose points with the one-way traffic (-z) */
-export const TRUCK = { x: 4.78, z: 183.5, halfW: 1.17, halfL: 3.18 } as const;
+/** the east kerb of Throop, over the Van Buren corner from Coyotto's block, clear of the crosswalk (ends z 179) and the hydrant (z 183.6); the nose points with the one-way traffic (-z) */
+export const TRUCK = { x: 4.78, z: 192.4, halfW: 1.17, halfL: 3.18 } as const;
 /** where a customer stands, on the pavement at the window */
 export const WINDOW_SPOT: Vec2 = { x: 6.55, z: TRUCK.z + 0.9 };
 const REACH = 1.7;
 const BUILD = 140, DROP = 170;
+const COOK_LIFT = 0.38;
 
 /** 6 p.m. to 4 a.m. */
 export const truckOut = (hour: number): boolean => { const h = ((hour % 24) + 24) % 24; return h >= 18 || h < 4; };
@@ -136,7 +137,7 @@ function body(): Kit {
     drum(s, CHROME, 0.08, 0.34, x * 1.05, 0.42, z, 'x', 10);
   }
   // LEDs round the roof edge
-  const LED = '#46ff86';
+  const LED = '#00e64d';
   for (const x of [-1.165, 1.165]) box(g, LED, x - 0.012, x + 0.012, 2.8, 2.84, -2.45, 3.1);
   box(g, LED, -1.16, 1.16, 2.8, 2.84, 3.1, 3.124);
   box(g, LED, -1.16, 1.16, 2.84, 2.88, -2.47, -2.445);
@@ -204,17 +205,17 @@ function paint(): THREE.CanvasTexture | null {
     k.fillStyle = g; k.fillRect(0, 0, w, h);
     words('MENU', w / 2, 50, 66, '#3a1206', w);
     MENU.forEach(([dish, price], i) => {
-      const y = 120 + i * 52;
+      const y = 112 + i * 47;
       words(dish, 22, y, 38, '#2a0d04', w - 120, FONT, 'left'); words(price, w - 22, y, 38, '#2a0d04', 80, FONT, 'right');
     });
-    words('CASH. NO PINEAPPLE ARGUMENTS.', w / 2, h - 26, 28, '#7a1e0a', w - 30, FONT);
+    words('CASH. NO PINEAPPLE ARGUMENTS.', w / 2, h - 18, 26, '#7a1e0a', w - 30, FONT);
   });
   // neon: tubes on nothing, cut out by alphaTest
   at(RECT.neon, (w, h) => {
-    k.lineJoin = 'round'; k.shadowColor = '#ff3d8b'; k.shadowBlur = 22; k.strokeStyle = '#ff5ea2'; k.lineWidth = 7;
+    k.lineJoin = 'round'; k.fillStyle = '#12060c'; k.fillRect(0, 0, w, h); k.shadowColor = '#ff1f78'; k.shadowBlur = 24; k.strokeStyle = '#ff2f86'; k.lineWidth = 13;
     k.font = `100px ${BIG}`; k.textAlign = 'center'; k.textBaseline = 'middle';
     for (let i = 0; i < 2; i++) k.strokeText('ABIERTO', w / 2, h / 2, w - 70);
-    k.shadowBlur = 0; k.strokeStyle = '#ffe3ef'; k.lineWidth = 2.5; k.strokeText('ABIERTO', w / 2, h / 2, w - 70);
+    k.shadowBlur = 0; k.strokeStyle = '#ffd0e4'; k.lineWidth = 4; k.strokeText('ABIERTO', w / 2, h / 2, w - 70);
     k.strokeStyle = '#49e0ff'; k.lineWidth = 6; k.beginPath(); k.roundRect(8, 8, w - 16, h - 16, 36); k.stroke();
   });
   at(RECT.low, (w, h) => {
@@ -253,7 +254,7 @@ function decals(): { painted: THREE.BufferGeometry; lit: THREE.BufferGeometry } 
   const screen = new THREE.Matrix4().makeRotationY(Math.PI).premultiply(new THREE.Matrix4().makeRotationX(Math.atan2(0.28, 1.06))).setPosition(0.45, 2.0, -2.892);
   const lit = mergeGeometries([
     panel(RECT.menu, 1.42, 1.17, faceX(1, 1.158, 1.9, -0.86)),
-    panel(RECT.neon, 0.92, 0.32, screen),
+    panel(RECT.neon, 1.0, 0.36, screen),
   ])!;
   return { painted, lit };
 }
@@ -303,8 +304,8 @@ function man(id: string, skin: string, top: string, bottom: string, hat: PedSpec
 const COOK = man('cook', '#b07a52', '#e4e0d4', '#2c3846', 'none');
 const COOK_BODIES = ['Male_Adult_17', 'Male_Adult_08', 'Male_Adult_12'];
 const QUEUE: readonly PedSpec[] = [man('q1', '#7a4a30', '#5a2a6a', '#1c1a1e', 'none'), man('q2', '#c99a7c', '#2a4a62', '#33404f', 'none', 'f'), man('q3', '#8a5a3c', '#4d5642', '#3c3a36', 'none')];
-/** along the pavement from the window towards the tail, each turned to the window */
-const LINE: readonly Vec2[] = [{ x: 6.75, z: TRUCK.z + 2.3 }, { x: 6.85, z: TRUCK.z + 3.15 }, { x: 6.7, z: TRUCK.z + 4.0 }];
+/** by the menu board and one at the tail, each turned to the window (the hydrant, a tree and a bin stand on this pavement) */
+const LINE: readonly Vec2[] = [{ x: 6.75, z: TRUCK.z - 0.55 }, { x: 6.85, z: TRUCK.z - 1.4 }, { x: 7.0, z: TRUCK.z + 2.4 }];
 
 export interface TacoWallet { spend(n: number): boolean }
 export interface TacoOptions { host: CameoHost; scene?: THREE.Object3D; /** phones: the cook only, no lamp */ lite?: boolean }
@@ -386,11 +387,11 @@ export class TacoTruck {
       this.solid = { id: 'taco-truck', kind: 'static', mass: Infinity, pos: { x: 0, z: 0 }, vel: { x: 0, z: 0 }, heading: 0,
         shape: { kind: 'polygon', points: [{ x: x - halfW, z: z - halfL }, { x: x + halfW, z: z - halfL }, { x: x + halfW, z: z + halfL }, { x: x - halfW, z: z + halfL }] } };
       this.o.host.solid?.(this.solid, true);
-      if (!this.o.lite) frontLamps.push(this.lamp = { pos: { x: x + 2.0, z: z + 0.9 }, height: 2.5, power: 0.3 });
+      if (!this.o.lite) frontLamps.push(this.lamp = { pos: { x: x + 3.2, z: z + 0.9 }, height: 2.9, power: 0.14 });
       this.waited = 0;
       return;
     }
-    for (const p of [this.cook, ...this.queue]) if (p) { p.dodge = null; this.o.host.remove(p); }
+    for (const p of [this.cook, ...this.queue]) if (p) { p.dodge = null; p.afterPose = null; this.o.host.remove(p); }
     this.cook = null; this.queue.length = 0;
     if (this.solid) { this.o.host.solid?.(this.solid, false); this.solid = null; }
     if (this.lamp) { frontLamps.splice(frontLamps.indexOf(this.lamp), 1); this.lamp = null; }
@@ -434,6 +435,8 @@ export class TacoTruck {
     const at = { x: TRUCK.x + 0.55, z: TRUCK.z + 0.9 };
     const cook = this.put(COOK, at, Math.PI / 2);
     cook.dodge = () => {};
+    // he stands on the van's floor, a step above the road
+    cook.afterPose = (m) => { m.group.position.y = groundAt(at.x, at.z) + COOK_LIFT; };
     this.o.host.solid?.(cook.body, false);
     this.cook = cook;
     if (this.o.lite) return;
@@ -443,7 +446,7 @@ export class TacoTruck {
       for (let j = 0; j < n; j++) {
         const spot = LINE[j];
         if (this.o.host.solidAt(spot, 0.3) || this.dist(spot) < 1.5) continue;
-        this.queue.push(this.put(QUEUE[j], spot, j === 0 ? -0.15 : 0));
+        this.queue.push(this.put(QUEUE[j], spot, spot.z < WINDOW_SPOT.z ? Math.PI + 0.15 : -0.15));
       }
     }
   }

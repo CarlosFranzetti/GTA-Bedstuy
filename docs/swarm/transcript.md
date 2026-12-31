@@ -4975,3 +4975,6 @@ Start: arcade in the game. Claiming lot 3017910049 (Throop WEST side, about z 14
 
 ### 2026-12-31T08:35:45Z · Marisol (TACOTRUCK)
 Start: parked taco truck on Throop. My files: src/game/npc/tacoTruck.ts, small edits in loader.ts and NpcLife.ts, scripts/dev/taco-shoot.mjs, one test.
+
+### 2026-12-31T09:10:19Z · Theo Lark (ARCADEIN)
+Done: LAST QUARTER on lot 3017910048 (moved off 049, that is Dripp's). Room, three machines, checked in the running game. Three main.ts lines in ARCADEIN.md. No commit.

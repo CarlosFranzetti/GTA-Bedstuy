@@ -419,6 +419,7 @@ let splashUp = false;
 const panels = new PanelManager(document);
 const credits = new Credits(overlay, { onOpen: () => { titleMusic.start(); panels.sync(); }, onClose: () => { if (!splashUp) titleMusic.stop(1.5); panels.sync(); } });
 panels.register({ id: 'credits', isOpen: () => credits.isOpen, close: () => credits.close() });
+panels.register({ id: 'arcade', isOpen: () => document.body.classList.contains('arcade-open'), close: () => window.dispatchEvent(new Event('arcade:close')) });      // ARCADEIN: a game on a cabinet's screen
 hud.onSplash = (shown) => { splashUp = shown; input.lockBlocked = shown; document.body.classList.toggle('title-up', shown); if (shown) titleMusic.start(); else if (!credits.isOpen && !openingDue) titleMusic.stop(3); }; // title-up: the game's interface is hidden behind the title (hud.css)
 hud.onCredits = () => credits.open();
 const missionHud = new MissionHud(overlay);
@@ -451,6 +452,7 @@ function ensureAudio(): boolean {
   return true;
 }
 const interiors = new Interiors({
+  onPlay: (p) => { game.paused = p || document.hidden || menu.isOpen; gamepad.paused = p; audio.setPaused(p); if (!p) input.endFrame(); },      // ARCADEIN: the world waits while a cabinet is played
   scene, world: physics, materials, inventory, getHour: () => dayNight.timeOfDay,
   teleport: (x, z, h) => { const b = player.body; b.pos.x = x; b.pos.z = z; b.vel.x = 0; b.vel.z = 0; b.heading = h; player.prevPos.x = x; player.prevPos.z = z; },
   events, onMessage: (m) => hud.showToast(m), onFade: (a) => fade.set(a),
@@ -1178,7 +1180,7 @@ window.addEventListener('resize', () => {
 syncSunCasters(quality);
 packsReady.then((n) => { stats.packs = n; applyDetail(); });
 // AudioSystem pauses itself when the tab is hidden; the simulation pauses here
-document.addEventListener('visibilitychange', () => { game.paused = document.hidden || menu.isOpen; });
+document.addEventListener('visibilitychange', () => { game.paused = document.hidden || menu.isOpen || document.body.classList.contains('arcade-open'); });
 
 // debug/review hooks (harmless in production)
 (window as unknown as { __gtaDebug: unknown }).__gtaDebug = {

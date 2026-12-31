@@ -1,5 +1,5 @@
 /**
- * ARCADEIN: LAST QUARTER inside. The room, its spots and walls are here; the dressing (the arcade page's own room, cabinets and
+ * ARCADEIN: LOST QUARTER inside. The room, its spots and walls are here; the dressing (the arcade page's own room, cabinets and
  * painted art) and the machines' screens load on the first visit (content.ts, game/arcade/screen.ts). No DOM: an empty room that works.
  */
 import * as THREE from 'three';

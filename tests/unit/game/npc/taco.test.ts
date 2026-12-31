@@ -15,7 +15,7 @@ function host() {
   };
   return { h, peds, solids };
 }
-const run = (t: TacoTruck, hour: number, pos = { x: 6, z: 160 }) => t.update(0.3, { pos, hour });
+const run = (t: TacoTruck, hour: number, pos = { x: 6, z: 168 }) => t.update(0.3, { pos, hour });
 
 describe('taco truck', () => {
   it('is out from 6 p.m. to 4 a.m.', () => {
@@ -57,6 +57,7 @@ describe('taco truck', () => {
     expect(TRUCK.x - TRUCK.halfW).toBeGreaterThan(1.5 + 1.1);   // the lane at x 1.5
     expect(TRUCK.x + TRUCK.halfW).toBeLessThanOrEqual(6.1);     // the kerb
     expect(TRUCK.z - TRUCK.halfL).toBeGreaterThan(179.5);       // the crosswalk ends at 179.1
+    expect(TRUCK.z - TRUCK.halfL - 183.6).toBeGreaterThan(4.5);  // the hydrant at z 183.6
     m.dispose();
   });
 });

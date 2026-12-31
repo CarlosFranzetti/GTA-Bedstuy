@@ -1,5 +1,5 @@
 /**
- * ARCADEIN: LAST QUARTER from the street, laid against the ground floor of the house already standing on the lot: tired dark paint,
+ * ARCADEIN: LOST QUARTER from the street, laid against the ground floor of the house already standing on the lot: tired dark paint,
  * a sign from the SIGNS2 and SIGNS3 painters, a window with the tubes glowing in it, the door, and a shutter for the closed hours.
  * Local axes: x along the wall, y up, z out toward the pavement. All our own drawing.
  */

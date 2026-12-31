@@ -32,6 +32,8 @@ canvas{image-rendering:pixelated;display:block;touch-action:none}
 .card h1{font-size:clamp(80px,18vw,220px);line-height:.8;margin:0;font-style:italic;font-weight:800;color:#f3efe6}.card b{color:#ff7a2b}
 .card a{background:#ff7a2b;color:#140800;text-decoration:none;font-size:28px;font-weight:800;padding:12px 34px}`;
 
+const shut = (): void => arcadeScreen.close();
+
 interface Open { id: MachineId; root: HTMLDivElement; frame: HTMLIFrameElement; raf: number; onClose: (() => void) | null; pad: boolean[] }
 let cur: Open | null = null;
 
@@ -49,13 +51,18 @@ export const arcadeScreen = {
     const frame = document.createElement('iframe');
     frame.title = id === 'aass' ? 'aasssMASTER' : id.toUpperCase();
     frame.style.cssText = 'border:0;width:100%;height:100%;display:block';
+    // aasssMASTER asks for full screen on a key; leaving it with the frame opened the city's pause menu (Fullscreen.ts)
+    frame.allow = "fullscreen 'none'";
     const away = document.createElement('button');
     away.textContent = 'Walk away (Esc)';
     away.style.cssText = 'position:absolute;top:10px;right:10px;min-height:44px;padding:6px 14px;background:rgba(12,8,14,.8);color:#fff3dc;border:2px solid #ff8a1c;border-radius:4px;font:16px system-ui,sans-serif;cursor:pointer';
     away.onclick = () => this.close();
     root.append(frame, away);
     document.body.appendChild(root);
-    try { document.exitPointerLock?.(); } catch { /* never locked */ }
+    // the host's panel manager watches the body's class: it shuts the city's input and frees the pointer (the frees-it-ourselves
+    // way opened the pause menu under the screen). `arcade:close` is how the host's Back reaches us without importing this file.
+    document.body.classList.add('arcade-open');
+    window.addEventListener('arcade:close', shut);
     const me: Open = cur = { id, root, frame, raf: 0, onClose, pad: padNow() };
 
     const win = frame.contentWindow!, doc = frame.contentDocument!;
@@ -63,7 +70,8 @@ export const arcadeScreen = {
     el('style', { textContent: CSS }, doc.head);
     // first in line for every key in the frame: leaving is ours, the rest is the game's
     const key = (e: KeyboardEvent, down: boolean): void => {
-      if (down && (e.code === 'Escape' || e.code === 'KeyQ')) { e.preventDefault(); e.stopImmediatePropagation(); this.close(); return; }
+      // leaving waits for the key to come up: shut on the way down, the same Esc opened the city's pause menu
+      if (e.code === 'Escape' || e.code === 'KeyQ') { e.preventDefault(); e.stopImmediatePropagation(); if (!down) this.close(); return; }
       if (id === 'phonyix') { e.stopImmediatePropagation(); if (!e.metaKey && !e.ctrlKey && !e.altKey) phonyix.key(e, down); }
     };
     win.addEventListener('keydown', (e) => key(e, true), true);
@@ -128,6 +136,8 @@ export const arcadeScreen = {
     cancelAnimationFrame(me.raf);
     if (me.id === 'phonyix') phonyix.close();
     me.root.remove(); // the frame's loops, timers and audio go with it
+    document.body.classList.remove('arcade-open');
+    window.removeEventListener('arcade:close', shut);
     me.onClose?.();
   },
 };

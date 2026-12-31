@@ -417,7 +417,7 @@ export async function buildRealWorld(opts: RealWorldOptions): Promise<RealWorld>
       const withPois = pl.lotsWithPois();
       const hs = pl.homeSpawn();
       if (![hs.x, hs.z, hs.heading].every(Number.isFinite)) throw new Error('home spawn not finite');
-      // ARCADEIN: LAST QUARTER across from Coyotto; hosted and desktop builds only, `VITE_ARCADE=0` leaves it out
+      // ARCADEIN: LOST QUARTER across from Coyotto; hosted and desktop builds only, `VITE_ARCADE=0` leaves it out
       const arcade = import.meta.env.VITE_HOSTED === '1' && import.meta.env.VITE_ARCADE !== '0' ? (await import('@/world/interiors/arcade/install')).installArcade : null;
       applyDoors = () => { applyRealDoors(pl); installShops(); installArms(); installSchool(); arcade?.(); };
       places = pl; lots = withPois; homeSpawn = hs; spawn = { x: hs.x, z: hs.z }; heading = hs.heading;
@@ -511,7 +511,7 @@ export async function buildRealWorld(opts: RealWorldOptions): Promise<RealWorld>
         return out;
       };
       let spots: Vec2[] | null = null;
-      litter = new LitterReal({ net, faces: blockFaces(net, derived), lots: () => lots as RealLot[], crosswalks: sidewalks.crosswalks, spots: () => (spots ??= doorSpots()), tier: tier ?? 'high' });
+      litter = new LitterReal({ net, faces: blockFaces(net, derived), lots: () => lots as RealLot[], crosswalks: sidewalks.crosswalks, spots: () => (spots ??= [...doorSpots(), ...(import.meta.env.VITE_HOSTED === '1' && import.meta.env.VITE_TACO !== '0' ? [{ x: 6.8, z: 193.3 }, { x: 6.8, z: 191.2 }] : [])]), tier: tier ?? 'high' });
       if (props) litter.addFurniture(props.colliders);
       if (litter.layer.mesh) group.add(litter.layer.mesh);
     } catch (e) { standIns.push(`litter: ${(e as Error).message}`); litter = null; }

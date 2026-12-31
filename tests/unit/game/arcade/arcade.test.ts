@@ -47,10 +47,10 @@ describe('arcade in the door list', () => {
   });
   it('shuts its door outside the hours', () => {
     const t = make(8);
-    expect(t.it.prompt(door())).toBe('Closed. LAST QUARTER opens 12 noon to 2 AM');
+    expect(t.it.prompt(door())).toBe('Closed. LOST QUARTER opens 12 noon to 2 AM');
     expect(t.it.tryEnter(door())).toBe(false);
     t.ref.v = 13;
-    expect(t.it.prompt(door())).toBe('F  Enter LAST QUARTER');
+    expect(t.it.prompt(door())).toBe('F  Enter LOST QUARTER');
   });
   it('in the room: a machine costs a quarter and holds the player until the screen is shut', () => {
     const t = make(13);

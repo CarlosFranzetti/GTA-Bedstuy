@@ -1,9 +1,9 @@
 /** ARCADEIN: the few facts of the arcade, three-free so tests and the door list can read them. */
-export const ARCADE_NAME = 'LAST QUARTER';
+export const ARCADE_NAME = 'LOST QUARTER';
 export const ARCADE_OPEN = 12, ARCADE_CLOSE = 2;
 /** open from noon until two in the morning */
 export const arcadeOpenAt = (hour: number): boolean => { const h = ((hour % 24) + 24) % 24; return h >= ARCADE_OPEN || h < ARCADE_CLOSE; };
-export const ARCADE_SHUT_TEXT = 'LAST QUARTER opens 12 noon to 2 AM';
+export const ARCADE_SHUT_TEXT = 'LOST QUARTER opens 12 noon to 2 AM';
 
 export const QUARTER_ITEM = 'quarter';
 
