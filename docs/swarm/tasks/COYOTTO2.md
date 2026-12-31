@@ -13,7 +13,7 @@ Plan:
 
 STATUS: done, seen in the running game (software drawing, real map, hosted build). Not on a phone, high tier or a real graphics card.
 Sheets `docs/swarm/teams/sheets/coyotto2-{day,night}.jpg`, `plumbing-{day,night}.jpg`. Shots: `scripts/dev/coyotto2-shoot.mjs`.
-Tests: `tsc` clean; `tests/unit/world` 1402 passed, 6 skipped (before the new file); new `tests/unit/world/coyotto2.test.ts` 3 passed.
+Tests: `tsc` clean; `tests/unit/world` 1402 passed, 6 skipped (before the new file); new `tests/unit/world/coyotto2.test.ts` 3 passed; `tests/unit/game/npc` 88 passed (crowd included).
 Other files touched: `crowd.ts` (2 lines), `facadeKit/front.ts` (fitting kind `c2`, 3 lines), `facadeKit/runs.ts` (3 lines);
 new `facadeKit/coyotto2.ts`, `coyotto2Art.ts`. ARCADEIN's arcade is next door on lot 3017910048.
 

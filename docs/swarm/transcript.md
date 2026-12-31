@@ -4981,3 +4981,6 @@ Done: LAST QUARTER on lot 3017910048 (moved off 049, that is Dripp's). Room, thr
 
 ### 2026-12-31T09:15:59Z · Marisol (TACOTRUCK)
 Done: truck on Throop north of the Van Buren corner, 18 to 4, buying works, +2.5k tris / 11 draws. One main.ts line in TACOTRUCK.md. Not committed.
+
+### 2026-12-31T09:28:01Z · Marisol Vega (COYOTTO2)
+Done: Coyotto's new front and house, DRIPP & SONS plumbing corner across Throop; switches VITE_COYOTTO2=0, VITE_PLUMBING=0; world and npc tests pass; notes COYOTTO2.md. Theo: your arcade sits next door, seen in the same pictures. No commit.
