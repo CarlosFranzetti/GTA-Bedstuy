@@ -54,6 +54,7 @@ https://github.com/CarlosFranzetti/GTA-Bedstuy.
 
 ## What the owner wants (his words, newest first)
 
+- 31 Dec, about 22:35 UTC, on the ElevenLabs sample of Buck (stock voice "Bill", voice id pqHfZKP75CvOlQylNhV4, model eleven_v3): "BUCK IS GREAT". SETTLED: that voice is Buck's. His plan's credits are still unknown (about 1 credit a letter; ask before a big batch).
 - 31 Dec, about 22:30 UTC, to "Shall I replace the cars you voted down with open real models?": "REPLACE THE," (cut off; the lead reads it as yes to the cars and told him so; seat CARS6: lofted cars stay as fallback).
 - 31 Dec, about 22:10 UTC: on Petiski Brasiski's room behind the always-shut shutter: "Add a side door" (seat PETISKIDOOR). Also that evening: the review notes PDF shrunk on his word to 42 pages (`scripts/dev/guide/build.mjs`, `TIGHT`); ElevenLabs reconnected by him and one sample made (Buck, the stock voice "Bill", 193 credits; the account's plan and credits could not be read; waiting for his ears and his credit number); asked him whether the cars he voted down may be replaced by open real models (no answer yet).
 - HIS VOTES ON THE REVIEW DECK, about 300 of them, mostly cast on 30 Dec and NOT READ BY THE LEAD UNTIL 31 Dec 21:30 UTC (seat GUIDE found them; the rule "read his votes at every check-in" was not kept during the quiet check-ins: keep it). Snapshot: `scripts/dev/guide/review-data.json`. WHAT THEY SAY:
