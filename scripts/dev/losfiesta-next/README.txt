@@ -1,1 +1,1 @@
-The new face of 31 Dec, waiting for the owner's yes. To put it in: copy these over cameo/losfiesta/ (or bake again), then WRITE_HAND_FIT=1 with rocket-hand-fit.test.ts.
+Los Fiesta's face of 31 Dec, third version (LOSFIESTA3), waiting for the owner's yes. To put it in: copy these over cameo/losfiesta/ (keep painted/ and LICENSE.txt), then WRITE_HAND_FIT=1 with rocket-hand-fit.test.ts.
