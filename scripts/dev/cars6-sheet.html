@@ -34,7 +34,7 @@ for (let r = 0; r < rows.length; r++) {
   const sp = { ...base };
   const lk = lookFor(type, sp.color, seed);
   const st = asStyle ?? styleFor(type, sp.color, 1);
-  const build = () => buildCarModel(type, sp, materials, 1, st, false, lk, seed);
+  const build = () => buildCarModel(type, sp, materials, 1, st, !!q.get('far'), lk, seed);
   const ours = build();
   const key = Object.keys(CAR_SET).find((k) => CAR_SET[k].includes(st));
   setCarSetEntry(key, await loadSetCar(`/cars6/${key}.bin`));

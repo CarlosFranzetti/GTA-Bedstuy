@@ -1,6 +1,8 @@
 # AMBULANCE: the volunteer ambulance and its station. Seat: Nadia Ferreira, 31 Dec
 
 Status: built and seen in the running game (software box, low). Not committed, not played by hand, the siren not heard.
+Tests: entities 1651 pass (5 skipped); game/npc 122 of 123; landmarks + realworld pass after the rename; tsc clean. The one failure is
+`crowd.test.ts` (Coyotto's front has 3 meshes, 2 expected): that file was changed by another seat the same hour, not by this one.
 Description: MEMORY.md, 31 Dec ~18:20 UTC ("THE AMBULANCE, in words"). The photos are not in the repository.
 
 ## What is where

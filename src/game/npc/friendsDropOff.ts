@@ -1,7 +1,7 @@
 /**
  * FRIENDS4: Berserker's "drop off" (docs/swarm/tasks/FRIENDS4.md; the owner's own telling, 31 Dec). Now and then, out with the cart, he
  * walks up to the player, says he has to bring stuff upstairs and that you should come and help, and then runs off with the cart, yelling.
- * Keep up to a door down the street and it is a short carry job (three boxes up a stoop, a few dollars and a line); do not, and he is gone
+ * Keep up to a door down the street and it is a short carry job (three boxes to the door, a few dollars and a line); do not, and he is gone
  * and back at his post later. Never while another job runs (so never during Golden Hour). Nothing here explains the shout. Captions only.
  */
 import * as THREE from 'three';
@@ -17,7 +17,7 @@ export const SHOUT = { text: 'VAGINE!', said: 'VAJ-een' } as const;
 export const DROP_LINES = {
   ask: ['I have to bring stuff upstairs. You come, you help me.', 'Stuff has to go upstairs. Come. You help me.', 'Upstairs, I have to bring things. You come and help.'],
   run: 'I NEED TO GO TO DROP OFF!',
-  door: 'Here. Three boxes. Upstairs is the top of this stoop.',
+  door: 'Here. Three boxes. To the door. The stairs are inside, the stairs are mine.',
   done: ['Good. Strong. Next time, four boxes.', 'Drop off is dropped off. Thank you.', 'Fast. I counted. Three.'],
   alone: 'Where did you go? I dropped off alone.',
 } as const;
@@ -26,6 +26,8 @@ export const DROP_PAY = 15;
 /** how fast he runs with the cart, and the pavement he takes: south down east Throop, over the next cross street (he waits at the kerb for cars even now) */
 export const RUN_SPEED = 3.5;
 export const DROP_WAY: readonly Vec2[] = [{ x: 9.3, z: 68 }, { x: 9.3, z: 74.8 }, { x: 9.3, z: 90.2 }, { x: 9.3, z: 103 }];
+/** east Throop's pavement, where the cart goes */
+const PAVEMENT = { x0: 8.4, x1: 10.0, mid: 9.2, reach: 4.2 } as const;
 type State = 'idle' | 'come' | 'ask' | 'run' | 'door' | 'job' | 'after' | 'alone';
 type Starter = JobHost & { start?(id: string): boolean };
 
@@ -55,8 +57,10 @@ export class DropOff {
   begin(): boolean {
     const b = this.f.berserker, p = b.ped, m = this.m;
     if (this.busy || !p || !this.f.cart || b.doing !== 'cart' || b.booked || !m || m.isActive) return false;
+    // only to somebody on his own pavement or just off it: he does not take the cart into the road
+    if (Math.abs(this.f.playerPos.x - PAVEMENT.mid) > PAVEMENT.reach) return false;
     const q = this.f.playerPos, dx = p.body.pos.x - q.x, dz = p.body.pos.z - q.z, d = hyp(dx, dz) || 1;
-    if (!this.f.goTo({ x: q.x + (dx / d) * 2.3, z: q.z + (dz / d) * 2.3 })) return false;
+    if (!this.f.goTo({ x: Math.min(PAVEMENT.x1, Math.max(PAVEMENT.x0, q.x + (dx / d) * 2.3)), z: q.z + (dz / d) * 2.3 })) return false;
     b.pace = 1.5; this.state = 'come'; this.t = this.clock + 14; this.tally.offered++;
     return true;
   }
@@ -116,7 +120,7 @@ export class DropOff {
 
   private goAlone(): void { this.tally.alone++; this.clearBoxes(); this.state = 'alone'; this.t = this.clock + 40; if (this.far(this.f.berserker.ped!.body.pos) < 30) this.f.caption(this.f.berserker.who, DROP_LINES.alone); }
 
-  /** the stoop's top: straight in from the pavement at the end of the way, the last free step before the wall */
+  /** the door: straight in from the pavement at the end of the way, the last free step before the wall (seen 31 Dec: a shop front with a mat, not a stoop) */
   private arriveAtDoor(): void {
     const p = this.f.berserker.ped!.body.pos, solid = this.f.host.solidAt;
     let x = p.x + 0.9;
@@ -145,7 +149,7 @@ export class DropOff {
     if (!m || m.isActive || typeof m.start !== 'function') return;
     const lift = (n: number): ObjectiveDef[] => [
       { kind: 'pickUp', at: this.atCart, radius: 2.0, presence: 'onFoot', items: ['a box'], text: `Pick up a box at the cart (${n} of 3)` },
-      { kind: 'deliver', at: door, radius: 1.7, presence: 'onFoot', items: ['a box'], text: 'Carry it to the top of the stoop' },
+      { kind: 'deliver', at: door, radius: 1.7, presence: 'onFoot', items: ['a box'], text: 'Carry it to the door' },
     ];
     const def: MissionDef = {
       id: `street:dropoff:${this.seq++}`, tag: 'side', title: DROP_TITLE, giverPoi: 'street', giver: this.atCart, triggerRadius: 2.4,

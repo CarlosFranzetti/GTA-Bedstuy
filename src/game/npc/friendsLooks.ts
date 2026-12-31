@@ -104,15 +104,15 @@ export function heavyDelta(mesh: THREE.SkinnedMesh, f: Frame): Float32Array {
     let dx = 0, dy = 0, dz = 0;
     if (trunk > 0) {
       const fz = Math.min(1, Math.max(-1, ((z - chest.z) * f.front) / 0.1)), b = bell(y, bellyY, span * 0.27) * trunk, s = Math.sign(x) * ss(0.02, 0.07, Math.abs(x));
-      dz += f.front * 0.04 * b * Math.max(0, 0.3 + 0.7 * fz);                  // the belly
-      dx += s * 0.015 * b * (1 - 0.4 * Math.abs(fz));                           // the sides
+      dz += f.front * 0.058 * b * Math.max(0, 0.3 + 0.7 * fz);                  // the belly
+      dx += s * 0.022 * b * (1 - 0.4 * Math.abs(fz));                           // the sides
       dz -= f.front * 0.009 * bell(y, hip.y - 0.02, 0.09) * trunk * Math.max(0, -fz);      // the seat
       dz += f.front * 0.008 * bell(y, hip.y + span * 0.62, span * 0.16) * trunk * Math.max(0, fz);      // a softer chest
     }
     for (const k of [0, 1]) if (leg[k] > 0) { const t = ss(kneeAt[k].y, legAt[k].y, y) * leg[k] * 0.05; dx += (x - legAt[k].x) * t; dz += (z - legAt[k].z) * t; }
     if (head > 0) {
       const u = (y - neck.y) / headH, fz = Math.min(1, Math.max(0, ((z - neck.z) * f.front) / 0.07));
-      const cheek = bell(u, 0.28, 0.2) * head; dx += x * 0.075 * cheek; dz += f.front * 0.0025 * cheek * fz;      // cheeks and jaw
+      const cheek = bell(u, 0.28, 0.2) * head; dx += x * 0.1 * cheek; dz += f.front * 0.0025 * cheek * fz;      // cheeks and jaw
       const chin = bell(u, 0.04, 0.1) * fz * ss(0.06, 0.0, Math.abs(x)) * head; dy -= 0.005 * chin; dz += f.front * 0.004 * chin;      // under the chin
     }
     { const nk = bell(y, neck.y - 0.035, 0.045) * ss(0.085, 0.05, Math.abs(x)) * Math.min(1, trunk + head); dx += x * 0.07 * nk; dz += (z - neck.z) * 0.07 * nk; }
@@ -152,20 +152,24 @@ export function setHeavy(skinned: readonly THREE.SkinnedMesh[], m: Model, hands:
 const caps = new WeakMap<object, THREE.BufferGeometry>();
 let capMaterial: THREE.MeshStandardMaterial | null = null;
 /** a plain grey baseball cap, cut to his own head: a low crown, a short bill, a button. No lettering, no mark. Hair shows below it at the sides and back. */
-export function capGeometry(mesh: THREE.SkinnedMesh, f: Frame): THREE.BufferGeometry {
-  const g = mesh.geometry, P = g.getAttribute('position'), JI = g.getAttribute('skinIndex'), JW = g.getAttribute('skinWeight'), y0 = f.top - 0.078;
+export function capGeometry(meshes: THREE.SkinnedMesh | readonly THREE.SkinnedMesh[], f: Frame): THREE.BufferGeometry {
+  // the band sits just over the ears and brows; the crown clears the hair (a shell of its own, a little proud of the scalp)
+  const y0 = f.top - 0.112;
   let x0 = 9, x1 = -9, z0 = 9, z1 = -9;
-  for (let i = 0; i < P.count; i++) {
+  for (const mesh of Array.isArray(meshes) ? meshes as readonly THREE.SkinnedMesh[] : [meshes as THREE.SkinnedMesh]) { const g = mesh.geometry, P = g.getAttribute('position'), JI = g.getAttribute('skinIndex'), JW = g.getAttribute('skinWeight'); if (!JI) continue; for (let i = 0; i < P.count; i++) {
     let h = 0; for (let c = 0; c < 4; c++) if (JI.getComponent(i, c) === f.head) h += JW.getComponent(i, c);
-    const y = P.getY(i); if (h < 0.9 || y < y0 - 0.012 || y > y0 + 0.03) continue;
+    const y = P.getY(i); if (h < 0.9 || y < y0 - 0.012 || y > y0 + 0.04) continue;
     x0 = Math.min(x0, P.getX(i)); x1 = Math.max(x1, P.getX(i)); z0 = Math.min(z0, P.getZ(i)); z1 = Math.max(z1, P.getZ(i));
-  }
+  } }
   if (x0 > x1) { x0 = -0.085; x1 = 0.085; z0 = -0.1; z1 = 0.1; }
-  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, rx = ((x1 - x0) / 2) * 1.05 + 0.004, rz = ((z1 - z0) / 2) * 1.04 + 0.004, h = f.top - y0 + 0.014;
-  const crown = new THREE.SphereGeometry(1, 16, 6, 0, Math.PI * 2, 0, Math.PI / 2).scale(rx, h, rz).translate(cx, y0, cz);
-  const bill = new THREE.CylinderGeometry(1, 1, 0.007, 14, 1, false, -Math.PI / 2, Math.PI).scale(rx * 0.86, 1, 0.082);
+  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, rx = ((x1 - x0) / 2) * 1.07 + 0.006, rz = ((z1 - z0) / 2) * 1.06 + 0.006, h = f.top - y0 + 0.014;
+  // a cap's crown is fuller at the shoulders than a dome (a dome let the hair through at the upper sides and, made taller, read as a hard hat: seen 31 Dec)
+  const crown = new THREE.SphereGeometry(1, 16, 6, 0, Math.PI * 2, 0, Math.PI / 2), C = crown.getAttribute('position');
+  for (let i = 0; i < C.count; i++) { const r = Math.hypot(C.getX(i), C.getZ(i)); if (r > 1e-6) { const k = Math.pow(r, 0.5) / r; C.setX(i, C.getX(i) * k); C.setZ(i, C.getZ(i) * k); } }
+  crown.computeVertexNormals(); crown.scale(rx, h, rz).translate(cx, y0, cz);
+  const bill = new THREE.CylinderGeometry(1, 1, 0.007, 14, 1, false, -Math.PI / 2, Math.PI).scale(rx * 0.9, 1, 0.088);
   if (f.front < 0) bill.rotateY(Math.PI);
-  bill.rotateX(0.2 * f.front).translate(cx, y0 + 0.006, cz + f.front * rz * 0.8);
+  bill.rotateX(0.2 * f.front).translate(cx, y0 + 0.008, cz + f.front * rz * 0.84);
   const button = new THREE.SphereGeometry(0.009, 6, 4).translate(cx, y0 + h, cz);
   const out = mergeGeometries([crown, bill, button])!;
   crown.dispose(); bill.dispose(); button.dispose();
@@ -177,7 +181,7 @@ function wearCap(entry: object, skinned: readonly THREE.SkinnedMesh[], m: Model,
   if (old) m.head.remove(old);
   if (!on) return;
   let g = caps.get(entry);
-  if (!g) { g = capGeometry(skinned[0], f); caps.set(entry, g); }
+  if (!g) { g = capGeometry(skinned, f); caps.set(entry, g); }
   capMaterial ??= new THREE.MeshStandardMaterial({ color: CAP_GREY, roughness: 0.93, metalness: 0, side: THREE.DoubleSide });
   const cap = new THREE.Mesh(g, capMaterial), sk = skinned[0].skeleton;
   cap.name = 'los-cap'; cap.castShadow = skinned[0].castShadow;
@@ -192,9 +196,11 @@ export const dressLos: (typeof cameoLooks)[string] = (spec, entry, skinned, m, h
   const l = lookOfId(spec.id);
   // the head is in one of the meshes (the first of the closest level, as a rule): the one that reaches highest
   let f = frameOf(skinned[0], m), headed = skinned[0];
-  for (const x of skinned.slice(1, 4)) { const g = frameOf(x, m); if (g.top > f.top + 0.01) { f = g; headed = x; } }
+  let top = f.top;
+  for (const x of skinned.slice(1)) { const g = frameOf(x, m); top = Math.max(top, g.top); if (g.top > f.top + 0.01 && skinned.indexOf(x) < 4) { f = g; headed = x; } }
+  f = { ...f, top };
   wearPictures((entry as { looks?: Record<string, NightPicture> }).looks, new Set(skinned.map((x) => x.material as THREE.MeshStandardMaterial)), [...(l.clean ? ['clean'] : []), ...(l.black ? ['black'] : [])]);
   setHeavy(skinned, m, hands, l.heavy, f.top);
-  wearCap(entry as object, [headed], m, f, l.cap);
+  wearCap(entry as object, [headed, ...skinned.filter((x) => x !== headed)], m, f, l.cap);
 };
 cameoLooks.LosFiesta_Male = dressLos;

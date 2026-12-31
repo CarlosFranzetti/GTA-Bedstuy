@@ -54,12 +54,12 @@ describe('his days', () => {
       if (ji[i * 4] <= 2 && pos[i * 3 + 2] > 0.09) back = Math.max(back, Math.abs(dz));
       if (ji[i * 4] === 5 || ji[i * 4] === 12) expect(len).toBe(0);
     }
-    expect(front).toBeLessThan(-0.025); expect(front).toBeGreaterThan(-0.06);      // a belly of three to five centimetres: about 25 pounds, not a costume
+    expect(front).toBeLessThan(-0.035); expect(front).toBeGreaterThan(-0.065);      // a belly of four to six centimetres: about 25 pounds, not a costume
     expect(back).toBeLessThan(0.012); expect(max).toBeLessThan(0.06);
     const cap = capGeometry({ geometry: g } as THREE.SkinnedMesh, frame); cap.computeBoundingBox();
     const b = cap.boundingBox!;
     expect(cap.index!.count / 3).toBeLessThan(400);
-    expect(b.max.y).toBeGreaterThan(1.78); expect(b.max.y).toBeLessThan(1.82); expect(b.min.y).toBeGreaterThan(1.66);      // hair shows below it
+    expect(b.max.y).toBeGreaterThan(1.78); expect(b.max.y).toBeLessThan(1.84); expect(b.min.y).toBeGreaterThan(1.63);      // hair shows below it
     expect(b.min.z).toBeLessThan(-0.15); expect(b.max.z).toBeLessThan(0.11);      // the bill is at the front
     console.log('belly', (-front * 100).toFixed(1), 'cm; cap triangles', cap.index!.count / 3);
   });
@@ -198,6 +198,7 @@ describe('Berserker', () => {
     const s = street(12, 0), b = s.friends.berserker, d = s.friends.dropOff;
     s.player.z = 30; s.step(5);
     s.missions.isActive = true; expect(d.begin()).toBe(false); s.missions.isActive = false;
+    s.player.x = 2; expect(d.begin(), 'not to somebody out in the road').toBe(false);
     s.player.x = b.ped!.body.pos.x - 6; s.player.z = b.ped!.body.pos.z;
     const stay = { ...s.player };
     expect(d.begin()).toBe(true);

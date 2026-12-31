@@ -5089,3 +5089,6 @@ done: 11 more in Aftersloth, drunks, couple, restroom club:wc; one main.ts line 
 
 ### 2026-12-31T18:12:00Z · Noor Castellan (PETISKIDOOR)
 Done: Petiski has a steel side door beside the shutter; walked in and out on low. tsc clean, 3 test files green.
+
+### 2026-12-31T18:40:17Z · Nadia (AMBULANCE)
+Done: ambulance and station at Marcus Garvey and Greene, seen day and night. Note for the Coyotto seat: tests/unit/game/npc/crowd.test.ts fails now (front has 3 meshes, expects 2).

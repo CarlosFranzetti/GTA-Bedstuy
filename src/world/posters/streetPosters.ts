@@ -23,16 +23,16 @@ export const FIXED_WALLS: Record<'coyotto' | 'plumbing', Wall> = {
 export const HUNG: readonly Hung[] = [
   // `off` is measured in the running game: how far the house's face stands from the line its door is listed on
   // by Aftersloth's street door, dirty and crooked
-  { wall: 'club', u: -1.6, y: 1.55, w: 0.86, tilt: 0.09, id: 'film', off: -1.14 },
+  { wall: 'club', u: -2.25, y: 1.55, w: 0.86, tilt: 0.09, id: 'film', off: -1.14 },
   { wall: 'club', u: 1.65, y: 1.5, w: 0.86, tilt: -0.11, id: 'comic', off: -1.14 },
   { wall: 'club', u: 2.6, y: 1.62, w: 0.7, tilt: 0.05, id: 'repartee', off: -1.14 },
   // outside The Wax Museum
-  { wall: 'deli', u: -4.3, y: 1.55, w: 0.76, tilt: -0.07, id: 'discogs', off: -0.27 },
-  { wall: 'deli', u: -5.2, y: 1.45, w: 0.76, tilt: 0.1, id: 'film', off: -0.27 },
+  { wall: 'deli', u: -2.9, y: 1.55, w: 0.76, tilt: -0.07, id: 'discogs', off: -0.19 },
+  { wall: 'deli', u: -8.2, y: 1.45, w: 0.76, tilt: 0.1, id: 'film', off: -0.19 },
   // Coyotto's blank wall, running to the corner
-  { wall: 'coyotto', u: 5.0, y: 1.6, w: 0.86, tilt: 0.06, id: 'discogs', off: 0.33 },
-  { wall: 'coyotto', u: 6.05, y: 1.5, w: 0.8, tilt: -0.09, id: 'ranyc', off: 0.33 },
-  { wall: 'coyotto', u: 7.0, y: 1.62, w: 0.8, tilt: 0.12, id: 'comic', off: 0.33 },
+  { wall: 'coyotto', u: 5.0, y: 1.6, w: 0.86, tilt: 0.06, id: 'discogs', off: 0.41 },
+  { wall: 'coyotto', u: 6.05, y: 1.5, w: 0.8, tilt: -0.09, id: 'ranyc', off: 0.41 },
+  { wall: 'coyotto', u: 7.0, y: 1.62, w: 0.8, tilt: 0.12, id: 'comic', off: 0.41 },
   // on the shutters across the street
   { wall: 'plumbing', u: -2.6, y: 1.5, w: 0.84, tilt: -0.08, id: 'repartee', off: 0.11 },
   { wall: 'plumbing', u: -1.6, y: 1.58, w: 0.84, tilt: 0.05, id: 'ranyc', off: 0.11 },

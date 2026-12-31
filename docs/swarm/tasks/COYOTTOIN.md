@@ -1,8 +1,8 @@
 # COYOTTOIN (seat Ines Calloway): Coyotto becomes a place you walk into (31 Dec 2026)
 
-STATUS (31 Dec, later): ALL CODE WRITTEN, `tsc` clean, 16 new unit tests pass (`tests/unit/world/coyottoin.test.ts`, `tests/unit/game/npc/coyottoin.test.ts`).
-In-game pictures: being taken (`scripts/dev/coyottoin-shoot.mjs`). Nothing committed by this seat, nothing deployed, not seen by the owner.
-To continue if this seat stops: run the shoot script on a frozen copy (`--root`), look at the frames, fix what is wrong, measure low and medium.
+STATUS (31 Dec, about 19:00 UTC): BUILT AND SEEN in the running game (hosted dev build, real map, low and medium, software drawing,
+stepped by hand). Not committed by this seat, not deployed, not seen by the owner. No phone, no real graphics card, nothing heard,
+no gamepad, the desktop app not run. `src/main.ts` needs NO lines.
 
 ## Plan (files)
 - `src/world/interiors/coyotto/config.ts`: three-free facts: ids, hours (15:00 to 04:00), the two app addresses, the floor plan.
@@ -39,6 +39,37 @@ To continue if this seat stops: run the shoot script on a frozen copy (`--root`)
 - Drink at the bar: $6. Big bathroom by its door: four people. Back to the bar, out to the street at (7.9, 147).
 - Fixed after looking: Lalila's whole muzzle was white (now grey only round the nose, lips and chin); walls a little lighter;
   a bathroom light burnt out one raised arm; two of the bathroom people stood in the stall doors.
+
+## Final numbers (two low runs, one and a half medium runs; whole frame)
+| | bar room, all views | big bathroom |
+|---|---|---|
+| low | 35 to 45 draws, 30k to 46k triangles | 29 draws, 18k to 23k |
+| medium | 43 to 52 draws, 45k to 76k triangles | not measured (see below) |
+Budgets asked: medium under 110 draws and 160k, low under 90 and 100k: inside both, with nine of the crowd, the bartender, two dogs.
+- The longest room update on the way in: 0.48 s (low), 0.55 and 0.70 s (medium), 1.18 s once on low with the box at load 9. It is the
+  one step at full black that builds the room. Of it 0.36 to 0.52 s is the host's `onChange` (the room's record starting, the same
+  call every room with music makes); the room's own build is about 0.1 to 0.2 s. No other step over 0.1 s.
+- Medium: the first full run never booted (other seats' jobs had the memory: car files failed to allocate, 15 minute timeout); the
+  second took 19 pictures and then the page crashed in the script's photobooth step (it drew 100 full frames in a row); a third run,
+  photobooth only, was clean on medium: four frames, strip shown, 842 MB of heap. So the bathroom, the links and the walk back out
+  were seen on low only.
+- Sheets: `docs/swarm/teams/sheets/coyottoin-bar.jpg`, `-booths.jpg`, `-lalila.jpg`, `-back.jpg` (medium frames where they exist, low
+  for the strip, bathroom, banner close-up and the game's own camera). Tool: `scripts/dev/coyottoin-shoot.mjs` (`--root` a frozen
+  copy, `--only photo`).
+
+## Weak points, seen or known
+- People in rooms have no bodies in the world (as in the shops and the arcade): the player can walk through them and the dogs.
+- The game's own camera at the bar ended up behind the bartender looking back at the player in one picture (`own-bar`): people are
+  not camera blockers.
+- The player's model stands in the photobooth, he does not sit; his own pose does not change between frames (the lens does the silliness).
+- Lalila is a low-polygon dog of tubes: black, deep chest, folded ears, grey nose and chin, brown eyes, pale collar with a tag. The
+  eyes are small; from across the room she reads as a black dog with a pale collar. Petting heals 2, once a visit.
+- The single bathrooms are free about 2 times in 5 (changes every ten game minutes): going into the tiny room was tested by unit
+  test only, not seen in a picture.
+- Sitting in the booth (the `couch` spot), the doorman's new lines, a gamepad, touch: not tried in the running game.
+- The Discogs Stream address is not in that repository's README or vercel.json (it is in its docs); neither address was opened.
+- The pavement crowd and the people inside are the same names on different figures: both exist at once (one cannot see both).
+- Walls are quite dark above the dado; his eye decides.
 
 ## main.ts
 None needed so far.

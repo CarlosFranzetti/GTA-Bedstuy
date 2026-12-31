@@ -691,8 +691,8 @@ export class Friends {
       handsTo(m, holdHand, at, y, h, [[-0.27, 0.84, -0.02], [lo[0] + (hi[0] - lo[0]) * b, lo[1] + (hi[1] - lo[1]) * b, lo[2] + (hi[2] - lo[2]) * b]]);
       return;
     }
-    // arms folded while he waits for nobody; unfolded when somebody comes up to talk
-    if ((f.doing === 'coyotto' || f.doing === 'arcade' || f.doing === 'stoop') && this.dist(at) > 3.5) { m.group.updateMatrixWorld(true); handsTo(m, holdHand, at, y, h, FOLDED, 1, -0.9); }
+    // thumbs in his pockets while he waits for nobody; hands out when somebody comes up to talk
+    if ((f.doing === 'coyotto' || f.doing === 'arcade' || f.doing === 'stoop') && this.dist(at) > 3.5) { m.group.updateMatrixWorld(true); handsTo(m, holdHand, at, y, h, FOLDED, 1, -0.25); }
   }
 
   /** FRIENDS4: he bought a record today (friendsInside.ts); three days on, one of his turns up in the shop's sold-back crate */

@@ -760,6 +760,7 @@ export function buildCarModel(type: VehicleType, spec: VehicleSpec, materials: I
   group.userData.carStyle = st;
   group.userData.carVariant = variant;
   group.userData.carLevel = lv; // read by carDamage.ts (the cheap path on 'lite')
+  if (openSet(st)) group.userData.openSet = true; // CARS6
   group.userData.cabin = parts.cabin; // where the seats and wheel are (read by scripts/dev/carcabin-sheet.html)
   group.userData.buildLodModel = (): CarModel => buildCarModel(type, spec, materials, variant, st, true, look, seed);
   const own: THREE.Material[] = [];

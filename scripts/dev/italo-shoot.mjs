@@ -72,30 +72,34 @@ try {
     let c = await go('wax', 14, [10, 45]); if (c) await shot('italo-wax', c, [4.5, 2.4, -8], [0.5, 1, 0]);
     c = await go('club', 23, [56, -5]); if (c) await shot('italo-club', c, [4, 2.4, -8], [0, 1, 0]);
   }
-  if (only.includes('night') || only.includes('drive')) {
+  if (only.includes('night')) {
     await page.evaluate(() => window.__gtaDebug.clearFreeCam());
     car = await go('night', 46.5 % 24, [12, 170]);
     if (only.includes('night') && car) { await shot('italo-night', car, [-2.3, 1.5, -4.2]); await shot('italo-night-front', car, [-2.4, 1.4, 4.2]); }
   }
-  if (only.includes('drive') && car) {
-    const door = (open) => page.evaluate((open) => { const d = window.__gtaDebug, c = d.traffic.npc.friends.italo.car; c.setDoor(-1, open, true); c.update(1 / 60); }, open);
-    await door(0.9);
-    await shot('italo-door', car, [-3.6, 1.7, -1.6], [-0.6, 0.7, 0.1]);
-    await door(0);
+  if (only.includes('drive')) {
+    await page.evaluate(() => window.__gtaDebug.clearFreeCam());
+    car = await go('for-drive', 10, [9, 162]);
+    const enter = await page.evaluate(async () => {
+      const d = window.__gtaDebug, c = d.traffic.npc.friends.italo.car;
+      const at = c.doorPos(); d.teleport(at.x - 0.3, at.z, 0); d.step(5);
+      const got = d.player.tryEnter(d.traffic.vehicles);
+      d.step(20);
+      return { got: got?.spec.name ?? null, door: c.doorOpen(-1) };
+    });
+    console.log('enter', JSON.stringify(enter));
+    await shot('italo-door', car, [-3.6, 1.9, -1.8], [-0.6, 0.7, 0.1]);
     const r = await page.evaluate(async () => {
       const d = window.__gtaDebug, k = d.traffic.npc.friends, c = k.italo.car;
-      d.setHour(11); d.clearFreeCam();
-      d.teleport(c.body.pos.x - 1.4, c.body.pos.z, 0); d.step(10);
-      const got = d.player.tryEnter(d.traffic.vehicles);
+      d.clearFreeCam();
       for (let i = 0; i < 240 && !d.player.inVehicle; i++) d.step(1);
-      const said = [];
       const before = { x: c.body.pos.x, z: c.body.pos.z };
-      d.input?.keys; window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW', key: 'w' }));
-      for (let i = 0; i < 90; i++) d.step(1);
+      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW', key: 'w' }));
+      for (let i = 0; i < 100; i++) d.step(1);
+      const hud = document.body.textContent.match(/Los Fiesta's ride[^.]*\.[^.]*\./)?.[0] ?? null;
       window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW', key: 'w' }));
       const moved = Math.hypot(c.body.pos.x - before.x, c.body.pos.z - before.z);
-      const hud = document.body.innerText.match(/ITALO[^\n]*/g);
-      return { got: got?.spec.name, inVehicle: d.player.inVehicle, moved, told: k.italo.told, hud, taken: k.italo.taken, car: { x: c.body.pos.x, z: c.body.pos.z, h: c.body.heading } };
+      return { inVehicle: d.player.inVehicle, moved, told: k.italo.told, hud, taken: k.italo.taken, car: { x: c.body.pos.x, z: c.body.pos.z, h: c.body.heading } };
     });
     console.log('drive', JSON.stringify(r));
     await shot('italo-drive', r.car, [-2.6, 2.1, -5.5], [0, 0.9, 0]);

@@ -61,7 +61,7 @@ try {
   const said = () => page.evaluate(() => { const s = window.__said ?? []; window.__said = s.slice(s.length); return s; });
   const STOOP = [10.7, 34], away = [9.3, 50];
 
-  if (only.includes('looks')) for (const key of ['', 'c', 'b', 'k', 'cb', 'ck', 'bk', 'cbk']) {
+  if (only.includes('looks')) for (const key of arg('looks', ',c,b,k,cb,ck,bk,cbk').split(',')) {
     console.log('look', key || 'base', JSON.stringify(await go(10.5, away, ['los'], key)));
     await shot(`look-${key || 'base'}`, [8.25, 1.5, 34.7], [STOOP[0], 1.08, STOOP[1]]);
     if (key === 'k' || key === 'cbk') await shot(`look-${key}-head`, [9.75, 1.72, 34.35], [STOOP[0], 1.66, STOOP[1]]);
@@ -69,7 +69,7 @@ try {
   if (only.includes('heavy')) for (const key of ['', 'h', 'bh']) {
     console.log('look', key || 'base', JSON.stringify(await go(10.5, away, ['los'], key)));
     await page.evaluate(() => { window.__gtaDebug.traffic.npc.friends.karate(null); });
-    await shot(`heavy-${key || 'base'}-side`, [10.7, 1.3, 31.3], [STOOP[0], 1.05, STOOP[1]]);
+    await shot(`heavy-${key || 'base'}-side`, [10.7, 1.25, 32.1], [STOOP[0], 1.15, STOOP[1]]);
     await shot(`heavy-${key || 'base'}-front`, [8.25, 1.5, 34.0], [STOOP[0], 1.08, STOOP[1]]);
   }
   if (only.includes('karate')) {

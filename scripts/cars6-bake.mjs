@@ -113,7 +113,7 @@ function simplify(g, target, err) {
   return compact(g, idx);
 }
 // shares of the budget per level (triangles of the body; the game's four wheels come on top)
-const BUDGET = { close: { paint: 5600, glass: 500, lampHead: 180, lampTail: 180, details: 3800 }, mid: { paint: 2100, glass: 160, lampHead: 60, lampTail: 60, details: 650 } };
+const BUDGET = { close: { paint: 5600, glass: 500, lampHead: 180, lampTail: 180, details: 3800 }, mid: { paint: 2700, glass: 260, lampHead: 50, lampTail: 50, details: 900 } };
 
 function bake(key, src) {
   const soup = {};
@@ -204,9 +204,9 @@ function bake(key, src) {
   const tris = { close: 0, mid: 0 }, all = new THREE.Box3();
   for (const lv of ['close', 'mid']) {
     for (const [name, target] of Object.entries(BUDGET[lv])) {
-      let g = simplify(weld(soup[name]), target, lv === 'mid' ? 0.06 : 0.012);
+      let g = simplify(weld(soup[name]), target, lv === 'mid' ? 0.025 : 0.012);
       // a part that would not come down within the close error gets a looser one (cabins of many small pieces)
-      if (g.idx.length / 3 > target * 1.3) g = simplify(g, target, lv === 'mid' ? 0.2 : 0.04);
+      if (g.idx.length / 3 > target * 1.3) g = simplify(g, target, lv === 'mid' ? 0.08 : 0.04);
       const nv = g.p.length / 3, P = new Int16Array(nv * 3), N = new Int8Array(nv * 3), C = new Uint8Array(nv * 3);
       for (let i = 0; i < nv * 3; i++) { P[i] = Math.round(g.p[i] / header.unit); N[i] = Math.round(g.n[i] * 127); C[i] = Math.round(g.c[i] * 255); }
       all.union(box(g.p));

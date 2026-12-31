@@ -64,8 +64,8 @@ export function karate(m: HumanModel, hold: Hold, at: { x: number; z: number }, 
   handsTo(m, hold, at, ground, heading, move.hands, w);
 }
 
-/** arms folded, as a man who is waiting for nobody in particular */
-export const FOLDED: Move['hands'] = [[0.13, 1.2, -0.2], [-0.12, 1.16, -0.23]];
+/** thumbs in his pockets, as a man who is waiting for nobody in particular (folded arms were tried and read as a gesture) */
+export const FOLDED: Move['hands'] = [[-0.16, 0.97, -0.1], [0.16, 0.97, -0.1]];
 /** the taco: [down by the chest, up at the mouth] for the right hand; the left hangs */
 export const TACO_HAND = { low: [0.17, 1.14, -0.3], high: [0.05, 1.5, -0.2] } as const;
 /** how far the taco is up at `t` seconds: a bite about every seven */
