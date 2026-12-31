@@ -19,6 +19,9 @@ step tsc sh -c "npx tsc --noEmit > $OUT/tsc.log 2>&1"
 export VITE_VERCEL_CHECK=1
 step "hosted build" sh -c "VITE_HOSTED=1 npx vite build --outDir $OUT/dist --emptyOutDir > $OUT/bh.log 2>&1"
 step "single build" sh -c "npx vite build --outDir $OUT/dist-single --emptyOutDir > $OUT/bs.log 2>&1"
+# What Vercel builds from: the tree WITHOUT the paths in .vercelignore. On 31 Dec a deploy failed there because the game imported from a
+# folder that file left out, and the builds above, made from the whole tree, could not see it.
+step "deploy-source build" sh -c "rm -rf $OUT/vsrc && python3 $ROOT/scripts/dev/deploy-source.py $OUT/vsrc && ln -s $ROOT/node_modules $OUT/vsrc/node_modules && cd $OUT/vsrc && VITE_HOSTED=1 npx vite build --outDir $OUT/vsrc-dist --emptyOutDir > $OUT/bv.log 2>&1; r=\$?; rm -rf $OUT/vsrc $OUT/vsrc-dist; exit \$r"
 step "no build variables" sh -c "test -d $OUT/dist && test -f $OUT/dist-single/index.html && ! grep -rl VITE_VERCEL $OUT/dist $OUT/dist-single > $OUT/envleak.log"
 BYTES=$(stat -c %s "$OUT/dist-single/index.html" 2>/dev/null || echo 0)
 echo "single-file bytes $BYTES of 12000000" >> "$R"; [ "$BYTES" -gt 12000000 ] || [ "$BYTES" -eq 0 ] && FAIL=1

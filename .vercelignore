@@ -1,10 +1,10 @@
 # Not needed to build the hosted game (src, public, index.html and the config files are). Keeps each deployment's source small.
+# The arcade folder is NOT here: the walk-in arcade (ARCADEIN) imports its games from it, and a build without it fails (31 Dec).
 /playtests
 /docs
 /tests
 /native
 /scripts
-/arcade
 /cache
 /dist
 /dist-hosted
