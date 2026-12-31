@@ -24,6 +24,7 @@ import { resolveVehicleSources } from '@/entities/models/gltf/VehicleSource';
 import { Cutscenes, throopAnchor } from '@/game/cutscene/Cutscenes';
 import { CutsceneView } from '@/game/cutscene/view';
 import { cutsceneRows, newGameScenes, takeOpeningDue } from '@/game/cutscene/settings';
+import { intimateRows } from '@/ui/story/storySettings';
 import { poiSpot } from '@/game/missions/content/places';
 import { TrafficSystem } from '@/game/TrafficSystem';
 import { CopSystem } from '@/game/CopSystem';
@@ -961,7 +962,7 @@ const menu = new Menu(overlay, {
     ['Records owned', String(inventory.records.length)], ['Wanted level', String(wanted.stars)]] }),
   missionLog: () => missionLogOf(missions),
   hdVoices: { get: () => audio.hdVoices, set: (v) => audio.setHdVoices(v), label: () => audio.hdLabel },
-  gameRows: [...tutorialRows(tutorial, () => menu.close()), ...cutsceneRows(), { id: 'blood', label: 'Blood', kind: 'toggle', def: () => true, desc: 'Blood on or off: a few dark drops on a hard hit, a pool under someone knocked out, marks on the pavement that fade. Off removes all of it.', get: () => bloodOn(), set: ((v: boolean) => setBlood(v)) as RowSpec['set'] }],
+  gameRows: [...tutorialRows(tutorial, () => menu.close()), ...cutsceneRows(), ...intimateRows(), { id: 'blood', label: 'Blood', kind: 'toggle', def: () => true, desc: 'Blood on or off: a few dark drops on a hard hit, a pool under someone knocked out, marks on the pavement that fade. Off removes all of it.', get: () => bloodOn(), set: ((v: boolean) => setBlood(v)) as RowSpec['set'] }],
 });
 panels.register({ id: 'menu', isOpen: () => menu.isOpen, close: () => menu.close(), back: () => menu.back(), keepsEscape: () => menu.keepsEscape });
 panels.register({ id: 'map', isOpen: () => map.isOpen, close: () => map.close(), insideOf: 'menu' });
