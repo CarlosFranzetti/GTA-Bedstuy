@@ -184,7 +184,7 @@ export const CLUB_ATLAS: AtlasDef = {
     banner: art(384, 96, (g, w, h) => {
       g.clearRect(0, 0, w, h);
       const rnd = seeded(88);
-      g.fillStyle = '#c9c2ae'; g.beginPath(); g.moveTo(3, 8); for (let x = 48; x <= w - 3; x += 48) g.lineTo(x, 4 + rnd() * 12); g.lineTo(w - 6, h - 8); for (let x = w - 54; x > 0; x -= 48) g.lineTo(x, h - 5 - rnd() * 13); g.fill();
+      g.fillStyle = '#c9c2ae'; g.beginPath(); g.moveTo(3, 8); for (let x = 48; x <= w - 3; x += 48) g.lineTo(x, 4 + rnd() * 12); g.lineTo(w - 3, 7); g.lineTo(w - 6, h - 8); for (let x = w - 54; x > 0; x -= 48) g.lineTo(x, h - 5 - rnd() * 13); g.fill();
       grime(g, w, h - 14, rnd, 40, 0.18);
       signLetter(g, 'KEEP THE FLOOR DAMP', w / 2, h / 2, 34, '#c8336a', '#3a0f24', 'rgba(0,0,0,0.35)', w - 34);
       g.strokeStyle = 'rgba(200,51,106,0.7)'; g.lineWidth = 2; for (const x of [70, 141, 262]) { g.beginPath(); g.moveTo(x, 62); g.lineTo(x + 1, 68 + rnd() * 18); g.stroke(); }
@@ -642,7 +642,7 @@ export function dressClub(deps: RoomDeps): ClubDress {
     { x: -3.6, y: 1.2, z: -6.55, r: 1.3, power: 0.9, color: pink }, { x: 3.6, y: 1.2, z: -6.55, r: 1.3, power: 0.8, color: cyan }, { x: 0, y: 3.0, z: -6.4, r: 1.2, power: 0.7, color: pink },
     { x: -5.6, y: 3.6, z: -4.8, r: 1.5, power: 0.55, color: violet }, { x: 5.6, y: 3.6, z: -4.8, r: 1.5, power: 0.55, color: cyan },
     { x: -1.0, y: 2.3, z: 6.6, r: 1.5, power: 1.1, color: red }, { x: hx - 0.5, y: 1.75, z: 0.2, r: 1.0, power: 0.75 }, { x: hx - 0.5, y: 1.75, z: 2.8, r: 1.0, power: 0.7 },
-    { x: -hx + 1.2, y: 2.6, z: 0.9, r: 1.6, power: 0.6, color: violet }, { x: 0, y: 3.9, z: -0.5, r: 2.6, power: 0.26, color: violet }, { x: 3.5, y: 3.6, z: 4.5, r: 1.9, power: 0.42, color: pink }, { x: -4.5, y: 3.6, z: 4.8, r: 1.9, power: 0.38, color: cyan },
+    { x: -hx + 1.2, y: 2.6, z: 0.9, r: 1.6, power: 0.6, color: violet }, { x: -hx + 1.7, y: 1.7, z: -2.4, r: 1.1, power: 0.8 }, { x: -hx + 1.7, y: 1.7, z: 2.8, r: 1.1, power: 0.7, color: pink }, { x: -4.6, y: 1.8, z: 5.6, r: 1.1, power: 0.7 }, { x: 0, y: 3.9, z: -0.5, r: 2.6, power: 0.26, color: violet }, { x: 3.5, y: 3.6, z: 4.5, r: 1.9, power: 0.42, color: pink }, { x: -4.5, y: 3.6, z: 4.8, r: 1.9, power: 0.38, color: cyan },
   ];
   bakeLight(k, { w: W, d: D, h: H, ambient: [0.175, 0.16, 0.215], lamps, feet });
   const group = k.finish(deps.materials);

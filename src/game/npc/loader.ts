@@ -58,7 +58,7 @@ export async function loadNpcLife(o: LoadOptions): Promise<NpcLife> {
   }
   if (TACO_ON && CROWD_ON && o.real && o.cameo) {   // STREET2: the man who says sorry to bother you, outside the truck and the bar
     const { Asker } = await import('./asker');
-    npc.asker = new Asker({ host: o.cameo, events: o.events });
+    npc.asker = new Asker({ host: o.cameo, events: o.events, hush: (s) => npc.crowd?.hush(s) });
   }
   return npc;
 }

@@ -48,6 +48,7 @@ try {
   const step = async (rounds, n = 6, wait = 60) => { for (let i = 0; i < rounds; i++) await page.evaluate(async ([n, wait]) => { window.__gtaDebug.step(n); window.__gtaDebug.interiors.update(0.1); /* the doors and the machines move with the frame loop, not with step */ await new Promise((r) => setTimeout(r, wait)); }, [n, wait]); };
   const press = async (key) => { await page.keyboard.down(key); await step(1); await page.keyboard.up(key); };
   await page.evaluate(() => { const d = window.__gtaDebug; d.setHour(21); d.teleport(-9.2, 138.2, -Math.PI / 2); }); await step(30, 10, 100);
+  await page.evaluate(() => { window.__heard = []; for (const t of ['keydown', 'keyup']) window.addEventListener(t, (e) => window.__heard.push(`${t}:${e.code}:${e.repeat}`), true); });
   await step(4); await press('KeyF'); await step(25, 3, 250);
   const where = () => page.evaluate(() => { const d = window.__gtaDebug; return { inside: d.interiors.current, x: +d.player.body.pos.x.toFixed(1), z: +d.player.body.pos.z.toFixed(1), prompt: d.interiors.prompt(d.player.body.pos) }; });
   console.log('room', JSON.stringify(await where()));
@@ -57,8 +58,11 @@ try {
     const [x, z, yaw] = CAB[id];
     await page.evaluate(([px, pz, h]) => window.__gtaDebug.teleport(px, pz, h), [3900 + x + 1.33 * Math.sin(yaw), 3000 + z + 1.33 * Math.cos(yaw), yaw + Math.PI]); await step(2);
     await press('KeyF');
-    for (let i = 0; i < 40 && !(await isOpen()); i++) await step(1, 6, 100);
-    if (!(await isOpen())) throw new Error(`no screen for ${id}`);
+    for (let i = 0; i < 40 && !(await isOpen()); i++) {
+      await step(1, 6, 100);
+      if (i === 15) { console.log(`\n${id}: no screen yet; keys heard`, await page.evaluate(() => JSON.stringify(window.__heard.slice(-6))), 'pressing again'); await press('KeyF'); }
+    }
+    if (!(await isOpen())) throw new Error(`no screen for ${id}: ${JSON.stringify(await page.evaluate(() => { const d = window.__gtaDebug; return { menu: d.menu.isOpen, panel: d.panels.top?.id ?? null, locked: d.interiors.locked, body: document.body.className, focus: document.activeElement?.tagName, prompt: d.interiors.prompt(d.player.body.pos), inside: d.interiors.current, cash: d.inventory.cash, items: d.inventory.items(), x: d.player.body.pos.x, z: d.player.body.pos.z }; }))}`);
     await page.waitForTimeout(900);
   };
   const walk = async () => { await page.keyboard.press('Escape'); await page.waitForTimeout(250); if (await isOpen()) throw new Error('Esc did not leave'); await step(2); };
@@ -74,6 +78,10 @@ try {
   const shot = (name) => page.screenshot({ path: `${out}/${name}.jpg`, type: 'jpeg', quality: 88 });
   const metrics = async () => { await cdp.send('HeapProfiler.collectGarbage'); const m = Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((x) => [x.name, x.value])); return { documents: m.Documents, nodes: m.Nodes, listeners: m.JSEventListeners, frames: page.frames().length, running: [...sounds.values()].filter((s) => s === 'running').length, contexts: sounds.size }; };
 
+  if (a.includes('--probe')) {
+    const state = (tag) => page.evaluate((tag) => { const i = window.__gtaDebug.input; return `${tag} gate=${i.gateClosed} held=[${[...i.rawDown]}] ignored=[${[...i.suppressed]}]`; }, tag);
+    for (const id of ['ld1', 'terry']) { await sit(id); console.log(await state(`${id} open`)); await walk(); console.log(await state(`${id} left`)); await sit('tadpole'); await walk(); }
+  }
   await room('cab-wall', [-1.6, 1.85, -0.4], [-6, 1.05, -0.7]);
   await room('cab-wide', [1.8, 2.2, 2.4], [-4.2, 0.9, -2.2]);
   await room('cab-south', [-3.3, 1.6, 0.0], [-6, 1.15, 1.2]);
@@ -99,7 +107,7 @@ try {
 
   const before = await metrics();
   for (let i = 0; i < sittings; i++) for (const id of ['tadpole', 'terry', 'ld1']) {
-    await sit(id); if (id !== 'ld1') { await page.keyboard.press('Space'); await page.waitForTimeout(250); } await walk();
+    process.stdout.write(`${i}:${id} `); await sit(id); if (id !== 'ld1') { await page.keyboard.press('Space'); await page.waitForTimeout(250); } await walk();
   }
   await page.waitForTimeout(1500);
   console.log('before', JSON.stringify(before)); console.log(`after ${sittings} sittings at each`, JSON.stringify(await metrics()));

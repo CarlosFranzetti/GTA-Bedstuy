@@ -24,7 +24,8 @@ try {
   await page.waitForFunction(() => window.__gtaReady === true, null, { timeout: 15 * 60_000 });
   await page.evaluate(() => { window.__gtaDebug.renderer.domElement.style.visibility = 'hidden'; });
   await page.waitForTimeout(2000); await page.keyboard.press('Space'); await page.waitForTimeout(1500);
-  await page.evaluate(() => { window.__gtaDebug.stopLoop(); });
+  // the captions are drawn by the game's own loop: leave it running for that one
+  if (!only.includes('caption')) await page.evaluate(() => { window.__gtaDebug.stopLoop(); });
   /** stand at `at`, load round `look`, step until the placed people are there */
   const go = (hour, at, look, n = 45) => page.evaluate(async ({ hour, at, look, n }) => {
     const d = window.__gtaDebug;
@@ -50,7 +51,7 @@ try {
     if (save) writeFileSync(`${out}/${name}.jpg`, Buffer.from(r.url.split(',')[1], 'base64'));
     console.log(name, q, 'draws', r.total, 'tris', r.tris, '| no people or cars: draws', r.bare, 'tris', r.bareTris);
   };
-  await go(12, [-6, 290], [0, 270], 10);
+  if (!only.includes('caption')) await go(12, [-6, 290], [0, 270], 10);
   if (only.includes('measure')) for (const [tag, hour] of [['day', 13], ['night', 22]]) {
     console.log(tag, JSON.stringify(await go(hour, [-8, 168], [9, 143])));
     await shot(`m-front-${tag}`, [-5.2, 3.0, 143], [11, 2.4, 143]);

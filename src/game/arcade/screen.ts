@@ -189,7 +189,8 @@ export const arcadeScreen = {
     const hello = (): void => { for (const m of listenMessages(id)) frame.contentWindow?.postMessage(m, PLAYER_ORIGIN); };
     // keys are read here, ahead of the city; leaving waits for the key to come up, as for the games
     const key = (e: KeyboardEvent): void => {
-      e.stopImmediatePropagation();
+      // key-ups pass: the city must hear the F that opened this come up, or it thinks it is still held and eats the next press
+      if (e.type === 'keydown') e.stopImmediatePropagation();
       if (e.code !== 'Escape' && e.code !== 'KeyQ') return;
       e.preventDefault();
       if (e.type === 'keyup') this.close();

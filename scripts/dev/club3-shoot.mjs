@@ -82,6 +82,8 @@ try {
     writeFileSync(`${out}/${name}.jpg`, Buffer.from(r.url.split(',')[1], 'base64'));
     console.log(name, 'draws', r.total, 'tris', r.tris, r.at ? 'player x,z camera x,y,z ' + JSON.stringify(r.at) : '');
   };
+  const only = arg('only', '');
+  if (only !== 'fx') {
   await shot('room-door', club, [0.3, 2.9, 6.4], [-0.6, 1.3, -4], 12);
   await shot('room-booth', club, [-1.5, 2.55, -6.8], [1.0, 0.9, 1.0], 11);
   await shot('walls-west', club, [-3.4, 2.1, 0.6], [-9, 1.7, 0.2], 8);
@@ -93,6 +95,9 @@ try {
   await shot('speaker', club, [2.2, 2.0, -1.8], [5.4, 1.5, -5.8], 8);
   await shot('speakers', club, [0, 2.6, 2.6], [0, 1.3, -5.8], 8);
 
+  }
+  if (only === 'views') { console.log(JSON.stringify({ errors })); await browser.close(); srv.kill(); process.exit(errors.length ? 1 : 0); }
+  await shot('sofas', club, [-5.6, 1.7, -1.9], [-8.6, 0.8, -0.6], 8);
   // ---- the speakers and the player
   const run = (o) => page.evaluate(async (o) => {
     const d = window.__gtaDebug; const { playerDaze } = await import('/src/core/playerDaze.ts');

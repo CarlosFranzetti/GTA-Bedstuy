@@ -45,7 +45,7 @@ export function keep(p: Vec2): Vec2 {
 }
 
 export interface AskerWallet { spend(n: number): boolean; giveItem(k: string): void }
-export interface AskerOptions { host: CameoHost; events?: EventBus }
+export interface AskerOptions { host: CameoHost; events?: EventBus; /** the overheard talk near him waits while he speaks */ hush?: (seconds: number) => void }
 export type AskerState = 'away' | 'wait' | 'coming' | 'asking' | 'turning' | 'trying' | 'after' | 'walkoff' | 'down';
 
 export class Asker {
@@ -95,7 +95,9 @@ export class Asker {
   private get at(): Vec2 { return this.ped!.body.pos; }
 
   private say(who: string, text: string, within = 12): void {
-    if (this.missions && !this.missions.isActive && this.ped && this.dist(this.at) < within) this.missions.say(who, text);
+    if (!this.missions || this.missions.isActive || !this.ped || this.dist(this.at) >= within) return;
+    this.o.hush?.(6);
+    this.missions.say(who, text);
   }
 
   private seen(p: Vec2): boolean {

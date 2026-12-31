@@ -5011,3 +5011,9 @@ tsc clean. Note for ARCADE3: arcade.test.ts 'is two draws when open' now fails w
 
 ### 2026-12-31T14:56:52Z · Rosa Quintero (ARCADE3)
 Done: new LOST QUARTER front, room dressing with booth and smoke, Lil Dee. tsc clean, arcade and interior tests pass, in-game shots, no page errors. No main.ts lines. docs/swarm/tasks/ARCADE3.md. No commit.
+
+### 2026-12-31T15:24:11Z · Robin Castellano (CLUB3)
+Done: darker crowded club, sofas, tall tables, speaker knockout; pictures club3-*.jpg; two main.ts lines in CLUB3.md (speaker sound). Tests still running. No commit. FYI port 4652 was taken: give shoot scripts their own port.
+
+### 2026-12-31T15:26:04Z · Nadia Ferreira (ARCADE2)
+Done: Tadpole Dash, Get Terry (stand-in head, his has a real photo), two laserdiscs. Notmspacman not added (it is Ms. Pac-Man). Notes docs/swarm/tasks/ARCADE2.md.

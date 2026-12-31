@@ -595,6 +595,9 @@ export class Crowd {
 
   private say(who: string, text: string): void { if (this.missions && !this.missions.isActive) this.missions.say(who, text); }
 
+  /** STREET2: somebody is speaking to the player: no overheard talk on top of it */
+  hush(seconds: number): void { this.nextSpeak = Math.max(this.nextSpeak, this.clock + seconds); this.reply = null; }
+
   /** friends' talk, for whoever stands near enough to hear */
   private chatter(): void {
     if (this.clock < this.nextSpeak || this.reply || this.offering) return;
