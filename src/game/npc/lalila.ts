@@ -15,7 +15,7 @@ type V = [number, number, number];
 type T = [x: number, y: number, z: number, rx: number, ry: number];
 export type DogPose = 'sit' | 'lie' | 'stand' | 'walk0' | 'walk1' | 'walk2' | 'walk3';
 export interface DogLook { scale: number; coat: string; top: string; muzzle: string; grey: number; ears: 'fold' | 'up'; eye: string; collar: string; chest: number }
-export const LALILA_LOOK: DogLook = { scale: 1, coat: '#262220', top: '#3a3532', muzzle: '#d2ccc2', grey: 1, ears: 'fold', eye: '#7a4a22', collar: '#e2d6b4', chest: 1.12 };
+export const LALILA_LOOK: DogLook = { scale: 1, coat: '#262220', top: '#3a3532', muzzle: '#aaa49b', grey: 1, ears: 'fold', eye: '#7a4a22', collar: '#e2d6b4', chest: 1.12 };
 export const BISCUIT_LOOK: DogLook = { scale: 0.64, coat: '#b5843c', top: '#8a5c28', muzzle: '#e6d2ae', grey: 0.3, ears: 'up', eye: '#3a2412', collar: '#8d2f2a', chest: 1 };
 
 class Soup {
@@ -35,7 +35,7 @@ class Soup {
         const g = (s / sides) * Math.PI * 2, cx = Math.cos(g), sy = Math.sin(g);
         const q: V = [p[0] + side.x * cx * p[3] + up.x * sy * p[4], p[1] + side.y * cx * p[3] + up.y * sy * p[4], p[2] + side.z * cx * p[3] + up.z * sy * p[4]];
         const ny = side.y * cx + up.y * sy; // how much this corner faces the ceiling: the light in the room comes from above
-        this.c.set(paint(i, ny)).multiplyScalar(0.62 + 0.5 * Math.max(0, ny) + 0.1 * Math.max(0, cx * side.x));
+        this.c.set(paint(i, ny)).multiplyScalar(0.5 + 0.42 * Math.max(0, ny) + 0.08 * Math.max(0, cx * side.x)); // a dim room
         ring.push(q); rc.push([this.c.r, this.c.g, this.c.b]);
       }
       rings.push(ring); cols.push(rc);
@@ -103,7 +103,8 @@ export function dogHead(look: DogLook): THREE.BufferGeometry {
   // the grey-white of an older dog's face: round the nose, the lips and the chin, fading up the muzzle
   const face = (ring: number, up: number): string => {
     if (ring < 3) return up > 0.55 ? look.top : look.coat;
-    const pale = ring >= 5 ? 1 : ring === 4 ? (up < 0.35 ? 1 : 0.55) : up < -0.2 ? 0.8 : 0.15;
+    // rings: 3 the stop, 4 the bridge, 5 mid muzzle, 6 and 7 the nose end. Grey round the nose, along the lips and under the chin only.
+    const pale = ring >= 6 ? (up > 0.6 ? 0.55 : 1) : ring === 5 ? (up > 0.25 ? 0.12 : 0.85) : ring === 4 ? (up < -0.3 ? 0.6 : 0.05) : 0;
     return `#${new THREE.Color(look.coat).lerp(new THREE.Color(look.muzzle), Math.min(1, pale * (0.35 + 0.65 * g))).getHexString()}`;
   };
   s.tube([[0, 0.015, 0.05, 0.012, 0.012], [0, 0.03, 0.01, 0.06, 0.058], [0, 0.036, -0.065, 0.069, 0.065], [0, 0.022, -0.118, 0.057, 0.053], [0, 0.002, -0.16, 0.041, 0.04], [0, -0.008, -0.225, 0.034, 0.032], [0, -0.008, -0.262, 0.025, 0.024], [0, -0.006, -0.272, 0.003, 0.003]], face, 9);

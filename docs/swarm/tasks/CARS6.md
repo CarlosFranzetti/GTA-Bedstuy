@@ -60,3 +60,34 @@ Drawn L x W x H unchanged for every type (within 0.01; the taxi roof sign is the
 * The hatch still reads between hatch and small wagon from the side: its roof is long.
 * Door positions for entering are unchanged (door glass u values move with the cab; the walk-to points were not checked).
 * Evidence: `scratchpad/cars6/lineup/before-side.jpg` / `after-side.jpg` (16 types, same cameras), `pair-sedans-*.jpg`, `pair-trucks-side.jpg` (top before, bottom after), `p1-all.jpg`, `s1-all.jpg`, `u1-all.jpg` (side, front and rear three-quarter of the new bodies).
+
+
+---
+
+# CARS6, second use of the number (31 Dec 2026, seat Ines Varga): open models for the cars he voted down
+
+Status: table written; bake and loader in progress. His votes: `scripts/dev/guide/review-data.json` (35 lofted cars down).
+The models he voted UP are the found-car cards from HUNTCARS (not in the game until now, except the sedan behind `?opencars=1`).
+All proposals: Daniel Zhabotinsky, https://sketchfab.com/DanielZhabotinsky , licence "CC Attribution" (CC BY 4.0), read on 31 Dec from
+`api.sketchfab.com/v3/models/<uid>`; page `https://sketchfab.com/3d-models/<uid>`; files from the Objaverse mirror. Triangles = source.
+
+| voted-down car(s) | model | uid | source tris / glb |
+|---|---|---|---|
+| Sedan | Fairheaven LT '80 | e2678da920cc4be68dbc193727919ffb | 19.7k / 8.0 MB |
+| Yellow cab | Canyon '75 Taxi | 9e8f92a215784f3d8aaaaeab1bef54c4 | 20.0k / 8.7 MB |
+| Police car | Fairheaven LT '80 Cop Cruiser | 61766c1e6e1e4b2b803c174f33433a74 | 19.5k / 8.6 MB |
+| SUV, Big SUV, Crossover, Police SUV | Generic SUV ("urban10") | 2866efdfa943484391ef8313768e074d | 16.6k / 1.6 MB |
+| Pickup | Generic 90s light pickup | 6c48c94be8974dc7a5932f697c0ba68f | 21.1k / 7.2 MB |
+| Mini truck | Doutrive '78 | 30700a84311c4bea9ef722f0773ce92a | 24.6k / 9.3 MB |
+| Hatchback, Hot hatch | Modern hatchback ("ace11") | 055ff8a21b8d4d279debca089e2fafcd | 18.4k / 3.3 MB |
+| Wagon | Fairheaven SW '84 | aa0becb6e854422596cac6b21bf79787 | 19.5k / 8.3 MB |
+| Town car, Livery car, Luxury saloon | Riverside '88 | 8509a7f82665442592627940b7a1cfab | 19.3k / 7.7 MB |
+| Electric saloon | Generic sedan 2010 ("kiri10") | 7fd6e15785fa4aa9bfd6e31eb7c97ba6 | 13.0k / 1.4 MB |
+| Muscle car, Pony car | Phoenix 455 '71 | 955edc733c6d44fabc0ad7c246a15896 | 25.9k / 7.6 MB |
+| Tuner coupe | Tiara GT '83 Tuned | 59a0eaaa2af144b2956957e7032d0221 | 18.6k / 1.7 MB |
+| Classic, Donk | Negotiator '80 | 892b2684fb37442299bfad9222cf331c | 19.7k / 8.3 MB |
+| Cargo van, Panel van, Dollar van, Taxi van, Minivan | Shvan '92 (a full-size van, not a minivan) | 09d718c9cf72401b8534d265a06a803f | 23.0k / 8.6 MB |
+| City bus | none taken: own.guest "town bus" (CC BY) is 55k triangles and poor; he did vote its card up | 14fe03d792914d51b6c6250b393c44fd | 55.5k / 4.0 MB |
+| Rear-engine coupe, Convertible, Wedge truck, Limousine, Hearse, Tow truck, Street sweeper, Bucket truck | none found | | |
+
+Budget (the one the 26 Dec car kept): close about 12.3k triangles, middle about 4k, one file about 240 kB, fetched; medium and high only.

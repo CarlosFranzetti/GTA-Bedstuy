@@ -96,7 +96,7 @@ describe('the crowd inside', () => {
 describe('Lalila', () => {
   it('is a black dog with a grey-white muzzle and a pale collar, a few hundred triangles a pose', () => {
     const lum = (hex: string): number => { const c = new THREE.Color(hex); return c.r + c.g + c.b; };
-    expect(lum(LALILA_LOOK.coat)).toBeLessThan(0.1); expect(lum(LALILA_LOOK.muzzle)).toBeGreaterThan(1.5); expect(lum(LALILA_LOOK.collar)).toBeGreaterThan(1.5);
+    expect(lum(LALILA_LOOK.coat)).toBeLessThan(0.1); expect(lum(LALILA_LOOK.muzzle)).toBeGreaterThan(0.9); expect(lum(LALILA_LOOK.collar)).toBeGreaterThan(1.5);
     expect(LALILA_LOOK.ears).toBe('fold'); expect(LALILA_LOOK.grey).toBe(1);
     for (const pose of ['sit', 'lie', 'stand', 'walk1'] as const) {
       const b = dogBody(LALILA_LOOK, pose), p = b.body.getAttribute('position');

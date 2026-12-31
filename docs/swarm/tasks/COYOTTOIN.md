@@ -1,6 +1,8 @@
 # COYOTTOIN (seat Ines Calloway): Coyotto becomes a place you walk into (31 Dec 2026)
 
-STATUS (17:40 UTC): BUILDING. Nothing committed by this seat, nothing deployed, nothing seen yet. This file is kept current.
+STATUS (31 Dec, later): ALL CODE WRITTEN, `tsc` clean, 16 new unit tests pass (`tests/unit/world/coyottoin.test.ts`, `tests/unit/game/npc/coyottoin.test.ts`).
+In-game pictures: being taken (`scripts/dev/coyottoin-shoot.mjs`). Nothing committed by this seat, nothing deployed, not seen by the owner.
+To continue if this seat stops: run the shoot script on a frozen copy (`--root`), look at the frames, fix what is wrong, measure low and medium.
 
 ## Plan (files)
 - `src/world/interiors/coyotto/config.ts`: three-free facts: ids, hours (15:00 to 04:00), the two app addresses, the floor plan.
@@ -23,6 +25,20 @@ STATUS (17:40 UTC): BUILDING. Nothing committed by this seat, nothing deployed, 
   `.claude/skills/prod-check/SKILL.md`). Neither address was opened from here.
 - Colours used: RA-NYC near-black `#08090A`, white block with black "RA", cyan `hsl(186 92% 52%)`; Discogs Stream dark blue-black
   `hsl(220 15% 8%)`, blue `hsl(200 90% 50%)`. Drawn by us; no logo file of theirs is used.
+
+## Seen and measured so far (low tier, real map, software drawing, stepped by hand; 31 Dec about 17:40 UTC)
+- Street door at 10:00: prompt "Closed. Coyotto opens 3 PM to 4 AM", no entry, shutter down. At 22:00: "F  Enter COYOTTO", shutter up.
+- In by the door: room `coyotto`, nine of the crowd plus the bartender on realistic bodies, both dogs. No page errors.
+- Low: 35 to 45 draws, 30k to 47k triangles in every view of the bar; big bathroom 29 draws, 18k to 20k triangles.
+- Longest room update on the way in: 1.18 s (the step that builds the room behind the black screen; the box had a load of 9).
+  The room's own geometry and light bake take 0.10 to 0.18 s in node; the rest is being looked for (medium run).
+- The regular spins from the customers' side when asked (`spinning` = front), the bartender from behind (back); records turn then.
+- Lalila: prompt "F  Pet Lalila", line with her name on screen, health +2, state petted then follow (1.7 m) then home, sitting.
+- Photobooth: prompt, player locked for 4.5 s, four frames, strip on screen, gone after 6.5 s, nothing in localStorage.
+- Banner and poster: the action key called `window.open` with the two addresses, `_blank`, `noopener,noreferrer` (stubbed in the script).
+- Drink at the bar: $6. Big bathroom by its door: four people. Back to the bar, out to the street at (7.9, 147).
+- Fixed after looking: Lalila's whole muzzle was white (now grey only round the nose, lips and chin); walls a little lighter;
+  a bathroom light burnt out one raised arm; two of the bathroom people stood in the stall doors.
 
 ## main.ts
 None needed so far.

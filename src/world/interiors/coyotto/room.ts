@@ -52,7 +52,7 @@ export function buildCoyottoRoom(deps: RoomDeps): Room {
   skin(k, COYOTTO_ATLAS, 'floor', [-HX, 0, HZ], [W, 0, 0], [0, 0, -D], 1.3, 2);
   sheet(k, [-HX, H, -HZ], [W, 0, 0], [0, 0, D], '#16110f', 0.8);
   for (const [o, u] of [[[-HX, 0, -HZ], [W, 0, 0]], [[HX, 0, HZ], [-W, 0, 0]], [[-HX, 0, HZ], [0, 0, -D]], [[HX, 0, -HZ], [0, 0, D]]] as Array<[P, P]>) {
-    sheet(k, [o[0], 1.05, o[2]], u, [0, H - 1.05, 0], '#4a1e1c', 0.6);
+    sheet(k, [o[0], 1.05, o[2]], u, [0, H - 1.05, 0], '#5a2420', 0.6);
     skin(k, COYOTTO_ATLAS, 'wood', o, u, [0, 1.05, 0], 1.05, 2, 0.8);
   }
   // the street door in the south wall, and the small window beside it with the night in it
@@ -184,13 +184,13 @@ export function buildCoyottoRoom(deps: RoomDeps): Room {
       if (prev) rod(k, prev, p, 0.008, '#14100c');
       const hue = ['#ffd08a', '#ff8a6a', '#ffe6b0', '#ffb05a'][(i + seed) % 4];
       k.box(p[0], p[1] - 0.05, p[2], 0.04, 0.05, 0.04, hue, true);
-      if (i % 4 === 2) lamps.push({ x: p[0], y: p[1] - 0.1, z: p[2], r: 1.1, power: 0.3 });
+      if (i % 6 === 3) lamps.push({ x: p[0], y: p[1] - 0.1, z: p[2], r: 1.3, power: 0.36 });
       prev = p;
     }
   };
   run([-1.2, H - 0.12, HZ - 0.2], [-1.0, H - 0.12, -HZ + 0.2], 30, 0); run([0.8, H - 0.1, HZ - 0.2], [0.6, H - 0.1, -3.2], 22, 1); run([0.6, H - 0.1, -3.2], [HX - 0.1, H - 0.14, -5.6], 7, 2);
 
-  bakeLight(k, { w: W, d: D, h: H, ambient: [0.2, 0.165, 0.15], lamps, feet });
+  bakeLight(k, { w: W, d: D, h: H, ambient: [0.27, 0.215, 0.195], lamps, feet });
   const group = k.finish(deps.materials);
   group.name = 'coyotto-in';
   const artMat = (group.getObjectByName('art') as THREE.Mesh | undefined)?.material as THREE.MeshBasicMaterial | undefined;

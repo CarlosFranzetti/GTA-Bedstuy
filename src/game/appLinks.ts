@@ -16,7 +16,8 @@ export const APPS: Record<AppId, { name: string; url: string }> = {
 export interface AppSpot { app: AppId; x: number; z: number; r: number }
 
 const spots = new Map<string, AppSpot>();
-/** the app whose prompt is up, and until when (the HUD asks about 15 times a second; a stale one is not armed) */
+/** the app whose prompt is up, and until when. Every HUD refresh (every 4th frame) re-arms or disarms it; the time limit is
+ *  only for when the refresh stops (paused, a lost tab), and is long enough for a machine drawing a few frames a second */
 let armed: AppId | null = null, until = 0, openedAt = -1e9, listening = false;
 const now = (): number => (typeof performance === 'undefined' ? Date.now() : performance.now());
 
@@ -38,7 +39,7 @@ export const appLinks = {
   /** `id` keeps a rebuilt room from piling up spots */
   add(id: string, spot: AppSpot): void { spots.set(id, spot); listen(); },
   clear(): void { spots.clear(); armed = null; },
-  /** the HUD line for where the player stands, '' when no poster is in reach; `busy` (a menu is up) disarms */
+  /** the HUD line for where the player stands, '' when no poster is in reach; `busy` (a menu is up, another prompt is showing, at the wheel) disarms */
   prompt(pos: { x: number; z: number }, key = 'F', busy = false): string {
     armed = null;
     if (busy) return '';
@@ -48,7 +49,7 @@ export const appLinks = {
       if (d <= s.r && d < best) { best = d; armed = s.app; }
     }
     if (!armed) return '';
-    until = now() + 400;
+    until = now() + 1500;
     return `${key}  Open ${APPS[armed].name} (new tab)`;
   },
   use(): boolean { return typeof window !== 'undefined' && open(); },

@@ -110,7 +110,7 @@ function cameoPeople(): Plugin {
       server.middlewares.use((req, res, next) => {
         const pic = /\/art\/painted\/([a-z-]+\.webp)$/.exec((req.url ?? '').split('?')[0]!), from = pic && dirs.find((d) => existsSync(`${d}/painted/${pic[1]}`));
         if (pic && from) { void readFile(`${from}/painted/${pic[1]}`).then((b) => { res.setHeader('Content-Type', 'image/webp'); res.end(b); }, next); return; }
-        const m = /\/rocket\/((?:low\/)?)([a-z0-9_]+\.(?:glb|mask\.png|night\.webp|json))$/.exec((req.url ?? '').split('?')[0]!);
+        const m = /\/rocket\/((?:low\/)?)([a-z0-9_]+\.(?:glb|mask\.png|[a-z]+\.webp|json))$/.exec((req.url ?? '').split('?')[0]!);
         if (!m) return next();
         const [, set, file] = m as unknown as [string, string, string];
         const dir = dirs.find((d) => existsSync(`${d}/${set}${file}`));
@@ -126,8 +126,8 @@ function cameoPeople(): Plugin {
       for (const set of ['', 'low/']) {
         await mkdir(`${out}/${set}`, { recursive: true });
         for (const dir of dirs)
-          for (const e of await rows(`${dir}/${set}index.json`) as { file: string; mask: string; night?: { file: string } }[])
-            for (const f of [e.file, e.mask, ...(e.night ? [e.night.file] : [])]) await copyFile(`${dir}/${set}${f}`, `${out}/${set}${f}`);
+          for (const e of await rows(`${dir}/${set}index.json`) as { file: string; mask: string; night?: { file: string }; looks?: Record<string, { file: string }> }[])
+            for (const f of [e.file, e.mask, ...(e.night ? [e.night.file] : []), ...Object.values(e.looks ?? {}).map((l) => l.file)])      // FRIENDS4: a friend's other looks await copyFile(`${dir}/${set}${f}`, `${out}/${set}${f}`);
         await writeFile(`${out}/${set}index.json`, await merged(set, `${out}/${set}index.json`));
       }
     },

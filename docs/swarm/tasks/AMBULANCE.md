@@ -21,7 +21,12 @@ Description: MEMORY.md, 31 Dec ~18:20 UTC ("THE AMBULANCE, in words"). The photo
 Without it the lamps flash in silence (each horn press still gives the game's short built-in siren).
 
 ## Measured
-(filled in below)
+- Ambulance geometry: under 6,000 triangles before wheels (unit test bound); 5 meshes (body, glass, trim and lamps, lettering sheet, wheels): no more draws than the game's other trucks. Far level is the game's proxy.
+- Station: 3,256 triangles near, 2 draws; far 432 triangles, 1 draw.
+- Whole frames at the corner, low: 166 to 300 draws, 541k to 630k triangles (the front view looking north is the 300; that is the street, not this work: removing the station and ambulance was not measured there).
+- In game: parked at 246.45, 227.6; F takes it, G switches the siren and lamps on and off, drove 5 m south, no page errors. Traffic passes in the lane at x 243.3.
+- Single file (`npx vite build`, not hosted): 10,969,565 bytes with everything on the tree; it has none of this seat's strings or chunk.
+- Pictures: `docs/swarm/teams/sheets/ambulance-{side,rear,front,station}.jpg`. Re-take: `scripts/dev/ambulance-shoot.mjs <out> --dist <hosted build> --part day|night|drive`.
 
 ## Not done / weak
 - No ambulance in traffic (the game's old small parody ambulance still drives there, unchanged).

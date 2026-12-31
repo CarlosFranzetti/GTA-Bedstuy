@@ -22,7 +22,7 @@ try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   await page.route('**/*', (r) => { const h = new URL(r.request().url()).hostname; return h === 'localhost' || h === '127.0.0.1' ? r.continue() : r.abort(); });
   page.on('pageerror', (e) => errors.push(String(e).slice(0, 300)));
-  page.on('console', (m) => { if (m.type() === 'warning' && m.text().startsWith('coyotto')) errors.push(m.text().slice(0, 300)); });
+  page.on('console', (m) => { if (m.type() === 'warning' && m.text().startsWith('coyotto')) errors.push(m.text().slice(0, 300)); if (m.text().startsWith('no door')) console.log(m.text()); });
   await page.addInitScript(() => { window.__opened = []; window.open = (...x) => { window.__opened.push(x); return null; }; });
   await page.goto(`http://localhost:${port}/?perf=0&q=${q}&map=real${extra}`, { waitUntil: 'commit', timeout: 300_000 });
   await page.waitForFunction(() => window.__gtaReady === true, null, { timeout: 15 * 60_000 });
@@ -34,9 +34,10 @@ try {
     const d = window.__gtaDebug;
     for (let i = 0; i < 80 && !d.traffic.npc?.crowd; i++) { d.step(10); await new Promise((r) => setTimeout(r, 250)); }
     d.teleport(6.5, 147, Math.PI / 2);
+    const rw = window.__gtaRealWorld?.(); await rw?.streamer?.settle(8.6, 147, 2); await rw?.landmarks?.settle(8.6, 147, 2);
     let at = null;
     for (let i = 0; i < 150 && !at; i++) { d.step(10); await new Promise((r) => setTimeout(r, 200)); const f = d.traffic.npc?.crowd?.front; if (f && d.interiors.doorAt({ x: f.door.x, z: f.door.z })) at = { x: f.door.x, z: f.door.z }; }
-    if (!at) return null;
+    if (!at) { console.log('no door: crowd ' + !!d.traffic.npc?.crowd + ' front ' + !!d.traffic.npc?.crowd?.front + ' inside ' + !!d.traffic.npc?.crowd?.inside); return null; }
     const shut = () => !!d.traffic.npc.crowd.front.group.getObjectByName('coyotto-shutter')?.visible;
     d.setHour(10); d.step(30); const closed = { prompt: d.interiors.prompt(at), entered: d.interiors.tryEnter(at), shutter: shut() };
     d.setHour(22); d.step(30); const open = { prompt: d.interiors.prompt(at), shutter: shut(), id: d.interiors.doorAt(at) };
@@ -68,6 +69,7 @@ try {
   const inside = await page.evaluate(async (at) => {
     const d = window.__gtaDebug;
     d.teleport(at.x, at.z, Math.PI / 2); d.step(10);
+    const dd = d.interiors.d, tm = {}; for (const k of ['onChange', 'teleport', 'onFade']) { const f = dd[k]; if (f) dd[k] = (...x) => { const t0 = performance.now(); const r = f(...x); tm[k] = +((tm[k] ?? 0) + performance.now() - t0).toFixed(0); return r; }; }
     const ok = d.interiors.interact({ x: at.x, z: at.z });
     let worst = 0, n = 0; const long = [];
     const tick = () => { const a = performance.now(); d.interiors.update(1 / 20); const ms = performance.now() - a; worst = Math.max(worst, ms); if (ms > 40) long.push(n + ':' + ms.toFixed(0)); n++; };
@@ -77,7 +79,7 @@ try {
     for (let i = 0; i < 100 && !(c?.folk && c?.dogs && c?.photo); i++) { tick(); await new Promise((r) => setTimeout(r, 200)); }
     for (let i = 0; i < 200 && c.folk.people.filter(Boolean).length < c.folk.count; i++) { tick(); d.step(1); await new Promise((r) => setTimeout(r, 100)); }
     const p = d.player.body.pos;
-    return { ok, room: d.interiors.current, worst: +worst.toFixed(0), long, people: c.folk.people.map((f) => f ? (f.m.group.userData.rocket ?? 'own') : null), tender: c.folk.tender ? (c.folk.tender.m.group.userData.rocket ?? 'own') : null,
+    return { ok, room: d.interiors.current, worst: +worst.toFixed(0), long, ofWhich: tm, people: c.folk.people.map((f) => f ? (f.m.group.userData.rocket ?? 'own') : null), tender: c.folk.tender ? (c.folk.tender.m.group.userData.rocket ?? 'own') : null,
       dogs: [!!c.dogs.lalila, !!c.dogs.other], player: [+(p.x - 4020).toFixed(2), +(p.z - 3000).toFixed(2)] };
   }, door.at);
   console.log('inside', JSON.stringify(inside));
@@ -110,7 +112,7 @@ try {
     return { prompt, used, said: c.dogs.said, state: c.dogs.state, healed: +(d.vitals.health - low).toFixed(1), text: (document.body.innerText.match(/[^\n]*Lalila[^\n]*/g) || []).slice(0, 2) };
   });
   console.log('pet', JSON.stringify(pet));
-  await frame('lalila-pet', O, [-0.15, 0.85, 3.75], [-1.35, 0.45, 2.5], { player: true, run: 2 });
+  await frame('lalila-pet', O, [-0.45, 0.95, 1.05], [-1.15, 0.6, 2.6], { player: true, run: 2 });
   await frame('lalila-close', O, [-0.75, 0.6, 3.35], [-1.43, 0.42, 2.45], { run: 2 });
   await frame('lalila-side', O, [-1.3, 0.5, 3.7], [-1.43, 0.36, 2.45], { run: 2 });
   const follow = await page.evaluate(async () => {

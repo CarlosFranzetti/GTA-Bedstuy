@@ -1,4 +1,4 @@
-/** DEKALB3 (31 Dec): the new fronts hold together, Petiski's street door stays shut and nothing new stands on a walk. */
+/** DEKALB3 (31 Dec): the new fronts hold together, Petiski is entered by its side door and nothing new stands on a walk. */
 import { describe, expect, it } from 'vitest';
 import { DEKALB_TODAY_RUNS, DEKALB_TODAY_SITES } from '@/world/landmarks/facadeKit/dekalbToday';
 import { validateFacade } from '@/world/landmarks/facadeKit/record';
@@ -8,6 +8,7 @@ import { LANDMARKS7, DEKALB_SOUTH_Z } from '@/world/landmarks/landmarks7';
 import { INTERIORS } from '@/world/interiors/defs';
 import { installShops } from '@/world/interiors/shops/install';
 import { shutPetiskiStreetDoor } from '@/world/interiors/shops/petiski';
+import { PETISKI_DOOR_A } from '@/world/landmarks/facadeKit/dekalbTodayArt';
 
 describe('DEKALB3', () => {
   it('every record can be built and every front lies on its building', () => {
@@ -26,10 +27,11 @@ describe('DEKALB3', () => {
     }
     for (const r of DEKALB_TODAY_SITES) expect(r.site.az).toBe(DEKALB_SOUTH_Z);
   });
-  it('Petiski is shut from the street, with its line, once the real map has said so', () => {
+  it('Petiski is entered by the side door beside its shutter, at all hours', () => {
     installShops(); shutPetiskiStreetDoor();
-    const d = INTERIORS['shop:petiski'];
-    expect([0, 9, 12, 20].some((h) => d.hours!(h))).toBe(false);
-    expect(d.shut).toContain('shutter');
+    const d = INTERIORS['shop:petiski'], s = LANDMARKS7.find((r) => r.id === 'petiski-brasiski')!.site;
+    expect(d.hours).toBeUndefined();
+    expect(d.door.x).toBeCloseTo(s.ax - s.w + PETISKI_DOOR_A, 5);
+    expect([d.door.z, d.door.outX, d.door.outZ]).toEqual([s.az, 0, 1]);
   });
 });

@@ -14,6 +14,7 @@ import { INTERIORS, type InteriorId } from '@/world/interiors/defs';
 import type { RoomGuest } from '@/world/interiors/guests';
 import type { Beat, Room, Spot } from '@/world/interiors/rooms';
 import { holdHand, type Friends } from './friends';
+import { bagProp, dropProp } from './friendsMoves';
 
 export const INSIDE_LINES = {
   club: [
@@ -47,6 +48,18 @@ export const ASIDE = { x: -2.05, z: -6.25 } as const;
 /** the top of the decks, and how far a hand's middle stays above it */
 export const DECK_TOP = 1.357;
 const DECK = { x: 0.4, z: -5.62, y: DECK_TOP + 0.045 };
+/**
+ * FRIENDS4: he buys one. From the crate to the counter, a word and the money, then out of the door with a paper bag: [seconds from the
+ * start, x, z] in the room's own coordinates (the counter's customer side is by the 'counter' spot of shops/deli.ts; the door is in the south wall).
+ */
+export const BUY_WAY: ReadonlyArray<readonly [number, number, number]> = [[0, -2.55, 1.6], [1.2, -2.3, 2.15], [4.4, 0.75, 2.0], [5.2, 0.95, 1.25], [9.2, 0.95, 1.25], [10, 0.6, 2.0], [12.4, 0, 3.35]];
+export const BUY = { pays: 5.4, bag: 8.2, ends: 12.4, after: 22, line: 'This one. And the paper bag, not the plastic.', keeper: 'Six dollars. The sleeve alone is worth five.' } as const;
+/** where he is on that way at `t`, and which way he faces (walking: where he goes; at the counter: the till, to the east) */
+export function buyAt(t: number): { x: number; z: number; face: number; walking: boolean } {
+  let i = 0; while (i < BUY_WAY.length - 2 && BUY_WAY[i + 1][0] <= t) i++;
+  const a = BUY_WAY[i], b = BUY_WAY[i + 1], k = Math.min(1, Math.max(0, (t - a[0]) / (b[0] - a[0]))), walking = hyp(b[1] - a[1], b[2] - a[2]) > 0.05 && t < BUY.ends;
+  return { x: a[1] + (b[1] - a[1]) * k, z: a[2] + (b[2] - a[2]) * k, face: walking ? Math.atan2(b[1] - a[1], -(b[2] - a[2])) : Math.PI / 2, walking };
+}
 const roomOf: Partial<Record<InteriorId, Place>> = { club: 'club', deli: 'shop' };
 const smooth = (k: number): number => { const c = Math.min(1, Math.max(0, k)); return c * c * (3 - 2 * c); };
 
@@ -80,6 +93,11 @@ export class FriendsInside implements RoomGuest {
   aside = 0;
   private look = 0;
   private age = 0;
+  /** FRIENDS4: seconds into buying a record (below 0: not), the bag in his hand, and that he has left for this visit */
+  buyT = -1;
+  private bag: THREE.Group | null = null;
+  private left = false;
+  private said = 0;
 
   constructor(private readonly friends: Friends, private readonly solid?: (b: Body2D, on: boolean) => void) {}
 
@@ -99,7 +117,7 @@ export class FriendsInside implements RoomGuest {
 
   leave(): void {
     this.take();
-    this.room = null; this.place = null; this.materials = null; this.atBooth = false; this.aside = 0;
+    this.room = null; this.place = null; this.materials = null; this.atBooth = false; this.aside = 0; this.left = false;
   }
 
   booth(): void { if (this.model && this.place === 'club') this.atBooth = true; }
@@ -141,7 +159,7 @@ export class FriendsInside implements RoomGuest {
     if (i >= 0) room.spots.splice(i, 1);
     if (this.body) { this.solid?.(this.body, false); this.body = null; }
     if (this.place === 'club') room.makeWay?.(false);
-    this.model = null; this.spot = null; this.joints = []; this.look = 0;
+    this.model = null; this.spot = null; this.joints = []; this.look = 0; this.buyT = -1; dropProp(this.bag); this.bag = null;
   }
 
   update(dt: number, t: number, beat: Beat): void {
@@ -151,7 +169,17 @@ export class FriendsInside implements RoomGuest {
     const seen = (): boolean => this.friends.seen(this.world(at.x, 0, at.z));
     if (this.model && !this.wanted() && !this.atBooth && !seen()) this.take();
     // due now, or his body has only just come: never in front of the player's eyes (the first moment is still behind the black screen)
-    else if (!this.model && this.wanted() && this.friends.bodyReady(this.friends.los) && (this.age < 0.2 || !seen())) this.put();
+    else if (!this.model && !this.left && this.wanted() && this.friends.bodyReady(this.friends.los) && (this.age < 0.2 || !seen())) this.put();
+    // FRIENDS4: once the player has watched him dig for a while, he takes one to the counter (once a day)
+    if (this.model && this.place === 'shop') {
+      if (this.buyT < 0 && this.age > BUY.after && !this.friends.hasBought) { this.buyT = 0; this.said = 0; }
+      else if (this.buyT >= 0) {
+        this.buyT += dt;
+        if (this.said === 0 && this.buyT > BUY.pays) { this.said = 1; this.friends.caption(this.friends.los.who, BUY.line); }
+        if (this.said === 1 && this.buyT > BUY.pays + 2.2) { this.said = 2; this.friends.caption('Counter', BUY.keeper); }
+        if (this.buyT >= BUY.ends) { this.friends.bought(); this.left = true; this.take(); return; }      // out of the door with it
+      }
+    }
     if (!this.model) return;
     if (this.atBooth) {
       const p = this.friends.playerPos, o = this.room.group.position;
@@ -165,11 +193,13 @@ export class FriendsInside implements RoomGuest {
     for (const j of this.joints) { j.o.quaternion.copy(j.q); j.o.position.copy(j.p); }
     this.aside += Math.sign((this.atBooth ? 1 : 0) - this.aside) * Math.min(Math.abs((this.atBooth ? 1 : 0) - this.aside), dt / 1.6);
     const out = smooth(this.aside), moving = this.aside > 0 && this.aside < 1;
-    const x = at.x + (this.place === 'club' ? (ASIDE.x - at.x) * out : 0), z = at.z + (this.place === 'club' ? (ASIDE.z - at.z) * out : 0);
-    m.group.position.set(x, at.y, z);
+    let x = at.x + (this.place === 'club' ? (ASIDE.x - at.x) * out : 0), z = at.z + (this.place === 'club' ? (ASIDE.z - at.z) * out : 0), stride = moving;
+    const buy = this.buyT >= 0 ? buyAt(this.buyT) : null;
+    if (buy) { x = buy.x; z = buy.z; stride = buy.walking; }
+    m.group.position.set(x, at.y, z); m.group.rotation.y = -(buy ? buy.face : at.face);
     if (this.body) { this.body.pos.x = o.x + x; this.body.pos.z = o.z + z; }
     this.look = Math.max(0, this.look - dt);
-    if (moving) { const s = Math.sin(t * 7) * 0.35; m.legs[0].rotation.x = s; m.legs[1].rotation.x = -s; m.knees[0].rotation.x = -Math.max(0, s); m.knees[1].rotation.x = -Math.max(0, -s); }
+    if (stride) { const s = Math.sin(t * 7) * 0.35; m.legs[0].rotation.x = s; m.legs[1].rotation.x = -s; m.knees[0].rotation.x = -Math.max(0, s); m.knees[1].rotation.x = -Math.max(0, -s); }
 
     // the head and back
     const pulse = Math.pow(1 - beat.phase, 2) * (beat.dark ? 0.3 : 1);
@@ -181,13 +211,14 @@ export class FriendsInside implements RoomGuest {
       lean = -0.1 * (1 - out) - 0.025 * pulse;
       m.rig.position.y += -0.014 * pulse;
     } else {
-      const c = this.lift(t).up;
+      const c = buy ? 0 : this.lift(t).up;
       pitch = -0.38 + 0.1 * c + 0.015 * Math.sin(t * 2.1);
       yaw = Math.sin(t * 0.6) * 0.07;
       lean = -0.1 + 0.05 * c;
       m.rig.position.y += Math.sin(t * 1.5) * 0.005;
     }
-    if (this.look > 0) { const p = this.friends.playerPos, want = Math.atan2(p.x - o.x - x, -(p.z - o.z - z)); let d = want - at.face; d = Math.atan2(Math.sin(d), Math.cos(d)); yaw = -Math.max(-1.1, Math.min(1.1, d)); pitch = 0.12 * Math.sin(t * 9); }
+    if (buy) { pitch = 0; lean = 0; yaw = 0; }
+    if (this.look > 0 && !buy) { const p = this.friends.playerPos, want = Math.atan2(p.x - o.x - x, -(p.z - o.z - z)); let d = want - at.face; d = Math.atan2(Math.sin(d), Math.cos(d)); yaw = -Math.max(-1.1, Math.min(1.1, d)); pitch = 0.12 * Math.sin(t * 9); }
     m.torso.rotation.x += lean; m.head.rotation.x += pitch; m.head.rotation.y += yaw;
 
     // the hands, each to a point of the room
@@ -211,6 +242,22 @@ export class FriendsInside implements RoomGuest {
         if (side === 0 && wave > 0) at_.lerp(this.world(0.36, 2.05 + 0.08 * pulse, -5.85, down), wave);
         if (out > 0) at_.lerp(rest(side, down), out);
         hand(side, at_);
+      }
+    } else if (buy) {
+      // FRIENDS4: the record under his right arm to the counter, held out there, then a paper bag from his hand to the door
+      const paid = this.buyT > BUY.bag, give = smooth((this.buyT - 4.6) / 0.8) * smooth((BUY.bag - this.buyT) / 0.8);
+      hand(0, rest(0, at_));
+      rest(1, at_); if (give > 0) at_.lerp(m.group.localToWorld(down.set(0.2, 1.08, -0.42)), give);
+      hand(1, at_);
+      if (paid && !this.bag) { this.bag = bagProp(); this.room!.group.add(this.bag); }
+      const h = (m.group.userData.hands as { holdR?: THREE.Vector3 } | undefined)?.holdR, thing = paid ? this.bag : this.lp;
+      if (this.lp) this.lp.visible = !paid;
+      if (thing) {
+        m.arms[1].updateMatrixWorld(true);
+        m.elbows[1].localToWorld(h ? thing.position.copy(h) : thing.position.set(0, -0.28, 0));
+        this.room!.group.worldToLocal(thing.position);
+        thing.rotation.set(0, -buy.face + Math.PI / 2, 0);
+        if (!paid) thing.position.y += 0.1 - 0.1 * give;
       }
     } else {
       const lift = this.lift(t);

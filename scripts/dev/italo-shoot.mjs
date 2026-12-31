@@ -66,6 +66,10 @@ try {
     await shot('italo-front', car, [-2.4, 1.4, 4.2]);
     await shot('italo-side', car, [-5.4, 1.2, 0]);
     await shot('italo-inside', car, [-1.5, 1.45, -0.1], [0, 0.85, 0.55]);
+    const door = (open) => page.evaluate((open) => { const d = window.__gtaDebug, c = d.traffic.npc.friends.italo.car; c.setDoor(-1, open, true); c.update(1 / 60); }, open);
+    await door(0.9);
+    await shot('italo-door', car, [-3.6, 1.7, -1.6], [-0.6, 0.7, 0.1]);
+    await door(0);
   }
   if (only.includes('spots')) {
     if (car) await shot('italo-street', car, [3.6, 2.2, -8.5], [0, 0.8, 0]);

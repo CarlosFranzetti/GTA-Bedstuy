@@ -223,7 +223,7 @@ export function buildDressing(): Dressing {
   made(light, new THREE.MeshBasicMaterial({ map, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }), 'arcade-glow');
 
   // POSTERS: a dirty comic-cover poster on the back wall, crooked, half hidden by the machine pulled out in front of it
-  if (POSTERS_ON) { const p = posterMesh('comic', 0.82, 0.13); p.position.set(1.62, 1.38, -ROOM_D / 2 + 0.02); group.add(p); }
+  if (POSTERS_ON) { const p = posterMesh('comic', 0.82, 0.13); p.position.set(1.2, 1.36, -ROOM_D / 2 + 0.02); group.add(p); }
 
   // ---------------------------------------------------------------- smoke: a slow layer under the lamps and a curl off the tray
   let haze: THREE.Mesh | null = null, curl: THREE.Points | null = null;

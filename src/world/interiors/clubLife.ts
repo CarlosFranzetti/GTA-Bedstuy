@@ -15,7 +15,7 @@ export interface Place { role: Role; x: number; z: number; heading: number; seat
 
 const N = 0, E = Math.PI / 2, W = -Math.PI / 2;
 /** the couple's sofa (the south one, facing north) and how far each sits from its middle: kissing, or only talking */
-export const COUPLE = { x: -5.2, z: 6.42, close: 0.215, apart: 0.52 } as const;
+export const COUPLE = { x: -5.2, z: 6.42, close: 0.26, apart: 0.52 } as const;
 /** in the order they arrive; room coordinates */
 export const EXTRAS: readonly Place[] = [
   { role: 'kissWest', x: COUPLE.x - COUPLE.close, z: COUPLE.z, heading: N, seat: 0.45 },
@@ -87,10 +87,10 @@ export function createClubLife(deps: ClubLifeDeps): ClubLife {
     const p = EXTRAS[i];
     m.group.position.set(p.x, 0, p.z); m.group.rotation.y = -p.heading;
     people[i] = m;
-    if (p.seat) { drops[i] = sitPose(m, p.seat); m.group.traverse((o) => { o.frustumCulled = false; }); }
+    if (p.seat) drops[i] = sitPose(m, p.seat); // left to be culled: a sitter is inside a standing body's bounds
     // the far skin from a few metres: these stand about the walls and there are many of them
     const lod = m.group.getObjectByName('pedLod') as THREE.LOD | undefined;
-    if (lod?.levels[2]) lod.levels[2].distance = 8;
+    if (lod?.levels[2]) lod.levels[2].distance = 5;
     g.add(m.group);
   };
 
@@ -116,7 +116,7 @@ export function createClubLife(deps: ClubLifeDeps): ClubLife {
           m.torso.rotation.set(0.04, -side * 0.34, 0);
           m.head.rotation.set(side * 0.06 + Math.sin(t * 1.1) * 0.03, -side * 0.95, -side * 0.2 - sway);
           // the west one's arm goes round behind the other's shoulders; the other's hand rests on his knee
-          if (side > 0) { m.arms[1].rotation.set(-0.05, 0, 1.75); m.elbows[1].rotation.x = 1.15 + sway; m.arms[0].rotation.set(0.45, 0, -0.1); m.elbows[0].rotation.x = 0.8; }
+          if (side > 0) { m.arms[1].rotation.set(-0.05, 0, 1.75); m.elbows[1].rotation.x = 1.7 + sway; m.arms[0].rotation.set(0.45, 0, -0.1); m.elbows[0].rotation.x = 0.8; }
           else { m.arms[0].rotation.set(0.6, 0, -0.45 - sway); m.elbows[0].rotation.x = 0.55; m.arms[1].rotation.set(0.3, 0, 0.1); m.elbows[1].rotation.x = 0.9; }
         } else {
           m.rig.rotation.z = 0;

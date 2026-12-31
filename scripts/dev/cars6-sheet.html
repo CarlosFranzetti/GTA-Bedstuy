@@ -1,0 +1,61 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>cars6 sheet</title><style>html,body{margin:0;background:#789;overflow:hidden}canvas{display:block}</style></head>
+<body><script type="module">
+// CARS6 sheet: per row one car type, our lofted body beside the open model (front and rear three-quarter), and the new one with a door open.
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { Rng } from '@/core/Rng';
+import { MaterialLibrary } from '@/textures/MaterialLibrary';
+import { buildCarModel, styleFor } from '@/entities/models/carModel';
+import { VEHICLE_SPECS } from '@/entities/Vehicle';
+import { lookFor } from '@/entities/models/carLook';
+import { CAR_SET, setCarSetEntry } from '@/entities/models/carSet';
+import { loadSetCar } from '@/entities/models/carSetBuild';
+const q = new URLSearchParams(location.search);
+const TW = 400, TH = 230, seed = 1;
+const rows = (q.get('rows') ?? 'sedan,cab,cop,suv,pickup,hatch,cargovan').split(',');
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(TW, TH); renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x8aa4bc);
+const pm = new THREE.PMREMGenerator(renderer);
+scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.5;
+const sun = new THREE.DirectionalLight(0xfff2dc, 2.4); sun.position.set(-6, 10, -5); scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xbfd8ff, 0x6a5a48, 0.8));
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ color: 0x5a5d62, roughness: 1 }));
+ground.rotation.x = -Math.PI / 2; scene.add(ground);
+const materials = new MaterialLibrary(new Rng(7)); materials.carPaintDetail(); materials.setEnvironment(scene.environment);
+const cam = new THREE.PerspectiveCamera(34, TW / TH, 0.05, 100);
+const sheet = document.createElement('canvas'); sheet.width = TW * 5; sheet.height = TH * rows.length;
+const ctx = sheet.getContext('2d'); ctx.font = '14px sans-serif';
+const info = [];
+for (let r = 0; r < rows.length; r++) {
+  const [type, asStyle] = rows[r].split(':');
+  const base = VEHICLE_SPECS[type];
+  const sp = { ...base };
+  const lk = lookFor(type, sp.color, seed);
+  const st = asStyle ?? styleFor(type, sp.color, 1);
+  const build = () => buildCarModel(type, sp, materials, 1, st, false, lk, seed);
+  const ours = build();
+  const key = Object.keys(CAR_SET).find((k) => CAR_SET[k].includes(st));
+  setCarSetEntry(key, await loadSetCar(`/cars6/${key}.bin`));
+  const open = build();
+  setCarSetEntry(key, null);
+  const L = sp.length, H = sp.height, k = Math.max(1, L / 5);
+  const front = () => { cam.position.set(-3.8 * k, 1.8, -(L * 0.5 + 3.4 * k)); cam.lookAt(0, H * 0.4, -0.3); };
+  const rear = () => { cam.position.set(3.6 * k, 1.9, L * 0.5 + 3.6 * k); cam.lookAt(0, H * 0.4, 0.3); };
+  const side = () => { cam.position.set(-8 * k, 1.5, -1); cam.lookAt(0, H * 0.45, 0); };
+  const cells = [[ours, front, `ours now: ${type}`], [open, front, `new: ${key}`], [ours, rear, 'ours now'], [open, rear, 'new'], [open, side, 'new, door open']];
+  for (let i = 0; i < 5; i++) {
+    const [m, fn, label] = cells[i];
+    scene.add(m.group);
+    if (i === 4) m.doors?.set(-1, 1, true), m.doors?.update(0.016);
+    fn(); cam.updateProjectionMatrix();
+    renderer.render(scene, cam);
+    if (i < 2) { ground.visible = false; renderer.render(scene, cam); info.push(`${type} ${i ? 'new' : 'ours'} triangles ${renderer.info.render.triangles} draws ${renderer.info.render.calls}`); ground.visible = true; renderer.render(scene, cam); }
+    ctx.drawImage(renderer.domElement, i * TW, r * TH);
+    ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(i * TW, r * TH, 190, 20); ctx.fillStyle = '#fff'; ctx.fillText(label, i * TW + 6, r * TH + 15);
+    scene.remove(m.group);
+  }
+}
+window.__ready = { info, data: sheet.toDataURL('image/jpeg', 0.85) };
+</script></body></html>

@@ -21,17 +21,18 @@ export const FIXED_WALLS: Record<'coyotto' | 'plumbing', Wall> = {
 
 /** `y` is the middle of the sheet above the pavement */
 export const HUNG: readonly Hung[] = [
+  // `off` is measured in the running game: how far the house's face stands from the line its door is listed on
   // by Aftersloth's street door, dirty and crooked
-  { wall: 'club', u: -1.6, y: 1.55, w: 0.86, tilt: 0.09, id: 'film' },
-  { wall: 'club', u: 1.65, y: 1.5, w: 0.86, tilt: -0.11, id: 'comic' },
-  { wall: 'club', u: 2.6, y: 1.62, w: 0.7, tilt: 0.05, id: 'repartee' },
+  { wall: 'club', u: -1.6, y: 1.55, w: 0.86, tilt: 0.09, id: 'film', off: -1.14 },
+  { wall: 'club', u: 1.65, y: 1.5, w: 0.86, tilt: -0.11, id: 'comic', off: -1.14 },
+  { wall: 'club', u: 2.6, y: 1.62, w: 0.7, tilt: 0.05, id: 'repartee', off: -1.14 },
   // outside The Wax Museum
-  { wall: 'deli', u: -4.3, y: 1.55, w: 0.76, tilt: -0.07, id: 'discogs' },
-  { wall: 'deli', u: -5.2, y: 1.45, w: 0.76, tilt: 0.1, id: 'film' },
+  { wall: 'deli', u: -4.3, y: 1.55, w: 0.76, tilt: -0.07, id: 'discogs', off: -0.27 },
+  { wall: 'deli', u: -5.2, y: 1.45, w: 0.76, tilt: 0.1, id: 'film', off: -0.27 },
   // Coyotto's blank wall, running to the corner
-  { wall: 'coyotto', u: 5.0, y: 1.6, w: 0.86, tilt: 0.06, id: 'discogs' },
-  { wall: 'coyotto', u: 6.05, y: 1.5, w: 0.8, tilt: -0.09, id: 'ranyc' },
-  { wall: 'coyotto', u: 7.0, y: 1.62, w: 0.8, tilt: 0.12, id: 'comic' },
+  { wall: 'coyotto', u: 5.0, y: 1.6, w: 0.86, tilt: 0.06, id: 'discogs', off: 0.33 },
+  { wall: 'coyotto', u: 6.05, y: 1.5, w: 0.8, tilt: -0.09, id: 'ranyc', off: 0.33 },
+  { wall: 'coyotto', u: 7.0, y: 1.62, w: 0.8, tilt: 0.12, id: 'comic', off: 0.33 },
   // on the shutters across the street
   { wall: 'plumbing', u: -2.6, y: 1.5, w: 0.84, tilt: -0.08, id: 'repartee', off: 0.11 },
   { wall: 'plumbing', u: -1.6, y: 1.58, w: 0.84, tilt: 0.05, id: 'ranyc', off: 0.11 },
@@ -55,7 +56,9 @@ export function buildStreetPosters(doors: Record<'club' | 'deli' | 'home', Wall>
   const parts = HUNG.map((h, i) => {
     const p = placeOf(h, walls);
     const app = APP[h.id];
-    if (app) appLinks.add(`street-${i}`, { app, x: p.x + p.outX * 0.9, z: p.z + p.outZ * 0.9, r: 0.95 });
+    // the spot is out on the pavement in front of the sheet, however far back the wall it is pasted on stands
+    const front = 0.9 - Math.min(0, h.off ?? 0);
+    if (app) appLinks.add(`street-${i}`, { app, x: p.x + p.outX * front, z: p.z + p.outZ * front, r: 0.95 });
     const g = posterGeometry(h.id, h.w, h.tilt);
     g.rotateY(Math.atan2(p.outX, p.outZ)); g.translate(p.x, p.y, p.z);
     return g;

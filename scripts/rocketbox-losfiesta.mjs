@@ -14,7 +14,10 @@ const soft = (x, y) => { const i = Math.floor(x), j = Math.floor(y), u = x - i, 
 export { clamp, ss, mix, noise, soft, bleed };
 
 /** each look is one row: change the colours, bake again */
-const STACHE = process.env.LOS_STACHE !== '0';
+const STACHE_ENV = process.env.LOS_STACHE !== '0';
+// FRIENDS4: his other days are pictures laid over this one (`pictures.looks`, as McBibbims' night): 'clean' is the same head without the moustache,
+// 'black' his other outfit (the owner, 31 Dec: a black zip work jacket with a hood, black jeans, a thin chain). No lettering anywhere.
+export const BLACK = { cloth: [29, 29, 32], stripe: [29, 29, 32], tee: [46, 46, 49], legs: [26, 28, 35], hair: [56, 42, 33], skin: [1.0, 0.985, 0.93] };
 export const LOOK = { cloth: [80, 56, 42], stripe: [222, 205, 178], tee: [106, 117, 104], hair: [56, 42, 33], skin: [1.0, 0.985, 0.93] };
 
 /** his build and face: longer and narrower, hollow under the cheekbones, a long straight nose, thin lips; trousers cut wide */
@@ -48,8 +51,9 @@ function bleed(d, isl, n, painted, rounds = 8) { let edge = []; const done = Uin
 
 export function paintLosFiesta(pictures, prims, uvPos, { face, jointPos, eyes }) {
   const eyeY = face.LEye.y, mouthY = face.MBottomLip.y + 0.006, nose = face.MNose, L = LOOK;
-  { // ---- head
-    const n = pictures.head.width, d = pictures.head.data, H = raster(prims.get('head'), uvPos.head, n), painted = new Uint8Array(n * n);
+  const cleanHead = Uint8Array.from(pictures.head.data), headRaster = raster(prims.get('head'), uvPos.head, pictures.head.width);
+  for (const [d, STACHE] of STACHE_ENV ? [[pictures.head.data, true], [cleanHead, false]] : [[pictures.head.data, false]]) { // ---- head (FRIENDS4: twice, with and without the moustache)
+    const n = pictures.head.width, H = headRaster, painted = new Uint8Array(n * n);
     const sizes = new Map(); for (const v of H.isl) if (v >= 0) sizes.set(v, (sizes.get(v) ?? 0) + 1); const skinIsland = [...sizes].sort((p, q) => q[1] - p[1])[0][0]; // the face and scalp: the biggest piece of the picture
     if (eyes?.width === n) for (let y = Math.round(0.84 * n); y < n; y++) for (let x = Math.round(0.2 * n); x < 0.352 * n; x++) { const i = (y * n + x) * 4; for (let c = 0; c < 3; c++) d[i + c] = eyes.data[i + c]; } // brown eyes
     const cheek0 = [0, 0, 0, 0]; for (let t = 0; t < n * n; t += 5) { if (H.isl[t] !== skinIsland) continue; const y = H.P[t * 3 + 1], ax = Math.abs(H.P[t * 3]), z = H.P[t * 3 + 2], i = t * 4; if (ax > 0.03 && ax < 0.045 && y > mouthY + 0.02 && y < mouthY + 0.04 && z < face.MBottomLip.z + 0.05) { cheek0[0] += d[i]; cheek0[1] += d[i + 1]; cheek0[2] += d[i + 2]; cheek0[3]++; } }
@@ -83,8 +87,9 @@ export function paintLosFiesta(pictures, prims, uvPos, { face, jointPos, eyes })
     }
     bleed(d, H.isl, n, painted);
   }
-  { // ---- the track suit
-    const n = pictures.body.width, d = pictures.body.data, was = Uint8Array.from(d), B = raster(prims.get('body'), uvPos.body, n), painted = new Uint8Array(n * n), U = n / 700;
+  const blackBody = Uint8Array.from(pictures.body.data), bodyWas = Uint8Array.from(pictures.body.data), bodyRaster = raster(prims.get('body'), uvPos.body, pictures.body.width), J = jointPos;
+  for (const [d, L, dark] of [[pictures.body.data, LOOK, false], [blackBody, BLACK, true]]) { // ---- the track suit, then the black outfit
+    const n = pictures.body.width, was = bodyWas, B = bodyRaster, painted = new Uint8Array(n * n), U = n / 700;
     /** middle of the source's own white stripe on a sleeve or a leg, row by row (it follows the cut of the cloth) */
     const line = (x0, x1, y0, y1) => { const o = []; for (let y = 0; y < n; y++) { let s = 0, c = 0; const yy = y / U; if (yy >= y0 && yy < y1) for (let x = Math.round(x0 * U); x < x1 * U; x++) { const i = (y * n + x) * 4, sat = Math.max(was[i], was[i + 1], was[i + 2]) - Math.min(was[i], was[i + 1], was[i + 2]); if (sat < 45 && was[i] > 120) { s += x; c++; } } o.push(c ? s / c : -1); }
       let last = o.find((v) => v >= 0) ?? ((x0 + x1) / 2) * U; const f = o.map((v) => (v >= 0 ? (last = v) : last)); return f.map((_, y) => { let s = 0, c = 0; for (let k = -12; k <= 12; k++) if (f[y + k] !== undefined) { s += f[y + k]; c++; } return s / c; }); };
@@ -95,20 +100,22 @@ export function paintLosFiesta(pictures, prims, uvPos, { face, jointPos, eyes })
     for (let t = 0; t < n * n; t++) {
       if (B.isl[t] < 0) continue; const i = t * 4, r = was[i], g = was[i + 1], b = was[i + 2], lum = 0.3 * r + 0.59 * g + 0.11 * b, sat = Math.max(r, g, b) - Math.min(r, g, b), px = (t % n) / U, py = ((t / n) | 0) / U, x = B.P[t * 3], y = B.P[t * 3 + 1];
       const rib = 1 + 0.05 * Math.sin((t % n) * 1.6) + (noise(t % n, (t / n) | 0) - 0.5) * 0.09 + (soft(px / 9, py / 14) - 0.5) * 0.08; painted[t] = 1;
-      if (py < 302 && (px < 215 || px > 485)) { const s = px < 350 ? 0 : 1, q = (px * U - leg[s][(t / n) | 0]) / (13 * U), a = py > 300 ? 0 : band(q), k = clamp(0.55 + (Math.min(lum, 70) / 52) * 0.42, 0.5, 1.2) * rib; put(i, [0, 1, 2].map((c) => mix(L.cloth[c], L.stripe[c], a)), k); continue; }
+      if (py < 302 && (px < 215 || px > 485)) { const s = px < 350 ? 0 : 1, q = (px * U - leg[s][(t / n) | 0]) / (13 * U), a = py > 300 || dark ? 0 : band(q), twill = dark ? 0.9 + 0.2 * noise(((t % n) + ((t / n) | 0)) >> 1, 7) + (Math.abs(q) < 0.12 ? 0.22 : 0) : 1, k = clamp(0.55 + (Math.min(lum, 70) / 52) * 0.42, 0.5, 1.2) * (dark ? twill : rib); put(i, [0, 1, 2].map((c) => mix((L.legs ?? L.cloth)[c], L.stripe[c], a)), k); continue; }
       if (B.bone[t] >= 12 || (B.bone[t] >= 8 && y < 0.1)) continue; // the trainers stay white
       const sleeve = py > 300 && py < 595 && (px < 215 || px > 485), torso = px >= 215 && px <= 485;
       if ((!sleeve && !torso) || (sleeve && r > 150 && sat >= 60 && r > g * 1.18 && r < g * 2)) { d[i] = r * 0.94; d[i + 1] = g * 1.0; continue; } // hands and shoes stay the photograph's
       if (sleeve && r > 150 && g > 85) { if (sat < 60 || !(r > g * 1.25)) { /* the old stripe */ } else continue; } // skin past the cuff
       const zip = torso && px > 338 && px < 358 && py > 383 && sat < 70 && lum > 70, tee = torso && ((px > 336 && px < 362 && py > 338 && py < 392 && sat < 90 && lum > 62) || (py > 588 && px > 325 && px < 375 && sat < 80 && lum > 100)), pocket = torso && py > 450 && py < 530 && (px < 295 && px > 278 || px > 415 && px < 425) && sat < 70 && lum > 80;
-      if (zip || pocket) { put(i, [186, 184, 180], lum / 190); continue; } if (tee) { put(i, L.tee, lum / 205); continue; }
-      const fold = sat > 45 ? r / 142 : 0.95; let a = 0, k = clamp(0.35 + 0.65 * fold, 0.45, 1.4) * rib;
+      if (zip || pocket) { put(i, [186, 184, 180], lum / 190); continue; } if (tee) { const ch = dark && py < 392 ? Math.abs(py - 374 + 0.085 * (px - 349) ** 2) : 9; if (ch < 1.0) put(i, [196, 192, 182], 0.85 + 0.3 * noise(t % n, 3)); else put(i, L.tee, lum / 205); continue; }
+      const fold = sat > 45 ? r / 142 : 0.95; let a = 0, k = clamp(0.35 + 0.65 * fold, 0.45, 1.4) * (dark ? 0.94 + (rib - 1) * 0.5 : rib);
+      if (dark && torso && J?.[3]) { const z = B.P[t * 3 + 2], back = ss(J[3].z + 0.005, J[3].z + 0.03, z), rr = Math.hypot(x / 0.125, (y - J[3].y + 0.115) / 0.1); k *= 1 + back * (0.55 * Math.exp(-(((rr - 1) / 0.09) ** 2)) - 0.2 * ss(1, 0.8, rr)); const seam = Math.abs(py - 452) < 1.1 || Math.abs(py - 566) < 1.1; if (seam) k *= 1.3; }
       if (sleeve && py < 552) a = band((px * U - arm[px < 350 ? 0 : 1][(t / n) | 0]) / (15 * U));
       if (torso && py > 300 && py < 342 && (px < 322 || px > 377)) a = band((py - 321) / 14);
       put(i, [0, 1, 2].map((c) => mix(L.cloth[c], L.stripe[c], a)), k);
       // a small stitched zigzag on his right breast: our own mark, three crossing peaks
-      if (torso && py > 385 && py < 425) { const u = px - 303, v = py - 404, w = 5.6, tri = Math.abs((((u + 14) / w) % 2 + 2) % 2 - 1) * 8 - 4; if (Math.abs(u) < 14 && Math.abs(v - tri) < 1.25) put(i, [232, 222, 206], 0.95 + 0.1 * noise(t % n, py)); }
+      if (!dark && torso && py > 385 && py < 425) { const u = px - 303, v = py - 404, w = 5.6, tri = Math.abs((((u + 14) / w) % 2 + 2) % 2 - 1) * 8 - 4; if (Math.abs(u) < 14 && Math.abs(v - tri) < 1.25) put(i, [232, 222, 206], 0.95 + 0.1 * noise(t % n, py)); }
     }
     bleed(d, B.isl, n, painted);
   }
+  pictures.looks = { ...(STACHE_ENV ? { clean: { head: { ...pictures.head, data: cleanHead } } } : {}), black: { body: { ...pictures.body, data: blackBody } } };
 }

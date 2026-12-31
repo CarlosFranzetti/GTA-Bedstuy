@@ -7,6 +7,9 @@ import * as THREE from 'three';
 import { Rng } from '@/core/Rng';
 import { basic } from '../parts';
 import { INTERIORS } from '../defs';
+import { LANDMARKS7 } from '../../landmarks/landmarks7';
+import { DEKALB_TODAY_ON } from '../../landmarks/facadeKit/runs';
+import { PETISKI_DOOR_A } from '../../landmarks/facadeKit/dekalbTodayArt';
 import type { Room, RoomDeps, Spot } from '../rooms';
 import { ShopKit } from './kit';
 import { shopShell } from './shell';
@@ -207,10 +210,12 @@ export function buildPetiski(deps: RoomDeps): Room {
 }
 
 /**
- * DEKALB3 (31 Dec): the owner's Petiski has its shutter down, always. The door stays on the list (the room and its tests stand)
- * but the street never opens it. The real map calls this after installing the shops; `VITE_DEKALB3=0` leaves the door as it was.
+ * DEKALB3 (31 Dec), then PETISKIDOOR (the owner: "Add a side door"): on the real map's new front the shop's shutter is always
+ * down, so the way in and out is the steel door beside it (drawn in dekalbToday.ts). Called after `installShops`.
  */
 export function shutPetiskiStreetDoor(): void {
-  const def = INTERIORS['shop:petiski'];
-  if (def && import.meta.env.VITE_DEKALB3 !== '0' && import.meta.env.VITE_DEKALB2 !== '0') { def.hours = () => false; def.shut = 'The shutter is down. It is always down.'; }
+  const def = INTERIORS['shop:petiski'], row = LANDMARKS7.find((r) => r.id === 'petiski-brasiski');
+  if (!def || !row || !DEKALB_TODAY_ON) return;
+  const s = row.site, u = PETISKI_DOOR_A; // the front's metres run from its west end; a north-side site is anchored at its east end
+  def.door = { x: s.ax + s.fx * (s.w - u), z: s.az + s.fz * (s.w - u), outX: -s.nx || 0, outZ: -s.nz || 0, radius: 2.0 };
 }

@@ -11,6 +11,7 @@ import type { FacadeRunEntry } from './build';
 import type { Fitting, FrontSpec, Opening, Strip } from './front';
 
 const W = (a: number, y: number, w: number, h: number, o: Partial<Opening> = {}): Opening => ({ a, y, w, h, ...o });
+import { PETISKI_DOOR_A } from './dekalbTodayArt';
 const d3 = (kind: 'shutter' | 'steps' | 'lintel' | 'balcony', a: number, o: Partial<Fitting> = {}): Fitting => ({ kind: 'd3', colour2: kind, a, ...o });
 
 // ---------------------------------------------------------------------------------------------- the market block
@@ -51,10 +52,10 @@ const petiski: FrontSpec = {
   photo: 'brickDeepRed', plain: true, quiet: true, frame: '#1d1b1a', stone: CREAM,
   openings: [
     ...PFLOORS.flatMap((y) => PWIN.map((a) => W(a, y, 0.95, 1.85, { fill: 'sash' }))),
-    W(5.05, 0.34, 0.85, 2.45, { fill: 'door', colour: '#201b18' }),
+    W(PETISKI_DOOR_A, 0.02, 0.85, 2.45, { fill: 'dark', colour: '#737a80' }), // the plain steel side door, the way in
   ],
   // the black ground floor
-  strips: [{ y0: 0, y1: 2.98, colour: '#131315', out: 0.018, a1: 4.625 }, { y0: 0, y1: 2.98, colour: '#131315', out: 0.018, a0: 5.475 }, { y0: 2.8, y1: 2.98, colour: '#131315', out: 0.018 }],
+  strips: [{ y0: 0, y1: 2.98, colour: '#131315', out: 0.018, a1: 4.625 }, { y0: 0, y1: 2.98, colour: '#131315', out: 0.018, a0: 5.475 }, { y0: 2.8, y1: 2.98, colour: '#131315', out: 0.018 }, { y0: 2.47, y1: 2.8, colour: '#131315', out: 0.018, a0: 4.625, a1: 5.475 }],
   cornice: { y: 9.95, h: 0.75, out: 0.42, colour: '#8a6a52', small: 0.4, big: [0.2, 2.0, 3.9, 5.7] },
   fittings: [
     ...PFLOORS.flatMap((y) => PWIN.map((a) => d3('lintel', a, { y: y + 1.85, w: 1.15 }))),
@@ -63,6 +64,15 @@ const petiski: FrontSpec = {
     ...[1.0, 2.95, 4.9].map((a): Fitting => ({ kind: 'goose', a, y: 4.3 })),
     d3('shutter', 2.3, { y: 0.34, w: 3.7, h: 2.38 }),
     d3('steps', 1.25, { w: 1.5 }),
+    // the side door: its handle and kick plate, the board, a lamp over it and a brass bell push beside it
+    { kind: 'box', a: PETISKI_DOOR_A + 0.3, y: 1.0, w: 0.07, h: 0.18, off: -0.12, colour: '#c3c7c9' },
+    { kind: 'box', a: PETISKI_DOOR_A, y: 0.06, w: 0.76, h: 0.24, off: -0.15, colour: '#9aa0a4' },
+    { kind: 'art', a: PETISKI_DOOR_A - 0.02, y: 1.34, w: 0.72, h: 0.5, off: -0.14, colour: 'psidedoor' },
+    { kind: 'box', a: PETISKI_DOOR_A, y: 2.76, w: 0.3, h: 0.05, off: 0.22, colour: '#1b1c1e' },
+    { kind: 'box', a: PETISKI_DOOR_A, y: 2.53, w: 0.2, h: 0.23, off: 0.12, colour: '#1b1c1e' },
+    { kind: 'art', a: PETISKI_DOOR_A, y: 2.55, w: 0.14, h: 0.18, off: 0.135, colour: 'plamp' },
+    { kind: 'box', a: 5.64, y: 1.2, w: 0.14, h: 0.22, off: 0.05, colour: '#b59a5a' },
+    { kind: 'box', a: 5.64, y: 1.27, w: 0.06, h: 0.06, off: 0.075, colour: '#f4f2ea' },
   ],
   flank: { left: { colour: '#8d5648' }, back: { colour: '#8d5648' } },
 };

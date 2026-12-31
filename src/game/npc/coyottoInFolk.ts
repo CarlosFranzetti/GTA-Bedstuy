@@ -269,7 +269,7 @@ export class WcFolk {
   constructor(private readonly deps: RoomDeps, group: THREE.Object3D, spots: Spot[]) {
     this.cast = new Cast(deps, group, 'wc');
     this.line = new Rng('coyotto-wc').int(0, WC_LINES.length - 1);
-    this.spot = { id: 'wc-folk', kind: 'use', x: -0.45, z: -0.05, r: 0, label: 'Say hello', use: (api) => { this.quiet = 7; api.say(this.said = `${CROWD[WC_WHO[this.line % 3]].name}: "${WC_LINES[this.line++ % WC_LINES.length]}"`); } };
+    this.spot = { id: 'wc-folk', kind: 'use', x: -0.6, z: 1.2, r: 0, label: 'Say hello', use: (api) => { this.quiet = 7; api.say(this.said = `${CROWD[WC_WHO[this.line % 3]].name}: "${WC_LINES[this.line++ % WC_LINES.length]}"`); } };
     spots.push(this.spot);
   }
 

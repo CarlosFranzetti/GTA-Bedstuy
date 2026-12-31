@@ -31,6 +31,7 @@ import { PALETTES, type CarLook, type WheelDesign } from './carLook';
 import { buildExtras } from './carExtras';
 import { createCarDoors, type CarDoors } from './carDoors';
 import { openCarBuilder } from './openCar';
+import { openSetFor, type OpenSetEntry } from './carSet';
 import { buildCabin, cabinKitFor, LITE_CABIN_TRIS, type CabinKit } from './carCabin';
 import { CAR_COLORWAYS, type SkinLayout, type SkinStyle } from '@/textures/painters/vehicleSkin';
 import {
@@ -489,7 +490,11 @@ const skinStyleOf = (st: CarStyle): SkinStyle => (st === 'garbage' || st in CARS
 const boxCache = new Map<string, PaintBox>();
 
 const layoutKey = (style: CarStyle, spec: VehicleSpec, lv: CarLevel): string => `${style}|${spec.length}|${spec.width}|${spec.height}|${lv}`;
+/** CARS6: the open model standing in for this style, on medium and high only (its far proxies take the model's middle level). */
+const openSet = (style: CarStyle): OpenSetEntry | null => (!customCars[style] && carNearLevel() === 'full' ? openSetFor(style) : null);
 function partsFor(style: CarStyle, spec: VehicleSpec, lv: CarLevel = 'full'): CarParts {
+  const open = openSet(style);
+  if (open) return open.parts(spec, style, lv === 'full' ? 2 : 1);
   const key = layoutKey(style, spec, lv);
   let p = partsCache.get(key);
   if (!p) {
@@ -688,6 +693,8 @@ const NEUTRAL_LOOK: CarLook = { wheel: 'steel', lowered: 0, tint: 0, roof: 'none
 /** The paint of a car (shared and cached by `carSkin.ts`): split out of `buildCarModel` so PARKED can make it a slice ahead. */
 function paintFor(type: VehicleType, spec: VehicleSpec, materials: IMaterialLibrary, st: CarStyle, lv: CarLevel, look: CarLook | undefined, seed: number): THREE.Material {
   if (customCars[st]) return customCars[st]!.paint(materials);
+  const open = openSet(st);
+  if (open) return open.paint(materials, spec, st);
   const lkey = layoutKey(st, spec, lv);
   const layout = layoutCache.get(lkey);
   const box = boxCache.get(lkey);
@@ -719,7 +726,7 @@ export function warmCarModel(type: VehicleType, spec: VehicleSpec, materials: IM
   const st = styleFor(type, spec.color, variant, look?.unmarked);
   const lv = carNearLevel();
   const parts = partsFor(st, spec, lv);
-  if (stage === 0) detailsGeo(parts, lv, look, st, cabinKitFor(type === 'taxivan' ? 'taxivan' : st, seed));
+  if (stage === 0) detailsGeo(parts, lv, look, st, openSet(st) ? undefined : cabinKitFor(type === 'taxivan' ? 'taxivan' : st, seed));
   else paintFor(type, spec, materials, st, lv, look, seed);
 }
 
@@ -877,7 +884,7 @@ export function buildCarModel(type: VehicleType, spec: VehicleSpec, materials: I
     const u: LampUniforms = { uHead: { value: new THREE.Color(0, 0, 0) }, uTail: { value: new THREE.Color(0, 0, 0) }, uBarA: { value: new THREE.Color(0, 0, 0) }, uBarB: { value: new THREE.Color(0, 0, 0) } };
     const dm = detailsMaterial(u);
     own.push(dm);
-    const details = mesh(detailsGeo(parts, lv, look, st, custom ? custom.kit : cabinKitFor(type === 'taxivan' ? 'taxivan' : st, seed)), dm, 'trim');
+    const details = mesh(detailsGeo(parts, lv, look, st, custom ? custom.kit : openSet(st) ? undefined : cabinKitFor(type === 'taxivan' ? 'taxivan' : st, seed)), dm, 'trim');
     const detailsGone = detailsUse(details.geometry);
     release = () => { detailsGone(); paintGone(); };
     const barA = lightbar ? (lightbar.red.material as THREE.MeshStandardMaterial) : null;

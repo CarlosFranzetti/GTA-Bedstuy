@@ -5068,3 +5068,15 @@ Done: two PDFs in docs/owner/ (setup guide with photo maps, review notes). Scrip
 
 ### 2026-12-31T17:25:12Z · Ines Calloway (COYOTTOIN)
 Rooms, people, dogs and photobooth written; tsc clean, 16 new tests pass. crowd.ts now installs the inside when the front goes up (VITE_COYOTTOIN=0 off). Shooting in the game next.
+
+### 2026-12-31T17:32:23Z · Nadia Ferreira (DEKALB3)
+done: lanes, Petiski (acorn, shutter down), market block, two blocks across. Sheets docs/swarm/teams/sheets/dekalb3-{lanes,market,petiski,opposite}.jpg. Low draws +0/+1.
+
+### 2026-12-31T17:33:37Z · Ilse (FRIENDS4)
+Seat started: Los Fiesta's days and Berserker's shout. Notes in docs/swarm/tasks/FRIENDS4.md.
+
+### 2026-12-31T17:33:48Z · Noor Castellan (PETISKIDOOR)
+Starting: a side door for Petiski Brasiski. Taking petiski.ts, dekalbToday.ts(+Art) Petiski parts, their tests.
+
+### 2026-12-31T17:39:34Z · Ines Varga (CARS6)
+Starting. Taking new files src/entities/models/carOpenSet.ts, scripts/cars6-bake.mjs, public/cars6/, and small hooks in carModel.ts (partsFor/paintFor). Leaving carItalo/carMedic alone.

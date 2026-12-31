@@ -8,10 +8,21 @@ import * as THREE from 'three';
 export interface NightPicture { file: string; at: [number, number, number, number]; image?: CanvasImageSource }
 
 /** read with the body, so the second outfit is there the moment he is */
-export async function loadOutfit(entry: { night?: NightPicture }, base: string): Promise<void> {
-  if (!entry.night || entry.night.image || typeof document === 'undefined') return;
-  try { entry.night.image = await new THREE.ImageLoader().loadAsync(base + entry.night.file); } catch (err) { console.warn('cameo night picture failed', err); }
+export async function loadOutfit(entry: { night?: NightPicture; looks?: Record<string, NightPicture> }, base: string): Promise<void> {
+  if (typeof document === 'undefined') return;
+  // FRIENDS4: any number of such pictures, by name (`looks` in the index row)
+  for (const pic of [entry.night, ...Object.values(entry.looks ?? {})]) {
+    if (!pic || pic.image) continue;
+    try { pic.image = await new THREE.ImageLoader().loadAsync(base + pic.file); } catch (err) { console.warn('cameo picture failed', err); }
+  }
 }
+
+/**
+ * FRIENDS4: somebody else dresses a named body as it is built (by the body's name). Empty unless such a module is loaded, so nothing of
+ * anybody is in a build that leaves them out. `hands` are the body's hand shapes (each has copies of the geometry).
+ */
+export type CameoLook = (spec: { id: string }, entry: unknown, skinned: THREE.SkinnedMesh[], model: { group: THREE.Group; head: THREE.Object3D; torso: THREE.Object3D; hips: THREE.Object3D; legs: THREE.Object3D[]; ankles?: THREE.Object3D[] }, hands: unknown[]) => void;
+export const cameoLooks: Record<string, CameoLook> = {};
 
 /** the two pictures of a material that has been asked for its second outfit: the baked one, and the copy with the night laid over it */
 const pair = new WeakMap<THREE.Texture, { day: THREE.Texture; night: THREE.Texture }>();

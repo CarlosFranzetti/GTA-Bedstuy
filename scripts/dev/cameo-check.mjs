@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const files = (d) => readdirSync(d).flatMap((f) => { const p = join(d, f); return statSync(p).isDirectory() ? files(p) : [p]; });
 // no space in either: the credits' own "Los Fiesta" is not the cameo
-const WHO = { him: /mcbibbims|afterloft/i, friends: /losfiesta|berserker/i };
+const WHO = { him: /mcbibbims|afterloft/i, friends: /losfiesta|berserker|vellora/i }; // vellora: the maker's word on ITALO's lid, only in the car's own file
 let bad = 0;
 for (const [name, env, want] of [
   ['hosted', { VITE_HOSTED: '1' }, { him: true, friends: true }],

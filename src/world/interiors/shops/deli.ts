@@ -382,11 +382,11 @@ export function buildDeli(deps: RoomDeps): Room {
     { id: 'listen', kind: 'listen', x: w / 2 - 1.8, z: 1.8, r: 1.4, label: 'Use the listening station' },
   ];
   const group = k.finish(deps.materials);
-  // POSTERS: the Discogs Stream poster, pasted up crooked on the east wall between the flyers and the listening post
+  // POSTERS: the Discogs Stream poster, pasted up crooked on the east wall past the listening post (clear of the owner's and the post's own spots)
   if (POSTERS_ON && typeof document !== 'undefined') {
     const p = posterMesh('discogs', 0.72, -0.12);
-    p.position.set(hx - 0.045, 1.55, 0.42); p.rotation.y = -Math.PI / 2; group.add(p);
-    appLinks.add('deli-discogs', { app: 'discogs', x: def.origin.x + hx - 0.75, z: def.origin.z + 0.42, r: 0.7 });
+    p.position.set(hx - 0.045, 1.55, 3.15); p.rotation.y = -Math.PI / 2; group.add(p);
+    appLinks.add('deli-discogs', { app: 'discogs', x: def.origin.x + hx - 0.75, z: def.origin.z + 3.15, r: 0.7 });
   }
   return {
     id: 'deli', group, spawn: { x: 0, z: d / 2 - 1.5, heading: 0 }, dancers: 0, spots,

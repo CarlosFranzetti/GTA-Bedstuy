@@ -133,6 +133,33 @@ dimensions, recoloured, lights and plates added at load time).
 |---|---|---|---|---|
 | "80s Generic midsize sedan - Low poly model" (the author's Fairheaven LT '80) | Daniel Zhabotinsky, https://sketchfab.com/DanielZhabotinsky | https://sketchfab.com/3d-models/80s-generic-midsize-sedan-low-poly-model-e2678da920cc4be68dbc193727919ffb (file fetched from the Objaverse mirror, see `docs/swarm/tasks/HUNTCARS.md`) | CC BY 4.0, https://creativecommons.org/licenses/by/4.0/ (on the model page and in the file's `asset.extras`) | Modified: geometry only (none of its textures or texture coordinates are used or shipped); number plates, badges, engine bay, suspension and inner panels removed; cabin and trim reduced to 42 percent of their triangles, a second level reduced to about 4,150; fitted to our sedan's length, width and axles; our own paint, glass and lamp materials. File `public/opencar/fairheaven80.bin`, made by `scripts/opencar-bake.mjs`. |
 
+Also the body of ITALO, Los Fiesta's car (ITALOCAR, 31 Dec; hosted and native builds, every quality tier, friends on): the same file, fitted to 4.45 x 1.78 x 1.32 m, bumpers recoloured dark, its tail lamps not drawn and our lamps, black panel, plates and invented maker's word added in code (`src/entities/models/carItalo.ts`), our paint, glass and wheels.
+
+### Open cars (CARS6, 31 Dec 2026; hosted and native builds, medium and high; `VITE_CARS6=0` leaves them out)
+
+All by Daniel Zhabotinsky, https://sketchfab.com/DanielZhabotinsky , CC BY 4.0, https://creativecommons.org/licenses/by/4.0/ (read from the
+model pages' API on 31 Dec 2026; files from the Objaverse mirror). Modified: geometry only (none of their textures or texture coordinates);
+number plates, badges, engine bay, suspension and inner panels removed; wheels replaced by ours; reduced to at most about 11,000 triangles
+and a second level of about 3,400; fitted to our cars' sizes; our paint, glass, lamps, taxi and police liveries. A plain lens was added at
+the tail of the hatch and tuner models. Made by `scripts/cars6-bake.mjs`.
+
+| Title | Source | File |
+|---|---|---|
+| "Fairheaven LT '80 - Low poly model" | https://sketchfab.com/3d-models/e2678da920cc4be68dbc193727919ffb | `public/cars6/sedan.bin` |
+| "Canyon '75 Taxi - Low poly model" | https://sketchfab.com/3d-models/9e8f92a215784f3d8aaaaeab1bef54c4 | `public/cars6/cab.bin` |
+| "Fairheaven LT '80 Cop Cruiser - Low poly model" | https://sketchfab.com/3d-models/61766c1e6e1e4b2b803c174f33433a74 | `public/cars6/cop.bin` |
+| "Urban '10 - Low poly model" | https://sketchfab.com/3d-models/2866efdfa943484391ef8313768e074d | `public/cars6/suv.bin` |
+| "Conquer '89 Pickup - Low poly model" | https://sketchfab.com/3d-models/6c48c94be8974dc7a5932f697c0ba68f | `public/cars6/pickup.bin` |
+| "Ace '11 - Low Poly model" | https://sketchfab.com/3d-models/055ff8a21b8d4d279debca089e2fafcd | `public/cars6/hatch.bin` |
+| "Shvan '92 - Low poly model" | https://sketchfab.com/3d-models/09d718c9cf72401b8534d265a06a803f | `public/cars6/van.bin` |
+| "Fairheaven SW '84 - Low poly model" | https://sketchfab.com/3d-models/aa0becb6e854422596cac6b21bf79787 | `public/cars6/wagon.bin` |
+| "Riverside '88 - Low poly model" | https://sketchfab.com/3d-models/8509a7f82665442592627940b7a1cfab | `public/cars6/saloon.bin` |
+| "Kiri '10 - Low poly model" | https://sketchfab.com/3d-models/7fd6e15785fa4aa9bfd6e31eb7c97ba6 | `public/cars6/electric.bin` |
+| "Phoenix 455 '71 - Low poly model" | https://sketchfab.com/3d-models/955edc733c6d44fabc0ad7c246a15896 | `public/cars6/muscle.bin` |
+| "Tiara GT '83 Tuned - Low poly model" | https://sketchfab.com/3d-models/59a0eaaa2af144b2956957e7032d0221 | `public/cars6/tuner.bin` |
+| "Negotiator '80 - Low poly model" | https://sketchfab.com/3d-models/892b2684fb37442299bfad9222cf331c | `public/cars6/classic.bin` |
+| "Doutrive '78 - Low poly model" | https://sketchfab.com/3d-models/30700a84311c4bea9ef722f0773ce92a | `public/cars6/minitruck.bin` |
+
 ### Quaternius Ultimate Animated Character Pack (five civilians, MDL2 research, MDLI2 integration)
 
 - **Quaternius Ultimate Animated Character Pack**: `character-casual-male.glb`, `character-casual-female.glb`, `character-suit-male.glb`,
@@ -505,6 +532,7 @@ The macOS (Apple Silicon) and Windows (x64) apps are the hosted web build inside
 | Radio crate tracks and dance records | `resources/web/records/` | CC0, CC BY, CC BY-SA and public domain, per track | see Radio crate tracks and Records above |
 | Talk show themes and effects (added 26 Dec 2026) | `resources/web/voice/themes/` | ours; eleven effects CC0 (Freesound) | see Talk show themes above |
 | Open car (only with `?opencars=1`) | `resources/web/opencar/` | CC BY 4.0, Daniel Zhabotinsky | see Open car above |
+| Open cars | `resources/web/cars6/` | CC BY 4.0, Daniel Zhabotinsky | see Open cars above |
 | Captured body motion (CMU) | `resources/web/anim/*.bin` | CMU mocap terms (free for all uses) | see Body motion above |
 | Baked DJ and talk-show voice clips (Kokoro-82M output, 8 MP3 banks plus `manifest.json`; from the next build also 13 talk-host banks plus `manifest-talk.json`) | `resources/web/voice/` | the model is Apache-2.0; the clips are audio rendered by them. eSpeak NG ran only on the machine that rendered them; its code is not in the clips or the installer. | see HD voices and Recorded talk hosts above |
 | Brooklyn overview map layer (street centrelines `inkn-q76z`, borough boundaries `gthc-hcne`, neighbourhood label points `9nt8-h7nd`) and real-map street furniture | `resources/web/data/*.json` | NYC Open Data public datasets (credit: City of New York). The terms page was not re-read by NATIVE2; the rows above treat these datasets the same way. | https://opendata.cityofnewyork.us |

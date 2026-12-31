@@ -33,8 +33,8 @@ function fixtures(k: ShopKit, x: number, z: number, wallX: number): void { // a 
 export const WC_PLACES: ReadonlyArray<{ x: number; z: number; heading: number; role: 'hair' | 'mirror' | 'talk' | 'laugh' }> = [
   { x: WC.w / 2 - 0.78, z: -0.75, heading: Math.PI / 2, role: 'hair' },
   { x: WC.w / 2 - 0.8, z: 0.15, heading: Math.PI / 2, role: 'mirror' },
-  { x: -0.55, z: 0.45, heading: -2.2, role: 'talk' },
-  { x: -1.25, z: -0.2, heading: 0.95, role: 'laugh' },
+  { x: -0.3, z: 0.9, heading: -1.16, role: 'talk' },
+  { x: -1.1, z: 0.55, heading: 1.98, role: 'laugh' },
 ];
 
 export function buildCoyottoWc(deps: RoomDeps): Room {
@@ -66,7 +66,7 @@ export function buildCoyottoWc(deps: RoomDeps): Room {
   bakeLight(k, { w: W, d: D, h: H, ambient: [0.24, 0.22, 0.22], lamps, feet });
   const group = k.finish(deps.materials); group.name = 'coyotto-wc';
   const a = new THREE.PointLight(0xffe2d0, 8, 7, 2); a.position.set(-0.2, 2.3, 0);
-  const b = new THREE.PointLight(0xff9ac0, 5, 5, 2); b.position.set(hx - 0.7, 2.0, sz);
+  const b = new THREE.PointLight(0xff9ac0, 2.2, 5, 2); b.position.set(hx - 1.3, 2.45, sz);
   group.add(a, b);
   if (!k.phone) { const c = new THREE.PointLight(0xffd9a8, 3, 5, 2); c.position.set(0.6, 2.2, 1.2); group.add(c); }
 

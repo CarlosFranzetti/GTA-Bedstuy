@@ -22,7 +22,7 @@ import type { CarLook } from './carLook';
 /** Real size of its class (m), then the same pack factors and street fit every other car gets (carSize.ts). */
 export const ITALO_REAL = { L: 4.2, W: 1.66, H: 1.36 } as const;
 export const ITALO_DIMS = packSize('italo', ITALO_REAL);
-export const ITALO_PAINT = '#5f5a52';
+export const ITALO_PAINT = '#534e47';
 export const ITALO_PLATE = 'ITALO';
 export const ITALO_MAKER = 'VELLORA';
 /** the baked open model, under the site's base */
@@ -72,7 +72,7 @@ export function italoParts(_spec: VehicleSpec, refine: 1 | 2): CarParts {
 
   // ---- the tail: lamps (amber over red, a clear strip inboard), the black panel between them (the model's own lamps are left off)
   const zT = 2.364 * kz;
-  const y0 = 0.56 * sy, y1 = 0.768 * sy, mid = y0 + (y1 - y0) * 0.55, outer = 0.77 * sx, lampW = 0.31, strip = 0.07;
+  const y0 = 0.56 * sy, y1 = 0.768 * sy, mid = y0 + (y1 - y0) * 0.55, outer = 0.72 * sx, lampW = 0.29, strip = 0.065;
   const inner = outer - lampW - strip;
   const red = new Acc();
   for (const s of [-1, 1]) {

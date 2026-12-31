@@ -24,22 +24,31 @@ import type { Bag } from './mcbibbims';
 import { FriendsInside } from './friendsInside';
 import { ItaloCar } from './friendsCar';
 import { roomGuests } from '@/world/interiors/guests';
+import { lookDay, lookKey, losLook, losSpec, type LosLook } from './friendsLooks';
+import { biteAt, dropProp, FOLDED, handsTo, karate, KARATE, kataAt, KATA_LENGTH, tacoProp, bagProp, TACO_HAND, type KarateMove } from './friendsMoves';
+import { DropOff, SHOUT } from './friendsDropOff';
+import { ARCADE_DOOR } from '@/world/interiors/arcade/install';
+import { TRUCK } from './tacoSpot';
 
 // ---------------------------------------------------------------- who is where, when
 
 /** A place a friend can be at. 'club' (at the decks) and 'shop' (at a crate) are rooms: friendsInside.ts draws him there. */
-export type Where = 'walk' | 'coyotto' | 'door' | 'cart' | 'led' | 'club' | 'shop';
+export type Where = 'walk' | 'coyotto' | 'door' | 'cart' | 'led' | 'club' | 'shop' | 'stoop' | 'arcade' | 'taco';
 const clock24 = (hour: number): number => ((hour % 24) + 24) % 24;
 /** his nights at the decks, by the day they start on: Monday (so a new game has one), Friday, Saturday */
 export const clubNight = (day: number): boolean => [0, 4, 5].includes(((Math.floor(day) % 7) + 7) % 7);
 /**
  * Los: the door at Afterloft 5 to 8, about the neighbourhood 8 to 20 (in the record shop 13 to 15), outside COYOTTO 20 to 2, nowhere
  * 2 to 5. On his club nights he is at the decks from 22 to 2 instead. `day` is the day of that hour (0 Monday).
+ * FRIENDS4: he also loiters: by a stoop 10 to 11, outside the arcade 15 to 16, by the taco truck (it opens at 18) 18 to 19:30.
  */
 export function losWhere(hour: number, day = 0): Where | null {
   const h = clock24(hour);
   if (h >= 22 || h < 2) return clubNight(h < 2 ? day - 1 : day) ? 'club' : 'coyotto';
   if (h >= 20) return 'coyotto';
+  if (h >= 10 && h < 11) return 'stoop';
+  if (h >= 15 && h < 16) return 'arcade';
+  if (h >= 18 && h < 19.5) return 'taco';
   return h < 5 ? null : h < 8 ? 'door' : h >= 13 && h < 15 ? 'shop' : 'walk';
 }
 /** the days the cart comes out, by the game's count of days (0 Monday, the first day): Monday, Wednesday, Saturday */
@@ -64,6 +73,37 @@ export const FRIEND_LINES = {
     'The hard part of a game is the sound a coin makes. I did forty.',
     'My set starts when it starts. That is the schedule.',
     'Drink water. That is the whole flyer.',
+    // FRIENDS4: thirty more, in his own dry way: music, the block, his car, his dog Lalila
+    'The first record of the night is for me. The rest are negotiations.',
+    'I own two copies of one record. One is for looking at.',
+    'A good transition is a door nobody saw you open.',
+    'Somebody asked what genre it was. I said Thursday.',
+    'The needle is new. The dust is original.',
+    'I do not take requests. I take hints.',
+    'Seven minutes is a short track. People have lost patience.',
+    'My record bag weighs what a small dog weighs. I checked, with the dog.',
+    'Vinyl sounds warmer. It is also heavier, which nobody puts on the sleeve.',
+    'I played an empty room once. Best crowd I ever had.',
+    'If the booth has a fan, the night is already good.',
+    'I label nothing. It keeps me honest and slow.',
+    'This block has three delis and one opinion about each.',
+    'The stoop is the office. Hours are when I sit down.',
+    'Throop is one way. So are most of my plans.',
+    'The taco truck opens at six. I open at six and a minute.',
+    'Somebody painted the shutter again. Better than the last one.',
+    'The arcade smells like carpet and hope.',
+    'I have lived here long enough to give wrong directions with confidence.',
+    'The bike lane is a new colour. The bikes have not noticed.',
+    'My car is older than the mixes in it. Both still start.',
+    'The plates say ITALO. The engine says maybe.',
+    'I park it where I can see it. Then I look at it.',
+    'It has a tape deck. I have one tape. It is enough.',
+    'A small car fits anywhere. I still circle the block twice.',
+    'Lalila decides the walk. I hold the other end.',
+    'Lalila met every dog on this street. She kept notes.',
+    'The grey on her nose is older than the grey on my head. Not by much.',
+    'She sits when she likes the record. She has sat twice.',
+    'I asked Lalila about the new mix. She looked at the door.',
   ],
   berserker: [
     'This cable is the good one. Do not look at it too long.',
@@ -98,6 +138,13 @@ export const COYOTTO_POSTS = { los: { x: 8.4, z: 143.3 }, berserker: { x: 8.3, z
 const SUNRISE = { along: 8.3, out: 1.6 } as const;
 /** a place that is a room: nothing of his is put on the street for it */
 const indoors = (w: Where | null): boolean => w === 'club' || w === 'shop';
+/** FRIENDS4: where he loiters, and what he looks at from there: by a stoop on east Throop, outside the arcade, a step from the taco truck's window */
+export const LOITER: Record<'stoop' | 'arcade' | 'taco', { at: Vec2; face: Vec2 }> = {
+  stoop: { at: { x: 10.7, z: 34 }, face: { x: 5, z: 34 } },
+  arcade: { at: { x: ARCADE_DOOR.x + ARCADE_DOOR.outX * 1.7, z: ARCADE_DOOR.z + 2.2 }, face: { x: ARCADE_DOOR.x + 8, z: ARCADE_DOOR.z + 2.2 } },
+  taco: { at: { x: 7.75, z: TRUCK.z + 2.7 }, face: { x: TRUCK.x + 1.2, z: TRUCK.z + 1.2 } },
+};
+const loiters = (w: Where | null): w is 'stoop' | 'arcade' | 'taco' => w === 'stoop' || w === 'arcade' || w === 'taco';
 const SPAWN = 90, DROP = 120, TALK = 2.6, STEP = 0.5;
 /** the cart's two bodies stay at least this far from him: past touching (0.6) and past people's personal space (0.75) */
 const KEEP = 0.8;
@@ -190,7 +237,11 @@ export class Friend {
   /** how fast he goes while led */
   pace = CART_SPEED;
   readonly from: Vec2 = { x: 0, z: 0 };
-  constructor(readonly key: Name, readonly who: string, readonly spec: PedSpec, readonly lead: number) {}
+  /** FRIENDS4: seconds into the shadow-boxing idle (below 0: not in it), a move held on request, and what is in his hand */
+  kataT = -1;
+  held: KarateMove | null = null;
+  prop: THREE.Object3D | null = null;
+  constructor(readonly key: Name, readonly who: string, public spec: PedSpec, readonly lead: number) {}
 }
 
 export class Friends {
@@ -198,7 +249,17 @@ export class Friends {
   readonly berserker = new Friend('berserker', 'Berserker', BERSERKER_SPEC, 0.5);
   cart: Cart | null = null;
   missions: JobHost | null = null;
-  readonly tally = { talked: 0, dodged: 0 };
+  readonly tally = { talked: 0, dodged: 0, shouts: 0, katas: 0, bought: 0 };
+  /** FRIENDS4: the look of his day; the bit with the cart; the day he last bought a record, and the day he sells one back */
+  look: LosLook = losLook(0);
+  readonly dropOff: DropOff;
+  boughtDay = -1;
+  private shoutAt = 30;
+  private shoutLeft = 0;
+  private nextKata = 35;
+  private seed = 0x2f6e2b1;
+  /** our own even dice (never Math.random: a test replays it) */
+  readonly rnd = (): number => { this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0; return this.seed / 4294967296; };
   private bodies: Body2D[] = [];
   private clock = 0;
   private acc = 0;
@@ -224,6 +285,7 @@ export class Friends {
     this.inside = new FriendsInside(this, (b, on) => o.host.solid?.(b, on));
     this.italo = new ItaloCar({ host: o.host, seen: (at) => this.seen(at), say: (who, line) => { const can = !!this.missions && !this.missions.isActive; if (can) this.say(who, line); return can; } });
     roomGuests.current = this.inside;
+    this.dropOff = new DropOff(this, this.rnd);
     // the camera that draws the street: nobody is put down or taken away in front of it
     const scene = o.scene as THREE.Scene | undefined;
     if (scene?.isScene) {
@@ -277,6 +339,9 @@ export class Friends {
     this.lastHour = this.hour;
     const los = losWhere(this.hour, this.day);
     this.los.want = los === 'door' && this.o.sunrise === false ? null : los;
+    // FRIENDS4: the look of the day; a man already out keeps yesterday's until nobody is looking (keep())
+    this.look = losLook(lookDay(this.hour, this.day));
+    if (!this.los.ped && !this.inside.model) this.los.spec = losSpec(this.look);
     let b = berserkerWhere(this.hour, this.day);
     if (b === 'cart' && this.o.lite) b = 'walk';
     this.berserker.want = this.berserker.booked && !this.o.lite ? 'cart' : b;
@@ -284,6 +349,9 @@ export class Friends {
     this.lookOut();
     this.shoot?.update(dt, s, this.day);
     for (const f of this.all) if (f.ped) this.move(f, dt);
+    if (!this.o.lite) this.dropOff.update(dt, this.day);
+    this.shout();
+    this.kata(dt);
     this.towCart();
     this.acc += dt;
     if (this.acc < 0.25) return;
@@ -306,6 +374,7 @@ export class Friends {
   /** where a standing post is, and what he faces there */
   private post(f: Friend, where: Where): { at: Vec2; face: Vec2 } {
     if (where === 'coyotto') return { at: COYOTTO_POSTS[f.key], face: COYOTTO_POSTS[f.key === 'los' ? 'berserker' : 'los'] };
+    if (loiters(where)) return LOITER[where];
     const d = this.o.record, at = { x: d.x - d.outZ * SUNRISE.along + d.outX * SUNRISE.out, z: d.z + d.outX * SUNRISE.along + d.outZ * SUNRISE.out };
     return { at, face: { x: at.x + d.outX, z: at.z + d.outZ } };
   }
@@ -332,6 +401,8 @@ export class Friends {
     const d = this.dist(p.body.pos);
     if (f.doing === 'led') return;      // the job has him: it lets him go
     if (d > DROP) { this.remove(f); return; }
+    // FRIENDS4: dressed for another day: he changes where nobody is looking
+    if (f.key === 'los' && f.spec !== losSpec(this.look) && !this.seen(p.body.pos)) { this.remove(f); return; }
     if (f.want === f.doing) return;
     // never a pop: he goes, or takes up something else, only where nobody is looking
     if (!this.seen(p.body.pos) && !(f.doing === 'cart' && this.cart && this.seen(this.cart.axle))) { this.remove(f); return; }
@@ -388,6 +459,7 @@ export class Friends {
     f.ped = p; f.doing = where; f.path = path; f.next = next; f.asideUntil = 0; f.stuck = 0;
     f.from.x = at.x; f.from.z = at.z;
     if (where === 'cart') this.takeCart(p, face);
+    if (f.key === 'los') { f.kataT = -1; p.afterPose = (m) => this.losPose(p, m); }
   }
 
   /** inside the tier's people limit: the farthest stranger out of view makes way */
@@ -403,7 +475,7 @@ export class Friends {
     if (best) this.o.host.remove(best);
   }
 
-  private gone(f: Friend): void { f.ped = null; f.doing = null; if (f.key === 'berserker') this.dropCart(); }
+  private gone(f: Friend): void { f.ped = null; f.doing = null; f.kataT = -1; dropProp(f.prop); f.prop = null; if (f.key === 'berserker') this.dropCart(); }
   private remove(f: Friend): void {
     const p = f.ped;
     this.gone(f);
@@ -554,6 +626,81 @@ export class Friends {
   private say(who: string, line: string): void {
     if (this.missions && !this.missions.isActive) this.missions.say(who, line);
   }
+  /** a line of theirs on screen whatever runs (the carry job's own lines) */
+  caption(who: string, line: string): void { this.missions?.say(who, line); }
+
+  // ---------------------------------------------------------------- FRIENDS4
+
+  /** Berserker, led somewhere and no longer wanted there: taken away if nobody can see him or the cart. True when he is gone. */
+  sendOff(): boolean {
+    const f = this.berserker, p = f.ped;
+    if (!p) return true;
+    if (this.seen(p.body.pos) || (this.cart && this.seen(this.cart.axle))) return false;
+    f.booked = false; f.halted = false; this.remove(f);
+    return true;
+  }
+
+  /** His shout, walking and pulling the cart alike: once, or two or three times in a row. Nothing explains it and nobody answers it. */
+  private shout(): void {
+    const f = this.berserker, p = f.ped;
+    if (!p || this.clock < this.shoutAt || this.dropOff.busy || !(f.doing === 'walk' || f.doing === 'cart')) return;
+    if (this.shoutLeft <= 0) this.shoutLeft = 1 + Math.floor(this.rnd() * 3);
+    if (this.dist(p.body.pos) < 40 && this.missions && !this.missions.isActive && this.clock >= f.asideUntil) {
+      this.missions.say(f.who, SHOUT.text); p.react('shout', null); this.tally.shouts++;
+    }
+    this.shoutLeft--;
+    this.shoutAt = this.clock + (this.shoutLeft > 0 ? 1.3 : 45 + this.rnd() * 75);
+  }
+
+  /** has Los hold a karate move where he stands (null: as he was). For a fight to call; the idle uses the same poses. */
+  karate(move: KarateMove | null): void { this.los.held = move; }
+  /** starts the shadow-boxing idle now (true if he is standing somewhere to do it) */
+  startKata(): boolean {
+    const f = this.los;
+    if (!f.ped || f.kataT >= 0 || !(f.doing === 'coyotto' || f.doing === 'door' || f.doing === 'stoop' || f.doing === 'arcade')) return false;
+    f.kataT = 0; this.tally.katas++;
+    return true;
+  }
+  /** the rare idle: only standing at a post, the player a good way off and nobody else within five metres */
+  private kata(dt: number): void {
+    const f = this.los, p = f.ped;
+    if (!p) return;
+    const d = this.dist(p.body.pos);
+    if (f.kataT >= 0) { f.kataT += dt; if (f.kataT >= KATA_LENGTH || d < 6) f.kataT = -1; return; }
+    if (this.clock < this.nextKata) return;
+    this.nextKata = this.clock + 8;
+    if (d < 9 || d > 45 || this.rnd() > 0.12) return;
+    for (const q of this.o.host.peds()) if (q !== p && hyp(q.body.pos.x - p.body.pos.x, q.body.pos.z - p.body.pos.z) < 5) return;
+    if (this.startKata()) this.nextKata = this.clock + 60;
+  }
+
+  /** after the frame's own pose: what his hands are doing where he stands */
+  private losPose(p: Pedestrian, m: HumanModel): void {
+    const f = this.los, at = p.body.pos, h = p.body.heading, y = groundAt(at.x, at.z);
+    const still = hyp(p.body.vel.x, p.body.vel.z) < 0.2 && this.clock >= f.asideUntil;
+    const eating = f.doing === 'taco' && still;
+    if (!eating && f.prop) { dropProp(f.prop); f.prop = null; }
+    if (!still) return;
+    if (f.held) { karate(m, holdHand, at, y, h, KARATE[f.held], 1); return; }
+    if (f.kataT >= 0) { const k = kataAt(f.kataT); karate(m, holdHand, at, y, h, k.move, k.weight); return; }
+    if (eating) {
+      if (!f.prop) { f.prop = tacoProp(); const hold = (m.group.userData.hands as { holdR?: THREE.Vector3 } | undefined)?.holdR; f.prop.position.copy(hold ?? BARE_HAND); m.elbows[1].add(f.prop); }
+      const b = biteAt(this.clock), lo = TACO_HAND.low, hi = TACO_HAND.high;
+      m.head.rotation.x += 0.16 * b;
+      m.group.updateMatrixWorld(true);
+      handsTo(m, holdHand, at, y, h, [[-0.27, 0.84, -0.02], [lo[0] + (hi[0] - lo[0]) * b, lo[1] + (hi[1] - lo[1]) * b, lo[2] + (hi[2] - lo[2]) * b]]);
+      return;
+    }
+    // arms folded while he waits for nobody; unfolded when somebody comes up to talk
+    if ((f.doing === 'coyotto' || f.doing === 'arcade' || f.doing === 'stoop') && this.dist(at) > 3.5) { m.group.updateMatrixWorld(true); handsTo(m, holdHand, at, y, h, FOLDED, 1, -0.9); }
+  }
+
+  /** FRIENDS4: he bought a record today (friendsInside.ts); three days on, one of his turns up in the shop's sold-back crate */
+  bought(): void { this.boughtDay = this.day; this.tally.bought++; }
+  /** one record a day */
+  get hasBought(): boolean { return this.boughtDay === this.day; }
+  /** which of his records is in the "Los sold these back" crate today (an index for the shop's own list), or null */
+  soldBack(day = this.day): number | null { return this.boughtDay >= 0 && day >= this.boughtDay + 3 ? (this.boughtDay * 7 + 3) % 97 : null; }
 
   /** The action key near one of them: he has a word. */
   talk(pos: Vec2, heading: number): boolean {
@@ -585,6 +732,7 @@ export class Friends {
 
   dispose(): void {
     this.shoot?.dispose(); this.shoot = null;
+    this.dropOff.dispose();
     this.inside.leave();
     this.italo.dispose();
     if (roomGuests.current === this.inside) roomGuests.current = null;

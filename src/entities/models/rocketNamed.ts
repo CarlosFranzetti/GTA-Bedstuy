@@ -7,7 +7,7 @@
  * Loaded by dynamic import behind `?rocket=1` only. Clothes are tinted pictures with no lettering; an officer is a plain dark uniform.
  */
 import { CAMEO_ON, FRIENDS_ON } from './cameoOn';
-import { wearOutfit, type NightPicture } from './cameoOutfit';
+import { cameoLooks, wearOutfit, type NightPicture } from './cameoOutfit';
 import * as THREE from 'three';
 import { PED_SPECS, type PedSpec } from '@/textures/painters/ped';
 import { lstar } from '@/textures/painters/pedMix';
@@ -214,6 +214,7 @@ export function buildNamed(spec: PedSpec, seed: string, variant: number): PedMod
   if (CAMEO_ON && t.entry.name === 'McBibbims_Male') wearOutfit((t.entry as { night?: NightPicture }).night, new Set(skinned.map((x) => x.material as THREE.MeshStandardMaterial)), spec.id.endsWith('-night'));
   // joints go where the build put them, and the skin is bound at that rest
   bindJoints([m.rig, m.hips, m.torso, m.head, m.arms[0], m.elbows[0], m.arms[1], m.elbows[1], m.legs[0], m.knees[0], m.legs[1], m.knees[1], m.ankles![0], m.ankles![1]], d.joints, src.joints, skinned[0].skeleton);
+  cameoLooks[t.entry.name]?.(spec, t.entry, skinned, m, handy.map((h) => h.shapes));      // FRIENDS4: a friend's look of the day
   const g = m.group, stature = (L.build.statureM * 1.015) / t.entry.height;
   g.scale.setScalar(Math.min(1.1, Math.max(0.9, stature)));
   const half = t.halfWidth, fat = Math.max(0, Math.sqrt(L.build.bmi / (t.female ? SOURCE_BMI.f : SOURCE_BMI.m)) - 1);

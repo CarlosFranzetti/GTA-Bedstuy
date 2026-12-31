@@ -13,7 +13,12 @@ export const TODAY_CELLS: ReadonlyArray<readonly [string, Rect]> = [
   ['mbanner', [0, TODAY_Y + 192, 96, 704]],
   ['mboard', [104, TODAY_Y + 192, 920, 120]],
   ['hearty', [104, TODAY_Y + 320, 512, 80]],
+  ['psidedoor', [104, TODAY_Y + 408, 432, 300]],
+  ['plamp', [544, TODAY_Y + 408, 32, 48]],
 ];
+
+/** Petiski's side door: its middle, in metres from the west end of the shopfront (the front drawn and the door you use) */
+export const PETISKI_DOOR_A = 5.05;
 
 /**
  * THE PETISKI LOGO, the one place it is drawn: a square canvas, salmon pink line art on nothing. The owner chose an ACORN
@@ -58,6 +63,18 @@ export function paintToday(g: CanvasRenderingContext2D): void {
     const [x, y, w, h] = cell.get('mboard')!;
     g.fillStyle = '#0f1012'; g.fillRect(x, y, w, h);
     g.fillStyle = '#f4f2ea'; fit(g, 'FRUIT   VEG   KOMBUCHA   REGRET', w - 40, 58); g.fillText('FRUIT   VEG   KOMBUCHA   REGRET', x + w / 2, y + h / 2 + 3);
+  }
+  { // the side door's hand-painted board, and the warm glass of its lamp (both on the night-lit canvas)
+    const [x, y, w, h] = cell.get('psidedoor')!;
+    g.fillStyle = '#f1e8cf'; g.fillRect(x, y, w, h); g.strokeStyle = '#14703c'; g.lineWidth = 10; g.strokeRect(x + 12, y + 12, w - 24, h - 24);
+    const brush = '"Sign Brush", "Brush Script MT", cursive';
+    ([['PETISKI:', '#14703c', 74, 66], ['use side door.', '#1d1b1a', 66, 150], ['Yes, this one.', '#a8321f', 62, 232]] as const).forEach(([text, colour, max, dy]) => {
+      let px: number = max; g.font = `400 ${px}px ${brush}`;
+      while (px > 8 && g.measureText(text).width > w - 52) g.font = `400 ${--px}px ${brush}`;
+      g.fillStyle = colour; g.fillText(text, x + w / 2, y + dy);
+    });
+    const [lx, ly, lw, lh] = cell.get('plamp')!;
+    g.fillStyle = '#ffd98c'; g.fillRect(lx, ly, lw, lh);
   }
   { // the grey house's small awning
     const [x, y, w, h] = cell.get('hearty')!;

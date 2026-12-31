@@ -104,9 +104,6 @@ try {
   await shot('reel', club, [1.6, 2.0, 3.6], [0.2, 1.1, 0.4], 25);
   await shot('table', club, [3.3, 1.8, -0.2], [5.1, 1.1, -1.9], 9);
   await own('own-spawn', 0, 5.5, 0);
-  // the couple with intimate scenes off
-  await page.evaluate(() => localStorage.setItem('gta-bedstuy.intimate.v1', '0'));
-  console.log('switch row is not in Settings until main.ts lists it; storage set, needs a reload to be read');
   /** F at a spot of the room we are in, then wait for the fade */
   const use = (x, z) => page.evaluate(async ({ x, z }) => {
     const d = window.__gtaDebug, o = d.interiors.rooms.get(d.interiors.current).group.position;
