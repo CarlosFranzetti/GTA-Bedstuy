@@ -96,11 +96,12 @@ const onBack = (g: THREE.BufferGeometry, x: number, y: number, z: number): THREE
 
 function decals(): THREE.BufferGeometry {
   const list: THREE.BufferGeometry[] = [];
-  const bx0 = BOX.x + 0.012, zm = (BOX.z0 + BOX.z1) / 2, zb = BOX.z1 + 0.012;
+  const bx0 = BOX.x + 0.02, zm = (BOX.z0 + BOX.z1) / 2, zb = BOX.z1 + 0.012;
   for (const s of [-1, 1]) {
     list.push(onSide(decal('band', BOX.z1 - BOX.z0 - 0.02, 0.4), s, bx0, 1.24, zm));
     list.push(onSide(decal('stripes', 2.18, 0.4), s, CAB_X + 0.012, 1.24, -1.11));
-    list.push(onSide(decal('panel', 3.2, 0.94), s, bx0, 1.98, zm));
+    // on the kerb side the lettering sits behind the side door, a size smaller
+    list.push(s < 0 ? onSide(decal('panel', 3.2, 0.94), s, bx0, 1.98, zm) : onSide(decal('panel', 2.25, 0.66), s, bx0, 1.98, 2.24));
     list.push(onSide(decal('star', 0.34, 0.34), s, CAB_X + 0.014, 0.85, -1.45));
     list.push(onSide(decal('star', 0.5, 0.5), s, bx0 + 0.002, 0.78, 0.62));
     list.push(onSide(decal('unit', 0.4, 0.12), s, CAB_X + 0.014, 0.9, -0.55));
@@ -169,10 +170,10 @@ export function paintSheet(x: CanvasRenderingContext2D): void {
     x.font = `bold 52px ${serif}`;
     x.fillText('VOLUNTEER AMBULANCE', mid, cy + 154, w * 0.72);
     x.fillText('C R E W', mid, cy + 208, w * 0.7);
-    x.fillStyle = GREEN; x.font = `44px ${FACES.brush.family}`;
-    x.fillText(MEDIC_SINCE, cx + w * 0.82, cy + 210);
-    x.fillStyle = RedCss; x.font = `bold 30px ${serif}`;
-    x.fillText(MEDIC_SERVES, mid, cy + 268, w * 0.82);
+    x.fillStyle = GREEN; x.font = `62px ${FACES.brush.family}`;
+    x.fillText(MEDIC_SINCE, cx + w * 0.8, cy + 212, 260);
+    x.fillStyle = RedCss; x.font = `bold 40px ${serif}`;
+    x.fillText(MEDIC_SERVES, mid, cy + 268, w * 0.96);
     star(x, cx + 78, cy + 150, 70);
     star(x, cx + w - 78, cy + 120, 70);
   }

@@ -13,6 +13,7 @@ export type ArmsInteriorId = 'arms:lobby' | 'arms:stair' | 'arms:roof' | 'arms:y
 /** SCHOOL: Sparrowhawk Elementary (`school/install.ts`, real map only). */
 export type SchoolInteriorId = 'school:lobby' | 'school:gym';
 export type InteriorId = 'deli' | 'club' | 'home' | 'arcade' | 'club:wc' | // CLUB4: the restroom (clubRestroom.ts adds it when the club is built)
+ 'coyotto' | 'coyotto:wc' | 'coyotto:wc1' | // COYOTTOIN: the bar and its bathrooms (coyotto/install.ts adds them when the front goes up)
  VenueInteriorId | ShopInteriorId | ArmsInteriorId | SchoolInteriorId; // VENUES: the seven story places join as `venue:<id>`
 
 /**

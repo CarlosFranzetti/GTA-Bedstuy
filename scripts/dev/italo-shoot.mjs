@@ -86,10 +86,12 @@ try {
       for (let i = 0; i < 240 && !d.player.inVehicle; i++) d.step(1);
       const said = [];
       const before = { x: c.body.pos.x, z: c.body.pos.z };
-      for (let i = 0; i < 200; i++) { c.setInput({ throttle: 0.7, steer: 0, brake: false, handbrake: false, horn: false }); d.player.lastVehicleInput && 0; d.step(1); }
+      d.input?.keys; window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW', key: 'w' }));
+      for (let i = 0; i < 90; i++) d.step(1);
+      window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW', key: 'w' }));
       const moved = Math.hypot(c.body.pos.x - before.x, c.body.pos.z - before.z);
       const hud = document.body.innerText.match(/ITALO[^\n]*/g);
-      return { got: got?.spec.name, inVehicle: d.player.inVehicle, moved, hud, taken: k.italo.taken, car: { x: c.body.pos.x, z: c.body.pos.z, h: c.body.heading } };
+      return { got: got?.spec.name, inVehicle: d.player.inVehicle, moved, told: k.italo.told, hud, taken: k.italo.taken, car: { x: c.body.pos.x, z: c.body.pos.z, h: c.body.heading } };
     });
     console.log('drive', JSON.stringify(r));
     await shot('italo-drive', r.car, [-2.6, 2.1, -5.5], [0, 0.9, 0]);

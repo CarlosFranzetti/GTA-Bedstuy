@@ -28,7 +28,8 @@ export function zMap(h: Header, length: number, axleFront: number, axleRear: num
   return (z) => (z < sf ? d0 + (z - s0) * kF : z < sr ? axleFront + (z - sf) * kM : axleRear + (z - sr) * kR);
 }
 
-function geo(d: OpenCarData, name: string, f: (x: number, y: number, z: number, out: Float32Array, o: number) => void, colour: boolean): THREE.BufferGeometry {
+/** ITALOCAR reads its body from the same file. */
+export function openCarGeometry(d: OpenCarData, name: string, f: (x: number, y: number, z: number, out: Float32Array, o: number) => void, colour: boolean): THREE.BufferGeometry {
   const p = d.header.parts[name], u = d.header.unit;
   const P = new Int16Array(d.bin, d.base + p.pos, p.verts * 3), N = new Int8Array(d.bin, d.base + p.nrm, p.verts * 3), C = new Uint8Array(d.bin, d.base + p.col, p.verts * 3);
   const pos = new Float32Array(p.verts * 3), nrm = new Float32Array(p.verts * 3);
@@ -68,9 +69,9 @@ export function makeOpenCarBuilder(d: OpenCarData): OpenCarBuilder {
       const body = (x: number, y: number, z: number, o: Float32Array, i: number): void => { o[i] = x * sx; o[i + 1] = y * sy; o[i + 2] = zm(z); };
       const wheel = (x: number, y: number, z: number, o: Float32Array, i: number): void => { o[i] = x * sw; o[i + 1] = y * sw; o[i + 2] = z * sw; };
       for (const lv of ['', '_mid']) {
-        for (const n of ['paint', 'glass', 'lampHead', 'lampTail']) gs[n + lv] = geo(d, n + lv, body, false);
-        gs['details' + lv] = geo(d, 'details' + lv, body, true);
-        gs['wheel' + lv] = geo(d, 'wheel' + lv, wheel, true);
+        for (const n of ['paint', 'glass', 'lampHead', 'lampTail']) gs[n + lv] = openCarGeometry(d, n + lv, body, false);
+        gs['details' + lv] = openCarGeometry(d, 'details' + lv, body, true);
+        gs['wheel' + lv] = openCarGeometry(d, 'wheel' + lv, wheel, true);
       }
       cache.set(key, gs);
     }

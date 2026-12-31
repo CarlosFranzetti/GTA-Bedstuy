@@ -31,6 +31,9 @@ LaserCade's list has no rights holder's channel for any of these; no uploader's 
 | west / east | 91 -> 93, 74 -> 76 | 52.2k -> 36.2k, 40.5k -> 36.3k |
 | from above | 132 -> 141 | 62.6k -> 38.7k |
 
+Medium, same places: draws 98 -> 109, 134 -> 134, 115 -> 123, 98 -> 100, 81 -> 83, 139 -> 148; triangles fewer everywhere
+(69.7k -> 59.9k door, 70.2k -> 43.9k wide, 60.5k -> 42.5k west). The door is the worst case: +12% low, +11% medium.
+
 ## Checks
 tsc clean; `tests/unit/game/arcade` 21 of 21 (new: four discs; every play spot clear and reachable from the door); interiors files of
 `tests/unit/world` 57 of 57; page build builds. In the game (`scripts/dev/arcade4-shoot.mjs`): no YouTube request before a press, four

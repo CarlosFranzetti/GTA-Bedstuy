@@ -4,7 +4,7 @@
  *   dekalb3-tower     replaced: dark purple-brown brick over DeKale Market, tall windows in pairs, glass balconies, a set-back top
  *   dekalb-petiski    lot 3017760047 Petiski Brasiski (shutter down) and 3017760046 the dark grey house
  *   dekalb-greyblock  south side, lots 3017810034/36: four grey floors west of the long brick building
- *   dekalb-steelred   south side, lot 3017810030: red brick with steel balconies, west of the low white-topped garage
+ *   dekalb-steelred   south side, lots 3017810029/30: red brick with steel balconies, west of the low white-topped garage
  */
 import type { LandmarkRow, SourceNote } from '../types';
 import type { FacadeRunEntry } from './build';
@@ -100,15 +100,15 @@ const greyBlock: FrontSpec = {
 };
 
 const rfloors = [4.5, 7.6, 10.7];
-const RWIN = [1.6, 4.4, 8.8, 13.2, 16.0];
+const RWIN = [1.4, 3.9, 7.2, 10.5, 13.0];
 const steelRed: FrontSpec = {
   photo: 'brickDeepRed', plain: true, quiet: true, frame: '#22242a', stone: '#b9b0a0',
   openings: [
     ...rfloors.flatMap((y) => RWIN.map((a) => W(a, y, 1.35, 2.15, { fill: 'quad' }))),
-    W(2.6, 0.5, 2.8, 2.5, { fill: 'glass', sill: false }), W(6.4, 0.02, 1.3, 2.9, { fill: 'door', colour: '#1f2226' }), W(11.2, 0.5, 4.6, 2.5, { fill: 'glass', sill: false }), W(15.8, 0.5, 2.0, 2.5, { fill: 'glass', sill: false }),
+    W(2.3, 0.5, 2.6, 2.5, { fill: 'glass', sill: false }), W(5.2, 0.02, 1.3, 2.9, { fill: 'door', colour: '#1f2226' }), W(8.7, 0.5, 3.8, 2.5, { fill: 'glass', sill: false }), W(12.7, 0.5, 2.0, 2.5, { fill: 'glass', sill: false }),
   ],
   strips: [{ y0: 3.6, y1: 3.9, colour: '#3a3c42', out: 0.06 }, { y0: 13.6, y1: 13.85, colour: '#3a3c42', out: 0.14 }],
-  fittings: rfloors.flatMap((y): Fitting[] => [4.4, 13.2].map((a) => d3('balcony', a, { y: y - 0.12, w: 2.6 }))),
+  fittings: rfloors.flatMap((y): Fitting[] => [3.9, 10.5].map((a) => d3('balcony', a, { y: y - 0.12, w: 2.6 }))),
   flank: { left: { colour: '#96584a' }, right: { colour: '#96584a' } },
 };
 
@@ -131,15 +131,15 @@ export const DEKALB_TODAY_RUNS: Record<string, readonly FacadeRunEntry[]> = {
   }],
   'dekalb-steelred': [{
     lot: { bbl: '3017810030', fl: 4, lf: 17.6, bd: 30.5, rf: 14, cls: 'G2', yr: 1931 },
-    rec: { bbl: '3017810030', floors: 4, width: 17.6, depth: 14, baseH: 0, storeyH: [4.4, 3.1, 3.1, 3.2], parapet: 0.3, wall: { mat: 'brick', colour: '#94503f' }, front: steelRed },
+    rec: { bbl: '3017810030', floors: 4, width: 14.4, depth: 14, baseH: 0, storeyH: [4.4, 3.1, 3.1, 3.2], parapet: 0.3, wall: { mat: 'brick', colour: '#94503f' }, front: steelRed },
   }],
 };
 
 const PLUTO: SourceNote = { what: 'MapPLUTO tax lot facts (frontage, depth, class, floors, year)', url: 'https://data.cityofnewyork.us/resource/64uk-42ks.json', licence: 'NYC Open Data terms of use' };
-const row = (id: string, name: string, blurb: string, site: LandmarkRow['site']): LandmarkRow => ({ id, name, kind: 'facade', district: name, blurb, lots: [], site, look: { run: id }, sources: [PLUTO] });
+const row = (id: string, name: string, blurb: string, site: LandmarkRow['site'], lots: string[] = []): LandmarkRow => ({ id, name, kind: 'facade', district: name, blurb, lots, site, look: { run: id }, sources: [PLUTO] });
 
-/** across the avenue: their lots are already taken by the corner building's row (landmarks7), so none is listed here */
+/** across the avenue: most of their lots are already taken by the corner building's row (landmarks7) */
 export const DEKALB_TODAY_SITES: readonly LandmarkRow[] = [
   row('dekalb-greyblock', 'Flannel Court', 'Four grey floors that do not wish to be discussed.', { ax: -43.4, az: -71.8, fx: 1, fz: 0, nx: 0, nz: 1, w: 6.4, d: 16.5, block: 404 }),
-  row('dekalb-steelred', 'The Rivet Arms', 'Red brick and steel balconies, each with one dead plant.', { ax: -79.0, az: -71.8, fx: 1, fz: 0, nx: 0, nz: 1, w: 17.6, d: 14.5, block: 404 }),
+  row('dekalb-steelred', 'The Rivet Arms', 'Red brick and steel balconies, each with one dead plant.', { ax: -75.8, az: -71.8, fx: 1, fz: 0, nx: 0, nz: 1, w: 14.4, d: 14.5, block: 404 }, ['3017810029']), // its own generic house would stand inside this front
 ];

@@ -15,13 +15,13 @@ export interface Place { role: Role; x: number; z: number; heading: number; seat
 
 const N = 0, E = Math.PI / 2, W = -Math.PI / 2;
 /** the couple's sofa (the south one, facing north) and how far each sits from its middle: kissing, or only talking */
-export const COUPLE = { x: -5.2, z: 6.42, close: 0.23, apart: 0.52 } as const;
+export const COUPLE = { x: -5.2, z: 6.42, close: 0.215, apart: 0.52 } as const;
 /** in the order they arrive; room coordinates */
 export const EXTRAS: readonly Place[] = [
   { role: 'kissWest', x: COUPLE.x - COUPLE.close, z: COUPLE.z, heading: N, seat: 0.45 },
   { role: 'kissEast', x: COUPLE.x + COUPLE.close, z: COUPLE.z, heading: N, seat: 0.45 },
   { role: 'sleep', x: -8.14, z: 0.05, heading: E, seat: 0.45 },
-  { role: 'lean', x: 8.58, z: -4.5, heading: W },
+  { role: 'lean', x: 8.4, z: -4.5, heading: Math.PI },
   { role: 'sway', x: 2.5, z: 3.0, heading: -0.7, cup: true },
   { role: 'table', x: 5.0, z: -1.62, heading: N, cup: true },
   { role: 'table', x: -3.3, z: 4.7, heading: E, cup: true },
@@ -111,12 +111,15 @@ export function createClubLife(deps: ClubLifeDeps): ClubLife {
         m.rig.position.y = drops[i] + breath * 0.6;
         const sway = Math.sin(t * 0.7) * 0.025;
         if (close) {
-          m.torso.rotation.set(0.04, -side * 0.34, -side * 0.17 + sway);
-          m.head.rotation.set(side * 0.06 + Math.sin(t * 1.1) * 0.03, -side * 0.95, -side * 0.12 - sway * 1.5);
+          // the whole of him tips toward the other (the head's pivot does not ride the chest, so the rig does it)
+          m.rig.rotation.z = -side * 0.11 + sway * 0.3;
+          m.torso.rotation.set(0.04, -side * 0.34, 0);
+          m.head.rotation.set(side * 0.06 + Math.sin(t * 1.1) * 0.03, -side * 0.95, -side * 0.2 - sway);
           // the west one's arm goes round behind the other's shoulders; the other's hand rests on his knee
-          if (side > 0) { m.arms[1].rotation.set(-0.15, 0, 1.42); m.elbows[1].rotation.x = 0.75 + sway; m.arms[0].rotation.set(0.45, 0, -0.1); m.elbows[0].rotation.x = 0.8; }
+          if (side > 0) { m.arms[1].rotation.set(-0.05, 0, 1.75); m.elbows[1].rotation.x = 1.15 + sway; m.arms[0].rotation.set(0.45, 0, -0.1); m.elbows[0].rotation.x = 0.8; }
           else { m.arms[0].rotation.set(0.6, 0, -0.45 - sway); m.elbows[0].rotation.x = 0.55; m.arms[1].rotation.set(0.3, 0, 0.1); m.elbows[1].rotation.x = 0.9; }
         } else {
+          m.rig.rotation.z = 0;
           m.torso.rotation.set(0.04, -side * 0.18, 0);
           m.head.rotation.set(Math.sin(t * 2.1 + seed) * 0.07, -side * 0.6 + Math.sin(t * 0.4 + seed) * 0.12, 0);
           arms(m, 0.3, 0.9, 0.32 + Math.max(0, Math.sin(t * 0.8 + seed)) * 0.25, 0.85 + Math.sin(t * 2.4 + seed) * 0.12, 0.04);
@@ -125,15 +128,17 @@ export function createClubLife(deps: ClubLifeDeps): ClubLife {
       }
       case 'sleep':
         m.rig.position.y = drops[i] + Math.sin(t * 0.9) * 0.006;
-        m.torso.rotation.set(0.2, 0.1, 0.3 + Math.sin(t * 0.9) * 0.015);
-        m.head.rotation.set(-0.45, 0.25, 0.32);
+        // slid over sideways, chin on his chest
+        m.rig.rotation.z = 0.24; m.group.position.x = p.x + 0.04;
+        m.torso.rotation.set(0.18, 0.1, 0.26 + Math.sin(t * 0.9) * 0.015);
+        m.head.rotation.set(-0.6, 0.2, 0.55);
         arms(m, 0.32, 0.5, 0.15, 0.3, 0.16);
         break;
       case 'lean': {
         const nod = Math.max(0, Math.sin(t * 0.33)) ** 6; // nearly up, then down again
-        m.rig.rotation.x = 0.17; m.rig.position.y = breath;
-        m.torso.rotation.set(-0.16, 0, 0.09);
-        m.head.rotation.set(-0.62 + nod * 0.35 + breath, 0.12, 0.14);
+        m.rig.rotation.z = 0.2; m.rig.position.y = breath; // a shoulder against the brick
+        m.torso.rotation.set(-0.14, 0, 0.06);
+        m.head.rotation.set(-0.8 + nod * 0.4 + breath, 0.12, 0.22);
         arms(m, 0.05, 0.12, 0.12, 0.2, 0.05);
         m.knees[1].rotation.x = -0.22; m.legs[1].rotation.x = 0.18;
         break;

@@ -1,0 +1,55 @@
+/**
+ * POSTERS: the posters that open one of the owner's own apps. A spot is a place to stand; while its line is the HUD prompt the
+ * action key opens that app in a new tab. Nothing opens by itself: only on the player's own press, with the prompt showing.
+ * The keyboard press is taken from the key event itself (browsers only let a tab open from inside one); `use()` is the same
+ * door for the touch button, whose press reaches the game loop. A gamepad button is not a press a browser accepts.
+ */
+export type AppId = 'repartee' | 'discogs' | 'ranyc';
+
+/** addresses as published in each repository's README (github.com/CarlosFranzetti/{Repartee,discogs-stream,ra-nyc}) */
+export const APPS: Record<AppId, { name: string; url: string }> = {
+  repartee: { name: 're:parteé', url: 'https://repartee-umber.vercel.app' },
+  discogs: { name: 'Discogs Stream', url: 'https://discogs-stream.vercel.app' },
+  ranyc: { name: 'RA NYC', url: 'https://ra-nyc.vercel.app' },
+};
+
+export interface AppSpot { app: AppId; x: number; z: number; r: number }
+
+const spots = new Map<string, AppSpot>();
+/** the app whose prompt is up, and until when (the HUD asks about 15 times a second; a stale one is not armed) */
+let armed: AppId | null = null, until = 0, openedAt = -1e9, listening = false;
+const now = (): number => (typeof performance === 'undefined' ? Date.now() : performance.now());
+
+function open(): boolean {
+  if (!armed || now() > until) return false;
+  if (now() - openedAt < 1500) return true; // one press, one tab
+  openedAt = now();
+  window.open(APPS[armed].url, '_blank', 'noopener,noreferrer');
+  return true;
+}
+
+function listen(): void {
+  if (listening || typeof window === 'undefined') return;
+  listening = true;
+  window.addEventListener('keydown', (e) => { if (e.code === 'KeyF' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) open(); });
+}
+
+export const appLinks = {
+  /** `id` keeps a rebuilt room from piling up spots */
+  add(id: string, spot: AppSpot): void { spots.set(id, spot); listen(); },
+  clear(): void { spots.clear(); armed = null; },
+  /** the HUD line for where the player stands, '' when no poster is in reach; `busy` (a menu is up) disarms */
+  prompt(pos: { x: number; z: number }, key = 'F', busy = false): string {
+    armed = null;
+    if (busy) return '';
+    let best = Infinity;
+    for (const s of spots.values()) {
+      const d = Math.hypot(pos.x - s.x, pos.z - s.z);
+      if (d <= s.r && d < best) { best = d; armed = s.app; }
+    }
+    if (!armed) return '';
+    until = now() + 400;
+    return `${key}  Open ${APPS[armed].name} (new tab)`;
+  },
+  use(): boolean { return typeof window !== 'undefined' && open(); },
+};

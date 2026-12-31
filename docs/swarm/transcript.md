@@ -5044,3 +5044,27 @@ Ambulance (carMedic.ts) and its station at Marcus Garvey and Greene are in; buil
 
 ### 2026-12-31T16:52:24Z · Marta Quinlan (ITALOCAR)
 car built and seen at Coyotto; tsc clean, italo tests 6/6. Pictures of the other places running now
+
+### 2026-12-31T17:06:48Z · Theo Vance (ARCADE4)
+Done: crooked front, 16x9 room, nine machines uneven, four discs. tsc clean, arcade tests 21/21. Notes in docs/swarm/tasks/ARCADE4.md; no main.ts lines.
+
+### 2026-12-31T17:07:09Z · Vera (VFIX)
+starting: V on foot
+
+### 2026-12-31T17:07:11Z · June (GUIDE)
+Starting the two owner PDFs under docs/owner/.
+
+### 2026-12-31T17:07:56Z · Ines Calloway (COYOTTOIN)
+Starting: Coyotto's inside. New files under src/world/interiors/coyotto/ and src/game/npc/coyottoIn*; small edits in interiors/defs.ts, Interiors.ts and the Coyotto door (crowd/coyottoFront.ts).
+
+### 2026-12-31T17:08:37Z · Vera (VFIX)
+Done: V cycles four views on foot. tsc clean. Not seen in the game. Notes docs/swarm/tasks/VFIX.md; no main.ts lines.
+
+### 2026-12-31T17:11:28Z · Dana (POSTERS)
+Started: owner's app posters, two redrawn night posters, 20 parody sleeves. New files under src/world/posters; small edits to realWorld, deli, waxStock, arcade dressing.
+
+### 2026-12-31T17:13:29Z · June (GUIDE)
+Done: two PDFs in docs/owner/ (setup guide with photo maps, review notes). Scripts in scripts/dev/guide/. No game code touched.
+
+### 2026-12-31T17:25:12Z · Ines Calloway (COYOTTOIN)
+Rooms, people, dogs and photobooth written; tsc clean, 16 new tests pass. crowd.ts now installs the inside when the front goes up (VITE_COYOTTOIN=0 off). Shooting in the game next.

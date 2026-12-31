@@ -421,7 +421,10 @@ export async function buildRealWorld(opts: RealWorldOptions): Promise<RealWorld>
       if (![hs.x, hs.z, hs.heading].every(Number.isFinite)) throw new Error('home spawn not finite');
       // ARCADEIN: LOST QUARTER across from Coyotto; hosted and desktop builds only, `VITE_ARCADE=0` leaves it out
       const arcade = import.meta.env.VITE_HOSTED === '1' && import.meta.env.VITE_ARCADE !== '0' ? (await import('@/world/interiors/arcade/install')).installArcade : null;
-      applyDoors = () => { applyRealDoors(pl); installShops(); shutPetiskiStreetDoor(); installArms(); installSchool(); arcade?.(); };
+      // POSTERS: the owner's posters on walls and by doors; hosted and desktop builds, `VITE_POSTERS=0` leaves them out
+      const posters = import.meta.env.VITE_HOSTED === '1' && import.meta.env.VITE_POSTERS !== '0' ? await import('@/world/posters/streetPosters') : null;
+      const doors = posters ? (await import('@/world/interiors/defs')).INTERIORS : null;
+      applyDoors = () => { applyRealDoors(pl); installShops(); shutPetiskiStreetDoor(); installArms(); installSchool(); arcade?.(); if (posters && doors) group.add(posters.buildStreetPosters({ club: doors.club.door, deli: doors.deli.door, home: doors.home.door })); };
       places = pl; lots = withPois; homeSpawn = hs; spawn = { x: hs.x, z: hs.z }; heading = hs.heading;
     } catch (e) { standIns.push(`places: ${(e as Error).message}`); }
     let looks: ((bbl: string) => never) | undefined;

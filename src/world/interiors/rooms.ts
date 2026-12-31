@@ -209,6 +209,7 @@ export function buildClub(deps: RoomDeps): Room {
       ? folk.make(count + wall.length + k, came < 0 ? 0 : Infinity, new Set(g.children.map((c) => c.userData.rocket as string | undefined).filter((n): n is string => !!n)))
       : figure(deps.materials, rng.fork(`extra${k}`), { variant: nightOut(k + 5) }),
   });
+  g.userData.life = life.people; // by place (clubLife's EXTRAS): for a later mission
   for (const p of EXTRAS) if (!p.seat) dress.kit.col.solid(p.x, p.z, 0.36, 0.36);
   let inside = false;
   // realistic people are put in one a frame (the first ones under the black of the door), and taken out again on leaving

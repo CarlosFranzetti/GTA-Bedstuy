@@ -41,7 +41,7 @@ export function gamepadRows(kind: PadKind = GAME_BINDINGS.padKind): Array<[strin
     [`${n('radioPrev', 'car')} / ${n('radioNext', 'car')}`, 'Previous / next radio station (in a vehicle)'],
     [n('phone', 'foot'), 'Phone'],
     [n('lookBack', 'foot'), 'Look behind (hold)'],
-    [n('camera', 'foot'), 'Camera view'],
+    [n('camera', 'foot'), 'Camera view (on foot and in a vehicle)'],
     [padButtonName('START', kind), 'Pause'],
   ];
 }
@@ -63,7 +63,7 @@ export function controlsLines(b: Bindings = GAME_BINDINGS): string[] {
     `${k('attack')}: punch, throw or shoot`,
     `${k('itemNext')} next item in hand`,
     `${k('enter')} enter/exit vehicle`,
-    `${k('camera')} camera view`,
+    `${k('camera')} camera view (on foot too)`,
     `${k('lookBack')} look behind`,
     `${k('horn')} horn`,
     `${k1('radioNext')} / ${k1('radioPrev')} radio`,

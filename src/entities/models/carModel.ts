@@ -51,7 +51,8 @@ export interface CustomCar {
   parts(spec: VehicleSpec, refine: 1 | 2): CarParts;
   paint(materials: IMaterialLibrary): THREE.Material;
   plate(): THREE.Material;
-  kit: CabinKit;
+  /** our per-car cabin, for a body that has none of its own */
+  kit?: CabinKit;
   look: CarLook;
   /** AMBULANCE: its own dressing of the game's wheel geometry (chrome studs) */
   wheels?(w: { right: THREE.BufferGeometry; left: THREE.BufferGeometry }): { right: THREE.BufferGeometry; left: THREE.BufferGeometry };
@@ -876,7 +877,7 @@ export function buildCarModel(type: VehicleType, spec: VehicleSpec, materials: I
     const u: LampUniforms = { uHead: { value: new THREE.Color(0, 0, 0) }, uTail: { value: new THREE.Color(0, 0, 0) }, uBarA: { value: new THREE.Color(0, 0, 0) }, uBarB: { value: new THREE.Color(0, 0, 0) } };
     const dm = detailsMaterial(u);
     own.push(dm);
-    const details = mesh(detailsGeo(parts, lv, look, st, custom?.kit ?? cabinKitFor(type === 'taxivan' ? 'taxivan' : st, seed)), dm, 'trim');
+    const details = mesh(detailsGeo(parts, lv, look, st, custom ? custom.kit : cabinKitFor(type === 'taxivan' ? 'taxivan' : st, seed)), dm, 'trim');
     const detailsGone = detailsUse(details.geometry);
     release = () => { detailsGone(); paintGone(); };
     const barA = lightbar ? (lightbar.red.material as THREE.MeshStandardMaterial) : null;

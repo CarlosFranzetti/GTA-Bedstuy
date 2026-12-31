@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { angleDiff, clamp, wrapAngle, type Vec2 } from './Math2';
 import { LOOK_BACK_KEY, type Input } from './Input';
 import type { IWorld2D } from '@/world/types';
-import { CameraViews, CLASSIC_FIRST, type CameraStyle } from './CameraViews';
+import { CameraViews, CLASSIC_FIRST, ROOM_DIST_SCALE, type CameraStyle } from './CameraViews';
 import { FOOT_BOX, ROOF_MARGIN_CAR, ROOF_MARGIN_FOOT, CLEAR_IN, boxExit, lensGlare, raiseAmount, slackFollow, smoothstep, type BodyBox } from './CameraClearance';
 
 export type CameraMode = 'foot' | 'vehicle';
@@ -459,6 +459,7 @@ export class ThirdPersonCamera {
 
   update(dt: number, targetPos: Vec2, targetHeading: number, mode: CameraMode, input: Input, ctx?: CameraContext): void {
     // INSIDE1: in a room with its own camera the outdoor rig is not run; leaving it starts the rig afresh (a cut, behind the player)
+    this.views.indoors = !!roomCam.current && mode === 'foot';
     if (roomCam.current && mode === 'foot') { this.updateRoom(roomCam.current, dt, targetPos, targetHeading, input); return; }
     if (this.roomLens) { this.roomLens = null; this.initialised = false; this.lastMode = null; this.initReach = false; this.offX = 0; this.offZ = 0; this.blendOn = false; this.blendT = 1; this.liftS = 0; this.pitch = DEFAULT_PITCH; }
     const veh = ctx?.vehicle ?? null;
@@ -584,6 +585,7 @@ export class ThirdPersonCamera {
       this.pitch = vehicleMode ? 0 : (vrig.pitch ?? 0);
       if (!vehicleMode && !modeCut) this.yaw = targetHeading; // a new game or a switch starts behind the body
     } else if (modeCut) this.pitch = DEFAULT_PITCH;
+    else if (cl && viewChanged && !vehicleMode && vrig.first && !lookFirst) this.pitch = 0; // V into first person: look level, not down at the chase pitch
     this.views.tick(dt, mode);
     const snap = cutNow || this.views.cutThisFrame;
     this.snapped = snap;
@@ -697,7 +699,7 @@ export class ThirdPersonCamera {
     this.height = mix(this.height, bf.height, rig.height);
     this.lookY = mix(this.lookY, bf.lookY, rig.look);
     this.forward = mix(this.forward, bf.forward, rig.forward);
-    const side = vehicleMode || cl ? 0 : vrig.shoulder * this.views.side * (this.slide ? -1 : 1);
+    const side = vehicleMode ? 0 : vrig.shoulder * this.views.side * (this.slide ? -1 : 1);
     this.shoulder = mix(this.shoulder, bf.shoulder, side + aimShoulder(side, this.aimBias, vrig.first || vehicleMode || cl));
     this.cineShotYaw = cine ? cine.yaw : 0;
 
@@ -877,7 +879,8 @@ export class ThirdPersonCamera {
     const dx = input.mouseDX, dy = input.mouseDY;
     if (dx !== 0 || dy !== 0) { this.yaw = wrapAngle(this.yaw + dx * MOUSE_SENS); this.idle = 0; lens.tilt = clamp(lens.tilt + dy * MOUSE_SENS, -0.35, 0.45); }
     else this.idle += dt;
-    stepRoomCamera(spec, lens, dt, target.x, target.z, this.yaw, heading, this.idle > 1.2 && !this.holdView, entering);
+    const s = ROOM_DIST_SCALE[this.views.id('foot')] ?? 1;
+    stepRoomCamera(s === 1 ? spec : { ...spec, dist: spec.dist * s }, lens, dt, target.x, target.z, this.yaw, heading, this.idle > 1.2 && !this.holdView, entering);
     if (lens.yawStep !== 0) this.yaw = wrapAngle(this.yaw + lens.yawStep);
     this.pos.set(lens.x, lens.y, lens.z);
     this.look.set(lens.lx, lens.ly, lens.lz);

@@ -49,6 +49,10 @@ describe('ambulance', () => {
     cars[0].driver = 'player';
     honk();
     expect([a.driven, a.sirenOn]).toEqual([true, true]);
+    let asked = 0;
+    a.sound = () => { asked++; return null; };     // no sound device in a test: asked for, silently
+    a.update(0.1, 0);
+    expect(asked).toBe(1);
     events.emit('horn', { pos: { x: 0, z: 0 } });   // somebody else's horn
     expect(a.sirenOn).toBe(true);
     honk();

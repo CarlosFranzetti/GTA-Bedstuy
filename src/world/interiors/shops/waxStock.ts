@@ -4,6 +4,7 @@
  */
 import { PROCEDURAL_RECORDS, type RecordDef } from '@/game/records';
 import { archiveStock } from '@/game/archiveRecords';
+import { PARODY_SLEEVES } from './parodySleeves';
 
 /** divider card for each genre the shop can stock */
 export const GENRE_CARD: Record<string, string> = { house: 'HOUSE', disco: 'DISCO', electro: 'ELECTRO', techno: 'TECHNO', breaks: 'BREAKS', hiphop: 'HIP HOP', prewar: 'OLD 78S' };
@@ -12,7 +13,9 @@ export const NEW_CARD = 'NEW IN';
 
 const odd = (n: number, title: string, artist: string, a: string, b: string, sleeve: string): RecordDef => ({ id: `odd-${n}`, title, artist, genre: 'odd', price: 0, bpm: 100, colors: [a, b], kind: 'procedural', sleeve, label: 'NOT ON ANY LIST', cat: `ODD ${n}`, year: 1994 + (n % 9) });
 
+/** POSTERS: the parody records stand first, so they are the ones the odd bins and the wall show */
 export const ODD_SLEEVES: readonly RecordDef[] = [
+  ...PARODY_SLEEVES,
   odd(1, 'Rent Due Dub', 'Landlord Echo', '#e8c21a', '#22303a', 'twelve'), odd(2, 'Two Transfers', 'The G Never Came', '#8ac926', '#2b1d3a', 'blocks'),
   odd(3, 'Chopped & Spun', 'DJ Hero Roll', '#f4a261', '#3d1c10', 'minimal'), odd(4, 'Quiet Hours', 'Upstairs Neighbor', '#cfe1ff', '#31456b', 'picture'),
   odd(5, 'Alternate Side Blues', 'The Parking Tickets', '#e76f51', '#1d3557', 'blocks'), odd(6, 'Radiator Song', 'Steam Heat Sisters', '#d62828', '#f1e3c0', 'paper'),
@@ -35,7 +38,7 @@ const PLAN: Array<Omit<Bin, 'sections'> & { want: string[] }> = [
   { id: 'isle-a-north', x: -2.05, z: -1.88, len: 2.7, face: 'n', want: ['house', 'electro', 'disco'] },
   { id: 'isle-a-south', x: -2.05, z: -1.22, len: 2.7, face: 's', want: ['prewar', 'house', 'odd'] },
   { id: 'isle-b-north', x: -2.15, z: 0.4, len: 2.6, face: 'n', want: ['odd', 'breaks', 'house'] },
-  { id: 'isle-b-south', x: -2.15, z: 1.06, len: 2.6, face: 's', want: ['new', 'prewar', 'odd'] },
+  { id: 'isle-b-south', x: -2.15, z: 1.06, len: 2.6, face: 's', want: ['new', 'odd', 'odd'] },
 ];
 
 export function shelfPlan(stock: readonly RecordDef[]): Bin[] {
@@ -54,7 +57,7 @@ export function shelfPlan(stock: readonly RecordDef[]): Bin[] {
 
 /** the sleeves on the back wall, left to right, top row first: everything on sale, then the odd ones, round again until it is full */
 export function wallPlan(stock: readonly RecordDef[], slots: number): RecordDef[] {
-  const all = [...stock, ...ODD_SLEEVES];
+  const all = [...stock, ...ODD_SLEEVES].slice(0, Math.max(slots, stock.length));
   // a stride through the list so that one label's run of sleeves does not sit side by side
   const stride = [7, 11, 13, 5, 3].find((s) => all.length % s) ?? 1;
   return Array.from({ length: slots }, (_, i) => all[(i * stride) % all.length]);

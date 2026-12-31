@@ -90,8 +90,8 @@ export function* buildAmbulanceHall(c: BuildCtx): Generator<void> {
   const board = boards(k.lib);
   const sign = (a: number, b: number, y0: number, y1: number, z: number, uv: [number, number, number, number]): void => {
     if (k.far) { box(WHITE, a, y0, z, b, y1, z + 0.05); return; }
-    // local x runs to the reader's right (a right-handed site seen from -z)
-    k.quad(board, [a, y0, z], [b, y0, z], [b, y1, z], [a, y1, z], { uv, hint: [0, 0, -1] });
+    // seen from the avenue local x runs to the reader's LEFT, so the picture starts at b
+    k.quad(board, [b, y0, z], [a, y0, z], [a, y1, z], [b, y1, z], { uv, hint: [0, 0, -1] });
   };
   sign(3.0, 15.6, 2.55, 3.95, z0 - 0.3, [0, 0.375, 1, 1]);
   box(TRIM, 3.0, 2.5, z0 - 0.29, 15.6, 2.55, z0 - 0.22);

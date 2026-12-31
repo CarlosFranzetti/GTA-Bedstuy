@@ -84,7 +84,7 @@ function paint(c: CanvasRenderingContext2D, neon: boolean): void {
  * The sign that used to fill the old saloon front's window (crowdFront.ts): our own coyote, sitting, nose up, howling at a mirror ball,
  * in bent tube. Drawn in a 470 by 380 space from (ox, oy) at scale `k`.
  */
-function neonCoyote(c: CanvasRenderingContext2D, ox: number, oy: number, k: number): void {
+export function neonCoyote(c: CanvasRenderingContext2D, ox: number, oy: number, k: number): void {
   c.save(); c.translate(ox, oy); c.scale(k, k); c.lineCap = 'round'; c.lineJoin = 'round';
   const tube = (color: string, width: number, path: () => void): void => {
     c.strokeStyle = color; c.globalAlpha = 0.35; c.lineWidth = width * 3; c.beginPath(); path(); c.stroke();
@@ -241,6 +241,9 @@ export function buildCoyotto(wall: { x: number; z: number }, out: { x: number; z
   const flatMat = new THREE.MeshStandardMaterial({ map: tex(false), emissiveMap: tex(true), emissive: '#ffffff', emissiveIntensity: 0.15, roughness: 0.75, alphaTest: 0.5, side: THREE.DoubleSide });
   const group = new THREE.Group(); group.name = 'coyotto';
   for (const [g, m] of [[solid, solidMat], [flat, flatMat]] as const) { const mesh = new THREE.Mesh(g, m); mesh.castShadow = false; mesh.receiveShadow = true; group.add(mesh); }
+  // COYOTTOIN: a roll-down shutter over the door, down outside the bar's hours (crowd.ts finds it by name)
+  const shutter = new THREE.Mesh(new THREE.BoxGeometry(1.12, 2.04, 0.05).translate(0, 1.02, 0.085), new THREE.MeshStandardMaterial({ color: 0x5a5f63, roughness: 0.55, metalness: 0.5 }));
+  shutter.name = 'coyotto-shutter'; shutter.visible = false; shutter.castShadow = false; group.add(shutter);
   group.position.set(wall.x, groundAt(wall.x + out.x, wall.z + out.z), wall.z);
   group.rotation.y = Math.atan2(out.x, out.z);
   return {

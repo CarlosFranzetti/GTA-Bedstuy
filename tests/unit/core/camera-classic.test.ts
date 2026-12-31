@@ -271,14 +271,47 @@ describe('classic views', () => {
     expect(clock).toBe(5);
     expect(CLASSIC_VEHICLE_VIEWS.map((x) => x.id)).toEqual(['near', 'middle', 'far', 'bumper', 'cinematic']);
   });
-  it('has one view on foot (the key does nothing) and no shoulder swap', () => {
+  it('V on foot cycles close, chase, far and first person, and leaves the car choice alone', () => {
     const v = new CameraViews(null);
     v.setStyle('classic');
-    const s = v.serial;
-    v.pressView('foot'); v.swapShoulder();
-    expect(v.serial).toBe(s);
     expect(v.id('foot')).toBe('chase');
-    expect(v.rig('foot').shoulder).toBe(0);
+    const s = v.serial;
+    v.swapShoulder(); // no shoulder on the chase view
+    expect(v.serial).toBe(s);
+    const ids: string[] = [];
+    for (let i = 0; i < 4; i++) { v.tick(1, 'foot'); v.pressView('foot'); ids.push(v.id('foot')); }
+    expect(ids).toEqual(['far', 'first', 'shoulder', 'chase']);
+    expect(v.id('vehicle')).toBe('middle');
+  });
+  it('the foot choice is saved apart from the car and survives a load', () => {
+    const m = new Map<string, string>();
+    const st = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, x: string) => void m.set(k, x) } as unknown as Storage;
+    const v = new CameraViews(st);
+    v.setStyle('classic');
+    v.pressView('foot');
+    const w = new CameraViews(st);
+    w.setStyle('classic');
+    expect([w.id('foot'), w.id('vehicle')]).toEqual(['far', 'middle']);
+  });
+  it('indoors the cycle skips first person', () => {
+    const v = new CameraViews(null);
+    v.setStyle('classic');
+    v.indoors = true;
+    const ids: string[] = [];
+    for (let i = 0; i < 3; i++) { v.tick(1, 'foot'); v.pressView('foot'); ids.push(v.id('foot')); }
+    expect(ids).toEqual(['far', 'shoulder', 'chase']);
+  });
+  it('the foot views really move the lens, and first person hides the body', () => {
+    const at = (id: string): { d: number; first: number } => {
+      const r = start('classic', stand());
+      r.cam.views.setView('foot', id);
+      advance(r, stand(), 60, 4);
+      const f = r.frames[r.frames.length - 1];
+      return { d: Math.hypot(f.px, f.pz), first: r.cam.firstPersonAmount };
+    };
+    const a = at('shoulder'), b = at('chase'), c = at('far'), e = at('first');
+    expect(a.d).toBeLessThan(b.d - 1); expect(c.d).toBeGreaterThan(b.d + 1);
+    expect(e.first).toBeGreaterThan(0.85); expect(b.first).toBe(0);
   });
   it('the near, middle and far chase sit at the table distances', () => {
     const dist = (id: string): number => {

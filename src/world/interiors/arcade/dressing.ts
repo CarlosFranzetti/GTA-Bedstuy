@@ -11,6 +11,8 @@ import { textureTier } from '@/textures/texTier';
 import { CABINETS, ROOM_D, ROOM_H, ROOM_W, cabinetPoint } from './layout';
 import { BOOTH, PRIZES_X } from './booth';
 
+import { POSTERS_ON, posterMesh } from '@/world/posters/posterSheet';
+
 export interface Dressing { group: THREE.Group; update(t: number): void }
 
 type G = CanvasRenderingContext2D;
@@ -219,6 +221,9 @@ export function buildDressing(): Dressing {
   made(solid, new THREE.MeshStandardMaterial({ map, roughness: 0.86, emissive: '#ffffff', emissiveMap: map, emissiveIntensity: 0.07, side: THREE.DoubleSide }), 'arcade-things');
   made(clear, new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, side: THREE.DoubleSide }), 'arcade-glass');
   made(light, new THREE.MeshBasicMaterial({ map, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }), 'arcade-glow');
+
+  // POSTERS: a dirty comic-cover poster on the back wall, crooked, half hidden by the machine pulled out in front of it
+  if (POSTERS_ON) { const p = posterMesh('comic', 0.82, 0.13); p.position.set(1.62, 1.38, -ROOM_D / 2 + 0.02); group.add(p); }
 
   // ---------------------------------------------------------------- smoke: a slow layer under the lamps and a curl off the tray
   let haze: THREE.Mesh | null = null, curl: THREE.Points | null = null;

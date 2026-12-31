@@ -514,7 +514,7 @@ export class Vehicle implements IVehicle, ShellCar {
     this.prevPos.x = b.pos.x; this.prevPos.z = b.pos.z; this.prevHeading = b.heading;
     this.time += dt;
     if (this.settled) {
-      if (this.driver === null && b.vel.x === 0 && b.vel.z === 0 && b.pos.x === this.setX && b.pos.z === this.setZ && b.heading === this.setH && this.damage === this.setDamage) return;
+      if (this.driver === null && !this.siren && b.vel.x === 0 && b.vel.z === 0 && b.pos.x === this.setX && b.pos.z === this.setZ && b.heading === this.setH && this.damage === this.setDamage) return;
       this.settled = false; this.settleCount = 0;
     }
     this.shakeRequested *= Math.exp(-SHAKE_DECAY * dt);

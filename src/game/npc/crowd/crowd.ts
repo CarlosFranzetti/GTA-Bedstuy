@@ -21,6 +21,11 @@ import type { NpcProps, Prop, PropKind } from '../props';
 import { COUPLES, COYOTTO, CROWD, DAY_PEOPLE, DOG_COUPLE, DOORMAN, REGULARS, busyNight, crowdSize, outNow, type Person, type Regular } from './crowdData';
 import { buildFront } from './crowdFront';
 import { COYOTTO2_ON, buildCoyotto } from './coyottoFront';
+import { coyottoOpenAt } from '@/world/interiors/coyotto/config';
+import { DOOR_OPEN_LINES } from '../coyottoInLines';
+
+/** COYOTTOIN: Coyotto can be walked into. Hosted and desktop builds; `VITE_COYOTTOIN=0` leaves the door shut. */
+export const COYOTTOIN_ON: boolean = import.meta.env.VITE_HOSTED === '1' && import.meta.env.VITE_COYOTTOIN !== '0';
 import { frontLamps, type NightLampSpot } from '@/render/NightLights';
 import { BAR_TALK, DAY_TALK, DOOR_LINES, DOOR_SORE, OBJECT_LINES, PASSER_LINES, REGULAR_LINES } from './crowdLines';
 
@@ -96,6 +101,8 @@ export class Crowd {
   missions: JobHost | null = null;
   wallet: Wallet | null = null;
   front: ReturnType<typeof buildFront> | null = null;
+  /** COYOTTOIN: the bar's inside, once it is on the door list */
+  private inside: typeof import('@/world/interiors/coyotto/install') | null = null;
   /** the regular the give buttons belong to */
   offering: Actor | null = null;
   private panel: HTMLElement | null = null;
@@ -204,7 +211,11 @@ export class Crowd {
   /** The front goes up once the building behind it is there to hang it on. */
   private stepFront(): void {
     const C = COYOTTO;
-    if (this.front) { const h = this.hour; this.front.setNight(h >= 19 || h < 6 ? 1 : h >= 17 ? (h - 17) / 2 : 0); return; }
+    if (this.front) {
+      const h = this.hour; this.front.setNight(h >= 19 || h < 6 ? 1 : h >= 17 ? (h - 17) / 2 : 0);
+      if (this.inside) { const sh = this.front.group.getObjectByName('coyotto-shutter'); if (sh) sh.visible = !coyottoOpenAt(h); } // COYOTTOIN: shut outside its hours
+      return;
+    }
     if (this.dist(C) > 170) return;
     // walk from the pavement into the building, at three places along the front: the nearest face found carries it
     let depth = Infinity;
@@ -215,6 +226,8 @@ export class Crowd {
     const wall = { x: C.x - C.outX * (depth - 0.04), z: C.z - C.outZ * (depth - 0.04) };
     this.front = (COYOTTO2_ON ? buildCoyotto : buildFront)(wall, { x: C.outX, z: C.outZ });
     this.o.scene?.add(this.front.group);
+    // COYOTTOIN: the door now leads in (hosted and desktop builds; `VITE_COYOTTOIN=0` leaves it shut as it was)
+    if (COYOTTOIN_ON) void import('@/world/interiors/coyotto/install').then((m) => { if (this.front) { m.installCoyottoIn({ x: wall.x, z: wall.z, outX: C.outX, outZ: C.outZ }); this.inside = m; } }).catch((e) => console.warn('coyotto: the inside did not load', e));
     // the bulbs and the neon on the people in front, faces and pavement; phones keep their few lamps for the street
     if (this.o.most > PHONE_MOST) frontLamps.push(this.lamp = { pos: this.at(0, 2.3), height: 3.3, power: FRONT_POWER });
   }
@@ -634,7 +647,7 @@ export class Crowd {
       const again = this.offering === best;
       this.say(best.name, again ? L.chat[this.talkSeq++ % L.chat.length] : this.sore.has(best.key) ? L.sore : this.gifts(best.key) > 0 ? L.back : L.hello);
       this.open(best);
-    } else if (best.role === 'door') this.say(best.name, this.sore.has('door') ? DOOR_SORE : DOOR_LINES[this.talkSeq++ % DOOR_LINES.length]);
+    } else if (best.role === 'door') { const lines = this.inside ? DOOR_OPEN_LINES : DOOR_LINES; this.say(best.name, this.sore.has('door') ? DOOR_SORE : lines[this.talkSeq++ % lines.length]); }
     else {
       const pool = best.role === 'day' ? DAY_TALK : BAR_TALK;
       this.say(best.name, this.sore.has(best.key) ? OBJECT_LINES[1] : pool[this.talkSeq++ % pool.length][0]);
@@ -702,6 +715,6 @@ export class Crowd {
     this.close();
     if (this.lamp) frontLamps.splice(frontLamps.indexOf(this.lamp), 1);
     this.lamp = null;
-    this.front?.dispose(); this.front = null;
+    this.front?.dispose(); this.front = null; this.inside?.removeCoyottoIn(); this.inside = null;
   }
 }

@@ -4,8 +4,7 @@
  * and is made good again, only where the player is not looking. The player may drive it off; it is back on the next day. Nobody else
  * ever drives it (traffic only drives what it spawned itself). Part of the friends' chunk: no car with `VITE_FRIENDS=0`.
  */
-import '@/entities/models/carItalo';
-import { ITALO_DIMS, ITALO_PAINT } from '@/entities/models/carItalo';
+import { ITALO_DIMS, ITALO_PAINT, italoReady, loadItaloMesh } from '@/entities/models/carItalo';
 import { VEHICLE_SPECS } from '@/entities/Vehicle';
 import type { Vec2 } from '@/core/Math2';
 import { hyp } from '@/core/Math2';
@@ -26,7 +25,7 @@ export type ItaloPlace = 'coyotto' | 'wax' | 'club';
 export const ITALO_SPOTS: Readonly<Record<ItaloPlace, { x: number; z: number; h: number }>> = {
   coyotto: { x: 5.1, z: 145, h: 0 },
   wax: { x: 5.1, z: 31, h: 0 },
-  club: { x: 66, z: -4.7, h: Math.PI / 2 },
+  club: { x: 66, z: -3.5, h: Math.PI / 2 },   // Kosciuszko is narrower than Throop
 };
 /** where the car waits for what Los is doing */
 export const italoPlace = (los: Where | null): ItaloPlace => (los === 'shop' ? 'wax' : los === 'club' ? 'club' : 'coyotto');
@@ -51,6 +50,7 @@ export class ItaloCar {
   update(dt: number, los: Where | null, day: number): void {
     const host = this.o.host;
     if (!host.addCar) return;
+    if (!italoReady()) { void loadItaloMesh(); return; }               // the body is fetched once; no car until it is here
     let car = this.car;
     if (car && !host.cars?.().includes(car)) car = this.car = null;       // the tier thinned the parked cars
     if (car) {

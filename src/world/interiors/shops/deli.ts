@@ -17,13 +17,18 @@ import { uvOf, type AtlasDef, type Panel } from './atlas';
 import { bakeLight, carton, cat, pendant, rod, roomShell, scuffs, solid, type Foot, type Lamp } from './retailParts';
 import { handLetter, signLetter } from './handLetters';
 import { paintSvg } from './svgPaint';
+import { appLinks } from '@/game/appLinks';
+import { POSTERS_ON, posterMesh } from '@/world/posters/posterSheet';
+import { paintParodySleeve, type ParodySleeve } from './parodySleeves';
 import { BIN_DEPTH, GENRE_CARD, NEW_CARD, ODD_CARD, ODD_SLEEVES, shelfPlan, shopStock, wallPlan, type Bin } from './waxStock';
 
 const art = (w: number, h: number, paint: (g: CanvasRenderingContext2D, w: number, h: number) => void): Panel => ({ kind: 'art', w, h, paint });
 
-const cover = (r: RecordDef): Panel => art(112, 112, (g, w, h) => {
+/** px of one sleeve on the room's sheet: 68 of them have to fit beside everything else */
+const COVER = 96;
+const cover = (r: RecordDef): Panel => art(COVER, COVER, (g, w, h) => {
   g.fillStyle = r.colors[1]; g.fillRect(0, 0, w, h);
-  paintSvg(g, sleeveSvg(r), w, h);
+  if ('nodsTo' in r) paintParodySleeve(g, w, h, r as ParodySleeve); else paintSvg(g, sleeveSvg(r), w, h);
   g.strokeStyle = 'rgba(255,255,255,0.16)'; g.lineWidth = 1.5; g.beginPath(); g.arc(w * 0.54, h * 0.52, w * 0.43, 0, 7); g.stroke(); // the ring a record wears through
   g.strokeStyle = 'rgba(0,0,0,0.3)'; g.lineWidth = 2; g.strokeRect(1, 1, w - 2, h - 2);
 });
@@ -377,6 +382,12 @@ export function buildDeli(deps: RoomDeps): Room {
     { id: 'listen', kind: 'listen', x: w / 2 - 1.8, z: 1.8, r: 1.4, label: 'Use the listening station' },
   ];
   const group = k.finish(deps.materials);
+  // POSTERS: the Discogs Stream poster, pasted up crooked on the east wall between the flyers and the listening post
+  if (POSTERS_ON && typeof document !== 'undefined') {
+    const p = posterMesh('discogs', 0.72, -0.12);
+    p.position.set(hx - 0.045, 1.55, 0.42); p.rotation.y = -Math.PI / 2; group.add(p);
+    appLinks.add('deli-discogs', { app: 'discogs', x: def.origin.x + hx - 0.75, z: def.origin.z + 0.42, r: 0.7 });
+  }
   return {
     id: 'deli', group, spawn: { x: 0, z: d / 2 - 1.5, heading: 0 }, dancers: 0, spots,
     camera: { minX: -hx, maxX: hx, minZ: -hz, maxZ: hz, ceil: h, dist: 2.7, height: 2.35, look: 1.25, fov: 68, blockers: k.blockers },

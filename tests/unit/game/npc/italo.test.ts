@@ -6,9 +6,11 @@ import type { CameoHost } from '@/game/npc/mcbibbims';
 import { Vehicle, VEHICLE_SPECS } from '@/entities/Vehicle';
 import { EventBus } from '@/core/Events';
 import { buildCarModel } from '@/entities/models/carModel';
-import { ITALO_DIMS } from '@/entities/models/carItalo';
+import { ITALO_DIMS, setItaloMesh } from '@/entities/models/carItalo';
+import { readFileSync } from 'node:fs';
 import type { IMaterialLibrary, IVehicle } from '@/world/types';
 
+{ const b = readFileSync('public/opencar/fairheaven80.bin'); setItaloMesh(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength) as ArrayBuffer); }
 const mat = () => new THREE.MeshPhysicalMaterial();
 const mats: IMaterialLibrary = { get: () => mat(), awning: () => mat(), sign: () => mat(), carPaint: () => mat(), setNight: () => {} };
 
@@ -104,14 +106,14 @@ describe('the model', () => {
     const m = build(false), sedan = buildCarModel('sedan', VEHICLE_SPECS.sedan, mats, 0, undefined, false, undefined, 3);
     expect(m.style).toBe('italo');
     const draws = (o: THREE.Object3D) => { let n = 0; o.traverse((x) => { const me = x as THREE.Mesh; if (me.isMesh && me.visible) n++; }); return n; };
-    expect(draws(m.group)).toBe(draws(sedan.group));
+    expect(draws(m.group)).toBeLessThanOrEqual(draws(sedan.group));
     const box = new THREE.Box3().setFromObject(m.group), s = box.getSize(new THREE.Vector3());
     expect(s.z).toBeGreaterThan(ITALO_DIMS.L - 0.15); expect(s.z).toBeLessThan(ITALO_DIMS.L + 0.1);
     expect(s.y).toBeLessThan(ITALO_DIMS.H + 0.08);
     m.group.traverse((x) => { const g = (x as THREE.Mesh).geometry; const p = g?.getAttribute?.('position'); if (p) for (const v of p.array as Float32Array) expect(Number.isFinite(v)).toBe(true); });
     const far = build(true);
     console.log(`ITALO ${ITALO_DIMS.L} x ${ITALO_DIMS.W} x ${ITALO_DIMS.H}: near ${tris(m.group)} tris, ${draws(m.group)} draws (sedan ${tris(sedan.group)}), split ${tris(far.group)} (sedan split ${tris(buildCarModel('sedan', VEHICLE_SPECS.sedan, mats, 0, undefined, true, undefined, 3).group)})`);
-    expect(tris(m.group)).toBeLessThan(tris(sedan.group) * 1.2);
+    expect(tris(m.group)).toBeLessThan(16000);      // the open model's close level: about two lofted saloons, for one car
     expect(far.paintMeshes.length).toBeGreaterThan(0);
   });
 });

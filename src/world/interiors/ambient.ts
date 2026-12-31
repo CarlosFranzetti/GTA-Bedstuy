@@ -7,6 +7,7 @@ const TRACK: Partial<Record<InteriorId, { id: string; cutoff: number; level: num
   deli: { id: 'wax-01', cutoff: 3200, level: 0.45 },
   club: { id: 'wax-12', cutoff: 18000, level: 0.8 },
   'club:wc': { id: 'wax-12', cutoff: 420, level: 0.6 }, // CLUB4: the floor through the wall
+  coyotto: { id: 'wax-01', cutoff: 5200, level: 0.4 }, 'coyotto:wc': { id: 'wax-01', cutoff: 380, level: 0.4 }, 'coyotto:wc1': { id: 'wax-01', cutoff: 300, level: 0.35 }, // COYOTTOIN: the bar's record, and through a wall
 };
 
 export class WebAmbient {

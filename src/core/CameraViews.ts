@@ -55,15 +55,21 @@ export const VEHICLE_VIEWS: readonly ViewRig[] = [
 ];
 
 /**
- * CLASSIC (CAMERA seat, 24 Nov): on foot one far, fairly high chase rig (no shoulder) and, while a key is held, a first-person look;
+ * CLASSIC (CAMERA seat, 24 Nov; VFIX 31 Dec): on foot a close over-the-shoulder view, the far, fairly high chase rig (the default), a
+ * farther one and first person; V cycles them (first person is also a held look);
  * in a vehicle near, middle and far chase, a bumper view and the cinematic view. Every number is in docs/swarm/tasks/CAMERA.md.
  * `distScale` and `heightScale` scale the classic car rig (CAM_CLASSIC_VEHICLE in Camera.ts).
  */
-export const CLASSIC_FOOT_VIEWS: readonly ViewRig[] = [
-  base({ id: 'chase', label: 'Chase', distance: 5.4, height: 1.9, look: 1.2, shoulder: 0, fov: 60, pitch: 0.28 }),
-];
-/** Held first-person look on foot (not part of the cycle). */
+/** First person on foot: the last view of the cycle, and the held look from any other view. */
 export const CLASSIC_FIRST: ViewRig = base({ id: 'first', label: 'First person', distance: 0, height: 1.66, look: 1.66, shoulder: 0, fov: 74, first: true });
+export const CLASSIC_FOOT_VIEWS: readonly ViewRig[] = [
+  base({ id: 'shoulder', label: 'Over the shoulder', distance: 2.8, height: 1.85, look: 1.45, shoulder: 0.55, fov: 58, pitch: 0.12 }),
+  base({ id: 'chase', label: 'Chase', distance: 5.4, height: 1.9, look: 1.2, shoulder: 0, fov: 60, pitch: 0.28 }),
+  base({ id: 'far', label: 'Far', distance: 8, height: 2.2, look: 1.2, shoulder: 0, fov: 62, pitch: 0.36 }),
+  CLASSIC_FIRST,
+];
+/** Rooms have their own camera (RoomCamera.ts): the chosen foot view only scales how far behind it sits. First person is not offered indoors. */
+export const ROOM_DIST_SCALE: Record<string, number> = { shoulder: 0.65, chase: 1, far: 1.3, first: 0.65 };
 export const CLASSIC_VEHICLE_VIEWS: readonly ViewRig[] = [
   base({ id: 'near', label: 'Near chase', shoulder: 0, fov: 0, distScale: 0.8, heightScale: 0.85 }),
   base({ id: 'middle', label: 'Middle chase', shoulder: 0, fov: 0 }),
@@ -169,6 +175,8 @@ export class CameraViews {
   private styleNow: CameraStyle = 'modern';
   /** +1 = camera over the right shoulder, -1 = left. */
   side = 1;
+  /** Set by the camera while a room's own camera runs: the cycle skips first person there (the saved choice is kept). */
+  indoors = false;
   private clock = 0;
   private lastPress = -1e9;
   readonly director = new CinematicDirector();
@@ -255,16 +263,19 @@ export class CameraViews {
   /** The V key (or Select / VIEW button): cycle to the next view; a second press within DOUBLE_TAP swaps back and forth between the last two. */
   pressView(mode: ViewMode): void {
     const n = this.tables[mode].length;
-    if (n < 2) return; // classic on foot has one rig
+    if (n < 2) return;
     const dbl = this.clock - this.lastPress <= DOUBLE_TAP;
     this.lastPress = this.clock;
-    if (dbl && this.prev[mode] !== this.cur[mode]) { this.change(mode, this.prev[mode]); return; }
-    this.change(mode, (this.cur[mode] + 1) % n);
+    const hidden = (i: number): boolean => this.indoors && mode === 'foot' && this.tables[mode][i].first;
+    if (dbl && this.prev[mode] !== this.cur[mode] && !hidden(this.prev[mode])) { this.change(mode, this.prev[mode]); return; }
+    let next = (this.cur[mode] + 1) % n;
+    if (hidden(next)) next = (next + 1) % n;
+    this.change(mode, next);
   }
 
   /** B / middle mouse: swap the over-shoulder side. */
   swapShoulder(): void {
-    if (this.styleNow === 'classic') return; // no shoulder offset in the classic camera
+    if (this.styleNow === 'classic' && this.rig('foot').shoulder === 0) return; // classic: only the close view sits off a shoulder
     this.side = this.side === 1 ? -1 : 1;
     this.save();
     this.onChange?.(this.side === 1 ? 'Right shoulder' : 'Left shoulder', 'foot');
