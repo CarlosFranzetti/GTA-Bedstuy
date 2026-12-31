@@ -104,3 +104,10 @@ Budget (the one the 26 Dec car kept): close about 12.3k triangles, middle about 
   with a ragged edge when open; no hood that lifts on a crash; van, dollar van lettering is gone (plain paint); vans stand in for minivans;
   trucks and vans have no body dirt or stickers; taxi roof sign is small; hatch and tuner tail lamps are plain boxes of ours.
   Several shapes follow real production cars (Checker, Mustang-like muscle car, AE86-like coupe, Mini-like none used): the owner's 24 Nov call.
+
+## Checks (31 Dec, ~18:20 UTC)
+- tsc clean. `tests/unit/entities` 1653 passed, 5 skipped (106 files; run before the last small changes, then the car files again). `credits-data` 9 passed.
+- Hosted build, medium, real map, software box: boot-check clean (no page errors, no non-finite matrices). 43 of 60 cars near the start in open bodies.
+- Per car, near (showcase): 7,400 to 11,700 triangles against our 4,400 to 8,000, 5 draws against 6. Whole frame: not comparable run to run
+  (the same build gave 831k/324 and 647k/284 draws; VITE_CARS6=0 gave 682k/289), so no honest before/after for a frame.
+- Far level (3.5k to 4.1k) looked at in the sheet tool (`--far 1`). The street frames were taken before the far level was raised from about 3k.

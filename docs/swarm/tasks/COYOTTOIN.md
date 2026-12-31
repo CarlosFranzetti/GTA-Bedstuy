@@ -71,6 +71,15 @@ Budgets asked: medium under 110 draws and 160k, low under 90 and 100k: inside bo
 - The pavement crowd and the people inside are the same names on different figures: both exist at once (one cannot see both).
 - Walls are quite dark above the dado; his eye decides.
 
+## Tests
+- `tsc` clean. New: `tests/unit/world/coyottoin.test.ts` (9), `tests/unit/game/npc/coyottoin.test.ts` (7).
+- Passed with them in one run: `game/npc/crowd.test.ts`, `world/coyotto2.test.ts`, `world/interiors.test.ts`, `world/club4.test.ts`,
+  `game/arcade` (73 tests in all). `crowd.test.ts` pins the front at 2 meshes: the shutter is therefore added by `crowd.ts` only when
+  the inside is installed (`addShutter`), not built into the front. That move was made AFTER the in-game runs: the shutter's flag was
+  read in the game (down at 10:00, up at 22:00) with the earlier placing, and the shutter itself was never looked at in a picture.
+- NOT RUN to the end: the whole `tests/unit/game/npc` folder (stopped by its 20 minute limit on the busy box, no result), the other
+  `tests/unit/world` interior files, a hosted build, the single-file build's size, a build with `VITE_COYOTTOIN=0`.
+
 ## main.ts
 None needed so far.
 

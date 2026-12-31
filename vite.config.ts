@@ -125,9 +125,10 @@ function cameoPeople(): Plugin {
       for (const dir of dirs) if (existsSync(`${dir}/painted`)) for (const f of await readdir(`${dir}/painted`)) await copyFile(`${dir}/painted/${f}`, `${art}/${f}`);
       for (const set of ['', 'low/']) {
         await mkdir(`${out}/${set}`, { recursive: true });
+        // FRIENDS4: `looks` are a friend's other looks, pictures as `night` is
         for (const dir of dirs)
           for (const e of await rows(`${dir}/${set}index.json`) as { file: string; mask: string; night?: { file: string }; looks?: Record<string, { file: string }> }[])
-            for (const f of [e.file, e.mask, ...(e.night ? [e.night.file] : []), ...Object.values(e.looks ?? {}).map((l) => l.file)])      // FRIENDS4: a friend's other looks await copyFile(`${dir}/${set}${f}`, `${out}/${set}${f}`);
+            for (const f of [e.file, e.mask, ...(e.night ? [e.night.file] : []), ...Object.values(e.looks ?? {}).map((l) => l.file)]) await copyFile(`${dir}/${set}${f}`, `${out}/${set}${f}`);
         await writeFile(`${out}/${set}index.json`, await merged(set, `${out}/${set}index.json`));
       }
     },

@@ -241,9 +241,6 @@ export function buildCoyotto(wall: { x: number; z: number }, out: { x: number; z
   const flatMat = new THREE.MeshStandardMaterial({ map: tex(false), emissiveMap: tex(true), emissive: '#ffffff', emissiveIntensity: 0.15, roughness: 0.75, alphaTest: 0.5, side: THREE.DoubleSide });
   const group = new THREE.Group(); group.name = 'coyotto';
   for (const [g, m] of [[solid, solidMat], [flat, flatMat]] as const) { const mesh = new THREE.Mesh(g, m); mesh.castShadow = false; mesh.receiveShadow = true; group.add(mesh); }
-  // COYOTTOIN: a roll-down shutter over the door, down outside the bar's hours (crowd.ts finds it by name)
-  const shutter = new THREE.Mesh(new THREE.BoxGeometry(1.12, 2.04, 0.05).translate(0, 1.02, 0.085), new THREE.MeshStandardMaterial({ color: 0x5a5f63, roughness: 0.55, metalness: 0.5 }));
-  shutter.name = 'coyotto-shutter'; shutter.visible = false; shutter.castShadow = false; group.add(shutter);
   group.position.set(wall.x, groundAt(wall.x + out.x, wall.z + out.z), wall.z);
   group.rotation.y = Math.atan2(out.x, out.z);
   return {
@@ -252,4 +249,11 @@ export function buildCoyotto(wall: { x: number; z: number }, out: { x: number; z
     setNight: (k) => { flatMat.emissiveIntensity = 0.15 + k * 1.3; },
     dispose: () => { group.removeFromParent(); solid.dispose(); flat.dispose(); solidMat.dispose(); flatMat.dispose(); for (const t of textures) t.dispose(); },
   };
+}
+
+/** COYOTTOIN: a roll-down shutter over the door of a built front, down outside the bar's hours. Added only when the bar can be walked into (crowd.ts). */
+export function addShutter(front: THREE.Object3D): THREE.Mesh {
+  const shutter = new THREE.Mesh(new THREE.BoxGeometry(1.12, 2.04, 0.05).translate(0, 1.02, 0.085), new THREE.MeshStandardMaterial({ color: 0x5a5f63, roughness: 0.55, metalness: 0.5 }));
+  shutter.name = 'coyotto-shutter'; shutter.visible = false; shutter.castShadow = false; front.add(shutter);
+  return shutter;
 }

@@ -5092,3 +5092,18 @@ Done: Petiski has a steel side door beside the shutter; walked in and out on low
 
 ### 2026-12-31T18:40:17Z · Nadia (AMBULANCE)
 Done: ambulance and station at Marcus Garvey and Greene, seen day and night. Note for the Coyotto seat: tests/unit/game/npc/crowd.test.ts fails now (front has 3 meshes, expects 2).
+
+### 2026-12-31T18:58:46Z · Ines Varga (CARS6)
+Done. 26 styles in open bodies, 9 voted-down ones have no model. Lead: one preloadCarSet line for main.ts.
+
+### 2026-12-31T19:02:16Z · Dana (POSTERS)
+Done: 5 posters, 13 on the street plus shop and arcade, 20 parody sleeves; tsc clean, 42 tests. Lead: three main.ts lines in docs/swarm/tasks/POSTERS.md.
+
+### 2026-12-31T19:09:13Z · Ines Calloway (COYOTTOIN)
+Done: Coyotto can be walked into (15:00 to 04:00): curved bar with decks on it, booths, photobooth strip, RA-NYC banner and DISCOGS STREAM poster (action key opens his apps), three bathrooms, Lalila. Seen low and medium, 35-52 draws, 30k-76k triangles. No main.ts lines. Notes: docs/swarm/tasks/COYOTTOIN.md
+
+### 2026-12-31T19:14:09Z · Marta Quinlan (ITALOCAR)
+Done: ITALO on the open Eighties sedan, parks by Coyotto, Wax Museum, club; drives. No main.ts lines. Notes docs/swarm/tasks/ITALOCAR.md. FYI 3 npc tests red in friends4/crowd, not from the car.
+
+### 2026-12-31T19:26:34Z · Ilse (FRIENDS4)
+Done for now: Los Fiesta's days (moustache or clean, black outfit, grey cap, heavier days later), loitering, buying a record, karate poses; Berserker's shout and the drop-off job. Seen in the running game on low; notes and what is not verified in docs/swarm/tasks/FRIENDS4.md. A slip of mine in vite.config.ts (cameo files not copied by builds) is fixed and checked.

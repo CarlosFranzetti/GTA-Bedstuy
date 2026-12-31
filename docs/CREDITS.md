@@ -140,7 +140,7 @@ Also the body of ITALO, Los Fiesta's car (ITALOCAR, 31 Dec; hosted and native bu
 All by Daniel Zhabotinsky, https://sketchfab.com/DanielZhabotinsky , CC BY 4.0, https://creativecommons.org/licenses/by/4.0/ (read from the
 model pages' API on 31 Dec 2026; files from the Objaverse mirror). Modified: geometry only (none of their textures or texture coordinates);
 number plates, badges, engine bay, suspension and inner panels removed; wheels replaced by ours; reduced to at most about 11,000 triangles
-and a second level of about 3,400; fitted to our cars' sizes; our paint, glass, lamps, taxi and police liveries. A plain lens was added at
+and a second level of 3,500 to 4,150; fitted to our cars' sizes; our paint, glass, lamps, taxi and police liveries. A plain lens was added at
 the tail of the hatch and tuner models. Made by `scripts/cars6-bake.mjs`.
 
 | Title | Source | File |

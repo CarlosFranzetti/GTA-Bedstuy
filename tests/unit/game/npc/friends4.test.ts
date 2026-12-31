@@ -162,7 +162,7 @@ describe('Berserker', () => {
   it('the drop off: he asks, runs off with the cart yelling, and a player who keeps up carries three boxes for a few dollars', () => {
     const s = street(12, 0), b = s.friends.berserker, d = s.friends.dropOff;
     s.player.z = 30; s.step(5);
-    s.player.x = b.ped!.body.pos.x - 6; s.player.z = b.ped!.body.pos.z;
+    s.player.x = 9.2; s.player.z = b.ped!.body.pos.z - 6;      // on his pavement, a few steps off
     const from = { ...b.ped!.body.pos };
     expect(d.begin()).toBe(true);
     s.step(12);
@@ -199,7 +199,7 @@ describe('Berserker', () => {
     s.player.z = 30; s.step(5);
     s.missions.isActive = true; expect(d.begin()).toBe(false); s.missions.isActive = false;
     s.player.x = 2; expect(d.begin(), 'not to somebody out in the road').toBe(false);
-    s.player.x = b.ped!.body.pos.x - 6; s.player.z = b.ped!.body.pos.z;
+    s.player.x = 9.2; s.player.z = b.ped!.body.pos.z - 6;      // on his pavement, a few steps off
     const stay = { ...s.player };
     expect(d.begin()).toBe(true);
     s.step(60, () => { s.player.x = stay.x; s.player.z = stay.z; });      // the player does not move
@@ -209,7 +209,7 @@ describe('Berserker', () => {
     expect(b.ped).not.toBeNull(); expect(b.doing).toBe('cart');      // out again where nobody was looking
     // a job starting in the middle of it takes him out of the bit at once
     (d as unknown as { nextTry: number }).nextTry = 1e9;
-    s.player.x = b.ped!.body.pos.x - 6; s.player.z = b.ped!.body.pos.z;
+    s.player.x = 9.2; s.player.z = b.ped!.body.pos.z - 6;      // on his pavement, a few steps off
     if (d.begin()) { s.step(1); s.missions.isActive = true; s.step(0.5); expect(d.state).toBe('idle'); }
   });
 });

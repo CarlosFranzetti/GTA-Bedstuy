@@ -21,6 +21,11 @@ His words: "i want this car with the ITALO Plates in the game." Description: MEM
 ## Pictures
 `scripts/dev/italo-shoot.mjs` (needs a hosted build, `--dist`). The page sometimes crashes for memory when other seats run: use `--only`.
 
+## Checks (31 Dec)
+tsc clean. Car, parked and UI tests with italo.test.ts: 940 passed, 1 skipped. Whole `tests/unit/entities` passed earlier (before the move to the
+open model). cameo-check: all eight ok. `tests/unit/game/npc`: 120 pass, 3 fail in friends4.test.ts and crowd.test.ts (other seats' work in
+progress; those tests never make this car). Seen in the running game: each place, night lamps, door opening, driven 5 m with the line said.
+
 ## Weak / not verified
 - In full sun the grey reads light (silver). The inside and cassette were not seen close. Loading a save made while sitting in it gives an
   ordinary old sedan (the save keeps only the type). The line is said again after a reload. Grid map: no car (no friends there).

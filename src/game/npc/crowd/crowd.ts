@@ -20,7 +20,7 @@ import { headingTo } from '../places';
 import type { NpcProps, Prop, PropKind } from '../props';
 import { COUPLES, COYOTTO, CROWD, DAY_PEOPLE, DOG_COUPLE, DOORMAN, REGULARS, busyNight, crowdSize, outNow, type Person, type Regular } from './crowdData';
 import { buildFront } from './crowdFront';
-import { COYOTTO2_ON, buildCoyotto } from './coyottoFront';
+import { COYOTTO2_ON, addShutter, buildCoyotto } from './coyottoFront';
 import { coyottoOpenAt } from '@/world/interiors/coyotto/config';
 import { DOOR_OPEN_LINES } from '../coyottoInLines';
 
@@ -227,7 +227,7 @@ export class Crowd {
     this.front = (COYOTTO2_ON ? buildCoyotto : buildFront)(wall, { x: C.outX, z: C.outZ });
     this.o.scene?.add(this.front.group);
     // COYOTTOIN: the door now leads in (hosted and desktop builds; `VITE_COYOTTOIN=0` leaves it shut as it was)
-    if (COYOTTOIN_ON) void import('@/world/interiors/coyotto/install').then((m) => { if (this.front) { m.installCoyottoIn({ x: wall.x, z: wall.z, outX: C.outX, outZ: C.outZ }); this.inside = m; } }).catch((e) => console.warn('coyotto: the inside did not load', e));
+    if (COYOTTOIN_ON) void import('@/world/interiors/coyotto/install').then((m) => { if (this.front) { m.installCoyottoIn({ x: wall.x, z: wall.z, outX: C.outX, outZ: C.outZ }); this.inside = m; if (COYOTTO2_ON) addShutter(this.front.group); } }).catch((e) => console.warn('coyotto: the inside did not load', e));
     // the bulbs and the neon on the people in front, faces and pavement; phones keep their few lamps for the street
     if (this.o.most > PHONE_MOST) frontLamps.push(this.lamp = { pos: this.at(0, 2.3), height: 3.3, power: FRONT_POWER });
   }
