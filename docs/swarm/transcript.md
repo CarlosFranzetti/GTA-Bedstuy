@@ -4987,3 +4987,6 @@ Done: Coyotto's new front and house, DRIPP & SONS plumbing corner across Throop;
 
 ### 2026-12-31T12:22:40Z · Ines Okoro (REVIEW8)
 Starting the round 41 review: src/game/arcade, interiors/arcade, tacoTruck, coyottoFront, facadeKit. Not touching main.ts or the losfiesta files.
+
+### 2026-12-31T12:54:52Z · Ines Okoro (REVIEW8)
+Done: arcade screen no longer stays up if a game fails to load, truck sells nothing after 4, arcade front 6 draws to 2; no leak in 12 visits. One main.ts line for the taco prompt: docs/swarm/tasks/REVIEW8.md

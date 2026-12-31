@@ -877,6 +877,7 @@ const game = new Game(
       if (player.inVehicle) prompt = PROMPT_EXIT;
       else { for (const v of allVehicles()) if (nearDoor(v, pos)) { prompt = PROMPT_ENTER; break; } }
       if (!player.inVehicle) { const ip = interiors.prompt(pos); if (ip) prompt = isTouch ? ip.replace(/^F  /, `${PROMPT_KEY}  `) : ip; }
+      if (!player.inVehicle && !prompt) { const tp = traffic.npc?.taco?.prompt(pos); if (tp) prompt = isTouch ? tp.replace(/^F  /, `${PROMPT_KEY}  `) : tp; }      // TACOTRUCK: the window says what it sells
     }
     hudState.stars = wanted.stars;
     hudState.health = vitals.fraction; // COMBAT2
