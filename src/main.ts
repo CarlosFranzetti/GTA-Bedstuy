@@ -114,6 +114,7 @@ import { WebDjAudio, RecordPreview } from '@/game/DjAudio';
 import { DjUi } from '@/ui/DjUi';
 import { ShopUi } from '@/ui/ShopUi';
 import { Interiors, FadeOverlay, WebAmbient } from '@/world/interiors';
+import { speakerSound } from '@/world/interiors/speakerDaze';
 import { Phone, savePhoneData, loadPhoneData, clearPhoneData } from '@/game/Phone';
 import { PhoneHud } from '@/ui/PhoneHud';
 import { CarFireSim } from '@/entities/vehicleFire';
@@ -451,6 +452,7 @@ function ensureAudio(): boolean {
   panels.register({ id: 'decks', isOpen: () => !!djUi?.isOpen, close: () => djUi?.leave() });
   return true;
 }
+speakerSound.host = () => audio.sfxHost;      // CLUB3: the club's speaker stacks thump and ring
 const interiors = new Interiors({
   onPlay: (p) => { game.paused = p || document.hidden || menu.isOpen; gamepad.paused = p; audio.setPaused(p); if (!p) input.endFrame(); },      // ARCADEIN: the world waits while a cabinet is played
   scene, world: physics, materials, inventory, getHour: () => dayNight.timeOfDay,
