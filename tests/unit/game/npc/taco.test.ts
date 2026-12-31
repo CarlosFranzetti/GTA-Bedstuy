@@ -50,6 +50,23 @@ describe('taco truck', () => {
     expect(t.talk(WINDOW_SPOT)).toBe(true);
     expect([cash, t.sold, lines.length]).toEqual([0, 1, 2]);
   });
+  it('offers the taco at the window only while it is open for business', () => {
+    const { h } = host(), t = new TacoTruck({ host: h });
+    let cash = 20; const lines: string[] = [];
+    t.wallet = { spend: (n) => (cash >= n ? (cash -= n, true) : false) };
+    t.onSay = (_, l) => lines.push(l);
+    expect(t.prompt(WINDOW_SPOT)).toBe('');
+    run(t, 22);
+    expect(t.prompt(WINDOW_SPOT)).toBe('F  Taco $' + TACO_PRICE);
+    expect(t.prompt({ x: 0, z: 0 })).toBe('');
+    // four in the morning with the player still looking: the truck waits to leave, but sells nothing
+    h.seen = () => true;
+    run(t, 4.2);
+    expect(t.model).not.toBeNull();
+    expect(t.prompt(WINDOW_SPOT)).toBe('');
+    t.talk(WINDOW_SPOT);
+    expect([cash, t.sold, lines.length]).toEqual([20, 0, 1]);
+  });
   it('is four draws, small, and clear of the lanes and the crosswalk', () => {
     const m = new TruckModel();
     expect(m.group.children.length).toBe(4);

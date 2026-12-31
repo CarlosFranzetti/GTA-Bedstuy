@@ -43,6 +43,7 @@ const BOUGHT = [
   'Cook: "Careful, it drips." It drips.',
 ];
 const SHORT = `Cook: "Four dollars, amigo. The window stays open."`;
+const SHUT = 'Cook: "Grill is off, amigo. Six o\'clock."';
 
 // ---------------------------------------------------------------- the van
 
@@ -451,11 +452,18 @@ export class TacoTruck {
     }
   }
 
+  private atWindow(pos: Vec2): boolean { return !!this.model && !!this.cook && hyp(pos.x - WINDOW_SPOT.x, pos.z - WINDOW_SPOT.z) <= REACH; }
+
+  /** REVIEW8: the HUD's line while he stands at the window of an open truck, else ''. */
+  prompt(pos: Vec2): string { return this.atWindow(pos) && truckOut(this.hour) ? `F  Taco $${TACO_PRICE}` : ''; }
+
   /** The action key at the window. True when it was the window's business. */
   talk(pos: Vec2): boolean {
-    if (!this.model || !this.cook || hyp(pos.x - WINDOW_SPOT.x, pos.z - WINDOW_SPOT.z) > REACH) return false;
+    if (!this.atWindow(pos)) return false;
     if (this.clock - this.lastBuy < 1.2) return true;
     this.lastBuy = this.clock;
+    // past four it may still stand there while he looks at it, but it sells nothing
+    if (!truckOut(this.hour)) { this.onSay?.(TACO_TRUCK_NAME, SHUT); return true; }
     if (!this.wallet?.spend(TACO_PRICE)) { this.onSay?.(TACO_TRUCK_NAME, SHORT); return true; }
     this.onEat?.(TACO_HEAL);
     this.onSay?.(TACO_TRUCK_NAME, `-$${TACO_PRICE}. ${BOUGHT[this.sold++ % BOUGHT.length]}`);

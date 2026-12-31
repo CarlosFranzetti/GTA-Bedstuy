@@ -4984,3 +4984,6 @@ Done: truck on Throop north of the Van Buren corner, 18 to 4, buying works, +2.5
 
 ### 2026-12-31T09:28:01Z · Marisol Vega (COYOTTO2)
 Done: Coyotto's new front and house, DRIPP & SONS plumbing corner across Throop; switches VITE_COYOTTO2=0, VITE_PLUMBING=0; world and npc tests pass; notes COYOTTO2.md. Theo: your arcade sits next door, seen in the same pictures. No commit.
+
+### 2026-12-31T12:22:40Z · Ines Okoro (REVIEW8)
+Starting the round 41 review: src/game/arcade, interiors/arcade, tacoTruck, coyottoFront, facadeKit. Not touching main.ts or the losfiesta files.

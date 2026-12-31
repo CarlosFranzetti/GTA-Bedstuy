@@ -42,7 +42,7 @@ export function buildArcadeRoom(deps: RoomDeps): Room {
     const at = visit;
     const back = (): void => { busy = false; deps.onPlay?.(false); };
     void import('@/game/arcade/screen').then((m) => { if (at !== visit) { busy = false; return; } deps.onPlay?.(true); return m.arcadeScreen.play(id, back); })
-      .catch((e) => { back(); console.warn('arcade: the game did not load', e); });
+      .catch((e) => { void import('@/game/arcade/screen').then((m) => m.arcadeScreen.close()).catch(() => {}).finally(back); console.warn('arcade: the game did not load', e); });
   };
   let dead = 0;
   const spots: Spot[] = [{ id: 'exit', kind: 'exit', x: 3.9, z: ROOM_D / 2 - 0.55, r: 1.1, label: 'Leave' }];

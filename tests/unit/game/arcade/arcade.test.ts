@@ -8,6 +8,7 @@ import { QUARTER_ITEM, arcadeOpenAt, payQuarter, type Purse } from '@/game/arcad
 import { Inventory } from '@/game/Inventory';
 import { PROCEDURAL_RECORDS } from '@/game/records';
 import { World2D } from '@/physics/World2D';
+import { buildArcadeFront } from '@/world/interiors/arcade/front';
 
 const mat = new THREE.MeshBasicMaterial();
 const materials = { get: () => mat, awning: () => mat, sign: () => mat, carPaint: () => mat, setNight: () => undefined } as never;
@@ -26,6 +27,17 @@ describe('arcade hours and money', () => {
     inv.spend(inv.cash);
     expect(payQuarter(purse)).toBe(false);
     expect(said.at(-1)).toContain('not a dollar');
+  });
+});
+
+describe('arcade front', () => {
+  const drawn = (g: THREE.Object3D): number => g.children.filter((c) => c.visible).length;
+  it('is two draws when open, three with the shutter down', () => {
+    const f = buildArcadeFront({ ...ARCADE_DOOR });
+    f.setOpen(true, 21);
+    expect(drawn(f.group)).toBe(2);
+    f.setOpen(false, 8);
+    expect(drawn(f.group)).toBe(3);
   });
 });
 
