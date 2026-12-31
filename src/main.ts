@@ -285,6 +285,7 @@ instanceCuller.setRange(tier0.instanceDistance);
 loading.begin('entities');
 Vehicle.sources = await resolveVehicleSources();
 await withTimeout(loadPeople(), 8_000, 0); // MakeHuman-based people (HUMAN); falls back to procedural if a glb is missing
+if (quality === 'medium' || quality === 'high') await withTimeout((await import('@/entities/models/carSet')).preloadCarSet(), 8_000, undefined); // CARS6: open car models before the first cars are built
 { const chars = await resolveCharacterSource(materials, rng.fork('characters')); if (chars instanceof GltfCharacterSource) { Pedestrian.characterSource = chars; Player.characterSource = chars; } }
 let vehicleSeq = 0;
 const makeVehicle = (type: VehicleType, pos: Vec2, heading: number, color: string): IVehicle =>
