@@ -24,6 +24,7 @@ import { resolveVehicleSources } from '@/entities/models/gltf/VehicleSource';
 import { Cutscenes, throopAnchor } from '@/game/cutscene/Cutscenes';
 import { CutsceneView } from '@/game/cutscene/view';
 import { cutsceneRows, newGameScenes, takeOpeningDue } from '@/game/cutscene/settings';
+import { appLinks } from '@/game/appLinks';
 import { poiSpot } from '@/game/missions/content/places';
 import { TrafficSystem } from '@/game/TrafficSystem';
 import { CopSystem } from '@/game/CopSystem';
@@ -881,6 +882,7 @@ const game = new Game(
       else { for (const v of allVehicles()) if (nearDoor(v, pos)) { prompt = PROMPT_ENTER; break; } }
       if (!player.inVehicle) { const ip = interiors.prompt(pos); if (ip) prompt = isTouch ? ip.replace(/^F  /, `${PROMPT_KEY}  `) : ip; }
       if (!player.inVehicle && !prompt) { const tp = traffic.npc?.taco?.prompt(pos); if (tp) prompt = isTouch ? tp.replace(/^F  /, `${PROMPT_KEY}  `) : tp; }      // TACOTRUCK: the window says what it sells
+      { const ap = appLinks.prompt(pos, isTouch ? PROMPT_KEY : 'F', uiOpen() || player.inVehicle || !!prompt); if (ap) prompt = ap; } // POSTERS: the owner's app posters open his own sites
     }
     hudState.stars = wanted.stars;
     hudState.health = vitals.fraction; // COMBAT2
@@ -1036,6 +1038,7 @@ game.add({
         const fpos = player.body.pos;
         if (!player.inVehicle && interiors.interact(fpos)) { /* door / shop / decks / bar handled */ }
         else if (missions.interact(fpos)) { /* mission talk / knock / crank handled */ }
+        else if (!player.inVehicle && appLinks.use()) { /* POSTERS */ }
         else if (player.inVehicle) { player.exit(); poses.capture(player.body); }
         else if (!away && world.transit.tryBoard(fpos.x, fpos.z)) { const m = world.transit.takeMessage(); if (m) hud.showToast(m); }
         else if (!away && (player.tryEnter(allVehicles()) || player.isEntering || !traffic.npc?.talk(fpos, player.body.heading))) poses.capture(player.body); // NPCMIND
