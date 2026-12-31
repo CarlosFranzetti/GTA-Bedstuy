@@ -33,12 +33,12 @@ table{width:100%;border-collapse:collapse;font-size:10.8pt;line-height:1.22}td,t
 .said{color:#57515c;overflow:hidden;text-overflow:ellipsis;margin-left:auto}
 .rule{height:5.3mm;border-bottom:.25mm solid #9a94a0}`;
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;');
-const doc = (pages, name) => `<!doctype html><meta charset="utf-8"><style>${css}</style>` +
+const doc = (pages, name, extra = '') => `<!doctype html><meta charset="utf-8"><style>${css}${extra}</style>` +
   pages.map((p, i) => `<section class="page">${p}<div class="foot"><span>GTA Bed-Stuy, ${name}</span><span>page ${i + 1} of ${pages.length}</span></div></section>`).join('');
 
 // ---- review notes: contents with page numbers, then two columns of blocks, then the wish list
 const D = JSON.parse(readFileSync(root + 'scripts/dev/guide/review-data.json', 'utf8'));
-const PER = 14;
+const PER = 33;      // the owner, 31 Dec: "shrink the 66 pager... about 40 pages": three columns of eleven, smaller type, narrower margins
 const sections = [];
 for (const [sec, , title, vote, note] of D.deck) {
   if (sections.at(-1)?.key !== sec) sections.push({ key: sec, part: 'Review deck', name: sec.startsWith('Night') ? 'New: ' + sec : sec, items: [] });
@@ -68,7 +68,14 @@ const TOPICS = ['AI', 'Trump', 'Mamdani', 'Elon Musk', 'Putin', 'Sam Altman', 'K
 notes.push(`<h2>Radio review: Your mix</h2><h3>How often should announcers talk?</h3><p>${o(['More often', 'As now', 'Less often', 'Opening and thanks only', 'No announcers'])}</p><h3>Music and talk</h3><p>${o(['Almost all music', 'Mostly music', 'As now', 'More talk', 'Lots of talk'])}</p><h3>Topics</h3><table style="font-size:9.6pt;line-height:1.05">${TOPICS.map((t) => `<tr><td style="padding:.5mm 2mm">${t}</td><td style="width:50mm;padding:.5mm 2mm">${o(['More', 'Less'])}</td></tr>`).join('')}</table><p style="margin-top:2mm">Favourite stations, in order:</p><div class="rule"></div><div class="rule"></div>`);
 notes.push(`<h2>Things I want next</h2>${Array.from({ length: 21 }, () => '<div style="height:10.5mm;border-bottom:.25mm solid #9a94a0;display:flex;align-items:flex-end;padding-bottom:1mm"><i class="box"></i></div>').join('')}`);
 
-const out = [['setup-guide', doc([...guidePages(), ...mapPages(root)], 'what I still need from you')], ['review-notes', doc(notes, 'review notes')]];
+// the review notes only: 8 mm margins, small type, three columns of eleven blocks with two note lines each
+const TIGHT = `@page{size:letter;margin:8mm}.page{width:199.9mm;height:263.2mm}body{font-size:11pt;line-height:1.25}
+h1{font-size:26pt}h2{font-size:14pt;border-bottom-width:.7mm;padding-bottom:.8mm;margin-bottom:1.6mm}h3{font-size:12pt;margin:2mm 0 1mm}p{margin-bottom:1.6mm}
+table{font-size:9pt;line-height:1.15}td,th{padding:.6mm 1.4mm}.foot{font-size:7.5pt}
+.grid{grid-template-columns:1fr 1fr 1fr;column-gap:3.5mm;grid-auto-rows:22.5mm}
+.item{padding-top:.6mm}.item .h{height:7.6mm;font:700 8.6pt/1.1 Barlow;gap:1.2mm}.box{flex:0 0 3.2mm;height:3.2mm;border-width:.35mm}
+.item .v{height:4mm;font-size:7.4pt;gap:2mm}.o{width:2.6mm;height:2.6mm}.item .rule{height:5mm}.item .rule:nth-of-type(n+5){display:none}`;
+const out = [['setup-guide', doc([...guidePages(), ...mapPages(root)], 'what I still need from you')], ['review-notes', doc(notes, 'review notes', TIGHT)]];
 const { chromium } = createRequire('/opt/node-tools/node_modules/x.js')('playwright');
 const browser = await chromium.launch();
 for (const [n, html] of out) {
