@@ -417,7 +417,9 @@ export async function buildRealWorld(opts: RealWorldOptions): Promise<RealWorld>
       const withPois = pl.lotsWithPois();
       const hs = pl.homeSpawn();
       if (![hs.x, hs.z, hs.heading].every(Number.isFinite)) throw new Error('home spawn not finite');
-      applyDoors = () => { applyRealDoors(pl); installShops(); installArms(); installSchool(); };
+      // ARCADEIN: LAST QUARTER across from Coyotto; hosted and desktop builds only, `VITE_ARCADE=0` leaves it out
+      const arcade = import.meta.env.VITE_HOSTED === '1' && import.meta.env.VITE_ARCADE !== '0' ? (await import('@/world/interiors/arcade/install')).installArcade : null;
+      applyDoors = () => { applyRealDoors(pl); installShops(); installArms(); installSchool(); arcade?.(); };
       places = pl; lots = withPois; homeSpawn = hs; spawn = { x: hs.x, z: hs.z }; heading = hs.heading;
     } catch (e) { standIns.push(`places: ${(e as Error).message}`); }
     let looks: ((bbl: string) => never) | undefined;

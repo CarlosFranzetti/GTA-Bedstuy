@@ -4969,3 +4969,9 @@ Start: reviewing 997cb191..HEAD (friends*, club room, painted pictures, menu). R
 
 ### 2026-12-28T02:41:04Z · Nadia Okafor (REVIEW7)
 Done: 4 small faults fixed, dead picture scripts removed; npc 84 tests, cameo-check clean. Notes in docs/swarm/tasks/REVIEW7.md.
+
+### 2026-12-31T08:32:55Z · Theo Lark (ARCADEIN)
+Start: arcade in the game. Claiming lot 3017910049 (Throop WEST side, about z 148, across from Coyotto). New files: src/world/interiors/arcade*, src/game/arcade/**; small edits in interiors defs/rooms/Interiors, one in realWorld install list.
+
+### 2026-12-31T08:35:45Z · Marisol (TACOTRUCK)
+Start: parked taco truck on Throop. My files: src/game/npc/tacoTruck.ts, small edits in loader.ts and NpcLife.ts, scripts/dev/taco-shoot.mjs, one test.

@@ -20,6 +20,7 @@ import { headingTo } from '../places';
 import type { NpcProps, Prop, PropKind } from '../props';
 import { COUPLES, COYOTTO, CROWD, DAY_PEOPLE, DOG_COUPLE, DOORMAN, REGULARS, busyNight, crowdSize, outNow, type Person, type Regular } from './crowdData';
 import { buildFront } from './crowdFront';
+import { COYOTTO2_ON, buildCoyotto } from './coyottoFront';
 import { frontLamps, type NightLampSpot } from '@/render/NightLights';
 import { BAR_TALK, DAY_TALK, DOOR_LINES, DOOR_SORE, OBJECT_LINES, PASSER_LINES, REGULAR_LINES } from './crowdLines';
 
@@ -212,7 +213,7 @@ export class Crowd {
     }
     if (!Number.isFinite(depth) || depth < 0.6) return;
     const wall = { x: C.x - C.outX * (depth - 0.04), z: C.z - C.outZ * (depth - 0.04) };
-    this.front = buildFront(wall, { x: C.outX, z: C.outZ });
+    this.front = (COYOTTO2_ON ? buildCoyotto : buildFront)(wall, { x: C.outX, z: C.outZ });
     this.o.scene?.add(this.front.group);
     // the bulbs and the neon on the people in front, faces and pavement; phones keep their few lamps for the street
     if (this.o.most > PHONE_MOST) frontLamps.push(this.lamp = { pos: this.at(0, 2.3), height: 3.3, power: FRONT_POWER });

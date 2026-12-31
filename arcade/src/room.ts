@@ -9,7 +9,7 @@ export interface Room { group: THREE.Group; solids: Solid[]; tubes: Array<{ ligh
 const std = (o: THREE.MeshStandardMaterialParameters): THREE.MeshStandardMaterial => new THREE.MeshStandardMaterial({ roughness: 0.85, ...o });
 const box = (w: number, h: number, d: number, m: THREE.Material | THREE.Material[], x: number, y: number, z: number, yaw = 0): THREE.Mesh => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.rotation.y = yaw; b.castShadow = b.receiveShadow = true; return b; };
 
-export function buildRoom(): Room {
+export function buildRoom(name = 'LOST QUARTER'): Room {
   const group = new THREE.Group(), solids: Solid[] = [], { x: X, z: Z, h: H } = ROOM;
   const plane = (w: number, h: number, m: THREE.Material): THREE.Mesh => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), m); p.receiveShadow = true; group.add(p); return p; };
 
@@ -21,7 +21,7 @@ export function buildRoom(): Room {
   const right = plane(Z * 2, H, std({ map: texture(wall(Z * 2)) })); right.position.set(X, H / 2, 0); right.rotation.y = -Math.PI / 2;
 
   for (const [k, x, y, z, yaw, tilt] of [[0, -3.6, 1.72, -Z + 0.012, 0, -0.03], [2, 5.35, 1.75, -Z + 0.012, 0, 0.04], [1, X - 0.012, 1.7, -1.4, -Math.PI / 2, -0.05], [0, -X + 0.012, 1.8, 3.1, Math.PI / 2, 0.06]] as const) {
-    const p = plane(0.62, 0.87, std({ map: texture(poster(k)), roughness: 0.6 })); p.position.set(x, y, z); p.rotation.set(0, yaw, tilt, 'YXZ');
+    const p = plane(0.62, 0.87, std({ map: texture(poster(k, name)), roughness: 0.6 })); p.position.set(x, y, z); p.rotation.set(0, yaw, tilt, 'YXZ');
   }
 
   // ---- light: two tired tubes, one of them dying
@@ -35,7 +35,7 @@ export function buildRoom(): Room {
   group.add(new THREE.HemisphereLight('#8c8ca6', '#4a3830', 1.5));
 
   // ---- the name, one letter short
-  const neonMat = new THREE.MeshBasicMaterial({ map: texture(neon('LOST QUARTER', '#ff4a8a', 1536, 256, 8)), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+  const neonMat = new THREE.MeshBasicMaterial({ map: texture(neon(name, '#ff4a8a', 1536, 256, 8)), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 0.45), neonMat); sign.position.set(-0.3, 2.45, -Z + 0.05); group.add(sign);
   const pink = new THREE.PointLight('#ff4a8a', 2.2, 4, 1.7); pink.position.set(-0.3, 2.4, -Z + 0.45); group.add(pink);
 

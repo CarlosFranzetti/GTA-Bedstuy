@@ -204,8 +204,8 @@ export const ceiling = (): HTMLCanvasElement => canvas(1280, 960, (g, w, h) => {
   for (let i = 0; i < 16; i++) { const x = rnd() * w, y = rnd() * h, r = range(30, 120); g.lineWidth = 6; g.strokeStyle = 'rgba(70,42,12,0.5)'; g.fillStyle = 'rgba(84,54,18,0.38)'; g.beginPath(); g.ellipse(x, y, r, r * range(0.6, 1), rnd() * 3, 0, 7); g.fill(); g.stroke(); }
   for (const [x, y] of [[9, 6], [10, 6], [4, 11], [15, 3]]) { g.fillStyle = '#060505'; g.fillRect(x * 64 + 1, y * 64 + 1, 62, 62); }
 });
-export const poster = (kind: number): HTMLCanvasElement => canvas(384, 540, (g, w, h) => {
-  const P = [['#e0447c', '#ffe08a', 'HIGH SCORE', 'FRIDAY', 'BRING QUARTERS'], ['#1f6f8a', '#ffd23c', 'NO TILTING', 'NO CRYING', 'WE CAN HEAR YOU'], ['#2c2436', '#7dffea', 'LOST QUARTER', 'SINCE 1983', 'CLEANED 1984']][kind];
+export const poster = (kind: number, house = 'LOST QUARTER'): HTMLCanvasElement => canvas(384, 540, (g, w, h) => {
+  const P = [['#e0447c', '#ffe08a', 'HIGH SCORE', 'FRIDAY', 'BRING QUARTERS'], ['#1f6f8a', '#ffd23c', 'NO TILTING', 'NO CRYING', 'WE CAN HEAR YOU'], ['#2c2436', '#7dffea', house, 'SINCE 1983', 'CLEANED 1984']][kind];
   g.fillStyle = P[0]; g.fillRect(0, 0, w, h); g.fillStyle = P[1]; g.globalAlpha = 0.9;
   if (kind === 0) for (let i = 0; i < 7; i++) g.fillRect(50 + i * 42, 330 - i * 30, 32, 30 * i + 40); else if (kind === 1) { g.beginPath(); g.arc(w / 2, 270, 110, 0, 7); g.fill(); g.fillStyle = P[0]; g.beginPath(); g.arc(w / 2, 270, 78, 0, 7); g.fill(); g.save(); g.translate(w / 2, 270); g.rotate(0.8); g.fillStyle = P[1]; g.fillRect(-100, -15, 200, 30); g.restore(); } else { g.beginPath(); g.arc(w / 2, 270, 110, 0, 7); g.fill(); g.fillStyle = P[0]; g.font = '120px Bungee'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('25', w / 2, 278); }
   g.globalAlpha = 1; g.textBaseline = 'alphabetic'; g.fillStyle = '#fff6e0'; g.textAlign = 'center'; g.font = '46px "Lilita One"'; g.fillText(P[2], w / 2, 70, w - 30); g.fillText(P[3], w / 2, 118, w - 30); g.font = '30px "Lilita One"'; g.fillText(P[4], w / 2, h - 60, w - 30);

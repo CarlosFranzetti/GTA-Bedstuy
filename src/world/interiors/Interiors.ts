@@ -57,6 +57,8 @@ export interface InteriorsDeps {
   onWait?: (hours: number) => void;
   /** INSIDE3: clothes washed: lose a one-star wanted level if the host's police allow it; true when a star went. */
   onLaunder?: () => boolean;
+  /** ARCADEIN: a machine's game has taken the screen, or given it back: stop and restart the world. */
+  onPlay?: (playing: boolean) => void;
   /** Called when the interior changes (id) or the player is back outside (null): start/stop ambience. */
   onChange?: (id: InteriorId | null) => void;
   dancerCount?: number;
@@ -89,6 +91,8 @@ export class Interiors {
   private readonly doors = new Map<InteriorId, THREE.Group>();
   private clubLamp: THREE.Mesh | null = null;
   private waxFront: WaxFront | null = null;
+  /** ARCADEIN: fronts that rooms bring with them */
+  private readonly ownFronts = new Map<InteriorId, ReturnType<NonNullable<(typeof INTERIORS)[InteriorId]['front']>>>();
   /** VENUES: street fronts of the seven story places (lights and gates follow the hour) */
   private readonly venueFronts = new Map<InteriorId, VenueExterior>();
   private venueTick = 0;
@@ -123,13 +127,17 @@ export class Interiors {
     return { x: def.door.x + def.door.outX * 1.9, z: def.door.z + def.door.outZ * 1.9, heading: outwardHeading(def) };
   }
   /** True while the fade runs: main should ignore player input. */
-  get locked(): boolean { return this.st === 'fadingIn' || this.st === 'fadingOut'; }
+  get locked(): boolean { return this.st === 'fadingIn' || this.st === 'fadingOut' || !!this.active?.busy?.(); }
+  /** ARCADEIN: the room has the player's hands. */
+  get busy(): boolean { return !!this.active?.busy?.(); }
   get fade(): number { return this.fadeAlpha(); }
 
   /** Is this door usable right now? */
   doorOpen(id: InteriorId): boolean {
     const venue = venueOfInterior(id);
     if (venue) return venueIsOpen(venue, this.d.getHour(), (f) => this.d.inventory.hasFlag(f));
+    const hours = INTERIORS[id].hours;
+    if (hours) return hours(this.d.getHour());
     if (id !== 'club') return true;
     return isClubOpen(this.d.getHour(), this.d.inventory.hasFlag(CLUB_UNLOCK_FLAG));
   }
@@ -150,6 +158,7 @@ export class Interiors {
       const id = this.doorAt(pos);
       if (!id) return '';
       const pv = venueOfInterior(id);
+      if (INTERIORS[id].hours && !this.doorOpen(id)) return `Closed. ${INTERIORS[id].shut ?? ''}`;
       if (pv && !this.doorOpen(id)) return `Closed. ${venueById(pv).name} opens ${hoursText(pv)}`;
       if (id === 'club') {
         // hidden entrance: no hint at all until the password mission flagged it
@@ -176,6 +185,7 @@ export class Interiors {
     if (!id) return false;
     if (!this.doorOpen(id)) {
       const tv = venueOfInterior(id);
+      if (INTERIORS[id].hours) this.d.onMessage?.(`Closed. ${INTERIORS[id].shut ?? ''}`);
       if (tv) this.d.onMessage?.(`${venueById(tv).name} is shut. Hours: ${hoursText(tv)}.`);
       if (id === 'club' && this.d.inventory.hasFlag(CLUB_UNLOCK_FLAG)) this.d.onMessage?.('The door is locked. Come back between 11 PM and 4 AM.');
       return false;
@@ -249,7 +259,7 @@ export class Interiors {
       case 'use':
         s.use?.({ spend: (n) => this.d.inventory.spend(n), say: (t) => this.d.onMessage?.(t), eat: (n) => this.d.onEat?.(n),
           wait: (h) => { this.waiting = h; this.begin(interior); }, launder: () => this.d.onLaunder?.() ?? false,
-          style: this.style, give: (item) => this.d.inventory.giveItem(item), mirror: (at, lens) => this.mirror(at, lens) });
+          style: this.style, give: (item, n) => this.d.inventory.giveItem(item, n), take: (item) => this.d.inventory.takeItem(item), mirror: (at, lens) => this.mirror(at, lens) });
         return true;
     }
     return false;
@@ -301,6 +311,7 @@ export class Interiors {
     if (this.venueFronts.size && this.venueTick++ % 20 === 0) { const hr = this.d.getHour(); for (const ext of this.venueFronts.values()) ext.update(hr, (f) => this.d.inventory.hasFlag(f)); }
     if (this.clubLamp) (this.clubLamp.material as THREE.MeshBasicMaterial).color.set(this.doorOpen('club') ? '#2cff72' : '#552222');
     if (this.st !== 'inside') this.waxFront?.update(step, this.d.getHour());
+    for (const [id, front] of this.ownFronts) front.setOpen(this.doorOpen(id), this.d.getHour());
     if (this.st === 'fadingIn' || this.st === 'fadingOut') {
       this.fadeT += step;
       if (!this.swapped && this.fadeT >= FADE_SECONDS) this.swap();
@@ -358,7 +369,7 @@ export class Interiors {
       const id = this.pending; const def = INTERIORS[id];
       let room = this.rooms.get(id);
       if (!room) {
-        room = buildRoom(id, { world: this.d.world, materials: this.d.materials, dancerCount: this.d.dancerCount, getHour: this.d.getHour });
+        room = buildRoom(id, { world: this.d.world, materials: this.d.materials, dancerCount: this.d.dancerCount, getHour: this.d.getHour, onPlay: this.d.onPlay });
         room.group.position.set(def.origin.x, 0, def.origin.z);
         this.root.add(room.group); this.rooms.set(id, room);
       }
@@ -393,6 +404,8 @@ export class Interiors {
   }
 
   private buildDoor(id: InteriorId): void {
+    const own = INTERIORS[id].front?.(INTERIORS[id].door);
+    if (own) { own.setOpen(this.doorOpen(id), this.d.getHour()); this.ownFronts.set(id, own); this.root.add(own.group); this.doors.set(id, own.group); return; }
     if (INTERIORS[id].build) return; // INSIDE1: the shop front on the street already has its door
     const vid = venueOfInterior(id);
     if (vid) {

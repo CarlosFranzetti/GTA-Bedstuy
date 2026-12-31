@@ -29,7 +29,9 @@ export interface SpotApi { spend(amount: number): boolean; say(text: string): vo
   /** STORES3: stand at (x, z) facing `heading` and be looked at from `lens` (all in the room's own coordinates); again to step away. */
   mirror(at: { x: number; z: number; heading: number }, lens: { x: number; y: number; z: number; ly: number }): void;
   /** STORES3: something small to own (the inventory's items). */
-  give(item: string): void }
+  give(item: string, n?: number): void;
+  /** ARCADEIN: hands one of it over; false when there is none. */
+  take(item: string): boolean }
 /** `say`: toast text for the spot (VENUES). */
 export interface Spot { id: string; kind: SpotKind; x: number; z: number; r: number; label: string; say?: string; use?: (api: SpotApi) => void;
   /** INSIDE2, `go`: the room this leads to and where the player arrives in it (that room's own coordinates). */
@@ -58,9 +60,13 @@ export interface Room {
   leave?(): void;
   /** the club: its DJ stands to one side while somebody else has the booth (true), or takes it back */
   makeWay?(on: boolean): void;
+  /** ARCADEIN: the room has the player's hands (a machine is being played): the city takes no input. */
+  busy?(): boolean;
 }
 
-export interface RoomDeps { world: IWorld2D; materials: IMaterialLibrary; dancerCount?: number; getHour?: () => number }
+export interface RoomDeps { world: IWorld2D; materials: IMaterialLibrary; dancerCount?: number; getHour?: () => number;
+  /** ARCADEIN: a game has taken over the screen (true), or given it back: the host stops and restarts the world. */
+  onPlay?: (playing: boolean) => void }
 
 const EXIT_SPOT = (d: number, label = 'Leave'): Spot => ({ id: 'exit', kind: 'exit', x: 0, z: d / 2 - 0.7, r: 1.3, label });
 export { buildDeli, buildHome };

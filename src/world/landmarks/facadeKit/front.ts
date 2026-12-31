@@ -15,6 +15,7 @@ import { Fac, type Hole } from '../koscKit';
 import { signMaterial } from '../signs';
 import { yardFitting, yardKinds } from './yard';
 import { dekalbFitting, dekalbKinds } from './dekalbParts';
+import { c2Fitting } from './coyotto2Art';
 import { photoWall, type PhotoKey } from '@/textures/photoTiles';
 import type { MaterialLibrary } from '@/textures/MaterialLibrary';
 
@@ -41,7 +42,7 @@ export interface RoofRail { h: number; style: 'deck' | 'circles' | 'bars'; colou
 export interface Escape { a0: number; a1: number; /** balcony floors, bottom up */ ys: number[]; colour: string; /** bellied basket rails */ basket?: boolean; wreath?: boolean }
 export type FitKind = 'meters' | 'pipe' | 'box' | 'vent' | 'gate' | 'scrollgate' | 'grille' | 'curvedAwning' | 'slopeAwning' | 'globe' | 'bell' | 'panel' | 'goose' | 'duct' | 'tag' | 'bin' | 'skip' | 'cellar' | 'grate' | 'basket' | 'fence' | 'dirt' | 'balcony' | 'planter'
   /* DEKALB2 */ | 'boxBalcony' | 'paneBand' | 'irongate' | 'roundpost' | 'potTree' | 'art' | 'bamboo' | 'blade' | 'shelf' | 'penthouse' | 'deck' | 'wedge' | 'drape' | 'plants' | 'fringe' | 'bottles' | 'throwup' | 'glazed' | 'flowers' | 'bench' | 'loggia' | 'baystack'
-  | 'stair' | 'gable' | 'shrub' | 'car' | 'tarp' | 'column' | 'lancets' | 'crest' | 'gem' | 'shell' | 'stripes' | 'post' | 'hydrant' | 'dish' | 'paint' | 'tube' | 'key';
+  | 'stair' | 'gable' | 'shrub' | 'car' | 'tarp' | 'column' | 'lancets' | 'crest' | 'gem' | 'shell' | 'stripes' | 'post' | 'hydrant' | 'dish' | 'paint' | 'tube' | 'key' | /* COYOTTO2 */ 'c2';
 export interface Fitting { kind: FitKind; a: number; y?: number; w?: number; h?: number; colour?: string; colour2?: string; /** metres in front of the wall (things on the pavement) */ off?: number }
 export interface Board { text: string; a: number; y: number; w: number; bg: string; fg: string; /** projecting board that hangs over the walk */ blade?: boolean; /** SIGNS2: painted as this kind of sign */ kind?: import('@/textures/painters/signKinds').SignKind }
 export interface FrontStoop { a: number; w: number; steps: number; rise: number; colour: string; rail?: string }
@@ -278,6 +279,7 @@ export function fitting(c: Ctx, t: Fitting, i: number): void {
   const { f, detail } = c, k = f.k, a = t.a, y = t.y ?? 0, w = t.w ?? 1, h = t.h ?? 1, a0 = a - w / 2, a1 = a + w / 2, col = colorOf(t.colour ?? '#4a4c4e'), c2 = colorOf(t.colour2 ?? '#e8e4d8'), S = f.M.stucco;
   if (yardKinds.has(t.kind)) { yardFitting(c, t, i); return; }
   if (dekalbKinds.has(t.kind)) { dekalbFitting(c, t, i); return; }
+  if (t.kind === 'c2') { c2Fitting(c, t); return; }
   if (k.far || (detail === 0 && !['gate', 'grille', 'slopeAwning', 'curvedAwning', 'skip'].includes(t.kind))) return;
   const fine = detail > 1;
   switch (t.kind) {

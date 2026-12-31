@@ -29,6 +29,9 @@ export const FRIENDS_ON: boolean = import.meta.env.VITE_HOSTED === '1' && import
 /** CROWD: people asking for change and the bar COYOTTO (crowd/crowd.ts). On in hosted builds on the real map; `VITE_CROWD=0` leaves it out. */
 export const CROWD_ON: boolean = import.meta.env.VITE_HOSTED === '1' && import.meta.env.VITE_CROWD !== '0';
 
+/** TACOTRUCK: the parked truck on Throop (tacoTruck.ts). On in hosted builds on the real map; `VITE_TACO=0` leaves it out. */
+export const TACO_ON: boolean = import.meta.env.VITE_HOSTED === '1' && import.meta.env.VITE_TACO !== '0';
+
 export async function loadNpcLife(o: LoadOptions): Promise<NpcLife> {
   const landmarks = await landmarkKnowledge(o.real);
   // the city's own bus stops (the furniture file is already fetched for the street props: one promise per page)
@@ -48,6 +51,10 @@ export async function loadNpcLife(o: LoadOptions): Promise<NpcLife> {
   if (CROWD_ON && o.real && o.cameo) {
     const { Crowd } = await import('./crowd/crowd');
     npc.crowd = new Crowd({ host: o.cameo, events: o.events, scene: o.scene, props: npc.props, most: o.lite ? 6 : 14 });
+  }
+  if (TACO_ON && o.real && o.cameo) {
+    const { TacoTruck } = await import('./tacoTruck');
+    npc.taco = new TacoTruck({ host: o.cameo, scene: o.scene, lite: o.lite });
   }
   return npc;
 }

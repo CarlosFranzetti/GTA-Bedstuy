@@ -12,7 +12,7 @@ export type ShopInteriorId = 'shop:bravado' | 'shop:kush' | 'shop:laundry' | 'sh
 export type ArmsInteriorId = 'arms:lobby' | 'arms:stair' | 'arms:roof' | 'arms:yard';
 /** SCHOOL: Sparrowhawk Elementary (`school/install.ts`, real map only). */
 export type SchoolInteriorId = 'school:lobby' | 'school:gym';
-export type InteriorId = 'deli' | 'club' | 'home' | VenueInteriorId | ShopInteriorId | ArmsInteriorId | SchoolInteriorId; // VENUES: the seven story places join as `venue:<id>`
+export type InteriorId = 'deli' | 'club' | 'home' | 'arcade' | VenueInteriorId | ShopInteriorId | ArmsInteriorId | SchoolInteriorId; // VENUES: the seven story places join as `venue:<id>`
 
 /**
  * LEAD, 26 Nov: the venues seat was cut off by the usage limit with the seven places half built (no lots on the real map yet).
@@ -50,6 +50,10 @@ export interface InteriorDef {
   build?: (deps: import('./rooms').RoomDeps) => import('./rooms').Room;
   /** Door sign, empty for the unmarked club door. HOME carries one so a new player can spot it from the street. */
   sign: string;
+  /** ARCADEIN: opening hours, and the line at the door outside them. */
+  hours?: (hour: number) => boolean; shut?: string;
+  /** ARCADEIN: a street front of the room's own (drawn with the doors; `setOpen` follows the hours). */
+  front?: (door: DoorDef) => { group: import('three').Group; setOpen(open: boolean, hour: number): void };
   /** INSIDE2: reached only from inside another room: no street door (its `door` is where leaving in a hurry puts the player). */
   inner?: boolean;
 }
