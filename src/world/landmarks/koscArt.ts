@@ -5,6 +5,7 @@
  * Two materials for a whole building keep the draw calls down. Canvases are emptied after the upload (iPhone Safari caps 2D canvas memory).
  * Without a document (unit tests) both are plain vertex-coloured materials.
  */
+import { handLetters, pipePretzel } from './pretzelHand';
 import * as THREE from 'three';
 import type { IMaterialLibrary } from '@/world/types';
 import { releaseCanvasAfterUpload, textureTier } from '@/textures/texTier';
@@ -179,20 +180,6 @@ function blockwork(g: G, r: R, rnd: () => number, base: [number, number, number]
   g.fillStyle = grad(g, 0, r.y, 0, r.y + r.h, [[0, 'rgba(20,18,16,0.42)'], [0.12, 'rgba(20,18,16,0)'], [1, 'rgba(20,18,16,0.1)']]); g.fillRect(r.x, r.y, r.w, r.h);
 }
 /** hand-painted shop letters: red with a yellow edge, each a little off the line */
-function handLetters(g: G, cx: number, y: number, word: string, px: number, maxW: number, rnd: () => number): void {
-  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-  const step = Math.min(maxW / word.length, px * 0.62);
-  for (const pass of [0, 1, 2]) for (let i = 0; i < word.length; i++) {
-    const k = mulberry(i * 77 + word.length * 13);
-    g.save(); g.translate(cx + (i - (word.length - 1) / 2) * step, y + (k() - 0.5) * px * 0.07); g.rotate((k() - 0.5) * 0.09);
-    g.font = `700 ${px}px "Barlow Condensed", "Arial Narrow", Arial, sans-serif`; g.scale(1.12, 1);
-    if (pass === 0) { g.strokeStyle = '#f2c62e'; g.lineWidth = px * 0.2; g.strokeText(word[i], 0, 0); }
-    if (pass === 1) { g.strokeStyle = '#8c1f14'; g.lineWidth = px * 0.05; g.strokeText(word[i], 0, 0); }
-    if (pass === 2) { g.fillStyle = '#d23a22'; g.fillText(word[i], 0, 0); }
-    g.restore();
-  }
-  void rnd;
-}
 const rust = (g: G, r: R, rnd: () => number, n: number, a = 0.3): void => { for (let i = 0; i < n; i++) { const x = r.x + rnd() * r.w, y = r.y + rnd() * r.h * 0.7, h = r.h * (0.06 + rnd() * 0.3); g.fillStyle = grad(g, 0, y, 0, y + h, [[0, `rgba(84,40,22,${a})`], [1, 'rgba(84,40,22,0)']]); g.fillRect(x, y, 3 + rnd() * 9, Math.min(h, r.y + r.h - y)); } };
 
 const PAINT: Record<CellId, (g: G, r: R, rnd: () => number) => void> = {
@@ -243,7 +230,8 @@ const PAINT: Record<CellId, (g: G, r: R, rnd: () => number) => void> = {
     // an older silver piece by nobody in particular, with the shop's own lettering painted over it
     bubble(g, { x: r.x + 6, y: r.y + 10, w: r.w - 12, h: r.h - 20 }, 'BLORB', '#a9a5a2', '#26201f', -0.03);
     g.globalCompositeOperation = 'source-atop'; for (let i = 0; i < 70; i++) { g.strokeStyle = `rgba(${n() > 0.5 ? '232,228,224' : '110,84,78'},0.3)`; g.lineWidth = 3 + n() * 4; const x = r.x + n() * r.w, y = r.y + n() * r.h; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 40 + n() * 60, y - 30 - n() * 40); g.stroke(); } g.globalCompositeOperation = 'source-over';
-    handLetters(g, r.x + r.w * 0.46, r.y + r.h * 0.34, 'PRETZEL', 158, r.w * 0.78, n); handLetters(g, r.x + r.w * 0.46, r.y + r.h * 0.7, 'PIPE SHOP', 142, r.w * 0.8, n);
+    handLetters(g, r.x + r.w * 0.46, r.y + r.h * 0.34, 'PRETZEL', 158, r.w * 0.78); handLetters(g, r.x + r.w * 0.46, r.y + r.h * 0.7, 'PIPE SHOP', 142, r.w * 0.8);
+    pipePretzel(g, r.x + r.w - 46, r.y + 56, 0.45);
   },
   board(g, r, n) {
     g.fillStyle = '#b9b49e'; g.fillRect(r.x, r.y, r.w, r.h); rust(g, r, n, 18, 0.22); g.strokeStyle = '#57503f'; g.lineWidth = 9; g.strokeRect(r.x + 5, r.y + 5, r.w - 10, r.h - 10);

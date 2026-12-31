@@ -10,6 +10,7 @@ import { animateJump } from '@/entities/models/jumpPose';
 import { AnimController, type ActionPose } from '@/entities/anim/controller';
 import { PLAYER_GAIT } from '@/entities/anim/gait';
 import { JumpState } from '@/entities/Jump';
+import { playerDaze } from '@/core/playerDaze';
 import { playerSeat, type Seat } from '@/core/PlayerSeat';
 import { sitPose } from '@/entities/models/sitPose';
 import {
@@ -389,6 +390,7 @@ export class Player implements Entity {
     this.onBump?.(0.12 * k);
   }
   private shoulderCool = 0;
+  private dazed = false;
   /** True during the short walk to the door that precedes getting into a car (see tryEnter). */
   get isEntering(): boolean { return this.entering !== null; }
   /** 0..1 sprint ramp (0 = walking, 1 = full run). */
@@ -967,6 +969,10 @@ export class Player implements Entity {
       return;
     }
     if (!(dt > 0)) return;
+    // CLUB3: too near a big speaker: the room says how he is (core/playerDaze.ts); down is the run-down pose, held
+    playerDaze.tick?.(dt, b);
+    if (playerDaze.down) { this.dazed = true; this.downT = 0.2; this.moveDir = null; this.wantRun = false; this.sprintBlend = 0; this.actionPose = null; this.jump.reset(); b.height = 0; b.vel.x = 0; b.vel.z = 0; }
+    else if (this.dazed) { this.dazed = false; this.downT = 0; }
     if ((playerSeat.current || this.sat) && this.updateSeat()) return;
     if (this.entering) { this.updateEntering(dt); return; }
     if (this.downT > 0) { // run down: slide along the ground, then get up
@@ -1036,7 +1042,11 @@ export class Player implements Entity {
       const walkish = !this.wantRun && (this.wantStroll || this.moveMag < STICK_WALK_MAG);
       const base = walkish ? STROLL_SPEED : this.moveMag < 1 ? STROLL_SPEED + (WALK_SPEED - STROLL_SPEED) * ((this.moveMag - STICK_WALK_MAG) / (1 - STICK_WALK_MAG)) : WALK_SPEED;
       let sp = (base + (RUN_SPEED - base) * (k * k * (3 - 2 * k))) * this.jump.speedScale;
-      const want = headingFromVec(this.moveDir);
+      // CLUB3: wobbly, he does not go quite where he steers
+      const bend = playerDaze.weave, cb = Math.cos(bend), sb = Math.sin(bend), md = this.moveDir;
+      const go = bend ? { x: md.x * cb - md.z * sb, z: md.x * sb + md.z * cb } : md;
+      sp *= playerDaze.speed;
+      const want = headingFromVec(go);
       const face = this.aimYaw ?? want;
       turnTo(face);
       // not yet facing the way it was told to go: give less speed until the body has swung round (not while aiming: that strafes)
@@ -1065,7 +1075,7 @@ export class Player implements Entity {
           }
         }
       }
-      this.desiredVel = { x: this.moveDir.x * sp, z: this.moveDir.z * sp };
+      this.desiredVel = { x: go.x * sp, z: go.z * sp };
     } else {
       this.desiredVel = { x: 0, z: 0 };
       if (this.aimYaw !== null) turnTo(this.aimYaw);

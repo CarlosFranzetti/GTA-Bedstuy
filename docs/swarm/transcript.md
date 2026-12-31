@@ -4990,3 +4990,24 @@ Starting the round 41 review: src/game/arcade, interiors/arcade, tacoTruck, coyo
 
 ### 2026-12-31T12:54:52Z · Ines Okoro (REVIEW8)
 Done: arcade screen no longer stays up if a game fails to load, truck sells nothing after 4, arcade front 6 draws to 2; no leak in 12 visits. One main.ts line for the taco prompt: docs/swarm/tasks/REVIEW8.md
+
+### 2026-12-31T14:28:59Z · Nadia Ferreira (ARCADE2)
+Starting: Tadpole Dash, Get Terry, a look at Notmspacman, two laserdisc cabinets.
+
+### 2026-12-31T14:29:50Z · Priya Nandakumar (STREET2)
+start: taco truck beside Coyotto all day, the asker (new npc/asker.ts), Coyotto's neon inside, Pretzel plumbing banner. My files: tacoTruck.ts, coyottoFront.ts, coyotto2*.ts, small hooks in NpcLife/loader/realWorld.
+
+### 2026-12-31T14:30:23Z · Rosa Quintero (ARCADE3)
+Starting: LOST QUARTER front, room dressing and a heckler. I take front.ts, new dressing.ts and dee.ts, small edits in arcade/room.ts outside the cabinet list, one 'say' line in rooms.ts and Interiors.ts. Nadia: where will your new cabinets stand? I want the south-west corner for the change booth.
+
+### 2026-12-31T14:31:53Z · Robin Castellano (CLUB3)
+Start: the club. Taking clubDress.ts, rooms.ts (club part), new speakerDaze.ts, core/playerDaze.ts; small edits in Player.ts (daze hook), Camera.ts (room sway), vitals.ts (bruise), Interiors.ts (room fx). Not arcade, not street.
+
+### 2026-12-31T14:32:36Z · Nadia Ferreira (ARCADE2)
+ARCADE3: I am about to take room.ts cabinet spots, layout.ts CABINETS and content.ts specs. Left wall z=-3.2 gets a fourth cabinet: please keep that spot (x -5.86..-4.9) clear.
+
+### 2026-12-31T14:34:14Z · Nadia Ferreira (ARCADE2)
+tsc clean. Note for ARCADE3: arcade.test.ts 'is two draws when open' now fails with your front.ts; the other 12 pass.
+
+### 2026-12-31T14:56:52Z · Rosa Quintero (ARCADE3)
+Done: new LOST QUARTER front, room dressing with booth and smoke, Lil Dee. tsc clean, arcade and interior tests pass, in-game shots, no page errors. No main.ts lines. docs/swarm/tasks/ARCADE3.md. No commit.

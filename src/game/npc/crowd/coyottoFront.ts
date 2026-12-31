@@ -1,7 +1,8 @@
 /**
  * COYOTTO2: the bar's street front as the owner described it (words only; docs/swarm/tasks/COYOTTO2.md). The walls behind it (dark
  * chocolate ground floor, raised brick bands, tan brick above, fire escape) are the facade kit's (facadeKit/coyotto2.ts). Here: the black
- * awning with its hand-lettered name, swoosh and star, big coloured bulbs, the black door in a worn wood frame, the small warm window,
+ * awning with its hand-lettered name, swoosh and star, big coloured bulbs, the black door in a worn wood frame, the small warm window with the
+ * old neon coyote hanging inside it (again in the transom over the door),
  * our own stickers, gooseneck lamps, a low pipe railing, a chalkboard, a locked bike, a bare tree, a black hydrant and a concrete
  * forecourt. One mesh of coloured solids and one of painted quads (2 draws). Same interface as crowdFront.ts, which it replaces unless
  * built with `VITE_COYOTTO2=0`. Local axes: u along the wall (to the viewer's right), y up, d out from the wall.
@@ -15,7 +16,7 @@ export const COYOTTO2_ON: boolean = import.meta.env.VITE_COYOTTO2 !== '0';
 
 const AW = 1024, AH = 512;
 type Rect = readonly [x: number, y: number, w: number, h: number];
-const R_SIGN: Rect = [0, 0, 1024, 200], R_WIN: Rect = [0, 204, 256, 256], R_CHALK: Rect = [260, 204, 192, 256], R_STICK: Rect = [456, 204, 128, 256], R_LAMP: Rect = [872, 204, 64, 64];
+const R_SIGN: Rect = [0, 0, 1024, 200], R_WIN: Rect = [0, 204, 256, 256], R_CHALK: Rect = [260, 204, 192, 256], R_STICK: Rect = [456, 204, 128, 256], R_LAMP: Rect = [872, 204, 64, 64], R_TRAN: Rect = [600, 280, 384, 120];
 const BULBS = ['#e0332b', '#2f6fe0', '#2fae4e', '#f08a1c'] as const;
 const bulbRect = (i: number): Rect => [600 + i * 68, 204, 64, 64];
 
@@ -34,15 +35,20 @@ function paint(c: CanvasRenderingContext2D, neon: boolean): void {
     c.lineWidth = 9; c.beginPath(); c.moveTo(x + w * 0.2, y + h * 0.86); c.quadraticCurveTo(x + w * 0.48, y + h * 0.72, x + w * 0.76, y + h * 0.8); c.quadraticCurveTo(x + w * 0.6, y + h * 0.84, x + w * 0.42, y + h * 0.93); c.stroke();
     star(c, x + w * 0.82, y + h * 0.36, 36);
   }
-  // the small window: warm light, a few bottles and a hanging bulb, a cross of black bars
+  // the small window: a dim warm room, a few bottles, and the old neon coyote with his mirror ball hanging inside the glass
   { const [x, y, w, h] = R_WIN;
-    const g = c.createRadialGradient(x + w * 0.55, y + h * 0.3, 8, x + w / 2, y + h / 2, w * 0.8);
-    g.addColorStop(0, neon ? '#ffc878' : '#ffd08a'); g.addColorStop(0.5, neon ? '#b86a24' : '#b8702c'); g.addColorStop(1, neon ? '#3c1c08' : '#4a2812');
+    const g = c.createRadialGradient(x + w * 0.5, y + h * 0.45, 8, x + w / 2, y + h / 2, w * 0.8);
+    g.addColorStop(0, neon ? '#7a3c14' : '#7a4520'); g.addColorStop(0.6, neon ? '#3c1c0a' : '#43200f'); g.addColorStop(1, neon ? '#140802' : '#22100a');
     c.fillStyle = g; c.fillRect(x, y, w, h);
-    c.fillStyle = neon ? '#2a1204' : '#2e170c';
-    for (let i = 0; i < 6; i++) { const bx = x + 22 + i * 38, bh = 46 + ((i * 29) % 34); c.fillRect(bx, y + h - 34 - bh, 16, bh); c.fillRect(bx + 5, y + h - 50 - bh, 6, 16); }
-    c.fillRect(x, y + h - 34, w, 10);
-    c.fillStyle = '#121010'; c.fillRect(x + w / 2 - 5, y, 10, h); c.fillRect(x, y + h * 0.42, w, 9);
+    c.fillStyle = neon ? '#0c0502' : '#1c0e08';
+    for (let i = 0; i < 6; i++) { const bx = x + 22 + i * 38, bh = 20 + ((i * 29) % 18); c.fillRect(bx, y + h - 20 - bh, 16, bh); c.fillRect(bx + 5, y + h - 32 - bh, 6, 12); }
+    c.fillRect(x, y + h - 20, w, 8);
+    neonCoyote(c, x + 4, y + 30, 0.53);
+  }
+  // the transom over the door: the same sign, seen through it
+  { const [x, y, w, h] = R_TRAN;
+    c.fillStyle = neon ? '#1c0c04' : '#2a160c'; c.fillRect(x, y, w, h);
+    neonCoyote(c, x + w / 2 - 78, y + 3, 0.31);
   }
   // the chalkboard: blue frame, chalk
   { const [x, y, w, h] = R_CHALK;
@@ -72,6 +78,36 @@ function paint(c: CanvasRenderingContext2D, neon: boolean): void {
     g.addColorStop(0, '#fffaf0'); g.addColorStop(0.35, col); g.addColorStop(1, col);
     c.fillStyle = g; c.beginPath(); c.arc(x + 32, y + 32, 31, 0, Math.PI * 2); c.fill();
   }
+}
+
+/**
+ * The sign that used to fill the old saloon front's window (crowdFront.ts): our own coyote, sitting, nose up, howling at a mirror ball,
+ * in bent tube. Drawn in a 470 by 380 space from (ox, oy) at scale `k`.
+ */
+function neonCoyote(c: CanvasRenderingContext2D, ox: number, oy: number, k: number): void {
+  c.save(); c.translate(ox, oy); c.scale(k, k); c.lineCap = 'round'; c.lineJoin = 'round';
+  const tube = (color: string, width: number, path: () => void): void => {
+    c.strokeStyle = color; c.globalAlpha = 0.35; c.lineWidth = width * 3; c.beginPath(); path(); c.stroke();
+    c.globalAlpha = 1; c.lineWidth = width * 1.4; c.beginPath(); path(); c.stroke();
+    c.strokeStyle = '#fff8ee'; c.lineWidth = width * 0.4; c.beginPath(); path(); c.stroke();
+  };
+  const m = (i: number, j: number): void => c.moveTo(i, j), l = (i: number, j: number): void => c.lineTo(i, j);
+  const q = (i: number, j: number, u: number, v: number): void => c.quadraticCurveTo(i, j, u, v);
+  tube('#ff9a3c', 8, () => {
+    m(132, 292); q(120, 214, 188, 188); q(214, 172, 214, 140); l(186, 92); l(238, 122);
+    q(268, 112, 312, 52); l(328, 62); l(290, 108); l(326, 104); q(312, 128, 268, 144);
+    q(268, 200, 252, 238); l(256, 322); l(280, 326); l(276, 338); l(232, 338); l(228, 270);
+    q(222, 286, 206, 296); q(216, 334, 204, 338); l(146, 338); l(128, 322); q(60, 352, 32, 300); q(24, 268, 56, 252); q(62, 304, 132, 292); c.closePath();
+  });
+  tube('#7fd8ff', 6, () => {
+    const bx = 392, by = 116, r = 62;
+    c.moveTo(bx + r, by); c.arc(bx, by, r, 0, Math.PI * 2);
+    for (const t of [-0.55, 0, 0.55]) { m(bx - r * Math.cos(t), by + r * t); l(bx + r * Math.cos(t), by + r * t); }
+    m(bx, by - r); l(bx, by + r); m(bx + r * 0.5, by); c.ellipse(bx, by, r * 0.5, r, 0, 0, Math.PI * 2);
+    m(bx, by - r); l(bx, -10);
+  });
+  tube('#ff5fa8', 6, () => { for (const [i, j, r] of [[318, 76, 14], [458, 196, 18], [350, 236, 12], [70, 120, 16]] as const) { m(i - r, j); l(i + r, j); m(i, j - r); l(i, j + r); } });
+  c.restore();
 }
 
 function star(c: CanvasRenderingContext2D, x: number, y: number, r: number): void {
@@ -132,8 +168,10 @@ export function buildCoyotto(wall: { x: number; z: number }, out: { x: number; z
   // the door, deep in a worn wood frame: black leaf, two panels, a pull, a step
   for (const s of [-1, 1]) box(s * 0.56, s * 0.74, 0, 2.62, 0, 0.17, s < 0 ? WOOD : WORN);
   box(-0.74, 0.74, 2.46, 2.66, 0, 0.19, WOOD);
-  box(-0.56, 0.56, 0, 2.46, 0, 0.055, DOOR);
-  for (const [y0, y1] of [[0.25, 1.05], [1.3, 2.25]] as const) box(-0.4, 0.4, y0, y1, 0.055, 0.068, 0x1d1b1f);
+  box(-0.56, 0.56, 0, 2.02, 0, 0.055, DOOR);
+  box(-0.56, 0.56, 2.02, 2.09, 0, 0.09, WOOD);
+  quad(-0.56, 0.56, 2.09, 2.46, 0.05, R_TRAN);
+  for (const [y0, y1] of [[0.25, 0.92], [1.15, 1.86]] as const) box(-0.4, 0.4, y0, y1, 0.055, 0.068, 0x1d1b1f);
   box(0.36, 0.42, 1.05, 1.28, 0.068, 0.12, 0xb59a5a);
   box(-0.8, 0.8, 0, 0.09, 0, 0.3, 0x6d6a66);
   quad(-0.735, -0.57, 0.75, 2.15, 0.175, R_STICK);

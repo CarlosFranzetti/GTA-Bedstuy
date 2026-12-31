@@ -4,6 +4,7 @@
  * and health at zero knocks him out: he wakes outside the hospital (the "Wexcombe Medical Center" landmark on the real map, home on
  * the grid) a few hours later with a bill. Health comes back slowly when nobody has hit him for a while. Pure state, no three.js.
  */
+import { playerDaze } from '@/core/playerDaze';
 import type { Vec2 } from '@/core/Math2';
 import type { PrecinctRow } from '@/game/police/precincts';
 
@@ -53,6 +54,8 @@ export class PlayerVitals {
   }
 
   update(dt: number): void {
+    // CLUB3: the fall by the club speakers hurts a little, never to nothing
+    if (playerDaze.bruise) { if (!this.out && this.health > 1) { this.health = Math.max(1, this.health - playerDaze.bruise); this.since = 0; } playerDaze.bruise = 0; }
     this.since += dt;
     if (this.stun > 0) this.stun = Math.max(0, this.stun - dt);
     if (this.downT > 0 && !this.out) this.downT = Math.max(0, this.downT - dt);

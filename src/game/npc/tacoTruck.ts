@@ -1,6 +1,7 @@
 /**
- * TACOTRUCK (docs/swarm/tasks/TACOTRUCK.md): an older mint-green step van parked on Throop, evenings and nights, with a cook at the
- * window, sometimes a short queue, and a taco for a few dollars. Our own design and our own invented soda on its sides; four draws.
+ * TACOTRUCK (docs/swarm/tasks/TACOTRUCK.md, STREET2.md): an older mint-green step van always parked on Throop by Coyotto, with a cook at
+ * the window (lights off by day, shut and asleep 4 to 7), sometimes a short queue, and a taco for a few dollars. Our own design and our
+ * own invented soda on its sides; one mesh, one draw.
  * Local axes: +x is the serving side (the pavement), -z is the nose. Lazy chunk, asked for only by loader.ts.
  */
 import * as THREE from 'three';
@@ -15,6 +16,10 @@ import { frontLamps, type NightLampSpot } from '@/render/NightLights';
 import { groundAt } from '@/world/Ground';
 import type { Body2D } from '@/world/types';
 import type { CameoHost } from './mcbibbims';
+import { textureTier } from '@/textures/texTier';
+import { TRUCK, WINDOW_SPOT } from './tacoSpot';
+
+export { TRUCK, WINDOW_SPOT };
 
 /** THE NAME IS NOT SETTLED (the owner's words came through cut off): change it here and nowhere else. */
 export const TACO_TRUCK_NAME = 'TACO FOR';
@@ -22,16 +27,15 @@ export const SODA_NAME = 'SODA TROMPO';
 export const TACO_PRICE = 4;
 export const TACO_HEAL = 20;
 
-/** the east kerb of Throop, over the Van Buren corner from Coyotto's block, clear of the crosswalk (ends z 179) and the hydrant (z 183.6); the nose points with the one-way traffic (-z) */
-export const TRUCK = { x: 4.78, z: 192.4, halfW: 1.17, halfL: 3.18 } as const;
-/** where a customer stands, on the pavement at the window */
-export const WINDOW_SPOT: Vec2 = { x: 6.55, z: TRUCK.z + 0.9 };
 const REACH = 1.7;
 const BUILD = 140, DROP = 170;
 const COOK_LIFT = 0.38;
 
-/** 6 p.m. to 4 a.m. */
-export const truckOut = (hour: number): boolean => { const h = ((hour % 24) + 24) % 24; return h >= 18 || h < 4; };
+const hh = (hour: number): number => ((hour % 24) + 24) % 24;
+/** 4 to 7 a.m.: the window is shut and the cook asleep on his feet */
+export const truckShut = (hour: number): boolean => hh(hour) >= 4 && hh(hour) < 7;
+/** its lamps, neon and menu light: 6 p.m. to 4 a.m. */
+export const truckLit = (hour: number): boolean => hh(hour) >= 18 || hh(hour) < 4;
 
 export const MENU: ReadonlyArray<readonly [string, string]> = [
   ['BIRRIA DE LA ESQUINA', '$4'], ['AL PASTOR DEL G', '$4'], ['CARNITAS THROOP', '$4'], ['HONGOS A LAS 3AM', '$4'], ['QUESADILLA TARDE', '$7'], [SODA_NAME, '$2'],
@@ -43,7 +47,7 @@ const BOUGHT = [
   'Cook: "Careful, it drips." It drips.',
 ];
 const SHORT = `Cook: "Four dollars, amigo. The window stays open."`;
-const SHUT = 'Cook: "Grill is off, amigo. Six o\'clock."';
+const SHUT = 'A note taped to the shutter: "Asleep on my feet. Back at seven." Something inside snores, politely.';
 
 // ---------------------------------------------------------------- the van
 
@@ -62,7 +66,7 @@ function merged(parts: THREE.BufferGeometry[]): THREE.BufferGeometry {
   return g;
 }
 
-interface Kit { solid: THREE.BufferGeometry[]; glow: THREE.BufferGeometry[] }
+interface Kit { solid: THREE.BufferGeometry[]; glow: Array<[string, THREE.BufferGeometry[]]> }
 /** a box from its two corners */
 function box(into: THREE.BufferGeometry[], color: string, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number): void {
   into.push(tint(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0).translate((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), color));
@@ -77,8 +81,14 @@ function drum(into: THREE.BufferGeometry[], color: string, r: number, len: numbe
 /** the flap over the window: hinge on the wall, outer edge higher */
 const HINGE = { x: 1.15, y: 2.27 }, LIP = { x: 1.78, y: 2.56 }, WIN = { z0: 0.0, z1: 1.8, y0: 1.36, y1: 2.27 };
 
+/** the colours that give light at night; each is a swatch on the sheet and on the light sheet */
+const LAMPS = { strip: '#ffd79a', inside: '#5a4028', head: '#fff3cf', amber: '#ffa43a', tail: '#c2231d', led: '#00e64d', string: '#fff6dc' } as const;
+type Lamp = keyof typeof LAMPS;
+
 function body(): Kit {
-  const s: THREE.BufferGeometry[] = [], g: THREE.BufferGeometry[] = [];
+  const s: THREE.BufferGeometry[] = [];
+  const lamps = {} as Record<Lamp, THREE.BufferGeometry[]>;
+  for (const k of Object.keys(LAMPS) as Lamp[]) lamps[k] = [];
   // the box behind the cab: four walls, the right one in pieces round the window
   box(s, MINT, -1.15, -1.11, 0.55, 2.8, -1.7, 3.1);
   box(s, MINT, -1.11, 1.11, 0.55, 2.8, 3.06, 3.1);
@@ -87,8 +97,8 @@ function body(): Kit {
   box(s, MINT, 1.11, 1.15, WIN.y0, WIN.y1, -1.7, WIN.z0);
   box(s, MINT, 1.11, 1.15, WIN.y0, WIN.y1, WIN.z1, 3.1);
   // inside, lit from a strip: a warm back wall, a shelf with bottles
-  box(g, '#5a4028', -1.11, -1.09, 0.9, 2.5, WIN.z0 - 0.3, WIN.z1 + 0.3);
-  box(g, '#ffd79a', -0.3, 0.3, 2.66, 2.68, 0.1, 1.7);
+  box(lamps.inside, LAMPS.inside, -1.11, -1.09, 0.9, 2.5, WIN.z0 - 0.3, WIN.z1 + 0.3);
+  box(lamps.strip, LAMPS.strip, -0.3, 0.3, 2.66, 2.68, 0.1, 1.7);
   box(s, INSIDE, -1.09, -0.8, 1.55, 1.6, 0.1, 1.7);
   for (let i = 0; i < 6; i++) box(s, ['#c9402c', '#d9a321', '#3f7d3a'][i % 3], -1.02, -0.9, 1.6, 1.86, 0.2 + i * 0.26, 0.3 + i * 0.26);
   // the counter and the frame of the window, the flap open over it, its two struts
@@ -123,11 +133,11 @@ function body(): Kit {
   box(s, WHITE, -1.08, 1.08, 0.82, 1.38, -3.135, -3.09);
   box(s, DARK, -0.55, 0.55, 0.9, 1.3, -3.15, -3.12);
   for (let i = 0; i < 4; i++) box(s, CHROME, -0.53, 0.53, 0.94 + i * 0.095, 0.965 + i * 0.095, -3.165, -3.14);
-  for (const x of [-0.81, 0.81]) { drum(s, CHROME, 0.17, 0.05, x, 1.1, -3.15, 'z'); drum(g, '#fff3cf', 0.13, 0.03, x, 1.1, -3.18, 'z'); box(g, '#ffa43a', x - 0.08, x + 0.08, 0.86, 0.9, -3.16, -3.13); }
+  for (const x of [-0.81, 0.81]) { drum(s, CHROME, 0.17, 0.05, x, 1.1, -3.15, 'z'); drum(lamps.head, LAMPS.head, 0.13, 0.03, x, 1.1, -3.18, 'z'); box(lamps.amber, LAMPS.amber, x - 0.08, x + 0.08, 0.86, 0.9, -3.16, -3.13); }
   // bumpers, tail lights, the back door's line, a step
   box(s, WHITE, -1.19, 1.19, 0.48, 0.74, -3.26, -3.08);
   box(s, WHITE, -1.19, 1.19, 0.48, 0.7, 3.08, 3.24);
-  for (const x of [-0.98, 0.98]) box(g, '#c2231d', x - 0.08, x + 0.08, 0.95, 1.25, 3.095, 3.115);
+  for (const x of [-0.98, 0.98]) box(lamps.tail, LAMPS.tail, x - 0.08, x + 0.08, 0.95, 1.25, 3.095, 3.115);
   box(s, DARK, -0.008, 0.008, 0.72, 2.68, 3.098, 3.108);
   box(s, DARK, -1.05, 1.05, 0.42, 0.55, -3.0, 3.0);
   // wheels in dark arches
@@ -138,7 +148,7 @@ function body(): Kit {
     drum(s, CHROME, 0.08, 0.34, x * 1.05, 0.42, z, 'x', 10);
   }
   // LEDs round the roof edge
-  const LED = '#00e64d';
+  const LED = LAMPS.led, g = lamps.led;
   for (const x of [-1.165, 1.165]) box(g, LED, x - 0.012, x + 0.012, 2.8, 2.84, -2.45, 3.1);
   box(g, LED, -1.16, 1.16, 2.8, 2.84, 3.1, 3.124);
   box(g, LED, -1.16, 1.16, 2.84, 2.88, -2.47, -2.445);
@@ -152,21 +162,23 @@ function body(): Kit {
       // over the window the string runs along the flap's outer edge
       const over = z > WIN.z0 - 0.06 && z < WIN.z1 + 0.06;
       pts.push(new THREE.Vector3(over ? LIP.x + 0.02 : 1.2, over ? y - 0.14 : y, z));
-      if (i > 0 && i < 6) g.push(tint(bulb.clone().translate(pts[i].x, pts[i].y - 0.045, z), '#fff6dc'));
+      if (i > 0 && i < 6) lamps.string.push(tint(bulb.clone().translate(pts[i].x, pts[i].y - 0.045, z), LAMPS.string));
     }
     s.push(tint(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 10, 0.006, 3), DARK));
   }
   bulb.dispose();
-  return { solid: s, glow: g };
+  return { solid: s, glow: Object.entries(lamps) };
 }
 
 // ---------------------------------------------------------------- what is written on it
 
 const W = 1024, H = 1024;
 /** x, y, w, h on the canvas */
-const RECT = { side: [0, 0, 1024, 330], flap: [0, 334, 720, 250], menu: [0, 590, 520, 430], neon: [530, 590, 494, 170], low: [530, 770, 494, 130], can: [730, 334, 250, 250] } as const;
+const RECT = { side: [0, 0, 1024, 330], flap: [0, 334, 720, 250], menu: [0, 590, 520, 430], neon: [530, 590, 494, 170], low: [530, 770, 494, 130], can: [730, 334, 250, 250], shut: [530, 904, 400, 116] } as const;
+/** the plain white texel every painted-by-vertex part samples, and the row of lamp swatches */
+const WHITE_AT: readonly number[] = [940, 906, 40, 40], SWATCH = (i: number): readonly number[] => [940 + (i % 3) * 28, 950 + Math.floor(i / 3) * 24, 24, 20];
 
-function paint(): THREE.CanvasTexture | null {
+function paint(): HTMLCanvasElement | null {
   if (typeof document === 'undefined') return null;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const k = c.getContext('2d');
@@ -199,7 +211,7 @@ function paint(): THREE.CanvasTexture | null {
     k.fillStyle = '#fbe9c0'; k.fillRect(0, 0, w, h);
     k.strokeStyle = '#1f6b50'; k.lineWidth = 14; k.strokeRect(16, 16, w - 32, h - 32);
     words(TACO_TRUCK_NAME, w / 2, h * 0.45, 130, '#b3202c', w * 0.88);
-    words('TACOS  ·  QUESADILLAS  ·  HASTA LAS 4', w / 2, h * 0.79, 34, '#1f6b50', w * 0.86, FONT);
+    words('TACOS  ·  QUESADILLAS  ·  CASI SIEMPRE', w / 2, h * 0.79, 34, '#1f6b50', w * 0.86, FONT);
   });
   at(RECT.menu, (w, h) => {
     const g = k.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#ffb13c'); g.addColorStop(1, '#f2761c');
@@ -229,8 +241,29 @@ function paint(): THREE.CanvasTexture | null {
     words(SODA_NAME, w / 2, h * 0.74, 46, '#fff4dc', w * 0.9);
     words('$2 BIEN FRIA', w / 2, h * 0.9, 30, '#ffd23e', w * 0.9, FONT);
   });
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-  return t;
+  at(RECT.shut, (w, h) => {
+    k.fillStyle = '#9aa0a2'; k.fillRect(0, 0, w, h);
+    k.fillStyle = '#6d7275'; for (let y = 6; y < h; y += 16) k.fillRect(0, y, w, 4);
+    k.fillStyle = '#fbf3d8'; k.fillRect(70, 22, w - 140, h - 44);
+    words('Zz  ·  VUELVO A LAS 7', w / 2, h / 2, 34, '#2a1a10', w - 160, FONT);
+  });
+  k.fillStyle = '#ffffff'; k.fillRect(...(WHITE_AT as [number, number, number, number]));
+  Object.values(LAMPS).forEach((col, i) => { k.fillStyle = col; k.fillRect(...(SWATCH(i) as [number, number, number, number])); });
+  return c;
+}
+
+const texture = (c: HTMLCanvasElement): THREE.CanvasTexture => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+
+/** what gives light after dark, at half size: the menu and the neon whole, the wraps faintly, the lamp swatches */
+function lightSheet(sheet: HTMLCanvasElement): HTMLCanvasElement {
+  const c = document.createElement('canvas'); c.width = W / 2; c.height = H / 2;
+  const k = c.getContext('2d')!;
+  k.scale(0.5, 0.5); k.fillStyle = '#000'; k.fillRect(0, 0, W, H);
+  const part = (r: readonly number[], a: number): void => { k.globalAlpha = a; k.drawImage(sheet, r[0], r[1], r[2], r[3], r[0], r[1], r[2], r[3]); };
+  for (const r of [RECT.side, RECT.flap, RECT.low, RECT.can]) part(r, 0.14);
+  part(RECT.menu, 0.62); part(RECT.neon, 1);
+  Object.values(LAMPS).forEach((_, i) => part(SWATCH(i), i === 1 ? 0.7 : 1));
+  return c;
 }
 
 /** a w by h panel showing `r` of the canvas, placed by a matrix */
@@ -260,36 +293,57 @@ function decals(): { painted: THREE.BufferGeometry; lit: THREE.BufferGeometry } 
   return { painted, lit };
 }
 
+/** every vertex of `g` on one texel of the sheet, in `color` */
+function flat(g: THREE.BufferGeometry, r: readonly number[]): THREE.BufferGeometry {
+  const uv = g.getAttribute('uv') as THREE.BufferAttribute, u = (r[0] + r[2] / 2) / W, v = 1 - (r[1] + r[3] / 2) / H;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, u, v);
+  return g;
+}
+
 export class TruckModel {
   readonly group = new THREE.Group();
-  private readonly geos: THREE.BufferGeometry[];
-  private readonly mats: THREE.Material[];
-  private readonly map: THREE.CanvasTexture | null;
+  private readonly geo: THREE.BufferGeometry;
+  private readonly mat: THREE.MeshStandardMaterial;
+  private readonly maps: THREE.CanvasTexture[] = [];
+  /** vertices without the shutter, which comes last */
+  private readonly open: number;
+  private lit = false;
+  private shut = false;
 
   constructor() {
-    const kit = body(), d = decals();
-    this.map = paint();
-    const solid = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.15, side: THREE.DoubleSide });
-    const glow = new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false });
-    const painted = new THREE.MeshStandardMaterial({ map: this.map, color: this.map ? '#ffffff' : '#ee7b2c', roughness: 0.6, emissive: '#ffffff', emissiveMap: this.map, emissiveIntensity: this.map ? 0.16 : 0 });
-    const lit = new THREE.MeshBasicMaterial({ map: this.map, color: this.map ? '#e6e6e6' : '#ff9a30', alphaTest: 0.4 });
-    this.geos = [merged(kit.solid), merged(kit.glow), d.painted, d.lit];
-    this.mats = [solid, glow, painted, lit];
-    for (let i = 0; i < 4; i++) {
-      const m = new THREE.Mesh(this.geos[i], this.mats[i]);
-      if (i === 0) m.castShadow = m.receiveShadow = true;
-      this.group.add(m);
-    }
+    const kit = body(), d = decals(), sheet = paint();
+    const parts = kit.solid.map((g) => flat(g, WHITE_AT));
+    Object.keys(LAMPS).forEach((name, i) => { for (const g of kit.glow.find(([k]) => k === name)![1]) parts.push(flat(tint(g, sheet ? '#ffffff' : LAMPS[name as Lamp]), SWATCH(i))); });
+    parts.push(tint(d.painted, '#ffffff'), tint(d.lit, '#d8d8d8'));
+    this.open = parts.reduce((n, g) => n + (g.index ? g.index.count : g.getAttribute('position').count), 0);
+    // the shutter over the window, at the very end so it can be left out of the draw
+    parts.push(tint(panel(RECT.shut, WIN.z1 - WIN.z0 + 0.1, WIN.y1 - WIN.y0 + 0.04, faceX(1, 1.19, (WIN.y0 + WIN.y1) / 2, (WIN.z0 + WIN.z1) / 2)), '#ffffff'));
+    this.geo = merged(parts);
+    this.geo.setDrawRange(0, this.open);
+    if (sheet) this.maps.push(texture(sheet), texture(lightSheet(sheet)));
+    this.mat = new THREE.MeshStandardMaterial({ vertexColors: true, map: this.maps[0] ?? null, emissive: '#ffffff', emissiveMap: this.maps[1] ?? null, emissiveIntensity: 0, roughness: 0.58, metalness: 0.12, side: THREE.DoubleSide });
+    if (!sheet) this.mat.emissive.set('#000000');
+    const m = new THREE.Mesh(this.geo, this.mat);
+    m.castShadow = m.receiveShadow = true;
+    this.group.add(m);
     this.group.name = 'tacoTruck';
+    this.set(false, false);
   }
 
-  get triangles(): number { return this.geos.reduce((n, g) => n + (g.index ? g.index.count : g.getAttribute('position').count) / 3, 0); }
+  /** lights for the hour, and the shutter */
+  set(lit: boolean, shut: boolean): void {
+    this.lit = lit; this.shut = shut;
+    this.mat.emissiveIntensity = lit ? 1.35 : 0.05;
+    this.geo.setDrawRange(0, shut ? Infinity : this.open);
+  }
+  get state(): { lit: boolean; shut: boolean; glow: number } { return { lit: this.lit, shut: this.shut, glow: this.mat.emissiveIntensity }; }
+
+  get triangles(): number { return this.geo.getAttribute('position').count / 3; }
 
   dispose(): void {
     this.group.removeFromParent();
-    for (const g of this.geos) g.dispose();
-    for (const m of this.mats) m.dispose();
-    this.map?.dispose();
+    this.geo.dispose(); this.mat.dispose();
+    for (const t of this.maps) t.dispose();
   }
 }
 
@@ -365,14 +419,15 @@ export class TacoTruck {
     this.acc += dt;
     if (this.acc < 0.25) return;
     const step = this.acc; this.acc = 0;
-    const want = truckOut(this.hour), d = this.dist(TRUCK);
+    const d = this.dist(TRUCK);
     if (this.model) {
-      // it drives off, or comes, only where nobody is looking
-      if (d > DROP || (!want && !this.seen())) { this.park(false); return; }
+      // it is always there: only taken down when he is far off
+      if (d > DROP) { this.park(false); return; }
       this.staff(step);
       return;
     }
-    if (!want || d > BUILD || d < 8 || this.seen()) return;
+    // it comes in out of sight, except as the game starts
+    if (d > BUILD || d < 4 || (this.clock > 2 && (d < 8 || this.seen()))) return;
     // never on top of a car somebody left there
     for (const z of [-2.2, 0, 2.2]) if (this.o.host.solidAt({ x: TRUCK.x, z: TRUCK.z + z }, 0.9)) return;
     this.park(true);
@@ -388,7 +443,6 @@ export class TacoTruck {
       this.solid = { id: 'taco-truck', kind: 'static', mass: Infinity, pos: { x: 0, z: 0 }, vel: { x: 0, z: 0 }, heading: 0,
         shape: { kind: 'polygon', points: [{ x: x - halfW, z: z - halfL }, { x: x + halfW, z: z - halfL }, { x: x + halfW, z: z + halfL }, { x: x - halfW, z: z + halfL }] } };
       this.o.host.solid?.(this.solid, true);
-      if (!this.o.lite) frontLamps.push(this.lamp = { pos: { x: x + 3.2, z: z + 0.9 }, height: 2.9, power: 0.14 });
       this.waited = 0;
       return;
     }
@@ -428,9 +482,16 @@ export class TacoTruck {
   }
 
   private staff(dt: number): void {
-    const peds = this.o.host.peds();
+    const peds = this.o.host.peds(), lit = truckLit(this.hour), shut = truckShut(this.hour);
+    if (this.model && (this.model.state.lit !== lit || this.model.state.shut !== shut)) this.model.set(lit, shut);
+    const lamp = lit && !this.o.lite;
+    if (lamp && !this.lamp) frontLamps.push(this.lamp = { pos: { x: TRUCK.x + 3.2, z: TRUCK.z + 0.9 }, height: 2.9, power: 0.14 });
+    else if (!lamp && this.lamp) { frontLamps.splice(frontLamps.indexOf(this.lamp), 1); this.lamp = null; }
     if (this.cook && !peds.includes(this.cook)) this.cook = null;
     for (let i = this.queue.length - 1; i >= 0; i--) if (!peds.includes(this.queue[i])) this.queue.splice(i, 1);
+    // shut: nobody waits, and the cook is behind the shutter
+    if (shut) { for (const p of this.queue) this.o.host.remove(p); this.queue.length = 0; }
+    if (this.cook) { if (this.cook.object3D) this.cook.object3D.visible = !shut; }
     if (this.cook || !this.cookReady(dt)) return;
     // inside the van: he faces the pavement, has no body in the world (the van has one), and nothing can hurt him
     const at = { x: TRUCK.x + 0.55, z: TRUCK.z + 0.9 };
@@ -440,7 +501,9 @@ export class TacoTruck {
     cook.afterPose = (m) => { m.group.position.y = groundAt(at.x, at.z) + COOK_LIFT; };
     this.o.host.solid?.(cook.body, false);
     this.cook = cook;
-    if (this.o.lite) return;
+    // no queue on phones or the low setting: the corner is heavy enough there
+    const tier = textureTier();
+    if (this.o.lite || shut || tier === 'low' || tier === 'phone') return;
     // some nights two or three wait, some nights nobody does; people on the pavement like any other
     const rng = new Rng(Rng.hash(`taco-queue-${this.night}`)), n = this.night === 0 ? 2 : rng.chance(0.65) ? (rng.chance(0.4) ? 3 : 2) : 0;
     for (let i = 0; i < n && !this.queue.length; i++) {
@@ -455,15 +518,14 @@ export class TacoTruck {
   private atWindow(pos: Vec2): boolean { return !!this.model && !!this.cook && hyp(pos.x - WINDOW_SPOT.x, pos.z - WINDOW_SPOT.z) <= REACH; }
 
   /** REVIEW8: the HUD's line while he stands at the window of an open truck, else ''. */
-  prompt(pos: Vec2): string { return this.atWindow(pos) && truckOut(this.hour) ? `F  Taco $${TACO_PRICE}` : ''; }
+  prompt(pos: Vec2): string { return this.atWindow(pos) && !truckShut(this.hour) ? `F  Taco $${TACO_PRICE}` : ''; }
 
   /** The action key at the window. True when it was the window's business. */
   talk(pos: Vec2): boolean {
     if (!this.atWindow(pos)) return false;
     if (this.clock - this.lastBuy < 1.2) return true;
     this.lastBuy = this.clock;
-    // past four it may still stand there while he looks at it, but it sells nothing
-    if (!truckOut(this.hour)) { this.onSay?.(TACO_TRUCK_NAME, SHUT); return true; }
+    if (truckShut(this.hour)) { this.onSay?.(TACO_TRUCK_NAME, SHUT); return true; }
     if (!this.wallet?.spend(TACO_PRICE)) { this.onSay?.(TACO_TRUCK_NAME, SHORT); return true; }
     this.onEat?.(TACO_HEAL);
     this.onSay?.(TACO_TRUCK_NAME, `-$${TACO_PRICE}. ${BOUGHT[this.sold++ % BOUGHT.length]}`);

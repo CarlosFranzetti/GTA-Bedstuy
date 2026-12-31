@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { buildCabinet, type CabinetOptions } from '../../../../arcade/src/cabinet';
 import { buildRoom } from '../../../../arcade/src/room';
 import * as art from '../../../../arcade/src/art';
+import * as more from '../../../../arcade/src/art-more';
 import { phonyix } from '../../../../arcade/src/phonyix';
 import { stab } from '../../../../arcade/src/stab';
 import spritesUrl from '../../../../arcade/games/aassmaster/sprites.js?url';
@@ -68,6 +69,10 @@ export async function dressArcade(into: THREE.Group): Promise<{ update(t: number
   const still = new THREE.Group(); // everything that never moves, to be baked together
   still.add(room.group);
 
+  const disc = (no: 'ONE' | 'TWO', trim: string): CabinetOptions => {
+    const a = more.laserArt(no);
+    return { width: 0.7, body: '#14101c', trim, ball: trim, lit: true, live: a.screen, screen: { w: 0.48, h: 0.36 }, art: { side: half(a.side), marquee: half(a.marquee), bezel: half(a.bezel), panel: half(a.panel) } };
+  };
   const berk = await stab();
   berk.tick(0);
   const tube = attract();
@@ -75,9 +80,10 @@ export async function dressArcade(into: THREE.Group): Promise<{ update(t: number
     phonyix: () => ({ width: 0.68, body: '#1c0a34', trim: '#ff8a1c', ball: '#ffd23c', lit: true, live: phonyix.tube, screen: { w: 0.395, h: 0.655 }, art: { side: half(art.phonyixSide()), marquee: half(art.phonyixMarquee()), bezel: half(art.phonyixBezel()), panel: half(art.phonyixPanel()) } }),
     aass: () => ({ width: 1.34, body: '#2a0c34', trim: '#ff5fa2', ball: '#58c8ff', lit: true, players: 2, live: tube, screen: { w: 1.14, h: 0.641 }, art: { side: half(art.aassSide()), marquee: half(art.aassMarquee()), bezel: half(art.aassBezel()), panel: half(art.aassPanel()) } }),
     stab: () => ({ width: 1.34, body: '#10181e', trim: '#ff7a2b', ball: '#f3efe6', lit: true, players: 2, live: berk.tube, screen: { w: 1.14, h: 0.641 }, art: { side: half(berk.side), marquee: half(berk.marquee), bezel: half(berk.bezel), panel: half(berk.panel) } }),
-    tadpole: () => ({ width: 0.68, body: '#0c3428', trim: '#4ab04a', screen: { w: 0.395, h: 0.655 }, note: art.note(['FROG IS SICK', 'back soon', '- Dee']), art: { side: half(art.tadpoleSide()), marquee: half(art.tadpoleMarquee()) } }),
-    old: () => ({ width: 0.7, body: '#3a2a1c', trim: '#7a5a2a', screen: { w: 0.48, h: 0.38 }, note: art.note(['OUT OF ORDER', '(since March)', '(which March)'], '#e8d8d0'), art: { side: half(art.oldSide('#6a4a2a')), marquee: half(art.oldSide('#2a2018')) } }),
-    nameless: () => ({ width: 0.7, body: '#1c2a3a', trim: '#4a5a6a', screen: { w: 0.48, h: 0.38 }, art: { side: half(art.oldSide('#2a4a5a')), marquee: half(art.oldSide('#1a1c20')) } }),
+    tadpole: () => ({ width: 0.68, body: '#0c3428', trim: '#4ab04a', ball: '#b8f04a', lit: true, live: more.tadpoleScreen(), screen: { w: 0.395, h: 0.655 }, art: { side: half(art.tadpoleSide()), marquee: half(art.tadpoleMarquee()), bezel: half(more.tadpoleBezel()), panel: half(more.tadpolePanel()) } }),
+    terry: () => ({ width: 0.7, body: '#2a1030', trim: '#ff4b57', ball: '#ffd93d', lit: true, live: more.terryScreen(), screen: { w: 0.395, h: 0.655 }, art: { side: half(more.terrySide()), marquee: half(more.terryMarquee()), bezel: half(more.terryBezel()), panel: half(more.terryPanel()) } }),
+    ld1: () => disc('ONE', '#38c0c8'),
+    ld2: () => disc('TWO', '#e8a72c'),
   };
   const lives: Array<{ tex: THREE.CanvasTexture; glow: THREE.PointLight | null }> = [];
   for (const c of CABINETS) {
@@ -85,9 +91,11 @@ export async function dressArcade(into: THREE.Group): Promise<{ update(t: number
     cab.group.position.set(c.x, 0, c.z); cab.group.rotation.y = c.yaw;
     // two lights a cabinet is more than the game's rooms can carry: one glow each, no marquee lamp
     if (cab.marqueeLight) cab.group.remove(cab.marqueeLight);
-    if (cab.screenTexture) lives.push({ tex: cab.screenTexture, glow: cab.glow });
+    // the four later machines show a still card: no lamp of their own and nothing to upload again
+    if (c.id === 'phonyix' || c.id === 'aass' || c.id === 'stab') { if (cab.screenTexture) lives.push({ tex: cab.screenTexture, glow: cab.glow }); }
+    else if (cab.glow) cab.group.remove(cab.glow);
     still.add(cab.group);
-    if (c.id === 'phonyix' || c.id === 'aass' || c.id === 'stab') {
+    {
       const p = plaque(CREDIT[c.id]), at = cabinetPoint(c, 0, 0.806);
       p.position.set(at.x, 0.56, at.z); p.rotation.y = c.yaw;
       still.add(p);

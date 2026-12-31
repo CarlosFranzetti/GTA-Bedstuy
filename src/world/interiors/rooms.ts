@@ -6,7 +6,9 @@ import type { PedOptions } from '@/entities/models/pedBody';
 import { buildPerson as buildPedModel } from '@/entities/models/pedMesh';
 import type { IMaterialLibrary, IWorld2D } from '../types';
 import { INTERIORS, type InteriorId } from './defs';
-import { dressClub } from './clubDress';
+import { CLUB_SEATS, dressClub } from './clubDress';
+import { startSpeakerDaze } from './speakerDaze';
+import { sitPose } from '@/entities/models/sitPose';
 import { clubFolk } from './clubFolk';
 import { registerSpec, type PedSpec } from '@/textures/painters/ped';
 import { buildDeli } from './shops/deli';
@@ -66,7 +68,9 @@ export interface Room {
 
 export interface RoomDeps { world: IWorld2D; materials: IMaterialLibrary; dancerCount?: number; getHour?: () => number;
   /** ARCADEIN: a game has taken over the screen (true), or given it back: the host stops and restarts the world. */
-  onPlay?: (playing: boolean) => void }
+  onPlay?: (playing: boolean) => void;
+  /** CLUB3: a room that does something to the player may black the screen, speak and let time pass. */
+  fx?: { fade(alpha: number): void; say(text: string): void; wait(hours: number): void } }
 
 const EXIT_SPOT = (d: number, label = 'Leave'): Spot => ({ id: 'exit', kind: 'exit', x: 0, z: d / 2 - 0.7, r: 1.3, label });
 export { buildDeli, buildHome };
@@ -171,12 +175,17 @@ export function buildClub(deps: RoomDeps): Room {
     z: -0.8 - (rows * ch) / 2 + (Math.floor(i / cols) + 0.5 + (rng.next() - 0.5) * 0.3) * ch,
     heading: rng.range(-1, 1) + (rng.next() < 0.7 ? 0 : Math.PI), seed: i * 1.7 + rng.next() * 3,
   }));
-  const WALL_X = -w / 2 + 1.5, wall = [{ x: WALL_X, z: -0.5 }, { x: WALL_X, z: 2.3 }];
+  // CLUB3: the two by the couches sit on them now
+  const wall = CLUB_SEATS.guests, drops: number[] = [];
   const dancers: Array<{ m: HumanModel; seed: number }> = [];
   const guests: HumanModel[] = [];
   const stand = (m: HumanModel, i: number): void => {
     if (i < count) { const p = places[i]; place(m, p.x, p.z, p.heading); dancers.push({ m, seed: p.seed }); }
-    else { const p = wall[i - count]; place(m, p.x, p.z, Math.PI / 2); guests.push(m); }
+    else {
+      const p = wall[i - count]; place(m, p.x, p.z, p.heading); guests.push(m);
+      drops[guests.length - 1] = sitPose(m, p.y);
+      m.group.traverse((o) => { o.frustumCulled = false; });      // the skin's bounds are a standing body's
+    }
     g.add(m.group);
   };
   if (!folk) for (let i = 0; i < count + wall.length; i++) stand(figure(deps.materials, rng.fork(`dancer${i}`), { variant: nightOut(i) }), i);
@@ -204,12 +213,17 @@ export function buildClub(deps: RoomDeps): Room {
   };
 
   let aside = false;
+  // CLUB3: the big speakers. The player only; where he comes to is the empty sofa
+  let daze: ReturnType<typeof startSpeakerDaze> | null = null, quiet = false, beaten = -1;
+  const stopDaze = (): void => { daze?.stop(); daze = null; };
   return {
     id: 'club', group: g, spawn: SPAWN(d), dancers: count,
-    ...(folk ? {
-      enter() { empty(); came = -1; folk.ask(); for (let i = 0; i < count + wall.length; i++) queue.push(i); },
-      leave() { empty(); folk.done(); },
-    } : {}),
+    enter() {
+      stopDaze(); daze = startSpeakerDaze(def.origin, CLUB_SEATS.wake, deps.fx, () => !quiet);
+      if (folk) { empty(); came = -1; folk.ask(); for (let i = 0; i < count + wall.length; i++) queue.push(i); }
+    },
+    leave() { stopDaze(); if (folk) { empty(); folk.done(); } },
+    busy: () => daze?.daze.stage === 'down',
     makeWay(on) { aside = on; djAt(on); },
     spots: [
       EXIT_SPOT(d, 'Leave Aftersloth'),
@@ -224,7 +238,9 @@ export function buildClub(deps: RoomDeps): Room {
       dancers.forEach((dn) => clubDance(dn.m, t, beat.index + beat.phase, lvl, dn.seed));
       danceFigure(dj, t, beat.index + beat.phase, 0.4, 0.3);
       if (!aside) for (let k = 0; k < 2; k++) { dj.arms[k].rotation.x = 0.4 + (k ? Math.sin(t * 6) * 0.06 : 0); dj.arms[k].rotation.z = (k ? 1 : -1) * 0.24; dj.elbows[k].rotation.x = 0.92 - (k ? Math.sin(t * 6) * 0.05 : 0); }      // hands over the decks
-      idle(bartender, t, 5); guests.forEach((m, i) => idle(m, t, 7 + i));
+      idle(bartender, t, 5); guests.forEach((m, i) => { idle(m, t, 7 + i); m.rig.position.y += drops[i]; });
+      quiet = !!beat.dark;
+      if (beat.index !== beaten) { beaten = beat.index; daze?.beat(); }
     },
   };
 }

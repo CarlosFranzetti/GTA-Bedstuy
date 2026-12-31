@@ -1,3 +1,4 @@
+import { playerDaze } from './playerDaze';
 import { newRoomLens, roomCam, stepRoomCamera, type RoomCamSpec, type RoomLens } from './RoomCamera';
 import { CAMERA_NEAR, CAMERA_FAR } from '@/render/DepthRange';
 import * as THREE from 'three';
@@ -885,6 +886,7 @@ export class ThirdPersonCamera {
     this.fovNow = fov;
     this.camera.position.copy(this.pos);
     this.camera.lookAt(this.look);
+    if (playerDaze.sway) { this.camera.rotateY(playerDaze.sway * 0.5); this.camera.rotateZ(playerDaze.sway); } // CLUB3: dizzy by the speakers
     this.snapped = entering;
     this.firstAmt = 0; this.fade = 1; this.flareSuppress = 0; this.aimAmt = 0; this.roll = 0; this.shake = 0; this.kick = 0; this.dip = 0;
     this.prevX = target.x; this.prevZ = target.z; this.prevHeading = heading;

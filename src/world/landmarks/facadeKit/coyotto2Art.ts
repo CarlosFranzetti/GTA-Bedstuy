@@ -6,8 +6,11 @@
 import * as THREE from 'three';
 import type { IMaterialLibrary } from '@/world/types';
 import type { Ctx, Fitting } from './front';
+import { handLetters, pipePretzel } from '../pretzelHand';
 
-export const PLUMB_NAME = 'DRIPP & SONS PLUMBING SUPPLY';
+/** the same owners as the Pretzel Pipe Shop (the owner, 31 Dec) */
+export const PLUMB_NAME = 'PRETZEL PLUMBING SUPPLY';
+export const PLUMB_SUB = 'from the people at Pretzel Pipe Shop';
 const W = 1024, H = 512;
 type Rect = readonly [number, number, number, number];
 const RECTS: Record<string, Rect> = { banner: [0, 0, 1024, 134], shutterA: [0, 140, 384, 336], shutterB: [388, 140, 384, 336] };
@@ -15,7 +18,10 @@ const RECTS: Record<string, Rect> = { banner: [0, 0, 1024, 134], shutterA: [0, 1
 function paint(g: CanvasRenderingContext2D): void {
   { const [x, y, w, h] = RECTS.banner;
     g.fillStyle = '#efede6'; g.fillRect(x, y, w, h); g.strokeStyle = '#b9b6ae'; g.lineWidth = 4; g.strokeRect(x + 4, y + 4, w - 8, h - 8);
-    g.fillStyle = '#141416'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '80px "Anton", Impact, sans-serif'; g.fillText(PLUMB_NAME, x + w / 2, y + h / 2 + 4, w - 60);
+    // the pipe shop's own hand lettering and its twisted pipe
+    pipePretzel(g, x + 82, y + h / 2 + 4, 0.5);
+    handLetters(g, x + w * 0.56, y + 52, PLUMB_NAME, 70, w - 190);
+    g.fillStyle = '#3a2620'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = 'italic 700 30px "Barlow Condensed", sans-serif'; g.fillText(PLUMB_SUB, x + w * 0.56, y + 108, w - 200);
     g.fillStyle = '#6d7072'; for (const u of [14, w - 14]) for (const v of [14, h - 14]) { g.beginPath(); g.arc(x + u, y + v, 5, 0, Math.PI * 2); g.fill(); }
   }
   const shutter = (r: Rect, word: string, a: string, b: string, seed: number): void => {
@@ -47,7 +53,7 @@ function material(lib: IMaterialLibrary): THREE.Material {
     const g = c.getContext('2d')!;
     paint(g);
     const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
-    void (document as Document & { fonts?: FontFaceSet }).fonts?.load('80px "Anton"').then(() => { paint(g); map.needsUpdate = true; }).catch(() => undefined);
+    void (document as Document & { fonts?: FontFaceSet }).fonts?.load('700 80px "Barlow Condensed"').then(() => { paint(g); map.needsUpdate = true; }).catch(() => undefined);
     m = new THREE.MeshStandardMaterial({ map, roughness: 0.7 });
   }
   m.name = 'coyotto2';

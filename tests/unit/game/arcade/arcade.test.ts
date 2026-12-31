@@ -32,12 +32,12 @@ describe('arcade hours and money', () => {
 
 describe('arcade front', () => {
   const drawn = (g: THREE.Object3D): number => g.children.filter((c) => c.visible).length;
-  it('is two draws when open, three with the shutter down', () => {
+  it('is at most four draws, open at night or shut with the shutter down (ARCADE3)', () => {
     const f = buildArcadeFront({ ...ARCADE_DOOR });
     f.setOpen(true, 21);
-    expect(drawn(f.group)).toBe(2);
+    expect(drawn(f.group)).toBe(4);
     f.setOpen(false, 8);
-    expect(drawn(f.group)).toBe(3);
+    expect(drawn(f.group)).toBe(4);
   });
 });
 

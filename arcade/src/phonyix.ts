@@ -8,6 +8,8 @@ export const phonyix = {
   tube: Object.assign(document.createElement('canvas'), { width: 360, height: 600 }),
   big: null as HTMLCanvasElement | null, on: false, muted: false, score: 0,
   demo: createGame(), game: createGame(), left: false, right: false, acc: 0, demoT: 0, drag: null as { x: number; at: number } | null,
+  /** a new machine for the next quarter (ARCADE2: the walk-in arcade never resumes an abandoned game) */
+  fresh(): void { this.game = createGame(); this.drag = null; this.acc = 0; this.left = this.right = false; },
   open(big: HTMLCanvasElement): void { this.big = big; this.on = true; initAudio(); setMuted(this.muted); this.fit(); },
   close(): void { this.on = false; this.left = this.right = false; this.game.shooting = false; setMuted(true); },
   fit(): void { if (!this.big) return; const r = this.big.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); this.big.width = Math.max(1, Math.round(r.width * d)); this.big.height = Math.max(1, Math.round(r.height * d)); },

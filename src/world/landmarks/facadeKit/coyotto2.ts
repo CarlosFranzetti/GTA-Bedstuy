@@ -85,5 +85,5 @@ const row = (id: string, name: string, blurb: string, lots: string[], site: Land
 
 export const COYOTTO2_SITES: readonly LandmarkRow[] = [
   ...(COYOTTO2_BAR_ON ? [row('coyotto2-bar', 'Coyotto Corner', 'Chocolate paint, brick bands, coloured bulbs and a long quiet wall to the corner.', ['3017920001'], { ax: 10.7, az: 155.8, fx: 0, fz: -1, nx: 1, nz: 0, w: 22.9, d: 46, block: 435 })] : []),
-  ...(PLUMBING_ON ? [row('coyotto2-plumbing', 'Dripp Corner', 'Red-brown brick over a plumbing supply that has not opened its shutters in a while.', ['3017910049'], { ax: -10.7, az: 144.2, fx: 0, fz: 1, nx: -1, nz: 0, w: 11.6, d: 15.2, block: 434 })] : []),
+  ...(PLUMBING_ON ? [row('coyotto2-plumbing', 'Pretzel Plumbing Supply', 'Red-brown brick over the Pretzel Pipe Shop people\'s other business. The shutters have not been up in a while.', ['3017910049'], { ax: -10.7, az: 144.2, fx: 0, fz: 1, nx: -1, nz: 0, w: 11.6, d: 15.2, block: 434 })] : []),
 ];

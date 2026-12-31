@@ -56,5 +56,9 @@ export async function loadNpcLife(o: LoadOptions): Promise<NpcLife> {
     const { TacoTruck } = await import('./tacoTruck');
     npc.taco = new TacoTruck({ host: o.cameo, scene: o.scene, lite: o.lite });
   }
+  if (TACO_ON && CROWD_ON && o.real && o.cameo) {   // STREET2: the man who says sorry to bother you, outside the truck and the bar
+    const { Asker } = await import('./asker');
+    npc.asker = new Asker({ host: o.cameo, events: o.events });
+  }
   return npc;
 }

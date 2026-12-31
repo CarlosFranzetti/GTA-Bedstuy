@@ -1,7 +1,8 @@
 /** TACOTRUCK: hours, the parked body, the cook, buying once (docs/swarm/tasks/TACOTRUCK.md). */
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { TacoTruck, TruckModel, TRUCK, WINDOW_SPOT, TACO_PRICE, truckOut } from '@/game/npc/tacoTruck';
+import { TacoTruck, TruckModel, TRUCK, WINDOW_SPOT, TACO_PRICE, truckShut, truckLit } from '@/game/npc/tacoTruck';
+import { WALLS as SHOOT_SPOTS } from '@/game/npc/friendsShoot';
 import type { CameoHost } from '@/game/npc/mcbibbims';
 import type { Body2D } from '@/world/types';
 
@@ -15,27 +16,39 @@ function host() {
   };
   return { h, peds, solids };
 }
-const run = (t: TacoTruck, hour: number, pos = { x: 6, z: 168 }) => t.update(0.3, { pos, hour });
+const run = (t: TacoTruck, hour: number, pos = { x: 6, z: 108 }) => t.update(0.3, { pos, hour });
 
 describe('taco truck', () => {
-  it('is out from 6 p.m. to 4 a.m.', () => {
-    expect([17.9, 18, 23, 0, 3.9, 4, 12].map(truckOut)).toEqual([false, true, true, true, true, false, false]);
+  it('is shut from 4 to 7 and lit from 6 p.m. to 4 a.m.', () => {
+    expect([3.9, 4, 6.9, 7, 12].map(truckShut)).toEqual([false, true, true, false, false]);
+    expect([17.9, 18, 23, 3.9, 4, 12].map(truckLit)).toEqual([false, true, true, true, false, false]);
   });
-  it('arrives at night with its body and cook, and leaves nothing by day', () => {
+  it('is there day and night with its body and cook, dark by day, shut and nobody waiting at five', () => {
     const { h, peds, solids } = host(), scene = new THREE.Scene(), t = new TacoTruck({ host: h, scene });
     run(t, 12);
-    expect(t.model).toBeNull();
-    run(t, 21);
     expect(t.model).not.toBeNull();
+    expect(t.model!.state).toMatchObject({ lit: false, shut: false });
+    run(t, 21);
+    expect(t.model!.state).toMatchObject({ lit: true, shut: false });
     expect(solids.has('taco-truck')).toBe(true);
     expect(t.cook!.dodge).not.toBeNull();            // never hurt
     expect(solids.has(t.cook!.body.id)).toBe(false);  // the van is the body he has
-    expect(t.queue.length).toBeGreaterThanOrEqual(2);
-    run(t, 10);
-    expect(t.model).toBeNull();
+    run(t, 5);
+    expect(t.model!.state).toMatchObject({ lit: false, shut: true });
+    expect(t.queue.length).toBe(0);
+    t.dispose();
     expect(peds.length).toBe(0);
     expect(solids.has('taco-truck')).toBe(false);
     expect(scene.children.length).toBe(0);
+  });
+  it('leaves the photo shoot\'s cart and its spot clear: nothing of the truck within a metre of the way', () => {
+    const way = SHOOT_SPOTS.first.way, at = [...way, SHOOT_SPOTS.first.at, SHOOT_SPOTS.first.cross];
+    for (let i = 0; i + 1 < way.length; i++) for (let u = 0; u <= 1; u += 0.05) at.push({ x: way[i].x + (way[i + 1].x - way[i].x) * u, z: way[i].z + (way[i + 1].z - way[i].z) * u });
+    const clear = (p: { x: number; z: number }, x: number, z: number): number => Math.hypot(p.x - x, p.z - z);
+    for (const p of at) {
+      expect(clear(p, Math.min(p.x, TRUCK.x + TRUCK.halfW), Math.max(TRUCK.z - TRUCK.halfL, Math.min(TRUCK.z + TRUCK.halfL, p.z)))).toBeGreaterThan(1);
+      expect(clear(p, WINDOW_SPOT.x, WINDOW_SPOT.z)).toBeGreaterThan(0.9);
+    }
   });
   it('sells a taco at the window for the price, and says when the money is short', () => {
     const { h } = host(), t = new TacoTruck({ host: h });
@@ -59,22 +72,20 @@ describe('taco truck', () => {
     run(t, 22);
     expect(t.prompt(WINDOW_SPOT)).toBe('F  Taco $' + TACO_PRICE);
     expect(t.prompt({ x: 0, z: 0 })).toBe('');
-    // four in the morning with the player still looking: the truck waits to leave, but sells nothing
-    h.seen = () => true;
+    // past four the shutter is down: nothing is sold
     run(t, 4.2);
-    expect(t.model).not.toBeNull();
     expect(t.prompt(WINDOW_SPOT)).toBe('');
     t.talk(WINDOW_SPOT);
     expect([cash, t.sold, lines.length]).toEqual([20, 0, 1]);
   });
-  it('is four draws, small, and clear of the lanes and the crosswalk', () => {
+  it('is one draw, small, and clear of the lanes and of Coyotto\'s front', () => {
     const m = new TruckModel();
-    expect(m.group.children.length).toBe(4);
+    expect(m.group.children.length).toBe(1);
     expect(m.triangles).toBeLessThan(6000);
     expect(TRUCK.x - TRUCK.halfW).toBeGreaterThan(1.5 + 1.1);   // the lane at x 1.5
     expect(TRUCK.x + TRUCK.halfW).toBeLessThanOrEqual(6.1);     // the kerb
-    expect(TRUCK.z - TRUCK.halfL).toBeGreaterThan(179.5);       // the crosswalk ends at 179.1
-    expect(TRUCK.z - TRUCK.halfL - 183.6).toBeGreaterThan(4.5);  // the hydrant at z 183.6
+    expect(TRUCK.z + TRUCK.halfL).toBeLessThan(143.8);           // the awning starts here; the door is at z 147
+    expect(TRUCK.z - TRUCK.halfL).toBeGreaterThan(128);          // still beside Coyotto's own wall (it starts at 132.9)
     m.dispose();
   });
 });

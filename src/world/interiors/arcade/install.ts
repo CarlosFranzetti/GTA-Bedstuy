@@ -1,6 +1,6 @@
 /**
  * ARCADEIN: puts LOST QUARTER on the door list: Throop's west side just up from Coyotto's corner, on tax lot 3017910048 (the lot
- * book has it vacant; the city builds a house there, front wall at x = -10.7), next door to Dripp & Sons (3017910049). Called by the real map only (roadnet/realWorld.ts), and only in hosted
+ * book has it vacant; the city builds a house there, front wall at x = -10.7), next door to Pretzel Plumbing Supply (3017910049). Called by the real map only (roadnet/realWorld.ts), and only in hosted
  * and desktop builds with `VITE_ARCADE` not 0, so the grid map and the single-file build never carry it.
  */
 import { EVENT_ID, INTERIORS, INTERIOR_IDS, type InteriorDef, type InteriorId } from '../defs';

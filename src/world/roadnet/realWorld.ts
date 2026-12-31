@@ -16,6 +16,7 @@
  * world uses them yet.
  */
 import * as THREE from 'three';
+import { TACO_CLEAR } from '@/game/npc/tacoSpot';
 import { noteLitterNight } from '@/world/props/litterClock';
 import type { Vec2 } from '@/core/Math2';
 import type { Rng } from '@/core/Rng';
@@ -511,7 +512,7 @@ export async function buildRealWorld(opts: RealWorldOptions): Promise<RealWorld>
         return out;
       };
       let spots: Vec2[] | null = null;
-      litter = new LitterReal({ net, faces: blockFaces(net, derived), lots: () => lots as RealLot[], crosswalks: sidewalks.crosswalks, spots: () => (spots ??= [...doorSpots(), ...(import.meta.env.VITE_HOSTED === '1' && import.meta.env.VITE_TACO !== '0' ? [{ x: 6.8, z: 193.3 }, { x: 6.8, z: 191.2 }] : [])]), tier: tier ?? 'high' });
+      litter = new LitterReal({ net, faces: blockFaces(net, derived), lots: () => lots as RealLot[], crosswalks: sidewalks.crosswalks, spots: () => (spots ??= [...doorSpots(), ...(import.meta.env.VITE_HOSTED === '1' && import.meta.env.VITE_TACO !== '0' ? TACO_CLEAR : [])]), tier: tier ?? 'high' });
       if (props) litter.addFurniture(props.colliders);
       if (litter.layer.mesh) group.add(litter.layer.mesh);
     } catch (e) { standIns.push(`litter: ${(e as Error).message}`); litter = null; }

@@ -369,7 +369,8 @@ export class Interiors {
       const id = this.pending; const def = INTERIORS[id];
       let room = this.rooms.get(id);
       if (!room) {
-        room = buildRoom(id, { world: this.d.world, materials: this.d.materials, dancerCount: this.d.dancerCount, getHour: this.d.getHour, onPlay: this.d.onPlay });
+        room = buildRoom(id, { world: this.d.world, materials: this.d.materials, dancerCount: this.d.dancerCount, getHour: this.d.getHour, onPlay: this.d.onPlay,
+          fx: { fade: (a) => this.d.onFade?.(a), say: (t) => this.d.onMessage?.(t), wait: (h) => this.d.onWait?.(h) } });
         room.group.position.set(def.origin.x, 0, def.origin.z);
         this.root.add(room.group); this.rooms.set(id, room);
       }
