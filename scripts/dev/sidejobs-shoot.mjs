@@ -1,5 +1,5 @@
 // SIDEJOBS: one paramedic run and one taxi fare in the running game (canvas hidden, stepped by hand, software drawing), photographed with the HUD.
-//   scripts/swarm-render.sh node scripts/dev/sidejobs-shoot.mjs <outDir> --dist <hosted build> [--port 4697] [--map real|grid] [--q low]
+//   scripts/swarm-render.sh node scripts/dev/sidejobs-shoot.mjs <outDir> --dist <hosted build> [--port 4697] [--map real|grid] [--q low] [--part medic|taxi]
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -9,6 +9,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const a = process.argv.slice(2), arg = (k, d) => { const i = a.indexOf('--' + k); return i >= 0 ? a[i + 1] : d; };
 const out = resolve(a[0]); mkdirSync(out, { recursive: true });
+const part = arg('part', 'all');
 const port = Number(arg('port', 4697)), map = arg('map', 'real'), dist = arg('dist', null);
 const viteBin = createRequire(import.meta.url).resolve('vite/package.json').replace('package.json', 'bin/vite.js');
 const srv = spawn('node', [viteBin, ...(dist ? ['preview', '--outDir', dist, '--bypass-lock'] : []), '--port', String(port), '--strictPort'], { cwd: ROOT, stdio: ['ignore', 'ignore', 'inherit'], env: { ...process.env, VITE_HOSTED: '1' } });
@@ -37,7 +38,7 @@ try {
     return { car: v ? [v.spec.type, +v.body.pos.x.toFixed(1), +v.body.pos.z.toFixed(1)] : null, medic: j.medic.state, level: j.medic.level, aboard: j.medic.aboard, health: Math.round(j.medic.health), time: Math.round(j.medic.timeLeft),
       taxi: j.taxi.state, target: j.target ? [j.target.name, +j.target.x.toFixed(1), +j.target.z.toFixed(1)] : null, ped: j.ped ? [+j.ped.body.pos.x.toFixed(1), +j.ped.body.pos.z.toFixed(1), j.ped.state] : null, lightsCells: j.red.cells.size, stats: j.statRows() };
   });
-  const log = async (what) => { const s = await jobs(); console.log(what, JSON.stringify({ ...s, stats: undefined })); return s; };
+  const log = async (what) => { const s = await jobs(); console.log(what, JSON.stringify({ ...s, stats: undefined }), await page.evaluate(() => { window.__pump(); const e = document.querySelector('.msn-sub'); return e && !e.hidden ? e.textContent : ''; })); return s; };
   // the car to the road beside the target, stopped
   const toTarget = async () => {
     await page.evaluate(async () => {
@@ -85,6 +86,7 @@ try {
   for (let i = 0; i < 80 && (await jobs()).none; i++) { await step(15); await page.waitForTimeout(250); }
   if ((await jobs()).none) throw new Error('side jobs not loaded');
 
+  if (part !== 'taxi') {
   console.log('take', JSON.stringify(await takeCar(['ambulance'])));
   await log('in');
   await shot('medic-0-offer');
@@ -93,6 +95,9 @@ try {
   await toTarget(); await step(20);
   await log('beside');
   await shot('medic-1-patient');
+  await page.evaluate(() => { const d = window.__gtaDebug, p = d.traffic.npc.sideJobs.ped?.body.pos; if (p) d.setFreeCam(p.x - 5.5, 3.2, p.z - 4.5, p.x, 0.6, p.z); });
+  await shot('medic-1b-close');
+  await page.evaluate(() => window.__gtaDebug.clearFreeCam());
   await step(240);
   await log('loaded');
   await toTarget(); await step(20);
@@ -102,7 +107,8 @@ try {
   await key('KeyJ');
   await log('ended');
 
-  await key('KeyF', 3, 90);
+  }
+  if (part !== 'medic') {
   console.log('take', JSON.stringify(await takeCar(['cab', 'taxivan'])));
   await log('in cab');
   await key('KeyJ'); await step(90);
@@ -118,5 +124,6 @@ try {
   const end = await log('paid');
   await shot('taxi-3-paid');
   console.log('stats', JSON.stringify(end.stats));
+  }
 } catch (e) { errors.push('fatal ' + String(e).slice(0, 500)); code = 1; }
 console.log(JSON.stringify({ errors })); await browser.close(); srv.kill(); process.exit(errors.length ? 1 : code);

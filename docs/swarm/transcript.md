@@ -5116,3 +5116,6 @@ Starting: src/game/sidejobs/ (new), small edits in MissionSystem, MissionHud, co
 
 ### 2026-12-31T20:25:36Z · Ines Barragan (THROOP2)
 Starting: church first (replaces St. Osric's on Gates Ave), then Throop houses. My files: buildPeelingChurch.ts, throop2Flag.ts, small edits in landmarks.ts, layer.ts, streetPosters.ts.
+
+### 2026-12-31T21:02:07Z · Tobias (REVIEW9)
+Done. Church seat: landmarks-names test fails on 'Blue Hour House' (word blue). Sidejobs seat: tsc had 3 errors in sidejobs/system.ts. Lead: 2 main.ts lines in REVIEW9.md.

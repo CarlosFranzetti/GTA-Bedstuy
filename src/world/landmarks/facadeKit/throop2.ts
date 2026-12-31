@@ -79,8 +79,8 @@ const slate: FrontSpec = {
   fittings: [
     { kind: 't2', what: 'planks', a: 8.6, y: 2.98, w: 4.6, h: 0.9, text: 'CORK & REGRET LIQUORS' },
     { kind: 't2', what: 'roofhut', a: 3.0, y: 10.95, w: 4.2, h: 2.1, colour: '#8e9496', off: 3.5 },
-    { kind: 'bin', a: 6.2, colour: '#4b4d4c' }, { kind: 'bin', a: 12.6, colour: '#191a1c', off: 0.55 }, { kind: 'bin', a: 13.3, colour: '#191a1c', off: 0.55 },
-    { kind: 't2', what: 'yard', a: 11.0, w: 11.2, off: 14 },
+    { kind: 'bin', a: 6.2, colour: '#4b4d4c' }, { kind: 'bin', a: 13.4, colour: '#191a1c', off: 0.55 }, { kind: 'bin', a: 14.1, colour: '#191a1c', off: 0.55 },
+    { kind: 't2', what: 'yard', a: 11.8, w: 10.5, off: 14 },
   ],
   flank: { left: { colour: '#56616f', streaks: 8 }, right: { colour: '#8c8d8a', streaks: 18 } },
 };
@@ -95,9 +95,18 @@ export const THROOP2_RUNS: Record<string, readonly FacadeRunEntry[]> = {
     lime('3017730005', 'red cornice and the fire escape', { cornice: RED, escape: '#232325', flip: true }),
     lime('3017730004', 'green cornice', { cornice: GREEN }),
   ],
-  /** west side, lots 3017680047 and 48, with the fenced empty lot (046) on its north */
-  'throop2-slate': [{ lot: { bbl: '3017680047', fl: 3, lf: 11, bd: 23.2, rf: 11.5, cls: 'S9', yr: 1910 },
-    rec: { bbl: '3017680047', width: 11, depth: 14, baseH: 0, storeyH: [4.45, 3.1, 3.1], parapet: 0.3, wall: { mat: 'paintedBrick', colour: SLATE }, roof: ['vent'], front: slate } }],
+  /** east side, lot 3017690004 (the west side's 047 is the pharmacy the game uses: left alone) */
+  'throop2-slate': [{ lot: { bbl: '3017690004', fl: 3, lf: 11.8, bd: 24.7, rf: 11.5, cls: 'C1', yr: 2020 },
+    rec: { bbl: '3017690004', width: 11.8, depth: 14, baseH: 0, storeyH: [4.45, 3.1, 3.1], parapet: 0.3, wall: { mat: 'paintedBrick', colour: SLATE }, roof: ['vent'], front: slate } }],
+  /** west side, lot 3017680046: an empty lot behind a picket fence, a tall blank grey rendered wall standing back on it */
+  'throop2-yard': [{ lot: { bbl: '3017680046', fl: 3, lf: 7.3, bd: 27.4, rf: 10, cls: 'C1', yr: 2014 }, setback: 9,
+    rec: { bbl: '3017680046', width: 7.3, depth: 3, baseH: 0, storeyH: [3.6, 3.3, 3.3], parapet: 0.3, wall: { mat: 'stucco', colour: '#8f9190' }, front: {
+      openings: [], streaks: 16,
+      fittings: [
+        { kind: 't2', what: 'yard', a: 0, w: 7.3, off: 9 },
+        { kind: 'bin', a: 4.0, colour: '#191a1c', off: 9.55 }, { kind: 'bin', a: 4.7, colour: '#191a1c', off: 9.55 }, { kind: 'tag', a: 1.6, y: 0.7, w: 1.8, h: 0.8 },
+      ],
+    } } }],
 };
 
 const PLUTO: SourceNote = { what: 'MapPLUTO tax lot facts (frontage, depth, class, floors, year)', url: 'https://data.cityofnewyork.us/resource/64uk-42ks.json', licence: 'NYC Open Data terms of use' };
@@ -106,5 +115,6 @@ const row = (id: string, name: string, blurb: string, lots: string[], site: Land
 export const THROOP2_SITES: readonly LandmarkRow[] = [
   row('throop2-tenement', 'Maroon Awning House', 'Cream paint, four floors, a fire escape and two awnings that have seen things.', ['3017720046', '3017720047', '3017720048', '3017720049'], { ax: -10.6, az: -210.1, fx: 0, fz: 1, nx: -1, nz: 0, w: 17.1, d: 16, block: 364 }),
   row('throop2-limestone', 'Three Pale Sisters', 'Limestone, round arches, one red cornice between two green ones.', ['3017730004', '3017730005', '3017730006'], { ax: 10.8, az: -202.9, fx: 0, fz: -1, nx: 1, nz: 0, w: 15.45, d: 8.6, block: 365 }),
-  row('throop2-slate', 'Blue Hour House', 'A dark blue-grey house, a grocery, a liquor shop in old planks and a fenced lot waiting for something.', ['3017680046', '3017680047', '3017680048'], { ax: -10.3, az: -276.2, fx: 0, fz: 1, nx: -1, nz: 0, w: 11, d: 15, block: 348 }),
+  row('throop2-yard', 'The Waiting Lot', 'A picket fence, a steel gate, two bins and a very large amount of grey.', ['3017680046'], { ax: -10.3, az: -287.5, fx: 0, fz: 1, nx: -1, nz: 0, w: 7.3, d: 12, block: 348 }),
+  row('throop2-slate', 'Indigo Hush House', 'A dark blue-grey house, a grocery, and a liquor shop in old planks.', ['3017690004'], { ax: 10.6, az: -284.3, fx: 0, fz: -1, nx: 1, nz: 0, w: 11.8, d: 15, block: 349 }),
 ];
