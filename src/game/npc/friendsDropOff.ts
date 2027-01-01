@@ -7,6 +7,9 @@
 import * as THREE from 'three';
 import type { Vec2 } from '@/core/Math2';
 import { hyp } from '@/core/Math2';
+import { sceneRunner } from '@/game/cutscene/extra';
+import { markSeen, sceneSeen } from '@/game/cutscene/settings';
+import { DROP_CUT_ID } from './dropCut';
 import type { MissionDef, ObjectiveDef } from '@/game/missions/types';
 import { groundAt } from '@/world/Ground';
 import type { Friends } from './friends';
@@ -33,7 +36,9 @@ type Starter = JobHost & { start?(id: string): boolean };
 
 export class DropOff {
   state: State = 'idle';
-  readonly tally = { offered: 0, kept: 0, carried: 0, alone: 0 };
+  readonly tally = { offered: 0, kept: 0, carried: 0, alone: 0, filmed: 0 };
+  /** CUTPREP: how often the film has been asked for and was not ready */
+  private filmTries = 0;
   /** the door he stops at and the foot of the cart there, once he is there */
   door: Vec2 | null = null;
   private clock = 0;
@@ -59,10 +64,29 @@ export class DropOff {
     if (this.busy || !p || !this.f.cart || b.doing !== 'cart' || b.booked || !m || m.isActive) return false;
     // only to somebody on his own pavement or just off it: he does not take the cart into the road
     if (Math.abs(this.f.playerPos.x - PAVEMENT.mid) > PAVEMENT.reach) return false;
+    const film = this.film();
+    if (film !== 'none') return film === 'played';
     const q = this.f.playerPos, dx = p.body.pos.x - q.x, dz = p.body.pos.z - q.z, d = hyp(dx, dz) || 1;
     if (!this.f.goTo({ x: Math.min(PAVEMENT.x1, Math.max(PAVEMENT.x0, q.x + (dx / d) * 2.3)), z: q.z + (dz / d) * 2.3 })) return false;
     b.pace = 1.5; this.state = 'come'; this.t = this.clock + 14; this.tally.offered++;
     return true;
+  }
+
+  /**
+   * CUTPREP: the first time in a game the bit would start, the cutscene "Drop Off" tells it instead. 'played': it is on screen. 'wait': it
+   * is still owed (he is in a car or wanted, or a body is loading): nothing happens now, and it is tried again shortly. 'none': the street
+   * bit goes ahead (already seen, cutscenes off, no such scene on this map or phone, or it never got ready).
+   * Seen is kept where the mission scenes keep theirs (settings.ts), so "New game" owes it again.
+   */
+  private film(): 'played' | 'wait' | 'none' {
+    const r = sceneRunner.current;
+    if (sceneSeen(DROP_CUT_ID) || !r || !r.allowed || r.plan(DROP_CUT_ID).length === 0) return 'none';
+    if (this.f.calm) {
+      if (r.play(DROP_CUT_ID)) { markSeen(DROP_CUT_ID); this.tally.filmed++; this.nextTry = this.clock + 90; return 'played'; }
+      if (++this.filmTries > 15) return 'none'; // half a minute of asking: something will not load, so the bit is not held back for ever
+    }
+    this.nextTry = this.clock + 2;
+    return 'wait';
   }
 
   update(dt: number, day: number): void {

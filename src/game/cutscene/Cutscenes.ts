@@ -11,7 +11,7 @@ import type { Pedestrian } from '@/entities/Pedestrian';
 import { angleDiff } from '@/core/Math2';
 import { PED_SPECS } from '@/textures/painters/ped';
 import { ground, lensAt, type LensPose } from './camera';
-import { extraScene } from './extra';
+import { extraScene, sceneRunner } from './extra';
 import { OPENING, SCENES } from './scenes';
 import { cutscenesOn, markSeen, sceneSeen } from './settings';
 import type { Anchor, AnchorId, Line, MapName, Scene, Shot, StageActor, Track } from './types';
@@ -99,7 +99,9 @@ export class Cutscenes {
   /** the caption on screen now, for a film of the scene */
   caption: { line: string; who: string } = { line: '', who: '' };
 
-  constructor(private readonly host: SceneHost) {}
+  constructor(private readonly host: SceneHost) { sceneRunner.current = this; }
+  /** CUTPREP: may a scene play at all on this page */
+  get allowed(): boolean { return this.host.enabled !== false && cutscenesOn(); }
 
   get active(): boolean { return this.scene !== null; }
   get id(): string | null { return this.scene?.id ?? null; }

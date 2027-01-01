@@ -97,6 +97,7 @@ export const THANKS: ReadonlyArray<{ title: string; text: string }> = [
   { title: 'Loading pictures: cars', text: '“Fairheaven LT ’80”, “Conquer ’89 Pickup”, “Sigil ’07”, “Ace ’11” and “Exterminator ’00” low poly models by Daniel Zhabotinsky, sketchfab.com/DanielZhabotinsky, CC BY 4.0 (creativecommons.org/licenses/by/4.0), modified: badges and plates removed, repainted' },
   { title: 'Map data', text: 'NYC Open Data: MapPLUTO and Building Footprints' },
   { title: 'Voices', text: 'Kokoro-82M on-device neural voices' },
+  { title: 'Cutscene voices', text: 'Cutscene voices generated with ElevenLabs (elevenlabs.io)' },
   { title: 'Radio', text: 'Boiler Room, Dekmantel, Resident Advisor, Mixmag, FACT, Rinse FM, Soulection, The Lot Radio, dublab, KEXP 90.3, Radio Paradise, WFMU 91.1, SomaFM and WNYC 93.9 FM: the DJs and stations whose own public streams the radio plays' },
 ];
 

@@ -29,7 +29,7 @@ import { biteAt, dropProp, FOLDED, handsTo, karate, KARATE, kataAt, KATA_LENGTH,
 import { DropOff, SHOUT } from './friendsDropOff';
 import { ARCADE_DOOR } from '@/world/interiors/arcade/install';
 import { TRUCK } from './tacoSpot';
-import { installDropScene } from './friendsScene';
+import { DROP_CUT_ID } from './dropCut';
 import { installDropSceneB } from './dropSceneB';
 import { installDropSceneA } from './dropSceneA';
 import { installDropSceneC } from './dropSceneC';
@@ -271,6 +271,8 @@ export class Friends {
   private day = 0;
   private lastHour = -1;
   private player: Vec2 = { x: 0, z: 0 };
+  /** CUTPREP: on foot, out of doors, not wanted, and time running: a cutscene may take the screen */
+  calm = false;
   camera: THREE.PerspectiveCamera | null = null;
   /** the game's renderer, seen as the street is drawn: for the job's one picture */
   renderer: THREE.WebGLRenderer | null = null;
@@ -292,10 +294,8 @@ export class Friends {
     roomGuests.current = this.inside;
     this.dropOff = new DropOff(this, this.rnd);
     // CUTDROP: the cutscene "Drop Off" joins the game's scenes while the two are in the build (never on the phone tier: no cart there)
-    if (!o.lite) this.unstage = installDropScene(this);
-    if (!o.lite) { const u = this.unstage!, v = installDropSceneA(this); this.unstage = () => { u(); v(); }; } // CUTA
-    if (!o.lite) { const u = this.unstage!, v = installDropSceneB(this); this.unstage = () => { u(); v(); }; } // CUTB
-    if (!o.lite) { const u = this.unstage!; this.unstage = installDropSceneC(this, u); } // CUTC
+    // CUTPREP: only the picked version (dropCut.ts)
+    if (!o.lite) this.unstage = (DROP_CUT_ID === 'dropoff-a' ? installDropSceneA : DROP_CUT_ID === 'dropoff-b' ? installDropSceneB : installDropSceneC)(this);
     // the camera that draws the street: nobody is put down or taken away in front of it
     const scene = o.scene as THREE.Scene | undefined;
     if (scene?.isScene) {
@@ -371,8 +371,9 @@ export class Friends {
   }
 
   /** Once a frame after the missions (NpcLife.host). */
-  update(dt: number, s: { pos: Vec2; hour: number; day?: number }): void {
+  update(dt: number, s: { pos: Vec2; hour: number; day?: number; inVehicle?: boolean; stars?: number; blocked?: boolean }): void {
     this.clock += dt; this.player = s.pos; this.hour = clock24(s.hour);
+    this.calm = dt > 0 && !s.inVehicle && !s.blocked && !s.stars;
     if (s.day !== undefined) this.day = s.day; else if (this.lastHour >= 0 && this.hour < this.lastHour - 12) this.day++;
     this.lastHour = this.hour;
     const los = losWhere(this.hour, this.day);

@@ -5164,3 +5164,6 @@ Lead: disk is nearly full (about 650 MB free; /tmp holds 45 GB, 11 GB of it scra
 
 ### 2027-01-01T04:47:38Z · Noor Halvorsen (CUTC)
 Done: docs/owner/dropoff-C.mp4 (67 s) and sheet cutc-shots.jpg. Note: base pant pose stretches Los's neck; check A and B for it.
+
+### 2027-01-01T12:24:07Z · Ilse Marrow (CUTPREP)
+Start: dropCut.ts, friendsDropOff.ts, friends.ts, cutscene/extra.ts + Cutscenes.ts, creditsData.ts, CREDITS.md. No main.ts edit planned.
