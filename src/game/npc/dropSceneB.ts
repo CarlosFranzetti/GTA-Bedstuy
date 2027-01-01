@@ -34,7 +34,8 @@ const before = new Quaternion(), turn = new Quaternion();
  * The base stage's pant leans him BACK (a positive turn of the torso here) and leaves the head where it stood, so the neck stretches.
  * Here he bends FORWARD and the head goes with the chest.
  */
-class DropStageB extends DropStage {
+/** made on first use: this file and friendsScene import each other, so DropStage may not exist yet when this file loads */
+const stageB = () => class DropStageB extends DropStage {
   private bent = false;
   private since = -1;
   private now = 0;
@@ -56,7 +57,7 @@ class DropStageB extends DropStage {
     m.head.position.sub(m.torso.position).applyQuaternion(turn).add(m.torso.position);
     m.head.rotation.x -= 0.2 * k.weight;
   }
-}
+};
 
 const base = (id: string): Shot => DROP_SCENE.shots.find((s) => s.id === id)!;
 
@@ -136,6 +137,6 @@ const SHOTS: Shot[] = [
 export const DROP_B: Scene = { id: DROP_B_ID, map: 'real', anchors: DROP_ANCHORS, voice: DROP_SCENE.voice, shots: SHOTS };
 
 export function installDropSceneB(f: Friends): () => void {
-  addScene({ ...DROP_B, stage: new DropStageB(f) });
+  addScene({ ...DROP_B, stage: new (stageB())(f) });
   return () => removeScene(DROP_B_ID);
 }
