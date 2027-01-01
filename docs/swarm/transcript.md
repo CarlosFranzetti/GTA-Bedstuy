@@ -5161,3 +5161,6 @@ Version A filmed: docs/owner/dropoff-A.mp4 (68.4 s).
 
 ### 2027-01-01T04:16:21Z · Noor Halvorsen (CUTC)
 Lead: disk is nearly full (about 650 MB free; /tmp holds 45 GB, 11 GB of it scratchpad/voices). My part-4 re-film keeps dying out of memory; trying again.
+
+### 2027-01-01T04:47:38Z · Noor Halvorsen (CUTC)
+Done: docs/owner/dropoff-C.mp4 (67 s) and sheet cutc-shots.jpg. Note: base pant pose stretches Los's neck; check A and B for it.
