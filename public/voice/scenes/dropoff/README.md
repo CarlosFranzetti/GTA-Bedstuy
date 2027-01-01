@@ -9,3 +9,6 @@ berk-13, 14: two happy shouts (by the elevated train)
 los-01: "Sure bro, let's do it."  los-02: "Bro! Wait!"  los-03: "Wait!"  los-04: out of breath, "Bro... wait." (one file now; los-05 and los-06 are gone)
 berk-10 is berk-09 again, a little louder (the engine swallowed one shout).
 Nobody has listened to these: cut by silence detection only.
+THIRD ROUND (1 Jan 00:15 UTC), the owner: "USE Edgars VOICE ... make sure its funny and he keeps running faster and more VAGINE! VAGINE!!! MOTHERFUCKING... VAGINE!"
+los-01..04 are now the library voice "Edgars" (Grg1wFrjwBhJwkVhkxgb), same lines, new lengths.
+New shouts in Berserker's voice: berk-15 "Vagine!" (fast), berk-16 "VAGINE!!!" (louder, 1.6 s), berk-17 "MOTHERFUCKING... VAGINE!" (2.6 s), berk-18 one long cracking "VAGIIINE!" (2.7 s).
