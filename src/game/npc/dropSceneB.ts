@@ -61,7 +61,7 @@ const stageB = () => class DropStageB extends DropStage {
 
 const base = (id: string): Shot => DROP_SCENE.shots.find((s) => s.id === id)!;
 
-const SHOTS: Shot[] = [
+const shots = (): Shot[] => [
   // 1. one still wide: he walks past with the cart, thinks of something, and comes back
   {
     id: 'church', anchor: 'church', from: [3.2, 1.75, -8.6], look: [-2.4, 2.5, 3], seconds: 10, fov: 52, fadeIn: 0.9, hidePlayer: true,
@@ -134,9 +134,10 @@ const SHOTS: Shot[] = [
   { ...base('pedro'), seconds: 6.2 },
 ];
 
-export const DROP_B: Scene = { id: DROP_B_ID, map: 'real', anchors: DROP_ANCHORS, voice: DROP_SCENE.voice, shots: SHOTS };
+/** built on first use, for the same reason as the stage */
+export const dropSceneB = (): Scene => ({ id: DROP_B_ID, map: 'real', anchors: DROP_ANCHORS, voice: DROP_SCENE.voice, shots: shots() });
 
 export function installDropSceneB(f: Friends): () => void {
-  addScene({ ...DROP_B, stage: new (stageB())(f) });
+  addScene({ ...dropSceneB(), stage: new (stageB())(f) });
   return () => removeScene(DROP_B_ID);
 }

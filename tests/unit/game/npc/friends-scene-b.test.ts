@@ -1,7 +1,9 @@
 /** CUTB: every line of "Drop Off" version B has its recorded file, and the cart goes faster each round. */
 import { describe, expect, it } from 'vitest';
 import { existsSync } from 'node:fs';
-import { DROP_B } from '@/game/npc/dropSceneB';
+import { dropSceneB } from '@/game/npc/dropSceneB';
+
+const DROP_B = dropSceneB();
 
 describe('the cutscene "Drop Off", version B', () => {
   it('has a file for every line', () => {
