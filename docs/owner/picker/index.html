@@ -79,6 +79,7 @@ function show(){
 document.getElementById('row').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;pick=b.closest('.cut').dataset.k;try{localStorage.setItem('dropoff-pick',pick)}catch(e){}show()});
 document.getElementById('copy').addEventListener('click',async e=>{const t=pick?'We pick '+pick+', '+names[pick]+'.':'No pick yet.';try{await navigator.clipboard.writeText(t);e.target.textContent='Copied'}catch(x){e.target.textContent=t}setTimeout(()=>e.target.textContent='Copy our pick',1800)});
 document.querySelectorAll('video').forEach(v=>v.addEventListener('play',()=>document.querySelectorAll('video').forEach(o=>{if(o!==v)o.pause()})));
+document.querySelectorAll('video').forEach(v=>v.addEventListener('error',()=>{const p=document.createElement('p');p.textContent='Still filming. It appears here when it is done.';p.style.cssText='aspect-ratio:16/9;display:grid;place-items:center;background:#000;color:var(--dim)';v.replaceWith(p)}));
 show();
 </script>
 </body>
