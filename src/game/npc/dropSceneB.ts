@@ -126,7 +126,8 @@ const SHOTS: Shot[] = [
     lines: [shout(0.3, 'berk-11.mp3', 0.35), { at: 1.9, who: B, line: 'I need to go to drop off service!', audio: 'berk-12.mp3', gain: 0.45, hold: 2.4 }],
   },
   // 5. the arcade door; black; the elevated line; Pedro, held too long
-  base('arcade'),
+  // he starts nearer the door than in the base scene, so the cart is inside before the fade
+  { ...base('arcade'), actors: [{ who: 'player', at: [5, 6] }, berk({ at: [2.6, -2.4], path: [[1.9, -0.4, 1.4], [0.4, 0, 1.3], [-1.6, 0, 1.2]] })] },
   base('black'),
   { ...base('el'), lines: [shout(1.4, 'berk-13.mp3'), shout(2.8, 'berk-14.mp3', 1, 'VAGINE!!')] },
   { ...base('pedro'), seconds: 6.2 },

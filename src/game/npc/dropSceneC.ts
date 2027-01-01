@@ -35,11 +35,11 @@ const cut = (id: string, seconds: number, near: number, cam: Lens, more: Partial
 const WIDE: Lens = { who: 'berk', from: [-5.6, 1.15, -1.6], look: [0.4, 1.0, 0], fov: 40 };
 const MED: Lens = { who: 'berk', from: [-3.0, 1.5, -0.7], look: [0, 1.3, 0], fov: 33 };
 const CLOSE: Lens = { who: 'berk', from: [-2.0, 1.6, -0.45], look: [-0.1, 1.5, 0], fov: 27 };
-const CLOSER: Lens = { who: 'berk', from: [-1.65, 1.62, -0.3], look: [-0.15, 1.57, 0], fov: 21 };
-const CLOSEST: Lens = { who: 'berk', from: [-1.45, 1.55, -0.18], look: [-0.18, 1.58, 0], fov: 17 };
+const CLOSER: Lens = { who: 'berk', from: [-1.65, 1.68, -0.3], look: [-0.15, 1.72, 0], fov: 21 };
+const CLOSEST: Lens = { who: 'berk', from: [-1.45, 1.62, -0.18], look: [-0.18, 1.75, 0], fov: 17 };
 const WHEELS: Lens = { who: 'berk', from: [1.5, 0.28, -1.35], look: [1.35, 0.25, 0], fov: 40 };
 /** his face, which does nothing: the lens just west of him, where he is looking */
-const LOS_FACE: Lens = { who: 'los', from: [-1.35, 1.66, -0.28], look: [0, 1.62, 0], fov: 21 };
+const LOS_FACE: Lens = { who: 'los', from: [-1.35, 1.7, -0.28], look: [0, 1.74, 0], fov: 21 };
 
 const CHASE: Shot[] = [
   // round 1: off he goes; Los has not moved yet
@@ -67,7 +67,7 @@ const CHASE: Shot[] = [
   // the beat of silence
   cut('silence', 1.5, -48, LOS_FACE),
   // the long one, as he goes: a low wide lens left standing on the pavement
-  cut('away', 2.9, -96, { from: [-92, 0.55, -1.6], look: [-120, 1.1, 1.0], fov: 38 }, { lines: [{ ...shout('berk-18.mp3', 0.08), hold: 2.7 }] }, [
+  cut('away', 2.9, -96, { from: [-93, 1.1, 3.1], look: [-108, 1.1, 0.6], fov: 40 }, { lines: [{ ...shout('berk-18.mp3', 0.08), hold: 2.7 }] }, [
     berk({ at: [-96, BZ], path: [[BERK_END, BZ, ROUND_SPEED[2]]] }), los()]),
 ];
 
@@ -80,12 +80,12 @@ const shots = (): Shot[] => [
   base('pass', { seconds: 4.0 }),
   base('walks-up', { seconds: 3.5 }),
   base('ask'),
-  base('sure', { seconds: 2.1 }),
+  base('sure', { seconds: 2.1, from: [-0.5, 1.68, LZ + 0.8], look: [-2, 1.56, LZ], fov: 28 }),
   base('vagine', { seconds: 1.1, lines: [shout('berk-03.mp3', 0.25)] }),
   ...CHASE,
   // he has given up
-  base('collapse', { seconds: 3.6, actors: [hidden(-48), berk(), los({ pose: 'pant', poseAt: 0 })], lines: [{ at: 0.9, who: F, line: 'bro, wait.', audio: 'los-04.mp3', hold: 2.4 }] }),
-  base('far-off', { seconds: 3.8, actors: [hidden(-72), berk({ at: [-92, BZ], path: [[BERK_END, BZ, ROUND_SPEED[2]]] }), los({ pose: 'pant', poseAt: 0 })],
+  base('collapse', { seconds: 3.6, follow: { who: 'los', mode: 'both' }, actors: [hidden(-48), berk(), los({ pose: 'pant', poseAt: 0 })], lines: [{ at: 0.9, who: F, line: 'bro, wait.', audio: 'los-04.mp3', hold: 2.4 }] }),
+  base('far-off', { seconds: 3.8, from: [3.2, 1.75, 0.9], look: [-40, 0.5, -1.2], fov: 30, fovTo: 24, actors: [hidden(-72), berk({ at: [-64, BZ], path: [[BERK_END, BZ, ROUND_SPEED[2]]] }), los({ pose: 'pant', poseAt: 0 })],
     lines: [shout('berk-11.mp3', 0.3, 'VAGINE!', 0.5), { at: 1.65, who: B, line: 'I need to go to drop off service!', audio: 'berk-12.mp3', gain: 0.55, hold: 2.0 }] }),
   base('arcade'),
   base('black'),
