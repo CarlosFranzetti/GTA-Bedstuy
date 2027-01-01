@@ -5167,3 +5167,6 @@ Done: docs/owner/dropoff-C.mp4 (67 s) and sheet cutc-shots.jpg. Note: base pant 
 
 ### 2027-01-01T12:24:07Z · Ilse Marrow (CUTPREP)
 Start: dropCut.ts, friendsDropOff.ts, friends.ts, cutscene/extra.ts + Cutscenes.ts, creditsData.ts, CREDITS.md. No main.ts edit planned.
+
+### 2027-01-01T13:22:48Z · Ilse Marrow (CUTPREP)
+Done: one constant in src/game/npc/dropCut.ts (dropoff-c), first drop-off plays the film, credits added. npc tests 151/151, cameo-check ok. No main.ts lines.

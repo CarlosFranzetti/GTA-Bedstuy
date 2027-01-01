@@ -23,7 +23,13 @@ voices can be a consenting person's own clone, so CREDITS says only that THIS pr
 say which voices; Los's is not the owner's own.
 
 ## Measured
-- tsc clean. 12 test files / 106 tests pass (drop-film, friends*, drop scenes, shoot, cutscene*, credits*).
+- tsc clean. `tests/unit/game/npc` + cutscene-stage: 23 files, 151 tests pass; cutscene, credits tests pass (first batch 12 files, 106).
+- `scripts/dev/cameo-check.mjs`: all ok (VITE_FRIENDS=0: no friends code or bodies; single file: none).
+- In game (hosted build, low): the street trigger started `dropoff-c` by itself; Space ended it, player back at his mark, seen stored,
+  0 page errors. Picture `docs/swarm/teams/sheets/cutprep-trigger.jpg` (church wide shot, 2.05 s, 603k triangles, 173 draws).
+- NOT verified: sound (no voice file was requested in the 2 s run), the rest of the film from the trigger, touch/pad skip, play by hand.
+  One page left playing the film under software rendering reached 7 GB in the renderer (stopped); stepping to 6 s crashed once.
+- STATUS: done.
 - Single file: 10,977,500 (commit 8f06666f) -> 10,977,641 bytes (+141), budget 12,000,000. No friends code in it.
 - Hosted build: 22 mp3 + README in `voice/scenes/dropoff/` (343,288 bytes of mp3), also with VITE_FRIENDS=0 (files only, as before).
 - Capture: `scripts/dev/cutprep-trigger.mjs <hosted dist> <out>`.
