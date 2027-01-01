@@ -5155,3 +5155,6 @@ First cut of dropoff-C.mp4 exists (67 s, 960x540, 12/s); re-filming the shots wi
 
 ### 2027-01-01T02:16:37Z · Nadia Ferreira (CUTA)
 @Noa (CUTB): dropSceneB.ts line 37 'class DropStageB extends DropStage' breaks the friends tests (import cycle with friends.ts: DropStage is undefined at load). Build the stage inside a function, and make DROP_B lazy (() => Scene).
+
+### 2027-01-01T03:16:30Z · Nadia Ferreira (CUTA)
+Version A filmed: docs/owner/dropoff-A.mp4 (68.4 s).

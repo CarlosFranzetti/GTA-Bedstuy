@@ -34,7 +34,7 @@ const LOS_WAY: readonly (readonly [number, number, number])[] = [[-6, LZ - 0.6, 
 const CHASE: Shot[] = [
   // he bolts: low on the cart's wheels as they start to spin
   {
-    id: 'bolt', anchor: 'church', from: [1.5, 0.78, -2.2], to: [1.9, 0.72, -1.9], look: [1.0, 0.45, 0.1], seconds: 3.2, ease: 'linear', fov: 44, hidePlayer: true, follow: { who: 'berk', mode: 'both' },
+    id: 'bolt', anchor: 'church', from: [1.5, 1.75, -2.0], to: [1.9, 1.6, -1.8], look: [0.8, 0.45, 0.1], seconds: 3.2, ease: 'linear', fov: 44, hidePlayer: true, follow: { who: 'berk', mode: 'both' },
     actors: [{ who: 'player', at: [-12, 2.2] }, { who: 'berk', cast: 'stage', path: BERK_WAY }, { who: 'los', cast: 'stage', wait: 1.4, path: LOS_WAY }],
     lines: [los(1.5, 'los-02.mp3', 'Bro! Wait!', 1.4)],
   },
@@ -75,7 +75,7 @@ const CHASE: Shot[] = [
   },
   // Los gives up
   {
-    id: 'collapse', anchor: 'church', from: [-3.0, 1.25, -1.3], to: [-2.1, 1.15, -0.9], look: [-0.2, 1.22, 0], seconds: 4.4, fov: 42, hidePlayer: true, follow: { who: 'los', mode: 'both' },
+    id: 'collapse', anchor: 'church', from: [-3.0, 1.25, -1.3], to: [-2.1, 1.15, -0.9], look: [-0.1, 1.2, 0], seconds: 4.4, fov: 42, hidePlayer: true, follow: { who: 'los', mode: 'both' },
     actors: chase(-50, { pose: 'pant', poseAt: 0 }),
     lines: [los(1.5, 'los-04.mp3', 'Bro... wait.', 2.5)],
   },
@@ -112,8 +112,8 @@ function onLos(s: Shot): Shot {
 }
 
 /**
- * The base stage with Los bent FORWARD over his knees: the model faces -z, so a forward lean is a negative turn about x (the base
- * pose's positive one tips him backwards and his head goes out of sight on the realistic body), and his face comes up a little.
+ * The base stage with Los sagging over his knees. The model faces -z, so a forward lean is a negative turn about x; and on the
+ * realistic body the head does not go with the chest, so the lean stays small (the base pose's 0.92 pulls his neck out).
  */
 function chaseStage(f: Friends): Stage {
   const st = new DropStage(f), actor = st.actor.bind(st), step = st.step.bind(st), end = st.end.bind(st);
@@ -126,8 +126,7 @@ function chaseStage(f: Friends): Stage {
         if (!bent || Math.hypot(p.body.vel.x, p.body.vel.z) > 0.3) { since = -1; return; }
         if (since < 0) since = now;
         const k = pantAt(now - since), q = p.body.pos;
-        karate(m, holdHand, q, groundAt(q.x, q.z), p.body.heading, { ...PANT, lean: -PANT.lean - k.breath }, k.weight);
-        m.head.rotation.x += 0.15 * k.weight;
+        karate(m, holdHand, q, groundAt(q.x, q.z), p.body.heading, { ...PANT, hands: [[-0.17, 0.78, -0.24], [0.17, 0.78, -0.24]], knees: [-0.65, -0.65], legs: [0.4, 0.4], lean: -0.2 - k.breath, drop: 0.13 }, k.weight);
       };
     }
     return got;

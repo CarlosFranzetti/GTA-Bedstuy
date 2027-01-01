@@ -16,7 +16,7 @@ export const DROP_C_ID = 'dropoff-c';
 /** metres a second, round by round */
 export const ROUND_SPEED = [3.4, 4.9, 6.6] as const;
 
-/** bent over with his hands on his knees. Forward is a NEGATIVE torso lean (he faces -z); his head is left to go with his back */
+/** bent over with his hands on his knees. Forward is a NEGATIVE torso lean (he faces -z) */
 export const BENT: Move = { hands: [[-0.17, 0.66, -0.34], [0.17, 0.66, -0.34]], legs: [0.34, 0.34], knees: [-0.5, -0.5], twist: 0, lean: -0.7, drop: 0.07 };
 
 const base = (id: string, more: Partial<Shot> = {}): Shot => ({ ...DROP_SCENE.shots.find((s) => s.id === id)!, ...more });
@@ -110,6 +110,11 @@ class StageC {
   static make(f: Friends): DropStage {
     const st = new DropStage(f), actor = st.actor.bind(st), pose = st.pose.bind(st), step = st.step.bind(st);
     let panting = false, clock = 0, stood = -1;
+    // a realistic body's head is not a child of its back: it has to be carried round with it, or the neck stretches
+    let head: { at: HumanModel['head']; y: number; z: number } | null = null;
+    const end = st.end.bind(st);
+    const upright = (): void => { if (head) { head.at.position.y = head.y; head.at.position.z = head.z; head = null; } };
+    st.end = () => { upright(); end(); };
     st.step = (dt) => { clock += dt; step(dt); };
     st.pose = (who, name) => { if (who === 'los') panting = name === 'pant'; pose(who, name); };
     st.actor = (who, at, heading): StageActor | null => {
@@ -117,10 +122,16 @@ class StageC {
       if (got && who === 'los') {
         const p = got as unknown as Pedestrian;
         p.afterPose = (m: HumanModel) => {
-          if (!panting || Math.hypot(p.body.vel.x, p.body.vel.z) > 0.3) { stood = -1; return; }
+          if (!panting || Math.hypot(p.body.vel.x, p.body.vel.z) > 0.3) { stood = -1; upright(); return; }
           if (stood < 0) stood = clock;
           const k = pantAt(clock - stood), pos = p.body.pos;
           karate(m, holdHand, pos, groundAt(pos.x, pos.z), p.body.heading, { ...BENT, lean: BENT.lean - k.breath }, k.weight);
+          if (m.head.parent !== m.torso) {
+            head ??= { at: m.head, y: m.head.position.y, z: m.head.position.z };
+            const a = (BENT.lean - k.breath) * k.weight, t = m.torso.position, y = head.y - t.y, z = head.z - t.z;
+            m.head.position.y = t.y + y * Math.cos(a) - z * Math.sin(a);
+            m.head.position.z = t.z + y * Math.sin(a) + z * Math.cos(a);
+          }
         };
       }
       return got;
