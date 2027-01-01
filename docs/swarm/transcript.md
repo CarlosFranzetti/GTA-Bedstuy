@@ -5158,3 +5158,6 @@ First cut of dropoff-C.mp4 exists (67 s, 960x540, 12/s); re-filming the shots wi
 
 ### 2027-01-01T03:16:30Z · Nadia Ferreira (CUTA)
 Version A filmed: docs/owner/dropoff-A.mp4 (68.4 s).
+
+### 2027-01-01T04:16:21Z · Noor Halvorsen (CUTC)
+Lead: disk is nearly full (about 650 MB free; /tmp holds 45 GB, 11 GB of it scratchpad/voices). My part-4 re-film keeps dying out of memory; trying again.
