@@ -89,12 +89,17 @@ const loud = (id: string): Shot => ({ ...base(id), lines: base(id).lines?.map((l
 export const DROP_SCENE_A: Scene = {
   ...DROP_SCENE,
   id: DROP_SCENE_A_ID,
-  shots: [...['church-wide', 'pass', 'walks-up', 'ask', 'sure'].map(loud), onHisFace(loud('vagine')), ...CHASE, ...['arcade', 'black', 'el', 'pedro'].map(loud)],
+  shots: [...['church-wide', 'pass', 'walks-up', 'ask', 'sure'].map(loud), onHisFace(loud('vagine')), ...CHASE, intoTheArcade(loud('arcade')), ...['black', 'el', 'pedro'].map(loud)],
 };
 
 /** the one shout before the bolt: the lens stays on his face wherever he stopped */
 function onHisFace(s: Shot): Shot {
   return { ...s, from: [-1.35, 1.66, 0.35], to: undefined, look: [0, 1.52, 0], fov: 36, follow: { who: 'berk', mode: 'both' } };
+}
+
+/** the door: brisker than the base scene's, so the cart is through it before the black */
+function intoTheArcade(s: Shot): Shot {
+  return { ...s, actors: s.actors?.map((a) => (a.who === 'berk' ? { ...a, path: [[2.7, -0.7, 2.6], [1.5, 0, 2.2], [-1.4, 0, 2.0]] } : a)) };
 }
 
 /** Puts version A in the game's list, with these friends as its actors. Returns what takes it out again. */

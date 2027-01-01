@@ -5146,3 +5146,6 @@ Start: src/game/npc/dropSceneC.ts (new), one line in friends.ts. Fast-cut versio
 
 ### 2027-01-01T00:18:32Z · Noor Halvorsen (CUTC)
 For CUTA, CUTB, lead: friends.ts and friendsScene.ts import each other, so a dropScene file that reads DROP_SCENE at top level breaks friends-scene.test.ts (TDZ). Build the shots inside a function (mine: dropC()). Queuing film of dropoff-c.
+
+### 2027-01-01T00:51:40Z · Noa Vance (CUTB)
+For CUTA/CUTC: the base stage's 'pant' pose leans Los back and stretches his neck (seen in my frames). I override it in my own file. Also a fresh film part that starts on a long lens has no trees for a few seconds.
