@@ -6,6 +6,8 @@ export interface SceneView {
   caption(line: string, who: string): void;
   /** `soft`: the shot already ended on the game's own view, so only the bars leave. Otherwise a short fade covers the cut. */
   end(soft: boolean): void;
+  /** CUTDROP: 0 clear to 1 black, set every step by a scene that fades (the short fades of begin and end are the view's own) */
+  fade?(black: number): void;
 }
 
 const SKIP_KEYS = new Set(['Space', 'Enter', 'NumpadEnter', 'Escape']);
@@ -18,6 +20,8 @@ export class CutsceneView implements SceneView {
   private onSkip: (() => void) | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
   private locked = false;
+  private readonly black: HTMLElement;
+  private faded = 0;
 
   constructor(parent: HTMLElement, private readonly mode: () => string = () => 'keyboard') {
     const el = (cls: string, to: HTMLElement): HTMLElement => { const d = document.createElement('div'); d.className = cls; to.appendChild(d); return d; };
@@ -30,6 +34,7 @@ export class CutsceneView implements SceneView {
     this.name = el('cs-who', cap); this.text = el('cs-line', cap);
     this.hint = el('cs-hint', low);
     el('cs-black', this.root);
+    this.black = el('cs-fade', this.root);
     this.root.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch' || e.pointerType === 'pen') this.onSkip?.(); });
     // Not swallowed: the game's input sees the key too, with its gate closed, and so knows to ignore it until it is let go. Except Esc,
     // which would open the pause menu if a panel listener came after this one.
@@ -55,7 +60,13 @@ export class CutsceneView implements SceneView {
     this.text.textContent = line; this.name.textContent = who; this.name.hidden = !who;
   }
 
+  fade(black: number): void {
+    const v = Math.round(Math.max(0, Math.min(1, black)) * 100) / 100;
+    if (v !== this.faded) { this.faded = v; this.black.style.opacity = String(v); }
+  }
+
   end(soft: boolean): void {
+    this.fade(0);
     this.onSkip = null;
     this.caption('', '');
     document.body.classList.remove('cutscene-up');

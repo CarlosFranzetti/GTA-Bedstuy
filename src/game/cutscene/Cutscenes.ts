@@ -11,10 +11,12 @@ import type { Pedestrian } from '@/entities/Pedestrian';
 import { angleDiff } from '@/core/Math2';
 import { PED_SPECS } from '@/textures/painters/ped';
 import { ground, lensAt, type LensPose } from './camera';
+import { extraScene } from './extra';
 import { OPENING, SCENES } from './scenes';
 import { cutscenesOn, markSeen, sceneSeen } from './settings';
-import type { Anchor, AnchorId, MapName, Scene, Shot, Track } from './types';
+import type { Anchor, AnchorId, Line, MapName, Scene, Shot, StageActor, Track } from './types';
 import type { SceneView } from './view';
+import { hushFiles, sayFile } from './voice';
 
 export type ScenePed = Pick<Pedestrian, 'body' | 'state' | 'person' | 'isMinor' | 'isFree' | 'npcBusy' | 'script' | 'holdAt' | 'releaseHold'>;
 export interface SceneCar { body: Body2D; driver: string | null; speed: number; damage: number; spec: { length: number; type: string } }
@@ -22,6 +24,8 @@ export interface ScenePlayer {
   body: Body2D; prevPos: { x: number; z: number }; prevHeading: number;
   readonly inVehicle: boolean; readonly isEntering: boolean; readonly isVaulting: boolean; readonly isDown: boolean;
   control(input: Input, yaw: number): void;
+  /** CUTDROP: what is drawn of him (a shot he is not in hides it) */
+  object3D?: { visible: boolean };
 }
 export interface SceneHost {
   player: ScenePlayer;
@@ -42,6 +46,8 @@ export interface SceneHost {
   still?: boolean;
   /** false: no scene ever starts (review scripts). */
   enabled?: boolean;
+  /** CUTDROP: how loud recorded lines are, 0 to 1 (default 1) */
+  volume?(): number;
 }
 
 const WALK = 1.35, STEP = 1 / 60;
@@ -56,8 +62,14 @@ const heading = (from: { x: number; z: number }, to: { x: number; z: number }): 
 type Borrowed =
   | { kind: 'ped'; ped: ScenePed; x: number; z: number; h: number }
   | { kind: 'car'; car: SceneCar; x: number; z: number; h: number }
+  | { kind: 'stage'; ped: StageActor }
   | { kind: 'player' };
-interface Move { track: Track; x0: number; z0: number; x1: number; z1: number; len: number; face: number | null }
+interface Move { track: Track; x0: number; z0: number; x1: number; z1: number; len: number; face: number | null; way?: { x: number; z: number; speed: number }[]; wi?: number; posed?: boolean }
+/** what was said when, for whoever makes a film of a scene: seconds from the scene's start */
+export interface SaidLine { t: number; shot: string; who: string; line: string; audio: string | null; gain: number }
+const LINE_HOLD = 2.4;
+/** a small shake of the head: radians of turn `t` seconds after it starts (two looks each way, dying out) */
+export const headShake = (t: number): number => (t <= 0 || t >= 1.8 ? 0 : Math.sin(t * Math.PI * 2 * 1.4) * 0.3 * Math.sin((t / 1.8) * Math.PI));
 
 export class Cutscenes {
   private scene: Scene | null = null;
@@ -70,6 +82,22 @@ export class Cutscenes {
   private hero: { x: number; z: number; h: number; solid: boolean } | null = null;
   private lens0: { pos: Vector3; quat: Quaternion; fov: number; pose: LensPose } | null = null;
   private gateTimer: ReturnType<typeof setTimeout> | undefined;
+  // ---- CUTDROP
+  private lineI = 0;
+  private capUntil = Infinity;
+  private heroShown: boolean | null = null;
+  private shook = 0;
+  /** every line said since the scene began (kept after it ends, until the next one starts) */
+  readonly said: SaidLine[] = [];
+  /** 0 clear, 1 black: the fade of this moment */
+  get fade(): number {
+    const s = this.shot; if (!s) return 0;
+    if (s.black) return 1;
+    const a = s.fadeIn ? 1 - this.t / s.fadeIn : 0, b = s.fadeOut ? 1 - (s.seconds - this.t) / s.fadeOut : 0;
+    return Math.max(0, Math.min(1, Math.max(a, b)));
+  }
+  /** the caption on screen now, for a film of the scene */
+  caption: { line: string; who: string } = { line: '', who: '' };
 
   constructor(private readonly host: SceneHost) {}
 
@@ -91,8 +119,9 @@ export class Cutscenes {
   play(id: string): boolean {
     const h = this.host, p = h.player;
     if (this.scene || h.enabled === false || !cutscenesOn() || p.isEntering || p.isVaulting || p.isDown) return false;
-    const scene = SCENES.find((s) => s.id === id), shots = scene?.shots.filter((s) => !s.map || s.map === h.map) ?? [];
-    if (!scene || shots.length === 0) return false;
+    const scene = SCENES.find((s) => s.id === id) ?? extraScene(id), shots = scene?.shots.filter((s) => !s.map || s.map === h.map) ?? [];
+    if (!scene || shots.length === 0 || (scene.map && scene.map !== h.map) || (scene.stage && !scene.stage.ready())) return false;
+    this.said.length = 0; this.heroShown = p.object3D ? p.object3D.visible : null;
     const c = h.camera, dir = c.getWorldDirection(c.position.clone());
     const at = c.position;
     this.lens0 = { pos: at.clone(), quat: c.quaternion.clone(), fov: c.fov, pose: { pos: { x: at.x, y: at.y, z: at.z }, look: { x: at.x + dir.x * 8, y: at.y + dir.y * 8, z: at.z + dir.z * 8 }, fov: c.fov } };
@@ -108,6 +137,14 @@ export class Cutscenes {
     return true;
   }
 
+  /** CUTDROP: the shots a scene would play on this map, in order, for whoever films it (empty: no such scene here). */
+  plan(id: string): { id: string; seconds: number }[] {
+    const scene = SCENES.find((s) => s.id === id) ?? extraScene(id);
+    return !scene || (scene.map && scene.map !== this.host.map) ? [] : scene.shots.filter((s) => !s.map || s.map === this.host.map).map((s) => ({ id: s.id, seconds: s.seconds }));
+  }
+  /** the folder of the playing scene's voice files, from the site's root */
+  get voice(): string | null { return this.scene?.voice ?? null; }
+
   /** Ends the scene now, from any moment, with the same result as watching it. */
   skip(): void { if (this.scene && this.total >= SKIP_AFTER) this.finish(true); }
   /** The same without the short guard (the page is going away). */
@@ -121,8 +158,57 @@ export class Cutscenes {
       if (this.i + 1 >= this.shots.length) { this.finish(false); return; }
       this.cut(this.i + 1); this.t = over;
     }
-    for (const [who, m] of this.moves) this.moveCar(this.cast.get(who), m);
+    for (const [who, m] of this.moves) { this.moveCar(this.cast.get(who), m); this.walk(who, m); }
+    this.scene.stage?.step(dt);
+    this.speak();
+    this.host.view?.fade?.(this.fade);
   }
+
+  /** CUTDROP: a person on a way of marks takes the next one as they reach each; standing, they may turn to somebody; a pose starts at its moment. */
+  private walk(who: string, m: Move): void {
+    const c = this.cast.get(who), tr = m.track;
+    if (tr.pose && !m.posed && this.t >= (tr.poseAt ?? 0)) { m.posed = true; if (c?.kind === 'stage') this.scene!.stage?.pose(who, tr.pose); else if (c?.kind === 'player') this.shook = this.total; }
+    if (c?.kind === 'player' && tr.pose === 'shake' && m.posed) this.shake();
+    if (!c || (c.kind !== 'ped' && c.kind !== 'stage')) return;
+    const sc = c.ped.script, b = c.ped.body.pos;
+    if (!sc) return;
+    if (m.way && m.wi !== undefined) {
+      if (this.t < (tr.wait ?? 0)) { sc.x = b.x; sc.z = b.z; return; }
+      while (m.wi < m.way.length - 1 && Math.hypot(m.way[m.wi].x - b.x, m.way[m.wi].z - b.z) < Math.max(0.35, m.way[m.wi].speed * 0.12)) m.wi++;
+      const w = m.way[m.wi];
+      sc.x = w.x; sc.z = w.z; sc.speed = w.speed;
+    }
+    if (tr.faceWho) { const o = this.where(tr.faceWho); if (o) sc.face = heading(b, o); }
+  }
+
+  /** where an actor of this scene stands now */
+  where(who: string): { x: number; z: number } | null {
+    const c = this.cast.get(who);
+    return !c ? null : c.kind === 'player' ? this.host.player.body.pos : c.kind === 'car' ? c.car.body.pos : c.ped.body.pos;
+  }
+
+  /** the player's head, turned a little after his own pose (he has no pose hook of his own) */
+  private shake(): void {
+    const head = (this.host.player as unknown as { model?: { head?: { rotation: { y: number } } } | null }).model?.head;
+    if (head) head.rotation.y += headShake(this.total - this.shook);
+  }
+
+  private speak(): void {
+    const s = this.shots[this.i], lines = s.lines;
+    if (lines) {
+      while (this.lineI < lines.length && lines[this.lineI].at <= this.t) this.say(s, lines[this.lineI++]);
+      if (this.caption.line && this.t >= this.capUntil) this.show('', '');
+    }
+  }
+  private say(s: Shot, l: Line): void {
+    this.show(l.line, l.who ?? ''); this.capUntil = l.at + (l.hold ?? LINE_HOLD);
+    this.said.push({ t: this.total - (this.t - l.at), shot: s.id, who: l.who ?? '', line: l.line, audio: l.audio ?? null, gain: l.gain ?? 1 });
+    if (l.audio && this.scene?.voice) sayFile(`${this.scene.voice}/${l.audio}`, l.gain ?? 1, this.host.volume?.() ?? 1);
+    if (l.react) { const c = this.cast.get(l.react.who); if (c && (c.kind === 'stage' || c.kind === 'ped')) (c.ped as StageActor).react?.(l.react.kind as never, null); }
+  }
+  private show(line: string, who: string): void { this.caption = { line, who }; this.host.view?.caption(line, who); }
+  private anchorOf(s: Shot): Anchor { return this.scene?.anchors?.[s.anchor] ?? this.host.anchor(s.anchor as AnchorId); }
+
 
   /** In place of `player.control`: he stands, or walks to his mark. A car he sits in is held on the brake. */
   control(): void {
@@ -137,7 +223,12 @@ export class Cutscenes {
     const s = this.shot, l0 = this.lens0;
     if (!s || !l0) return;
     const c = this.host.camera, t = this.host.still ? (s.toGame ? s.seconds : 0) : Math.max(0, this.t - (1 - Math.min(1, Math.max(0, alpha))) * STEP);
-    const v = lensAt(s, t, this.host.anchor(s.anchor), l0.pose);
+    const a = this.anchorOf(s), v = lensAt(s, t, a, l0.pose), on = s.follow && this.where(s.follow.who);
+    if (on && !s.toGame) {
+      // the lens goes with an actor: the same sums, measured from their feet
+      const w = lensAt(s, t, { x: on.x, z: on.z, outX: a.outX }, l0.pose);
+      v.look = w.look; if (s.follow!.mode === 'both') v.pos = w.pos;
+    }
     c.position.set(v.pos.x, v.pos.y, v.pos.z);
     if (s.toGame) c.quaternion.copy(l0.quat); else c.lookAt(v.look.x, v.look.y, v.look.z);
     if (c.fov !== v.fov) { c.fov = v.fov; c.updateProjectionMatrix(); }
@@ -148,25 +239,49 @@ export class Cutscenes {
 
   private cut(i: number): void {
     this.i = i; this.t = 0;
-    const s = this.shots[i], a = this.host.anchor(s.anchor);
+    const s = this.shots[i], a = this.anchorOf(s), before = new Map(this.moves);
     this.moves.clear();
+    this.lineI = 0; this.capUntil = Infinity;
+    const hero = this.host.player.object3D;
+    if (hero && this.heroShown !== null) hero.visible = this.heroShown && !s.hidePlayer;
     for (const track of s.actors ?? []) {
-      const who = this.actor(track);
+      // CUTDROP: no mark and no new way: they carry on as the last shot left them
+      const old = before.get(track.who);
+      if (!track.at && !track.to && !track.path && old && this.cast.has(track.who)) { this.moves.set(track.who, { ...old, track: { ...old.track, ...track, wait: 0 }, posed: track.pose ? false : old.posed }); if (!track.pose && track.pose !== old.track.pose && this.cast.get(track.who)?.kind === 'stage') this.scene!.stage?.pose(track.who, null); continue; }
+      const here = track.at ? null : this.where(track.who);
+      const who = this.actor(track, a);
       if (!who) continue; // nobody to borrow: the shot plays without them
-      const p0 = ground(a, track.at), p1 = track.to ? ground(a, track.to) : p0, f = track.face && ground(a, track.face);
-      const m: Move = { track, x0: p0.x, z0: p0.z, x1: p1.x, z1: p1.z, len: Math.hypot(p1.x - p0.x, p1.z - p0.z), face: f ? heading(p1, f) : null };
-      const h0 = m.len > 0.05 ? heading(p0, p1) : m.face ?? 0;
-      if (who.kind === 'ped') { who.ped.holdAt(p0.x, p0.z, h0); who.ped.script = { x: p1.x, z: p1.z, speed: track.speed ?? WALK, face: m.face }; }
+      const p0 = here ?? ground(a, track.at ?? [0, 0]), way = track.path?.map((w) => ({ ...ground(a, [w[0], w[1]]), speed: w[2] }));
+      const p1 = way ? way[way.length - 1] : track.to ? ground(a, track.to) : p0, f = track.face && ground(a, track.face);
+      const first = way ? way[0] : p1;
+      const m: Move = { track, x0: p0.x, z0: p0.z, x1: p1.x, z1: p1.z, len: Math.hypot(p1.x - p0.x, p1.z - p0.z), face: f ? heading(p1, f) : null, way, wi: way ? 0 : undefined };
+      const h0 = Math.hypot(first.x - p0.x, first.z - p0.z) > 0.05 ? heading(p0, first) : m.face ?? 0;
+      if (who.kind === 'ped' || who.kind === 'stage') {
+        if (!here) who.ped.holdAt(p0.x, p0.z, h0);
+        const hold = (track.wait ?? 0) > 0;
+        who.ped.script = { x: hold ? p0.x : first.x, z: hold ? p0.z : first.z, speed: way ? way[0].speed : track.speed ?? WALK, face: m.face };
+        if (who.kind === 'stage' && !track.pose) this.scene!.stage?.pose(track.who, null);
+      }
       else if (who.kind === 'player') { if (this.hero?.solid) this.putPlayer(p0.x, p0.z, h0); else continue; }
       this.moves.set(track.who, m);
       this.moveCar(who, m);
     }
-    this.host.view?.caption(s.line ?? '', s.who ?? '');
+    this.show(s.lines ? '' : s.line ?? '', s.lines ? '' : s.who ?? '');
+    if (!s.lines && s.line) this.said.push({ t: this.total, shot: s.id, who: s.who ?? '', line: s.line, audio: null, gain: 1 });
+    this.host.view?.fade?.(this.fade);
   }
 
-  private actor(track: Track): Borrowed | null {
+  private actor(track: Track, a: Anchor): Borrowed | null {
     const have = this.cast.get(track.who);
     if (have) return have;
+    if (track.cast === 'stage') {
+      const p0 = ground(a, track.at ?? [0, 0]), ped = this.scene?.stage?.actor(track.who, p0, 0);
+      if (!ped) return null;
+      this.host.physics.removeBody(ped.body.id); // nothing knocks an actor about; the stage takes them away at the end
+      const got: Borrowed = { kind: 'stage', ped };
+      this.cast.set(track.who, got);
+      return got;
+    }
     const h = this.host, me = this.hero!;
     const far = (b: Body2D): number => Math.hypot(b.pos.x - me.x, b.pos.z - me.z);
     const free = (id: string): boolean => { for (const c of this.cast.values()) if ((c.kind === 'ped' && c.ped.body.id === id) || (c.kind === 'car' && c.car.body.id === id)) return false; return true; };
@@ -225,6 +340,11 @@ export class Cutscenes {
       }
     }
     this.cast.clear();
+    this.scene!.stage?.end();
+    hushFiles();
+    if (h.player.object3D && this.heroShown !== null) h.player.object3D.visible = this.heroShown;
+    this.heroShown = null; this.caption = { line: '', who: '' };
+    h.view?.fade?.(0);
     if (me.solid) { this.putPlayer(me.x, me.z, me.h); h.physics.addBody(h.player.body); }
     h.camera.position.copy(l.pos); h.camera.quaternion.copy(l.quat); h.camera.fov = l.fov; h.camera.updateProjectionMatrix();
     this.scene = null; this.hero = null; this.lens0 = null;

@@ -5125,3 +5125,24 @@ Done: peeling brick church replaces St. Osric's, plus tenement, three limestone 
 
 ### 2026-12-31T21:51:41Z · Theo Marsh (SIDEJOBS)
 Done: ambulance and taxi shifts on J, run in the game on the real map (grid: one taxi fare). tsc clean; game 854, ui 518, entities 1653, sidejobs 12 pass. One main.ts line for Stats in docs/swarm/tasks/SIDEJOBS.md.
+
+### 2026-12-31T22:40:58Z · Mira Castellan (CUTDROP)
+Starting the Drop Off cutscene. Files: src/game/cutscene/* (small additions), new src/game/npc/friendsScene.ts, scripts/dev/scene-video.mjs. Notes: docs/swarm/tasks/CUTDROP.md
+
+### 2027-01-01T00:15:08Z · Noor Halvorsen (CUTC)
+Start: src/game/npc/dropSceneC.ts (new), one line in friends.ts. Fast-cut version C.
+
+### 2027-01-01T00:16:00Z · Mira Castellan (CUTDROP)
+Stopped on the lead's word. Scene 'dropoff' plays in the game (first four shots seen); no video made. How to make another version: docs/swarm/tasks/CUTDROP.md
+
+### 2027-01-01T00:16:17Z · Nadia Ferreira (CUTA)
+Version A 'The Chase' written (68 s, tsc clean, test green); filming now.
+
+### 2027-01-01T00:16:22Z · Noa Vance (CUTB)
+Version B (deadpan): new src/game/npc/dropSceneB.ts, one line in friends.ts. Queuing the film now.
+
+### 2027-01-01T00:16:51Z · Noor Halvorsen (CUTC)
+Start: src/game/npc/dropSceneC.ts (new), one line in friends.ts. Fast-cut version C.
+
+### 2027-01-01T00:18:32Z · Noor Halvorsen (CUTC)
+For CUTA, CUTB, lead: friends.ts and friendsScene.ts import each other, so a dropScene file that reads DROP_SCENE at top level breaks friends-scene.test.ts (TDZ). Build the shots inside a function (mine: dropC()). Queuing film of dropoff-c.

@@ -9,6 +9,7 @@
 .cs-dark .cs-bar { transition: none; }
 .cs-black { position: absolute; inset: 0; background: #000; opacity: 0; transition: opacity 400ms ease-out; pointer-events: none; }
 .cs-dark .cs-black { opacity: 1; transition: none; }
+.cs-fade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
 .cs-cap { position: absolute; left: 50%; bottom: 14.5%; width: min(880px, 88vw); transform: translateX(-50%); text-align: center; text-wrap: balance;
   color: #fff; font-weight: 600; font-size: clamp(17px, 2.5vmin + 5px, 30px); line-height: 1.3; text-shadow: 0 0 3px #000, 0 1px 3px #000, 0 2px 12px rgba(0, 0, 0, 0.8); }
 .cs-who { color: var(--c-gold, #f2c230); font-size: 0.8em; }

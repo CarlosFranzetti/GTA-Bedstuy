@@ -29,6 +29,10 @@ import { biteAt, dropProp, FOLDED, handsTo, karate, KARATE, kataAt, KATA_LENGTH,
 import { DropOff, SHOUT } from './friendsDropOff';
 import { ARCADE_DOOR } from '@/world/interiors/arcade/install';
 import { TRUCK } from './tacoSpot';
+import { installDropScene } from './friendsScene';
+import { installDropSceneB } from './dropSceneB';
+import { installDropSceneA } from './dropSceneA';
+import { installDropSceneC } from './dropSceneC';
 
 // ---------------------------------------------------------------- who is where, when
 
@@ -276,6 +280,7 @@ export class Friends {
   private readonly sphere = new THREE.Sphere(new THREE.Vector3(), 1.4);
   private readonly proj = new THREE.Matrix4();
   private unhook: (() => void) | null = null;
+  private unstage: (() => void) | null = null;
   private readonly tmp: Vec2 = { x: 0, z: 0 };
   private readonly inside: FriendsInside;
   /** ITALOCAR: Los's car (friendsCar.ts) */
@@ -286,6 +291,11 @@ export class Friends {
     this.italo = new ItaloCar({ host: o.host, seen: (at) => this.seen(at), say: (who, line) => { const can = !!this.missions && !this.missions.isActive; if (can) this.say(who, line); return can; } });
     roomGuests.current = this.inside;
     this.dropOff = new DropOff(this, this.rnd);
+    // CUTDROP: the cutscene "Drop Off" joins the game's scenes while the two are in the build (never on the phone tier: no cart there)
+    if (!o.lite) this.unstage = installDropScene(this);
+    if (!o.lite) { const u = this.unstage!, v = installDropSceneA(this); this.unstage = () => { u(); v(); }; } // CUTA
+    if (!o.lite) { const u = this.unstage!, v = installDropSceneB(this); this.unstage = () => { u(); v(); }; } // CUTB
+    if (!o.lite) { const u = this.unstage!; this.unstage = installDropSceneC(this, u); } // CUTC
     // the camera that draws the street: nobody is put down or taken away in front of it
     const scene = o.scene as THREE.Scene | undefined;
     if (scene?.isScene) {
@@ -330,6 +340,34 @@ export class Friends {
     const f = this.berserker;
     f.booked = false; f.halted = false; f.arrived = false; f.pace = CART_SPEED;
     if (f.doing === 'led' && f.ped) this.join(f, 'cart');      // round the block with it until the hour says otherwise
+  }
+
+  // ---- CUTDROP: a cutscene takes the two over (friendsScene.ts). `update` is not called while a scene plays, so nothing here fights it.
+
+  /** One of them put at a mark for a scene, whatever the hour (anybody of his already out is taken away: the scene opens on a cut). Null while his body loads. */
+  stageTake(key: Name, at: Vec2, heading: number, cart: boolean): Pedestrian | null {
+    const f = this[key];
+    if (f.ped) this.remove(f);
+    if (key === 'los' && !this.inside.model) f.spec = losSpec(this.look);
+    if (!this.bodyReady(f)) return null;
+    friendVariant(f.spec);
+    const p = this.o.host.add(at, f.spec.id);
+    p.holdAt(at.x, at.z, heading);
+    p.script = { x: at.x, z: at.z, speed: PATH_SPEED, face: heading };
+    p.dodge = () => { /* a scene: nothing reaches him */ };
+    f.ped = p; f.doing = 'led'; f.halted = true; f.arrived = false; f.path = [{ x: at.x, z: at.z }]; f.next = 0; f.asideUntil = 0; f.kataT = -1; f.held = null;
+    if (cart && !this.o.lite) this.takeCart(p, heading);
+    return p;
+  }
+  /** the cart follows his hand (a scene's own step) */
+  stageTow(): void { this.towCart(); }
+  /** the scene is over: both are taken away, and turn up again in their own day where nobody is looking */
+  stageEnd(): void { for (const f of this.all) { f.booked = false; f.halted = false; f.pace = CART_SPEED; this.remove(f); } }
+  /** are both bodies there to be put down (asks for them if not) */
+  stageReady(): boolean {
+    // not before the street life that owns them has run once: a scene started while the game was still being put together killed the page (31 Dec)
+    if (this.clock <= 0 || !this.missions) return false;
+    const a = this.bodyReady(this.los), b = this.bodyReady(this.berserker); return a && b;
   }
 
   /** Once a frame after the missions (NpcLife.host). */
@@ -739,6 +777,7 @@ export class Friends {
     for (const f of this.all) this.remove(f);
     this.dropCart();
     this.unhook?.(); this.unhook = null;
+    this.unstage?.(); this.unstage = null;
     this.camera = null;
   }
 }
