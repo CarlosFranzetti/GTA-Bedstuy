@@ -87,7 +87,8 @@ const shots = (): Shot[] => [
   base('collapse', { seconds: 3.6, follow: { who: 'los', mode: 'both' }, actors: [hidden(-48), berk(), los({ pose: 'pant', poseAt: 0 })], lines: [{ at: 0.9, who: F, line: 'bro, wait.', audio: 'los-04.mp3', hold: 2.4 }] }),
   base('far-off', { seconds: 3.8, from: [3.2, 1.75, 0.9], look: [-40, 0.5, -1.2], fov: 30, fovTo: 24, actors: [hidden(-72), berk({ at: [-64, BZ], path: [[BERK_END, BZ, ROUND_SPEED[2]]] }), los({ pose: 'pant', poseAt: 0 })],
     lines: [shout('berk-11.mp3', 0.3, 'VAGINE!', 0.5), { at: 1.65, who: B, line: 'I need to go to drop off service!', audio: 'berk-12.mp3', gain: 0.55, hold: 2.0 }] }),
-  base('arcade'),
+  // he starts nearer the door than in the base scene, so he gets there before the black
+  base('arcade', { actors: [{ who: 'player', at: [5, 6] }, berk({ at: [2.7, -3.2], path: [[2.5, -0.6, 1.5], [1.4, 0, 1.3], [-1.6, 0, 1.2]] })] }),
   base('black'),
   base('el', { seconds: 4.6, lines: [shout('berk-13.mp3', 1.2), shout('berk-14.mp3', 2.4)] }),
   base('pedro', { seconds: 3.4 }),

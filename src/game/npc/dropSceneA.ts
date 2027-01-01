@@ -4,9 +4,13 @@
  * the places and the shots before and after the chase are the base scene's (friendsScene.ts).
  */
 import { addScene, removeScene } from '@/game/cutscene/extra';
-import type { Line, Scene, Shot, Track } from '@/game/cutscene/types';
+import type { Line, Scene, Shot, Stage, Track } from '@/game/cutscene/types';
 import type { Friends } from './friends';
-import { DROP_SCENE, DropStage } from './friendsScene';
+import { DROP_SCENE, DropStage, PANT, pantAt } from './friendsScene';
+import { holdHand } from './friends';
+import { karate } from './friendsMoves';
+import type { HumanModel } from '@/entities/models/humanModel';
+import { groundAt } from '@/world/Ground';
 
 export const DROP_SCENE_A_ID = 'dropoff-a';
 
@@ -30,7 +34,7 @@ const LOS_WAY: readonly (readonly [number, number, number])[] = [[-6, LZ - 0.6, 
 const CHASE: Shot[] = [
   // he bolts: low on the cart's wheels as they start to spin
   {
-    id: 'bolt', anchor: 'church', from: [1.5, 0.32, -1.5], to: [1.9, 0.34, -1.25], look: [1.0, 0.42, 0.1], seconds: 3.2, ease: 'linear', fov: 44, hidePlayer: true, follow: { who: 'berk', mode: 'both' },
+    id: 'bolt', anchor: 'church', from: [1.5, 0.78, -2.2], to: [1.9, 0.72, -1.9], look: [1.0, 0.45, 0.1], seconds: 3.2, ease: 'linear', fov: 44, hidePlayer: true, follow: { who: 'berk', mode: 'both' },
     actors: [{ who: 'player', at: [-12, 2.2] }, { who: 'berk', cast: 'stage', path: BERK_WAY }, { who: 'los', cast: 'stage', wait: 1.4, path: LOS_WAY }],
     lines: [los(1.5, 'los-02.mp3', 'Bro! Wait!', 1.4)],
   },
@@ -71,7 +75,7 @@ const CHASE: Shot[] = [
   },
   // Los gives up
   {
-    id: 'collapse', anchor: 'church', from: [-3.0, 1.25, -1.3], to: [-2.1, 1.15, -0.9], look: [0, 0.95, 0], seconds: 4.4, fov: 40, hidePlayer: true, follow: { who: 'los', mode: 'both' },
+    id: 'collapse', anchor: 'church', from: [-3.0, 1.25, -1.3], to: [-2.1, 1.15, -0.9], look: [-0.2, 0.95, 0], seconds: 4.4, fov: 36, hidePlayer: true, follow: { who: 'los', mode: 'both' },
     actors: chase(-50, { pose: 'pant', poseAt: 0 }),
     lines: [los(1.5, 'los-04.mp3', 'Bro... wait.', 2.5)],
   },
@@ -86,11 +90,11 @@ const base = (id: string): Shot => DROP_SCENE.shots.find((s) => s.id === id)!;
 /** a base shot with its shouts written in capitals */
 const loud = (id: string): Shot => ({ ...base(id), lines: base(id).lines?.map((l) => (/vagine/i.test(l.line) ? { ...l, line: SHOUTED } : l)) });
 
-export const DROP_SCENE_A: Scene = {
+export const dropSceneA = (): Scene => ({
   ...DROP_SCENE,
   id: DROP_SCENE_A_ID,
-  shots: [...['church-wide', 'pass', 'walks-up', 'ask', 'sure'].map(loud), onHisFace(loud('vagine')), ...CHASE, intoTheArcade(loud('arcade')), ...['black', 'el', 'pedro'].map(loud)],
-};
+  shots: [...['church-wide', 'pass', 'walks-up', 'ask', ].map(loud), onLos(loud('sure')), onHisFace(loud('vagine')), ...CHASE, intoTheArcade(loud('arcade')), ...['black', 'el', 'pedro'].map(loud)],
+});
 
 /** the one shout before the bolt: the lens stays on his face wherever he stopped */
 function onHisFace(s: Shot): Shot {
@@ -102,8 +106,40 @@ function intoTheArcade(s: Shot): Shot {
   return { ...s, actors: s.actors?.map((a) => (a.who === 'berk' ? { ...a, path: [[2.7, -0.7, 2.6], [1.5, 0, 2.2], [-1.4, 0, 2.0]] } : a)) };
 }
 
+/** his answer, on his own face (the base camera ends up behind Berk here) */
+function onLos(s: Shot): Shot {
+  return { ...s, from: [1.15, 1.66, 0.6], to: undefined, look: [0, 1.55, 0], fov: 30, follow: { who: 'los', mode: 'both' } };
+}
+
+/**
+ * The base stage with Los bent FORWARD over his knees: the model faces -z, so a forward lean is a negative turn about x (the base
+ * pose's positive one tips him backwards and his head goes out of sight on the realistic body), and his face comes up a little.
+ */
+function chaseStage(f: Friends): Stage {
+  const st = new DropStage(f), actor = st.actor.bind(st), step = st.step.bind(st), end = st.end.bind(st);
+  let bent = false, since = -1, now = 0;
+  st.actor = (who, at, heading) => {
+    const got = actor(who, at, heading);
+    if (got && who === 'los') {
+      const p = got as unknown as { body: { pos: { x: number; z: number }; vel: { x: number; z: number }; heading: number }; afterPose: ((m: HumanModel) => void) | null };
+      p.afterPose = (m) => {
+        if (!bent || Math.hypot(p.body.vel.x, p.body.vel.z) > 0.3) { since = -1; return; }
+        if (since < 0) since = now;
+        const k = pantAt(now - since), q = p.body.pos;
+        karate(m, holdHand, q, groundAt(q.x, q.z), p.body.heading, { ...PANT, lean: -PANT.lean - k.breath }, k.weight);
+        m.head.rotation.x += 0.5 * k.weight;
+      };
+    }
+    return got;
+  };
+  st.pose = (who, pose) => { if (who === 'los') bent = pose === 'pant'; };
+  st.step = (dt) => { now += dt; step(dt); };
+  st.end = () => { bent = false; since = -1; end(); };
+  return st;
+}
+
 /** Puts version A in the game's list, with these friends as its actors. Returns what takes it out again. */
 export function installDropSceneA(f: Friends): () => void {
-  addScene({ ...DROP_SCENE_A, stage: new DropStage(f) });
+  addScene({ ...dropSceneA(), stage: chaseStage(f) });
   return () => removeScene(DROP_SCENE_A_ID);
 }

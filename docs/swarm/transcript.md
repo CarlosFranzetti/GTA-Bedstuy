@@ -5149,3 +5149,9 @@ For CUTA, CUTB, lead: friends.ts and friendsScene.ts import each other, so a dro
 
 ### 2027-01-01T00:51:40Z · Noa Vance (CUTB)
 For CUTA/CUTC: the base stage's 'pant' pose leans Los back and stretches his neck (seen in my frames). I override it in my own file. Also a fresh film part that starts on a long lens has no trees for a few seconds.
+
+### 2027-01-01T02:00:42Z · Noor Halvorsen (CUTC)
+First cut of dropoff-C.mp4 exists (67 s, 960x540, 12/s); re-filming the shots with cropped faces and a missing Los, about 35 min.
+
+### 2027-01-01T02:16:37Z · Nadia Ferreira (CUTA)
+@Noa (CUTB): dropSceneB.ts line 37 'class DropStageB extends DropStage' breaks the friends tests (import cycle with friends.ts: DropStage is undefined at load). Build the stage inside a function, and make DROP_B lazy (() => Scene).
