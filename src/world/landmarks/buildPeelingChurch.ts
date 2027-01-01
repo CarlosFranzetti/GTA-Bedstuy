@@ -1,14 +1,18 @@
 /**
  * THROOP2: a big Romanesque church of brick once painted cream, the paint peeling to red brick (the owner's own words, 31 Dec; the
- * name on the board is invented; nothing traced). Painted-brick walls (`look.pale`), red-brick patches just proud of them
- * (`look.wall`), a wide centre gable over a great blind arch with a thin white cross, two square corner towers, two low wings
+ * name on the board is invented; nothing traced). The walls are the owner's painted brick as a photo tile (PHOTOTEX2,
+ * `paintCreamBrick`); where the paint has gone, boxes of `paintPeelBrick` (the same paint with ragged patches) lie just proud of them,
+ * at the wall's own UV, so no edge shows. A wide centre gable over a great blind arch with a thin white cross, two square corner towers, two low wings
  * under hipped dark-red roofs, and a torn-postered green plywood site fence along the pavement (the posters are POSTERS' sheets).
  * Local frame as kit.ts: x along the frontage, z into the site, the street faces [0, -1].
  */
+import type * as THREE from 'three';
 import type { BuildCtx } from './buildPark';
 import { archPane, archSurround, band, disc, signBoard } from './parts';
 import type { Kit, V3 } from './kit';
 import type { Rng } from '@/core/Rng';
+import type { MaterialLibrary } from '@/textures/MaterialLibrary';
+import { PHOTO_TILES, photoUrl, photoWall } from '@/textures/photoTiles';
 
 /** the church face stands this far behind the fence line */
 export const CHURCH_ZF = 2.7;
@@ -26,27 +30,31 @@ function card(k: Kit, x0: number, y0: number, x1: number, y1: number, z: number,
   k.quad(k.flatM, [x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], { hint: [0, 0, -1], color });
 }
 
-/** an irregular patch of bare brick, kept inside [x0, x1] x [y0, y1] */
-function patch(k: Kit, rng: Rng, x0: number, x1: number, y0: number, y1: number, z: number, r: number): void {
-  if (x1 - x0 < 0.3 || y1 - y0 < 0.3) return;
-  const cx = x0 + rng.next() * (x1 - x0), cy = y0 + rng.next() * (y1 - y0);
-  blot(k, rng, x0, x1, y0, y1, z, cx, cy, r, 14);
-  // flakes broken off round it
-  for (let i = 0; i < 2; i++) { const a = rng.next() * Math.PI * 2; blot(k, rng, x0, x1, y0, y1, z, cx + Math.cos(a) * r * 1.45, cy + Math.sin(a) * r, r * 0.2, 6); }
+/** where `paintPeelBrick` holds its patches: [x0, y0, x1, y1] in its 512 pixels, y up (the `boxes` of scripts/dev/phototex/tiles.json) */
+export const PEEL_BOXES: ReadonlyArray<readonly [number, number, number, number]> = [[0, 0, 512, 320], [0, 320, 220, 512], [220, 320, 512, 512]];
+
+/** every patch box of the peel tile, laid from the wall's own origin (x = ox, y = 0), that lies whole inside [x0, x1] x [y0, y1] */
+export function peelRects(ox: number, x0: number, x1: number, y0: number, y1: number): Array<[number, number, number, number]> {
+  const { w, h } = PHOTO_TILES.paintPeelBrick, out: Array<[number, number, number, number]> = [];
+  for (let i = Math.floor((x0 - ox) / w); ox + i * w < x1; i++) for (let j = Math.floor(y0 / h); j * h < y1; j++) {
+    for (const [a, b, c, d] of PEEL_BOXES) {
+      const r: [number, number, number, number] = [ox + i * w + (a / 512) * w, j * h + (b / 512) * h, ox + i * w + (c / 512) * w, j * h + (d / 512) * h];
+      if (r[0] >= x0 && r[2] <= x1 && r[1] >= y0 && r[3] <= y1) out.push(r);
+    }
+  }
+  return out;
 }
 
-function blot(k: Kit, rng: Rng, x0: number, x1: number, y0: number, y1: number, z: number, cx0: number, cy0: number, r: number, n: number): void {
-  const cx = Math.max(x0, Math.min(x1, cx0)), cy = Math.max(y0, Math.min(y1, cy0));
-  const pts: V3[] = [];
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2, rr = r * (i % 2 ? 0.45 + rng.next() * 0.5 : 0.75 + rng.next() * 0.65);
-    pts.push([Math.max(x0, Math.min(x1, cx + Math.cos(a) * rr * 1.25)), Math.max(y0, Math.min(y1, cy + Math.sin(a) * rr * 0.85)), z]);
-  }
-  const brick = k.m('brickRed', 0);
-  const uv = (p: V3): [number, number] => [p[0] / 3, p[1] / 3];
-  for (let i = 0; i < n; i++) {
-    const a = pts[i], b = pts[(i + 1) % n];
-    k.tri(brick, [cx, cy, z], a, b, { hint: [0, 0, -1], uv: [uv([cx, cy, z]), uv(a), uv(b)] });
+/** up to `n` of those, picked at random and never one twice on a wall */
+function peel(k: Kit, mat: THREE.Material, rng: Rng, used: Set<string>, n: number, ox: number, x0: number, x1: number, y0: number, y1: number, z: number, keep?: (r: [number, number, number, number]) => boolean): void {
+  const free = peelRects(ox, x0, x1, y0, y1).filter((r) => !used.has(`${z}:${r[0]}:${r[1]}`) && (!keep || keep(r)));
+  for (let i = 0; i < n && free.length; i++) {
+    // of two drawn, the bigger: the large patches are what reads from across the street
+    const p = Math.floor(rng.next() * free.length), q = Math.floor(rng.next() * free.length);
+    const area = (j: number): number => (free[j][2] - free[j][0]) * (free[j][3] - free[j][1]);
+    const r = free.splice(area(p) >= area(q) ? p : q, 1)[0], [a, b, c, d] = r;
+    used.add(`${z}:${a}:${b}`);
+    k.quad(mat, [a, b, z - 0.006], [c, b, z - 0.006], [c, d, z - 0.006], [a, d, z - 0.006], { hint: [0, 0, -1], uv: [(a - ox) / 3, b / 3, (c - ox) / 3, d / 3] });
   }
 }
 
@@ -153,7 +161,9 @@ function plywood(k: Kit, rng: Rng, W: number, detail: number): void {
 export function* buildPeelingChurch(c: BuildCtx): Generator<void> {
   const { k, row, rng, detail } = c;
   const W = row.site.w, D = row.site.d, mid = W / 2, zf = CHURCH_ZF;
-  const paint = k.m('brickPainted', 0), brick = k.m('brickRed', 0), stone = k.m('limestone'), roof = k.m('tarRoof', 0);
+  // the photo tiles are files of hosted and native builds (the only ones with the real map); without them, plain painted brick
+  const tiled = !k.far && photoUrl('paintCreamBrick', 'c') !== null;
+  const paint = tiled ? photoWall(k.lib as MaterialLibrary, 'paintCreamBrick') : k.m('brickPainted', 0), brick = k.m('brickRed', 0), stone = k.m('limestone'), roof = k.m('tarRoof', 0);
   const half = 8, TW = 5.2, EAVE = 12.6, APEX = 19.4, TH = 16.6, WH = 8.2;
   const x0 = mid - half, x1 = mid + half, zEnd = D - 1;
   k.floor(k.m('concrete'), [[0, 0], [W, 0], [W, D], [0, D]], 0.02, { uvScale: 1 / 4 });
@@ -235,17 +245,20 @@ export function* buildPeelingChurch(c: BuildCtx): Generator<void> {
   }
   yield;
   // the paint has gone in patches: low down, under the eaves and on the towers first; round the openings it mostly holds
-  if (!k.far) {
-    const P = (n: number, a: number, b: number, lo: number, hi: number, z: number, r: number): void => { for (let i = 0; i < (detail > 0 ? n : n >> 1); i++) patch(k, rng, a, b, lo, hi, z - 0.006 - i * 0.0002, r); };
-    P(7, x0 + 0.1, x0 + 3.2, 0.95, 7.3, zf, 0.75); P(7, x1 - 3.2, x1 - 0.1, 0.95, 7.3, zf, 0.75);
-    P(4, x0 + 0.2, x1 - 0.2, 0.95, 1.4, zf, 0.6);
-    P(5, x0 + 0.3, mid - 5.6, 9, 12.4, zf, 0.8); P(5, mid + 5.6, x1 - 0.3, 9, 12.4, zf, 0.8);
-    P(5, mid - 3.6, mid - 1.1, 9.1, 11.6, zf, 0.65); P(3, mid + 1.1, mid + 3.4, 12, 12.8, zf, 0.7);
+  if (tiled) {
+    const worn = photoWall(k.lib as MaterialLibrary, 'paintPeelBrick'), used = new Set<string>();
+    const P = (n: number, ox: number, a: number, b: number, lo: number, hi: number, z: number, keep?: Parameters<typeof peel>[11]): void => peel(k, worn, rng, used, n, ox, a, b, lo, hi, z, keep);
+    P(5, x0, x0, x0 + 3.8, 0, 7.4, zf); P(5, x0, x1 - 3.8, x1, 0, 7.4, zf);
+    P(3, x0, x0, x1, 0, 2.5, zf);
+    P(3, x0, x0, mid - 4.4, 7.4, EAVE, zf); P(3, x0, mid + 4.4, x1, 7.4, EAVE, zf);
+    P(2, x0, mid - 3.9, mid - 0.3, 8.6, EAVE, zf); P(2, x0, mid + 0.3, mid + 3.9, 8.6, EAVE, zf);
+    // the gable above (its UV starts at the site's own corner), inside the rake, clear of the louvre
+    P(3, 0, x0, x1, EAVE, 16.2, zf, ([a, b, c, d]) => b >= EAVE && Math.max(Math.abs(a - mid), Math.abs(c - mid)) < (half * (APEX - d)) / (APEX - EAVE) - 0.3 && (c < mid - 1 || a > mid + 1));
     for (const s of [-1, 1]) {
       const tx = mid + s * (half + TW / 2), t0 = tx - TW / 2, t1 = tx + TW / 2, tz = zf - 0.35;
-      P(4, t0, t0 + 0.9, 0.95, 16, tz, 0.75); P(4, t1 - 0.9, t1, 0.95, 16, tz, 0.75); P(3, t0 + 0.4, t1 - 0.4, 15.2, 16.1, tz, 0.7); P(2, t0 + 0.4, t1 - 0.4, 7.7, 8.7, tz, 0.7);
+      P(8, t0, t0, t1, 0, TH - 0.4, tz);
       const w0 = s < 0 ? 0.3 : t1, w1 = s < 0 ? t0 : W - 0.3, wz = zf + 0.25;
-      P(5, w0 + 0.1, w1 - 0.1, 0.95, 1.5, wz, 0.7); P(4, w0 + 0.1, w0 + 1.3, 1, 7.6, wz, 0.75); P(4, w1 - 1.3, w1 - 0.1, 1, 7.6, wz, 0.75); P(3, w0 + 0.3, w1 - 0.3, 3.9, 4.45, wz, 0.55);
+      P(9, w0, w0, w1, 0, WH - 0.4, wz);
     }
   }
   yield;

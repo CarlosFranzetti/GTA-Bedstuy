@@ -194,5 +194,47 @@
   ],
   "use": "DeKalb red bus lane",
   "ground": true
+ },
+ "paintCreamBrick": {
+  "w": 2.436,
+  "h": 2.448,
+  "depth": 0.012,
+  "rough": 0.86,
+  "mortarRough": 0.06,
+  "mean": [
+   213,
+   201,
+   171
+  ],
+  "use": "brick once painted white, thick mortar, tinted to old cream: the peeling church, and any painted brick wall",
+  "ground": false
+ },
+ "walkAggregate": {
+  "w": 3.04,
+  "h": 3.04,
+  "depth": 0.006,
+  "rough": 0.9,
+  "mortarRough": 0,
+  "mean": [
+   123,
+   119,
+   113
+  ],
+  "use": "exposed-aggregate sidewalk: dark grey stones in pale cement",
+  "ground": true
+ },
+ "paintPeelBrick": {
+  "w": 2.436,
+  "h": 2.448,
+  "depth": 0.014,
+  "rough": 0.88,
+  "mortarRough": 0.05,
+  "mean": [
+   173,
+   138,
+   115
+  ],
+  "use": "the cream paint breaking up into red brick (the church): laid by the box over paintCreamBrick",
+  "ground": false
  }
 }

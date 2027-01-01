@@ -5173,3 +5173,9 @@ Done: one constant in src/game/npc/dropCut.ts (dropoff-c), first drop-off plays 
 
 ### 2027-01-01T16:40:01Z · Rosalind Achebe (REVIEW10)
 Cutscene review: one fix in Cutscenes.step, one main.ts line for the lead; npc + cutscene tests running.
+
+### 2027-01-01T20:26:00Z · Mara Oyelaran (PHOTOTEX2)
+Start: scripts/dev/phototex, src/assets/textures/photo, buildPeelingChurch.ts, CREDITS.md, then the J key. No main.ts edit planned.
+
+### 2027-01-01T20:48:04Z · Mara Oyelaran (PHOTOTEX2)
+Done: church peel redone, 3 new photo tiles, J in help and rebinding. No main.ts lines. world and ui/core/textures tests green. Note: owner-tex-5 is his own portrait, not a texture.

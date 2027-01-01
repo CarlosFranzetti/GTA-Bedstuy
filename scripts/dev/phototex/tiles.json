@@ -562,5 +562,8 @@
   ],
   "use": "DeKalb red bus lane",
   "hq": 50
- }
+ },
+ "paintCreamBrick": {"kind": "cells", "photo": "owner-tex-2", "cells": [[65, 515, 100, 50, 245, 185], [515, 975, 55, 5, 185, 140], [340, 775, 215, 170, 375, 335], [0, 335, 240, 230, 395, 365], [775, 1170, 170, 130, 315, 285], [370, 700, 360, 335, 510, 480], [915, 1207, 300, 275, 460, 425], [790, 1275, 470, 425, 615, 570], [325, 780, 530, 485, 660, 620], [0, 325, 550, 535, 690, 650], [560, 1050, 650, 610, 790, 750], [1055, 1530, 615, 565, 750, 710], [100, 565, 700, 660, 840, 800], [355, 810, 825, 795, 965, 940], [810, 1285, 785, 755, 915, 880], [395, 840, 1115, 1090, 1240, 1230], [840, 1315, 1085, 1055, 1225, 1205], [180, 635, 1265, 1250, 1405, 1390], [635, 1100, 1250, 1230, 1400, 1375], [410, 880, 1405, 1395, 1545, 1540], [885, 1340, 1390, 1370, 1530, 1515], [860, 1340, 1690, 1690, 1830, 1830], [635, 1095, 1840, 1835, 1990, 1985], [1100, 1530, 1845, 1825, 1990, 1975]], "depth": 0.012, "rough": 0.86, "mortarRough": 0.06, "rgb": [214, 202, 172], "use": "brick once painted white, thick mortar, tinted to old cream: the peeling church, and any painted brick wall"},
+ "walkAggregate": {"kind": "flat", "tile": 3.04, "size": 96, "flags": true, "contrast": 1.0, "tooth": 1.6, "grain": 1.0, "depth": 0.006, "rough": 0.9, "ground": true, "rgb": [124, 120, 114], "rects": [["owner-tex-1", 0, 90, 788, 850, 440]], "use": "exposed-aggregate sidewalk: dark grey stones in pale cement"},
+ "paintPeelBrick": {"kind": "peel", "brickTone": [1.14, 0.84, 0.74], "paint": "paintCreamBrick", "brick": "brickOldRed", "wm": 2.436, "hm": 2.448, "depth": 0.014, "rough": 0.88, "mortarRough": 0.05, "boxes": [[0, 0, 512, 320], [0, 320, 220, 512], [220, 320, 512, 512]], "use": "the cream paint breaking up into red brick (the church): laid by the box over paintCreamBrick"}
 }

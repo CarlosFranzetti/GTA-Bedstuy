@@ -662,6 +662,8 @@ our own. Surfaces and one sky: Poly Haven, CC0 (as above); one car: DanielZhabot
 Surface photographs by Carlos Franzetti, taken in Bedford-Stuyvesant, December 2026, used with his permission ("Yes I took them you can use them at will", 26 Dec). No photo is in the repository or any build:
 each tile is rebuilt by `scripts/dev/phototex/make.py` from small patches of plain surface (brick faces, paint, render, paving), with no person, plate, face, name, number, poster, brand or graffiti, and no metadata.
 Tiles: brickDeepRed, brickRedCharcoalBand, brickOldRed, brickOrange, brickSlateGlaze, brickPaleGlaze, brickPurpleWhiteJoint, paintRoseBrick, paintOxbloodBrick, stuccoCream, walkPlain, walkStone, asphaltOld, laneBusRed.
+Added 1 Jan 2027 (PHOTOTEX2), from four more photographs of his (31 Dec: exposed-aggregate pavement, and brick painted white with thick mortar), made the same way:
+walkAggregate, paintCreamBrick (whole painted bricks with their mortar, tinted to old cream), paintPeelBrick (paintCreamBrick with ragged patches showing brickOldRed).
 
 ## The arcade page (`arcade/`, 27 Dec 2026; a page of its own, not in the game's build)
 

@@ -3,6 +3,7 @@
  * the rules are in core.ts. It puts the patient or the fare on the pavement, the marker on the map, the captions on screen, pays, and keeps the
  * totals in the player's inventory (so they travel with a save and go with a new game). Lazy chunk, asked for only by npc/loader.ts.
  */
+import { GAME_BINDINGS } from '@/core/Bindings';
 import { hyp, type Vec2 } from '@/core/Math2';
 import { Rng } from '@/core/Rng';
 import type { EventBus } from '@/core/Events';
@@ -101,7 +102,7 @@ export class SideJobs {
     }));
     const win = o.win === undefined ? (typeof window === 'undefined' ? null : window) : o.win;
     if (win) {
-      const key = (e: KeyboardEvent): void => { if (e.code === JOB_KEY && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) { this.touch = false; this.pad = false; this.press(); } };
+      const key = (e: KeyboardEvent): void => { if (GAME_BINDINGS.get('sideJob').includes(e.code) && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) { this.touch = false; this.pad = false; this.press(); } };
       const touch = (): void => { this.touch = true; };
       win.addEventListener('keydown', key);
       win.addEventListener('touchstart', touch, { passive: true });

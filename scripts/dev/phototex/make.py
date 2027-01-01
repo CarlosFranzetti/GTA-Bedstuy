@@ -17,10 +17,11 @@ from scipy.ndimage import gaussian_filter
 SIDE = 512
 COURSE, STRETCH, JOINT = 0.068, 0.203, 0.011
 _cache = {}
+TURN = (7, 11)                                                             # rows, columns (see `cells`)
 
 def photo(folder, pid):
     if pid not in _cache:
-        path = glob.glob(os.path.join(folder, pid + '*-image.jpg'))[0]
+        path = (glob.glob(os.path.join(folder, pid + '*-image.jpg')) or [os.path.join(folder, pid + '.jpg')])[0]
         _cache[pid] = np.asarray(ImageOps.exif_transpose(Image.open(path)).convert('RGB'), np.float32)
     return _cache[pid]
 
@@ -196,7 +197,88 @@ def stochastic(folder, spec, rng):
         groove(dx + wob, max(1.0, 0.008 * ppm), 0.25, spec['bond'] * 0.6)
     return col, hgt, wm, hm
 
-KINDS = {'brick': brick, 'flat': stochastic}
+# ------------------------------------------------------------------------------------------------------- PHOTOTEX2: whole bricks, whole patches
+
+def cells(folder, spec, rng):
+    """
+    Running bond laid from WHOLE bricks of one photo, each with half its mortar bed (the thick joints are the point). A cell is listed
+    as [xl, xr, top_l, top_r, bottom_l, bottom_r]: the joint centres in the photo, in halves of a pixel. Seams fall in the mortar.
+    """
+    nx, ny = spec.get('nx', 12), spec.get('ny', 36)
+    wm, hm = nx * STRETCH, ny * COURSE
+    S = SIDE * 4
+    px, py = S / wm, S / hm
+    a = photo(folder, spec['photo'])
+    a = flatten(a, spec.get('flat', 45))
+    img = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8))
+    cw, ch, m = int(round(STRETCH * px)), int(round(COURSE * py)), spec.get('lap', 18)
+    got = []
+    for xl, xr, tl, tr, bl, br in spec['cells']:
+        xl, xr, tl, tr, bl, br = [v / 2 for v in (xl, xr, tl, tr, bl, br)]
+        ex = (xr - xl) * m / cw; ey = ((bl - tl) + (br - tr)) / 2 * m / ch
+        quad = (xl - ex, tl - ey, xl - ex, bl + ey, xr + ex, br + ey, xr + ex, tr - ey)      # UL, LL, LR, UR
+        c = np.asarray(img.transform((cw + 2 * m, ch + 2 * m), Image.QUAD, quad, Image.BICUBIC), np.float32)
+        got.append(c * (a.reshape(-1, 3).mean(0) * 0.6 + c.reshape(-1, 3).mean(0) * 0.4) / c.reshape(-1, 3).mean(0))
+    rampx = np.clip(np.minimum(np.arange(cw + 2 * m), np.arange(cw + 2 * m)[::-1]) / (2 * m), 0.001, 1)
+    rampy = np.clip(np.minimum(np.arange(ch + 2 * m), np.arange(ch + 2 * m)[::-1]) / (2 * m), 0.001, 1)
+    win = np.outer(rampy, rampx).astype(np.float32) ** 2
+    acc = np.zeros((S, S, 3), np.float32); wsum = np.zeros((S, S), np.float32)
+    bag = []
+    for row in range(ny):
+        off = (row % 2) * 0.5
+        for k in range(nx):
+            if not bag: bag = list(rng.permutation(len(got) * 2))
+            i = bag.pop()
+            c = got[i // 2][:, ::-1] if i % 2 else got[i // 2]
+            ys = (np.arange(ch + 2 * m) + row * ch - m) % S
+            xs = (np.arange(cw + 2 * m) + int(round((k + off) * STRETCH * px)) - m) % S
+            ix = np.ix_(ys, xs)
+            acc[ix] += c * (1 + rng.normal(0, spec.get('jitter', 0.02))) * win[..., None]
+            wsum[ix] += win
+    col = resize(acc / np.maximum(wsum, 1e-6)[..., None], SIDE, SIDE, Image.LANCZOS)
+    l = lum(col)
+    hgt = 0.65 + np.clip((l - gaussian_filter(l, 5, mode='wrap')) / 70, -0.45, 0.3) + np.clip((gaussian_filter(l, 1.5, mode='wrap') - np.median(l)) / 300, -0.1, 0.1)
+    # no joint along the tile's edge: the picture is turned a quarter brick and half a course on its own torus (`peel` does the same)
+    col, hgt = np.roll(col, TURN, axis=(0, 1)), np.roll(hgt, TURN, axis=(0, 1))
+    return col, hgt, wm, hm
+
+def peel(folder, spec, rng, out):
+    """
+    The SAME paint tile with ragged patches of bare brick, both on one bond. Every patch stays inside one of `boxes` (tile pixels,
+    [x0, y0, x1, y1] with y up), so a wall can lay a box of this tile over the paint tile at the same UV and no edge shows.
+    """
+    load = lambda k, s: np.asarray(Image.open(os.path.join(out, k + '_' + s + '.jpg')), np.float32)
+    paint, brickc = load(spec['paint'], 'c'), load(spec['brick'], 'c')
+    ph, bh = load(spec['paint'], 'h') / 255, load(spec['brick'], 'h') / 255
+    brickc = brickc * np.array(spec.get('brickTone', (1, 1, 1)), np.float32)
+    brickc, bh = np.roll(brickc, TURN, axis=(0, 1)), np.roll(bh, TURN, axis=(0, 1))
+    yy, xx = np.mgrid[0:SIDE, 0:SIDE].astype(np.float32)
+    wx = torus_noise(rng, 9) * 11 + torus_noise(rng, 2.5) * 4
+    wy = torus_noise(rng, 9) * 11 + torus_noise(rng, 2.5) * 4
+    field = np.full((SIDE, SIDE), -10.0, np.float32)                       # > 0: the paint is gone
+    flake = 0.55 * torus_noise(rng, 7) + 0.35 * torus_noise(rng, 2.5) + 0.15 * torus_noise(rng, 1)
+    for x0, y0, x1, y1 in spec['boxes']:
+        top, bot = SIDE - y1, SIDE - y0                                    # picture rows
+        cx, cy, rx, ry = (x0 + x1) / 2, (top + bot) / 2, (x1 - x0) / 2, (bot - top) / 2
+        inside = (xx >= x0) & (xx < x1) & (yy >= top) & (yy < bot)
+        d = np.sqrt(((xx + wx - cx) / (rx * 0.9)) ** 2 + ((yy + wy - cy) / (ry * 0.9)) ** 2)
+        margin = np.minimum(np.minimum(xx - x0, x1 - 1 - xx), np.minimum(yy - top, bot - 1 - yy))
+        v = (1 - d) * 2.2 + flake * 0.9 - np.clip((14 - margin) / 14, 0, 1) * 4
+        field = np.where(inside, np.maximum(field, v), field)
+    field = field + (ph - ph.mean()) * -0.6                                # paint holds on longer in the proud places
+    gone = np.clip(field * 2.2 + 0.1, 0, 1)                                # soft over a few pixels
+    crumbs = np.clip((torus_noise(rng, 1.6) - 1.1) * 2, 0, 1) * np.clip(1 + field * 1.4, 0, 1)   # chips round the edge
+    gone = np.maximum(gone, crumbs * (field > -0.9))
+    thin = np.clip(1 + field * 1.8, 0, 1) * (1 - gone)                     # the paint thins and stains before it goes
+    col = paint * (1 - thin[..., None] * 0.22) + brickc * (thin[..., None] * 0.22)
+    col = col * (1 - gone[..., None]) + brickc * gone[..., None]
+    lip = np.clip(gone - np.roll(gone, -3, axis=0), 0, 1)                  # the shadow under the lip of the paint
+    lift = np.clip(gone - np.roll(gone, 3, axis=0), 0, 1)                  # and the light on its lower lip
+    col = col * (1 - 0.35 * lip[..., None]) + 38 * lift[..., None]
+    hgt = (ph * 0.75 + 0.25) * (1 - gone) + bh * 0.6 * gone
+    return col, hgt, spec['wm'], spec['hm']
+
+KINDS = {'brick': brick, 'flat': stochastic, 'cells': cells}
 
 def finish(col, spec):
     """colour to daylight: the low winter sun is taken back a little (less red, more blue) and the mean set to `lum`"""
@@ -218,8 +300,12 @@ def main():
     for key, spec in specs.items():
         if only and key not in only: continue
         rng = np.random.default_rng(spec.get('seed', 7))
-        col, hgt, wm, hm = KINDS[spec['kind']](folder, spec, rng)
-        c8 = finish(col, spec)
+        if spec['kind'] == 'peel':
+            col, hgt, wm, hm = peel(folder, spec, rng, out)
+            c8 = np.clip(col, 0, 255).astype(np.uint8)                     # both inputs are finished colours: no second correction
+        else:
+            col, hgt, wm, hm = KINDS[spec['kind']](folder, spec, rng)
+            c8 = finish(col, spec)
         h8 = np.clip(hgt * 255, 0, 255).astype(np.uint8)
         Image.fromarray(c8, 'RGB').save(os.path.join(out, key + '_c.jpg'), quality=spec.get('q', 80), optimize=True, subsampling=2)
         Image.fromarray(np.clip(gaussian_filter(h8.astype(np.float32), 0.6, mode='wrap'), 0, 255).astype(np.uint8), 'L').save(os.path.join(out, key + '_h.jpg'), quality=spec.get('hq', 68), optimize=True)
@@ -227,6 +313,7 @@ def main():
                      'mean': [int(v) for v in c8.reshape(-1, 3).mean(0)], 'use': spec['use'], 'ground': bool(spec.get('ground'))}
         print(key, os.path.getsize(os.path.join(out, key + '_c.jpg')), os.path.getsize(os.path.join(out, key + '_h.jpg')), meta[key]['mean'])
     meta = {k: meta[k] for k in specs if k in meta}
+    # (a `peel` tile is made from tiles already in the out folder, so it is listed after them in tiles.json)
     with open(meta_path, 'w') as f:
         json.dump(meta, f, indent=1)
 

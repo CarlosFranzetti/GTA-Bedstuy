@@ -15,7 +15,7 @@ export type ActionId =
   | 'moveForward' | 'moveBack' | 'moveLeft' | 'moveRight'
   | 'sprint' | 'jump' | 'walk' | 'attack' | 'aim' | 'cover' | 'itemNext' | 'itemPrev'
   | 'enter' | 'phone' | 'map' | 'pointAt' | 'lookBack' | 'camera' | 'shoulder' | 'retry' | 'abandon'
-  | 'handbrake' | 'brake' | 'horn' | 'headlights' | 'radioNext' | 'radioPrev';
+  | 'handbrake' | 'brake' | 'sideJob' | 'horn' | 'headlights' | 'radioNext' | 'radioPrev';
 
 export interface ActionDef {
   id: ActionId;
@@ -59,6 +59,7 @@ export const ACTIONS: readonly ActionDef[] = [
   { id: 'shoulder', label: 'Swap shoulder', group: 'Anywhere', ctx: 'both', canon: ['KeyB', 'MouseMiddle'], kb: ['KeyB'] },
   { id: 'retry', label: 'Retry mission (when offered)', group: 'Anywhere', ctx: 'both', canon: ['KeyR'], kb: ['KeyR'] },
   { id: 'abandon', label: 'Abandon mission (when offered)', group: 'Anywhere', ctx: 'both', canon: ['KeyX'], kb: ['KeyX'] },
+  { id: 'sideJob', label: 'Ambulance / taxi job: start or stop', group: 'Anywhere', ctx: 'both', canon: ['KeyJ'], kb: ['KeyJ'] },
   { id: 'handbrake', label: 'Handbrake', group: 'In a vehicle', ctx: 'car', canon: ['ShiftLeft', 'ShiftRight'], kb: ['Space'] },
   { id: 'brake', label: 'Hard brake', group: 'In a vehicle', ctx: 'car', canon: ['Space'], kb: [] },
   { id: 'horn', label: 'Horn (hold)', group: 'In a vehicle', ctx: 'car', canon: ['KeyH'], kb: ['KeyG'] },

@@ -66,6 +66,7 @@ export function controlsLines(b: Bindings = GAME_BINDINGS): string[] {
     `${k('camera')} camera view (on foot too)`,
     `${k('lookBack')} look behind`,
     `${k('horn')} horn`,
+    `${k('sideJob')} ambulance or taxi job`,
     `${k1('radioNext')} / ${k1('radioPrev')} radio`,
     `${k('phone')} phone`,
     `${k('map')} map`,
