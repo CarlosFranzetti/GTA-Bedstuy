@@ -16,9 +16,9 @@ describe('the cutscene "Drop Off"', () => {
     const words = said.map((l) => `${l.who}: ${l.line}`);
     const once = words.filter((w, i) => w !== words[i - 1]);      // shouts in a row count once here; their number is checked below
     expect(once).toEqual([
-      'Berk: Hey man help me pull this cart?', 'Berk: Then I need to take stuff upstairs.', 'Los Fiesta: Sure bro lets do it', 'Berk: Vagine!',
-      'Los Fiesta: Bro! wait', 'Berk: Vagine', 'Berk: Vagine!', 'Los Fiesta: wait.', 'Berk: VAGINE!', 'Los Fiesta: bro, wait.', 'Berk: Vagine!', 'Berk: I need to go to drop off service!',
-      'Berk: Vagine,', 'Berk: Vagine!!',
+      'Berserker: Hey man help me pull this cart?', 'Berserker: Then I need to take stuff upstairs.', 'Los Fiesta: Sure bro lets do it', 'Berserker: Vagine!',
+      'Los Fiesta: Bro! wait', 'Berserker: Vagine', 'Berserker: Vagine!', 'Los Fiesta: wait.', 'Berserker: VAGINE!', 'Los Fiesta: bro, wait.', 'Berserker: Vagine!', 'Berserker: I need to go to drop off service!',
+      'Berserker: Vagine,', 'Berserker: Vagine!!',
     ]);
     const shouts = (shot: string): number => said.filter((l) => l.shot === shot && /vagine/i.test(l.line)).length;
     expect(shouts('avenue-1')).toBe(3); expect(shouts('faster')).toBe(4); expect(shouts('el')).toBe(2);
