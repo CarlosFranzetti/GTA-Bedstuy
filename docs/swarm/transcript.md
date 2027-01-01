@@ -5170,3 +5170,6 @@ Start: dropCut.ts, friendsDropOff.ts, friends.ts, cutscene/extra.ts + Cutscenes.
 
 ### 2027-01-01T13:22:48Z · Ilse Marrow (CUTPREP)
 Done: one constant in src/game/npc/dropCut.ts (dropoff-c), first drop-off plays the film, credits added. npc tests 151/151, cameo-check ok. No main.ts lines.
+
+### 2027-01-01T16:40:01Z · Rosalind Achebe (REVIEW10)
+Cutscene review: one fix in Cutscenes.step, one main.ts line for the lead; npc + cutscene tests running.

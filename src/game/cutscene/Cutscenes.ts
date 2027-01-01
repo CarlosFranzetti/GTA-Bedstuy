@@ -154,6 +154,11 @@ export class Cutscenes {
 
   step(dt: number): void {
     if (!this.scene || !(dt > 0)) return;
+    // REVIEW10: a scene that breaks part way ends as if skipped, so the input is not left shut and the player off the street
+    try { this.advance(dt); } catch (err) { console.warn(`[cutscene] ${this.id} stopped`, err); if (this.scene) this.finish(true); }
+  }
+
+  private advance(dt: number): void {
     this.t += dt; this.total += dt;
     while (this.t >= this.shots[this.i].seconds) {
       const over = this.t - this.shots[this.i].seconds;
@@ -161,7 +166,7 @@ export class Cutscenes {
       this.cut(this.i + 1); this.t = over;
     }
     for (const [who, m] of this.moves) { this.moveCar(this.cast.get(who), m); this.walk(who, m); }
-    this.scene.stage?.step(dt);
+    this.scene!.stage?.step(dt);
     this.speak();
     this.host.view?.fade?.(this.fade);
   }

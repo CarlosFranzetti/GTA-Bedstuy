@@ -132,6 +132,18 @@ describe('a scene with a stage of its own', () => {
       expect((document.querySelector('.cs-fade') as HTMLElement).style.opacity).toBe('0');
     }
   });
+  it('a scene that throws part way ends, and everything is put back', () => {
+    const w = world(SCENE);
+    w.cs.play('test-stage'); w.run(0.3);
+    const r = w.actors.get('runner')!;
+    Object.defineProperty(r, 'react', { value: () => { throw new Error('broken'); } });
+    const warn = console.warn; console.warn = () => undefined;
+    try { w.run(0.5); } finally { console.warn = warn; }
+    expect(w.cs.active).toBe(false);
+    expect(w.log[w.log.length - 1]).toBe('end');
+    expect(w.player.object3D.visible).toBe(true); expect(w.inWorld.has('player')).toBe(true);
+    expect([w.player.body.pos.x, w.player.body.pos.z]).toEqual([5, 5]);
+  });
   it('a shake of the head is small, both ways, and over in under two seconds', () => {
     let lo = 0, hi = 0;
     for (let t = -0.5; t < 3; t += 0.01) { const v = headShake(t); lo = Math.min(lo, v); hi = Math.max(hi, v); }
