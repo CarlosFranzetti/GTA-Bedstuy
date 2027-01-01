@@ -15,7 +15,7 @@ import { DROP_ANCHORS, DROP_SCENE, DropStage, PANT, pantAt } from './friendsScen
 
 export const DROP_B_ID = 'dropoff-b';
 
-const F = 'Los Fiesta', B = 'Berk';
+const F = 'Los Fiesta', B = 'Berserker';
 /** as the base scene: Berk's line along the church's pavement with the cart, and where Los stands, nearer the fence */
 const BZ = 1.0, LZ = 2.6;
 /** where Los is left standing when the cart is gone */

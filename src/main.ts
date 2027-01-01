@@ -540,6 +540,7 @@ const cutscene = new Cutscenes({
   chrome: (shown) => { missionMarkers.group.visible = shown; },
   onEnd: (id) => { if (id === 'opening' && !credits.isOpen) titleMusic.stop(3); },
   view: new CutsceneView(overlay, () => input.mode), enabled: params.get('cutscene') !== '0' && (params.get('perf') !== '0' || params.get('cutscene') === '1'),
+  volume: () => audio.mixer.level('voices'),
   still: matchMedia('(prefers-reduced-motion: reduce)').matches,
 });
 let openingDue = takeOpeningDue() || !saved; // a new game: nothing saved yet, or "New game" in the menu just reloaded the page

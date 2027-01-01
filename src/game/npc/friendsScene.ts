@@ -86,7 +86,7 @@ export class DropStage implements Stage {
 
 // ---------------------------------------------------------------- the scene
 
-const F = 'Los Fiesta', B = 'Berk';
+const F = 'Los Fiesta', B = 'Berserker';
 /**
  * Anchors, in the world (real map). For all of them `out` is east and `south` is south.
  *   church: the kerb line before the middle of St. Osric's front on Gates Avenue (the pavement runs from south 0 to the fence at 3.6;

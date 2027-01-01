@@ -1,6 +1,6 @@
 # REVIEW10: the cutscene work (183b2a90..HEAD)
 
-Seat REVIEW10, "Rosalind Achebe". 1 Jan 2027. Status: DONE (tests running when written). One main.ts line for the lead.
+Seat REVIEW10, "Rosalind Achebe". 1 Jan 2027. Status: DONE. tsc clean; tests 24 files, 180 pass (npc, cutscene, cutscene-stage). One main.ts line for the lead.
 
 ## Fixed
 - A throw inside `Cutscenes.step` after the first shot left the input shut and the player off the street. It now ends the

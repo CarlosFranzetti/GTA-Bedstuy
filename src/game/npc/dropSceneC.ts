@@ -20,7 +20,7 @@ export const ROUND_SPEED = [3.4, 4.9, 6.6] as const;
 export const BENT: Move = { hands: [[-0.17, 0.66, -0.34], [0.17, 0.66, -0.34]], legs: [0.34, 0.34], knees: [-0.5, -0.5], twist: 0, lean: -0.7, drop: 0.07 };
 
 const base = (id: string, more: Partial<Shot> = {}): Shot => ({ ...DROP_SCENE.shots.find((s) => s.id === id)!, ...more });
-const F = 'Los Fiesta', B = 'Berk';
+const F = 'Los Fiesta', B = 'Berserker';
 /** the lines along the church's pavement, as in the base scene */
 const BZ = 1.0, LZ = 2.6;
 /** where Los gives up (east of the anchor), and how far Berk gets (the pavement is clear to about -145) */

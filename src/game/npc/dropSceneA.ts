@@ -17,7 +17,7 @@ export const DROP_SCENE_A_ID = 'dropoff-a';
 /** his line along the pavement and Los's, metres south of the kerb (as in the base scene) */
 const BZ = 1.0, LZ = 2.6;
 const SHOUTED = 'VAGINE!';
-const shout = (at: number, audio: string, gain: number, line = SHOUTED, hold = 1.0): Line => ({ at, line, who: 'Berk', audio, gain, hold, react: { who: 'berk', kind: 'shout' } });
+const shout = (at: number, audio: string, gain: number, line = SHOUTED, hold = 1.0): Line => ({ at, line, who: 'Berserker', audio, gain, hold, react: { who: 'berk', kind: 'shout' } });
 const los = (at: number, audio: string, line: string, hold: number): Line => ({ at, line, who: 'Los Fiesta', audio, hold });
 /** the undrawn player stands near what is filmed, so the street there is built */
 const chase = (near: number, ...more: Partial<Track>[]): Track[] => [
@@ -82,7 +82,7 @@ const CHASE: Shot[] = [
   {
     id: 'far-off', anchor: 'church', from: [3.4, 1.75, -0.9], look: [-60, 0.9, 0.9], seconds: 4.0, fov: 24, fovTo: 18, hidePlayer: true, follow: { who: 'los', mode: 'both' },
     actors: chase(-80, { pose: 'pant', poseAt: 0 }),
-    lines: [shout(0.35, 'berk-11.mp3', 0.5), { at: 1.75, who: 'Berk', line: 'I need to go to drop off service!', audio: 'berk-12.mp3', gain: 0.55, hold: 2.0 }],
+    lines: [shout(0.35, 'berk-11.mp3', 0.5), { at: 1.75, who: 'Berserker', line: 'I need to go to drop off service!', audio: 'berk-12.mp3', gain: 0.55, hold: 2.0 }],
   },
 ];
 
