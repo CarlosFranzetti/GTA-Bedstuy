@@ -1,5 +1,5 @@
 // CUTPREP: proves the street trigger of the cutscene "Drop Off" in a hosted build: a new game, Monday noon, the player on Berserker's
-// pavement; the game's own loop finds the moment; two pictures of the film; Space skips it; a second go gives the street bit instead.
+// pavement; the game's own loop finds the moment; a picture of the film; Space skips it.
 //   VITE_HOSTED=1 npx vite build --outDir <dist> --emptyOutDir
 //   scripts/swarm-render.sh node scripts/dev/cutprep-trigger.mjs <dist> <outDir> [--port 4688]
 import { createRequire } from 'node:module';
@@ -30,18 +30,19 @@ try {
   const wait = async (want, secs) => { let r; for (let i = 0; i < secs; i++) { r = await put(); if (want(r)) return r; if (i % 20 === 0) console.log('  ', JSON.stringify(r)); await page.waitForTimeout(1000); } throw new Error('timed out ' + JSON.stringify(r)); };
   const began = await wait((r) => r.active && r.active !== 'opening', 600);
   console.log('TRIGGERED', JSON.stringify(began));
-  // The game's own loop plays the film (stepping it by hand this soon after boot killed the page); stopped only to take the picture.
-  await page.waitForFunction(() => { const cs = window.__gtaDebug.cutscene; return !cs.active || cs.time >= 6.5; }, null, { timeout: 25 * 60_000, polling: 1000 });
-  const r = await page.evaluate(() => {
+  // One picture, two seconds in, then the skip: stepping or playing the film for longer in one page ran this box out of memory.
+  const r = await page.evaluate(async () => {
     const d = window.__gtaDebug, cs = d.cutscene; d.stopLoop();
+    const breathe = () => Promise.race([new Promise((q) => requestAnimationFrame(q)), new Promise((q) => setTimeout(q, 250))]);
+    while (cs.active && cs.time < 2) { d.step(3); d.peopleForge?.enable(true); d.peopleForge?.step(1.5); window.__gtaRocketDress?.(1.5); await breathe(); }
+    const rw = window.__gtaRealWorld?.(), p = d.player.body.pos;
+    try { rw?.streamer?.settle(p.x, p.z, 2); rw?.landmarks?.settle?.(p.x, p.z, 2); rw?.props?.settle?.(p.x, p.z); } catch { /* */ }
+    for (let i = 0; i < 3; i++) { d.renderOnce(); await breathe(); }
     const info = d.renderOnce(), can = Object.assign(document.createElement('canvas'), { width: 960, height: 540 }), g = can.getContext('2d');
-    g.drawImage(d.renderer.domElement, 0, 0, 960, 540);
-    g.fillStyle = '#000'; g.fillRect(0, 0, 960, 65); g.fillRect(0, 475, 960, 65);
-    const line = document.querySelector('.cs-line')?.parentElement?.textContent ?? '';
-    g.fillStyle = '#fff'; g.font = '600 20px sans-serif'; g.textAlign = 'center'; g.fillText(`${cs.caption.who}: ${cs.caption.line}`, 480, 455);
-    return { url: can.toDataURL('image/jpeg', 0.9), t: cs.time, shot: cs.shot?.id, caption: cs.caption, onScreen: line, tris: info?.triangles, draws: info?.total };
+    g.drawImage(d.renderer.domElement, 0, 0, 960, 540); g.fillStyle = '#000'; g.fillRect(0, 0, 960, 65); g.fillRect(0, 475, 960, 65);
+    return { url: can.toDataURL('image/jpeg', 0.9), t: cs.time, shot: cs.shot?.id, player: d.player.body.pos, tris: info?.triangles, draws: info?.total };
   });
-  writeFileSync(`${out}/film-2.jpg`, Buffer.from(r.url.split(',')[1], 'base64')); delete r.url; console.log('film-2', JSON.stringify(r));
+  writeFileSync(`${out}/film-1.jpg`, Buffer.from(r.url.split(',')[1], 'base64')); delete r.url; console.log('film-1', JSON.stringify(r));
   await page.keyboard.press('Space');
   await page.waitForTimeout(500);
   console.log('AFTER SPACE', JSON.stringify(await page.evaluate(() => { const d = window.__gtaDebug; return { active: d.cutscene.active, player: d.player.body.pos, seen: localStorage.getItem('gta-bedstuy.cutscenes-seen.v1') }; })));
