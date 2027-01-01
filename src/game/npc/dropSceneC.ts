@@ -4,13 +4,20 @@
  * wheels; a passer-by looking round. He runs faster each round: 3.4, then 4.9, then 6.6 metres a second.
  */
 import { addScene, removeScene } from '@/game/cutscene/extra';
-import type { Line, P3, Scene, Shot, Track } from '@/game/cutscene/types';
-import type { Friends } from './friends';
-import { DROP_ANCHORS, DROP_SCENE, DropStage } from './friendsScene';
+import type { Pedestrian } from '@/entities/Pedestrian';
+import type { HumanModel } from '@/entities/models/humanModel';
+import type { Line, P3, Scene, Shot, StageActor, Track } from '@/game/cutscene/types';
+import { groundAt } from '@/world/Ground';
+import { holdHand, type Friends } from './friends';
+import { karate, type Move } from './friendsMoves';
+import { DROP_ANCHORS, DROP_SCENE, DropStage, pantAt } from './friendsScene';
 
 export const DROP_C_ID = 'dropoff-c';
 /** metres a second, round by round */
 export const ROUND_SPEED = [3.4, 4.9, 6.6] as const;
+
+/** bent over with his hands on his knees. Forward is a NEGATIVE torso lean (he faces -z); his head is left to go with his back */
+export const BENT: Move = { hands: [[-0.17, 0.66, -0.34], [0.17, 0.66, -0.34]], legs: [0.34, 0.34], knees: [-0.5, -0.5], twist: 0, lean: -0.7, drop: 0.07 };
 
 const base = (id: string, more: Partial<Shot> = {}): Shot => ({ ...DROP_SCENE.shots.find((s) => s.id === id)!, ...more });
 const F = 'Los Fiesta', B = 'Berk';
@@ -98,8 +105,32 @@ const shots = (): Shot[] => [
 
 export const dropC = (): Scene => ({ id: DROP_C_ID, map: 'real', anchors: DROP_ANCHORS, voice: DROP_SCENE.voice, shots: shots() });
 
+/** the base scene's stage, with Los bent forwards: its own pose leans a realistic body backwards and stretches the neck (seen 1 Jan) */
+class StageC {
+  static make(f: Friends): DropStage {
+    const st = new DropStage(f), actor = st.actor.bind(st), pose = st.pose.bind(st), step = st.step.bind(st);
+    let panting = false, clock = 0, stood = -1;
+    st.step = (dt) => { clock += dt; step(dt); };
+    st.pose = (who, name) => { if (who === 'los') panting = name === 'pant'; pose(who, name); };
+    st.actor = (who, at, heading): StageActor | null => {
+      const got = actor(who, at, heading);
+      if (got && who === 'los') {
+        const p = got as unknown as Pedestrian;
+        p.afterPose = (m: HumanModel) => {
+          if (!panting || Math.hypot(p.body.vel.x, p.body.vel.z) > 0.3) { stood = -1; return; }
+          if (stood < 0) stood = clock;
+          const k = pantAt(clock - stood), pos = p.body.pos;
+          karate(m, holdHand, pos, groundAt(pos.x, pos.z), p.body.heading, { ...BENT, lean: BENT.lean - k.breath }, k.weight);
+        };
+      }
+      return got;
+    };
+    return st;
+  }
+}
+
 /** Puts version C in the game's list beside the base scene; what it returns takes it out, and then does `also`. */
 export function installDropSceneC(f: Friends, also?: () => void): () => void {
-  addScene({ ...dropC(), stage: new DropStage(f) });
+  addScene({ ...dropC(), stage: StageC.make(f) });
   return () => { removeScene(DROP_C_ID); also?.(); };
 }

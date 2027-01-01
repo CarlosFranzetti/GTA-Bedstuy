@@ -75,7 +75,7 @@ const CHASE: Shot[] = [
   },
   // Los gives up
   {
-    id: 'collapse', anchor: 'church', from: [-3.0, 1.25, -1.3], to: [-2.1, 1.15, -0.9], look: [-0.2, 0.95, 0], seconds: 4.4, fov: 36, hidePlayer: true, follow: { who: 'los', mode: 'both' },
+    id: 'collapse', anchor: 'church', from: [-3.0, 1.25, -1.3], to: [-2.1, 1.15, -0.9], look: [-0.2, 1.22, 0], seconds: 4.4, fov: 42, hidePlayer: true, follow: { who: 'los', mode: 'both' },
     actors: chase(-50, { pose: 'pant', poseAt: 0 }),
     lines: [los(1.5, 'los-04.mp3', 'Bro... wait.', 2.5)],
   },
@@ -108,7 +108,7 @@ function intoTheArcade(s: Shot): Shot {
 
 /** his answer, on his own face (the base camera ends up behind Berk here) */
 function onLos(s: Shot): Shot {
-  return { ...s, from: [1.15, 1.66, 0.6], to: undefined, look: [0, 1.55, 0], fov: 30, follow: { who: 'los', mode: 'both' } };
+  return { ...s, from: [1.15, 1.72, 0.6], to: undefined, look: [0, 1.7, 0], fov: 38, follow: { who: 'los', mode: 'both' } };
 }
 
 /**
@@ -127,7 +127,7 @@ function chaseStage(f: Friends): Stage {
         if (since < 0) since = now;
         const k = pantAt(now - since), q = p.body.pos;
         karate(m, holdHand, q, groundAt(q.x, q.z), p.body.heading, { ...PANT, lean: -PANT.lean - k.breath }, k.weight);
-        m.head.rotation.x += 0.5 * k.weight;
+        m.head.rotation.x += 0.15 * k.weight;
       };
     }
     return got;
